@@ -1,0 +1,122 @@
+# ../../../documentation/architecture.md#the-linux-target
+# ../../../documentation/architecture.md#the-linux-target
+
+var no_state = Generators.X64.EmitterState()
+var routines = SystemRoutines(no_state)
+var start_routine = 0
+var imports_share_one_table = true
+var fault_unblocking: List<Integer> = [
+    72
+    199
+    4
+    36
+    200
+    4
+    0
+    0
+    191
+    1
+    0
+    0
+    0
+    72
+    137
+    230
+    49
+    210
+    65
+    186
+    8
+    0
+    0
+    0
+    184
+    14
+    0
+    0
+    0
+    15
+    5
+]
+
+var _called_from_c = "_called_from_c_"
+var _routines_library = "the program's routines"
+var _jump_if_equal = 132
+var _jump_if_not_equal = 133
+var _c_block_compared: List<Integer> = [101, 72, 131, 60, 37, 16, 31, 0, 0, 0]
+var _maker_into_rax: List<Integer> = [72, 139, 5]
+var _rax_tested: List<Integer> = [72, 133, 192]
+
+func LinuxEmitting(starting_state: Generators.X64.EmitterState) {
+    routines = SystemRoutines(starting_state)
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func reload_library_of(_from_the_library: Boolean): String {
+    return _routines_library
+}
+
+func emit_the_start(state: Generators.X64.EmitterState) {
+    start_routine = routines.emit_the_start(state.program.entry)
+}
+
+func emit_the_system_routines(state: Generators.X64.EmitterState) {
+    state.span_keys.append("_system_routines")
+    state.span_starts.append(state.functions_end)
+    routines.emit_the_routines()
+}
+
+func start_a_function(_state: Generators.X64.EmitterState, key: String) {
+    if key.starts_with(_called_from_c) {
+        routines.emit_the_callback_adopting()
+    }
+}
+
+func entry_offset(_state: Generators.X64.EmitterState): Integer {
+    return start_routine
+}
+
+func primitive_name(name: String): String {
+    return name
+}
+
+# ../../../documentation/optimizations.md#the-stack-guard-is-a-call-of-the-system
+func routine_name(_family: String, name: String, _decimal_size: Integer): String {
+    return name
+}
+
+func imports_from_the_system(
+    _state: Generators.X64.EmitterState,
+    _found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
+): Boolean {
+    return false
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func prepare_a_foreign_call(
+    state: Generators.X64.EmitterState,
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+) {
+    if call.waits_outside {
+        adopt_for_the_c_library(state)
+    }
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func adopt_for_the_c_library(state: Generators.X64.EmitterState) {
+    var encoder = state.encoder
+    var fixups = Generators.X64.Fixups(state)
+    _c_block_compared.each(encoder.byte)
+    var adopted = encoder.jump_if(_jump_if_not_equal)
+    _maker_into_rax.each(encoder.byte)
+    var at = encoder.position()
+    encoder.dword(0)
+    var maker = routines.c_thread_maker()
+    var fixup = Generators.X64.Fixup(at, "", maker)
+    state.data_fixups.append(fixup)
+    _rax_tested.each(encoder.byte)
+    var alone = encoder.jump_if(_jump_if_equal)
+    fixups.call_import("adopt_for_the_c_library")
+    fixups.patch_here(adopted)
+    fixups.patch_here(alone)
+}

@@ -19,27 +19,13 @@ var _entry_kind_offset = 18
 var _entry_name_offset = 19
 var _interrupted = -4
 
-func exists(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            var found = place._preloaded_folder_index()
-            if found.class == Integer {
-                return true
-            }
-            return false
-        }
-    }
+func _exists_on_the_disk(): Boolean {
     return _is_a_folder_at(path)
 }
 
-func create(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+func _created_on_the_disk(): Boolean {
     var created = _system.make_directory(path, _new_folder_mode)
-    return created == 0 or exists()
+    return created == 0
 }
 
 func remove(): Boolean {
@@ -68,13 +54,7 @@ func _rename_to(new_path: String): Boolean {
     return renamed == 0
 }
 
-func _entry_names(want_folders: Boolean): List<String>? {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            return place._preloaded_names(want_folders)
-        }
-    }
+func _entry_names_on_the_disk(want_folders: Boolean): List<String>? {
     var folder = _system.open(path, _folder_flags, 0)
     fallback folder >= 0
     var names = List<String>()

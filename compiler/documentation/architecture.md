@@ -754,18 +754,39 @@ later tree.
 ## The targets
 
 A target is a folder of `generators/` (`windows_x64`, `linux_x64`), chosen once by which one `compiler/compiler.spite`
-makes (`made_generator`, from `--target-operating-system`; the outputs stage takes either as an `Outputs.Generator`);
-no other code asks which system it builds for (D1709). What every x64 target writes the same bytes for is shared in
-`generators/x64`: the instruction encoding (`Encoder`, `Fixup`, the divisions by a constant `Magic` and
-`UnsignedMagic`), the vector kernels and the register allocation. What a target alone owns stays in its folder:
-its emitter, its calling convention, its executable format, its fault handler, its allocator of small blocks
-(which asks the system for memory), its hot-reload host, and the names of its system's functions and libraries
-(`windows_x64/system_names.spite`: the kernel's and the C runtime's, D4810; `linux_x64/system_routines.spite`).
+asks the plan for (`made_generator`, from `--target-operating-system`). There is one generator, `x64/generator.spite`'s
+`X64.Generator` (the outputs stage takes it as an `Outputs.Generator`); the plan hands it the target, an `X64.Target`
+(`windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite`) that names the system's convention, what it refuses,
+its `SystemEmitting` and its executable writer. No other code asks which system it builds for (D1709). Every piece of logic is written once, in the low IR or in
+`generators/x64`, and a target's folder holds only what truly differs per system (D5058): its calling convention
+(a table), its system calls, its executable format and how it is loaded, and its unwinding and crash handling.
+`generators/x64` holds the instruction encoding (`Encoder`, `Fixup`, the divisions by a constant `Magic` and
+`UnsignedMagic`), the vector kernels, the register allocation, and the whole emitter: `Emitter`, its state, every
+instruction, the crash rescues, the first-call stub, the function spans, the unwind tables and the allocator of small
+blocks, which reaches the system's memory through the same imports on both systems. What differs per system reaches
+the shared emitter through one contract, `X64.SystemEmitting` (`x64/x64.spite`), which each target fills
+(`windows_x64/windows_emitting.spite`, `linux_x64/linux_emitting.spite`) and hands the emitter once
+(`Emitter.take_the_system`): the start routine and the system routines a Linux build writes, the step a function
+called from C takes first, the entry, a thread primitive's and a C runtime routine's system name, a system library's
+import, what runs right before a foreign call (its arguments follow the convention table,
+[below](#a-foreign-call-follows-the-convention-table)), and the bytes a crash rescue runs
+first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
+from and whether imports and library functions share one table. The emitter holds the system, never its state, so
+nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
+its labels (a text the crash reports share written once), the foreign slots and their names, the read-only labels
+from a page on, the pointers and slots filled, and the code's references to them patched. An executable format
+writes only what is its own around it, through the same `DataLayout`'s bytes (`word`, `dword`, `qword`, `write_padded`): its headers, its import tables (Windows' import descriptors, Linux's table of
+routine addresses) and Windows' unwind tables. A hot-reload build's manifest and reload library are shared too
+(`x64/reload_host_writing.spite`, `x64/reload_library.spite`): they read the writer through `X64.ExecutableLayout`,
+its `DataLayout` and `add_the_imports`, which lists its import cells in the manifest. What a target still owns
+stays in its folder: its executable format, its fault handling, and the names of its system's functions and
+libraries (`windows_x64/system_names.spite`: the kernel's and the C runtime's, D4810;
+`linux_x64/system_routines.spite`).
 
-The emitter (`windows_x64/emitter.spite`) holds the exhaustive `switch` over the low instructions and the walk over
-functions and blocks. Its fields live in one object, `EmitterState`, which every helper class takes (never the
-`Emitter`, which would be a reference cycle): `instructions/<instruction>.spite` writes one kind of instruction
-(`instructions/decimal/` the decimal ones), and `fixups`, `frames`, `edge_moves`, `block_analysis`, `places`,
+The emitter (`x64/emitter.spite`) holds the exhaustive `switch` over the low instructions and the walk over
+functions and blocks. Its fields live in one object, `x64/emitter_state.spite`'s `EmitterState`, which every helper class takes (never the
+`Emitter`, which would be a reference cycle): `x64/instructions/<instruction>.spite` writes one kind of instruction
+(`instructions/decimal/` the decimal ones), and `x64`'s `fixups`, `frames`, `edge_moves`, `block_analysis`, `places`,
 `runtime_routines`, `decimals`, `cold_stops` and `division` hold what several of them share. A constant two classes
 use lives in `opcodes.spite`. A jump is written in the emitter, since a rotated loop emits the test of its head again.
 After every function, the emitter writes the copies `low_intermediary_representation/alone_copies.spite` finds: a
@@ -774,10 +795,24 @@ run alone. Which copies there are is decided once for every target, as every dec
 a target's folder holds only the primitives of threads (starting one, its block, its waits and wakes).
 
 The allocator never names a register a convention decides. It reads the target's `X64.CallingConvention`, a table
-the target fills (`windows_x64/convention.spite`, `linux_x64/convention.spite` for System V): the registers that carry the first arguments, the registers a
+the target names (`x64/conventions/microsoft_x64.spite` for Windows, `x64/conventions/system_v.spite` for Linux): the registers that carry the first arguments, the registers a
 call keeps (in the order values take them), the scratch registers a value may hold where nothing it lives through
-calls, the first decimal register a call keeps (16 when none is kept), and the room a caller leaves above its
-arguments (the shadow space).
+calls, the first decimal register a call keeps (16 when none is kept), the room a caller leaves above its
+arguments (the shadow space), how many decimal registers carry arguments, and whether a whole number and a decimal
+argument share one position (Windows: the third argument is `r8` or `xmm2`, whichever its kind) or are counted apart
+(System V). `x64/frames.spite` takes the parameters and passes the arguments from that table alone.
+
+#### A foreign call follows the convention table
+
+A convention describes a call, not a system, so both tables live in `x64/conventions/` and a target only names the
+one it uses. `Frames.pass_foreign_arguments` passes a C function's arguments from the table alone: with shared
+positions (Microsoft x64) every argument takes its position's whole-number register or the stack above the shadow
+space, and a decimal among the first `decimal_argument_registers` also goes into its `xmm` register, copied from its
+whole-number register when the table says a decimal rides in both (`decimals_ride_in_whole_registers`, as Windows
+wants for a variadic function); counted apart (System V) the whole numbers take the next whole-number register, the
+decimals the next `xmm` register, and the rest go on the stack in order. When the table says a call tells its count
+of decimal registers (`tells_the_decimal_count`, System V for a variadic function), `al` holds it before the call.
+The internal convention of Spite's own calls is the same table read by `pass_arguments` and `take_the_parameters`.
 
 `x64/allocation/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
 `allocate` calls the phases by name, each a class of its own that reads and fills those lists through the state it is given:
@@ -790,6 +825,33 @@ what the emitter asks once the registers are placed (`home_of`, `moves_on_the_ed
 `NoAllocation` (`no_allocation.spite`) is the state a phase holds until its constructor is given the real one, so making a phase
 builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
+
+### What a target's folder holds
+
+Each file a target keeps, and the system detail that keeps it there (D5058, mortaro/spite#969):
+
+| File | System detail |
+|---|---|
+| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.windows_generator(low)`, `linux_generator(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
+| `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
+| `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
+| `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
+| `linux_x64/system_routines.spite` | the routines a Windows build imports from kernel32, written with Linux system calls (`clone` threads, futex locks and waits, `mmap`, signals and their stacks) |
+| `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
+| `windows_x64/portable_executable.spite` | the PE headers and sections, the import descriptors and their hint tables, the unwind tables' directory |
+| `windows_x64/unwind_information.spite` | the unwind entries and information Windows' unwinder reads (`RUNTIME_FUNCTION`, `UNWIND_INFO`) |
+| `linux_x64/executable_and_linkable_format.spite` | the ELF headers, segments and sections, and the table of routine addresses |
+
+Everything else, the low IR's translation to x64, the generator, the emitter, the instructions, the frames, the crash
+rescues, the first-call stub, the data layout and the executable's bytes, the spans and prologues the unwind data
+describes, the hot-reload manifest and reload library, lives in `generators/x64` and is written once.
+
+`compiler/scripts/one_copy_per_system.py` keeps it that way: it fails when a file of `windows_x64` and one of
+`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more)
+than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. The commit hook
+(`compiler/scripts/hooks/pre-commit`) runs it before every commit: past the most, the commit is refused with every shared
+run named by file and line; below it, the lower count is written back into the script and goes into the commit, so the
+most only goes down.
 
 ### A call shape and a value allocation are chosen by the plan
 
@@ -879,17 +941,18 @@ the layout asks the mode.
 
 ### The Linux target
 
-`linux_x64` repeats the Windows emitter (D1709) and changes what Linux does differently. `executable_and_linkable_format.spite`
+`linux_x64` holds what Linux does differently (D5058). `executable_and_linkable_format.spite`
 writes a static ELF64 executable at a fixed address (headers and code read and run, data read and write, data nothing
 writes read only, a stack that never runs, and section headers for the tools). Its functions take System V arguments
-(`frames.spite`: the whole numbers and decimals counted apart, the stacked ones above the return address; a resumable
-function's frame comes in `rdi`), and `instructions/call_at.spite` calls a foreign function the same way, with `al`
-the count of decimal registers. The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
+(`x64/conventions/system_v.spite`, which `x64/frames.spite` reads: the whole numbers and decimals counted apart, the stacked ones
+above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
+function's arguments go the same way, with `al` the count of decimal registers
+([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
 `WriteFile` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
-emitter's other files and the small block allocator are the Windows ones, `gs` and all: a thread's block is in `gs`
+emitter's shared files and the small block allocator serve both systems, `gs` and all: a thread's block is in `gs`
 on Linux too, and `fs` is left to the C library (D4849). The start routine
 (`_start`, the entry) keeps the kernel's stack for the command line, gives the first thread its block (`gs`, set with
 `arch_prctl(ARCH_SET_GS)`: its identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and
@@ -947,19 +1010,21 @@ record's thread identity when the thread ends and wakes its futex, which `WaitFo
 `let_the_thread_go` gives the region back once the thread ended. A lock is a futex word (0 free, 1 held, 2 held with sleepers), a
 condition variable a futex sequence a wake steps (a sleeper may wake early, as on Windows), `Sleep(0)` is
 `sched_yield`, and `processor_count` counts the processors `sched_getaffinity` allows.
-A hot-reload build writes the Windows parts (hot_reload.md) from the same files: `function_spans`, `reference`,
-`reload_host_writing` and `reload_library` read the ELF writer's addresses (`import_address` is a cell of the table of
+A hot-reload build writes the Windows parts (hot_reload.md) with the same shared `function_spans`, `reference`,
+`reload_host_writing` and `reload_library`, which read the ELF writer's addresses (`import_address` is a cell of the table of
 routine addresses). The routines code reaches by offset (the stop routine, `_start`, the small blocks, the crash
 rescues and the first-call stub) end at `routines_end` and make the routines' digest; the system routines after the
 functions are reached only through the table, so a reload neither copies nor digests them. Such a build carries
 every routine the target answers (`SystemRoutines.every_routine`), each listed in the manifest as an `import` (one
 the lowering calls as a library function as a `library`), so changed code calling a routine the running program
 never called finds its cell; a name the running program lacks gets a cell in the reload library, which the
-library's `_imports_answered` refuses by name. `crash_rescues.spite` and `first_calls.spite` are the Windows routines
-(`gs` included), `rdi` and `rsi` for the arguments they pass (the function value's receiver, the check point's
-reloader, `ReloadPoint.first_call`'s receiver and start) and `pause` for `Sleep`. A native fault comes to
-`_crash_rescue` from the signal handler, on the signal stack with the signal blocked, so the rescue unblocks
-`SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`) before it goes on at the armed record's stack; the
+library's `_imports_answered` refuses by name. The shared `crash_rescues.spite` and `first_calls.spite` pass their
+arguments in the convention's first two argument registers (`rdi` and `rsi` here: the function value's receiver, the
+check point's reloader, `ReloadPoint.first_call`'s receiver and start), take the first-call lock by the thread's
+identity at `gs:0x48`, and call the `pause` primitive by its system's name (`Sleep` on Windows). A native fault comes to
+`_crash_rescue` from the signal handler, on the signal stack with the signal blocked, so the rescue first runs the
+target's `fault_unblocking` bytes, which unblock `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`), before
+it goes on at the armed record's stack; the
 stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard page stays). What a Linux build cannot
 do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
 mortaro/spite#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
@@ -1047,7 +1112,9 @@ walks up through the frame pointers; without the file it prints only the fault l
 
 ## The unwind tables
 
-Every executable carries the system's unwind data (`generators/windows_x64/unwind_tables.spite`): one entry per
+A Windows executable carries the system's unwind data: the shared emitter notes each function's and routine's
+span, prologue and room (`generators/x64/unwind_tables.spite`), and the Windows target writes them in the system's
+format (`windows_x64/unwind_information.spite`): one entry per
 function, pointed to by the exception directory and written at the end of the data section, saying how to step out
 of it (`push rbp`, `mov rbp, rsp`; a resumable function pushes `rbp` and lowers the stack by its outgoing room), with
 `_frame_handler` as its handler, and one entry for each part of a runtime routine (`runtime_routines.spite`,

@@ -1,71 +1,27 @@
 # ../../../documentation/architecture.md#the-targets
-# ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 
-type CrashRescuing {
-    emit_before_the_stop: Function<EmitterState, Nothing>
-    emit_after_the_stop: Function<EmitterState, Nothing>
-    arms_the_rescue: Function<EmitterState, LowIntermediaryRepresentation.LowFunction, Boolean>
-    exit_after_a_crash: Function<EmitterState, Nothing>
-}
-
-var low = LowIntermediaryRepresentation.LoweredProgram()
-var function_map = ""
-var reload_host = Model.ReloadHost()
-var reload_answer = List<String>()
-var reload_bytes = Buffer()
-var reload_written = false
-var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
-var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
-var block_keeping: Generators.X64.BlockKeeping = Generators.X64.PlainBlocks()
-var crash_rescuing: CrashRescuing = StoppedCrashes()
+var convention = Generators.X64.Conventions.SystemV()
+var no_state = Generators.X64.EmitterState()
+var system = LinuxEmitting(no_state)
 var carries_every_routine = false
 
-# ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func LinuxX64(
-    starting_low: LowIntermediaryRepresentation.LoweredProgram,
-    starting_shape: Generators.X64.CallShape,
-    starting_allocation: Generators.X64.ValueAllocation,
-    starting_keeping: Generators.X64.BlockKeeping,
-) {
-    low = starting_low
-    call_shape = starting_shape
-    value_allocation = starting_allocation
-    block_keeping = starting_keeping
+func convention_table(): Generators.X64.CallingConvention {
+    return convention.table()
 }
 
-func run(): Buffer {
+# ../../../documentation/architecture.md#the-linux-target
+func refuse_what_it_cannot(low: LowIntermediaryRepresentation.LoweredProgram) {
     var refusals = Refusals(low)
     var refused = refusals.found()
     refused.tell()
-    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
-    emitter.state.crash_rescuing = crash_rescuing
-    emitter.state.carries_every_routine = carries_every_routine
-    var code = emitter.emitted()
-    var writer = ExecutableAndLinkableFormat(emitter, code)
-    var bytes = writer.written()
-    function_map = emitter.function_map()
-    if not call_shape.slot_labels.is_empty {
-        var spans = FunctionSpans(emitter, code)
-        var host_writing = ReloadHostWriting(spans, writer)
-        reload_host = host_writing.written()
-    }
-    return bytes
 }
 
-# ../../../documentation/hot_reload.md#the-parts
-func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
-    var refusals = Refusals(low)
-    var refused = refusals.found()
-    refused.tell()
-    var emitter = Emitter(low, call_shape, value_allocation, block_keeping)
-    emitter.state.crash_rescuing = crash_rescuing
-    emitter.state.carries_every_routine = carries_every_routine
-    var code = emitter.emitted()
-    var spans = FunctionSpans(emitter, code)
-    var library = ReloadLibrary(spans, running, address)
-    library.declared_keys = declared
-    reload_written = library.written()
-    reload_answer = library.answer
-    reload_bytes = library.bytes
-    reload_host = library.host
+func system_for(state: Generators.X64.EmitterState): Generators.X64.SystemEmitting {
+    system = LinuxEmitting(state)
+    system.routines.carries_every_routine = carries_every_routine
+    return system
+}
+
+func writer_of(emitter: Generators.X64.Emitter, code: Buffer): Generators.X64.ExecutableLayout {
+    return ExecutableAndLinkableFormat(emitter, system, code)
 }

@@ -254,38 +254,35 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generator
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.WindowsX64 {
+func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
+    var target = Generators.WindowsX64()
+    return generator_for(low, target)
+}
+
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
+    var target = Generators.LinuxX64()
+    target.carries_every_routine = swaps
+    return generator_for(low, target)
+}
+
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func generator_for(
+    low: LowIntermediaryRepresentation.LoweredProgram,
+    target: Generators.X64.Target,
+): Generators.X64.Generator {
     var shape = call_shape()
     var allocating = value_allocation()
     var keeping = block_keeping(low)
-    var generator = Generators.WindowsX64(low, shape, allocating, keeping)
+    var generator = Generators.X64.Generator(low, shape, allocating, keeping, target)
     generator.crash_rescuing = crash_rescuing()
     return generator
 }
 
-# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.LinuxX64 {
-    var shape = call_shape()
-    var allocating = value_allocation()
-    var keeping = block_keeping(low)
-    var generator = Generators.LinuxX64(low, shape, allocating, keeping)
-    generator.crash_rescuing = linux_crash_rescuing
-    generator.carries_every_routine = swaps
-    return generator
-}
-
 # ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
-func get_linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
+func crash_rescuing(): Generators.X64.CrashRescuing {
     if swaps {
-        return Generators.LinuxX64.RescuedCrashes()
+        return Generators.X64.RescuedCrashes()
     }
-    return Generators.LinuxX64.StoppedCrashes()
-}
-
-# ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
-func crash_rescuing(): Generators.WindowsX64.CrashRescuing {
-    if swaps {
-        return Generators.WindowsX64.RescuedCrashes()
-    }
-    return Generators.WindowsX64.StoppedCrashes()
+    return Generators.X64.StoppedCrashes()
 }

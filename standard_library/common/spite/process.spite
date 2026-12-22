@@ -9,6 +9,8 @@ var arguments: List<String>
 var _output: Buffer? = null
 var _errors: Buffer? = null
 var _was_stopped = false
+var _chunk_size = 65536
+var _pause_milliseconds = 10
 
 func Process(starting_command: String, starting_arguments: List<String>) {
     command = starting_command
@@ -16,9 +18,7 @@ func Process(starting_command: String, starting_arguments: List<String>) {
 }
 
 func run(): Integer? {
-    if _has_volumes() {
-        fallback _runs_on_the_disk()
-    }
+    fallback _runs_on_the_disk()
     _output = null
     _errors = null
     _was_stopped = false
@@ -102,8 +102,53 @@ func _settings_prefix(): String {
 func _has_volumes(): Boolean
 
 func _runs_on_the_disk(): Boolean {
+    if not _has_volumes() {
+        return true
+    }
     var command_path: Path? = command
     fallback not command_path or not command_path.is_on_a_volume
     fallback not working_directory or not working_directory.is_on_a_volume
     return true
+}
+
+func _needs_quotes(text: String): Boolean {
+    var index = 0
+    while index < text.length {
+        var character_rune = text[index]
+        crash character_rune
+        var character: String = character_rune
+        if _needs_quotes_for(character) {
+            return true
+        }
+        index = index + character.length
+    }
+    return false
+}
+
+func _needs_quotes_for(character: String): Boolean
+
+func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_were_kept_apart: Boolean) {
+    _output = output_bytes
+    if errors_were_kept_apart {
+        _errors = errors_bytes
+    }
+}
+
+func _is_past_the_limit(started: Long): Boolean {
+    fallback time_limit
+    var now = _milliseconds_now()
+    var limit = time_limit.total('milliseconds')
+    return now - started >= limit
+}
+
+func _milliseconds_now(): Long
+
+func _zeroed(size: Integer): Buffer {
+    var room = Buffer(size)
+    var index = 0
+    while index < size {
+        room.append(0)
+        index = index + 1
+    }
+    return room
 }

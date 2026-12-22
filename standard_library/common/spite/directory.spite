@@ -138,12 +138,57 @@ func _sorted_names(want_folders: Boolean): List<String>? {
     return names
 }
 
+func exists(): Boolean {
+    var on_a_volume = _found_on_a_volume()
+    if on_a_volume.class == Boolean {
+        return on_a_volume
+    }
+    return _exists_on_the_disk()
+}
+
+func create(): Boolean {
+    fallback not _is_on_a_volume()
+    return _created_on_the_disk() or exists()
+}
+
+func _exists_on_the_disk(): Boolean
+
+func _created_on_the_disk(): Boolean
+
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func _has_volumes(): Boolean
+
+func _entry_names(want_folders: Boolean): List<String>? {
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        if place {
+            return place._preloaded_names(want_folders)
+        }
+    }
+    return _entry_names_on_the_disk(want_folders)
+}
+
+func _entry_names_on_the_disk(want_folders: Boolean): List<String>?
 
 func _place_on_a_volume(): Path? {
     var place: Path? = path
     fallback place
     fallback place.is_on_a_volume
     return place
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
+func _found_on_a_volume(): Boolean? {
+    fallback _has_volumes()
+    var place = _place_on_a_volume()
+    fallback place
+    var found = place._preloaded_folder_index()
+    return found.class == Integer
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
+func _is_on_a_volume(): Boolean {
+    fallback _has_volumes()
+    var place = _place_on_a_volume()
+    return place.class == Path
 }

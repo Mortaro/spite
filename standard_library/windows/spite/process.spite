@@ -1,7 +1,5 @@
 var kernel = Windows.Kernel32()
 var _pipe_size = 1048576
-var _chunk_size = 65536
-var _pause_milliseconds = 10
 var _startup_size = 104
 var _information_size = 24
 var _security_size = 24
@@ -18,9 +16,7 @@ var _finished_waiting = 0
 var _alone_without_a_window = 134218240
 
 func run_attached(): Integer? {
-    if _has_volumes() {
-        fallback _runs_on_the_disk()
-    }
+    fallback _runs_on_the_disk()
     var command_text = _command_line()
     var shell_line = "cmd.exe /c {command_text}"
     var child = _attached_child(shell_line)
@@ -35,9 +31,7 @@ func run_attached(): Integer? {
 
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
 func start(): Boolean {
-    if _has_volumes() {
-        fallback _runs_on_the_disk()
-    }
+    fallback _runs_on_the_disk()
     var command_text = _command_line()
     var shell_line = "cmd.exe /c {command_text} >nul 2>&1 <nul"
     var wide_line = shell_line._to_wide()
@@ -167,7 +161,7 @@ func _run_child(line: String): Integer? {
 func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_reading: Long): Integer? {
     var output_bytes = Buffer(0)
     var errors_bytes = Buffer(0)
-    var started = _tick_count()
+    var started = _milliseconds_now()
     var output_open = true
     var errors_open = errors_reading != 0
     var finished = false
@@ -190,7 +184,7 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
             if _is_past_the_limit(started) {
                 _terminate_job_object(job, 1)
                 _wait_for_object(child, -1)
-                _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+                _keep_what_was_read(output_bytes, errors_bytes, errors_reading != 0)
                 _was_stopped = true
                 return null
             }
@@ -201,27 +195,13 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
             }
         }
     }
-    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading != 0)
     var answer = _zeroed(4)
     var asked = _exit_code_of_process(child, answer)
     crash asked != 0
     var code = answer.read_integer_little_endian_at(0)
     crash code.class == Integer
     return code
-}
-
-func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Long) {
-    _output = output_bytes
-    if errors_reading != 0 {
-        _errors = errors_bytes
-    }
-}
-
-func _is_past_the_limit(started: Long): Boolean {
-    fallback time_limit
-    var now = _tick_count()
-    var limit = time_limit.total('milliseconds')
-    return now - started >= limit
 }
 
 func _read_what_waits(handle: Long, into: Buffer): Integer {
@@ -316,16 +296,6 @@ func _close_if_open(handle: Long) {
     }
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
-}
-
 func _system_spelling(path: String): String {
     return path.replace("/", "\\")
 }
@@ -365,19 +335,9 @@ func _quoted_argument(argument: String): String {
     return _quoted_text(argument)
 }
 
-func _needs_quotes(text: String): Boolean {
-    var index = 0
+func _needs_quotes_for(character: String): Boolean {
     var special = " \t\n\"&|<>^"
-    while index < text.length {
-        var character_rune = text[index]
-        crash character_rune
-        var character: String = character_rune
-        if special.contains(character) {
-            return true
-        }
-        index = index + character.length
-    }
-    return false
+    return special.contains(character)
 }
 
 func _quoted_text(text: String): String {
@@ -457,7 +417,7 @@ func _wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
     return kernel.wait_for_single_object(handle, milliseconds)
 }
 
-func _tick_count(): Long {
+func _milliseconds_now(): Long {
     return kernel.tick_count()
 }
 

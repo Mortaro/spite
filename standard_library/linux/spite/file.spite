@@ -19,48 +19,26 @@ var _modified_nanoseconds_offset = 120
 var _type_mask = 61440
 var _folder_type = 16384
 var _interrupted = -4
-var _from_here = 1
 var _nanoseconds_per_second: Long = 1000000000
 
-func exists(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            var found = place._preloaded_file_index()
-            if found.class == Integer {
-                return true
-            }
-            return false
-        }
-    }
+func _exists_on_the_disk(): Boolean {
     var status = _status_of(path)
     fallback status.class == Buffer
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) != _folder_type
 }
 
-func remove(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+func _removed_on_the_disk(): Boolean {
     var removed = _system.remove_file(path)
     return removed == 0
 }
 
-func lock(): LockedFile? {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+func _handle_to_lock(): Long? {
     var flags = _read_write_create.bits_or(_close_on_exec)
     var file = _system.open(path, flags, _new_file_mode)
     fallback file >= 0
     var handle: Long = file + 1
-    var locked = LockedFile(handle)
-    var held = locked._is_held()
-    fallback held
-    return locked
+    return handle
 }
 
 func _rename_to(new_path: String): Boolean {

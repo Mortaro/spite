@@ -8,40 +8,21 @@ var _create_always = 2
 var _open_existing = 3
 var _open_always = 4
 var _normal = 128
-var _from_here = 1
 var _failed_handle: Long = -1
 
-func exists(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            var found = place._preloaded_file_index()
-            if found.class == Integer {
-                return true
-            }
-            return false
-        }
-    }
+func _exists_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var attributes = _file_attributes(wide_path)
     return attributes != -1 and attributes.bits_and(16) == 0
 }
 
-func remove(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+func _removed_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var removed = _delete_file(wide_path)
     return removed != 0
 }
 
-func lock(): LockedFile? {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+func _handle_to_lock(): Long? {
     var read_and_write = -1073741824
     var share_everything = 7
     var open_always = 4
@@ -58,10 +39,7 @@ func lock(): LockedFile? {
         nothing,
     )
     fallback handle != -1
-    var locked = LockedFile(handle)
-    var held = locked._is_held()
-    fallback held
-    return locked
+    return handle
 }
 
 func _rename_to(new_path: String): Boolean {

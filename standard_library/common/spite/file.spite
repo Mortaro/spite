@@ -1,6 +1,7 @@
 var path: String
 
 var _largest_buffer_length: Long = 2147483647
+var _from_here = 1
 
 func File(starting_path: Path) {
     path = starting_path.written
@@ -205,6 +206,35 @@ func _put(text: String, mode: String): Boolean {
     return written == length and closed == 0
 }
 
+func exists(): Boolean {
+    var on_a_volume = _found_on_a_volume()
+    if on_a_volume.class == Boolean {
+        return on_a_volume
+    }
+    return _exists_on_the_disk()
+}
+
+func remove(): Boolean {
+    fallback not _is_on_a_volume()
+    return _removed_on_the_disk()
+}
+
+func lock(): LockedFile? {
+    fallback not _is_on_a_volume()
+    var handle = _handle_to_lock()
+    fallback handle
+    var locked = LockedFile(handle)
+    var held = locked._is_held()
+    fallback held
+    return locked
+}
+
+func _exists_on_the_disk(): Boolean
+
+func _removed_on_the_disk(): Boolean
+
+func _handle_to_lock(): Long?
+
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func _has_volumes(): Boolean
 
@@ -213,6 +243,22 @@ func _place_on_a_volume(): Path? {
     fallback place
     fallback place.is_on_a_volume
     return place
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
+func _found_on_a_volume(): Boolean? {
+    fallback _has_volumes()
+    var place = _place_on_a_volume()
+    fallback place
+    var found = place._preloaded_file_index()
+    return found.class == Integer
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
+func _is_on_a_volume(): Boolean {
+    fallback _has_volumes()
+    var place = _place_on_a_volume()
+    return place.class == Path
 }
 
 func _preloaded_part(place: Path, position: Long, count: Integer): Buffer? {

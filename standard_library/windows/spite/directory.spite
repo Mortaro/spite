@@ -3,30 +3,16 @@ var _find_data_bytes = 592
 var _longest_path_characters = 260
 var _reparse_point = 1024
 
-func exists(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            var found = place._preloaded_folder_index()
-            if found.class == Integer {
-                return true
-            }
-            return false
-        }
-    }
+func _exists_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var attributes = _file_attributes(wide_path)
     return attributes != -1 and attributes.bits_and(16) != 0
 }
 
-func create(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+func _created_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var created = _create_directory(wide_path, 0)
-    return created != 0 or exists()
+    return created != 0
 }
 
 func remove(): Boolean {
@@ -72,13 +58,7 @@ func _rename_to(new_path: String): Boolean {
     return kernel.move_file(from, to, 0)
 }
 
-func _entry_names(want_folders: Boolean): List<String>? {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            return place._preloaded_names(want_folders)
-        }
-    }
+func _entry_names_on_the_disk(want_folders: Boolean): List<String>? {
     var names = List<String>()
     var found = Buffer(_find_data_bytes)
     var pattern = "{path}/*"
