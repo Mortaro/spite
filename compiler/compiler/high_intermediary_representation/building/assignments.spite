@@ -733,15 +733,17 @@ func assign_an_item_through_a_type(
     var position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
     var value = fitting.fitted_value_of(statement.value, value_parameter.parameter_type)
     statements.forget_the_stored_items(target, value)
+    var written_into: Compiler.Value = typed
     if needs_the_value_first(statement, typed) or needs_the_value_first(statement, position) {
         value = held_value(statement, value)
         var object_again = state.values.value_of(target.target, null)
-        typed = collections.value_of_a_type(object_again, "set_at")
-        crash typed
+        var typed_again = collections.value_of_a_type(object_again, "set_at")
+        crash typed_again
+        written_into = typed_again
         position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
     }
     var arguments = [position, value]
-    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, typed, arguments)
+    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, written_into, arguments)
     var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
     statements.add(made)
 }
