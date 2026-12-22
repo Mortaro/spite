@@ -245,6 +245,9 @@ func is_alive(): Boolean {
   name starting with `_` is private to its class, for reads and writes alike (`'_hidden' is private to 'Secret'`).
 - The function named like the class is the constructor. Do not write an empty one: a class without a constructor
   is made from its defaults, and `func Monster() { }` is an error (`has an empty constructor: delete it`).
+- The entry class needs one: a program whose entry has functions, no constructor and only idle attributes (literals,
+  `Console()`) never runs anything, and building it is an error (`nothing in this program ever runs: ...`). No other
+  name starts a program, `main` and `constructor` included. `--check` does not ask, since a folder others load needs none.
 - A constructed object is kept and used: `Report(text)` written as a statement of its own is an error. A class
   whose construction is the whole point is a function instead (`report(text)` on the class that needs it).
 - A program is a folder, and it starts by constructing the class of the file named after the folder
@@ -1796,6 +1799,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `sqrt(x)`, `sqrtf(x)`, `pow(x, y)` | `this class has no function 'sqrt'` | `x.square_root`, `x.power(y)` |
 | `M_PI`, `f32::consts::PI`, `FLT_MAX`, `INT_MAX`, `INFINITY`, `NAN` | `'M_PI' is not a local, an attribute or a function of ...` | `Float.Pi()` (`Double.Pi()` for the 64-bit one), `Float.Largest()`, `Integer.Largest()`, `Float.Infinity()`, `Float.NotANumber()` |
 | `Float.pi`, `Float.pi()` | `the class Float answers only its presets, Pi(), Tau(), ..., and 'pi' is not one of them` | `Float.Pi()` |
+| `Float.Pi`, `angle.Pi` | fixed for you (`fixed:`); where it cannot be rewritten `'Float.Pi' is a preset of 'Float', so it is called: write 'Float.Pi()'` | `Float.Pi()` |
 | `count++`, `count += 1` | fixed for you on a plain name or path (`fixed: Spite has no '++'; wrote 'count = count + 1'`); on anything else `Spite has no '+=': write 'count = count + value'` | `count = count + 1` |
 | `condition ? a : b` | written as an `if` for you (`fixed:`) when `a` and `b` are plain values making the whole value of a `var`, an assignment or a `return`; elsewhere `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
 | `int`, `Int`, `bool`, `Bool` | `unknown type 'Int'`; `'int' abbreviates 'int', which could mean 'integer' or 'internal'` | `Integer`, `Boolean`: no name is abbreviated, the language's own included |

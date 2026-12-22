@@ -52,6 +52,29 @@ A constructor is setup, not logic, and the entry constructor is no exception: `f
 constructor ([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A program whose constructor grows
 complicated splits it into functions it calls, and then reads as a table of contents.
 
+### A program that never runs anything
+
+A class with functions, no constructor and nothing in its attributes that starts work would build into a program that
+ends at once, without a word. So building it is an error that names the constructor it lacks:
+
+```gdscript title=turns/turns.spite entry error
+var console = Console()
+
+func main() {
+    console.print("never shown")
+}
+```
+```diagnostic
+nothing in this program ever runs: a program runs by constructing its class, and 'Turns' has no constructor
+```
+
+No name but the class's own starts a program, `main` and `constructor` included. An attribute may start one: a class
+whose constructor does the work (`var level = Level()`), a call, text a class converts, or anything handed `this` or one
+of the class's functions.
+The error comes only when every attribute holds literals and objects that nothing starts, `Console()` among them. A
+folder that other programs load needs no constructor: `--check` never asks for one, and neither does `--repl`, where the
+functions are called by hand.
+
 Nothing reaches the program by position, and a named value is never read by its text: `--level=3` and a bare `--verbose` reach the program only as the
 `Environment` attributes they set, `var level = 0` and `var verbose = false`, typed, with a default and a name the
 compiler checks ([below](#run-time-settings-environment)). `Program` has no `arguments()`, no `argument_named` and no
