@@ -273,6 +273,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    only its constructor sets (`Call.known_regions`), which the specialised calls read to split the class.
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
+   After it, `late_defaults` takes the large defaults of ordinary classes out of `_attribute_defaults` and turns each
+   read of such an attribute into a call of a made function that makes it once
+   ([optimizations.md](optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read)). It runs after the bands
+   are cut and before every study of what a call assigns, so those studies see that the first read writes.
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
 10. `singleton_locks`: which functions wait or can be resumed, which singletons keep a lock and which loops share
    it (`HighProgram.waits`).
@@ -327,6 +331,9 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   function whose call the pass replaced, where the builder would have built them, so the order of the others stays
   as it was. `replaced` records the function a call reached before a pass
   replaced it, for `unreached_functions`.
+  A function whose body a pass writes itself through a building form goes to the context's `synthetic_functions`, like
+  one the builder writes. `synthetics_in_the_program` counts those the program has, so `build_the_needed` adds each
+  one since then exactly once, whether it was made before that call or during it.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes. Moving a function to the end of the order changes the executable, so such a pass is
@@ -550,6 +557,18 @@ that removes an arithmetic as dead or hoists it as invariant leaves a checked on
 result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, a fold into a constant). The
 emitter writes the check with its arithmetic, as a jump to a cold stop, and writes nothing for the check itself.
 
+## A join is read from its shape
+
+A text template, `"a {x} b"`, is built as the plain calls it means, `"a ".sum(String(from: x)).sum(" b")` (D5050),
+the hole a call of `String`'s conversion from the hole's class (`Literals.converted_to_text`; an enum's text and a
+`T?` hole, shown through `Printable`, keep their own forms), and the builder writes no mark on them. A call is a join (`Values.Call.is_a_join`, a getter) when it is the library's
+`String.sum` with one argument and its receiver is a fresh text, a text constant or another join, so the lowering may
+grow the receiver in place (`low_intermediary_representation/lowering/text_joins.spite`) and the passes that read joins
+(`constant_texts`, ownership, the loop and work proofs) see the same calls whether the program wrote the template or
+the sums. A template that opens with a hole starts from an empty text, `"".sum(...)`, so its first sum has a fresh
+receiver too. A pass that proves a text may grow where it stands, though nothing fresh shows it, marks the sum
+itself (`Values.Call.grows_in_place`, read by the getter too): a pass may mark a call, the builder never does.
+
 ## What a constructor takes
 
 A model, instruction or value class takes in its constructor every field a construction decides, so a field added
@@ -558,7 +577,7 @@ later is a compile error wherever the class is built (D1932, D2000). Three kinds
 - A fact a pass or a later step of the stage fills keeps its default, even where one construction already knows it:
   the ranges and folds on a `MachineOperation`, `Load.is_invariant` and `cannot_fault`, the `line` and `frames` a low
   call gets as it is emitted and inlined, `Call.is_guarded` and `hands_over`, the known arguments `split_classes` marks
-  on a high call and its lowering carries, `Values.Call.is_a_join` (marked on the call `method_call` made), the case
+  on a high call and its lowering carries, the case
   a `switch` names on its `Block` once the body is built, a `VectorLoop`'s steps and lanes, and a `Join`'s sources.
 - A list starts empty and the constructions that have items fill it (`Block.statements`, `Stop.labels` and `numbers`,
   `CallAt.decimal_sizes`); it is a parameter only when every construction hands one over (`Call.arguments`), since a
@@ -637,6 +656,38 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 (`SymbolTable.find_files`, then `FolderMap.library_class_files_of`, which takes `X` and `Spite.X` alike), a library
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
+
+## The library's members are named by reflection
+
+The compiler names a library member it builds on (`List`'s `append`, `Buffer`'s `filled_bytes`) once, in
+`symbols/library_members.spite`, and everywhere else reads it from there (`library_members.list_append`). Each name
+there is reflection on the class that has it (`List<Integer>.functions["append"].name`), so a library rename breaks
+the compiler's own build instead of its output (mortaro/spite#970), and the name is known while compiling, so reading
+it costs nothing (mortaro/spite#1226). A generic class is asked through any copy: `List<Integer>` and `List<String>`
+list the same members, as the copies are made from one declaration, so the table names one copy and nothing else does.
+A function is asked with a `crash` first, since its lookup answers a `FunctionDeclaration?`.
+
+What reflection cannot reach stays a plain text in the same file, each with the reason beside it: the fields of a
+class that stores its values itself (`List`, `String`, `Dictionary` describe no attributes, mortaro/spite#1224), the
+members of a class internal to the library (`Spite.Fault`, `Spite.Asserts`, `Spite.Settings`, `Spite.CopyTable`, which
+no code outside the library may name), `Spite.Function`'s fields, and walk members, which a class does not list. A
+name every class may answer (`drop`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
+not to one class, and is a constant of `Model.LanguageNames`. A member the compiler writes itself
+(`_deep_copy_in`, `_function_list`) is named where it is written. Each text of the table, an internal intrinsic of
+`Spite.Fault` or `Spite.Settings` too, also stands in `Symbols.LibraryNames.relied_on`, so a library without it is
+refused at every compile.
+
+Only names that are no library member stay texts elsewhere: class names, command-line flags, the system's own
+routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, the markup's `parent` and `children`,
+and the members the language gives a function value, a walk or a stored attribute rather than a library class
+(`instance`, `value`, `declaration`, `map_names`).
+
+### A getter's written name
+
+A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
+call is resolved, is the getter's written name: `library_members.written(library_members.list_count)` answers `count`,
+through `Model.AccessorNames.read_by`, the rule the language reads getters with. A name that is no getter is written
+as it is declared, so `library_members.list_each` is compared as it is.
 
 ## The resolver and the reflection builder
 

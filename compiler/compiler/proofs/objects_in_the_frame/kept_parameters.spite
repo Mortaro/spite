@@ -81,6 +81,7 @@ func every_text_buffer_stays(program: LowIntermediaryRepresentation.LoweredProgr
 }
 
 func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var loaded = List<Integer>()
     var block_index = 0
     while block_index < function.blocks.count {
@@ -88,7 +89,7 @@ func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): 
         var index = 0
         while index < block.instructions.count {
             var instruction = block.instructions[index]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == "String._buffer" {
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == "String.{library_members.buffer}" {
                 loaded.append(instruction.target)
             }
             index = index + 1

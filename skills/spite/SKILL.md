@@ -139,7 +139,9 @@ the program`, so fix them all before compiling again. A file that does not read 
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
 mistake, one for each broken statement. A later stage does not run on a broken input: type errors come
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
-be null) once it builds, so a clean list can be followed by a new one. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
+be null) once it builds, so a clean list can be followed by a new one. In a running `--hot-reload` session a public
+attribute nobody reads yet is told with its line but the save still goes in and nothing is removed, so write it, save,
+and read it from the next file; the next start judges it as a release build does. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
 and the values there: open that line, and do not add logging. The REPL is in
 [docs/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
@@ -206,7 +208,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
   one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
-  so a public default may read a private attribute declared below it.
+  so a public default may read a private attribute declared below it. A making works out its arguments, then the
+  defaults run, then the constructor's body, which sees them.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
@@ -331,7 +334,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
-  and a `then` never undoes its `else`. A `[]` proof also falls to a shrink through a local or parameter that may be
+  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). A path or `path.class == T` proves every
+  link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
+  none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
   A call through a function value reaches only the functions that can flow into it, a function value handed to a
   function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
@@ -343,11 +349,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback bunda.cu` after it; `clean(cu)`, and an own `clean()` after copying an own attribute (`this` is not
   counted), are followed like any call.
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
-  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
-  `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
+  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, or `reading` in its own
+  class, running `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
   error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
+- `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused

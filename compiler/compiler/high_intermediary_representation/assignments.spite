@@ -42,6 +42,7 @@ var untold_observers = List<String>()
 var is_in_an_untold_observer = false
 var is_reading_a_logged_value = false
 var last_shrink = ""
+var last_move = ""
 var keeps_the_reads = false
 var current_reads = List<Model.AttributeModel>()
 var reads_of = Dictionary<String, List<Model.AttributeModel>>()
@@ -217,6 +218,7 @@ func note_a_writer(attribute_key: String, index: Integer) {
 }
 
 func read_a_function(function: HighFunction) {
+    var language_names = Model.LanguageNames()
     current_function_key = function.function.key()
     current_calls = List<String>()
     current_writes = List<String>()
@@ -234,10 +236,15 @@ func read_a_function(function: HighFunction) {
     read_a_block(function.body)
     if not calls_only_its_parameters {
         parameter_calls.each(current_calls.append)
+        parameter_calls.each(note_a_list_function)
     }
     var key = function.function.key()
     if reads_on_what_it_made {
         key = "{key}@made"
+    }
+    var function_key = function.function.key()
+    if untold_observers.contains(function_key) {
+        current_calls = List<String>()
     }
     if is_the_typed_line(function.function) {
         current_writes.append(anything)
@@ -247,10 +254,9 @@ func read_a_function(function: HighFunction) {
         reads_of[key] = current_reads
     }
     var runs_its_drop = not local_drops.is_kept_for_the_run(function.function.owner)
-    if function.function.name == "drop" and runs_its_drop {
+    if function.function.name == language_names.drop_name and runs_its_drop {
         drops.append(key)
     }
-    var function_key = function.function.key()
     var made_here = local_drops.drops_made_by(function_key)
     made_here.each(current_calls.append)
     add_a_function(key, current_calls, current_writes)
@@ -1010,8 +1016,6 @@ func read_a_value(value: Compiler.Value?) {
         Values.AttributeRead: read_an_attribute(value)
         Values.Class.OfValue: read_a_value(value.described)
         Values.Class.Membership: read_a_value(value.tested)
-        Values.EnumFromText: read_a_value(value.text)
-        Values.EnumText: read_a_value(value.number)
         Values.ForeignCall: read_a_foreign_call(value)
         Values.Function.Value: read_a_taken_function(value)
         Values.Function.ValueCall: read_a_function_value_call(value)
@@ -1064,20 +1068,27 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
 }
 
 func read_a_call(call: Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
     if waits_write and waiting.contains(key) {
         note_a_wait()
     }
     var name = call.function.name
-    if name == "_write_value" and writes_past_the_end(call) {
-        current_writes.append("[+]{call.function.owner}")
-    } else if name == "_write_value" or name == "_forget_value" {
-        current_writes.append("[]{call.function.owner}")
+    if shrunk_lists.holds_items(call.function.owner) {
+        if name == library_members.list_write_value and writes_past_the_end(call) {
+            current_writes.append("[+]{call.function.owner}")
+        } else if name == library_members.list_write_value or name == library_members.list_forget_value {
+            current_writes.append("[]{call.function.owner}")
+            note_the_items_written(call.function.owner)
+        }
+    }
+    if name == library_members.list_read_value {
+        note_the_items_read(call)
     }
     if writes_bytes(call.function) {
         current_writes.append("Buffer.$bytes")
     }
-    note_a_shrink(call)
+    note_a_moved_item(call)
     if not follows_the_pieces_read_now(call) {
         var reached = key_on_what_it_made(call, key)
         current_calls.append(reached)
@@ -1111,34 +1122,75 @@ func is_library_code(function: Model.FunctionModel): Boolean {
     return library.holds(owner.file.path)
 }
 
-# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func note_a_shrink(call: Values.Call) {
-    fallback skips_fresh_objects and not is_in_the_library
-    var owner = call.function.owner
-    fallback shrunk_lists.holds_items(owner) and shrunk_lists.is_shrinking(call.function.name)
-    last_shrink = call.function.written_name()
-    var place = shrunk_lists.place_of(call.receiver)
-    if place.class == Values.LocalRead {
-        note_a_shrunk_local(place, owner)
-        return
-    }
-    current_writes.append("[-]*{owner}")
-    if place.class == Values.AttributeRead {
-        var attribute_key = attribute_key_of(place.attribute)
-        current_writes.append("[-]{attribute_key}")
-    } else {
-        current_writes.append("[-]{owner}")
-    }
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func note_the_items_written(owner: String) {
+    fallback keeps_the_reads
+    current_writes.append("{owner}.{shrunk_lists.items}")
 }
 
-func note_a_shrunk_local(local: Values.LocalRead, owner: String) {
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func note_the_items_read(call: Values.Call) {
+    fallback keeps_the_reads
+    var items = Model.AttributeModel(shrunk_lists.items, call.function.owner, call.value_type, null, false)
+    current_reads.append(items)
+}
+
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func note_a_moved_item(call: Values.Call) {
+    fallback skips_fresh_objects and not is_in_the_library
+    var owner = call.function.owner
+    fallback shrunk_lists.holds_items(owner) and shrunk_lists.may_move_an_item(call.function.name)
+    last_move = call.function.written_name()
+    note_a_changed_list(call, "[~]")
+    fallback shrunk_lists.is_shrinking(call.function.name)
+    last_shrink = last_move
+    note_a_changed_list(call, "[-]")
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func note_a_changed_list(call: Values.Call, mark: String) {
+    var owner = call.function.owner
+    var place = shrunk_lists.place_of(call.receiver)
+    if place.class == Values.LocalRead {
+        note_a_changed_local(place, owner, mark)
+        return
+    }
+    if place.class == Values.AttributeRead {
+        var attribute_key = attribute_key_of(place.attribute)
+        current_writes.append("{mark}*{owner}")
+        current_writes.append("{mark}{attribute_key}")
+        return
+    }
+    note_any_list_of(owner, mark)
+}
+
+func note_a_changed_local(local: Values.LocalRead, owner: String, mark: String) {
     if is_reading_a_logged_value {
-        current_writes.append("[-]local:{local.name}")
+        current_writes.append("{mark}local:{local.name}")
         return
     }
     fallback not fresh_locals.contains(local.name)
-    current_writes.append("[-]*{owner}")
-    current_writes.append("[-]{owner}")
+    note_any_list_of(owner, mark)
+}
+
+func note_any_list_of(owner: String, mark: String) {
+    current_writes.append("{mark}*{owner}")
+    current_writes.append("{mark}{owner}")
+}
+
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func note_a_list_function(key: String) {
+    fallback skips_fresh_objects and not is_in_the_library and shrunk_lists.holds_items(key)
+    var parts = key.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    fallback shrunk_lists.may_move_an_item(name)
+    var owner = parts.join(".")
+    last_move = name
+    note_any_list_of(owner, "[~]")
+    fallback shrunk_lists.is_shrinking(name)
+    last_shrink = name
+    note_any_list_of(owner, "[-]")
 }
 
 func value_may_shrink(value: Compiler.Value, watched: List<String>): Boolean {
@@ -1189,11 +1241,24 @@ func reaches_a_call_that_writes(watched: String): Boolean {
 }
 
 func shrink_shown(watched: List<String>): String {
+    return change_shown(watched, last_shrink)
+}
+
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func move_shown(watched: List<String>): String {
+    var shown = change_shown(watched, last_move)
+    if shown == "'set_at(...)'" {
+        return "a write into the list"
+    }
+    return shown
+}
+
+func change_shown(watched: List<String>, last_change: String): String {
     var index = 0
     while index < watched.count {
         var key = watched[index]
         if current_writes.contains(key) {
-            return "'{last_shrink}(...)'"
+            return "'{last_change}(...)'"
         }
         var shown = call_reaching(key)
         if not shown.is_empty {
@@ -1378,9 +1443,10 @@ func call_shown(key: String): String {
 
 # ../../documentation/optimizations.md#a-deep-copy-nothing-changes-is-the-original
 func writes_bytes(function: Model.FunctionModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback function.owner == "Buffer"
     var name = function.name
-    return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == "_use_foreign_storage"
+    return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == library_members.buffer_use_foreign_storage
 }
 
 func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): Boolean {
@@ -1419,12 +1485,13 @@ func reaches_no_writer(key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
 func writes_past_the_end(call: Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var on_this = call.receiver.class == Values.ThisRead
     var at = call.arguments[0]
     fallback on_this and at
     if at.class == Values.AttributeRead {
         var of_this = at.object.class == Values.ThisRead
-        return of_this and at.attribute.name == "_length" and at.attribute.owner == call.function.owner
+        return of_this and at.attribute.name == library_members.length and at.attribute.owner == call.function.owner
     }
     return false
 }
@@ -1520,6 +1587,7 @@ func call_a_value(called: Compiler.Value) {
     }
     calls_only_its_parameters = false
     reached.each(current_calls.append)
+    reached.each(note_a_list_function)
     reached.each(note_reached_through_a_value)
 }
 
@@ -1592,6 +1660,7 @@ func pass_a_value(argument: Compiler.Value) {
     if argument.class == Values.Function.Value {
         var key = argument.function.key()
         current_calls.append(key)
+        note_a_list_function(key)
     }
     if argument.class != Values.Function.Value and argument.value_type.kind == 'function' {
         pass_a_function_value(argument)
@@ -1606,6 +1675,7 @@ func pass_a_function_value(argument: Compiler.Value) {
     }
     var reached = reached_outside_kept_lists(argument)
     reached.each(current_calls.append)
+    reached.each(note_a_list_function)
 }
 
 func read_a_making(made: Values.MakeObject) {
@@ -1658,7 +1728,9 @@ func read_a_shape_call(call: Values.ShapeCall) {
     index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        members.append("{filler.name}.{call.member.name}")
+        var member_key = "{filler.name}.{call.member.name}"
+        members.append(member_key)
+        note_a_list_function(member_key)
         index = index + 1
     }
     pass_the_values_to(members, call.arguments)

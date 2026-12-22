@@ -95,6 +95,7 @@ var settings = LoweringSettings()
 var enters_the_cycles = false
 var cycle_answers: Dictionary<String, Boolean>? = null
 var cycle_capable = Dictionary<String, Integer>()
+var cycle_value_holders = Dictionary<String, Boolean>()
 var cycle_record = -1
 var cycle_table = -1
 var buffer_inside_flag = -1
@@ -130,6 +131,26 @@ func keys_the_runtime_names(): List<String> {
         named.append("_crash_gate")
     }
     return named
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_width(): Instructions.Load.Width {
+    if tags_classes {
+        return 'bits_16'
+    }
+    return 'bits_64'
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_read(target: Integer, object: Integer): Instructions.Load {
+    var width = class_word_width()
+    return Instructions.Load(target, object, 0, width, width == 'bits_64', "", false)
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_write(object: Integer, class_number: Integer): Instructions.Store {
+    var width = class_word_width()
+    return Instructions.Store(object, 0, class_number, width, "", false)
 }
 
 # ../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out

@@ -475,6 +475,7 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
         )
         return
     }
+    var unread = told_unread_attributes(quick, launch)
     if refusals.is_empty {
         if not quick.refusals_after_the_swap.is_empty {
             quick.refusals_after_the_swap = ""
@@ -482,7 +483,7 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
         }
         launch.append_a_line(
             log_path,
-            "checked after the swap in {took} ms ({quick.checks.checks_spent}): nothing refused",
+            "checked after the swap in {took} ms ({quick.checks.checks_spent}): nothing refused{unread}",
         )
         return
     }
@@ -490,7 +491,21 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
     launch.tell_the_console(
         "spite: the checks after the swap refuse the code now running (a reload that fixes it clears this):\n{refusals}",
     )
-    launch.append_a_line(log_path, "checked after the swap in {took} ms: refused\n{refusals}")
+    launch.append_a_line(log_path, "checked after the swap in {took} ms: refused\n{refusals}{unread}")
+}
+
+# ../../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func told_unread_attributes(quick: QuickReload, launch: Launch): String {
+    var unread = quick.checks.unread_attributes
+    fallback unread != quick.unread_after_the_swap
+    quick.unread_after_the_swap = unread
+    if unread.is_empty {
+        launch.tell_the_console("spite: every attribute is read again")
+        return "; every attribute is read again"
+    }
+    var told = "an attribute nobody reads yet; the running program keeps it:\n{unread}"
+    launch.tell_the_console("spite: {told}")
+    return "\n{told}"
 }
 
 # ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count

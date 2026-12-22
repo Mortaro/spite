@@ -125,10 +125,11 @@ func add(key: String) {
 }
 
 func note_every_drop() {
+    var language_names = Model.LanguageNames()
     var index = 0
     while index < program.built_functions.count {
         var built = program.built_functions[index]
-        if built.function.name == "drop" {
+        if built.function.name == language_names.drop_name {
             var key = built.function.key()
             note(key)
         }
@@ -280,8 +281,6 @@ func look(value: Compiler.Value?) {
         Values.AttributeRead: look(value.object)
         Values.Class.OfValue: look(value.described)
         Values.Class.Membership: look(value.tested)
-        Values.EnumFromText: look(value.text)
-        Values.EnumText: look(value.number)
         Values.MachineOperation: look_in_a_chain(value)
         Values.Negation: look(value.negated)
         Values.NumberRoom: look_at_both(value.made, value.number)
@@ -519,8 +518,6 @@ func holds_a_start(value: Compiler.Value?): Boolean {
         Values.AttributeRead: return holds_a_start(value.object)
         Values.Class.OfValue: return holds_a_start(value.described)
         Values.Class.Membership: return holds_a_start(value.tested)
-        Values.EnumFromText: return holds_a_start(value.text)
-        Values.EnumText: return holds_a_start(value.number)
         Values.MachineOperation: return holds_a_start_in_a_chain(value)
         Values.Negation: return holds_a_start(value.negated)
         Values.NumberRoom: return holds_either(value.made, value.number)

@@ -50,6 +50,9 @@ var generated_texts = Dictionary<String, String>()
 var typed_texts = Dictionary<String, String>()
 var markup_paths = List<String>()
 var live_prepared = List<String>()
+var live_typed = List<String>()
+var live_half_heard = Dictionary<String, String>()
+var live_followed = Dictionary<String, String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var declared_unions = Dictionary<String, String>()
@@ -157,7 +160,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
         note_the_asserts(class_file.path, tokens)
     }
     note_a_wrapping(class_file, text)
-    var members = WrittenMembers()
+    var members = Written.Members()
     members.write_into(tree)
     files[class_file.path] = tree
     trees_asked_about.remove_at(class_file.path)
@@ -1094,7 +1097,7 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
         var merged = AbstractSyntaxTree.Shapes.SourceFile(winner.path, winner.namespace)
         merged.declarations = merged_declarations
         if class_files.count > 1 {
-            var members = WrittenMembers()
+            var members = Written.Members()
             members.write_into(merged)
         }
         index = 0
@@ -1260,7 +1263,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
     } else {
         merged_places[name] = merged_declarations.count
         merged_declarations.append(declaration)
-        var written = WrittenMembers()
+        var written = Written.Members()
         if not written.is_a_written_member(declaration) {
             note_an_added_function(declaration)
         }
@@ -1269,7 +1272,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration: Compiler.Declaration) {
-    var written = WrittenMembers()
+    var written = Written.Members()
     var replaces_a_written = written.is_a_written_member(replaced)
     var is_written = written.is_a_written_member(declaration)
     fallback not is_written or replaces_a_written

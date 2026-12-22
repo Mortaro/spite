@@ -22,6 +22,14 @@ func open_a_block(line: Integer): OpenedBlock {
     return opened
 }
 
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func closed_branch(opened: OpenedBlock): HighIntermediaryRepresentation.Statements.Block {
+    var written = LoggedWrites(state)
+    written.log_a_blocks_end(opened.log_start, opened.end_line)
+    state.context.scope.lift_the_branch()
+    return closed_block(opened)
+}
+
 func closed_block(opened: OpenedBlock): HighIntermediaryRepresentation.Statements.Block {
     state.context.scope.leave()
     var made = HighIntermediaryRepresentation.Statements.Block(opened.line)
@@ -122,6 +130,26 @@ func narrowed_block_of(
     types: List<Model.Type>,
     check: String,
 ): HighIntermediaryRepresentation.Statements.Block {
+    return narrowed_body_of(written, paths, types, check, false)
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func narrowed_branch_of(
+    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    paths: List<String>,
+    types: List<Model.Type>,
+    check: String,
+): HighIntermediaryRepresentation.Statements.Block {
+    return narrowed_body_of(written, paths, types, check, true)
+}
+
+func narrowed_body_of(
+    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    paths: List<String>,
+    types: List<Model.Type>,
+    check: String,
+    lifts_its_proofs: Boolean,
+): HighIntermediaryRepresentation.Statements.Block {
     crash written
     var outer = state.built
     state.built = List<Compiler.Statement>()
@@ -132,6 +160,11 @@ func narrowed_block_of(
     note_one_check(paths, check)
     var log_start = state.context.logged_calls.count
     build_all(written.statements)
+    if lifts_its_proofs {
+        var logged = LoggedWrites(state)
+        logged.log_a_blocks_end(log_start, written.end_line)
+        state.context.scope.lift_the_branch()
+    }
     state.context.scope.leave()
     var made = HighIntermediaryRepresentation.Statements.Block(written.line)
     made.statements = state.built
@@ -281,6 +314,9 @@ func extend_the_reads_over_the_loop(base: Integer, log_start: Integer, reads_sta
         var is_proven_before_the_loop = read.proven_in_frame < base or read.start < log_start
         if is_proven_before_the_loop {
             read.loop_end = state.context.logged_calls.count
+        }
+        if read.proven_in_frame < base {
+            read.next_pass_end = state.context.logged_calls.count
         }
         index = index + 1
     }
@@ -536,6 +572,9 @@ func getter_on_the_way(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         return getter_on_the_way(value.converted)
     }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return getter_on_the_way(value.receiver)
+    }
     return ""
 }
 
@@ -567,13 +606,10 @@ func last_line_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDe
     return declaration.body.statements.last.line
 }
 
-func note_a_maybe_boolean(condition: Compiler.Expression?, linked: Compiler.Expression?) {
+func note_a_maybe_boolean(condition: Compiler.Expression?) {
     fallback is_a_bare_path(condition)
-    state.context.scope.enter()
-    if linked.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        read_facts(linked.left)
-        narrow_all(state.facts_paths, state.facts_types)
-    }
+    var condition_links = ConditionLinks(state.values.context, state.values)
+    condition_links.enter_the_links_of(condition)
     var written_value = state.values.value_of(condition, null)
     state.context.scope.leave()
     var value = state.values.result_of_handle(written_value)
@@ -607,6 +643,7 @@ func note_a_narrowed_copy(fact_path: String) {
     site.line = line
     site.copied_path = fact_path
     state.context.note_a_check_site(site)
+    MemberReads(state.context, state.values).note_a_copy_read(fact_path)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -924,46 +961,6 @@ func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Express
     state.context.counted_starts[name] = state.context.logged_calls.count
 }
 
-# ../../../../documentation/reflection.md#a-call-built-before-it-runs
-func stop_a_refilled_argument(
-    target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
-    object: Compiler.Value,
-    position: Compiler.Value,
-    line: Integer,
-) {
-    fallback object.class == HighIntermediaryRepresentation.Values.Call
-    fallback object.function.name == "get_arguments" and object.function.owner == "Spite.Call"
-    fallback position.class == HighIntermediaryRepresentation.Values.TextConstant
-    var owner = state.values.present_class_of(object)
-    var containing = owner.function_named("contains")
-    crash containing
-    state.context.need(containing)
-    var asked = List<Compiler.Value>()
-    asked.append(position)
-    var arguments = HighIntermediaryRepresentation.Values.Call(
-        object.function,
-        object.receiver,
-        object.arguments,
-        "",
-        "",
-    )
-    var filled = HighIntermediaryRepresentation.Values.Call(containing, arguments, asked, "", "")
-    crash target.target
-    var call_name = "call"
-    var written = target.target
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        crash written.target
-        var printer = Printers.Spite.ExpressionPrinter(written.target)
-        call_name = printer.text()
-    }
-    var message = "spite: '{call_name}.arguments[\"{position.text}\"]' is already set: a call fills each argument once, before '{call_name}.call()' runs it"
-    var stopped = HighIntermediaryRepresentation.Statements.Stop(message, line)
-    var stopping = HighIntermediaryRepresentation.Statements.Block(0)
-    stopping.statements.append(stopped)
-    var branch = HighIntermediaryRepresentation.Statements.If(filled, stopping, null, 0, "")
-    add(branch)
-}
-
 func hand_the_evaluation_to_its_rules(
     statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement,
     value: Compiler.Value,
@@ -1114,9 +1111,10 @@ func built_up_to_its_else_if(
     links: List<ElseIfLink>,
 ): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
     var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var ifs = Ifs(state)
     var fixing = Fixes.AfterBuilding.EveryFix()
-    statement.condition = operators.written_form(statement.condition)
+    statement.condition = condition_links.written_form(statement.condition)
     statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
     var written = statement.condition
     crash statement.condition
@@ -1130,8 +1128,8 @@ func built_up_to_its_else_if(
     note_a_proven_condition(written)
     note_a_tested_item(written)
     var rechecked_path = state.context.rechecked_path
-    statement.condition = operators.with_its_links(statement.condition)
-    note_a_maybe_boolean(written, statement.condition)
+    statement.condition = condition_links.with_its_links(statement.condition)
+    note_a_maybe_boolean(written)
     var build_reads_before = state.context.folded_build_reads
     state.context.builds_an_if_condition = true
     var condition = operators.condition_of(statement.condition)
@@ -1153,12 +1151,13 @@ func built_up_to_its_else_if(
     var types = state.facts_types
     var check = checking_text("if", written, statement.line)
     state.condition_start = condition_start
-    if statement.else_branch {
-        state.context.scope.hold_the_narrowings()
-    }
+    state.context.scope.hold_the_narrowings()
     var then_start = state.context.logged_calls.count
     var copies = ClassTestCopies(state)
     var then_branch = copies.then_branch_of(statement, paths, types, check)
+    state.condition_start = condition_start
+    state.context.rechecked_path = rechecked_path
+    state.context.rechecked_site = null
     var inner = ifs.else_if_of(statement)
     if inner {
         var link = ifs.opened_else_if(statement, condition, written_condition, then_branch, then_start)
@@ -1168,7 +1167,9 @@ func built_up_to_its_else_if(
     }
     var else_branch: HighIntermediaryRepresentation.Statements.Block? = null
     if statement.else_branch {
-        else_branch = ifs.other_branch_of(statement.else_branch, then_start, then_branch)
+        else_branch = ifs.other_branch_of(statement, then_start, then_branch)
+    } else {
+        ifs.join_the_skipped_way(statement, then_start, then_branch, written_condition)
     }
     var made = HighIntermediaryRepresentation.Statements.If(
         condition,
@@ -1179,14 +1180,8 @@ func built_up_to_its_else_if(
     )
     add(made)
     if not statement.else_branch and state.endings.always_leaves(then_branch) {
-        state.facts_paths = List<String>()
-        state.facts_types = List<Model.Type>()
-        state.facts_before_a_call = List<String>()
-        state.context.rechecked_path = rechecked_path
-        state.context.rechecked_site = null
-        read_a_negated_fact(statement.condition)
+        read_what_is_denied(statement.condition)
         narrow_all(state.facts_paths, state.facts_types)
-        state.condition_start = condition_start
         stamp_the_facts_before_a_call()
         note_the_leaving_if(written_condition, statement.line)
         var windows = Windows(state.context, state.values)
@@ -1315,6 +1310,40 @@ func is_a_parameter(name: String): Boolean {
     return false
 }
 
+# ../../../documentation/proofs.md#an-else-starts-with-the-opposite-of-its-condition
+func read_what_is_denied(condition: Compiler.Expression?) {
+    state.facts_paths = List<String>()
+    state.facts_types = List<Model.Type>()
+    state.facts_before_a_call = List<String>()
+    forget_the_kept_counts()
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    read_a_negated_fact(condition)
+    state.context.pending = kept
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func narrow_by_the_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var condition_links = ConditionLinks(state.values.context, state.values)
+    crash binary.left and binary.right
+    var left = condition_links.with_its_links(binary.left)
+    crash left
+    var linked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, binary.right)
+    narrow_by_a_linked_left(linked)
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func narrow_by_a_linked_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    if binary.operator == 'and' {
+        read_facts(binary.left)
+    } else {
+        read_what_is_denied(binary.left)
+        remember_a_negated_reading(binary.left)
+    }
+    state.context.scope.enter()
+    narrow_all(state.facts_paths, state.facts_types)
+}
+
 func note_the_leaving_if(written_condition: String, line: Integer) {
     var index = 0
     while index < state.facts_paths.count {
@@ -1427,10 +1456,11 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
 
 func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement, is_whole: Boolean): Boolean {
     var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var crashes = Crashes(state)
-    statement.condition = operators.written_form(statement.condition)
+    statement.condition = condition_links.written_form(statement.condition)
     var written_condition = statement.condition
-    statement.condition = operators.with_its_links(statement.condition)
+    statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
     var notes_the_orders = crashes.started_noting_the_orders(statement, is_whole)
     var condition = operators.condition_of(statement.condition)
@@ -1664,19 +1694,6 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
-func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    fallback Operators(state.values.context, state.values).reads_the_class_of_its_value(binary)
-    var class_path = state.values.class_test_path_of(binary)
-    fallback not class_path.is_empty
-    var member = state.values.class_test_type_of(binary)
-    var tested_written = tested_of_a_test(binary)
-    fallback not holds_an_untested_call(tested_written)
-    crash tested_written
-    fallback asks_presence(tested_written, member)
-    read_a_fact(tested_written)
-}
-
-# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func asks_presence(tested_written: Compiler.Expression, member: Model.Type): Boolean {
     var operators = Operators(state.values.context, state.values)
     var tested = state.values.value_of(tested_written, null)
@@ -1716,6 +1733,7 @@ func read_an_empty_question(asked: Compiler.Expression) {
 }
 
 func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
     fallback not holds_a_call(callee.target)
@@ -1723,7 +1741,7 @@ func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberEx
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not loops.holds_maybes(owner)
@@ -1746,6 +1764,7 @@ func read_a_counted_member(
     counted: Compiler.Expression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
     fallback not holds_a_call(callee.target)
@@ -1769,7 +1788,7 @@ func read_a_counted_member(
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not loops.holds_maybes(owner)

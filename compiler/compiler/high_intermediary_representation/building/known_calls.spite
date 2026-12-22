@@ -66,6 +66,7 @@ func declaration_in(
     listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     written: Compiler.Expression?,
 ): Model.FunctionModel? {
+    var language_names = Model.LanguageNames()
     var questions = Questions(values.context, values)
     fallback listed.name == "functions"
     var name = values.known_key_name_of(written)
@@ -74,11 +75,11 @@ func declaration_in(
     fallback described.class == String
     var model = context.program.class_named(described)
     fallback model and model.key != context.program.entry
-    if name == "equals" {
+    if name == language_names.equals_name {
         var equality = Equality(context, values)
         equality.list_the_given_equals(model)
     }
-    var function = model.function_named(name)
+    var function = ListedFunctions(context, values).named(model, name)
     fallback function
     var reflection = Reflection(context, values)
     fallback reflection.declarations.is_listed(function)
@@ -197,6 +198,7 @@ func remember_a_named_attribute(statement: AbstractSyntaxTree.Shapes.Statements.
 
 # ../../../../documentation/reflection.md#known-only-at-run-time
 func attributes_named_by(written: Compiler.Expression?): List<String> {
+    var library_members = Symbols.LibraryMembers()
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         return attributes_named_at(written)
     }
@@ -206,7 +208,7 @@ func attributes_named_by(written: Compiler.Expression?): List<String> {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
         return attributes_named_in(written)
     }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "name" {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == library_members.written(library_members.declaration_get_name) {
         return attributes_named_by(written.target)
     }
     return List<String>()
@@ -367,7 +369,8 @@ func fill_through(
     index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Statement? {
-    fallback member.name == "arguments"
+    var library_members = Symbols.LibraryMembers()
+    fallback member.name == library_members.written(library_members.declaration_get_arguments)
     var named = member.target
     if named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return fill_named(statement, index, named.name)
@@ -521,8 +524,9 @@ func runs_the_call(walk: AbstractSyntaxTree.Walk, call_name: String): Boolean {
 }
 
 func calls_through(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_name: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "call"
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == library_members.call_call
     var target = callee.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     return target.name == call_name
@@ -544,7 +548,8 @@ func ran_by(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "call"
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.call_call
     var named = callee.target
     if named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return ran_named(call, named.name)

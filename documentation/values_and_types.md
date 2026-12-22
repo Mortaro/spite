@@ -1298,6 +1298,14 @@ codegen value bound to a type and code no copy builds alike, or refused where no
 `return`, an assignment and an argument alike: `Monster` fits `Enemy`, and `null` fits the `?`. It fits a plain
 `Enemy` only once narrowed.
 
+#### A name only some classes of a union have
+
+An attribute or a function that not every class of the union has is read where the class is proven: inside a `case`, an
+`if` or a `while` that asks for it, or past a `fallback` or a `crash`. Anywhere else it is an error that names the
+classes that do have it: `only Branch has 'depth', and a Tree may be another class: read it where its class is proven,
+like inside 'if value.class == Branch { }' (a call in the path, or a write or call since the test that may change it,
+undoes the proof)`. A name no class of the union has is told as one that does not exist.
+
 A union may hold any class, `String`, a number class and `Boolean` included: the compiler keeps a number, a
 `Boolean` or an enum value held in a union with its class, so `switch`, class comparisons and narrowing tell `Integer` from
 `Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field.class == String`).
