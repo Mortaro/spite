@@ -755,12 +755,12 @@ Everything else is Claude's under D1758 (rows D4533-D4539, to confirm): the unit
 layout, eager front end and lazy back end, summaries for whole-program answers, reloads as cache updates, release
 reuse, no interpreter for now.
 
-## Appendix: the 228 mode tests inside stages
+## Appendix: the 227 mode tests inside stages
 
 Paths relative to `compiler/`.
 
-**A. holds (36).** building/compared_flows.spite:17, 39, 69; building/placeholder_defaults.spite:27, 50, 72, 90;
-banded_loops/pass_weights.spite:48; constant_texts/pass.spite:6; folded_dictionaries/pass.spite:23;
+**A. holds (35).** building/compared_flows.spite:17, 39, 69; building/placeholder_defaults.spite:27, 50, 72, 90;
+constant_texts/pass.spite:6; folded_dictionaries/pass.spite:23;
 folded_runs/pass.spite:18; literal_answers/pass.spite:11; overlapped_work/pass.spite:19;
 replaced_defaults/unread_attributes.spite:18; static_class_objects/pass.spite:7; static_singletons/pass.spite:7;
 unasked_call_declarations/pass.spite:13; unreached_functions/pass.spite:17; unread_fields/pass.spite:32;

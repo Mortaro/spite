@@ -32,6 +32,7 @@ var own_class = ""
 var own_written = List<String>()
 var element_written = false
 var fills_a_slot = false
+var followed_types = List<Model.Type>()
 var shared_element_read = ""
 var read_singletons = List<String>()
 var checking_deferred = List<String>()
@@ -124,6 +125,7 @@ func proves_a_loop(
         guarded_places = List<Compiler.Value>()
         guarded_keys = List<String>()
         walked_edges = List<String>()
+        followed_types = List<Model.Type>()
         made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
@@ -402,6 +404,7 @@ func supplied(
             held = stored_at(items_key)
         }
         if has(this_origin, owned) {
+            follow(function.answer)
             var reached = stored_at(items_key)
             var owned_items = joined(reached, owned)
             held = joined(held, owned_items)
@@ -429,6 +432,12 @@ func supplied(
         store(items_key, value_origin)
     }
     return 0
+}
+
+# ../../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func follow(of_type: Model.Type?) {
+    fallback of_type and not is_plain(of_type)
+    followed_types.append(of_type)
 }
 
 func stored_at(key: String): Integer {
@@ -565,6 +574,9 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
         return
     }
     write_through(object_origin, written.object, attribute.owner)
+    if has(object_origin, owned) {
+        follow(attribute.attribute_type)
+    }
     if has(object_origin, fresh) or has(object_origin, owned) {
         store("{attribute.owner}.{attribute.name}", value_origin)
     }
@@ -817,6 +829,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         origin = joined(origin, held)
     }
     if has(object_origin, owned) {
+        follow(attribute.attribute_type)
         var reached = joined(held, owned)
         origin = joined(origin, reached)
     }
