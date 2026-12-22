@@ -1,0 +1,344 @@
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+
+var ending_functions = ["ExitProcess", "TerminateProcess", "exit_group", "exit", "_exit", "abort"]
+var callers = Dictionary<String, List<String>>()
+var cycles = Model.CallCycles(callers)
+var enders = List<String>()
+var unknown_callers = List<String>()
+var may_end = Dictionary<String, Boolean>()
+var is_gathering = true
+var heard = Dictionary<String, Boolean>()
+var current = ""
+var line = 0
+var so_far = List<String>()
+var lines = Dictionary<String, Integer>()
+var exits = List<String>()
+var has_left = false
+var is_open = true
+var is_certain = true
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func gather(built: HighIntermediaryRepresentation.HighFunction) {
+    walk_a_function(built)
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func settle() {
+    is_gathering = false
+    cycles = Model.CallCycles(callers)
+    fallback not enders.is_empty
+    var waiting = enders.copy()
+    unknown_callers.each(waiting.append)
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not may_end.contains(key) {
+            may_end[key] = true
+            var calling = callers[key]
+            if calling.class == List<String> {
+                calling.each(waiting.append)
+            }
+        }
+    }
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func calls_back(key: String): Boolean {
+    var calling = callers[key]
+    fallback calling.class == List<String>
+    var index = 0
+    while index < calling.count {
+        var caller = calling[index]
+        if caller == key or cycles.are_in_one_cycle(caller, key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func certain_calls_of(built: HighIntermediaryRepresentation.HighFunction): List<String> {
+    walk_a_function(built)
+    return exits
+}
+
+func walk_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    current = built.function.key()
+    line = 0
+    heard = Dictionary<String, Boolean>()
+    so_far = List<String>()
+    lines = Dictionary<String, Integer>()
+    exits = List<String>()
+    has_left = false
+    is_open = true
+    is_certain = true
+    walk_a_block(built.body)
+    if is_open {
+        leave()
+    }
+}
+
+func leave() {
+    if has_left {
+        exits = exits.filter(so_far.contains)
+    } else {
+        exits = so_far.copy()
+    }
+    has_left = true
+}
+
+func hear_a_call(key: String) {
+    if is_gathering {
+        gather_a_call(key)
+        return
+    }
+    if may_end.contains(key) {
+        leave()
+    }
+    fallback is_certain and not so_far.contains(key)
+    fallback key == current or cycles.are_in_one_cycle(current, key)
+    so_far.append(key)
+    if not lines.contains(key) {
+        lines[key] = line
+    }
+}
+
+func gather_a_call(key: String) {
+    fallback not heard.contains(key)
+    heard[key] = true
+    var calling = callers[key]
+    if calling.class == List<String> {
+        calling.append(current)
+        return
+    }
+    callers[key] = [current]
+}
+
+func hear_an_unknown_call() {
+    if is_gathering {
+        unknown_callers.append(current)
+        return
+    }
+    if not enders.is_empty {
+        leave()
+    }
+}
+
+func hear_a_system_call(name: String) {
+    fallback ending_functions.contains(name)
+    if is_gathering {
+        enders.append(current)
+        return
+    }
+    leave()
+}
+
+func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while is_open and index < block.statements.count {
+        var statement = block.statements[index]
+        crash statement
+        walk_a_statement(statement)
+        index = index + 1
+    }
+}
+
+func walk_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: walk_on_a_line(statement.value, null, statement.line)
+        HighIntermediaryRepresentation.Statements.Assign: walk_on_a_line(statement.value, null, statement.line)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.Return: walk_a_return(statement)
+        HighIntermediaryRepresentation.Statements.If: walk_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: walk_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: walk_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Stop: leave_for_good()
+    }
+}
+
+func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    walk_on_a_line(evaluated.value, evaluated.waited, evaluated.line)
+}
+
+func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    walk_on_a_line(written.object, written.value, written.line)
+}
+
+func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    walk_on_a_line(written.object, written.value, written.line)
+}
+
+func walk_on_a_line(first: Compiler.Value?, second: Compiler.Value?, written_line: Integer) {
+    if written_line > 0 {
+        line = written_line
+    }
+    walk_both(first, second)
+}
+
+func walk_both(first: Compiler.Value?, second: Compiler.Value?) {
+    walk_a_value(first)
+    walk_a_value(second)
+}
+
+func walk_a_present(value: Compiler.Value) {
+    walk_a_value(value)
+}
+
+func walk_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    walk_on_a_line(returned.value, null, returned.line)
+    leave_for_good()
+}
+
+func leave_for_good() {
+    leave()
+    is_open = false
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var joined = List<String>()
+    var has_joined = false
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var test = link
+        walk_on_a_line(test.condition, null, test.line)
+        var before = so_far.copy()
+        walk_a_block(test.then_branch)
+        if is_open {
+            joined = joined_with(joined, has_joined)
+            has_joined = true
+        }
+        so_far = before
+        is_open = true
+        link = test.else_if()
+        if not link {
+            walk_a_block(test.else_branch)
+        }
+    }
+    if is_open {
+        joined = joined_with(joined, has_joined)
+        has_joined = true
+    }
+    so_far = joined
+    is_open = has_joined
+}
+
+func joined_with(joined: List<String>, has_joined: Boolean): List<String> {
+    if has_joined {
+        return joined.filter(so_far.contains)
+    }
+    return so_far.copy()
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    walk_on_a_line(loop.condition, null, loop.line)
+    var before = so_far.copy()
+    walk_a_block(loop.body)
+    if always_holds(loop.condition) {
+        if is_open {
+            leave_for_good()
+        }
+        return
+    }
+    so_far = before
+    is_open = true
+}
+
+func always_holds(condition: Compiler.Value?): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return condition.number != 0
+}
+
+func walk_a_value(value: Compiler.Value?) {
+    fallback value
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: walk_a_value(value.object)
+        HighIntermediaryRepresentation.Values.Call: walk_a_call(value)
+        HighIntermediaryRepresentation.Values.ShapeCall: walk_an_unknown_call(value.receiver, value.arguments)
+        HighIntermediaryRepresentation.Values.Function.Value: walk_a_value(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: walk_an_unknown_call(value.called, value.arguments)
+        HighIntermediaryRepresentation.Values.Conversion: walk_a_value(value.converted)
+        HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.EnumFromText: walk_a_value(value.text)
+        HighIntermediaryRepresentation.Values.EnumText: walk_a_value(value.number)
+        HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: walk_an_operation(value)
+        HighIntermediaryRepresentation.Values.MakeObject: walk_a_making(value)
+        HighIntermediaryRepresentation.Values.Negation: walk_a_value(value.negated)
+        HighIntermediaryRepresentation.Values.NumberRoom: walk_both(value.made, value.number)
+        HighIntermediaryRepresentation.Values.PresenceTest: walk_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    walk_a_value(call.receiver)
+    call.arguments.each(walk_a_present)
+    var key = call.function.key()
+    hear_a_call(key)
+}
+
+func walk_an_unknown_call(called: Compiler.Value?, arguments: List<Compiler.Value>) {
+    walk_a_value(called)
+    arguments.each(walk_a_present)
+    hear_an_unknown_call()
+}
+
+func walk_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    walk_a_value(call.library)
+    call.arguments.each(walk_a_present)
+    hear_a_system_call(call.function_name)
+}
+
+func walk_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
+    making.arguments.each(walk_a_present)
+    fallback making.constructor
+    var key = making.constructor.key()
+    hear_a_call(key)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func walk_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var links = [operation]
+    var next = left_link_of(operation)
+    while next {
+        links.append(next)
+        next = left_link_of(next)
+    }
+    var lowest = links.last
+    crash lowest
+    walk_a_value(lowest.left)
+    var was_certain = is_certain
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        if link.operator == 'and' or link.operator == 'or' {
+            is_certain = false
+        }
+        walk_a_value(link.right)
+        is_certain = was_certain
+        index = index - 1
+    }
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}

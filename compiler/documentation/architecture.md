@@ -151,6 +151,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    since the running program's manifest; none answers `unchanged` before anything is lowered.
 16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
    see `proofs.md`.
+17. `calls_that_never_end`: a function whose every path calls itself again, directly or through others, is a compile
+   error; see `proofs.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `proofs.md` lists them.
 

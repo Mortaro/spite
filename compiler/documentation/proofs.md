@@ -1362,6 +1362,16 @@ read by hand) is studied as [a pure function](#whether-a-function-is-pure): one 
 singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
 what they call, so it runs in every build.
 
+### A function that always calls itself is an error
+
+`calls_that_never_end` finds the calls a function makes on every path before it can leave: the calls of its
+statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
+is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
+call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
+a function value or a `type` may be such a call when the program has one. Functions whose certain calls lead back to
+themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
+are walked, and only the program's own functions are told of. It runs in every build.
+
 ### What a function reads and writes
 
 - **Status**: built (mortaro/spite#470).

@@ -762,7 +762,8 @@ none has a fallback beyond the error it gives.
   that is one hole are refused, naming the short form
   ([Control flow](control_flow.md)).
 
-Not proven anywhere, so write the check or accept the run-time report: how deep recursion goes (a stack overflow is
+Not proven anywhere, so write the check or accept the run-time report: how deep recursion goes (only
+[a function that always calls itself](functions_and_operators.md#a-function-that-always-calls-itself) is refused; a stack overflow is
 a [native fault report](failure.md#what-a-native-fault-reports)); unreachable code after a `return`; and two threads writing one number attribute of an instance they share.
 
 ---

@@ -941,7 +941,7 @@ its value, but line 5 runs 'set_target', which uses it, before it has one`), and
 never removed as one the constructor replaces.
 
 Every write outside its own setter runs the setter, so a setter that writes another attribute whose setter writes this
-one back is a recursion like any other, reported at run time as a stack overflow. A getter may compute and hand back
+one back is [a function that always calls itself](#a-function-that-always-calls-itself), a compile error. A getter may compute and hand back
 a fresh `String` or `List` as safely as it returns a field. An intercepted access is a direct call, which the compiler
 inlines like any small function.
 
@@ -1184,6 +1184,31 @@ A parameter that is never read is an error, as every unused name is: remove it, 
 signature needs it. An operator function's, a template's or a setter's parameter needs neither, since its
 signature is dictated from outside, and one of a function that replaces another by reopening its class is renamed
 `_name` for you, since that function keeps its parameters ([style.md](style.md#nothing-unused)).
+
+## A function that always calls itself
+
+A function that calls itself needs a path that returns first. One whose every path calls itself again can only end
+in a stack overflow, so it is a compile error at the call, and so are functions that always call each other:
+
+```gdscript title=endless_grow_error/endless_grow_error.spite entry error
+var console = Console()
+
+func EndlessGrowError() {
+    var grown = grow(3)
+    console.print(grown)
+}
+
+func grow(amount: Integer): Integer {
+    var next = amount + 1
+    return grow(next)
+}
+```
+```diagnostic
+endless_grow_error/endless_grow_error.spite:10: error: 'grow' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while' (in EndlessGrowError.grow)
+```
+
+An `if`, a `fallback`, a `crash`, the right side of an `and` or an `or`, or a call that may end the program
+(`program.exit(0)`) before the call is a way out, and the compiler does not judge whether it is ever taken.
 
 ## Functions the compiler calls by name
 
