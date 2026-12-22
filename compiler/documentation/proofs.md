@@ -3433,10 +3433,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   function is taken as a value, and a union or shape whose members are not known counts every class; a `type` the
   program knows and nothing fills counts none ([below](#a-type-nothing-fills-holds-nothing)). The function a
   `ForeignCallback` hands to C is such code too, with what
-  [a callback counts](#a-callback-counts-only-the-classes-it-reaches). So is every library function that blocks
-  (`Waits.blocks`: a file read or written, a socket, a line typed), in a program with started work: it runs whole on
-  [a helper thread](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait) while the program's thread
-  goes on, and it counts its `File`, its path and the bytes it is handed there.
+  [a callback counts](#a-callback-counts-only-the-classes-it-reaches). Started work counts more than what it calls:
+  [below](#a-helper-thread-counts-beside-started-work-only).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -3450,7 +3448,32 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
-  representation), tests/a_helper_thread_counts_with_a_lock (a file written while other work goes on).
+  representation).
+
+### A helper thread counts beside started work only
+
+- **Status**: built (D5226, Claude's; mortaro/spite#1144, #1200).
+- **Rule**: in a program with started work, a library function that blocks (`Waits.blocks`: a file read or written, a
+  socket, a line typed) runs whole on
+  [a helper thread](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait), its last releases included.
+  Two threads can count one object then, but one of the two always stands in started work:
+  - the caller of the helper goes on only after the helper has let go of everything it was handed (`_pool_join`), so
+    the two never count at once;
+  - meanwhile the program's thread runs started work and nothing else (`_scheduler_wait_for_a_helper` steps the
+    started frames), or, when it was started work that called the helper, any code of the program.
+
+  So a class is counted with a lock when started work can count it, and what only the helper and its caller count is
+  counted plainly, however often the program hands it on. What started work can count is what it calls, and also what
+  runs without a call being written: the `drop()` of a class it counts, the constructors and attribute defaults of a
+  singleton it counts, and the fault report, the same walk as [a callback's](#a-callback-counts-only-the-classes-it-reaches).
+- **Buys**: a program that reads files beside started work and hands many `Path`s on counts them plainly.
+- **Falls back**: every class counts with a lock when started work meets a union or a shape whose members are not
+  known, and in a build that swaps code.
+- **Lives in**: `proofs/no_thread_counts/proof.spite` (`add_what_started_work_runs`).
+- **Checked by**: tests/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
+  reaches is not), tests/a_helper_locks_only_what_started_work_counts (a path only the program and its helpers count is
+  plain; a class counted only in a `drop()` started work runs, and one only in a singleton's constructor it runs, are
+  locked).
 
 ### A band counts of its own object only what it reads
 
