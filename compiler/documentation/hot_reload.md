@@ -710,6 +710,21 @@ attribute's default, as for [a new attribute](#a-reload-moves-objects-to-new-att
 it in every live object of the class before the new code runs, so the code that now reads it finds what the plain
 build would have made.
 
+A quick answer lowers only the functions it built again, and `_attribute_defaults` is one of them only when the save
+adds an attribute or changes a default. So it takes the kept `_attribute_defaults` of each class with an attribute it
+reads again too (`QuickReload.lower_the_defaults_read_again`), or there would be nothing to write the fill from: a
+save that only changed a body then ran on objects whose slots still held nothing, a fault for an object
+(mortaro/spite#1181) and a silent 0 for a number.
+
+## A reload keeps making what the running program makes
+
+An attribute the running program makes and a save stops reading stays made: a reload leaves out only a default the
+running program left out (`unread` in its manifest) or one of an attribute it does not have
+(`ReloadHost.makes_the_default_of`). Its objects hold what the program wrote there, and the next save may read it
+again. Before, a full answer listed it as `unread`, and reading it again filled it with its default in every live
+object, so a counter began from 0 after its line was taken out and put back (D5325). A build with nothing running has
+an empty host and leaves out everything the rule allows.
+
 ## The studies read only the rebuilt functions again
 
 When a rebuilt function calls, reads, writes or makes other things, the server checks that the program's
