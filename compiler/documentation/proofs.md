@@ -3717,9 +3717,13 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: a band root's starters are the first functions outside the functions the loop was cut into (its pieces,
   the band's driver among them) on every call path up to it. When every starter is a function of the band's
   singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
-  go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
-  attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
-  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order:
+  go), and nothing the band's root reaches assigns an attribute of the singleton, the pieces skip the lock: the starter
+  holds it until the join, so every other thread still waits. The pieces may read any attribute, a list or an object
+  included: the band proof refuses a pass that writes into an object it does not own, and the functions that fill a
+  cache under the lock are calls, which take it and so make the loop run in order.
+  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order
+  (a function of the locked singleton, or one of another class that uses an attribute of it something assigns after
+  it is made, which [takes the lock for that use](#no-attribute-is-read-past-the-lock)):
   the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
   starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
   it reach the band's root, through every call the waits graph knows: functions of other locks, function values by
@@ -3733,11 +3737,14 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
   `high_optimization_passes/singleton_locks/bands_in_order.spite`.
 - **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
+  band_whose_helper_reads_its_held_singleton_runs_in_order, band_noting_in_its_held_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
   band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
   `fallback` keep their bands), band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
-  reaches the band only through another singleton's function), band_in_a_fixer_names_who_holds_the_lock (the report names the
-  function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
+  reaches the band only through another singleton's function),
+  band_reading_a_held_singleton_from_outside_runs_in_order (a pass reads the held singleton's attribute from another
+  class), band_in_a_fixer_names_who_holds_the_lock (the report names the
+  function whose loop runs its bands under the lock it holds), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
   band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
   band_appending_in_a_singleton_ends, band_summing_in_a_singleton_ends.

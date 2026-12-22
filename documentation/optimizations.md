@@ -1853,9 +1853,11 @@ func keep_the_chosen(): Integer {
 ```
 
 When a singleton takes its lock, `keep_the_chosen` holds it for its whole call, and its loop still runs in bands:
-the bands work for the call that holds the lock, so they read `names` and `chooser` without taking it again, and
+the bands work for the call that holds the lock, so they read `names` and `chooser` (numbers, texts, lists and
+objects alike, themselves or in the functions they call on them) without taking it again, and
 every other thread waits for the call as before. When a band would take a lock that may be held while the loop
-runs, such as by calling another function of the same singleton, or when a pass changes the singleton, the loop runs
+runs, such as by calling another function of the same singleton or, in another class, by reading an attribute that
+changes, or when a pass changes the singleton, the loop runs
 in order on the thread that started it: a band on another thread could wait for a lock that thread holds. A lock may
 be held while the loop runs when some function that takes it reaches the loop, through any calls, other locks'
 functions and callbacks included. A lock none of whose functions reaches the loop, such as the one a failing

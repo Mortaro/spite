@@ -30,6 +30,8 @@ var shared_singletons = List<String>()
 var shared_classes = List<String>()
 var touched_owners = Dictionary<String, List<String>>()
 var current_touched = List<String>()
+var touched_from_outside = Dictionary<String, List<String>>()
+var current_touched_from_outside = List<String>()
 var current_own_reads = List<String>()
 var own_reads = Dictionary<String, List<String>>()
 var has_callbacks = false
@@ -291,6 +293,23 @@ func is_a_locked_class(class_key: String): Boolean {
 # ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
 func is_assigned_after_making(attribute: Model.AttributeModel): Boolean {
     return attributes_assigned_after_making.contains("{attribute.owner}.{attribute.name}")
+}
+
+# ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
+func add_what_it_locks_from_outside(key: String, taken: List<String>) {
+    var touched = touched_from_outside[key]
+    fallback touched.class == List<String>
+    var own = owner_of(key)
+    var index = 0
+    while index < touched.count {
+        var attribute_key = touched[index]
+        var owner_key = owner_of(attribute_key)
+        var is_from_outside = owner_key != own and is_a_locked_class(owner_key)
+        if is_from_outside and attributes_assigned_after_making.contains(attribute_key) and not taken.contains(owner_key) {
+            taken.append(owner_key)
+        }
+        index = index + 1
+    }
 }
 
 func share(class_key: String) {
@@ -578,6 +597,7 @@ func read_a_function(function: HighFunction) {
     current_own_reads = List<String>()
     current_makes = List<String>()
     current_touched = List<String>()
+    current_touched_from_outside = List<String>()
     is_waiting = false
     touches_itself = false
     is_starting = false
@@ -613,6 +633,7 @@ func read_a_function(function: HighFunction) {
     callees_beyond_reports[key] = current_beyond_reports
     makes[key] = current_makes
     touched_owners[key] = current_touched
+    touched_from_outside[key] = current_touched_from_outside
     if is_waiting {
         waits_itself.append(key)
     }
@@ -799,11 +820,23 @@ func read_a_held_value(value: Compiler.Value?) {
 
 func read_an_attribute_write(written: Statements.Assign.Attribute) {
     current_touched.append(written.attribute.owner)
+    note_a_touch_from_outside(written.object, written.attribute)
     current_written.append(written.attribute.owner)
     if held_work.holds(written.attribute.attribute_type) {
         is_waiting = true
     }
     read_both(written.object, written.value)
+}
+
+# ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
+func note_a_touch_from_outside(object: Compiler.Value?, attribute: Model.AttributeModel) {
+    fallback object.class != Values.ThisRead
+    var owner = model.class_named(attribute.owner)
+    fallback owner and owner.is_singleton
+    var attribute_key = "{attribute.owner}.{attribute.name}"
+    if not current_touched_from_outside.contains(attribute_key) {
+        current_touched_from_outside.append(attribute_key)
+    }
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -897,6 +930,7 @@ func read_a_value_left_link_of(operation: Values.MachineOperation): Values.Machi
 
 func read_an_attribute(read: Values.AttributeRead) {
     current_touched.append(read.attribute.owner)
+    note_a_touch_from_outside(read.object, read.attribute)
     if read.object.class == Values.ThisRead and is_a_plain_value(read.attribute.attribute_type) {
         current_own_reads.append("{read.attribute.owner}.{read.attribute.name}")
         return
