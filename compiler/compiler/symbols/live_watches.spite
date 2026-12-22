@@ -20,10 +20,12 @@ var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var grown_before = List<List<Compiler.Declaration>>()
 var symbols: SymbolTable
+var written_names: LiveNames
 
 # ../../../documentation/markup.md#another-objects-attribute
 func LiveWatches(starting_symbols: SymbolTable) {
     symbols = starting_symbols
+    written_names = LiveNames(starting_symbols)
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
@@ -83,7 +85,7 @@ func type_a_passed_list(
     var written = attribute_type(tagged, "children")
     var item = item_of(written, "List<")
     fallback not item.is_empty
-    var qualified = qualified_of(item, tagged)
+    var qualified = qualified_type_of(item, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
     var made = generated.parsed_expression("List<{qualified}>()", declaration.line)
     declaration.value = made
@@ -177,6 +179,10 @@ func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceF
 func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     if name.is_empty {
         return name
+    }
+    var declared = written_names.declared(name, where)
+    if declared {
+        return declared.qualified
     }
     var class_file = class_file_of(name, where)
     if class_file and not library.holds(class_file.path) {
@@ -342,13 +348,13 @@ func watch_a_root(
     var seen = "_live_seen_{piece}_{place}"
     var item = item_of(written, "List<")
     if not item.is_empty {
-        var qualified = qualified_of(item, where)
+        var qualified = qualified_type_of(item, where)
         watch_a_collection(lines, watching, piece, root, place, "List<{qualified}>", "ListChange<{qualified}>")
         return
     }
     var pair = item_of(written, "Dictionary<")
     if not pair.is_empty {
-        var qualified = qualified_of(pair, where)
+        var qualified = qualified_type_of(pair, where)
         watch_a_collection(
             lines,
             watching,
@@ -374,7 +380,7 @@ func watch_a_root(
     fallback not names.is_empty
     prepare(watched, names)
     names.each(heard.append)
-    var qualified = qualified_of(written, where)
+    var qualified = qualified_type_of(written, where)
     lines.append("var {seen}: {qualified}? = null")
     watching.append("    var watched_{place} = {root}")
     watching.append("    var earlier_{place} = {seen}")
@@ -432,7 +438,7 @@ func follow_a_local(
     fallback not names.is_empty
     prepare(watched, names)
     names.each(heard.append)
-    var qualified = qualified_of(written, where)
+    var qualified = qualified_type_of(written, where)
     var followed = "_live_followed_{piece}_{name}"
     lines.append("var {followed} = List<{qualified}>()")
     lines.append("")
@@ -541,7 +547,7 @@ func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile):
     var length = written.length
     var given = written.slice(start + 1, length - 1)
     crash given.class == String
-    var qualified = qualified_of(given, where)
+    var qualified = qualified_type_of(given, where)
     return "Spite.TreeNode<{qualified}>"
 }
 
@@ -693,6 +699,7 @@ func item_of(written: String, opening: String): String {
 
 func class_file_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Mapping.ClassFile? {
     fallback not written.contains("<") and not values.contains(written)
+    fallback not written_names.declared(written, where)
     return symbols.find(written, where.namespace)
 }
 
@@ -704,24 +711,6 @@ func class_tree_of(
     fallback class_file
     fallback not library.holds(class_file.path)
     return symbols.file_for(class_file.path)
-}
-
-# ../../../documentation/markup.md#another-objects-attribute
-func qualified_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var parts = written.split(", ")
-    var qualified = List<String>()
-    var index = 0
-    while index < parts.count {
-        var part = parts[index]
-        var class_file = class_file_of(part, where)
-        if class_file and not library.holds(class_file.path) {
-            qualified.append(class_file.namespace)
-        } else {
-            qualified.append(part)
-        }
-        index = index + 1
-    }
-    return qualified.join(", ")
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
