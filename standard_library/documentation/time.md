@@ -7,7 +7,7 @@ var meeting = now + Duration(90, 'minutes')
 var zones = TimeZones()
 var zone = zones.find("America/New_York")
 crash zone
-console.print(meeting.to_string_in(zone))   # what a clock in New York shows then
+console.print("{meeting.to_string_in(zone)}")   # what a clock in New York shows then
 ```
 
 An exact moment is an `Instant`. It is the same everywhere. What a clock on the wall shows depends on where the wall is, so that needs a time zone. Spite

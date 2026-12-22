@@ -63,7 +63,7 @@ func CrateBox() {
     var crate = AxisAlignedBox(low, high)
     var player = Vector3(3.0, 0.5, 0.5)
     var near_crate = crate.expanded(1.0)
-    console.print(crate.contains(player), near_crate.contains(player))
+    console.print("{crate.contains(player)} {near_crate.contains(player)}")
     var touched = crate.closest_point(player)
     console.print(touched, crate.center, crate.size)
 }
@@ -123,7 +123,7 @@ func SeenCrates() {
     seen.from_view_projection = projection
     var in_front = Vector3(0.0, 0.0, -10.0)
     var behind = Vector3(0.0, 0.0, 10.0)
-    console.print(seen.contains_point(in_front), seen.contains_point(behind))
+    console.print("{seen.contains_point(in_front)} {seen.contains_point(behind)}")
 }
 ```
 ```output

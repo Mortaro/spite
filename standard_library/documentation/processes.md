@@ -1,0 +1,67 @@
+# `Process`
+
+Runs another program and gives you what it printed.
+
+```gdscript title=run_echo/run_echo.spite entry
+var console = Console()
+
+func RunEcho() {
+    var process = Process("echo", ["build", "finished"])
+    var code = process.run()
+    var output = process.read_output_as_string()
+    crash output.class == String
+    console.print("code", code, "output", output.trimmed)
+}
+```
+```output
+code 0 output build finished
+```
+
+The first text is the program. The list holds what you give to it, and each text in the list is one argument, also with spaces in
+it. A program is found the way your terminal finds it, and what your terminal knows by itself, such as `echo`, works too.
+
+**On Windows, never put text from strangers into the list or into `environment_variables`.** A `"` and a `&` in it can start a second
+program, and `%NAME%` is replaced by the variable of that name. Let through only letters and digits you know, as in
+[files.md](files.md#file-names-from-other-people).
+
+The name of the program and the names of environment variables are read by the shell on both systems. They always have to be yours.
+
+## Run it
+
+| Write | It does |
+|---|---|
+| `process.run()` | runs it, waits until it is done and answers its exit code. 0 usually means that all went well. `null` if it couldn't be started or took too long |
+| `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards |
+| `process.start()` | starts it and goes on at once. You never hear from it again, and it keeps running when your program ends. `false` if it couldn't be started |
+
+A program that doesn't exist isn't a `null`: the shell answers with a code of its own, 1 on Windows and 127 on Linux. On Linux a
+program that was ended by a signal answers 128 and the number of the signal.
+
+`run` and `run_attached` hold up the whole thread. In a game or a server nothing else happens until the program is done.
+
+## Say how
+
+Set these before you run it.
+
+| Write | It does |
+|---|---|
+| `process.working_directory = "tools"` | the folder it runs in. `null`, as it starts out, is yours |
+| `process.environment_variables["LOG"] = "1"` | gives it a variable, on top of those your program has |
+| `process.time_limit = Duration(30, 'seconds')` | how long `run` waits. After that, the program and all it started are ended. `null`, as it starts out, waits forever |
+| `process.with_errors = true` | puts what it prints as errors into the output |
+| `process.keeps_errors_apart = true` | keeps the errors for you to read on their own |
+
+`run_attached` and `start` don't look at `time_limit`. If you set neither of the last two, errors go to where your own program's
+errors go. `process.command` and `process.arguments` are what you made it with, and you may change them.
+
+## Read what it printed
+
+| Write | You get |
+|---|---|
+| `process.read_output_as_string()` | what it printed, or `null` if it didn't run or that isn't valid UTF-8 text |
+| `process.read_output_as_buffer()` | the same as bytes. `null` only if it didn't run |
+| `process.read_errors_as_string()`, `process.read_errors_as_buffer()` | what it printed as errors. `null` if you didn't set `keeps_errors_apart` |
+| `process.was_stopped` | whether the last `run` took longer than `time_limit`. What it had printed until then can still be read |
+
+The text ends as the program ended it, usually with a new line: `output.trimmed` takes that away. On Windows a line ends with two
+characters, `\r\n`. All of the output is kept in memory, with no limit.
