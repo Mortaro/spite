@@ -3,6 +3,19 @@ var state = FunctionLoweringState()
 var _address_hash_multiplier: Long = 6364136223846793005
 var _site_spread: Long = 1000003
 var _terminated_room = 256
+var _system_libraries = [
+    "kernel32.dll"
+    "ntdll.dll"
+    "user32.dll"
+    "gdi32.dll"
+    "advapi32.dll"
+    "bcrypt.dll"
+    "crypt32.dll"
+    "ncrypt.dll"
+    "secur32.dll"
+    "ws2_32.dll"
+    "ucrtbase.dll"
+]
 
 func Calls(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -803,8 +816,16 @@ func symbol_address(call: HighIntermediaryRepresentation.Values.ForeignCall, lib
         call.function_name,
         call.file_name,
     )
+    found.is_a_system_import = imports_from_the_system(call)
     lowering.emit(found)
     return address
+}
+
+# ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
+func imports_from_the_system(call: HighIntermediaryRepresentation.Values.ForeignCall): Boolean {
+    fallback state.program.imports_the_system
+    var file_name = call.file_name.lower_case
+    return _system_libraries.contains(file_name)
 }
 
 func note_the_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall, library: Integer) {
