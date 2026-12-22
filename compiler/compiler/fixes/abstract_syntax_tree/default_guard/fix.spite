@@ -136,7 +136,16 @@ func hoist_the_guard(
     problem.class_name = class_name
     problem.function_name = found.function_name
     problem.is_fix = true
+    problem.removes_code = drops_a_default(guard)
     found_problems.append(problem)
+}
+
+func drops_a_default(guard: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    crash guard.then_branch
+    var only = guard.then_branch.statements[0]
+    fallback only and only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    fallback only.value
+    return true
 }
 
 func insert_above(
