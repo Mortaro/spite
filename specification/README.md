@@ -118,7 +118,9 @@ with its `flags.txt` plus `--release`, the optimised build a program ships as, u
 build themselves: `--development`, `--hot-reload`, `--repl` or `--repl-port` (`--hot-reload=false` included, which keeps
 an inspectable build that swaps nothing). A development run says on its error output which port it listens on
 (`spite: repl listening on 127.0.0.1:41000 ...`); the runner leaves that line out of what it compares, since the port
-is whichever was free. A test that runs the compiler itself gives `--release` too where it means the optimised build.
+is whichever was free, and so the line a typed line says when it waits for a compile server that is still reading the
+program (`spite: the compile server is still reading the program, ...`), since whether a line arrives first is a matter
+of timing. A test that runs the compiler itself gives `--release` too where it means the optimised build.
 
 ### An output that changes from run to run
 
