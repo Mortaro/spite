@@ -8,6 +8,7 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var described_names = DescribedNames()
 var answered_depth = 0
+var filtered_items = Dictionary<String, Model.KnownValue>()
 
 func Constants(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -284,6 +285,10 @@ func known_local_named(name: String): Model.KnownValue? {
 }
 
 func known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Model.KnownValue? {
+    var filtered = filtered_items[identifier.name]
+    if filtered {
+        return filtered
+    }
     var known = known_local_named(identifier.name)
     if known {
         return known
@@ -381,6 +386,10 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if name == "instances" {
         return known_instances(member)
     }
+    var filtered_name = known_filtered_name(member)
+    if filtered_name {
+        return filtered_name
+    }
     var walked_name = known_walked_name(member)
     if walked_name {
         return walked_name
@@ -404,6 +413,15 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback described
     fallback described.kind == 'class'
     return member_of_a_class(described.text, name)
+}
+
+# ../../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
+func known_filtered_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var target = member.target
+    fallback member.name == "name" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var filtered = filtered_items[target.name]
+    fallback filtered and filtered.kind == 'function'
+    return reflected('text', filtered.text)
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling
@@ -639,8 +657,14 @@ func known_answer_of(
     if name == "satisfies_type" {
         return known_satisfaction(callee, written)
     }
+    if name == "filter" {
+        return known_filter(callee.target, written[0])
+    }
     var takes_a_text = name == "contains" or name == "starts_with" or name == "ends_with" or name == "split"
-    fallback takes_a_text or name == "count_name_starts_with" or name == "count_name_ends_with"
+    var counts_names = name == "count_name_starts_with" or name == "count_name_ends_with"
+    var asks_names = name == "any_name_starts_with" or name == "any_name_ends_with"
+    var asks_in_a_copy = asks_names and context.builds_one_of_many_copies
+    fallback takes_a_text or counts_names or asks_in_a_copy
     var target = known_of(callee.target)
     fallback target
     var argument = written[0]
@@ -733,7 +757,47 @@ func known_answer_with_a_text(target: Model.KnownValue, name: String, text: Stri
     if name == "count_name_ends_with" {
         return counted_by_name(target, "", text)
     }
+    if name == "any_name_starts_with" {
+        var starting = counted_by_name(target, text, "")
+        return truth(starting.number > 0, false)
+    }
+    if name == "any_name_ends_with" {
+        var ending = counted_by_name(target, "", text)
+        return truth(ending.number > 0, false)
+    }
     return null
+}
+
+# ../../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
+func known_filter(listed: Compiler.Expression?, written: Compiler.Expression?): Model.KnownValue? {
+    fallback context.builds_one_of_many_copies
+    var target = known_of(listed)
+    fallback target and target.lists_functions
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not context.scope.internal_name_of(written.name)
+    fallback answered_depth < 8
+    var function = context.current_class.function_named(written.name)
+    fallback function and function.declaration
+    var answered_calls = AnsweredCalls(context, values, this)
+    var answered = answered_calls.answered_expression(function.declaration)
+    fallback answered and function.declaration.parameters.count == 1
+    var parameter = function.declaration.parameters[0]
+    var kept = reflected('list', target.text)
+    var index = 0
+    while index < target.items.count {
+        var item = target.items[index]
+        filtered_items[parameter.name] = item
+        answered_depth = answered_depth + 1
+        var known = known_of(answered)
+        answered_depth = answered_depth - 1
+        filtered_items.remove_at(parameter.name)
+        fallback known and known.kind == 'truth'
+        if known.is_true {
+            kept.items.append(item)
+        }
+        index = index + 1
+    }
+    return kept
 }
 
 func text_answer(held: String, name: String, text: String): Model.KnownValue? {

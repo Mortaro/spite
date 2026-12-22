@@ -140,7 +140,7 @@ then also holds the session `Spite.Session` and the console `Spite.ReadEvaluateP
 (`spite_standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
 without waiting). The start of the program hands the entry instance to the session and starts the console, every
 check point asks the console whether a whole line waits, and once the constructor returns the console reads and
-runs lines until the input ends. A typed line's value is shown through `Console.Debuggable`, and a null through
+runs lines until the input ends. A typed line's value is shown through `Console.Shown`, and a null through
 `Null`'s own functions (D4370), so a build with a session counts `Null` among the classes it makes
 (`Builder.make_what_a_shown_null_needs`): a line that shows a nullable value then makes no class the program never
 made, and the compile server answers it without a full compile (`tests/repl_shows_a_new_class_without_a_compile`).
@@ -625,7 +625,7 @@ the whole checks took 64-70% of a typed line's 11-17 s (mortaro/spite#784).
 ## A type that holds a new class dispatches again
 
 When building a changed body or a typed line hands a class to a `type` that never held it (`Context.fillers_added`
-moved: a typed `names[0]` shows a `String` through the session's `_loop.shown_value(Console.Debuggable)`), the
+moved: a typed `names[0]` shows a `String` through the session's `_loop.shown_value(Console.Shown)`), the
 functions that call through that type were lowered with a dispatch over the classes it held. The server counts each
 type's classes before it builds (`GrownTypes.count_the_fillers`), and when a type grew it lowers again, beside the
 rebuilt functions, every built function that calls through it (`dispatches_again`, `asks_a_grown_shape`: a
@@ -637,7 +637,7 @@ for the classes it held.
 
 A quick answer swaps code into the running program, so everything that code makes or calls has to be there already
 or be written in the same reload. Building the new code can add a class the program never had: a typed `names[0]`
-shows a `String?` through `Console.Debuggable`, which adds `Spite.Absent` for the absent case. Before lowering, the
+shows a `String?` through `Console.Shown`, which adds `Spite.Absent` for the absent case. Before lowering, the
 server lays out every class of the program that has no layout yet and gives it the next class id
 (`QuickReload.lay_out_the_new_classes`, `Layout.lay_out_a_new_class`), as a full build would. After lowering, every
 call of a written function must go to a function the reload writes or the program runs

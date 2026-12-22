@@ -1,0 +1,59 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func WalkedLookups(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
+func decided_presence(expression: Compiler.Expression?): Compiler.Value? {
+    fallback context.builds_one_of_many_copies
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var listed = expression.target
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var lists_functions = listed.name == "functions"
+    fallback lists_functions or listed.name == "attributes"
+    var name = values.known_key_name_of(expression.index)
+    fallback name.class == String
+    var constants = Constants(context, values)
+    var listing = constants.known_of(listed)
+    fallback listing and listing.kind == 'list' and listing.is_reflected
+    var is_there = lists_the_name(listing, name, constants)
+    fallback is_there or lists_functions or is_handed_to_the_copy(listed.target, constants)
+    return values.boolean_constant(is_there)
+}
+
+func lists_the_name(listing: Model.KnownValue, name: String, constants: Constants): Boolean {
+    var index = 0
+    while index < listing.items.count {
+        var item = listing.items[index]
+        if constants.name_of_an_item(item) == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
+func is_handed_to_the_copy(target: Compiler.Expression?, constants: Constants): Boolean {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return target.name == "owner_class"
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var function = context.current_function
+    var walk_copy = function.walk_copy_or_empty()
+    if walk_copy.binds_a_class and target.name == function.bound_parameter() {
+        return true
+    }
+    var known = constants.known_local_named(target.name)
+    if known {
+        return true
+    }
+    return false
+}

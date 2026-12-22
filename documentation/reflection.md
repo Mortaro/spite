@@ -1649,6 +1649,58 @@ with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_class
 `Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
 walked as one.
 
+### A name looked up in each copy of a walk
+
+In a copy of a walk, a lookup by name over the walked class's `.functions` or `.attributes` is decided for that class,
+when the name is known in the copy: written out, or built from what the copy knows, as `"authorize_{function.name}"`.
+A name the class lists is there and a name it does not list is missing, so a `fallback`, `if` or `not` on the lookup
+keeps one branch in each copy, and the code after a `fallback` is compiled only for the classes it lets through:
+
+```gdscript title=walked_lookups/parts/rock.spite
+var weight = 2
+```
+```gdscript title=walked_lookups/parts/seat.spite
+var gold = 1
+
+func interest_gold(session: Integer): Boolean {
+    return session > 0
+}
+```
+```gdscript title=walked_lookups/schema.spite
+generic $piece_type
+
+var console = Console()
+
+func show() {
+    var made = $piece_type()
+    var interested = made.interest_gold(3)
+    console.print($piece_type.name, interested)
+}
+```
+```gdscript title=walked_lookups/walked_lookups.spite entry
+func WalkedLookups() {
+    Parts.nested_classes.each(bind)
+}
+
+func bind(part: Class) {
+    fallback part.functions["interest_gold"]
+    var schema = Schema<part>()
+    schema.show()
+}
+```
+```output
+Seat true
+```
+
+`Schema<part>` is made only for `Parts.Seat`; the copy of `bind` for `Parts.Rock` stops at the `fallback`. The walked
+class is the walk's parameter (`part` above), the class a walked function belongs to (`function.owner_class` in a walk
+over `.functions`), or a class handed to the function. The same questions are decided the same way:
+`part.has_function("interest_gold")`, `part.functions.any_name_starts_with("interest_")`,
+`part.functions.count_name_starts_with("interest_")`, and a filter by a function that answers while compiling
+([below](#a-function-that-answers-a-question-while-compiling)), `part.functions.filter(is_rule)`, asked `is_empty` or
+`count`. A lookup of an attribute the walked class does not declare is missing in its copy, not an error. Outside a
+walk, a lookup on a class named in the code is read as [above](#known-while-compiling).
+
 ### A walk reads only what its filter keeps
 
 The compiler reads a class of your program only when something it is sure to need asks for it

@@ -392,7 +392,7 @@ class (`Reads.named_attribute_object`), and a walk calls its function only on th
 function's `Value` (`WalkedLists.takes_the_attribute`), reading `.value` fitted into it. Its writer is a function of the
 owner's class (`Writers.writer_of`) made only when `Value` is the attribute's own type. An instance's attributes listed as a
 value are refused (`InstanceAttributeNamed`), since which attribute each item is would be known only while running.
-An object made from a class known only at run time is a `Console.Debuggable` (`Making.made_anew_type`), and a
+An object made from a class known only at run time is a `Console.Shown` (`Making.made_anew_type`), and a
 `Spite.Call` of a declaration known only at run time takes no arguments: its wrapper (`Wrappers.calling_on_wrapper`,
 `_called_on`) tests the instance's class and calls the function, and stops for one that takes arguments. The REPL keeps each `var` in a singleton the compiler writes for its name
 and class (`Reload.KeptValues`, `.spite/build/spite/kept_<name>_as_<Class>.spite`): `_loop.keep` and `_loop.kept` in the

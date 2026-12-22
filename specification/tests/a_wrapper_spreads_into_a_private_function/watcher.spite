@@ -1,0 +1,25 @@
+singleton
+
+var console = Console()
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "_spark"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    wrapped(passed_arguments(call))
+}
+
+func passed_argument(argument: Argument, call: Call<Console.Shown>): argument.class {
+    console.print("passing", argument.name)
+    return call.arguments[argument.name]
+}
