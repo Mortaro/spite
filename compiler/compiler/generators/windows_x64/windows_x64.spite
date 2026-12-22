@@ -1,63 +1,19 @@
-var low = LowIntermediaryRepresentation.LoweredProgram()
-var function_map = ""
-var reload_host = Model.ReloadHost()
-var reload_answer = List<String>()
-var reload_bytes = Buffer()
-var reload_written = false
-var call_shape: Generators.X64.CallShape = Generators.X64.Direct()
-var value_allocation: Generators.X64.ValueAllocation = Generators.X64.Allocation.Registers()
-var block_keeping: Generators.X64.BlockKeeping = Generators.X64.PlainBlocks()
-var crash_rescuing: Generators.X64.CrashRescuing = Generators.X64.StoppedCrashes()
-
-# ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func WindowsX64(
-    starting_low: LowIntermediaryRepresentation.LoweredProgram,
-    starting_shape: Generators.X64.CallShape,
-    starting_allocation: Generators.X64.ValueAllocation,
-    starting_keeping: Generators.X64.BlockKeeping,
-) {
-    low = starting_low
-    call_shape = starting_shape
-    value_allocation = starting_allocation
-    block_keeping = starting_keeping
-}
-
-func run(): Buffer {
-    var emitter = emitter_with_no_system()
-    var system = WindowsEmitting()
-    emitter.take_the_system(system)
-    var code = emitter.emitted()
-    var writer = PortableExecutable(emitter, system, code)
-    var bytes = writer.written()
-    function_map = emitter.function_map()
-    if not call_shape.slot_labels.is_empty {
-        var spans = Generators.X64.FunctionSpans(emitter, code)
-        var host_writing = Generators.X64.ReloadHostWriting(spans)
-        reload_host = host_writing.written(writer)
-    }
-    return bytes
-}
-
-# ../../../documentation/hot_reload.md#the-parts
-func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
-    var emitter = emitter_with_no_system()
-    var system = WindowsEmitting()
-    emitter.take_the_system(system)
-    var code = emitter.emitted()
-    var spans = Generators.X64.FunctionSpans(emitter, code)
-    var library = Generators.X64.ReloadLibrary(spans, running, address)
-    library.declared_keys = declared
-    reload_written = library.written()
-    reload_answer = library.answer
-    reload_bytes = library.bytes
-    reload_host = library.host
-}
-
 # ../../../documentation/architecture.md#the-targets
-func emitter_with_no_system(): Generators.X64.Emitter {
-    var convention = Generators.X64.Conventions.MicrosoftX64()
-    var table = convention.table()
-    var emitter = Generators.X64.Emitter(low, call_shape, value_allocation, block_keeping, table)
-    emitter.state.crash_rescuing = crash_rescuing
-    return emitter
+
+var convention = Generators.X64.Conventions.MicrosoftX64()
+var system = WindowsEmitting()
+
+func convention_table(): Generators.X64.CallingConvention {
+    return convention.table()
+}
+
+func refuse_what_it_cannot(_low: LowIntermediaryRepresentation.LoweredProgram) { }
+
+func system_for(_state: Generators.X64.EmitterState): Generators.X64.SystemEmitting {
+    system = WindowsEmitting()
+    return system
+}
+
+func writer_of(emitter: Generators.X64.Emitter, code: Buffer): Generators.X64.ExecutableLayout {
+    return PortableExecutable(emitter, system, code)
 }

@@ -1,0 +1,69 @@
+# ../../../documentation/architecture.md#the-targets
+
+var low = LowIntermediaryRepresentation.LoweredProgram()
+var target: Target = NoTarget()
+var function_map = ""
+var reload_host = Model.ReloadHost()
+var reload_answer = List<String>()
+var reload_bytes = Buffer()
+var reload_written = false
+var call_shape: CallShape = Direct()
+var value_allocation: ValueAllocation = Allocation.Registers()
+var block_keeping: BlockKeeping = PlainBlocks()
+var crash_rescuing: CrashRescuing = StoppedCrashes()
+
+# ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func Generator(
+    starting_low: LowIntermediaryRepresentation.LoweredProgram,
+    starting_shape: CallShape,
+    starting_allocation: ValueAllocation,
+    starting_keeping: BlockKeeping,
+    starting_target: Target,
+) {
+    low = starting_low
+    call_shape = starting_shape
+    value_allocation = starting_allocation
+    block_keeping = starting_keeping
+    target = starting_target
+}
+
+func run(): Buffer {
+    target.refuse_what_it_cannot(low)
+    var emitter = emitter_with_no_system()
+    var system = target.system_for(emitter.state)
+    emitter.take_the_system(system)
+    var code = emitter.emitted()
+    var writer = target.writer_of(emitter, code)
+    var bytes = writer.written()
+    function_map = emitter.function_map()
+    if not call_shape.slot_labels.is_empty {
+        var spans = FunctionSpans(emitter, code)
+        var host_writing = ReloadHostWriting(spans)
+        reload_host = host_writing.written(writer)
+    }
+    return bytes
+}
+
+# ../../../documentation/hot_reload.md#the-parts
+func run_reload(running: Model.ReloadHost, address: Long, declared: Dictionary<String, Boolean>) {
+    target.refuse_what_it_cannot(low)
+    var emitter = emitter_with_no_system()
+    var system = target.system_for(emitter.state)
+    emitter.take_the_system(system)
+    var code = emitter.emitted()
+    var spans = FunctionSpans(emitter, code)
+    var library = ReloadLibrary(spans, running, address)
+    library.declared_keys = declared
+    reload_written = library.written()
+    reload_answer = library.answer
+    reload_bytes = library.bytes
+    reload_host = library.host
+}
+
+# ../../../documentation/architecture.md#the-targets
+func emitter_with_no_system(): Emitter {
+    var table = target.convention_table()
+    var emitter = Emitter(low, call_shape, value_allocation, block_keeping, table)
+    emitter.state.crash_rescuing = crash_rescuing
+    return emitter
+}

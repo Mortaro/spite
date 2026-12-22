@@ -8,6 +8,7 @@ var no_convention = CallingConvention()
 var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var code = Buffer()
 var data = Buffer()
+var file = Buffer()
 var imports = List<String>()
 var text_address = 4096
 var data_address = 0
@@ -267,4 +268,38 @@ func fix_a_slot(fixup: Fixup) {
     }
     var distance = relative(fixup.at, data_address + target)
     code.write_integer_little_endian_at(fixup.at, distance)
+}
+
+# ../../../documentation/architecture.md#the-targets
+func write_padded(section: Buffer, alignment: Integer) {
+    var index = 0
+    while index < section.filled_bytes {
+        var read = section[index]
+        file.append(read)
+        index = index + 1
+    }
+    var file_count = file.filled_bytes
+    var padded = aligned(file_count, alignment)
+    while file.filled_bytes < padded {
+        file.append(0)
+    }
+}
+
+func word(value: Integer) {
+    var low_byte = value % 256
+    var high_byte = value / 256
+    var low: Byte? = low_byte
+    crash low.class == Byte
+    var high: Byte? = high_byte
+    crash high.class == Byte
+    file.append(low)
+    file.append(high)
+}
+
+func dword(value: Integer) {
+    file.append_integer_little_endian(value)
+}
+
+func qword(value: Long) {
+    file.append_long_little_endian(value)
 }

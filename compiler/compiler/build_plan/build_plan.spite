@@ -254,23 +254,28 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generator
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.WindowsX64 {
-    var shape = call_shape()
-    var allocating = value_allocation()
-    var keeping = block_keeping(low)
-    var generator = Generators.WindowsX64(low, shape, allocating, keeping)
-    generator.crash_rescuing = crash_rescuing()
-    return generator
+func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
+    var target = Generators.WindowsX64()
+    return generator_for(low, target)
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.LinuxX64 {
+func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
+    var target = Generators.LinuxX64()
+    target.carries_every_routine = swaps
+    return generator_for(low, target)
+}
+
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func generator_for(
+    low: LowIntermediaryRepresentation.LoweredProgram,
+    target: Generators.X64.Target,
+): Generators.X64.Generator {
     var shape = call_shape()
     var allocating = value_allocation()
     var keeping = block_keeping(low)
-    var generator = Generators.LinuxX64(low, shape, allocating, keeping)
+    var generator = Generators.X64.Generator(low, shape, allocating, keeping, target)
     generator.crash_rescuing = crash_rescuing()
-    generator.carries_every_routine = swaps
     return generator
 }
 

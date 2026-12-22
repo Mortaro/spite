@@ -829,7 +829,7 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 
 | File | System detail |
 |---|---|
-| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the generator `compiler.spite` picks: it names the convention the system uses (Microsoft x64 or System V, both in `x64/conventions/`), makes its `SystemEmitting` and executable writer and hands them to the shared emitter |
+| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.windows_generator(low)`, `linux_generator(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
 | `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
 | `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
 | `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
@@ -839,10 +839,14 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 | `windows_x64/unwind_information.spite` | the unwind entries and information Windows' unwinder reads (`RUNTIME_FUNCTION`, `UNWIND_INFO`) |
 | `linux_x64/executable_and_linkable_format.spite` | the ELF headers, segments and sections, and the table of routine addresses |
 
-Everything else, the low IR's translation to x64, the emitter, the instructions, the frames, the crash rescues, the
-first-call stub, the data layout, the spans and prologues the unwind data describes, the hot-reload manifest and
-reload library, lives in
-`generators/x64` and is written once.
+Everything else, the low IR's translation to x64, the generator, the emitter, the instructions, the frames, the crash
+rescues, the first-call stub, the data layout and the executable's bytes, the spans and prologues the unwind data
+describes, the hot-reload manifest and reload library, lives in `generators/x64` and is written once.
+
+`compiler/scripts/one_copy_per_system.py` keeps it that way: it fails when a file of `windows_x64` and one of
+`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more)
+than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. A step that moves
+shared code lowers the most in the same commit.
 
 ### A call shape and a value allocation are chosen by the plan
 
