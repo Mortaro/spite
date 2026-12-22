@@ -388,7 +388,7 @@ The cases that are genuinely hard:
 - **The compile server** stops holding a whole program in memory. It holds summaries and the session's index
   (function key to entry). It loads bodies from the cache when it needs them. So a rested server and a fresh one
   answer the same, and #855 (a rested server forgot the typed functions) cannot happen.
-- The quick path's checks (`QuickReload.skeleton_of`, `keeps_the_program_facts`, `changed_once_built`) become the
+- The quick path's checks (`ClassSkeletons.skeleton_of`, `QuickReload.keeps_the_program_facts`, `changed_once_built`) become the
   cache's own comparisons: interface digests, recorded answers, typed-body digests. The quick and full paths can
   no longer disagree (#827: a reordered enum changes the interface digest, so it is never quick).
 

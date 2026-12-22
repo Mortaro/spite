@@ -6,6 +6,9 @@ The compile server a `--hot-reload` or REPL run starts beside the program (`docu
 the program once, keeps it and answers on a local port, `client.spite` is a reload compile's question to it, and
 `quick_reload.spite` translates the changed bodies alone, or answers `full`; `swap_checks.spite` runs the checks after a
 swap and the checks of a typed line, and lists what a check refuses;
+`built_texts.spite` keeps the text each function was built as and what a rebuilt one reads now, `class_skeletons.spite`
+tells whether a class changed more than its bodies, and `study_differences.spite` names what a study of the whole
+program answers differently;
 `grown_types.spite` finds the functions to lower again when a type holds a new class; `studied_writes.spite` tells what a rebuilt function writes that it did not, and a drop no longer kept local.
 
 A development start goes through the server (`documentation/development_builds.md#how-a-start-runs-today-step-4`): `launch.spite`

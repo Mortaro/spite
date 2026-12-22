@@ -1,0 +1,40 @@
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+
+func waits_differ(before: HighIntermediaryRepresentation.Waits, after: HighIntermediaryRepresentation.Waits): String {
+    var found = difference("which functions wait", before.resumable, after.resumable)
+    found = found_or(found, "which singletons are locked", before.locked, after.locked)
+    found = found_or(found, "what touches a locked singleton", before.touching, after.touching)
+    found = found_or(found, "which singletons are shared", before.shared_singletons, after.shared_singletons)
+    found = found_or(found, "which classes are shared", before.shared_classes, after.shared_classes)
+    found = found_or(found, "which singletons are atomic", before.atomic_singletons, after.atomic_singletons)
+    found = found_or(found, "which singletons are steady", before.steady_singletons, after.steady_singletons)
+    found = found_or(found, "which calls are deferred", before.deferred_keys, after.deferred_keys)
+    found = found_or(found, "what runs in parallel", before.reached_in_parallel, after.reached_in_parallel)
+    found = found_or(found, "the work the program starts", before.started, after.started)
+    return found
+}
+
+func found_or(found: String, what: String, before: List<String>, after: List<String>): String {
+    fallback found.is_empty()
+    return difference(what, before, after)
+}
+
+func difference(what: String, before: List<String>, after: List<String>): String {
+    var index = 0
+    while index < after.count() {
+        var item = after[index]
+        if not before.contains(item) {
+            return "{what} changed ({item} now)"
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < before.count() {
+        var item = before[index]
+        if not after.contains(item) {
+            return "{what} changed ({item} no longer)"
+        }
+        index = index + 1
+    }
+    return ""
+}
