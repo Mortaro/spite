@@ -3,7 +3,6 @@
 var asked = List<Values.ShapeCall>()
 var getters_behind_a_type = List<Model.FunctionModel>()
 var getters_of_a_class = List<Model.FunctionModel>()
-var stops_at_a_narrowed_step = false
 var asks_the_item_readers = false
 var path_parts = PathParts()
 var lists = Building.ShrunkLists()
@@ -17,9 +16,6 @@ func PathGetters(starting_model: Model.ProgramModel) {
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func gather(way: Compiler.Value?) {
     fallback way
-    if way.class == Values.Conversion {
-        fallback not stops_at_a_narrowed_step or not is_a_narrowed_step(way)
-    }
     if way.class == Values.Call {
         note_a_getter(way)
     }
@@ -32,14 +28,6 @@ func gather(way: Compiler.Value?) {
 
 func gather_a_part(part: Compiler.Value) {
     gather(part)
-}
-
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func is_a_narrowed_step(way: Values.Conversion): Boolean {
-    if way.converted.class == Values.Call and not way.converted.arguments.is_empty {
-        return false
-    }
-    return way.kind == 'present' or way.kind == 'unbox' or way.kind == 'proven' and not way.shown.is_empty
 }
 
 func note_a_getter(call: Values.Call) {
@@ -79,15 +67,19 @@ func is_in_the_library(class_key: String): Boolean {
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func attributes_behind(read: NarrowedRead, every: List<Model.AttributeModel>): List<Model.AttributeModel> {
-    if read.watched_lists.is_empty and not is_a_library_item_reader(read.getter) {
+func attributes_behind(
+    read: NarrowedRead,
+    getter: String,
+    every: List<Model.AttributeModel>,
+): List<Model.AttributeModel> {
+    if read.watched_lists.is_empty and not is_a_library_item_reader(getter) {
         return every
     }
     var kept = List<Model.AttributeModel>()
     var index = 0
     while index < every.count {
         var attribute = every[index]
-        if decides_an_item(attribute, read.getter) {
+        if decides_an_item(attribute, getter) {
             kept.append(attribute)
         }
         index = index + 1

@@ -286,7 +286,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   The proof of `items[0]` itself asks the `[~]` keys only where the list's items may be `null` (`NarrowedRead.maybe_item`):
   there the check proved the item and not only the place. An item's place read through another item (`rows[0][1]`)
   asks for the items before it (`ItemPlaces.gather`). Where the read of the item is already refused for a shrink on
-  that line, what is below it is not told again (`told_shrinks`). Not asked in the library's own files, nor in a file the
+  that line, what is below it is not told again (`is_told_of_a_step`). Not asked in the library's own files, nor in a file the
   compiler wrote, like the `[]` proofs.
   A getter that reads an item reads the pseudo attribute `$items` of the list's class (`ShrunkLists.items`), which every
   `_write_value` that is not an append and every `_forget_value` writes: `squad.leader.life`, where `get_leader()`
@@ -295,10 +295,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: refused, "'friends[0].life' was proven before line 9, where 'reverse(...)' may put another item in
   'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line"; in a
   loop, at the call, "... inside this loop may put another item in 'friends[0]', which undoes what was proven about ...".
-  A copy of what stands below an item stays where the item may move (`KeptCopies.may_an_item_on_the_way_move`), and a
+  A copy of what stands below an item stays where the item may move (`PathChanges.moved_item`), and a
   second check after the move is no repeat.
 - **Lives in**: `high_intermediary_representation/item_places.spite`, `assignments.spite`, `building/shrunk_lists.spite`,
-  the pass `proofs/narrowings_kept_across_calls` (`check_the_items_on_the_way`), `proofs/proven_checks/kept_copies.spite`.
+  the pass `proofs/narrowings_kept_across_calls` (asking `PathChanges.moved_item`), `proofs/proven_checks/kept_copies.spite`.
 - **Checked by**: conformance/a_moved_item_is_proven_again,
   conformance/a_getter_reading_an_item_is_asked_again_after_a_move,
   conformance/an_item_whose_list_may_hold_null_is_proven_again,
@@ -324,14 +324,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   its own attributes and the items it reads count, and its own effect doesn't. `String` and `Buffer` are left out: the
   one never changes, and an item of the other halts with words where it is read. `grid[0] = friend` stores what
   `grid[0]` answers, so it keeps that proof.
-  A step proven again later than the path is asked again (`NarrowedRead.asks_every_step`), and a second check of a path
-  that ends in a getter is judged like one that ends in an attribute.
+  One class answers whether what a call or a write there does may change what the path answers: `PathChanges.change_at`,
+  which asks the list, the items on the way, the getters, the written steps and the called assignments in that order
+  and answers a `PathChange` saying which it was. The refusal and the copy fixer both ask it, so neither has a rule of
+  its own for a kind of step. A path is not told of what a step of it was told on that line (`is_told_of_a_step`), and
+  a second check of a path that ends in a getter is judged like one that ends in an attribute.
 - **Buys**: no proof rests on where a cursor stood, and a write of anything else undoes nothing.
 - **Falls back**: refused, "'friends[cursor.index]' was proven before line 9, where 'advance(...)' may assign 'index'
-  again, ...", once per item and not again for what is below it (`told_shrinks`); in a loop, at the write, "this write
+  again, ...", once per step and not again for what is below it; in a loop, at the write, "this write
   inside this loop may change 'index', which undoes what was proven about 'friends[index]' before the loop, ...".
-- **Lives in**: `high_intermediary_representation/path_parts.spite`, `writes.spite`, `path_getters.spite`,
-  `item_places.spite`, `building/scope.spite` (`reads_in_an_index`), the pass `proofs/narrowings_kept_across_calls`,
+- **Lives in**: `high_intermediary_representation/path_parts.spite`, `path_changes.spite`, `writes.spite`,
+  `path_getters.spite`, `item_places.spite`, `building/scope.spite` (`reads_in_an_index`), the pass `proofs/narrowings_kept_across_calls`,
   `proofs/proven_checks/kept_copies.spite`.
 - **Checked by**: conformance/what_an_index_is_read_from_undoes_a_proof,
   conformance/started_work_that_moves_an_index_undoes_a_proof, conformance/an_own_item_reader_is_asked_like_a_getter,
@@ -361,8 +364,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   reads, ..."). A read the proof could not see change still tests what the getter answers, and halts, "'thing.plain'
   was proven present, but reading it again answered nothing, since what it reads changed after the check".
 - **Lives in**: `reads.spite` (`note_a_getter_read`, `note_a_narrowed_read`), `path_getters.spite`, the pass
-  `proofs/narrowings_kept_across_calls` (`check_a_getter_read`, `check_the_getters_on_the_path`),
-  `proofs/proven_checks/kept_copies.spite` (`may_a_getter_on_the_path_change`), `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
+  `proofs/narrowings_kept_across_calls` (asking `PathChanges.changed_getter`),
+  `proofs/proven_checks/kept_copies.spite`, `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
   `low_intermediary_representation/lowering/conversions.spite` (`missing_words_of`).
 - **Checked by**: tests/getter_that_only_reads_keeps_narrowing, tests/copy_of_a_getter_with_an_effect_is_kept,
   tests/a_getter_that_only_reads_in_the_middle_of_a_path, tests/a_copy_of_a_path_with_a_changing_getter_is_kept;
@@ -396,8 +399,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   value assigned.
 - **Lives in**: `building/member_reads.spite` (`read_of`, `note_a_copy_read`), `path_getters.spite`, `writes.spite`
   (`getters_on_the_path`, `attributes_of`), `proofs/narrowings_kept_across_calls`
-  (`check_the_getters_on_the_path`) and `proofs/proven_checks/kept_copies.spite`
-  (`may_a_getter_on_the_path_change`).
+  (asking `PathChanges.changed_getter`) and `proofs/proven_checks/kept_copies.spite`
+  (`may_answer_through_a_type`).
 - **Checked by**: tests/a_member_behind_a_type_is_narrowed, tests/a_member_behind_a_type_is_asked_its_class,
   tests/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; conformance/a_copy_of_a_member_behind_a_type,
   conformance/a_getter_with_an_effect_behind_a_type, conformance/a_write_undoes_what_was_proven_behind_a_type,
@@ -672,7 +675,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
-  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other.
+  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`PathChanges.changed_getter`), and one through a getter that only reads is a copy like any other.
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`).
 - **Buys**: one name per value.

@@ -24,82 +24,46 @@ func keeps_a_value(site: HighIntermediaryRepresentation.Building.CheckSite): Boo
     return false
 }
 
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
     crash high
     if not has_read_the_program {
         assignments.read_for_narrowings(high)
         has_read_the_program = true
     }
-    assignments.logged_function_key = read.function_key
-    if may_a_getter_on_the_path_change(read) or may_an_item_on_the_way_move(read) {
+    var changes = HighIntermediaryRepresentation.PathChanges(read, assignments, high.model)
+    if changes.effect or may_answer_through_a_type(read, changes.getters) {
         return true
     }
-    if not read.getter.is_empty and getter_may_change_under(read) {
-        return true
-    }
-    var attributes = writes.attributes_of(read, high.model)
     var is_shared = is_in_a_shared_file(read)
     var index = read.start
     while index < read.loop_end {
-        var value = read.calls[index]
-        crash value
-        var reaches = not read.is_left_behind(index)
-        var may_change = is_handed_what_holds_it(read, value) or writes.undoes(read, index, high.model)
-        var is_a_call_there = is_shared and is_a_written_call(value)
-        var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
-        if reaches and (may_change or is_a_call_there or lets_go or may_assign_one_of(value, attributes)) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
-func may_an_item_on_the_way_move(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
-    var items = HighIntermediaryRepresentation.ItemPlaces(read)
-    var place = 0
-    while place < items.shown.count {
-        var watched = items.keys_watching(place)
-        var index = read.start
-        while index < read.loop_end {
+        if not read.is_left_behind(index) {
             var value = read.calls[index]
             crash value
-            var lets_go = read.lets_go_at(index) and assignments.let_go_may_shrink(watched)
-            if not read.is_left_behind(index) and (lets_go or assignments.value_may_shrink(value, watched)) {
+            if is_handed_what_holds_it(read, value) or is_shared and is_a_written_call(value) {
                 return true
             }
-            index = index + 1
+            if changes.change_at(index) {
+                return true
+            }
         }
-        place = place + 1
+        index = index + 1
     }
     return false
 }
 
-# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func may_a_getter_on_the_path_change(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func may_answer_through_a_type(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    getters: HighIntermediaryRepresentation.PathGetters,
+): Boolean {
     crash high
-    var found = writes.getters_on_the_path(read, high.model)
-    if read.copy_line != 0 {
-        if high.context {
-            found.gather_the_copied_fits(high.context.copied_fits)
-        }
-        if not found.getters_behind_a_type.is_empty {
-            return true
-        }
+    fallback read.copy_line != 0
+    if high.context {
+        getters.gather_the_copied_fits(high.context.copied_fits)
     }
-    var getters = found.every_getter()
-    var last_getter = read.getter
-    var may_change = false
-    var index = 0
-    while index < getters.count and not may_change {
-        var getter = getters[index]
-        read.getter = getter.key()
-        may_change = getter_may_change_under(read)
-        index = index + 1
-    }
-    read.getter = last_getter
-    return may_change
+    return not getters.getters_behind_a_type.is_empty
 }
 
 # ../../../../documentation/packages.md#a-package-is-fixed-by-its-own-compile
@@ -121,59 +85,6 @@ func is_a_written_call(value: Compiler.Value): Boolean {
     fallback not makes or value.value_type.name != "Spite.Asserts"
     var calls_a_value = value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
     return calls_a_function or makes or calls_a_value or value.class == HighIntermediaryRepresentation.Values.ShapeCall
-}
-
-# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
-    crash high
-    var path_getters = HighIntermediaryRepresentation.PathGetters(high.model)
-    var is_the_librarys = path_getters.is_a_library_item_reader(read.getter)
-    if not is_the_librarys and assignments.may_have_an_effect(read.getter) {
-        return true
-    }
-    var every = assignments.attributes_read_by(read.getter)
-    var attributes = path_getters.attributes_behind(read, every)
-    var is_shared = is_in_a_shared_file(read)
-    var index = read.start
-    while index < read.loop_end {
-        var value = read.calls[index]
-        crash value
-        var written = writes.attribute_a_getter_reads(read, index, attributes)
-        var reaches = not read.is_left_behind(index)
-        var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
-        var may_change = is_handed_what_holds_it(read, value) or lets_go or may_assign_one_of(value, attributes)
-        var is_a_call_there = is_shared and is_a_written_call(value)
-        if reaches and (written or may_change or is_a_call_there) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func let_go_may_assign_one_of(attributes: List<Model.AttributeModel>): Boolean {
-    var index = 0
-    while index < attributes.count {
-        var attribute = attributes[index]
-        if assignments.let_go_may_assign(attribute) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func may_assign_one_of(value: Compiler.Value, attributes: List<Model.AttributeModel>): Boolean {
-    var index = 0
-    while index < attributes.count {
-        var attribute = attributes[index]
-        if assignments.value_may_assign(value, attribute) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 # ../../../documentation/proofs.md#a-call-handed-what-holds-a-path-may-change-it

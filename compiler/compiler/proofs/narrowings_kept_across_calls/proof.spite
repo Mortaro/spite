@@ -4,12 +4,8 @@ var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
 var assignments = HighIntermediaryRepresentation.Assignments(high)
 var rule = Validators.HighIntermediaryRepresentation.KeptNarrowing.Validator()
-var writes = HighIntermediaryRepresentation.Writes()
-var lists = HighIntermediaryRepresentation.Building.ShrunkLists()
 var told = List<String>()
-var is_a_let_go_there = false
-var let_go_text = ""
-var told_shrinks = List<String>()
+var told_steps = List<String>()
 
 func check(starting: HighIntermediaryRepresentation.HighProgram) {
     high = starting
@@ -20,434 +16,66 @@ func check(starting: HighIntermediaryRepresentation.HighProgram) {
     high.narrowed_reads.each(check_a_read)
 }
 
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     fallback read.copy_line == 0 and not read.is_a_new_check
-    assignments.logged_function_key = read.function_key
-    if not read.watched_lists.is_empty {
-        check_an_item_read(read)
+    var changes = HighIntermediaryRepresentation.PathChanges(read, assignments, high.model)
+    if changes.effect and read.watched_lists.is_empty {
+        tell(read, changes.effect)
+        return
     }
-    check_the_items_on_the_way(read)
-    check_the_getters_on_the_path(read)
-    if not read.getter.is_empty {
-        check_a_getter_read(read)
-    }
-    fallback read.watched_lists.is_empty
-    var attributes = writes.attributes_of(read, high.model)
     var index = read.start
     while index < read.loop_end {
-        var value = read.calls[index]
-        crash value
         if not read.is_left_behind(index) {
-            check_what_reaches(read, index, value, attributes)
+            var change = changes.change_at(index)
+            if change {
+                tell(read, change)
+            }
         }
         index = index + 1
     }
 }
 
-# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
-func check_the_items_on_the_way(read: HighIntermediaryRepresentation.NarrowedRead) {
-    var items = HighIntermediaryRepresentation.ItemPlaces(read)
-    var place = 0
-    while place < items.shown.count {
-        var watched = items.keys_watching(place)
-        var shown = items.shown[place]
-        var index = read.start
-        while index < read.loop_end {
-            var value = read.calls[index]
-            crash value
-            var shrink_key = shrink_key_of(read, shown, index)
-            if not told_shrinks.contains(shrink_key) and not read.is_left_behind(index) {
-                check_what_moves_an_item(read, shown, index, value, watched)
-            }
-            index = index + 1
-        }
-        place = place + 1
-    }
-}
-
-func shrink_key_of(read: HighIntermediaryRepresentation.NarrowedRead, shown: String, index: Integer): String {
-    return "{read.path}|{read.function_key}|{read.line}|{index}|{shown}"
+func tell(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    change: HighIntermediaryRepresentation.PathChange,
+) {
+    var place = "{read.path}|{read.function_key}|{read.line}|{change.index}|"
+    fallback not is_told_of_a_step(place, read.shown)
+    told_steps.append("{place}{read.shown}")
+    fallback not is_told_already(read, change)
+    var rule_answer = rule.check(read, change)
+    rule_answer.tell()
 }
 
 # ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
-func note_a_told_item(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
-    fallback read.item_read
-    var key = shrink_key_of(read, read.shown, index)
-    told_shrinks.append(key)
-}
-
-# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
-func is_told_of_an_item(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer): Boolean {
-    var here = shrink_key_of(read, "", index)
-    var place = 0
-    while place < told_shrinks.count {
-        var told_key = told_shrinks[place]
-        if told_key.starts_with(here) {
-            var shown = told_key.slice(here.length, told_key.length)
-            crash shown.class == String
-            if read.shown.starts_with("{shown}.") or read.shown.starts_with("{shown}[") {
+func is_told_of_a_step(place: String, shown: String): Boolean {
+    var index = 0
+    while index < told_steps.count {
+        var told_step = told_steps[index]
+        if told_step.starts_with(place) {
+            var step = told_step.slice(place.length, told_step.length)
+            crash step.class == String
+            if shown == step or shown.starts_with("{step}.") or shown.starts_with("{step}[") {
                 return true
             }
         }
-        place = place + 1
+        index = index + 1
     }
     return false
 }
 
-func check_what_moves_an_item(
+func is_told_already(
     read: HighIntermediaryRepresentation.NarrowedRead,
-    shown: String,
-    index: Integer,
-    value: Compiler.Value,
-    watched: List<String>,
-) {
-    if assignments.value_may_shrink(value, watched) {
-        var called = assignments.move_shown(watched)
-        report_a_moved_item(read, shown, called, index)
-    } else if read.lets_go_at(index) and assignments.let_go_may_shrink(watched) {
-        var dropped = assignments.let_go_shown(watched)
-        var called = "the assignment, letting go of what it overwrites, runs {dropped}, which"
-        report_a_moved_item(read, shown, called, index)
-    }
-}
-
-func report_a_moved_item(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    shown: String,
-    called: String,
-    index: Integer,
-) {
-    var call_line = read.call_lines[index]
-    crash call_line.class == Integer
-    var key = "{read.path}|{read.function_key}|{read.shown}|{call_line}|{shown}"
-    fallback not told.contains(key)
-    told.append(key)
-    var rule_answer = rule.check_a_moved_item(read, shown, called, index)
-    rule_answer.tell()
-}
-
-# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func check_the_getters_on_the_path(read: HighIntermediaryRepresentation.NarrowedRead) {
-    var found = writes.getters_on_the_path(read, high.model)
-    var getters = found.every_getter()
-    var last_getter = read.getter
-    var last_name = read.getter_name
-    var index = 0
-    while index < getters.count {
-        var getter = getters[index]
-        read.getter = getter.key()
-        read.getter_name = found.shown_name_of(getter)
-        check_a_getter_read(read)
-        index = index + 1
-    }
-    read.getter = last_getter
-    read.getter_name = last_name
-}
-
-# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func check_a_getter_read(read: HighIntermediaryRepresentation.NarrowedRead) {
-    var path_getters = HighIntermediaryRepresentation.PathGetters(high.model)
-    var is_the_librarys = path_getters.is_a_library_item_reader(read.getter)
-    if read.watched_lists.is_empty and not is_the_librarys and not is_told_of_an_item(read, -1) {
-        report_an_effect(read)
-    }
-    fallback is_the_librarys or not assignments.may_have_an_effect(read.getter)
-    var every = assignments.attributes_read_by(read.getter)
-    var attributes = path_getters.attributes_behind(read, every)
-    var index = read.start
-    while index < read.loop_end {
-        var value = read.calls[index]
-        crash value
-        if not read.is_left_behind(index) {
-            check_what_reaches_a_getter(read, index, value, attributes)
-        }
-        index = index + 1
-    }
-}
-
-func report_an_effect(read: HighIntermediaryRepresentation.NarrowedRead) {
-    fallback assignments.may_have_an_effect(read.getter)
-    note_a_told_item(read, -1)
-    var rule_answer = rule.check_a_getter_with_an_effect(read, assignments)
-    rule_answer.tell()
-}
-
-func check_what_reaches_a_getter(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attributes: List<Model.AttributeModel>,
-) {
-    fallback not is_the_call(value, read.getter) and not writes.stores_a_present_item(read, value)
-    fallback not is_told_of_an_item(read, index)
-    var written = writes.attribute_a_getter_reads(read, index, attributes)
-    if written {
-        note_a_told_item(read, index)
-        var rule_answer = rule.check_a_getter_write(read, written.name, index)
-        rule_answer.tell()
-    }
-    var is_told = false
-    var moved: Model.AttributeModel? = null
-    var attribute_index = 0
-    while attribute_index < attributes.count {
-        var attribute = attributes[attribute_index]
-        var holds_the_items = attribute.name == lists.items
-        var may_assign = may_assign_there(read, index, value, attribute)
-        if may_assign and holds_the_items {
-            moved = attribute
-        }
-        if may_assign and not holds_the_items {
-            is_told = true
-            note_a_told_item(read, index)
-            var key = change_key_of(read, attribute, index)
-            told.append(key)
-            var called = called_there(value)
-            var rule_answer = rule.check_a_getter_change(read, called, attribute.name, index)
-            rule_answer.tell()
-        }
-        attribute_index = attribute_index + 1
-    }
-    fallback moved and not is_told
-    fallback may_assign_there(read, index, value, moved)
-    note_a_told_item(read, index)
-    var mover = called_there(value)
-    var moved_answer = rule.check_a_getter_moving_items(read, mover, index)
-    moved_answer.tell()
-}
-
-func check_an_item_read(read: HighIntermediaryRepresentation.NarrowedRead) {
-    read.watched_lists = read.lists_to_watch()
-    var attributes = writes.attributes_of_the_list(read, high.model)
-    var in_the_index = writes.attributes_of_the_index(read, high.model)
-    var index = read.start
-    while index < read.loop_end {
-        var value = read.calls[index]
-        crash value
-        if not read.is_left_behind(index) {
-            check_what_reaches_a_list(read, index, value, attributes)
-            check_what_reaches_the_index(read, index, value, in_the_index)
-        }
-        index = index + 1
-    }
-}
-
-# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func check_what_reaches_a_list(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attributes: List<Model.AttributeModel>,
-) {
-    if assignments.value_may_shrink(value, read.watched_lists) {
-        report_a_shrink(read, index)
-    } else if read.lets_go_at(index) and assignments.let_go_may_shrink(read.watched_lists) {
-        report_a_let_go_shrink(read, index)
-    }
-    if writes.undoes_the_list(read, index) {
-        report_a_renewed_list(read, index)
-    }
-    var attribute_index = 0
-    while attribute_index < attributes.count {
-        var attribute = attributes[attribute_index]
-        if may_assign_there(read, index, value, attribute) {
-            var called = called_there(value)
-            var rule_answer = rule.check_a_shrink(read, called, index)
-            rule_answer.tell()
-        }
-        attribute_index = attribute_index + 1
-    }
-}
-
-# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
-func check_what_reaches_the_index(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attributes: List<Model.AttributeModel>,
-) {
-    if writes.undoes_the_way_there(read, index) and not writes.undoes_the_list(read, index) {
-        report_a_write(read, index)
-    }
-    report_what_may_assign(read, index, value, attributes)
-}
-
-# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
-func report_a_renewed_list(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
-    if writes.is_through_another_name(read, index) {
-        var rule_answer = rule.check_a_shrinking_write(read, index)
-        rule_answer.tell()
-        return
-    }
-    var rule_answer = rule.check_a_shrink(read, "this write", index)
-    rule_answer.tell()
-}
-
-func report_a_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
-    var shrink_key = shrink_key_of(read, read.shown, index)
-    told_shrinks.append(shrink_key)
-    var called = assignments.shrink_shown(read.watched_lists)
-    var rule_answer = rule.check_a_shrink(read, called, index)
-    rule_answer.tell()
-}
-
-# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func report_a_let_go_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
-    var shrink_key = shrink_key_of(read, read.shown, index)
-    told_shrinks.append(shrink_key)
-    var shown = assignments.let_go_shown(read.watched_lists)
-    var called = "the assignment, letting go of what it overwrites, runs {shown}, which"
-    var rule_answer = rule.check_a_shrink(read, called, index)
-    rule_answer.tell()
-}
-
-# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func may_assign_there(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attribute: Model.AttributeModel,
+    change: HighIntermediaryRepresentation.PathChange,
 ): Boolean {
-    is_a_let_go_there = false
-    if assignments.value_may_assign(value, attribute) {
+    fallback change.kind == 'assigned' or change.kind == 'moved'
+    var call_line = read.call_lines[change.index]
+    crash call_line.class == Integer
+    var key = "{read.path}|{read.function_key}|{read.shown}|{call_line}|{change.changed}"
+    if told.contains(key) {
         return true
     }
-    fallback read.lets_go_at(index)
-    is_a_let_go_there = assignments.let_go_may_assign(attribute)
-    fallback is_a_let_go_there
-    var attribute_key = assignments.attribute_key_of(attribute)
-    var written_keys = [attribute_key, "?.{attribute.name}"]
-    var shown = assignments.let_go_shown(written_keys)
-    let_go_text = "the assignment, letting go of what it overwrites, runs {shown}, which"
-    return true
-}
-
-func called_there(value: Compiler.Value): String {
-    if is_a_let_go_there {
-        return let_go_text
-    }
-    return called_in(value)
-}
-
-func check_what_reaches(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attributes: List<Model.AttributeModel>,
-) {
-    if writes.undoes(read, index, high.model) {
-        report_a_write(read, index)
-    }
-    report_what_may_assign(read, index, value, attributes)
-}
-
-func report_what_may_assign(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attributes: List<Model.AttributeModel>,
-) {
-    var attribute_index = 0
-    while attribute_index < attributes.count {
-        var attribute = attributes[attribute_index]
-        if may_assign_there(read, index, value, attribute) {
-            report(read, index, value, attribute)
-        }
-        attribute_index = attribute_index + 1
-    }
-}
-
-func report_a_write(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
-    fallback not is_told_of_an_item(read, index)
-    note_a_told_item(read, index)
-    var written_name = writes.written_name(read, index)
-    if writes.is_through_another_name(read, index) {
-        var rule_answer = rule.check_a_write(read, written_name, index)
-        rule_answer.tell()
-        return
-    }
-    var rule_answer = rule.check_a_direct_write(read, written_name, index)
-    rule_answer.tell()
-}
-
-func change_key_of(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    attribute: Model.AttributeModel,
-    index: Integer,
-): String {
-    var call_line = read.call_lines[index]
-    crash call_line.class == Integer
-    return "{read.path}|{read.function_key}|{read.shown}|{call_line}|{attribute.name}"
-}
-
-func report(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    index: Integer,
-    value: Compiler.Value,
-    attribute: Model.AttributeModel,
-) {
-    fallback not is_told_of_an_item(read, index)
-    note_a_told_item(read, index)
-    var key = change_key_of(read, attribute, index)
-    fallback not told.contains(key)
     told.append(key)
-    var called = called_there(value)
-    var writer = assignments.writer_reached(attribute)
-    if not is_a_let_go_there and not writer.is_empty and not is_the_call(value, writer) {
-        var chain = assignments.chain_to_the_writer(attribute)
-        if chain.is_empty {
-            called = "{called}, which reaches '{writer}',"
-        } else {
-            called = "{called}, through {chain},"
-        }
-    }
-    var rule_answer = rule.check(read, attribute.name, called, index)
-    rule_answer.tell()
-}
-
-func called_in(value: Compiler.Value): String {
-    switch value {
-        HighIntermediaryRepresentation.Values.Call: return named_call(value)
-        HighIntermediaryRepresentation.Values.MakeObject: return "making a '{value.value_type.name}'"
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return "a call through a function value"
-        HighIntermediaryRepresentation.Values.ShapeCall: return "'{value.member.name}(...)' through a type"
-        HighIntermediaryRepresentation.Values.Conversion: return converted_call_in(value)
-        HighIntermediaryRepresentation.Values.WholeNumber: return "a call here"
-        HighIntermediaryRepresentation.Values.DecimalNumber: return "a call here"
-        HighIntermediaryRepresentation.Values.TextConstant: return "a call here"
-        HighIntermediaryRepresentation.Values.NullConstant: return "a call here"
-        HighIntermediaryRepresentation.Values.LocalRead: return "a call here"
-        HighIntermediaryRepresentation.Values.ThisRead: return "a call here"
-        HighIntermediaryRepresentation.Values.AttributeRead: return "a call here"
-        HighIntermediaryRepresentation.Values.MachineOperation: return "a call here"
-        HighIntermediaryRepresentation.Values.Negation: return "a call here"
-        HighIntermediaryRepresentation.Values.ForeignCall: return "a call here"
-        HighIntermediaryRepresentation.Values.Class.Membership: return "a call here"
-        HighIntermediaryRepresentation.Values.PresenceTest: return "a call here"
-        HighIntermediaryRepresentation.Values.Function.Value: return "a call here"
-        HighIntermediaryRepresentation.Values.NumberRoom: return "a call here"
-        HighIntermediaryRepresentation.Values.EnumText: return "a call here"
-        HighIntermediaryRepresentation.Values.EnumFromText: return "a call here"
-        HighIntermediaryRepresentation.Values.Class.Object: return "a call here"
-        HighIntermediaryRepresentation.Values.Class.OfValue: return "a call here"
-        HighIntermediaryRepresentation.Values.Function.Fact: return "a call here"
-    }
-}
-
-# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
-func named_call(call: HighIntermediaryRepresentation.Values.Call): String {
-    var name = call.function.written_name()
-    return "'{name}(...)'"
-}
-
-func converted_call_in(conversion: HighIntermediaryRepresentation.Values.Conversion): String {
-    crash conversion.converted
-    return called_in(conversion.converted)
-}
-
-func is_the_call(value: Compiler.Value, writer: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var key = value.function.key()
-        return key == writer
-    }
     return false
 }
