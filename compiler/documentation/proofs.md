@@ -38,7 +38,9 @@ a `--hot-reload`, `--repl` or `--repl-port` start (in the run or in the compile 
 every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`, `vector_fit`,
 `every_attribute_is_read`, `every_preload_is_read`, `narrowings_fit`) once ran after a development program had
 started (D4439); they cost about 0.14 s on Slop, and a refusal after the start was a result that differed from the
-release build's (D4530), so they run before the start like the rest (D4671).
+release build's (D4530), so they run before the start like the rest (D4671). One of them, `every_attribute_is_read`, is
+left out of a reload's compile and of the checks after a swap
+([hot_reload.md](hot_reload.md#an-unread-attribute-waits-for-the-next-start), D5300).
 
 ## What the builder records for the proofs
 
@@ -3422,7 +3424,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: a name, parameter or attribute only written and never read is refused
   ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
-  it: the program's code, a template's walk, a writer of JSON or binary, `to_debug`), so another class's attribute
+  it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--check`); in any other build it is not built, so it counts from the syntax tree as below. Code the
@@ -3448,8 +3450,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   loaded_singleton_unread, template_unused_attribute, template_unused_function,
   attribute_hidden_by_an_uncalled_read, attribute_hidden_by_an_uncalled_library_read,
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
-  attribute_hidden_by_a_program_template; tests/attribute_read_by_an_uncalled_function,
-  attribute_read_by_an_uncalled_template.
+  attribute_hidden_by_a_program_template, unread_attribute_in_development;
+  tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
+  attributes_read_only_by_written_code_are_kept.
 
 ### A constructed object must be kept and used
 
