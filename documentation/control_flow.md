@@ -233,7 +233,8 @@ It does the same for a loop that calls one of your functions, `names.each(show)`
 changes. Write what ends it: `while running`, with `running = false` where it stops.
 
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
-([failure.md](failure.md#narrowing-a-path)). Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
+([failure.md](failure.md#narrowing-a-path)). After `while not found { ... }`, `found` is there.
+Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
 ## `switch` over a union
 

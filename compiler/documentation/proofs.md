@@ -117,8 +117,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   | `X or Y` | nothing: either side may be the true one | both denied, and `Y` is read with `X` denied |
   | `a.b.c.class != T`, `a.b.c.class == Null` | refused until `a` and `a.b` are proven | the same |
 
-  An `else`, and what follows an `if` that leaves, take the right column. A `while` body starts with the left one, tested
-  again by every pass, until something in the body may change it; nothing is proven after the loop.
+  An `else`, what follows an `if` that leaves and what follows a `while` take the right column. A `while` body starts with
+  the left one, tested again by every pass, until something in the body may change it.
 - **Buys**: `if is_open and node.next.next { }` and `if not rig.skeleton.heights[0].class == Float { } else { }` need no check of
   their own for each link.
 - **Falls back**: a read that needs a link nothing proves is refused. So `if not shelf.items.is_empty { shelf.items[0] }` is
@@ -188,7 +188,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   found.count() == 0 { return }` proves `found[0]`.
 - **Falls back**: the rest stays unproven, and a read of it is refused.
 - **Lives in**: embedded, `statements.spite` (`build_if`, `read_a_negated_fact`, `read_a_negated_binary`,
-  `note_the_leaving_if`), `endings.spite` (`always_leaves`), `ranges.spite` (`prove_an_if`).
+  `go_on_with_the_opposite`), `endings.spite` (`always_leaves`), `ranges.spite` (`prove_an_if`).
 - **Checked by**: tests/leaving_if, tests/returning_branch_proof, tests/control_switch_leaving_narrows,
   tests/leaving_or_narrows, tests/leaving_count_side; conformance/leaving_if_proves_nothing.
 
@@ -208,6 +208,24 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Checked by**: tests/an_else_starts_with_the_opposite, tests/a_condition_proves_presence_for_what_follows;
   conformance/an_else_after_an_and_proves_nothing, conformance/a_write_in_an_else_undoes_what_it_starts_with,
   conformance/path_narrow_else.
+
+### What follows a `while` starts with the opposite of its condition
+
+- **Status**: built (mortaro/spite#1267).
+- **Rule**: a loop has no `break`, so the line after it is reached only when its condition was false, tested last of all.
+  What a denied condition proves after an [`if` that leaves](#an-if-that-leaves-proves-the-rest) is proven there too:
+  `not path` narrows the path, `path.class != T` narrows it to `T`, both sides of an `or` are denied, `is_empty` and a
+  count prove `[]` reads. A denied `and` proves nothing, since either side may be the false one. What the body
+  wrote or called doesn't undo it, since the condition ran after; a call later in the condition, and a write or a
+  call after the loop, undo it as anywhere.
+- **Buys**: `while not value { value = next_value() }` and then `value.name`, with no check between.
+- **Falls back**: the rest stays unproven, and a read of it is refused. A check of what ended the loop is a repeat, told
+  or removed like any other: "'value' was already narrowed by the end of 'while not value' on line 6; removed this
+  check".
+- **Lives in**: embedded, `loops.spite` (`build_while`, which logs the condition's calls once more after the body's),
+  `statements.spite` (`go_on_with_the_opposite`, the one an `if` that leaves asks).
+- **Checked by**: tests/after_a_while_the_opposite_holds; conformance/after_a_while_joined_by_and_nothing_is_proven,
+  conformance/a_write_after_a_while_undoes_what_it_proved, conformance/a_check_after_a_while_of_what_ended_it_goes.
 
 ### Assigning undoes a proof
 
@@ -2852,6 +2870,28 @@ object's fill gives.
   tests/deep_copy_union_cycles, tests/deep_copy_type_cycles, tests/deep_copy_shares_a_leaf_through_two_attributes,
   tests/deep_copy_shares_a_leaf_through_a_list_and_an_attribute, tests/deep_copy_shares_a_leaf_through_a_union,
   tests/deep_copy_shares_an_object_with_its_own_copy.
+
+### What belongs to one object is never copied from it
+
+- **Status**: built (D5319, D5333).
+- **Rule**: some attributes say something about one object only, and `building/own_parts.spite` (`OwnParts.part_of`)
+  is the one place that names them; the copies and the given `equals` both ask it. `'watches'` is the list of braces
+  reading the object, `'listeners'` what a place keeps about who hears it, `'place_above'` the place a place is under,
+  and `'place'` an attribute holding a place. A place is an object of the library's class that tells a move
+  (`TreeNode`), known by the function that tells it.
+- **How**: a copy starts with no watches and no listeners. A deep copy never copies through `'place_above'`: like a
+  back reference it is looked up in the table when every copy is made, and it is `null` when its object was not
+  copied, where a back reference stays on the original. A `copy()` makes a new place for the copy where the original's
+  place belongs to the original (its `_owner` is the object being copied, tested when the copy is made), and shares a
+  place that belongs to another object. A `copy()` of a place itself is an empty place of the same owner.
+- **Buys**: a deep copy of a branch makes only the branch, and two objects never share one place in a tree.
+- **Falls back**: an attribute the question doesn't name is copied as any other.
+- **Missing**: a class of a program with the same shape, an object made for the one that holds it, is not recognised.
+- **Lives in**: embedded, `high_intermediary_representation/building/own_parts.spite`, `building/copying.spite`
+  (`take_its_own_place`, `empty_place_of`, `settle_a_back_reference`), `building/equality.spite`.
+- **Checked by**: tests/a_copied_branch_stands_alone, tests/a_copied_object_takes_its_own_place,
+  tests/a_copy_of_a_watched_branch_is_not_heard, tests/a_branch_copied_on_every_thread,
+  tests/an_object_somebody_hears_equals_one_nobody_hears.
 
 ### A singleton made at the start is never tested again
 

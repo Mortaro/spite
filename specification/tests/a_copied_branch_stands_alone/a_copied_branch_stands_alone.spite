@@ -1,0 +1,82 @@
+var console = Console()
+var tally = Tally()
+
+# ../../../documentation/memory.md#a-copied-branch-stands-alone
+func ACopiedBranchStandsAlone() {
+    var world = Part("world")
+    var tower = world.add("tower")
+    var door = tower.add("door")
+    var knob = door.add("knob")
+    var tree = world.add("tree")
+    copy_a_branch(world, tower, door)
+    console.print("made for the branch", tally.dropped)
+    tally.dropped = 0
+    copy_a_leaf(knob)
+    copy_the_whole(world, tower)
+    console.print("made for a leaf and the whole", tally.dropped)
+    tally.dropped = 0
+    copy_a_list(tower, tree)
+    console.print("made for the list", tally.dropped)
+    console.print("the original", world.node.children.count, tower.name, knob.node.root.name)
+}
+
+func copy_a_branch(world: Part, tower: Part, door: Part) {
+    var twin = tower.deep_copy()
+    say("branch", twin)
+    var copied_door = twin.node.find_first_child(Part)
+    crash copied_door
+    say("below it", copied_door)
+    var is_the_original = copied_door === door
+    copied_door.name = "changed"
+    console.print("the original's door", is_the_original, door.name)
+    world.node.append_child(twin)
+    console.print("placed beside it", world.node.children.count, twin.node.index)
+    twin.node.remove_from_parent()
+}
+
+func copy_a_leaf(knob: Part) {
+    var twin = knob.deep_copy()
+    say("leaf", twin)
+}
+
+func copy_the_whole(world: Part, tower: Part) {
+    var whole = world.deep_copy()
+    say("whole", whole)
+    var below = whole.node.find_first_child(Part)
+    crash below
+    say("below it", below)
+    crash below.node.parent
+    var is_the_copy = below.node.parent === whole
+    var is_the_original = below === tower
+    console.print("under the copy", is_the_copy, "the original", is_the_original)
+}
+
+func copy_a_list(tower: Part, tree: Part) {
+    var parts = [tower, tree]
+    var copied = parts.deep_copy()
+    copied.each(say_it_is_in_a_list)
+}
+
+func say_it_is_in_a_list(copied: Part) {
+    say("in a list", copied)
+}
+
+func say(shown: String, copied: Part) {
+    var above = "no parent"
+    if copied.node.parent {
+        above = "under {copied.node.parent.name}"
+    }
+    var is_its_own_root = copied.node.root === copied
+    var below = copied.node.find_all_children(Part)
+    console.print(
+        shown,
+        copied.name,
+        above,
+        "own root",
+        is_its_own_root,
+        "below",
+        below.count,
+        "inside",
+        copied.node.inside_tree,
+    )
+}

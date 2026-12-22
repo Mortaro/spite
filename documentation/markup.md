@@ -619,7 +619,8 @@ Every class whose tags stand in such a tree has a `node`. The node belongs to th
 `Kind` is a class or a `type`. What may be missing is a `T?`.
 
 You can also build the tree by hand, with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()` and `remove_children(start, count)`.
-Placing an object below itself stops the program.
+Placing an object below itself stops the program. A copy never takes the original's place
+([a copied branch stands alone](memory.md#a-copied-branch-stands-alone)).
 
 Any two classes with such a node can stand in one tree. A library that wants only its own classes in a tree names their `type`:
 `TreeNode<Shop.Component>(this)`.

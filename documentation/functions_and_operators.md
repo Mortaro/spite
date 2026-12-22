@@ -579,7 +579,8 @@ two lists of equal points.
 
 - Lists are equal when they hold equal items in the same order, dictionaries when they hold equal values under the same keys.
 - Values of different classes are never equal, and `null` is equal only to `null`.
-- Objects that point back at each other are fine. A tree and its `deep_copy()` are equal.
+- Objects that point back at each other are fine. A tree and its `deep_copy()` are equal. A branch copied alone has no parent, so it
+  differs from the branch it was copied from.
 - A singleton is one object, and an enum is compared by its value.
 - Who listens to an object is not compared. Write your own `equals` if it should be.
 
