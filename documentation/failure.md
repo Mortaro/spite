@@ -1334,8 +1334,8 @@ call and outside the program's own code, goes to the library's handlers first; t
 none of them takes it, with the same `spite.fault` line. A fault in the program's own code, a fault on a
 thread that is in no foreign call, and a corrupted heap are reported at once, as before, whatever a library has registered.
 An exception that would unwind the stack through Spite functions (a C++ `throw` or a `longjmp` crossing a callback)
-is reported too, since unwinding would skip what those functions still owe. A
-`--hot-reload` build reports every fault at once.
+is reported too, since unwinding would skip what those functions still owe. A development build does the same, also
+when the foreign call is made by code a reload swapped in.
 
 ### A C++ exception through a Spite frame
 

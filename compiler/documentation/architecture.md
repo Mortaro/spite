@@ -474,7 +474,7 @@ replaces code and state the build cannot see:
 | `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
 | `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
 | `frees_every_cycle_at_the_end` | `lowering.spite` | true |
-| `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
+| `runs_swapped_code` | `lowering.spite` (the fault handler) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
 
@@ -1054,7 +1054,7 @@ that reaches the bottom of a thread with no Spite frame on the way. All three ca
 (`fault_report_writing.spite`), which steps a copy of the faulting context out frame by frame with the same tables
 (`RtlLookupFunctionEntry`, `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
 Spite function (an entry of the program's own image that names `_frame_handler`), since `rbp` in a resumable
-function is its heap frame. Code a reload swapped in has no entries: an address inside a reload's place record
+function is its heap frame. On Linux code a reload swapped in has no entries: an address inside a reload's place record
 (hot_reload.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
 the same frames (mortaro/spite#874). A stop's
@@ -1063,6 +1063,19 @@ the same frames (mortaro/spite#874). A stop's
 the library reads still says `more`. An
 unwinding by Microsoft's C++ runtime carries the thrown exception's record inside its own, and the report names
 that one.
+
+### The unwind data of swapped code
+
+Windows ends a program without a word when a fault, left to a foreign library, meets a frame it knows nothing of, so
+the code of a reload brings the same data as the executable's. The reload library (`reload_library.spite`) writes an
+unwind record for the functions it copies: the address of the record before it, where its code starts and ends, how
+many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
+reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
+`table.unwind`. At its start the program names `_swapped_function_entry` to the system
+(`RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
+room; the system asks it for an address no loaded file holds, and it walks the records and answers the entry, or
+nothing. A foreign fault then finds `_frame_handler` at a swapped function's frame as at any other
+(mortaro/spite#1178), and the walk of a report steps out of a swapped resumable function too.
 
 ## How the compiler is built
 
