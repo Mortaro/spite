@@ -44,26 +44,15 @@ func look_at_the_calls_of(function: LowFunction) {
 }
 
 func unwritten_call_of(function: LowFunction): String {
-    var block_index = 0
-    while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            var called = ""
-            if instruction.class == Instructions.Call {
-                called = instruction.function
-            } else if instruction.class == Instructions.FunctionAddress {
-                called = instruction.function
-            } else if instruction.class == Instructions.StartThread {
-                called = instruction.entry
-            }
-            if not called.is_empty and written[called] != true {
-                return called
-            }
-            index = index + 1
+    var names = NamedFunctions(function)
+    var named = names.every()
+    var index = 0
+    while index < named.count {
+        var called = named[index]
+        if not called.is_empty and written[called] != true {
+            return called
         }
-        block_index = block_index + 1
+        index = index + 1
     }
     return ""
 }

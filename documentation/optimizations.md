@@ -210,7 +210,15 @@ calls `greet("loud")` runs `shout`. What you can observe: a smaller executable a
 When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
-code the program can run. A constructor and `drop` are always kept.
+code the program can run. A constructor and `drop` are always compiled.
+
+### A function written into every one of its callers is not in the executable
+
+A small function is written into the code that calls it. When no call of it is left, and nothing holds it as a value,
+a callback or the start of a thread, the function itself is left out of the executable. A build that holds the program
+for a reload (`--hot-reload`, `--development`, the REPL) keeps it, since a save or a line may call it. What you can
+observe: a smaller executable, by half for a program that prints one line. A crash in such code still names the
+function you wrote, with its file and line; the `.functions` file beside the executable has no line for it.
 
 ### Functions whose machine code is the same are one
 

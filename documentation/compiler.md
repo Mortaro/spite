@@ -280,7 +280,8 @@ so a path never passes silently. Every `Build`
 field is a constant in the built program, the paths included.
 
 Beside every executable the compiler writes `<name>.functions`: one line per function of the code, with its start
-and end as offsets from the start of the code section and its key. Nothing of it is in the executable. When a native
+and end as offsets from the start of the code section and its key. A function written into every one of its callers has
+no code of its own and no line there. Nothing of it is in the executable. When a native
 fault halts the program, the crash report reads that file to name the function that faulted and the functions that
 called it ([failure.md](failure.md)); without the file it prints only the fault line. Its second line, `# source <digest>`,
 is the digest of every file the build read, which names the cache folder of a compiler
