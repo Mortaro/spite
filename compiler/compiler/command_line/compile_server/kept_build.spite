@@ -157,113 +157,6 @@ func listing_of(roots: List<String>): String {
     return digest.digest_text()
 }
 
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func reads_the_running_files(): Boolean {
-    var host = command_line.reload_host
-    fallback host
-    var changed = changed_file(host)
-    fallback changed.is_empty()
-    return holds_the_kept_folders()
-}
-
-func executable_folder(): String {
-    var executable = command_line.executable_path().replace("\\", "/")
-    var end = executable.last_index_of("/")
-    crash end
-    var folder = executable.slice(0, end)
-    crash folder
-    return folder
-}
-
-func next_folder(): String {
-    var folder = executable_folder()
-    return "{folder}/next"
-}
-
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func next_executable_path(): String {
-    var executable = command_line.executable_path().replace("\\", "/")
-    var parts = executable.split("/")
-    var name = parts.last()
-    crash name
-    var folder = next_folder()
-    return "{folder}/{name}"
-}
-
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func cleared_the_next_build(): Boolean {
-    var folder = next_folder()
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
-    if directory.exists() {
-        fallback directory.remove_all()
-    }
-    command_line.make_a_folder(folder)
-    return true
-}
-
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func finish_the_next_build() {
-    var folder = next_folder()
-    var launch = Launch(command_line)
-    launch.write_a_file("{folder}/build_complete", "complete")
-}
-
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func take_the_next_build() {
-    var folder = next_folder()
-    var folder_path: Path? = folder
-    crash folder_path
-    var directory = Directory(folder_path)
-    fallback directory.exists()
-    var launch = Launch(command_line)
-    var marker = "{folder}/build_complete"
-    if launch.is_a_file(marker) {
-        move_the_next_build(directory)
-    }
-    var removed = directory.remove_all()
-    fallback removed
-}
-
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func move_the_next_build(directory: Directory) {
-    var launch = Launch(command_line)
-    var key_path = command_line.beside_the_executable("build_key")
-    launch.remove_a_file(key_path)
-    var entries = directory.entries()
-    fallback entries
-    var names = entries.filter_files().map_file_names()
-    var key_name = ""
-    var index = 0
-    while index < names.count() {
-        var name = names[index]
-        if name.ends_with(".build_key") {
-            key_name = name
-        } else if name != "build_complete" {
-            fallback moved_beside_the_executable(name)
-        }
-        index = index + 1
-    }
-    fallback not key_name.is_empty()
-    var key_moved = moved_beside_the_executable(key_name)
-    fallback key_moved
-}
-
-func moved_beside_the_executable(name: String): Boolean {
-    var from = next_folder()
-    var to = executable_folder()
-    var target = "{to}/{name}"
-    var launch = Launch(command_line)
-    launch.remove_a_file(target)
-    var source_path: Path? = "{from}/{name}"
-    crash source_path
-    var target_path: Path? = target
-    crash target_path
-    var source = File(source_path)
-    return source.move_to(target_path)
-}
-
 func generated_path(name: String): String {
     return "{command_line.program_folder}/.spite/build/spite/{name}.spite"
 }
@@ -271,7 +164,6 @@ func generated_path(name: String): String {
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func run_if_kept() {
     fallback command_line.may_start_the_kept_build()
-    take_the_next_build()
     if starts_the_kept_build() {
         var outputs = Outputs(command_line)
         outputs.run_the_program()

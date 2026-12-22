@@ -822,26 +822,6 @@ refuses what they refuse, with the same words, and a refused program does not st
 after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
 ([The checks run after the swap](#the-checks-run-after-the-swap)).
 
-## A run writes the next kept build
-
-A function the kept build leaves to its first call is built by the compile server when the program first calls it,
-every run again, unless the next kept build writes it whole. The server notes every function first called in the
-program's first 10 seconds in `.spite/start_profile` (added to the profile it started with, so a function stays in it
-once called early), and a start links the profile's functions, and everything they call, whole
-(`FirstCalls.link`). A kept start builds nothing, so the server writes the next kept build itself, once per run: at
-the first answer after those 10 seconds, when the program first called a function the build left waiting, it links
-its build again with the whole profile and writes the executable, its maps and its kept files into
-`.spite/build/next/` (`Server.write_the_next_build_once`), while the program runs on from the executable beside it. It
-writes only a build of the files the program runs: none once a save or a typed line was answered (the build it holds
-is then no longer the program's), none when a program file, a folder or a `.spite` file differs from what the
-running build read, before writing and again after; `build_complete` is written last. The next run takes it before
-it looks at the kept build (`KeptBuild.take_the_next_build`): a folder without `build_complete` (a program that
-ended while the server wrote it) is removed and the kept build stays as it was; a finished one replaces the kept
-files, the kept key last, and the key is removed first, so a replacement that stops halfway leaves no key and the
-run builds again. The executable it starts is the same program as before, with fewer functions waiting
-(`build_kept` says `started the kept build` either way), and the log says
-`wrote the next kept build in ... ms (N functions wait for their first call), finished: true`.
-
 ## A compile server ends with its program
 
 Nothing stays in memory after the program ends (D5239): the server, its start loop and its watcher end with it,
