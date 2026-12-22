@@ -1,10 +1,12 @@
 var next_line = 0
 var source = "compiler jsx"
 var file: AbstractSyntaxTree.Shapes.SourceFile
+var library: AbstractSyntaxTree.LibraryTypes
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func GeneratedMembers(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
+    library = AbstractSyntaxTree.LibraryTypes(file.namesakes)
 }
 
 func last_line(): Integer {
@@ -223,13 +225,13 @@ func type_of_an_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.At
 func type_of_a_value(value: Compiler.Expression?): String {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and value.kind == 'decimal_literal' {
-        return "Float"
+        return library.float
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return type_of_a_literal(value)
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        return "String"
+        return library.string
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return made_type_of(value)
@@ -242,10 +244,10 @@ func type_of_a_value(value: Compiler.Expression?): String {
 
 func type_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
     if literal.kind == 'integer_literal' {
-        return "Integer"
+        return library.integer
     }
     if literal.kind == 'keyword_true' or literal.kind == 'keyword_false' {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
@@ -263,7 +265,7 @@ func type_of_a_list_literal(literal: AbstractSyntaxTree.Shapes.Expressions.ListL
         index = index + 1
     }
     fallback not entry_type.is_empty
-    return "List<{entry_type}>"
+    return "{library.list}<{entry_type}>"
 }
 
 func made_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {

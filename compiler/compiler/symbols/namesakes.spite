@@ -1,0 +1,56 @@
+var library = Mapping.LibraryFile()
+var no_namesakes = List<String>()
+var types = AbstractSyntaxTree.LibraryTypes(no_namesakes)
+var every_name = types.every_name()
+var symbols: SymbolTable
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func Namesakes(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_taken_in(namespace: String): List<String> {
+    var taken = List<String>()
+    var index = 0
+    while index < every_name.count {
+        var name = every_name[index]
+        var found = symbols.find(name, namespace)
+        if found and not is_the_librarys(found) {
+            taken.append(name)
+        }
+        index = index + 1
+    }
+    return taken
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_taken_anywhere(): List<String> {
+    if symbols.knows_its_namesakes {
+        return symbols.namesakes
+    }
+    symbols.knows_its_namesakes = true
+    var written = symbols.map.classes_by_namespace.keys
+    written.each(note_a_taken_name)
+    var folders = symbols.map.implicit_classes.keys
+    folders.each(note_a_taken_name)
+    return symbols.namesakes
+}
+
+func note_a_taken_name(namespace: String) {
+    var name = namespace.split(".").last
+    crash name.class == String
+    if every_name.contains(name) and not symbols.namesakes.contains(name) and is_of_the_program(namespace) {
+        symbols.namesakes.append(name)
+    }
+}
+
+func is_of_the_program(namespace: String): Boolean {
+    var found = symbols.map.class_named(namespace)
+    fallback found
+    return not is_the_librarys(found)
+}
+
+func is_the_librarys(found: Mapping.ClassFile): Boolean {
+    return found.reopens_the_library or library.holds_the_class(found)
+}

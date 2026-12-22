@@ -72,8 +72,20 @@ func holds_only_text_holes(element: AbstractSyntaxTree.Shapes.Markup.Element): B
         var child = element.children[index]
         fallback child.kind == 'expression'
         var head = types.head_of_value(child.expression)
-        fallback text_heads.contains(head)
+        fallback is_shown_as_text(head)
         index = index + 1
     }
     return true
+}
+
+func is_shown_as_text(head: String): Boolean {
+    var index = 0
+    while index < text_heads.count {
+        var name = text_heads[index]
+        if types.library.is_named(head, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }

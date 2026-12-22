@@ -29,7 +29,8 @@ func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile,
     var member = member_named(declared.declaration, name)
     fallback member and member.result
     var printer = Printers.Spite.TypePrinter(member.result)
-    watches.found_type = printer.text()
+    var printed = printer.text()
+    watches.found_type = watches.whole.known_type_of(printed, declared.owner)
     watches.found_in = declared.owner
 }
 
@@ -41,12 +42,14 @@ func type_an_answer(written: String, where: AbstractSyntaxTree.Shapes.SourceFile
     fallback declared
     var member = member_named(declared.declaration, name)
     fallback member and member.result
-    var last_name = member.result.path.last
-    fallback last_name.class == String and last_name == "Function"
+    var written_name = member.result.path.join(".")
+    var known = watches.whole.known_type_of(written_name, declared.owner)
+    fallback known == "Function" or known == "Spite.Function"
     var answer = member.result.arguments.last
     fallback answer and answer.type_reference
     var printer = Printers.Spite.TypePrinter(answer.type_reference)
-    watches.found_type = printer.text()
+    var printed = printer.text()
+    watches.found_type = watches.whole.known_type_of(printed, declared.owner)
     watches.found_in = declared.owner
 }
 

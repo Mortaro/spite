@@ -1,3 +1,5 @@
+var no_namesakes = List<String>()
+var library = AbstractSyntaxTree.LibraryTypes(no_namesakes)
 var members = List<String>()
 var set_sites = List<String>()
 var set_site_tags = List<String>()
@@ -19,11 +21,11 @@ func learn_a_set_site(name: String, tag: String) {
     set_site_tags.append(tag)
     set_site_blocks.append(current_block)
     set_site_writers.append(current_writer)
-    members.append("var _set_last_{name} = List<{tag}>()")
-    members.append("var _set_held_{name} = List<{tag}>()")
-    members.append("var _set_helds_{name} = List<List<{tag}>>()")
+    members.append("var _set_last_{name} = {library.list}<{tag}>()")
+    members.append("var _set_held_{name} = {library.list}<{tag}>()")
+    members.append("var _set_helds_{name} = {library.list}<{library.list}<{tag}>>()")
     var lines = List<String>()
-    lines.append("func _again_take_{name}(place: Integer): {tag} \{")
+    lines.append("func _again_take_{name}(place: {library.integer}): {tag} \{")
     lines.append("    if place < 0 \{")
     lines.append("        var made = {tag}()")
     lines.append("        _set_held_{name}.append(made)")
@@ -41,10 +43,10 @@ func learn_a_set_site(name: String, tag: String) {
 
 # ../../../../documentation/markup.md#a-reload-keeps-the-passed-children
 func learn_a_passed_again(name: String, tag: String, is_on_top: Boolean) {
-    members.append("var _passed_kept_{name} = List<{tag}>()")
+    members.append("var _passed_kept_{name} = {library.list}<{tag}>()")
     var lines = List<String>()
     if is_on_top {
-        members.append("var _passed_unders_{name} = List<{tree_type}>()")
+        members.append("var _passed_unders_{name} = {library.list}<{tree_type}>()")
         lines.append("func _passed_again_{name}(under: {tree_type}): {tag} \{")
     } else {
         lines.append("func _passed_again_{name}(holder: {tree_type}): {tag} \{")
@@ -93,8 +95,8 @@ func first_run(block: String, list_name: String): List<String> {
         var site_block = set_site_blocks[index]
         crash tag.class == String and site_block.class == String
         if site_block == block {
-            lines.append("_set_last_{site} = List<{tag}>()")
-            lines.append("_set_held_{site} = List<{tag}>()")
+            lines.append("_set_last_{site} = {library.list}<{tag}>()")
+            lines.append("_set_held_{site} = {library.list}<{tag}>()")
         }
         index = index + 1
     }
@@ -127,10 +129,10 @@ func load_the_kept(lines: List<String>, block: String) {
         crash tag.class == String and site_block.class == String
         if site_block == block {
             lines.append("            var again_last_{site} = _set_helds_{site}[again_k]")
-            lines.append("            crash again_last_{site}.class == List<{tag}>")
+            lines.append("            crash again_last_{site}.class == {library.list}<{tag}>")
             lines.append("            _set_last_{site} = again_last_{site}")
             lines.append("            _set_last_{site}.reverse()")
-            lines.append("            _set_held_{site} = List<{tag}>()")
+            lines.append("            _set_held_{site} = {library.list}<{tag}>()")
         }
         index = index + 1
     }
@@ -160,7 +162,7 @@ func store_the_kept(lines: List<String>, block: String) {
 # ../../../../documentation/markup.md#a-tag-in-a-block-among-passed-children-is-matched
 func add_the_forgetting(writer: String) {
     var lines = List<String>()
-    lines.append("func _again_forget_{writer}(again_k: Integer) \{")
+    lines.append("func _again_forget_{writer}(again_k: {library.integer}) \{")
     var index = 0
     while index < set_sites.count {
         var site = set_sites[index]
@@ -185,14 +187,14 @@ func counted(block: String, list_name: String, earlier: List<String>): List<Stri
     var index = 0
     while index < earlier.count {
         var before = earlier[index]
-        lines.append("crash _set_counts_{before}.last.class == Integer")
+        lines.append("crash _set_counts_{before}.last.class == {library.integer}")
         lines.append("again_fixed_{block} = again_fixed_{block} - _set_counts_{before}.last")
         index = index + 1
     }
     lines.append("_set_fixed_{block}.append(again_fixed_{block})")
-    members.append("var _set_counts_{block} = List<Integer>()")
-    members.append("var _set_runs_{block} = List<Integer>()")
-    members.append("var _set_fixed_{block} = List<Integer>()")
+    members.append("var _set_counts_{block} = {library.list}<{library.integer}>()")
+    members.append("var _set_runs_{block} = {library.list}<{library.integer}>()")
+    members.append("var _set_fixed_{block} = {library.list}<{library.integer}>()")
     return lines
 }
 
@@ -204,10 +206,10 @@ func recorded(name: String, tag: String, list_name: String): List<String> {
     lines.append("_sets_{name}_before.append(placed_before)")
     lines.append("var again_copy_{name} = {list_name}.copy()")
     lines.append("_sets_{name}_objects.append(again_copy_{name})")
-    members.append("var _sets_{name}_given = List<{tag}>()")
-    members.append("var _sets_{name}_under = List<{tree_type}>()")
-    members.append("var _sets_{name}_before = List<{tree_type}?>()")
-    members.append("var _sets_{name}_objects = List<List<{tree_type}>>()")
+    members.append("var _sets_{name}_given = {library.list}<{tag}>()")
+    members.append("var _sets_{name}_under = {library.list}<{tree_type}>()")
+    members.append("var _sets_{name}_before = {library.list}<{tree_type}?>()")
+    members.append("var _sets_{name}_objects = {library.list}<{library.list}<{tree_type}>>()")
     return lines
 }
 
@@ -218,7 +220,7 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("    var again_k = 0")
     lines.append("    while again_k < _sets_{name}_under.count \{")
     lines.append("        var again_objects = _sets_{name}_objects[again_k]")
-    lines.append("        crash again_objects.class == List<{tree_type}>")
+    lines.append("        crash again_objects.class == {library.list}<{tree_type}>")
     lines.append("        var again_under = _sets_{name}_under[again_k]")
     lines.append("        var again_before = _sets_{name}_before[again_k]")
     lines.append("        var again_given = _sets_{name}_given[again_k]")
@@ -227,12 +229,12 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("        if again_objects.count > 0 \{")
     lines.append("            var again_first = again_objects[0]")
     lines.append("            if again_first.node.parent \{")
-    lines.append("                crash again_first.node.index.class == Integer")
+    lines.append("                crash again_first.node.index.class == {library.integer}")
     lines.append("                again_start = again_first.node.index")
     lines.append("            }")
     lines.append("        } else if again_before \{")
     lines.append("            if again_before.node.parent \{")
-    lines.append("                crash again_before.node.index.class == Integer")
+    lines.append("                crash again_before.node.index.class == {library.integer}")
     lines.append("                again_start = again_before.node.index + 1")
     lines.append("            }")
     lines.append("        } else if again_under.node.parent \{")
@@ -255,13 +257,13 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("        } else \{")
     lines.append("            var again_fixed = _set_fixed_{block}[again_k]")
     lines.append("            var again_count = _set_counts_{block}[again_k]")
-    lines.append("            crash again_fixed.class == Integer and again_count.class == Integer")
+    lines.append("            crash again_fixed.class == {library.integer} and again_count.class == {library.integer}")
     lines.append("            var again_block_at = again_fixed")
     index = 0
     while index < earlier.count {
         var before = earlier[index]
         lines.append("            var again_earlier_{before} = _set_counts_{before}[again_k]")
-        lines.append("            crash again_earlier_{before}.class == Integer")
+        lines.append("            crash again_earlier_{before}.class == {library.integer}")
         lines.append("            again_block_at = again_block_at + again_earlier_{before}")
         index = index + 1
     }
@@ -279,7 +281,7 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("            }")
     load_the_kept(lines, block)
     lines.append("            var again_run = _set_runs_{block}[again_k]")
-    lines.append("            crash again_run.class == Integer")
+    lines.append("            crash again_run.class == {library.integer}")
     lines.append("            var again_started = _taking.start(again_run)")
     lines.append("            var again_fresh = _set_block_{block}(again_given, again_under, again_placed_before)")
     lines.append("            _taking.finish()")

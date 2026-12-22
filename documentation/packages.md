@@ -302,7 +302,8 @@ NearestClassWins
 Spite.Color
 ```
 
-What the compiler writes itself always means the library's class. In a class of yours named `Boolean`, a comparison still answers the library's, so an `equals` there is declared
+What the compiler writes itself always means the library's class: `1..3` is its `Range`, and a class of yours named `Boolean`, `String` or `List` is a tag like any
+other. In a class of yours named `Boolean`, a comparison still answers the library's, so an `equals` there is declared
 `func equals(other: Boolean): Spite.Boolean`.
 
 ## The `Spite` class is reserved

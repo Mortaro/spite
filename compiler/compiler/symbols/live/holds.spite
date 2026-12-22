@@ -398,7 +398,15 @@ func hold_a_path(
     } else {
         note_the_overlap(written, where)
         var told = "_live_held_heard_{piece}"
-        var holder = Holder(piece, number, qualified, "jsx_watch_writes({told})", "jsx_unwatch_writes({told})")
+        var types_written = watches.whole.library_types
+        var holder = Holder(
+            piece,
+            number,
+            qualified,
+            "jsx_watch_writes({told})",
+            "jsx_unwatch_writes({told})",
+            types_written,
+        )
         holder.is_a_class = true
         kept_holders.append(holder)
         holder.declare(lines)
@@ -458,7 +466,14 @@ func hold_a_node(
     var node_type = watches.node_written(written, where)
     var told = "_live_node_heard_{piece}_{number}"
     add_a_told_function(piece, told, "_changed: {node_type}", lines)
-    var holder = Holder(piece, number, node_type, "_watch_changes({told}, {joined})", "_unwatch_changes({told})")
+    var holder = Holder(
+        piece,
+        number,
+        node_type,
+        "_watch_changes({told}, {joined})",
+        "_unwatch_changes({told})",
+        watches.whole.library_types,
+    )
     kept_holders.append(holder)
     holder.declare(lines)
     open_a_holder(piece, number, node_type, "held.class == {node_type}", lines)
@@ -499,9 +514,11 @@ func hold_a_list(
         open_a_holder(piece, number, qualified, held_test, lines)
     } else {
         var told = "_live_list_heard_{piece}_{number}"
-        var change = change_of(qualified)
+        var change = change_of(written, where)
+        var types_written = watches.whole.library_types
         add_a_told_function(piece, told, "_change: {change}", lines)
-        var holder = Holder(piece, number, "Observer<{change}>", "subscribe({told})", "unsubscribe({told})")
+        var observed = "{types_written.observer}<{change}>"
+        var holder = Holder(piece, number, observed, "subscribe({told})", "unsubscribe({told})", types_written)
         kept_holders.append(holder)
         holder.declare(lines)
         open_a_holder(piece, number, qualified, held_test, lines)
@@ -514,13 +531,15 @@ func hold_a_list(
     return "_live_hold_{piece}_{number}"
 }
 
-func change_of(qualified: String): String {
-    if qualified.starts_with("List<") {
-        var item = watches.item_of(qualified, "List<")
-        return "ListChange<{item}>"
+func change_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var item = watches.item_of(written, "List<")
+    if not item.is_empty {
+        var qualified_item = watches.whole.qualified_type_of(item, where)
+        return "{watches.whole.library_types.list_change}<{qualified_item}>"
     }
-    var pair = watches.item_of(qualified, "Dictionary<")
-    return "DictionaryChange<{pair}>"
+    var pair = watches.item_of(written, "Dictionary<")
+    var qualified_pair = watches.whole.qualified_type_of(pair, where)
+    return "{watches.whole.library_types.dictionary_change}<{qualified_pair}>"
 }
 
 # ../../../../documentation/markup.md#what-another-objects-function-reads
@@ -996,7 +1015,7 @@ func add_the_hearing(piece: String, lines: List<String>) {
     }
     var condition = asked.join(" or ")
     lines.append("")
-    lines.append("func _live_held_heard_{piece}(written: String) \{")
+    lines.append("func _live_held_heard_{piece}(written: {watches.whole.library_types.string}) \{")
     lines.append("    fallback _live_reading_{piece} == 0")
     lines.append("    fallback {condition}")
     lines.append("    _live_{piece}()")
@@ -1026,7 +1045,8 @@ func type_a_name(
         var parameter = parameter_named(function, name)
         if parameter and parameter.declared_type {
             var printer = Printers.Spite.TypePrinter(parameter.declared_type)
-            found_type = printer.text()
+            var printed = printer.text()
+            found_type = watches.whole.known_type_of(printed, reader)
             found_in = reader
             return
         }
@@ -1056,7 +1076,8 @@ func type_a_declared(
 ) {
     if statement.declared_type {
         var printer = Printers.Spite.TypePrinter(statement.declared_type)
-        found_type = printer.text()
+        var printed = printer.text()
+        found_type = watches.whole.known_type_of(printed, reader)
         found_in = reader
         return
     }
@@ -1214,7 +1235,7 @@ func type_a_call(
     fallback callee
     var holder = AbstractSyntaxTree.Markup.HeldReads()
     if holder.makes_an_object(call) {
-        found_type = watches.whole.type_of_a_call(call, reader)
+        found_type = watches.whole.known_type_of_a_call(call, reader)
         found_in = reader
         return
     }
@@ -1260,7 +1281,8 @@ func type_an_answer(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
     var members = Written.Members()
     fallback not members.is_a_written_member(called)
     var printer = Printers.Spite.TypePrinter(called.result)
-    found_type = printer.text()
+    var printed = printer.text()
+    found_type = watches.whole.known_type_of(printed, tree)
     found_in = tree
 }
 

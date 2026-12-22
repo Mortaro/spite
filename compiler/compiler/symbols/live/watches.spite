@@ -1,19 +1,4 @@
 var library = Mapping.LibraryFile()
-var values = [
-    "Integer"
-    "Long"
-    "Short"
-    "Byte"
-    "UnsignedInteger"
-    "UnsignedLong"
-    "UnsignedShort"
-    "Boolean"
-    "String"
-    "Float"
-    "Double"
-    "Decimal"
-    "Rune"
-]
 var found_type = ""
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
@@ -27,12 +12,14 @@ var walked_node: AbstractSyntaxTree.Walk? = null
 var symbols: SymbolTable
 var written_names: Names
 var whole: WholeTypes
+var values: List<String>
 
 # ../../../../documentation/markup.md#another-objects-attribute
 func Watches(starting_symbols: SymbolTable) {
     symbols = starting_symbols
     written_names = Names(starting_symbols)
     whole = WholeTypes(starting_symbols)
+    values = whole.library_types.values
 }
 
 # ../../../../documentation/markup.md#another-objects-attribute
@@ -91,14 +78,14 @@ func type_a_passed_list(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     tag: String,
 ) {
-    var tagged = class_tree_of(tag, reader)
+    var tagged = tagged_tree_of(tag, reader)
     fallback tagged
     var written = attribute_type(tagged, "children")
     var item = item_of(written, "List<")
     fallback not item.is_empty
     var qualified = whole.qualified_type_of(item, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
-    var made = generated.parsed_expression("List<{qualified}>()", declaration.line)
+    var made = generated.parsed_expression("{whole.library_types.list}<{qualified}>()", declaration.line)
     declaration.value = made
 }
 
@@ -149,7 +136,8 @@ func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
             var parameter = declaration.parameters.first
             if parameter and parameter.declared_type and declaration.parameters.count == 1 {
                 var printer = Printers.Spite.TypePrinter(parameter.declared_type)
-                return printer.text()
+                var printed = printer.text()
+                return whole.known_type_of(printed, tagged)
             }
         }
         index = index + 1
@@ -172,7 +160,7 @@ func compare_the_keys(reader: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 func keys_an_object(reader: AbstractSyntaxTree.Shapes.SourceFile, tag: String): Boolean {
-    var tagged = class_tree_of(tag, reader)
+    var tagged = tagged_tree_of(tag, reader)
     fallback tagged
     var written = attribute_type(tagged, "key")
     var keyed = bare(written)
@@ -278,7 +266,7 @@ func watch_a_piece(
         }
         var condition = asked.join(" or ")
         lines.append("")
-        lines.append("func _live_heard_{piece}(written: String) \{")
+        lines.append("func _live_heard_{piece}(written: {whole.library_types.string}) \{")
         lines.append("    fallback {condition}")
         lines.append("    _live_{piece}()")
         lines.append("}")
@@ -651,14 +639,18 @@ func watch_a_root(
     var item = item_of(written, "List<")
     if not item.is_empty {
         var qualified = whole.qualified_type_of(item, where)
-        watch_a_collection(lines, watch, path, "List<{qualified}>", "ListChange<{qualified}>")
+        var list = "{whole.library_types.list}<{qualified}>"
+        var change = "{whole.library_types.list_change}<{qualified}>"
+        watch_a_collection(lines, watch, path, list, change)
         watched.append(watch)
         return
     }
     var pair = item_of(written, "Dictionary<")
     if not pair.is_empty {
         var qualified = whole.qualified_type_of(pair, where)
-        watch_a_collection(lines, watch, path, "Dictionary<{qualified}>", "DictionaryChange<{qualified}>")
+        var dictionary = "{whole.library_types.dictionary}<{qualified}>"
+        var change = "{whole.library_types.dictionary_change}<{qualified}>"
+        watch_a_collection(lines, watch, path, dictionary, change)
         watched.append(watch)
         return
     }
@@ -1043,6 +1035,15 @@ func class_tree_of(
     return symbols.file_for(class_file.path)
 }
 
+# ../../../../documentation/packages.md#the-spite-class-holds-the-library
+func tagged_tree_of(
+    tag: String,
+    reader: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    var known = whole.known_type_of(tag, reader)
+    return class_tree_of(known, reader)
+}
+
 # ../../../../documentation/markup.md#another-objects-attribute
 func names_read(
     watched: AbstractSyntaxTree.Shapes.SourceFile,
@@ -1194,17 +1195,18 @@ func prepare(watched: AbstractSyntaxTree.Shapes.SourceFile, names: List<String>)
         symbols.live_prepared.append(watched.path)
         var forward = watched.path.replace("\\", "/")
         symbols.markup_paths.append(forward)
-        lines.append("var _jsx_writes = Observer<String>()")
+        var string = whole.library_types.string
+        lines.append("var _jsx_writes = {whole.library_types.observer}<{string}>()")
         lines.append("")
-        lines.append("func jsx_watch_writes(heard: Spite.Function<String, Nothing>) \{")
+        lines.append("func jsx_watch_writes(heard: Spite.Function<{string}, Nothing>) \{")
         lines.append("    _jsx_writes.subscribe(heard)")
         lines.append("}")
         lines.append("")
-        lines.append("func jsx_unwatch_writes(heard: Spite.Function<String, Nothing>) \{")
+        lines.append("func jsx_unwatch_writes(heard: Spite.Function<{string}, Nothing>) \{")
         lines.append("    _jsx_writes.unsubscribe(heard)")
         lines.append("}")
         lines.append("")
-        lines.append("func _jsx_tell(written: String) \{")
+        lines.append("func _jsx_tell(written: {string}) \{")
         lines.append("    _jsx_writes.notify(written)")
         lines.append("}")
     }

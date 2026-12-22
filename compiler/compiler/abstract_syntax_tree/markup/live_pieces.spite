@@ -88,6 +88,7 @@ var again_tags = List<String>()
 var setup = List<Compiler.WrittenStatement>()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 var generated: GeneratedMembers
+var library: AbstractSyntaxTree.LibraryTypes
 var types: VisibleTypes
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
@@ -98,6 +99,8 @@ func LivePieces(
 ) {
     file = starting_file
     generated = starting_generated
+    library = generated.library
+    site_regions.library = library
     types = starting_types
     file.declarations.each(learn_a_declaration)
 }
@@ -426,7 +429,7 @@ func is_given_again_with_the_passed(name: String, head: String): Boolean {
         return true
     }
     fallback reading_the_passed and passed_declared.contains(name)
-    return head == "List" or head == "Dictionary"
+    return library.is_named(head, "List") or library.is_named(head, "Dictionary")
 }
 
 # ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
@@ -570,8 +573,7 @@ func read_a_member_of_a_name(
 
 func is_an_object_class(head: String): Boolean {
     fallback not head.is_empty and held.names_a_class(head)
-    var values = ["Integer", "Long", "Short", "Byte", "Boolean", "String", "Float", "Double", "Decimal", "Rune"]
-    return not values.contains(head)
+    return not library.is_a_value(head)
 }
 
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
@@ -1088,7 +1090,7 @@ func add_the_rotations(lines: List<String>, index: Integer) {
         if owner == index {
             lines.append("    _live_last_{site} = _live_held_{site}")
             lines.append("    _live_last_{site}.reverse()")
-            lines.append("    _live_held_{site} = List<{tag}>()")
+            lines.append("    _live_held_{site} = {library.list}<{tag}>()")
             add_the_handed_rotation(lines, site)
         }
         place = place + 1
@@ -1100,7 +1102,7 @@ func add_the_handed_rotation(lines: List<String>, site: String) {
     fallback handing_sites.contains(site)
     lines.append("    _live_last_handed_{site} = _live_held_handed_{site}")
     lines.append("    _live_last_handed_{site}.reverse()")
-    lines.append("    _live_held_handed_{site} = List<List<{tree_type}>>()")
+    lines.append("    _live_held_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
     add_the_unhanding(lines, site)
 }
 
@@ -1142,7 +1144,7 @@ func add_the_region_members(lines: List<String>) {
     place = 0
     while place < made_braces.count {
         var made = made_braces[place]
-        lines.append("var _live_{made} = List<{tree_type}>()")
+        lines.append("var _live_{made} = {library.list}<{tree_type}>()")
         place = place + 1
     }
     place = 0
@@ -1150,12 +1152,12 @@ func add_the_region_members(lines: List<String>) {
         var site = region_sites[place]
         var tag = region_site_tags[place]
         crash tag.class == String
-        lines.append("var _live_last_{site} = List<{tag}>()")
-        lines.append("var _live_held_{site} = List<{tag}>()")
+        lines.append("var _live_last_{site} = {library.list}<{tag}>()")
+        lines.append("var _live_held_{site} = {library.list}<{tag}>()")
         if handing_sites.contains(site) {
-            lines.append("var _live_last_handed_{site} = List<List<{tree_type}>>()")
-            lines.append("var _live_held_handed_{site} = List<List<{tree_type}>>()")
-            lines.append("var _live_handing_{site} = List<{tree_type}>()")
+            lines.append("var _live_last_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
+            lines.append("var _live_held_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
+            lines.append("var _live_handing_{site} = {library.list}<{tree_type}>()")
         }
         place = place + 1
     }
@@ -1169,7 +1171,7 @@ func add_the_takes(lines: List<String>) {
         var tag = region_site_tags[place]
         crash tag.class == String
         lines.append("")
-        lines.append("func _live_take_{site}(place: Integer): {tag} \{")
+        lines.append("func _live_take_{site}(place: {library.integer}): {tag} \{")
         lines.append("    if place < 0 \{")
         lines.append("        var made = {tag}()")
         lines.append("        _live_held_{site}.append(made)")
@@ -1197,7 +1199,7 @@ func add_the_handed_take(lines: List<String>, site: String) {
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
 func add_the_handing(lines: List<String>, site: String, indent: String) {
     fallback handing_sites.contains(site)
-    lines.append("{indent}_live_handing_{site} = List<{tree_type}>()")
+    lines.append("{indent}_live_handing_{site} = {library.list}<{tree_type}>()")
     lines.append("{indent}_live_held_handed_{site}.append(_live_handing_{site})")
 }
 
@@ -1399,7 +1401,7 @@ func add_the_members() {
         var tag = site_types[place]
         crash tag.class == String
         if passed_sites.contains(name) {
-            lines.append("var _live_sites_{name} = List<{tag}>()")
+            lines.append("var _live_sites_{name} = {library.list}<{tag}>()")
             site_regions.add_the_keeping(lines, name)
         } else {
             lines.append("var _live_site_{name}: {tag}? = null")
@@ -1619,7 +1621,7 @@ func passed_list_making(): String {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == "children" {
             var written = generated.type_of_an_attribute(declaration)
-            if written.starts_with("List<") {
+            if library.is_a_list_type(written) {
                 return "{written}()"
             }
         }
@@ -1778,7 +1780,7 @@ func learn_a_given_before(statement: Compiler.WrittenStatement) {
     if head.is_empty {
         head = types.head_of_value(statement.value)
     }
-    fallback head == "List" or head == "Dictionary"
+    fallback library.is_named(head, "List") or library.is_named(head, "Dictionary")
     given_before.append(statement.name)
 }
 

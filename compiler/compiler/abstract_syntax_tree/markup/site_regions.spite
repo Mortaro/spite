@@ -1,3 +1,5 @@
+var no_namesakes = List<String>()
+var library = AbstractSyntaxTree.LibraryTypes(no_namesakes)
 var regions = List<Integer>()
 var owners = List<String>()
 var held_sites = List<String>()
@@ -52,14 +54,14 @@ func add_the_run(
         crash region.class == Integer and region_owner.class == String
         if region_owner == owner and region <= index {
             lines.append("        var live_counted_{region} = _live_counts_{region}[{at}]")
-            lines.append("        crash live_counted_{region}.class == Integer")
+            lines.append("        crash live_counted_{region}.class == {library.integer}")
             lines.append("        _live_count_{region} = live_counted_{region}")
         }
         place = place + 1
     }
     load_the_lists(lines, index, at)
     lines.append("        var live_run_{index} = _live_runs_{index}[{at}]")
-    lines.append("        crash live_run_{index}.class == Integer")
+    lines.append("        crash live_run_{index}.class == {library.integer}")
     lines.append("        _live_run_{index} = live_run_{index}")
     lines.append("        _live_in_{index}(live_each_{index})")
     lines.append("        _live_counts_{index}[{at}] = _live_count_{index}")
@@ -79,11 +81,11 @@ func load_the_lists(lines: List<String>, index: Integer, at: String) {
             var tag = held_tags[place]
             crash tag.class == String
             lines.append("        var live_held_{site} = _live_helds_{site}[{at}]")
-            lines.append("        crash live_held_{site}.class == List<{tag}>")
+            lines.append("        crash live_held_{site}.class == {library.list}<{tag}>")
             lines.append("        _live_held_{site} = live_held_{site}")
             if handing.contains(site) {
                 lines.append("        var live_held_handed_{site} = _live_helds_handed_{site}[{at}]")
-                lines.append("        crash live_held_handed_{site}.class == List<List<{held_tree_type}>>")
+                lines.append("        crash live_held_handed_{site}.class == {library.list}<{library.list}<{held_tree_type}>>")
                 lines.append("        _live_held_handed_{site} = live_held_handed_{site}")
             }
         }
@@ -96,7 +98,7 @@ func load_the_lists(lines: List<String>, index: Integer, at: String) {
         crash region.class == Integer
         if region == index {
             lines.append("        var live_made_{made} = _live_mades_{made}[{at}]")
-            lines.append("        crash live_made_{made}.class == List<{held_tree_type}>")
+            lines.append("        crash live_made_{made}.class == {library.list}<{held_tree_type}>")
             lines.append("        _live_{made} = live_made_{made}")
         }
         place = place + 1
@@ -142,9 +144,9 @@ func construction_before(index: Integer, tree_type: String): List<String> {
         var region = held_regions[place]
         crash tag.class == String and region.class == Integer
         if region == index {
-            lines.append("_live_held_{site} = List<{tag}>()")
+            lines.append("_live_held_{site} = {library.list}<{tag}>()")
             if handing.contains(site) {
-                lines.append("_live_held_handed_{site} = List<List<{tree_type}>>()")
+                lines.append("_live_held_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
             }
         }
         place = place + 1
@@ -155,7 +157,7 @@ func construction_before(index: Integer, tree_type: String): List<String> {
         var region = made_regions[place]
         crash region.class == Integer
         if region == index {
-            lines.append("_live_{made} = List<{tree_type}>()")
+            lines.append("_live_{made} = {library.list}<{tree_type}>()")
         }
         place = place + 1
     }
@@ -199,8 +201,8 @@ func add_the_members(lines: List<String>, tree_type: String) {
     var place = 0
     while place < regions.count {
         var region = regions[place]
-        lines.append("var _live_counts_{region} = List<Integer>()")
-        lines.append("var _live_runs_{region} = List<Integer>()")
+        lines.append("var _live_counts_{region} = {library.list}<{library.integer}>()")
+        lines.append("var _live_runs_{region} = {library.list}<{library.integer}>()")
         place = place + 1
     }
     place = 0
@@ -208,16 +210,16 @@ func add_the_members(lines: List<String>, tree_type: String) {
         var site = held_sites[place]
         var tag = held_tags[place]
         crash tag.class == String
-        lines.append("var _live_helds_{site} = List<List<{tag}>>()")
+        lines.append("var _live_helds_{site} = {library.list}<{library.list}<{tag}>>()")
         if handing.contains(site) {
-            lines.append("var _live_helds_handed_{site} = List<List<List<{tree_type}>>>()")
+            lines.append("var _live_helds_handed_{site} = {library.list}<{library.list}<{library.list}<{tree_type}>>>()")
         }
         place = place + 1
     }
     place = 0
     while place < made_names.count {
         var made = made_names[place]
-        lines.append("var _live_mades_{made} = List<List<{tree_type}>>()")
+        lines.append("var _live_mades_{made} = {library.list}<{library.list}<{tree_type}>>()")
         place = place + 1
     }
 }
