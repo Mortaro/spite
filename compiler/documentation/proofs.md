@@ -3616,8 +3616,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
-  by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
-  uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a
+  by name for every class, unless `x`'s class is written where it is declared (a parameter's or local's type, a
+  local made by a constructor or a list literal, an attribute of the file), when it counts for that class alone,
+  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a call `x.name()`
+  counts only for an attribute holding a function; that is a function the unreached check skips (a generic class's, one taking a
   function, a shape or a walked member), an attribute default of a class never made, and a
   whole function from which the builder folded a branch away (it records each one, `Context.folded_functions`).
   Standard library code the builder neither built nor folded counts no `x.name`: it never runs, and the library's
