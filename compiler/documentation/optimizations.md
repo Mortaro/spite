@@ -4311,6 +4311,21 @@ A write to such a class is the plain store again and its objects are as large as
 before the pass (`Assignments`, `Building.Facts`) reads such a call as reaching nothing, so it undoes no proof and
 makes nobody wait. A build that inspects the running program keeps it, as it keeps every observer.
 
+## A move in a tree nobody hears walks nothing
+
+Placing an object in a tree, moving it or taking it out runs `TreeNode._tell_the_move`, which walks from the place up to
+the root and through the whole moved branch, looking for a node some piece listens to. A piece listens by subscribing to the
+node's `_watchers`, an `Observer`. When no reached function calls that `Observer`'s `subscribe`, no node can have a
+listener, so `HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside it, and
+`unsubscribed_observers` leaves out each call of it: `append_child`, `insert_child`, `remove_from_parent` and
+`remove_children` walk nothing for a listener, whatever the size of the branch. `unreached_functions` then leaves out the
+walks, and the nodes lose the `_watchers` attribute. It is decided while compiling, per tree type (`TreeNode<Spite.Tree.Placed>`,
+`TreeNode<Slop.Component>`): one brace over a lookup keeps the walks of every tree of its type (mortaro/spite#1210).
+
+The walk stays when leaving it out could be seen: when a class of the program answers its `node` with a `get_node` of
+its own, since the walk calls it, and when the program replaces a function of `TreeNode`, `List`, `Observer` or
+`Buffer`. A build a later save or a prompt can add a listener to (`--development`, `--hot-reload`, `--repl`) keeps it too.
+
 ## A change is made only for an observer someone subscribed to
 
 ```spite

@@ -92,6 +92,15 @@ subscribes to is the list it was before lists told their changes: the same code,
 `--debug-memory` counts ([collections.md](collections.md#a-list-tells-its-changes)). It is decided per observer type: one
 `subscribe` on any `List<Integer>` keeps the telling in every `List<Integer>`. An inspectable build keeps every observer.
 
+### A move in a tree nobody hears walks nothing
+
+A piece of markup that reads a lookup, `node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
+moving it or taking it out looks for the pieces to tell: above the place, and in the whole moved branch. When no reached
+code listens to a tree of that type, the walk and the list of listeners are left out, and moving a branch of 20,000
+objects costs what moving one does. One brace over a lookup keeps it for every tree of that type. It also stays when a
+class answers its `node` with a `get_node` of its own, when the program replaces a function of `TreeNode`, `List`,
+`Observer` or `Buffer`, and in an inspectable build, where a later save can add such a brace.
+
 ### An observer finds an equal subscriber by its hash
 
 `subscribe` keeps an equal function bound to an equal instance once, and `unsubscribe` finds it, without comparing with

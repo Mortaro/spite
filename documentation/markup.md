@@ -1337,8 +1337,9 @@ a brace reading `pod.size` of the `pod` that `hero.node.find_first_child(Pod)` a
 attribute, a parameter, a local or an object held as a `type`. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
 `on_enter_tree` bookkeeping is written for it.
-A node no piece listens to tells no one, and what it would tell with is left out of the program
-([optimizations.md](optimizations.md#an-observer-nothing-subscribes-to-is-never-told)).
+A node no piece listens to tells no one. When no piece of the program listens to a tree, a release build leaves out what it
+would tell with and the walk that looks for a listener, so moving a branch costs the same however many nodes it has
+([optimizations.md](optimizations.md#a-move-in-a-tree-nobody-hears-walks-nothing)).
 
 ```gdscript title=live_lookup/live_lookup.spite entry
 func LiveLookup() {
