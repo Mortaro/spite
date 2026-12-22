@@ -3050,6 +3050,27 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
   representation).
 
+### A band counts of its own object only what it reads
+
+- **Status**: built (D5225, Claude's).
+- **Rule**: a band belongs to the class its loop is written in, and is handed that object (`this`) to call its functions
+  on. The thread that opened the loop stands in a function of the object and waits until every band ended, so no band
+  lets the last count of it go, and none frees what it holds. Another thread therefore counts the object's own class,
+  and of what it holds only the types the band reads: `this.orders` counts `List<Order>` and `Order`, a function called
+  on `this` is followed the same way. The whole class counts, with everything it holds, as soon as code on another
+  thread uses `this` as a value (an argument, an answer, a `var`, a kept function value), writes one of its attributes,
+  or has another object of the class.
+- **Buys**: a loop in a class that holds much (a game's world, a program's entry) no longer locks every class the
+  object can reach: a [copy nothing changes](#a-copy-nothing-changes-is-the-original) and a lent attribute of the other
+  classes keep their proofs, and their counts take no lock.
+- **Falls back**: the whole class, for code a `Parallel`, a `Concurrent` or a callback starts: it may hold the object
+  longer than the function that started it.
+- **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`add_a_band_root`, `read_the_object`,
+  `count_the_object_alone`).
+- **Checked by**: tests/a_band_reaches_only_what_its_loop_reads (three classes with the same loop: one whose band reads a
+  number, one whose band hands `this` on, one whose band reads the list; only the first one's list is shared),
+  tests/a_loop_in_bands_changes_only_what_it_reaches, tests/a_lent_attribute_a_band_reaches_is_counted.
+
 ### A type nothing fills holds nothing
 
 - **Status**: built (D5223, Claude's).
