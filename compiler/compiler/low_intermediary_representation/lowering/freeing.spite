@@ -871,6 +871,12 @@ func release_directly(held: Integer, key: String, site: LowIntermediaryRepresent
     var left = lowering.new_register()
     var known_type = Model.Type('object', key)
     var plain = lowering_counting.counts_plainly(known_type)
+    if plain and program.uses_threads and program.settings.watches_the_counts {
+        var watched = List<Integer>()
+        watched.append(held)
+        var watching = LowIntermediaryRepresentation.Instructions.Call(-1, "_watch_a_plain_count", watched, -1, false)
+        lowering.emit(watching)
+    }
     if program.uses_threads and not plain {
         var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, held, 8, -1)
         decremented.is_a_count = true

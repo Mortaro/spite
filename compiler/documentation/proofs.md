@@ -1594,6 +1594,14 @@ Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
 are walked, and only the program's own functions are told of. It runs in every build.
 
+### A call gives every argument
+
+The same walk compares every call and construction with the function it runs: the ones the compiler writes itself (a
+setter, an operator's function, a walk's copy) never went through the count a written call is judged by. One that
+gives fewer arguments than its function takes would read what a register happens to hold, so the build stops with an
+error that names the function, both counts and the line, and says that the compiler made the mistake. It runs in
+every build.
+
 ### What a function reads and writes
 
 - **Status**: built (mortaro/spite#470).
@@ -2425,10 +2433,11 @@ are walked, and only the program's own functions are told of. It runs in every b
     nothing else (`copy()`, `filter`, a local holding the list);
   - `a` is stored only by a constructor of `C` from its parameter, or `null` by `_attribute_defaults`;
   - in `drop()` of `P` and of `C`, `this` is only read for its attributes, never `L` or `a`, and stored into, so
-    nothing a freeing runs reads a child of the object being freed or its back attribute;
-  - no listing of `.attributes` in the program's own classes reads an object at run time (the reach of D2597), the
-    same walk `model/own_function_values.spite` reads: the library's listings, like `Console.Description` showing a
-    value's attributes for `debug`, only read a value to show it and keep nothing.
+    nothing a freeing runs reads a child of the object being freed or its back attribute.
+  A walk over `.attributes` needs no rule of its own: it is written out as plain reads and writes of the walked
+  object before the proof reads it (`_walked.children`), and an `Attribute` kept in a name is made from the value
+  handed to its constructor, so each is judged like the same code written by hand. A walk over another class costs
+  nothing.
   Every `C` read in a function is then held by its owner until the function returns, and the only lasting holder of a
   `C` is its owner's list, so when the owner goes its children go with it. A `copy()` or `deep_copy()` reaching either
   class reads the list or stores a `C`, so it breaks the proof. An attribute asked about before the proof ran keeps its
@@ -2445,7 +2454,34 @@ are walked, and only the program's own functions are told of. It runs in every b
   high passes right after `unsubscribed_observers` (so a list's telling nobody hears is not a way out for a child),
   and only when the program is lowered; `model/back_references.spite` (`hold_back_without_null`, read by
   `holds_no_count`).
-- **Checked by**: tests/back_reference_without_null_freed, tests/back_reference_without_null_leaving.
+- **Checked by**: tests/back_reference_without_null_freed, tests/back_reference_without_null_leaving,
+  tests/a_walk_over_attributes_costs_only_the_class_it_walks, tests/a_child_kept_by_a_walk_holds_its_parent.
+
+### A listing of attributes reads only the class it lists
+
+- **Status**: built (mortaro/spite#1144, #1151, D5220, D5221).
+- **Rule**: a proof that knows every place an attribute is read by its name must also know who reads it without the
+  name. Two forms do. A listing on an instance (`lamp.attributes.each(visit)`, `lamp.attributes[declaration]`, or a
+  bare `attributes` inside the class) reads or writes attributes of the listed object's class and of no other; one on
+  a class (`Lamp.attributes`, `$type.attributes`, `value.class.attributes`) gives declarations and reads no object. A
+  member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the library's
+  `lamps.map_acts()`) reads the attribute its caller's name spells.
+- **How**: `model/listed_classes.spite` finds the class of each listed object from what the program wrote: `this`,
+  a parameter, an attribute, a local made by a constructor (every class of that name) or taken from a list or a
+  dictionary of a known class. Any other listed value, and every listing in a generic class, may be of any class, so
+  every attribute is kept from the proof. An index by a declaration alone reads nothing while the program has no
+  listing or spread template (`fill_attributes(...)`) to get a declaration from. `model/attribute_templates.spite`
+  spells the names each template can be called by for an attribute (`take_act`, and without `get_` or `set_`), and
+  looks for them among the names the program writes; a template named in the plural counts by its first letter.
+- **Buys**: a walk over one class leaves the proofs of every other class alone: [a function value bound to its own
+  owner](#a-function-value-bound-to-its-own-owner-holds-it-back), [one its owner
+  stores](#a-function-value-its-owner-stores-in-itself-holds-it-back), and the attributes an observer hashes.
+- **Falls back**: the attribute keeps its count.
+- **Missing**: the class of a call's answer, of an attribute of another object and of a generic parameter.
+- **Lives in**: `model/listed_classes.spite`, `model/attribute_templates.spite`, asked by
+  `model/own_function_values.spite` (`is_read_without_its_name`).
+- **Checked by**: tests/a_walk_over_attributes_costs_only_the_class_it_walks,
+  tests/a_walk_keeps_a_function_value_and_its_owner, tests/a_function_value_read_without_its_name_holds_its_owner.
 
 ### A ForeignCallback kept by the object it calls holds that object back
 
@@ -2516,9 +2552,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   the copy's value to the copy, never to the original.
 - **How**: `model/own_function_values.spite` reads every class's attributes for such a default (the class not a
   singleton, not generic) and every mention of the attribute's name in the program (any class, so a name another
-  class also uses counts too); a mention that is not a call, a narrowing or a `null` store, or any listing of
-  `.attributes` not indexed by a declaration, or [a read without its name](#an-attribute-read-without-its-name),
-  keeps the count. The owner gets a back slot (`layout.spite`); the default
+  class also uses counts too); a mention that is not a call, a narrowing or a `null` store, or [a read without the
+  name](#a-listing-of-attributes-reads-only-the-class-it-lists), keeps the count. The owner gets a back slot (`layout.spite`); the default
   is made a `Spite.FunctionValueHoldingItsOwnerBack` (`builder.spite`, `hold_the_owner_back`), whose address is the
   entry `<function>$held` (`low_intermediary_representation/lowering/held_owner_entries.spite`): it reads the owner
   with `_back_counted`, stops the program naming the function if the owner was freed, calls the function and lets the
@@ -2534,24 +2569,6 @@ are walked, and only the program's own functions are told of. It runs in every b
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
 - **Checked by**: tests/fn_own_function_attribute_cycle, tests/own_function_default_holds_its_owner_back.
-
-### An attribute read without its name
-
-- **Status**: built (mortaro/spite#1151, D5221).
-- **Rule**: a proof that knows an attribute's readers by its name also asks who reads it without the name. A bare
-  `attributes` inside a class (`attributes.each(visit)`), not indexed by a declaration, reads any attribute of that
-  class. A member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the
-  library's `lamps.map_acts()`) reads the attribute its caller's name spells, and one spread over every attribute
-  (`fill_attributes(...)`) reads any.
-- **How**: `model/own_function_values.spite` (`note_a_bare_listing`, `is_read_without_its_name`) notes the classes with
-  a bare listing. `model/attribute_templates.spite` spells the names each template can be called by for an attribute
-  (`take_act`, and without `get_` or `set_`) and looks for them among the names the program writes; a template named
-  in the plural counts by its first letter.
-- **Buys**: nothing; without it a function value read so outlived its owner, and calling it stopped the program.
-- **Falls back**: the attribute keeps its count.
-- **Lives in**: `model/own_function_values.spite`, `model/attribute_templates.spite`.
-- **Checked by**: tests/a_function_value_read_without_its_name_holds_its_owner,
-  tests/a_walk_keeps_a_function_value_and_its_owner.
 
 ### A function subscribed to an observer holds its owner back
 
@@ -3357,8 +3374,13 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   a slot, a list's or a dictionary's items, a union's member, a shape's filler). An attribute the whole program
   leaves out (`HighProgram.absent_attributes`) has no slot, so no object holds anything there and its class is not
   followed. A function value there counts every class whose
-  function is taken as a value, and a union or shape whose members are not known counts every class. A program that
-  makes a `ForeignCallback` counts every class atomically.
+  function is taken as a value, and a union or shape whose members are not known counts every class; a `type` the
+  program knows and nothing fills counts none ([below](#a-type-nothing-fills-holds-nothing)). The function a
+  `ForeignCallback` hands to C is such code too, with what
+  [a callback counts](#a-callback-counts-only-the-classes-it-reaches). So is every library function that blocks
+  (`Waits.blocks`: a file read or written, a socket, a line typed), in a program with started work: it runs whole on
+  [a helper thread](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait) while the program's thread
+  goes on, and it counts its `File`, its path and the bytes it is handed there.
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -3366,12 +3388,86 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   shape fillers); a block that only ends the program counts every class it names.
 - **Buys**: [plain counts](optimizations.md#plain-counts-where-no-other-thread-counts-a-class) for every other
   class whose objects' class is known where they are counted.
-- **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it.
+- **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it, and
+  everywhere [in a build that swaps code](hot_reload.md#a-build-that-swaps-code-counts-with-a-lock).
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
-  representation).
+  representation), tests/a_helper_thread_counts_with_a_lock (a file written while other work goes on).
+
+### A band counts of its own object only what it reads
+
+- **Status**: built (D5225, Claude's).
+- **Rule**: a band belongs to the class its loop is written in, and is handed that object (`this`) to call its functions
+  on. The thread that opened the loop stands in a function of the object and waits until every band ended, so no band
+  lets the last count of it go, and none frees what it holds. Another thread therefore counts the object's own class,
+  and of what it holds only the types the band reads: `this.orders` counts `List<Order>` and `Order`, a function called
+  on `this` is followed the same way. The whole class counts, with everything it holds, as soon as code on another
+  thread uses `this` as a value (an argument, an answer, a `var`, a kept function value), writes one of its attributes,
+  or has another object of the class.
+- **Buys**: a loop in a class that holds much (a game's world, a program's entry) no longer locks every class the
+  object can reach: a [copy nothing changes](#a-copy-nothing-changes-is-the-original) and a lent attribute of the other
+  classes keep their proofs, and their counts take no lock.
+- **Falls back**: the whole class, for code a `Parallel`, a `Concurrent` or a callback starts: it may hold the object
+  longer than the function that started it.
+- **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`add_a_band_root`, `read_the_object`,
+  `count_the_object_alone`).
+- **Checked by**: tests/a_band_reaches_only_what_its_loop_reads (three classes with the same loop: one whose band reads a
+  number, one whose band hands `this` on, one whose band reads the list; only the first one's list is shared),
+  tests/a_loop_in_bands_changes_only_what_it_reaches, tests/a_lent_attribute_a_band_reaches_is_counted.
+
+### A type nothing fills holds nothing
+
+- **Status**: built (D5223, Claude's).
+- **Rule**: when a whole build knows a `type` and no class fills it, every place of that `type` holds `null` for the
+  whole run. So code on another thread that meets such a place, or a call through it, counts no class there. Every way
+  into a `type` records its class first (`Fitting.filled_shape`, or `refill_a_shape` from another `type`, repeated until
+  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
+  JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
+  is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
+- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Debuggable`, which most
+  programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
+  callback among them, counts every class with a lock.
+- **Falls back**: every class is counted, as for a union whose members are not known, when the program has no `type` of
+  that key (the list of an unknown key is empty too), and in a build that holds every function, where a reload or a
+  typed line can fill the `type` later.
+- **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`holds_nothing`).
+- **Checked by**: tests/a_type_locks_every_class_that_fills_it (a `type` filled in one far place, through another
+  `type`, as a list's item, as an argument of a function value, as a default, through reflection, from JSON, beside a
+  boxed number and from bytes: each class keeps its lock, and a class no `type` holds has none),
+  tests/a_type_nothing_fills_locks_nothing, tests/a_held_build_locks_beside_a_type_nothing_fills.
+
+### A callback counts only the classes it reaches
+
+- **Status**: built.
+- **Rule**: C may call the function of a `ForeignCallback` on a thread of its own at any moment, while the program's
+  thread runs any function at all. So it is not enough that the callback never reaches a function: that function could
+  still count, without a lock, an object the callback is counting. The rule goes by class: a class the callback's code
+  can count stays counted with a lock everywhere, and every other class counts plainly. What the callback counts is
+  what [other code on another thread counts](#no-other-thread-counts-a-class), and also, since nothing waits for it:
+  - the `drop()` of a class it counts, which runs on C's thread when that thread lets the last one go;
+  - the constructors and attribute defaults of a singleton it counts, which run on C's thread when it is the first to
+    ask for that singleton;
+  - what the fault report counts, since a crash inside the callback is told on C's thread.
+- **Buys**: a program that opens a window counts its own classes plainly: the window's callback reaches the window's
+  queues, events and texts, and nothing of the program's. A singleton's lock is claimed with
+  [a plain store while no task runs](optimizations.md#while-no-task-runs-a-singletons-lock-is-claimed-with-a-plain-store)
+  unless the callback reaches that singleton.
+- **Falls back**: every class counts atomically and every free lock is claimed with a compare-exchange when the
+  callback's function is not a plain function value, when its code meets a union or a shape whose members are not known,
+  and in a build that runs no proofs.
+- **Missing**: [a function only one thread runs](#a-function-only-one-thread-runs-counts-plainly) still asks for a
+  program with no callback. That mark says every count in the function is plain, of any class, and its copies and the
+  functions it frees through count plainly with it. With a callback it would need the mark to say which classes: a
+  count is plain when no band runs beside the function and the callback doesn't count the class, decided at each count
+  and each release instead of once for the function.
+- **Lives in**: `proofs/no_thread_counts` (`beside_the_program`, `ThreadReach.runs_beside_the_program`), which records
+  `Waits.classes_callbacks_count`; `Waits.skips_the_lock_while_idle`.
+- **Checked by**: tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
+  list, a singleton, a stored function value, a band the callback starts, a `drop()`, a singleton's constructor, a
+  dictionary, a union and a function value an object holds, each still locked, beside one class only the program's
+  thread counts; read from the low representation), tests/foreign_callbacks_count_references_atomically.
 
 ### A function only one thread runs counts plainly
 
@@ -3432,16 +3528,22 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program asks a copied class which object it is (`===`, `!==` or another comparison of addresses; the
   `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
-  cycle ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+  cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
+  meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
 - **Buys**: the copy is the original, counted once more: no object is made and none let go
   ([optimizations.md](optimizations.md#a-deep-copy-nothing-changes-is-the-original)).
 - **Falls back**: the copy, as written: a write anywhere while it lives, a call whose effects are not known, a copy
-  kept or answered, a comparison of a copied class anywhere, threads, work or callbacks, an interactive build.
+  kept or answered, a comparison of a copied class anywhere, a copied class code on another thread can reach, a program
+  that starts a call which waits (a join may let it run on), an interactive build.
   Nothing is an error, and nothing changes in what the program prints.
 - **Lives in**: the speed proof `proofs/copies_nothing_changes`, registered among the high passes right after
   `no_thread_counts` (it reads what each call may assign, `HighProgram.assignments`, and the waits), which marks the
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
-- **Checked by**: tests/shared_copies (output only).
+- **Checked by**: tests/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
+  only read is the original, one that is changed is a copy), tests/a_copy_only_read_makes_no_object and
+  tests/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/shared_copies (output only),
+  tests/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
+  the list they walk is copied; read from the high representation).
 
 ### A fused chain leaves its first list
 
@@ -3457,8 +3559,32 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   step by step" naming the member. Nothing is an error, and the output is the step-by-step output.
 - **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each chain it would fuse;
   it reads the program's assignments itself, the first time a chain has a member function, since `call_assignments`
-  runs later.
-- **Checked by**: tests/fused_chain_changes_its_list.
+  runs later. A compile server asks it again from the assignments it keeps
+  ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
+- **Checked by**: tests/fused_chain_changes_its_list, tests/hot_reload_changes_a_fused_member.
+
+### What still switches an optimisation off for the whole program
+
+One thing somewhere in a program should cost only what it can reach (mortaro/spite#1144). These still give up
+everywhere, each for a reason:
+
+- [A function only one thread runs](#a-function-only-one-thread-runs-counts-plainly): a `ForeignCallback`, or started
+  work nothing joins. C's thread runs beside the program's thread at any moment, so no function is known to run
+  alone; the counts of the classes the callback never reaches are plain all the same.
+- [A copy nothing changes](#a-copy-nothing-changes-is-the-original): a call that waits and is started, since a join
+  anywhere may let it run on; and a `===` on a union or a shape, or a `Dictionary` keyed by one, since it may ask
+  which object any member is.
+- [A class object is static data](#a-class-object-is-static-data-where-no-drop-at-exit-can-see-it): a `drop()` that
+  asks the class of a value held as a union or a shape. Which class object it reads is known only while running, and
+  the order those are let go in at exit is what the `drop()` could see.
+- [A text is written only while nothing else holds it](#a-text-is-written-only-while-nothing-else-holds-it): one text
+  written while something else may hold it. The same bytes in the program's data answer every read of a literal, so
+  one unknown write could change any of them. Only the library and a program that reopens `String` can write so.
+- A singleton read in a loop is made before it
+  ([optimizations.md](optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again)): one `drop()` of the
+  program's own. Making a singleton earlier changes the order singletons are let go at exit, which a `drop()` may see.
+- [A class word nothing reads](optimizations.md#a-class-word-nothing-reads-is-left-out): more than 30,000 classes, the
+  most the word has room to number.
 
 ### Which singletons another thread reaches
 
@@ -3708,9 +3834,13 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: a band root's starters are the first functions outside the functions the loop was cut into (its pieces,
   the band's driver among them) on every call path up to it. When every starter is a function of the band's
   singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
-  go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
-  attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
-  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order:
+  go), and nothing the band's root reaches assigns an attribute of the singleton, the pieces skip the lock: the starter
+  holds it until the join, so every other thread still waits. The pieces may read any attribute, a list or an object
+  included: the band proof refuses a pass that writes into an object it does not own, and the functions that fill a
+  cache under the lock are calls, which take it and so make the loop run in order.
+  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order
+  (a function of the locked singleton, or one of another class that uses an attribute of it something assigns after
+  it is made, which [takes the lock for that use](#no-attribute-is-read-past-the-lock)):
   the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
   starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
   it reach the band's root, through every call the waits graph knows: functions of other locks, function values by
@@ -3724,11 +3854,14 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
   `high_optimization_passes/singleton_locks/bands_in_order.spite`.
 - **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
+  band_whose_helper_reads_its_held_singleton_runs_in_order, band_noting_in_its_held_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
   band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
   `fallback` keep their bands), band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
-  reaches the band only through another singleton's function), band_in_a_fixer_names_who_holds_the_lock (the report names the
-  function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
+  reaches the band only through another singleton's function),
+  band_reading_a_held_singleton_from_outside_runs_in_order (a pass reads the held singleton's attribute from another
+  class), band_in_a_fixer_names_who_holds_the_lock (the report names the
+  function whose loop runs its bands under the lock it holds), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
   band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
   band_appending_in_a_singleton_ends, band_summing_in_a_singleton_ends.

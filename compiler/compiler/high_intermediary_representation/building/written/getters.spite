@@ -20,13 +20,11 @@ func reads_a_getter(context: Context, written: Compiler.Expression?): Boolean {
 func names_an_own_getter(context: Context, name: String): Boolean {
     fallback context.scope.internal_name_of(name).class != String
     var owner = context.current_class
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
-    var getter = owner.function_named(getter_name)
+    var getter = owner.getter_of(name)
     if not getter and answers_by_a_template(context, owner, name) {
         return true
     }
-    fallback getter and getter.parameters.is_empty
+    fallback getter
     var attribute = owner.attribute_named(name)
     if not attribute {
         return true
@@ -44,13 +42,11 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     fallback target_type
     fallback context.has_a_class(target_type)
     var owner = context.class_of(target_type)
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(member.name)
-    var getter = owner.function_named(getter_name)
+    var getter = owner.getter_of(member.name)
     if not getter and answers_by_a_template(context, owner, member.name) {
         return true
     }
-    fallback getter and getter.parameters.is_empty
+    fallback getter
     var is_outside = owner.key != context.current_class.key
     var attribute = owner.attribute_named(member.name)
     if is_outside or not attribute {

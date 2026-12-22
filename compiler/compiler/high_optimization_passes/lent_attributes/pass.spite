@@ -29,6 +29,7 @@ var reading_intrinsics = [
     "_item_size"
     "_item_held_once$made"
     "_processor_count$made"
+    "_resize_the_shared_room"
 ]
 
 # ../../../documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted
@@ -47,9 +48,6 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func found(): List<String> {
     var none_found = List<String>()
-    if high.makes_work {
-        return none_found
-    }
     model.order.each(note_the_candidates_of)
     if candidates.is_empty {
         return none_found
@@ -72,6 +70,7 @@ func note_the_candidates_of(holder: Model.ClassModel) {
     fallback holder.is_singleton and holder.bound_types.is_empty
     fallback not holder.key.starts_with("Spite.") and not library.holds(holder.file.path)
     fallback not high.entry or high.entry.owner != holder.key
+    fallback not high.another_thread_counts(holder.key)
     crash taken
     var index = 0
     while index < holder.declared_attributes.count {
@@ -400,7 +399,7 @@ func is_lent_safely(key: String): Boolean {
 }
 
 func writes_only_its_own_slots(key: String, list: String, list_class: String): Boolean {
-    fallback not unsafe_list_classes.contains(list_class)
+    fallback not unsafe_list_classes.contains(list_class) and not high.another_thread_counts(list_class)
     var allowed = "{list_class} {list} {key}"
     var index = 0
     while index < slot_writes.count {

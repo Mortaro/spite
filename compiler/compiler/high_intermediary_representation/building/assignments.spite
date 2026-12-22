@@ -77,7 +77,7 @@ func assign_a_name(
     }
     var attribute = state.context.current_class.attribute_named(target.name)
     var setter = own_setter_of(target.name, attribute)
-    var through_the_setter = not attribute and setter and setter.parameters.count == 1
+    var through_the_setter = not attribute and setter
     if attribute and setter {
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
@@ -115,7 +115,7 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     var templates = Templates(state.values.context, state.values)
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(name)
-    var setter = state.context.current_class.function_named(setter_name)
+    var setter = state.context.current_class.setter_of(name)
     if not attribute {
         return setter
     }
@@ -123,10 +123,11 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     var own_storage_answer = own_storage.check(state.context, name)
     state.context.tell(own_storage_answer)
     fallback not own_storage_answer.is_a_mistake
-    if not setter {
+    if not setter and not state.context.current_class.function_named(setter_name) {
         setter = templates.member_template_of(state.context.current_class, setter_name)
     }
-    return setter
+    var accessors = Accessors()
+    return accessors.setter_to_run(state.context, state.context.current_class, setter, attribute)
 }
 
 func assign_a_member(
@@ -158,16 +159,17 @@ func assign_a_member(
     state.context.tell(build_write_answer)
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(target.name)
-    var setter = owner.function_named(setter_name)
-    if not setter and attribute or not setter and is_outside {
+    var setter = owner.setter_of(target.name)
+    var declared = owner.function_named(setter_name)
+    var may_be_a_template = not setter and not declared
+    if may_be_a_template and attribute or may_be_a_template and is_outside {
         setter = templates.member_template_of(owner, setter_name)
     }
+    var accessors = Accessors()
+    setter = accessors.setter_to_run(state.context, owner, setter, attribute)
     var writes_through_a_setter = is_outside or not attribute
-    if setter and attribute {
-        var accessors = Accessors()
-        if not writes_through_a_setter or not setter.is_synthetic {
-            writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
-        }
+    if setter and attribute and (not writes_through_a_setter or not setter.is_synthetic) {
+        writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
     }
     fallback not attribute or not setter or not store_and_tell_in(statement, object, attribute, setter)
     if writes_through_a_setter and setter {

@@ -61,14 +61,33 @@ func reads_its_storage(getter: Model.FunctionModel, attribute: Model.AttributeMo
 # ../../../../documentation/functions_and_operators.md#settergetter-interception
 func is_its_own_accessor(function: Model.FunctionModel, name: String): Boolean {
     var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
     var getter_name = names.getter_of(name)
-    if function.name == setter_name {
+    if names.written_by(function.name) == name {
         return function.parameters.count == 1
     }
     fallback function.name == getter_name
     fallback function.answer
     return function.parameters.is_empty
+}
+
+# ../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func setter_to_run(
+    context: Context,
+    owner: Model.ClassModel,
+    setter: Model.FunctionModel?,
+    attribute: Model.AttributeModel?,
+): Model.FunctionModel? {
+    fallback setter and setter.parameters.count == 1
+    if not attribute {
+        return setter
+    }
+    var shape = Validators.HighIntermediaryRepresentation.SetterShape.Validator()
+    var shape_answer = shape.check(context, owner, setter)
+    if shape_answer.is_a_mistake {
+        context.need(setter)
+        return null
+    }
+    return setter
 }
 
 func only_stores(setter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {

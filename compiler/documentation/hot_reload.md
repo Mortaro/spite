@@ -385,11 +385,13 @@ can translate a changed function alone. Every study whose answer would carry a f
 code gives its general answer instead (the plan's `translates_alone`, `compiler/build_plan`, which registers the
 passes below differently or not at all): no parameter is taken without a count
 (`taken_parameters`), no object is embedded in or lent to its holder (`embedded_attributes`, `lent_attributes`),
-no list stores its items inline (`inline_items`), no chain is fused and no loop banded (`fused_chains`,
-`banded_loops`), no making leaves out a default by what the code after it writes (`replaced_defaults` keeps only
+no list stores its items inline (`inline_items`), no loop is banded (`banded_loops`), no making leaves out a default by what the code after it writes (`replaced_defaults` keeps only
 what each constructor leaves out, [asked again on every reload](#a-reload-asks-again-which-defaults-a-constructor-leaves-out)), and no attribute counts as one nothing writes
 (`numbers_nothing_writes` of the range proof stays: it decides which conversions a program may write). The passes that were already off in such a build stay off. The
 program behaves as the plain build; it only runs slower.
+
+A chain of `filter_` steps is still one loop, since that decides the order its members are called in
+([below](#a-reload-asks-again-which-chains-are-one-loop)).
 
 Some facts are the language's meaning and still read every body: which functions wait (`Waits`, so which become
 resumable and which singletons are locked), what each call may write (`Assignments`), which classes can close a
@@ -799,6 +801,30 @@ attribute itself and waits exactly when it waited before cannot change which fun
 locked, shared, atomic or steady, so the kept study takes its new calls and nothing else is studied. Any other
 rebuilt function has the whole program studied again, as before.
 
+## A reload asks again which chains are one loop
+
+`teams.filter_is_active().sum_counted_size()` calls its members item by item in every build (D3350, mortaro/spite#1177),
+so a build that swaps code fuses chains too
+([optimizations.md](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop)). The fused loop calls the members, it
+does not hold their bodies, so a changed member is swapped alone and the next item runs the new one. Two things do
+rest on a member's body, through the proof that no member changes the list the chain walks
+([proofs.md](proofs.md#a-fused-chain-leaves-its-first-list)):
+
+- **A member now changes the list.** It may write what it could not write before, so the answer is `full`
+  ([The studies read only the rebuilt functions again](#the-studies-read-only-the-rebuilt-functions-again)), and the
+  function holding the chain runs step by step.
+- **A member no longer changes the list.** The functions that keep a chain step by step are noted
+  (`HighProgram.keys_keeping_a_chain`). An answer asks the proof about their chains again, from the kept study of what
+  each call may write, and swaps in the ones that are one loop now (`FusedChains.Pass.fused_again`), though their own
+  file did not change.
+
+The server fuses the chains of the functions it built again the same way, after it noted their printed text: what it
+compares with the kept program is always the code as built, before any pass (tests/hot_reload_changes_a_fused_member).
+A chain that is already running when a member changes finishes the loop it started, like any call in progress. The
+changed member may append to the list or shorten it, so in a build that swaps code the loop reads the list's count
+once at its start and stops at the smaller of that count and the present one: an appended item waits for the next
+run, so the loop always ends (tests/hot_reload_changes_a_member_of_a_running_chain).
+
 ## A drop kept local is asked again after a save
 
 A proof may rest on a class's `drop()` running only in the functions that make its objects
@@ -952,6 +978,15 @@ A rebuilt function's literal conversions (`var _hint_color: Color = "#ebe4cd59"`
 already holds takes that site's answer, since the kept program's bodies have been optimised and lowered since and the
 evaluator would give up on them; a new pair is evaluated, and the log's `spent` line counts the new ones it could not
 evaluate. So the checks after the swap accept what the plain build accepts.
+
+## A build that swaps code counts with a lock
+
+A build that swaps code counts every class with a lock (`Proofs.NoThreadCounts.Proof(swaps)`). Which classes another
+thread counts ([proofs.md](proofs.md#no-other-thread-counts-a-class)) is read from the whole program, and a save changes
+it: when a changed body hands a `Horse` to a `type` that another thread walks, that thread counts the horse from then on,
+while code the reload leaves as it was still counts the same horse. If that code counted it without a lock, two threads
+would lose counts and free the horse while it is still held. A development build that does not swap
+(`--development --hot-reload=false`) keeps its plain counts, since nothing changes it while it runs.
 
 ## A development build runs no optimisation pass
 

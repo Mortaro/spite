@@ -145,7 +145,7 @@ library's `Vector3` is fine, and hides it inside `Geometry`). A loaded root's fo
 anywhere is that hiding error, naming both folders and suggesting nothing: give the folder a name no root has. Three or more classes in one folder whose names start with the
 same whole word (`HighBlock`, `HighFunction`, `HighValue`) are moved by the compiler into the folder `high/` and named
 `Block`, `Function`, `Value` (only the program's own classes written in files count, so `spite/function.spite` reopening
-`Function` is fine, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
+`Function` is fine, a move or rename rewrites the comment links and `load`s it changes, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
 fine, D5002). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
@@ -1613,7 +1613,7 @@ passes balance across the threads; what it runs at once prints what running in o
 the program; threads that wait for each other forever (a singleton's lock held while its holder waits for work whose
 thread wants that lock) stop it too, with a report naming the lock. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes
 only read the singleton; it runs in order when a pass would take a lock that may be held while the loop runs (a
-function holding it reaches the loop), or changes that singleton, so it never hangs; a lock no holder of which
+function holding it reaches the loop; reading a singleton's changing attribute from another class takes it), or changes that singleton, so it never hangs; a lock no holder of which
 reaches the loop, such as the one a failing `fallback` reports under, keeps the bands.
 Counts are atomic only in code a band or other work runs; the code around the bands counts plainly.
 There is no lock, atomic or thread-local class to name: keep per-thread data in locals and shared data

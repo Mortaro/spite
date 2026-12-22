@@ -72,6 +72,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     taken = high.taken_parameters
     fresh_by_constructor = high.fresh_by_constructor
     program.thread_counted_classes = high.thread_counted_classes
+    forget_a_counted_class()
     program.lone_atomic_attributes = high.lone_atomic_attributes
     program.steady_singleton_attributes = high.steady_singleton_attributes
     program.split_parameter_keys = high.split_parameter_keys
@@ -111,7 +112,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     if counts_each_allocation() {
         program.counts_memory = true
-        program.header = LowIntermediaryRepresentation.CountedHeader()
+        program.header = LowIntermediaryRepresentation.CountedHeader(program.settings.watches_the_counts)
         program.allocation_count_label = zeroed_count()
         program.name_state(program.allocation_count_label, "memory.allocations")
         program.free_count_label = zeroed_count()
@@ -194,6 +195,13 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     var alone_counts = AloneCounts(program)
     alone_counts.settle()
+    if program.settings.watches_the_counts {
+        var watcher_state = FunctionLoweringState()
+        watcher_state.start_from(layout, program, singleton_slots)
+        var watcher = FunctionLowering(watcher_state)
+        var watching = CountWatching(watcher)
+        watching.watch_every_count()
+    }
     var brackets = WaitBrackets(program)
     brackets.bracket_every_wait()
     return program
@@ -321,9 +329,25 @@ func reads_the_live_memory(): Boolean {
     return false
 }
 
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func forget_a_counted_class() {
+    var forgotten = program.settings.forgotten_class
+    fallback not forgotten.is_empty
+    var kept = List<String>()
+    var index = 0
+    while index < high.thread_counted_classes.count {
+        var key = high.thread_counted_classes[index]
+        if key != forgotten {
+            kept.append(key)
+        }
+        index = index + 1
+    }
+    program.thread_counted_classes = kept
+}
+
 # ../../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_each_allocation(): Boolean {
-    if program.settings.checks_the_memory or counts_like_the_running {
+    if program.settings.checks_the_memory or counts_like_the_running or program.settings.watches_the_counts {
         return true
     }
     return additions.counts_each_allocation(this)

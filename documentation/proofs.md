@@ -690,8 +690,9 @@ The rules are on [Concurrency](concurrency.md) and in
   in a row, a band of a banded loop), every function those call, the constructors and attribute defaults of what they make, and, where they call a function
   value, every function the program takes as a value. A class is counted by another thread when that code names a
   value of it or of anything that holds it (an attribute, a list's or a dictionary's items, a union's member, a
-  shape's filler). A union or shape whose members are not known counts every class. A program that makes a
-  `ForeignCallback` counts every class atomically.
+  shape's filler). A union or shape whose members are not known counts every class. The function of a
+  `ForeignCallback` is code on another thread too, with the `drop()` of what it counts and the constructor of a
+  singleton it may be the first to ask for.
 - **Buys**: plain counts for every other class whose objects' class is known where they are counted.
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it.
 
@@ -742,7 +743,8 @@ The rules are on [Concurrency](concurrency.md) and in
 - **Rule**: the bands of a loop in a function that holds its singleton's lock run under that lock: the functions
   the loop was cut into take it no more, when none of them assigns the singleton's attributes. Any other function a
   band reaches that takes a lock held as the loop starts (by its own function, or by any function the calls to it
-  come through) makes the loop run in order on the thread that started it, which holds the lock already. So does a
+  come through) makes the loop run in order on the thread that started it, which holds the lock already. Reading an
+  attribute of such a singleton from another class takes its lock too, so it does the same. So does a
   band that assigns its singleton's attributes. A singleton's lock still keeps every other thread out while the
   loop runs, as the function that started it holds it until the bands are done.
 - **Falls back**: the loop runs in order, and `--optimization-report` names it under "Loops run in order".

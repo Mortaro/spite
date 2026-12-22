@@ -398,7 +398,7 @@ func has_its_own_class(target: Compiler.Value): Boolean {
     if owner.attribute_named(language_names.class_member) {
         return true
     }
-    if owner.function_named(language_names.class_getter) {
+    if owner.getter_of(language_names.class_member) {
         return true
     }
     return false
@@ -721,9 +721,9 @@ func member_named(element_class: Model.ClassModel, wanted: String): String {
         return wanted
     }
     var function = element_class.function_named(wanted)
-    var getter = element_class.function_named("get_{wanted}")
+    var getter = element_class.getter_of(wanted)
     if not function and getter {
-        return "get_{wanted}"
+        return getter.name
     }
     fallback function
     fallback function.parameters.is_empty
@@ -902,7 +902,7 @@ func member_answered_by(
         context.need(function)
         return function
     }
-    var getter = model.function_named("get_{name}")
+    var getter = model.getter_of(name)
     var names = Model.LanguageNames()
     var asked = shown
     if name == names.value_text {
@@ -1165,7 +1165,7 @@ func every_member_reads_its_class(union_type: Model.Type): Boolean {
         var held = united.members[index]
         fallback context.has_a_class(held)
         var model = context.class_of(held)
-        fallback model.attribute_named(language_names.class_member) or model.function_named(language_names.class_getter)
+        fallback model.attribute_named(language_names.class_member) or model.getter_of(language_names.class_member)
         index = index + 1
     }
     return true

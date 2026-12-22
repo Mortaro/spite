@@ -13,6 +13,7 @@ var chained_program = HighIntermediaryRepresentation.HighProgram(no_program)
 var walking: HighOptimizationPasses.Rewriting? = null
 var walked_function: Model.FunctionModel? = null
 var kept_chains = List<String>()
+var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var chain_steps = List<String>()
 var chain_functions = List<Model.FunctionModel>()
@@ -28,26 +29,72 @@ var fused_templates = [
     "map_members"
     "find_by_member"
 ]
+var first_count_name = "fused_count"
+var keeps_to_its_first_items: Boolean
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func Pass(starting_keeps_to_its_first_items: Boolean) {
+    keeps_to_its_first_items = starting_keeps_to_its_first_items
+}
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized()
+    start_on(high)
+    var built = high.built_functions.copy()
+    built.each(fuse_the_chains_of)
+    building.build_the_needed()
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func fused_again(
+    high: HighIntermediaryRepresentation.HighProgram,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    start_on(high)
+    proving.read_from(high.assignments)
+    fused_keys = List<String>()
+    var asked = rebuilt.copy()
+    var asked_keys = rebuilt.map(key_of)
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = key_of(function)
+        if high.keys_keeping_a_chain.contains(key) and not asked_keys.contains(key) {
+            asked.append(function)
+        }
+        index = index + 1
+    }
+    high.keys_keeping_a_chain = List<String>()
+    asked.each(fuse_the_chains_of)
+    building.build_the_needed()
+    var changed = asked.filter(is_now_fused)
+    building.last_built.each(changed.append)
+    return changed
+}
+
+func key_of(function: HighIntermediaryRepresentation.HighFunction): String {
+    return function.function.key()
+}
+
+func is_now_fused(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var key = key_of(function)
+    return fused_keys.contains(key)
+}
+
+func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     values = HighIntermediaryRepresentation.Building.Values(context)
     building = HighOptimizationPasses.FunctionBuilding(high)
     chained_program = high
     proving = Proofs.ChainsLeaveTheirList.Proof(high)
+}
+
+func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
     var rewriting = HighOptimizationPasses.Rewriting(this)
     walking = rewriting
-    var built = high.built_functions.copy()
-    var index = 0
-    while index < built.count {
-        var function = built[index]
-        walked_function = function.function
-        rewriting.rewrite_block(function.body)
-        index = index + 1
-    }
-    building.build_the_needed()
+    walked_function = function.function
+    rewriting.rewrite_block(function.body)
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
@@ -66,6 +113,11 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     call.function = fused
     call.receiver = first
     building.need(fused)
+    crash walked_function
+    var key = walked_function.key()
+    if not fused_keys.contains(key) {
+        fused_keys.append(key)
+    }
 }
 
 func fused_step(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {
@@ -94,6 +146,10 @@ func fused_step(call: HighIntermediaryRepresentation.Values.Call): Model.Functio
 func note_a_chain_kept(first_class: Model.ClassModel) {
     crash walking
     crash walked_function
+    var walked_key = walked_function.key()
+    if not chained_program.keys_keeping_a_chain.contains(walked_key) {
+        chained_program.keys_keeping_a_chain.append(walked_key)
+    }
     fallback walked_function.declaration
     var member = proving.changing_member
     var path = walked_function.declaration.path
@@ -241,6 +297,10 @@ func fused_body(
         var statement = body.statements[index]
         var fused = fused_loop(statement, filters)
         if fused and not fused_one {
+            if keeps_to_its_first_items {
+                var counted = first_count(fused.line)
+                statements.append(counted)
+            }
             statements.append(fused)
             fused_one = true
         } else {
@@ -292,9 +352,29 @@ func filtered_loop(
     var stepped = AbstractSyntaxTree.Shapes.Statements.Block(steps)
     stepped.line = loop_body.line
     stepped.end_line = loop_body.end_line
-    var made = AbstractSyntaxTree.Shapes.Statements.WhileStatement(loop.condition, stepped)
+    var condition = walked_condition(loop.condition)
+    var made = AbstractSyntaxTree.Shapes.Statements.WhileStatement(condition, stepped)
     made.line = loop.line
     return made
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func first_count(line: Integer): Compiler.WrittenStatement {
+    var length = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("_length")
+    var counted = AbstractSyntaxTree.Shapes.Statements.VariableStatement(first_count_name, null, length)
+    counted.line = line
+    return counted
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func walked_condition(condition: Compiler.Expression): Compiler.Expression {
+    if not keeps_to_its_first_items {
+        return condition
+    }
+    var position = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("index")
+    var counted = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first_count_name)
+    var was_there = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(position, 'less', counted)
+    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(condition, 'and', was_there)
 }
 
 func renamed_reading(reading: Compiler.WrittenStatement, filters: List<String>): Compiler.WrittenStatement {

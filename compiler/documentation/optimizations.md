@@ -471,9 +471,8 @@ foreign call handed a text made a `CString` for the conversion to run on, ran it
 at once. When the function called never names `this` (no read or write of its attributes, no call on it, no `this`
 handed on), nothing reads what the defaults wrote, so the object is made with a copy of its defaults that leaves out
 every one that is quiet, by the [rules of a default the constructor
-replaces](#defaults-the-constructor-replaces-are-never-made). With nothing left to run, the object is only made and let
-go, and the [placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) keeps it in registers:
-it is never made at all.
+replaces](#defaults-the-constructor-replaces-are-never-made). Where every default is quiet, nothing is left to run and
+the object is [never made](#a-receiver-nothing-reads-is-never-made).
 
 **When it applies:** to the object a conversion or a preset is called on, when the built function names no `this`,
 in a build that does not swap code; the defaults left out are the quiet ones, a singleton they use first is still used
@@ -481,11 +480,28 @@ there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
 
 **When it does not apply:** a conversion that reads an attribute of its class (`console.print(label)` in
 `Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
-a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
+a class with a `drop()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
 `CString` (mortaro/spite#837).
+
+## A receiver nothing reads is never made
+
+Where the function called names no `this` and making its receiver does nothing anybody could see, the call is given no
+object at all: there is nothing to allocate, count or let go. `var text: String = 42` runs `String(from: Integer)` on
+such a receiver, and making it cost an object for every conversion wherever the
+[placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) could not put it in the frame.
+
+**When it applies:** to a receiver of the [section above](#a-receiver-nothing-reads-is-made-without-its-defaults) whose
+defaults are all quiet and use no singleton first, when the function has a body, is called at once and finishes without
+waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
+
+**When it does not apply:** a call that runs as work of its own, a function that may wait, and a function without a
+body keep their receiver, as something other than the call may hold it; so does a class with a `drop()` and every
+other case the section above leaves alone.
+
+**What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
@@ -530,8 +546,9 @@ class and everything its attributes, items, keys and values hold) are the progra
 themselves, are not singletons, and nothing in the whole program asks which object one of them is (an
 `===` or `!==`, or an `==` that still compares identity; a test against `null` aside)
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
-copy answers like the original, so it does not stop the sharing. The program makes no `Concurrent`, starts no thread and
-hands no callback to C, the function does not wait, and the build is not a `--repl`, `--repl-port`,
+copy answers like the original, so it does not stop the sharing. No code on another thread
+(a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
+nothing; the program makes no `Concurrent`, the function does not wait, and the build is not a `--repl`, `--repl-port`,
 `--development` or `--hot-reload` one.
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
@@ -1596,8 +1613,8 @@ a plain addition and the list's release lets each go with a plain subtraction.
 A count is plain where its object's class is known while compiling: a name's, a parameter's, an argument's, an
 attribute's or an item's declared class. A count whose class is not known there (a union, a shape, a function
 value, a count the compiler's own machinery writes, `_release` itself when it is called rather than written in
-place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts every class
-atomically, since C may call it from any thread. What a user can observe: the time
+place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts atomically only the
+classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a user can observe: the time
 (`plain_reference_counts_where_no_thread_reaches_a_class`, 25.6 ms with every count atomic, against 22.4 ms with
 no thread at all). `tests/plain_counts` and `tests/thread_counted_classes` (a class counted on both threads, beside
 one only the program's thread counts) show it.
@@ -4473,18 +4490,23 @@ makes nobody wait. A build that inspects the running program keeps it, as it kee
 
 ## A move in a tree nobody hears walks nothing
 
-Placing an object in a tree, moving it or taking it out runs `TreeNode._tell_the_move`, which walks from the place up to
-the root and through the whole moved branch, looking for a node some piece listens to. A piece listens by subscribing to the
-node's `_watchers`, an `Observer`. When no reached function calls that `Observer`'s `subscribe`, no node can have a
-listener, so `HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside it, and
-`unsubscribed_observers` leaves out each call of it: `append_child`, `insert_child`, `remove_from_parent` and
-`remove_children` walk nothing for a listener, whatever the size of the branch. `unreached_functions` then leaves out the
-walks, and the nodes lose the `_watchers` attribute. It is decided while compiling, per tree type (`TreeNode<Spite.Tree.Placed>`,
-`TreeNode<Slop.Component>`): one brace over a lookup keeps the walks of every tree of its type (mortaro/spite#1210).
+A piece listens to a node by subscribing to the node's `_watchers`, an `Observer`. Placing an object in a tree, moving it or
+taking it out runs `TreeNode._tell_the_move`, which tells the nodes a piece listens to: the place and each node above it,
+then the moved node and those below it, the last child's branch first. Each node keeps in `_watched_count` how many nodes of its
+branch, itself included, have such an observer. The first listener of a node adds one to the node and to each node above
+it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
+a count of 0 is never walked, however many nodes it has, and the walk through another one skips each child whose count is 0
+(mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and
+looks at 1,600: those above the two places. An observer a telling finds empty, since who listened was freed, is let go
+and taken from the counts.
 
-The walk stays when leaving it out could be seen: when a class of the program answers its `node` with a `get_node` of
-its own, since the walk calls it, and when the program replaces a function of `TreeNode`, `List`, `Observer` or
-`Buffer`. A build a later save or a prompt can add a listener to (`--development`, `--hot-reload`, `--repl`) keeps it too.
+When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
+`HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside the observer, and
+`unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
+nodes lose `_watchers` and `_watched_count`: a move does nothing for a listener, not even a test. It is decided while
+compiling, per tree type (`TreeNode<Spite.Tree.Placed>`, `TreeNode<Slop.Component>`). The calls stay when the program
+replaces a function of `TreeNode`, which may do more than tell, and in a build a later save or a prompt can add a listener
+to (`--development`, `--hot-reload`, `--repl`).
 
 ## A change is made only for an observer someone subscribed to
 
@@ -6054,8 +6076,9 @@ owned and waits for it as usual, so it never sees the singleton half-way through
 publishes the plain store to it. This replaces the stack of skipped locks the language describes: the lock is
 still taken, only without the atomic instruction, so nothing needs to be taken again when a task starts.
 
-**When it does not apply:** in a program that makes a `ForeignCallback`, since C may call one from a thread of its
-own that is not counted; there every free lock is claimed with a compare-exchange.
+**When it does not apply:** to a singleton the function of a `ForeignCallback` can reach
+([a callback counts only the classes it reaches](proofs.md#a-callback-counts-only-the-classes-it-reaches)), since C may
+call it from a thread of its own that is not counted; there a free lock is claimed with a compare-exchange.
 
 **What a program can observe:** only the time. Counting a task is one atomic addition when the thread starts and
 one when its work ends, made only in a program where some singleton takes a lock.
@@ -6693,6 +6716,12 @@ that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-
 append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
 and the optimisation report lists it under "Chains run step by step" (`tests/fused_chain_changes_its_list`).
 
+Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
+speed-up (`tests/fused_order`, `tests/fused_order_hot_reload`, `tests/fused_order_crash`). The loop holds no member's
+body, only a call of it, so a reload swaps a member alone and the loop calls the new one, and in such a build the
+loop never goes past the count the list had when it started
+([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
+
 **Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
 
@@ -7156,9 +7185,10 @@ class) whose class frees quietly (no `drop()` in it or in what it holds), when e
 default is `attribute = list[index]` in a function of the singleton, proven, all from the same list attribute of
 the singleton; that list attribute is assigned only by its default; no function the program compiles writes or
 forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
-`list[index] = attribute` on those two attributes; no shape writes a member of either name; the program makes no
-work on other threads; and no reflection names either class. **When it does not:** the attribute is counted as
-before.
+`list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
+thread can reach the singleton or a list of that class ([no other thread counts a
+class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
+reflection names either class. **When it does not:** the attribute is counted as before.
 
 **What a program can observe:** one allocation fewer under `--debug-memory` (the default), and time. Every object
 is freed at the same moment as before: the list held each item the attribute pointed at for as long as it pointed
@@ -7166,6 +7196,11 @@ at it.
 
 It is decided by the high pass `high_optimization_passes/lent_attributes`, which records each such attribute in the
 layout.
+
+A list's growth may take a room of its own first (`_resize_the_shared_room`), which lets no item go. The specs count
+it: `a_lent_attribute_holds_while_its_list_grows` makes one object less, `a_lent_attribute_a_band_reaches_is_counted`
+keeps the count of the singleton a band reads, and `an_attribute_its_list_lets_go_of_is_counted` clears the list,
+removes and replaces the item, or puts another list in its place, and each attribute still holds its object.
 
 ## An object only its holder holds lives inside it
 
@@ -7246,7 +7281,8 @@ the vector loop reached, which is the total it would have reached itself.
 The proof (`low_optimization_passes/vector_loops/exact_sums.spite`) follows every decimal through the whole program:
 a literal is its own multiple and size; a whole number of a known range made a decimal is a multiple of one; a sum,
 difference or product of two exact decimals is exact while it fits, with the multiple and size that follow; a
-parameter holds what every call passes it; and a decimal read from a list holds what every write to a list of that
+parameter holds what every call passes it, and is unknown from the start in a function some call passes another number of
+arguments; and a decimal read from a list holds what every write to a list of that
 type, anywhere in the program, stored (and zero). A list filled from bytes, or written through anything the proof
 cannot follow, proves nothing, and neither does a decimal a call answers.
 

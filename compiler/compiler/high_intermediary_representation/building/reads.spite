@@ -153,7 +153,8 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var templates = Templates(context, values)
     var getter = templates.getter_answering(context.current_class, identifier.name)
     if getter and getter.parameters.is_empty and getter.answer {
-        return getter_read(getter, literals.this_value(), "this.{identifier.name}")
+        var receiver = literals.this_value()
+        return getter_read(getter, receiver, "this.{identifier.name}")
     }
     if identifier.is_a_class_name {
         var named_type = types_as_values.type_named_as_a_value(identifier)
@@ -1472,7 +1473,7 @@ func handle_member(handle: Compiler.Value, name: String): Compiler.Value {
     if attribute {
         return HighIntermediaryRepresentation.Values.AttributeRead(result, attribute)
     }
-    var getter = owner.function_named("get_{name}")
+    var getter = owner.getter_of(name)
     var shown = context.shown(result.value_type)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, getter, shown, name)
@@ -1716,7 +1717,7 @@ func union_member_name_of(union_type: Model.Type, name: String): String {
             return name
         }
         var model = context.class_of(held)
-        if model.attribute_named(name) or model.function_named(name) or not model.function_named(getter_name) {
+        if model.attribute_named(name) or model.function_named(name) or not model.getter_of(name) {
             return name
         }
         index = index + 1

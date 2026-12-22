@@ -24,6 +24,7 @@ var frame_hold_texts = List<String>()
 var unfused_chain_paths = List<String>()
 var unfused_chain_lines = List<Integer>()
 var unfused_chain_texts = List<String>()
+var keys_keeping_a_chain = List<String>()
 var fresh_literal_paths = List<String>()
 var fresh_literal_lines = List<Integer>()
 var fresh_literal_texts = List<String>()
@@ -68,7 +69,6 @@ var setup_list_walks = List<SetupListWalk>()
 var replaced_functions = List<Model.FunctionModel>()
 var replaced_library_classes = List<String>()
 var collections = ["List", "Dictionary", "Observer", "Buffer"]
-var run_by_a_move = ["TreeNode", "List", "Observer", "Buffer"]
 var literal_dictionaries = List<LiteralDictionary>()
 var context: Building.Context? = null
 var layout: Layout? = null
@@ -95,6 +95,11 @@ var counts_alone_outside_the_work = false
 
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
+}
+
+# ../../documentation/proofs.md#no-other-thread-counts-a-class
+func another_thread_counts(class_key: String): Boolean {
+    return counts_every_class_atomically or thread_counted_classes.contains(class_key)
 }
 
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
@@ -158,7 +163,7 @@ func is_deferred(key: String): Boolean {
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func observers_nothing_subscribes_to(): List<String> {
     var untold = UntoldObservers()
-    if replaced_library_classes.any(run_by_a_move.contains) {
+    if replaced_library_classes.contains("TreeNode") {
         return untold.of(built_functions, model)
     }
     return untold.with_the_unheard_moves(built_functions, model)

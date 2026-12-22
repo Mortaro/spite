@@ -28,12 +28,15 @@ var has_a_running_program = false
 var adds_live_hooks = false
 var follows_the_compared_flows = true
 var leaves_replaced_defaults_uncompared = true
+var leaves_out_unheard_observers = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
 var checks_every_function = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
 var checks_the_memory = false
+var watches_the_counts = false
+var forgotten_class = ""
 var folds_every_build_setting = true
 var fallback_trace_streams = 0
 var names_crash_sites_briefly = false
@@ -55,6 +58,7 @@ func decide(flags: Dictionary<String, String>) {
     holds = swaps or flags["development"] == "true"
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
+    leaves_out_unheard_observers = not holds
     checks_every_function = flags["validate_unreached"] == "true"
     is_lowered = not checks_every_function or flags["build"] == "true"
     translates_alone = is_lowered and swaps
@@ -147,6 +151,8 @@ func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.runs_swapped_code = swaps
     settings.names_its_state = swaps
     settings.checks_the_memory = checks_the_memory
+    settings.watches_the_counts = watches_the_counts and not swaps
+    settings.forgotten_class = forgotten_class
     settings.settles_after_a_reload = swaps
     return settings
 }

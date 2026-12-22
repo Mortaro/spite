@@ -95,11 +95,11 @@ subscribes to is the list it was before lists told their changes: the same code,
 ### A move in a tree nobody hears walks nothing
 
 A piece of markup that reads a lookup, `node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
-moving it or taking it out looks for the pieces to tell: above the place, and in the whole moved branch. When no reached
-code listens to a tree of that type, the walk and the list of listeners are left out, and moving a branch of 20,000
-objects costs what moving one does. One brace over a lookup keeps it for every tree of that type. It also stays when a
-class answers its `node` with a `get_node` of its own, when the program replaces a function of `TreeNode`, `List`,
-`Observer` or `Buffer`, and in an inspectable build, where a later save can add such a brace.
+moving it or taking it out tells the pieces listening above the place and inside the moved branch. Each node knows how many
+nodes of its branch are listened to, so a branch of 20,000 objects nobody listens to is never searched: the move
+looks only at the nodes above the two places. When no reached code listens to a tree of that type, the telling and the counts
+are left out as well. They stay when the program replaces a function of `TreeNode`, and in an inspectable build, where a
+later save can add such a piece.
 
 ### An observer finds an equal subscriber by its hash
 
@@ -442,8 +442,8 @@ compiler runs work on another thread, or that makes a `ForeignCallback`, which C
 even then only for the classes another thread can count. The compiler finds every class whose objects code on another
 thread can name, hold or reach ([no other thread counts a class](proofs.md#no-other-thread-counts-a-class)), and every
 count of any other class stays plain, in the whole program. A count whose class is not known while compiling (a union, a shape, a
-function value) stays atomic in a program with threads, and a program that makes a `ForeignCallback` counts every
-class atomically.
+function value) stays atomic in a program with threads, and so does every class the function of a
+`ForeignCallback` can count, a window's own callback included; the program's other classes stay plain.
 
 A loop over a list's positions that runs in bands counts plainly the classes only its passes make: a `Worker` and
 the scratch lists each pass makes and drops are seen by no other band, so they never need a locked count, while
@@ -1854,9 +1854,11 @@ func keep_the_chosen(): Integer {
 ```
 
 When a singleton takes its lock, `keep_the_chosen` holds it for its whole call, and its loop still runs in bands:
-the bands work for the call that holds the lock, so they read `names` and `chooser` without taking it again, and
+the bands work for the call that holds the lock, so they read `names` and `chooser` (numbers, texts, lists and
+objects alike, themselves or in the functions they call on them) without taking it again, and
 every other thread waits for the call as before. When a band would take a lock that may be held while the loop
-runs, such as by calling another function of the same singleton, or when a pass changes the singleton, the loop runs
+runs, such as by calling another function of the same singleton or, in another class, by reading an attribute that
+changes, or when a pass changes the singleton, the loop runs
 in order on the thread that started it: a band on another thread could wait for a lock that thread holds. A lock may
 be held while the loop runs when some function that takes it reaches the loop, through any calls, other locks'
 functions and callbacks included. A lock none of whose functions reaches the loop, such as the one a failing
