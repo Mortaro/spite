@@ -14,7 +14,7 @@ esac
 probe=$(mktemp -d "${TMPDIR:-/tmp}/release_flag.XXXXXX")
 mkdir -p "$probe/release_probe"
 printf 'func ReleaseProbe() {\n}\n' > "$probe/release_probe/release_probe.spite"
-if (cd "$probe/release_probe" && "$compiler" --release --check > /dev/null 2>&1); then
+if (cd "$probe/release_probe" && "$compiler" --release --validate-unreached > /dev/null 2>&1); then
     echo --release
 fi
 rm -rf "${probe:?}"

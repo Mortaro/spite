@@ -135,7 +135,10 @@ A function taking attributes says which it takes: `heal` takes a `Attribute<Inte
 calls it for `health` alone and `+ 5` is ordinary arithmetic; `show` takes a `Attribute<Console.Printable>`, so
 it is called for every attribute whose class has a text, `String(from:)`. The walk compiles a copy for each attribute, and
 in each `.value` has that attribute's own class, as a function taking a `type` is compiled for each class that
-reaches it: the body must make sense for each of them. The value type is a class, a union or a `type`, and a nullable
+reaches it: the body must make sense for each of them, and, as there, a test of a value's class
+(`if attributes[attribute].value.class == Boolean`) is decided in each copy, so a branch for another class is never
+built for it; a test of a class's own description (`described.class == Enum`, with `described` a `Class`) still runs,
+since a `Class` may be an `Enum`. The value type is a class, a union or a `type`, and a nullable
 attribute is walked only by a nullable one (`Attribute<Console.Printable?>`). A bare `Attribute` says nothing of its value and is refused, and a
 walk that no attribute fits is an error (`'heal' takes a 'Spite.Attribute<Boolean>', and no attribute of 'Monster'
 holds one, so this walk would call it on none: ...`). A function reading every attribute whatever it holds takes the
@@ -1706,7 +1709,7 @@ that get past what is asked of it right after it. A name in `[]` is decided from
 answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
 all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
-`--check` reads every file.
+`--validate-unreached` reads every file.
 
 ### A function that answers a question while compiling
 

@@ -1,13 +1,13 @@
 # ../../documentation/development_builds.md#where-it-lives
 
-var program = Program()
+var environment = Environment()
 var settings_file = SettingsFile()
 
 var setting_name = "cache_path"
 
 # ../../documentation/development_builds.md#where-it-lives
-func folder(flags: Dictionary<String, String>, program_folder: String): String {
-    var given = written(flags)
+func folder(program_folder: String): String {
+    var given = written()
     if given.is_empty {
         return "{program_folder}/.spite/cache"
     }
@@ -21,15 +21,10 @@ func folder(flags: Dictionary<String, String>, program_folder: String): String {
 }
 
 # ../../../documentation/compiler.md#the-content-cache
-func written(flags: Dictionary<String, String>): String {
-    var given = flags[setting_name]
-    if given.class == String {
+func written(): String {
+    var given = environment.cache_path
+    if not given.is_empty {
         return given
-    }
-    var variable_name = setting_name.upper_case
-    var variable = program.environment(variable_name)
-    if variable.class == String {
-        return variable
     }
     var in_the_file = settings_file.value_of_a_setting(setting_name)
     if in_the_file.class == String {

@@ -630,7 +630,7 @@ worked out while compiling, so the check folds away with the branch it guards.
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
   executable`. While it builds, a line at most every 10 seconds says how many functions are built, how many wait
   and the last one built (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update
-  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none, and they are printed only on a terminal: redirected to a file
+  (95 s)`), so a stuck build can be told from a slow one. A reload and `--validate-unreached` print none, and they are printed only on a terminal: redirected to a file
   or a pipe, none is, so what a caller reads never depends on how fast the machine is.
 - **Nothing stays after the program ends.** Its compile server ends with it, killed included. A run started again
   with nothing changed starts the last build at once, beside a new compile server that reads the program while it

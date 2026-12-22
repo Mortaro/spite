@@ -27,7 +27,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
    what a release build refuses, with the same words, before it starts. A program whose constructor returns ends as
    written (a test run, a check); to keep such a one open for lines, start it with `spite --repl-port=<port>`.
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
-   the running program. That is the validation: no separate `--check`, no fresh build.
+   the running program. That is the validation: no separate `--validate-unreached`, no fresh build.
 3. **Send a line and read its answer:** `spite --connect --command="..."` in the program's folder (it finds the
    port). A line first swaps in every save, so its answer is the reload's answer: whether your save compiled (the
    compiler's error, with the fix to write) and what the code now does. Drive the program's own checks this way.
@@ -40,9 +40,9 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
 The listener has no authentication: anything on the machine can run code in the program through it, so it listens
 on `127.0.0.1` only.
 
-Never reach for `spite --check` or a full build to validate a change while a program can run. They compile
-everything the program loads, every time. If the loop fails (a reload refuses what `--check` accepts, hangs, crashes,
-or is slower than `--check` would be), that is a compiler bug: report it to the Spite compiler with the program,
+Never reach for `spite --validate-unreached` or a full build to validate a change while a program can run. They compile
+everything the program loads, every time. If the loop fails (a reload refuses what `--validate-unreached` accepts, hangs, crashes,
+or is slower than `--validate-unreached` would be), that is a compiler bug: report it to the Spite compiler with the program,
 the command, the time and the memory, then use the slower way only until it is fixed.
 
 ## How to iterate: keep the program running
@@ -113,8 +113,8 @@ There are no commands and no breakpoints: to see a value, send a line; to stop s
 
 Leave the loop only when you need to:
 
-- `spite --check` formats and compiles every file of the program and of everything it loads, without building or
-  running: for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+- `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
+  loads, reached or not, without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
@@ -122,7 +122,7 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on `spite --release` (and no `--debug-memory`): a plain `spite` is the development build.
   `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --check`
+- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --validate-unreached`
   prints every class as written, summed (reopenings merged with a link to the file that supplied each member, markup
   kept as written, plus what the compiler generates besides it, such as the setter a live block's attribute gets, as
   it is), the library's classes under `library/` for reading; add `--desugar` for the view with no markup and no
@@ -287,7 +287,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Shown>):
   Console.Shown?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
   `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
-  nothing names is not checked by `--build`, development or release, until a save or a typed line names it, nor is a function nothing calls (`--check` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
+  nothing names is not checked by `--build`, development or release, until a save or a typed line names it, nor is a function nothing calls (`--validate-unreached` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with
@@ -554,7 +554,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`, borrowed syntax with one Spite spelling (`+=`, `++`, `&&`, `||`, `!`, a line-ending `;`, `&Type`, `let`/`const`, `fn`/`def`, `nil`, `elif`, `new X(`, `this.name`, `load("x")`, `2.5e3`, `1__000`), `value[attribute]` in a template over attributes (becomes `value.attributes[attribute].value`), abbreviated spellings (`sqrt()`, `abs()`, `upper()`), `'word'` where text is wanted, an unknown type with one class it can mean, a class's `type` named outside it, an operator's function called by name (`a.sum(b)`, `names.get_at(0)`, `get_negated()`), `creature == Fish` (becomes `creature.class == Fish`), a getter or setter called by name, a conversion by name the place already makes, `<...>` on a class that is not generic, an empty constructor, `"a " + name` (becomes `"a {name}"`), an `if` holding only an `if`, a local only returned, and a member named outside snake_case (renamed in every file). A choice stays
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
-  mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
+  mistake with one fix there is the error naming the package's file, which the package's own compile (`--validate-unreached` in its
   folder) fixes, except the order of a file: one of the program's own repository (nearest `.git` at or above the
   program) is grouped wherever it sits, one outside it is never refused over its order; what the compiler removes only because of this program's reach (a copy or check across any call or
   through a getter, a value proven present only in this program) stays in the package with no error, so a loaded file

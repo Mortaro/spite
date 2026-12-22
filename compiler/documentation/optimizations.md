@@ -853,7 +853,7 @@ lists each literal of the program still made, under "Text literals made on each 
 starts that is written (or the function that answers it); when the proof breaks or the build is inspected, it lists
 one line instead, at the place that breaks it or at the entry
 (`tests/text_literals_made_on_each_evaluation`, `tests/text_literals_all_made_when_a_text_is_shared`). An
-`--optimization-report` asked with `--check` runs the proof too, so the report says what a build would do.
+`--optimization-report` asked with `--validate-unreached` runs the proof too, so the report says what a build would do.
 
 ## A text that only ever holds constant texts is compared by its address
 
@@ -888,7 +888,7 @@ func failed(site: String) {
 When every call of `failed` hands it a literal, `_sites` only ever holds literals, and `newest == site` is one
 compare instead of a walk over two texts that usually share their first fifty bytes. This is the fallback ring of
 `Spite.Asserts.failed`, unchanged in the library: the compiler passes each `fallback`'s site as a literal, so in the
-compiler's own `--check` the ring's comparisons are gone: `Spite.Asserts.failed` went from 8.3% of the samples to
+compiler's own `--validate-unreached` the ring's comparisons are gone: `Spite.Asserts.failed` went from 8.3% of the samples to
 3.1% and `String._matches_at` under it from 4.5% to none. With the dictionaries below as well, the run went from
 109.4 s to 100.3 s (median of five, alternating, on a busy machine) and a self-build from 1185 s to 1101 s.
 
@@ -1347,7 +1347,7 @@ be null, a held-back function value) is freed by a count that knows it, written 
   the events, while the growth of the suspects (every cycle holds one) keeps the cyclic garbage that waits at most
   three times what lives, the way a tracing collector sizes its heap. With only `kept / 4 + 1` the compiler's own
   trees, whose recursive classes make every list append a closing store, were walked about once per four drop points:
-  `--check` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
+  `--validate-unreached` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
   cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, a prompt or a release program that reads
   its live allocations) or reloads; otherwise the process ending frees it all the same, and the walk is left out.
 - The colors live in bits 61 and 62 only while the walk runs, when no code of the program does. Immortal objects
@@ -2918,7 +2918,7 @@ twice the bytes held.
 
 A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 88 bytes: its header,
 its counts and 48 bytes of room for short contents. Most lists a program makes are never given an item (an empty
-list of parameters, of joins, of notes kept in case): in the compiler's own `--check` 6.9 of its 7.7 million live
+list of parameters, of joins, of notes kept in case): in the compiler's own `--validate-unreached` 6.9 of its 7.7 million live
 lists were empty at the peak, and their buffers were 0.66 of its 2.3 GB of objects. Every list made with `List()`
 (a local, an attribute's default, an item appended, an argument, an answer) starts with one shared empty `Buffer` in
 the program's data instead of a block of its own, and the first time it grows (`List._reserve`, which [the compiler
@@ -4065,7 +4065,7 @@ the loops inside it, so a build gathered loops times reachable bodies. Now:
   which never noted a loop, is gone. If it sleeps, the outer loop is the one noted, as before.
 
 Measured (#668): the compiler builds itself to the same bytes as the installed compiler builds it, and the spec
-programs' frame tests build to the same bytes. Its own `--check` takes a median 104.6 s against the installed
+programs' frame tests build to the same bytes. Its own `--validate-unreached` takes a median 104.6 s against the installed
 compiler's 107.2 s (five runs each, alternating, on a loaded machine); its build takes as long (1 328 s against
 1 312 s side by side, with 1% fewer CPU samples).
 
@@ -4076,7 +4076,7 @@ Deciding whether a piece of frame work is started needs what every function of t
 reach, with no study: it notes every call that could be a piece, every wait written in a function, and which
 functions wait in place once the pieces are started (`may_start_any`). The program is studied only when one piece
 would start. A sleep loop that only waits for a file or polls, the compile server's loop of mortaro/spite#737 at
-e56aab12, starts nothing and so costs nothing: `--check` of that source went from 112 s to 53 s with the batch hr5
+e56aab12, starts nothing and so costs nothing: `--validate-unreached` of that source went from 112 s to 53 s with the batch hr5
 compiler (54 s without the loop).
 
 ## Any call the frame reaches that waits is started
@@ -6576,7 +6576,7 @@ reaches it: a call, `==`, a lookup by the name `equals` (`Point.functions["equal
 pattern selection `equals` fits, and the tables a class keeps while running. A lookup by another name makes nothing.
 
 **What a program can observe:** nothing but time and size. The compiler's own folder check counts the functions of
-every class of the compiler; making their 580 given `equals` made the compiler's `--check` 6 times slower
+every class of the compiler; making their 580 given `equals` made the compiler's `--validate-unreached` 6 times slower
 (mortaro/spite#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
 list comparisons as writes.
 

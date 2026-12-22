@@ -33,7 +33,7 @@ Of the 92 proofs the old compiler made, 41 are built, 31 are partly built and 20
 
 ## Every build proves before the program starts
 
-Every build runs every proof, in their order (`Proofs.run`), before anything is lowered: `--check`, a release build,
+Every build runs every proof, in their order (`Proofs.run`), before anything is lowered: `--validate-unreached`, a release build,
 a `--hot-reload`, `--repl` or `--repl-port` start (in the run or in the compile server that writes the start) and
 every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`,
 `every_attribute_is_read`, `every_preload_is_read`, `narrowings_fit`) once ran after a development program had
@@ -558,7 +558,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (D1447).
 - **Rule**: a `var` holding a bare name or path of a `T?`, never assigned again and whose source is not assigned in
   the function, then narrowed (by `fallback`, `crash`, `if`, `while`, `switch`, `not` of it or an `and` side), is
-  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A snapshot taken
+  refused: narrow the source itself. `if not copy { }` tests it whether or not its block leaves. A `var` with its
+  type written in a generic class or in a walk's copy (`var read: attribute.class? = given`) is a cast in the other
+  copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other.
@@ -604,7 +606,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: `proofs/literal_conversions` (run first of all by `proven_present`, so its facts feed the rest;
   its refusals are judged in `recorded_sites` in the order built, in `validators/high_intermediary_representation/literal_conversion`),
   and the builder's `note_a_literal_conversion`, `text_literal_read_into_an_enum` and `number_literal_read_into_an_enum`.
-  It runs in every build, `--check`, `--development`, `--hot-reload` and `--repl` too.
+  It runs in every build, `--validate-unreached`, `--development`, `--hot-reload` and `--repl` too.
 - **Checked by**: tests/literal_conversion_*; conformance/literal_conversion_*.
 
 ### A value proven present is a `T`
@@ -1250,7 +1252,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   is read again only when the facts of a function it calls grew, and one last pass over every studied body confirms
   nothing grows (the old pass-until-nothing-changes loop stays as that check). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
-  compile server) made every pass read every body again as waiting spread one call level a pass: `--check` of the
+  compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
@@ -2072,7 +2074,7 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Falls back**: counted; the cycle leaks until the program clears the `T?` field that closes it.
 - **Lives in**: `model/back_references.spite`, `model/made_pair_walk.spite` and `model/made_group_walk.spite`, asked by `ProgramModel.holds_no_count`, which reads the program's links only for an attribute that can be null and
   holds an object, a union or a `type` (the only ones the rule above picks): any other is answered from
-  [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--check` whose
+  [the proof below](#children-that-never-outlive-their-owner-point-back-without-a-count) alone, so a `--validate-unreached` whose
   deep copies ask only about lists and numbers never reads them; the shared back word in
   `high_intermediary_representation/layout/layout.spite` (`place_the_shared_back_words`).
 - **Checked by**: tests/parent_back_reference, tests/back_reference_two_functions, tests/back_reference_calls,
@@ -2095,7 +2097,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   beside `y.f = x`, `link_back`), the earlier stores that close a pair through one attribute
   (`note_the_closing_slots`), and whether a summary or a reading's folded stores already hold a store
   (`is_new_in`). Each was a pass over every store of the function for every store, so a function whose calls
-  expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--check`
+  expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--validate-unreached`
   pays once anything asks whether an attribute holds no count while building (a deep copy through a table does,
   mortaro/spite#653's `--desugar`), and every `--build` pays at layout. Each question now looks its stores up by
   their ends: a function's stores by holder and value, the earlier stores by holder, attribute and value, a
@@ -2115,7 +2117,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   noted as an edge whenever it is followed, in any round, not only in the first one, and the cycles are worked out
   again after a round that found a new edge. Before, a call found only in a later round (on an object made in
   another function, whose class is known only once that function's summary is placed) was followed without being
-  in any cycle, so a recursion through it deepened its keys every round without end, and `--check` of the
+  in any cycle, so a recursion through it deepened its keys every round without end, and `--validate-unreached` of the
   compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary is kept with what
   its earlier rounds found, so it never shrinks and the count it is compared by only grows.
 - **Why it ends**: a key grows only when a call places it under an argument, and an argument's key is a path
@@ -2914,7 +2916,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   before, which a later batch proves from `Exact.joined`.
   Measured by hand on one self-build round (batch w421b, the loop rewritten in a probe copy only): 2 Facts
   objects, 6,669 calls, 28,017 passes instead of 22,442,574, `pending` never grew in the loop, and the built
-  compiler was byte-identical. `--check` of the compiler took 30.0 s instead of 45.4 s.
+  compiler was byte-identical. `--validate-unreached` of the compiler took 30.0 s instead of 45.4 s.
 - **Falls back**: every pass runs every round. The optimisation report lists each such loop under "Fixed-point
   loops that run every pass", with the first refusal of each obligation that fails.
 - **Lives in**: `proofs/fixpoint_loops` (`LoopShape` finds the loop, `PassGroup` the passes, `Scratch` proves (3),
@@ -3075,7 +3077,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   weigh theirs (`overlapped_work/work_weights.spite`), every function it reaches included.
 - **Checked by**: tests/band_passes_that_make_objects, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
-  tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--check` report).
+  tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
 ### An object made for its owner is told apart
 
@@ -3562,7 +3564,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`, `to_debug`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
-  checks every function (`--check`); in any other build it is not built, so it counts from the syntax tree as below. Code the
+  checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
   uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a
@@ -3670,7 +3672,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
-  flag_given_twice, setting_named_like_flag, program_flag, check_and_build_flags, underscore_flag.
+  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
 
 ### A value fits a `type`
 

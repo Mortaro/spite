@@ -24,7 +24,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    the counts, the scheduler's state) its name and address; every system function the executable imports with the
    address of its entry; the digest of the shared routines (allocating, freeing, stopping); every class's id and
    layout; every enum's values; and a digest of each of the program's files. A reload compiles against it.
-3. **The reloader**, `Spite.HotReload`, library Spite (`spite_standard_library/common/spite/hot_reload.spite`, and
+3. **The reloader**, `Spite.HotReload`, library Spite (`standard_library/common/spite/hot_reload.spite`, and
    `windows/spite/hot_reload.spite` for the room, the compiler's run and the swap), which the start of the program
    starts through `Spite.ReloadPoint`. That class is the one part the compiler writes for the build
    (`.spite/build/spite/reload_point.spite`), since it is what varies: the program's folder, the compiler's path, the
@@ -137,7 +137,7 @@ names every frame, as the release build's does (mortaro/spite#866).
 
 A `--repl` build carries the parts above without the watcher (`--repl --hot-reload` adds it): `Spite.ReloadPoint`
 then also holds the session `Spite.Session` and the console `Spite.ReadEvaluatePrintLoop`
-(`spite_standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
+(`standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
 without waiting). The start of the program hands the entry instance to the session and starts the console, every
 check point asks the console whether a whole line waits, and once the constructor returns the console reads and
 runs lines until the input ends. A typed line's value is shown through `Console.Shown`, and a null through
@@ -227,7 +227,9 @@ A build that swaps code can reach every live object with its class number: a bui
 (`--debug-memory`) keeps every allocation in the live list (`memory.live`), and any other, a REPL's included, finds
 them in the allocator's own chunks
 ([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). The manifest lists every literal default of a scalar or enum attribute of the
-program's own classes (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
+program's own classes, and of each attribute the program declares in its reopening of a library class (an `Environment`
+setting in `spite/environment.spite` included, so a saved new default reaches the running settings with no
+compiler code of their own) (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
 an enum value's number) and every text literal default of a `String` attribute (`default <Class.attribute> text
 <the literal as written>`). A reload whose compile finds such a default changed writes `_reload_settle`: once per reload (it keeps
 the generation it settled in the state `reload.settled`), it walks every live object and, in each one of the class,
@@ -508,7 +510,7 @@ development start, `QuietProgress` otherwise; mortaro/spite#803, #864). While it
 at most every 10 seconds says how many functions are built, how many wait and the last one built
 (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a stuck build
 can be told from a slow one, and a build that keeps making new functions shows which (mortaro/spite#857). A big program's first build
-takes minutes, and without these lines it looks stalled. A `--check`, a `--release` build, the compile server and the compile
+takes minutes, and without these lines it looks stalled. A `--validate-unreached`, a `--release` build, the compile server and the compile
 it runs for a reload print none: a check answers in one report, and a reload's answer is the program's to show.
 They are printed only on a terminal: redirected to a file or a pipe, none is, so what a caller reads never depends on
 how fast the machine is (mortaro/spite#993, D5236).
@@ -814,7 +816,7 @@ compiler is the only way it changes.
 ## A development build proves before the program starts
 
 The build that starts a `--hot-reload`, `--repl` or `--repl-port` program runs every proof before the program
-starts, as `--check` and a release build do (`proofs.md#every-build-proves-before-the-program-starts`, D4671), so it
+starts, as `--validate-unreached` and a release build do (`proofs.md#every-build-proves-before-the-program-starts`, D4671), so it
 refuses what they refuse, with the same words, and a refused program does not start. The judging proofs once ran
 after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
 ([The checks run after the swap](#the-checks-run-after-the-swap)).
@@ -825,7 +827,7 @@ The start judges every attribute as a release build does, so what one removes or
 (mortaro/spite#987, D4530). A save and a typed line leave that one proof, `every_attribute_is_read`, to the next start
 (D5300): the code reading a new attribute is often in a file not saved yet, and removing the attribute between the two
 saves would lose what was just written. A program started with `--repl` or `--repl-port` leaves it out at its start too
-(D5301): its typed lines read any attribute, and show whole objects, where no compile sees it. `--check` and a release
+(D5301): its typed lines read any attribute, and show whole objects, where no compile sees it. `--validate-unreached` and a release
 build still judge that program.
 
 ## A compile server ends with its program

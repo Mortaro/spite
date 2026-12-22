@@ -7,7 +7,7 @@
 # and no entry holds the first copy's path or the cache's own path.
 compiler=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); root=${2:?}; check=${3:?}; library=${4:-}
 work=$(mktemp -d); trap 'rm -rf "${work:?}"' EXIT
-flags=(--check); [ -n "$library" ] && flags+=(--standard-library-path="$library")
+flags=(--validate-unreached); [ -n "$library" ] && flags+=(--standard-library-path="$library")
 mkdir -p "$work/here/cache" "$work/there"
 cp -r "$root" "$work/here/program"
 checked() { # checked PROGRAM CACHE OUT

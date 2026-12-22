@@ -785,9 +785,6 @@ func build_function(function: Model.FunctionModel) {
     context.resolver.reading.unbind_member()
     var undecided = Building.UndecidedTests(context)
     undecided.close_the_guards()
-    if function.name == "_read_settings" and owner.key == "Environment" {
-        read_the_settings(owner, body)
-    }
     var end_line = 0
     if declaration.body {
         end_line = declaration.body.end_line
@@ -796,93 +793,6 @@ func build_function(function: Model.FunctionModel) {
     var missing_return_answer = missing_return.check(context, body, end_line)
     context.tell(missing_return_answer)
     finish(function, body)
-}
-
-func read_the_settings(owner: Model.ClassModel, body: Statements.Block) {
-    var values = Building.Values(context)
-    var literals = Building.Literals(values.context, values)
-    var calls = Building.Calls(values.context, values)
-    var reads = List<Compiler.Statement>()
-    var index = 0
-    while index < owner.declared_attributes.count {
-        var attribute = owner.declared_attributes[index]
-        if not attribute.name.starts_with("_") {
-            var read = setting_read(attribute, values)
-            reads.append(read)
-        }
-        index = index + 1
-    }
-    var handed = owner.attribute_named("_flags")
-    if handed {
-        var own = literals.this_value()
-        var no_arguments = List<Compiler.Value>()
-        var flags = calls.method_call(own, "_given_flags", no_arguments)
-        var handing = Statements.Assign.Attribute(own, handed, flags, 0)
-        reads.append(handing)
-    }
-    var statement_index = 0
-    while statement_index < body.statements.count {
-        var statement = body.statements[statement_index]
-        reads.append(statement)
-        statement_index = statement_index + 1
-    }
-    body.statements = reads
-}
-
-func setting_read(attribute: Model.AttributeModel, values: Building.Values): Compiler.Statement {
-    var literals = Building.Literals(values.context, values)
-    var calls = Building.Calls(values.context, values)
-    if attribute.attribute_type.kind == 'enumeration' {
-        return enum_setting_read(attribute, values)
-    }
-    var reader = "text_setting"
-    if attribute.attribute_type.name == "Boolean" {
-        reader = "boolean_setting"
-    }
-    if attribute.attribute_type.name == "Integer" {
-        reader = "integer_setting"
-    }
-    var own = literals.this_value()
-    literals.need_text_constants()
-    var value_type = context.text()
-    var name = Values.TextConstant(attribute.name, value_type, false)
-    var declared = declared_default(own, attribute, values)
-    var arguments = List<Compiler.Value>()
-    arguments.append(name)
-    arguments.append(declared)
-    var read = calls.method_call(own, reader, arguments)
-    return Statements.Assign.Attribute(own, attribute, read, 0)
-}
-
-# ../../../documentation/programs.md#run-time-settings-environment
-func enum_setting_read(attribute: Model.AttributeModel, values: Building.Values): Compiler.Statement {
-    var literals = Building.Literals(values.context, values)
-    var calls = Building.Calls(values.context, values)
-    var fitting = Building.Fitting(values.context, values)
-    var own = literals.this_value()
-    var declared = declared_default(own, attribute, values)
-    var declared_text = values.enum_text(declared)
-    var enumeration = values.enum_model_of(attribute.attribute_type)
-    var joined = enumeration.values.join(", ")
-    var value_type = context.text()
-    var name = Values.TextConstant(attribute.name, value_type, false)
-    var names_value_type = context.text()
-    var names = Values.TextConstant(joined, names_value_type, false)
-    var arguments = List<Compiler.Value>()
-    arguments.append(name)
-    arguments.append(declared_text)
-    arguments.append(names)
-    var text = calls.method_call(own, "enum_setting", arguments)
-    var read = fitting.text_read_into_an_enum(text, attribute.attribute_type)
-    return Statements.Assign.Attribute(own, attribute, read, 0)
-}
-
-# ../../../documentation/repl.md#what-a-reload-can-change
-func declared_default(own: Compiler.Value, attribute: Model.AttributeModel, values: Building.Values): Compiler.Value {
-    if context.plan.reads_defaults_again and attribute.declaration and attribute.declaration.value {
-        return values.value_of(attribute.declaration.value, attribute.attribute_type)
-    }
-    return Values.AttributeRead(own, attribute)
 }
 
 # ../../documentation/development_builds.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
