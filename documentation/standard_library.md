@@ -1426,6 +1426,14 @@ gets no answer at all, and that request is sent once more over a new connection.
 answered in order, and requests a client sent before reading the answers (pipelining) are read one at a time.
 A response to `HEAD`, and a `204` or `304`, carries no body. A server refuses a request with a chunked body.
 
+**Text from outside can't add lines to a message.** A header is a line, so a value holding a line end would start
+another header, or a whole second message. Such a message is never sent: `Http.Client.send` answers `null` without
+connecting, and `Http.Server.respond` answers `false` and closes the connection. That holds for a `method` or a header
+name with anything but letters, digits and ``!#$%&'*+-.^_`|~``, a `path` that is empty or holds a space, and a `path`
+or header value with a control character (a tab is fine in a value). `set_header` takes any text, since the check is
+where the message is written. The headers that say where a message ends (`content-length`, `transfer-encoding`, a
+response's `connection`) are always the library's own; one the program sets is left out.
+
 Inside a state machine the compiler writes, `next_request` and `send` wait the way a `Tcp.Connection` does, so a server serves while its program
 runs ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). A server reads one request at a time:
 while a client is slow to send the rest of a request, the other connections wait for it.
@@ -1519,8 +1527,8 @@ received is a `WebSocket.Message`, one holder with two reads: `is_text`, `read_a
 A message goes out as one frame whose length is written in 7, 16 or 64 bits, whichever is the fewest; a client masks
 every frame with four bytes from `Cryptography.SecureRandom` and a server none. A client sends a fresh random key, the `host`
 (with the port when it is not 80), and the request's headers, and a request that is not a `GET`, has a body or sets
-`host`, `upgrade`, `connection`, `content-length` or a `sec-websocket-` header other than `sec-websocket-protocol`
-halts. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
+`host`, `upgrade`, `connection`, `content-length`, `transfer-encoding` or a `sec-websocket-` header other than
+`sec-websocket-protocol` halts. A path or a header [no HTTP message can hold](#http) makes `connect` answer `false` without connecting. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
 
 **What arrives is checked, and a broken connection says so.** Pings are answered with a pong of the same bytes while `receive()`
 waits (not once this side has sent its close), a pong is kept in `last_pong`, and a message sent in pieces arrives whole.
