@@ -29,7 +29,7 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     }
     add_the_roots(reach, waits.started_in_parallel)
     add_the_roots(reach, waits.started)
-    add_what_helpers_run(reach, waits)
+    add_what_started_work_runs(reach, waits)
     reach.follow_every_root()
     add_the_bands(reach, waits.started_in_parallel)
     add_the_bands(reach, waits.started)
@@ -63,18 +63,15 @@ func add_the_roots(reach: ThreadReach, keys: List<String>) {
     }
 }
 
-# ../../../documentation/proofs.md#no-other-thread-counts-a-class
-func add_what_helpers_run(reach: ThreadReach, waits: HighIntermediaryRepresentation.Waits) {
-    fallback waits.helps_blocking_calls
-    var index = 0
-    while index < high.built_functions.count {
-        var built = high.built_functions[index]
-        var key = built.function.key()
-        if waits.blocks(key) {
-            reach.add_a_root(key)
-        }
-        index = index + 1
-    }
+# ../../../documentation/proofs.md#a-helper-thread-counts-beside-started-work-only
+func add_what_started_work_runs(reach: ThreadReach, waits: HighIntermediaryRepresentation.Waits) {
+    fallback not waits.started.is_empty
+    var beside = ThreadReach(high, taken, reach.reach)
+    beside.runs_beside_the_program = true
+    add_the_roots(beside, waits.started)
+    beside.add_the_fault_report()
+    beside.follow_every_root()
+    reach.add_the_counted(beside)
 }
 
 func add_the_bands(reach: ThreadReach, keys: List<String>) {

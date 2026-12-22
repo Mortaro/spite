@@ -10,6 +10,7 @@ var line = 0
 var no_places = List<String>()
 var built = BuiltHoles(no_places)
 var table: Symbols.SymbolTable? = null
+var questions: Symbols.FileQuestions? = null
 
 # ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
 func fixed_after_building(
@@ -20,6 +21,7 @@ func fixed_after_building(
 ): List<Diagnostics.Problem> {
     built = built_holes
     table = starting_table
+    questions = Symbols.FileQuestions(starting_table, walk.file.path)
     return fixed(walk, starting_class_name)
 }
 
@@ -77,7 +79,9 @@ func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableS
         var problem = found.last
         crash problem
         if statement.declared_type and not had_a_type {
-            problem.adds("String")
+            var type_printer = Printers.Spite.TypePrinter(statement.declared_type)
+            var added = type_printer.text()
+            problem.adds(added)
         }
     }
     read_expression(statement.value)
@@ -86,8 +90,12 @@ func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableS
 func declare_as_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var untyped = rule.check_a_text_declaration(walked, function_name, statement)
     fallback not untyped.is_fixable and not statement.declared_type
-    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var text_type = AbstractSyntaxTree.Shapes.Types.NamedType(["String"], no_arguments)
+    var inference = NameResolution.Inference()
+    var text_type = inference.library_type("String")
+    if questions {
+        var nearest = Symbols.NearestNames(questions)
+        nearest.shorten(text_type, walked.file.namespace)
+    }
     statement.declared_type = text_type
 }
 
