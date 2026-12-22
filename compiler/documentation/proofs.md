@@ -3578,13 +3578,16 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   never share their lock with readers ([below](#reading-functions-share-the-lock)), since a thread reading one of
   them could not then take another to write.
 - **Falls back**: a singleton whose locked functions, while holding its lock, wait for work the program started
-  (a join), start work or run a loop in bands keeps a lock of its own: a lock shared with what that work runs
-  would never be let go. A circle through it is stopped by
+  (a join) keeps a lock of its own: a lock shared with what that work runs would never be let go. Work started and
+  not waited for is no danger, and neither is a loop run in bands: a band whose passes reach a locked function
+  runs in order ([above](#a-band-never-waits-for-a-lock-held-while-it-runs)), so no other thread waits for the lock
+  its holder keeps. Work a thread joins is quiet, so it takes no lock, and a circle through it is stopped by
   [the watch](#threads-that-wait-for-each-other-forever-stop-the-program).
 - **Lives in**: `high_intermediary_representation/waits.spite` (`share_the_locks_of_circles`,
   `locked_while_holding`, `lock_owner_of`), `low_intermediary_representation/lowering/singletons.spite`
   (`lock_label_of`).
-- **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock.
+- **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
+  singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock).
 
 ### Reading functions share the lock
 
