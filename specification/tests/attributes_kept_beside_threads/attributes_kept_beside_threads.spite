@@ -1,6 +1,8 @@
 var console = Console()
 var program = Program()
 
+var runs = List<Function<Integer, Nothing>>()
+
 func AttributesKeptBesideThreads() {
     var left = blend(3)
     var right = blend(5)
@@ -9,10 +11,13 @@ func AttributesKeptBesideThreads() {
     console.print(whole)
     var meter = Meter()
     meter.step_size = 3
-    meter.run(1000)
+    runs.append(meter.run)
+    var run = runs[0]
+    crash run
+    run(1000)
     var mark_count = meter.marks.count()
     console.print(meter.total, mark_count)
-    var meter_away = accesses_away_from_calls("function AttributesKeptBesideThreads.Meter.run:", "in Meter.total")
+    var meter_away = accesses_away_from_calls("function AttributesKeptBesideThreads.Meter.run:", "in AttributesKeptBesideThreads.Meter.")
     console.print("accesses in the loop away from its calls:", meter_away)
 }
 
@@ -64,7 +69,7 @@ func accesses_away_from_calls(heading: String, marker: String): Integer {
             if line.contains(marker) {
                 block_accesses = block_accesses + 1
             }
-            if line.contains("(") {
+            if line.contains("(") or line.contains(" = allocate ") {
                 block_calls = true
             }
             if line.contains("return") {
