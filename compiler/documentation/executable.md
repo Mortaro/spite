@@ -70,7 +70,7 @@ copy can be seen.
 | What | In `compiler/compiler/` |
 |---|---|
 | one system | `generators/windows_x64/`, `generators/linux_x64/` |
-| the walk over functions and blocks | `generators/windows_x64/emitter.spite`, `generators/linux_x64/emitter.spite` |
+| the walk over functions and blocks | `generators/x64/emitter.spite` |
 | the file format | `generators/windows_x64/portable_executable.spite`, `generators/linux_x64/executable_and_linkable_format.spite` |
 | shared encoding, registers, vectors | `generators/x64/` |
 | the files of a build | `outputs/outputs.spite` |
