@@ -744,8 +744,10 @@ rest on a member's body, through the proof that no member changes the list the c
 
 The server fuses the chains of the functions it built again the same way, after it noted their printed text: what it
 compares with the kept program is always the code as built, before any pass (tests/hot_reload_changes_a_fused_member).
-A chain that is already running when a member changes finishes the loop it started, like any call in progress, so a
-member that from then on appends to the list makes that one loop walk what it appended.
+A chain that is already running when a member changes finishes the loop it started, like any call in progress. The
+changed member may append to the list or shorten it, so in a build that swaps code the loop reads the list's count
+once at its start and stops at the smaller of that count and the present one: an appended item waits for the next
+run, so the loop always ends (tests/hot_reload_changes_a_member_of_a_running_chain).
 
 ## A drop kept local is asked again after a save
 
