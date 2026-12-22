@@ -3648,7 +3648,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`), so another class's attribute
-  of the same name never hides it. A function no call reaches counts the same way, from the functions
+  of the same name never hides it. A read the builder folds away, as `leaf.size` in `leaf.size.class == Integer`, still
+  counts (`HighFunction.dropped_reads`): the source names the attribute, so removing it would leave a file that no
+  longer compiles. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
@@ -3679,7 +3681,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
-  attributes_read_only_by_written_code_are_kept.
+  attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
 
 ### A constructed object must be kept and used
 
