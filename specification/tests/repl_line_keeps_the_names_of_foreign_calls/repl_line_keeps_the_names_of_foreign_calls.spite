@@ -1,0 +1,40 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func ReplLineKeepsTheNamesOfForeignCalls() {
+    var fixture_opened = fixture.load_file("tests/repl_line_keeps_the_names_of_foreign_calls/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["add_numbers"] = DynamicLibrary.FunctionDeclaration(
+        "add_numbers",
+        [DynamicLibrary.Argument("first", Integer), DynamicLibrary.Argument("second", Integer)],
+        Integer,
+    )
+    fixture.declarations["read_integer_at"] = DynamicLibrary.FunctionDeclaration(
+        "read_integer_at",
+        [DynamicLibrary.Argument("address", Long)],
+        Integer,
+    )
+    var sum = add_numbers(2, 3)
+    console.print("started", sum)
+}
+
+func read_nothing() {
+    var nowhere: Long = 0
+    var value = read_integer_at(nowhere)
+    console.print(value)
+}
+
+func add_numbers(first: Integer, second: Integer): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["add_numbers"])
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}
+
+func read_integer_at(address: Long): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["read_integer_at"])
+    call.arguments["address"] = address
+    return call.call()
+}

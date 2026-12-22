@@ -38,9 +38,10 @@ a `--hot-reload`, `--repl` or `--repl-port` start (in the run or in the compile 
 every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`,
 `every_attribute_is_read`, `every_preload_is_read`, `narrowings_fit`) once ran after a development program had
 started (D4439); they cost about 0.14 s on Slop, and a refusal after the start was a result that differed from the
-release build's (D4530), so they run before the start like the rest (D4671). One of them, `every_attribute_is_read`, is
-left out of a reload's compile, of the checks after a swap and of a start with typed lines (`--repl`, `--repl-port`)
-([hot_reload.md](hot_reload.md#an-unread-attribute-waits-for-the-next-start), D5300, D5301).
+release build's (D4530), so they run before the start like the rest (D4671). One of them, `every_attribute_is_read`,
+judges a reload's compile and the checks after a swap in a session: it removes nothing there and tells a public
+attribute without stopping the reload; a start with typed lines (`--repl`, `--repl-port`) leaves it out
+([hot_reload.md](hot_reload.md#an-unread-attribute-is-told-while-a-session-runs), D5287, D5301).
 
 ## What the builder records for the proofs
 

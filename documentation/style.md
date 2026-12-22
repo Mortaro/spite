@@ -420,7 +420,7 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
+An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. While a `--hot-reload` program runs, a public one is told and the save still goes in, and nothing is removed until the next start, so you can write an attribute, save, and read it from the next file. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON

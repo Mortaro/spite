@@ -6,6 +6,8 @@ var waits: HighIntermediaryRepresentation.Waits? = null
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
 var counts_like_the_running = false
+var kept_foreign_sites = List<String>()
+var kept_foreign_site_numbers = List<Long>()
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
@@ -174,6 +176,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     var freeing = Freeing(high, layout, program, singleton_slots)
     freeing.lower_the_release()
     if program.reports_faults {
+        keep_the_running_sites()
         lower_the_fault_handler()
         lower_the_site_texts()
     }
@@ -1181,6 +1184,21 @@ func lower_the_unhandled_fault() {
     var context = loaded_at(handling, pointers, 8)
     report_the_fault(handling, record, context)
     program.lowered_functions.append(handling.state.function)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keep_the_running_sites() {
+    var index = 0
+    while index < kept_foreign_sites.count {
+        var kept = kept_foreign_sites[index]
+        var number = kept_foreign_site_numbers[index]
+        crash number.class == Long
+        if not program.foreign_site_numbers.contains(number) {
+            program.foreign_sites.append(kept)
+            program.foreign_site_numbers.append(number)
+        }
+        index = index + 1
+    }
 }
 
 func lower_the_site_texts() {
