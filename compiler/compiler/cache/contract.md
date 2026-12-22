@@ -48,6 +48,9 @@ entry holds an absolute path or anything of the machine, and the compilers memo 
 compiler's own path, so on another machine the compiler is hashed once. Only a stage whose output differs per system
 (machine code, system calls) will put the target in its key; the file entry and the desugared entry put none, so a
 folder made on Windows is reused on Linux for every file both read (below).
+A stage that ever keeps a lowered or generated unit puts the program's answer to whether threads can enter in its key
+([`optimizations.md`](../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering)): a count
+is plain or locked by it, so a unit kept from a program with no thread must never be reused in one with threads.
 `scripts/cache_moves_with_its_folder.sh` checks a moved folder; the store's root is chosen in
 `command_line/cache_root.spite` alone, so a store in the program's `.spite/` would be a change there.
 
