@@ -726,7 +726,8 @@ silently: the compiler checks the commit out once, then compiles from that copy.
 
 A repository on this machine must be the repository's own top folder. `load "../../tests@26e6476/namespaces_load/package"`
 names a folder inside a repository, and the error says to name the repository's own folder and the folder inside it
-after the commit. The folder after the commit may not start with `..` or be absolute.
+after the commit. The folder after the commit may not start with `..` or be absolute. No part of the text, repository,
+commit or folder, starts with `-`, which git would read as an option.
 
 **When a pin fails**, the error is on the `load` line and says which step: there is no `git` on the `PATH`, the
 repository does not exist or is not one, a URL could not be cloned (git's own first line is quoted), the repository
