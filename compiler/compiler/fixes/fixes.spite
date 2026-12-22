@@ -12,6 +12,7 @@ var gathering = Diagnostics.Gathering()
 var program = Program()
 
 var most_restarts = 8
+var most_fix_passes = 8
 var restarts_name = "SPITE_FIX_RESTARTS"
 var edit_name = "SPITE_EDIT_BEFORE_WRITING"
 var read_texts = Dictionary<String, String>()
@@ -35,6 +36,50 @@ var fixed_files: FixedFiles = WholeProgram()
 var saved_paths = List<String>()
 var read_backs = Dictionary<String, ReadBack>()
 
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed_text(
+    class_file: Mapping.ClassFile,
+    text: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    parsing: Compiler.AbstractSyntaxTree,
+    kept_fixes: Cache.FixedFiles,
+    symbols: Symbols.SymbolTable,
+): String {
+    var token_fixes = parsing.token_fixes
+    var is_its_parse = token_fixes.is_empty()
+    var problems = kept_fixes.fixed(tree, text, class_file.simple_name, symbols, is_its_parse)
+    var found = Diagnostics.Report()
+    found.add_all(token_fixes)
+    found.add_all(problems)
+    var fixed = rewritten(class_file.path, text, tree, found.problems, parsing)
+    if fixed != text and tree.rewrites.holds_a_waiting_fix {
+        return fixed_again(class_file, fixed, kept_fixes, symbols, 1)
+    }
+    return fixed
+}
+
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed_again(
+    class_file: Mapping.ClassFile,
+    text: String,
+    kept_fixes: Cache.FixedFiles,
+    symbols: Symbols.SymbolTable,
+    passes: Integer,
+): String {
+    var read_back = read_backs[class_file.path]
+    crash read_back
+    if not read_back.is_clean or passes >= most_fix_passes {
+        return text
+    }
+    var tree = read_back.tree
+    var problems = kept_fixes.fixed(tree, text, class_file.simple_name, symbols, true)
+    var fixed = rewritten(class_file.path, text, tree, problems, read_back.parsing)
+    if fixed != text and tree.rewrites.holds_a_waiting_fix {
+        return fixed_again(class_file, fixed, kept_fixes, symbols, passes + 1)
+    }
+    return fixed
+}
+
 # ../../../documentation/style.md#what-the-formatter-rewrites
 func rewritten(
     path: String,
@@ -51,7 +96,7 @@ func rewritten(
     if text == written {
         return written
     }
-    write(path, tree, text, reading)
+    write(path, tree, text, reading, problems)
     read_again_if_left(path)
     if problems.is_empty() {
         console.error("formatted {path}")
@@ -637,12 +682,14 @@ func write(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     text: String,
     reading: Compiler.AbstractSyntaxTree,
+    problems: List<Diagnostics.Problem>,
 ) {
     var again = reading.again(text)
     var raised = gathering.raised
     var reread = again.run()
     var is_clean = gathering.raised == raised and again.token_fixes.is_empty()
     check_it_reads_back(path, tree, text, reread)
+    check_it_keeps_the_code(path, tree, reread, problems)
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
 }
@@ -663,6 +710,23 @@ func check_it_reads_back(
     safety_answer.tell()
     safety.check_the_texts(path, tree, reread)
     reread.forget_the_singleton_marks()
+}
+
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_it_keeps_the_code(
+    path: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    reread: AbstractSyntaxTree.Shapes.SourceFile,
+    problems: List<Diagnostics.Problem>,
+) {
+    var rewrites = tree.rewrites
+    fallback rewrites.conditions_before >= 0
+    var walk = AbstractSyntaxTree.Walk(reread)
+    var conditions = walk.counted_conditions()
+    var called = walk.called_names()
+    var calls = called.count()
+    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+    safety.check_the_kept_code(path, rewrites, conditions, calls, problems)
 }
 
 # ../cache/contract.md#the-file-entry
