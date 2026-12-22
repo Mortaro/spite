@@ -15,6 +15,7 @@ func conversion_of(target: Model.ClassModel, source: Model.Type): Model.Function
     var given = source.present()
     var made = declared_conversion_of(target, given)
     if made {
+        fallback not reads_a_collection_it_cannot(target, given)
         return made
     }
     if target.key == "Buffer" {
@@ -30,6 +31,14 @@ func conversion_of(target: Model.ClassModel, source: Model.Type): Model.Function
         return read_from_json(target)
     }
     return null
+}
+
+# ../../../../documentation/json.md#a-class-converts-from-a-json-value
+func reads_a_collection_it_cannot(target: Model.ClassModel, given: Model.Type): Boolean {
+    fallback is_the_json(given)
+    var read_type = target.type_of_an_instance()
+    fallback not is_walked_by_its_attributes(read_type)
+    return not is_serialized(read_type, "JsonReader")
 }
 
 # ../../../../documentation/classes_and_files.md#a-conversion-taking-a-type
