@@ -478,7 +478,8 @@ Private attributes are included. If a template would make a function that the cl
 ### A template for the class itself
 
 `set_attribute` and `get_attribute` answer every write and read of an attribute ([functions_and_operators.md](functions_and_operators.md#settergetter-interception)).
-A function written for one name wins over the template:
+A function written for one name wins over the template. A name that the class doesn't have at all, such as `total_strength`, is answered by a template too if it
+fits, here `get_total_attribute`:
 
 ```gdscript title=own_accessors/person.spite
 var age = 0
@@ -780,6 +781,8 @@ func CodegenLiteralError() {
 ```diagnostic
 a codegen value is a type, and 'true' is a value
 ```
+
+After the colon of a `generic` line stands a `type` and nothing else, no class and no enum.
 
 A gap is filled with a type and never with a value:
 
@@ -1307,6 +1310,10 @@ There are no decorators or annotations. A package adds its wrappers with a walk,
 - It is written in a `singleton`, and the wrapper is a function of that singleton.
 - `function` comes from a walk over a class's `.functions`, or from `Door.functions["open"]`.
 - It isn't inside an `if`, a `while` or a `switch`. Choose the functions with a `fallback` before it, as `wrap_public` does.
+- The compiler must be able to answer that `fallback`, since it chooses while compiling. `function.name == "open"` and `part.has_function("close")` work, and so
+  does a function looked up by a name made from this one, `function.owner_class.functions["allow_{function.name}"]`. For anything else, the error shows these forms.
+
+Only the `wrappers` of a function work like this. A list of yours with that name is an ordinary list.
 
 ### The wrapper's signature
 
@@ -1319,6 +1326,60 @@ func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
 - **`call`** is the call. `call.arguments["amount"]` can be read and changed. `call.call()` goes on, and returns what the function returns.
 - **`Controlled`** is the class or `type` that this wrapper is for.
 - It returns what the function returns. If it returns without going on, the function doesn't run.
+
+### Handing the call on
+
+A wrapper that wants to look at each argument, or change it, hands them on with a [template over arguments](#templates-over-arguments):
+
+```gdscript title=wrapper_spread/seat.spite
+var console = Console()
+
+func spark(count: Integer) {
+    console.print("spark", count)
+}
+```
+```gdscript title=wrapper_spread/watcher.spite
+singleton
+
+var console = Console()
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "spark"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    wrapped(passed_arguments(call))
+}
+
+func passed_argument(argument: Argument, call: Call<Console.Shown>): argument.class {
+    console.print("passing", argument.name)
+    return call.arguments[argument.name]
+}
+```
+```gdscript title=wrapper_spread/wrapper_spread.spite entry
+var watcher = Watcher()
+
+func WrapperSpread() {
+    var seat = Seat()
+    seat.spark(3)
+}
+```
+```output
+passing count
+spark 3
+```
+
+`passed_arguments(call)` stands for one call of `passed_argument` for each argument of the wrapped function. For `spark` that is `passed_count(call)`. A function that
+takes nothing gets none.
 
 ### What a wrapped call does
 

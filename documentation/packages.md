@@ -375,7 +375,7 @@ If a package needs to know something from your program, such as where its files 
 
 ### A loaded package is read as far as it is used
 
-Files of a package that nothing names are not compiled, and a mistake in them doesn't stop your build. `--check` looks at all of them.
+Files of a package that nothing names are not compiled, and a mistake in them doesn't stop your build. `--validate-unreached` looks at all of them.
 
 A `load` of a package from which you use nothing is removed.
 
@@ -389,7 +389,7 @@ Name such a setting after the package. Two packages that both declare `debug` wo
 ## A package is fixed by its own compile
 
 The compiler [fixes and formats](style.md) the files of your program, and never those of a package. A mistake there is an error, with the package's file
-and line. To fix it, compile the package itself: run `spite --check` in its folder.
+and line. To fix it, compile the package itself: run `spite --validate-unreached` in its folder.
 
 So your build never changes a file that somebody else uses as well, and what is right in a package doesn't depend on who loads it. For example, a check
 that isn't needed in your program stays in a package without an error, since another program may need it.

@@ -224,6 +224,8 @@ kept 1
 When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
 the order of the class.
 
+The `drop()` of a singleton runs at the end of the program, in [an order](classes_and_files.md#singletons) that lets it use any other singleton.
+
 ## Self-referential classes and unions just work
 
 A tree or a linked chain needs nothing special:

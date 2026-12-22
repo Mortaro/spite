@@ -83,6 +83,11 @@ the function right there. One that you kept in a `var` before runs in order.
 A crash in one thread stops the whole program at once, and one report is printed. A line marked `started` in it names the place where the program wrote the
 call.
 
+### Threads that wait for each other forever stop the program
+
+Should two threads ever wait for each other, for example because one holds a singleton while it waits for the other, the program doesn't hang. It stops with a
+report that says which lock it was about, and exit code 1. A wait that only takes long is never mistaken for this.
+
 ### No lock to write
 
 What runs at once never shares anything that one of them changes, so nothing needs a lock. That is why there is no class for a lock, an atomic number or

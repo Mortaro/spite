@@ -52,6 +52,23 @@ Bytes have a class of their own, [`Buffer`](standard_library.md#bytes-are-a-buff
 
 A line that starts with `[` or `(` is a new statement and doesn't belong to the line before it.
 
+### A literal converts like any value
+
+A list literal takes the type of its place, so in `var totals: List<Long> = [1, 2]` the items are `Long`s. If the place wants something that isn't a list, the
+literal is a list first and is then converted like any other value:
+
+```gdscript
+var json: Json = ["ada", "bo"]
+var bytes: Buffer = ["ada"]
+```
+
+A dictionary literal does the same: `var json: Json = {"ada": 1}`. A class of yours takes part as soon as it has a
+[conversion](classes_and_files.md#constructors-conversions-and-presets) such as `func Bag(from: List<Integer>): Bag?`.
+
+- The first entry may be an object: `[Vector3(4.5, 2.0, 3.0)]` is a `List<Vector3<Float>>`.
+- An empty `[]` doesn't say what it is a list of. Where it would have to be converted, make the list first: `var items = List<String>()`.
+- Where a union is wanted, the literal becomes [the member it fits](values_and_types.md#a-literal-becomes-the-member-it-fits).
+
 ## `Dictionary<Key, Value>`
 
 The first type is what you look up by, the second what you find: `Dictionary<Integer, Monster>` finds a monster by its number.
@@ -232,7 +249,7 @@ A key is converted to the key's type, as any argument: in a `Dictionary<String, 
 
 ## One list
 
-There is only one kind of list. How it is stored is up to the compiler, for example with its items one after another in memory, or with one array for
+There is only one kind of list, and a class may hold another of its own kind without anything special: `var left: Expression? = null`. How a list is stored is up to the compiler, for example with its items one after another in memory, or with one array for
 each attribute. You never see a difference: an item that you read from a list is the item itself.
 
 ```gdscript title=one_list/velocity.spite
@@ -537,7 +554,8 @@ shield 30
 sword 50
 ```
 
-- A member is an attribute, or a function that takes nothing.
+- A member is an attribute, or a function that takes nothing. If the class has a getter for it, the getter is asked.
+- In a list of a union, the members are those that every class of it has.
 - The new lists hold the same objects, not copies.
 - A dictionary has them too, for its values: `inventory.sum_price()`.
 - Texts and numbers have members as well: `names.sort_by_length()`.
