@@ -1,15 +1,16 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 
+var library_members = Symbols.LibraryMembers()
 var _report_names = [
-    "_find_the_module"
-    "_image_start"
-    "_mapped_file"
-    "_module_path"
-    "_report_room"
-    "_write_byte"
-    "_write_long"
-    "_write_the_errors"
+    library_members.fault_find_the_module
+    library_members.fault_image_start
+    library_members.fault_mapped_file
+    library_members.fault_module_path
+    library_members.fault_report_room
+    library_members.fault_write_byte
+    library_members.fault_write_long
+    library_members.fault_write_the_errors
 ]
 var _all_processor_groups: Long = 65535
 var _low_32_bits_mask: Long = 4294967295
@@ -29,7 +30,6 @@ func Intrinsics(starting_lowering: FunctionLowering) {
 }
 
 func lowered(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
     var preloaded = PreloadedFiles(lowering)
     if preloaded.is_one(key) {
@@ -122,7 +122,7 @@ func foreign_site_text(call: HighIntermediaryRepresentation.Values.Call): Lowere
     var arguments = List<Integer>()
     arguments.append(site.value)
     var text = lowering.new_register()
-    var called = LowIntermediaryRepresentation.Instructions.Call(text, "_foreign_site_text", arguments, -1, false)
+    var called = LowIntermediaryRepresentation.Instructions.Call(text, library_members.fault_foreign_site_text, arguments, -1, false)
     lowering.emit(called)
     return lowering_counting.owned(text)
 }
@@ -155,31 +155,31 @@ func is_the_reports(name: String): Boolean {
 func report_access(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var name = call.function.name
     var reporting = FaultReportWriting(lowering)
-    if name == "_report_room" {
+    if name == library_members.fault_report_room {
         var room = reporting.report_room()
         return lowering.single(room)
     }
-    if name == "_image_start" {
+    if name == library_members.fault_image_start {
         var start = reporting.image_start()
         return lowering.single(start)
     }
     var first = argument(call, 0)
     var second = argument(call, 1)
-    if name == "_write_byte" {
+    if name == library_members.fault_write_byte {
         return write_memory(first, second, 'bits_8')
     }
-    if name == "_write_long" {
+    if name == library_members.fault_write_long {
         return write_memory(first, second, 'bits_64')
     }
-    if name == "_write_the_errors" {
+    if name == library_members.fault_write_the_errors {
         reporting.write_the_errors(first, second)
         return Lowered(-1, -1)
     }
-    if name == "_find_the_module" {
+    if name == library_members.fault_find_the_module {
         reporting.find_the_module(first, second)
         return Lowered(-1, -1)
     }
-    if name == "_mapped_file" {
+    if name == library_members.fault_mapped_file {
         var view = reporting.mapped_file(first, second)
         return lowering.single(view)
     }
@@ -694,7 +694,7 @@ func crashed_after_the_swap(): Lowered {
 func crash_gate(): Lowered {
     if lowering.state.makes_work {
         var no_arguments = List<Integer>()
-        var gated = LowIntermediaryRepresentation.Instructions.Call(-1, "_crash_gate", no_arguments, -1, false)
+        var gated = LowIntermediaryRepresentation.Instructions.Call(-1, library_members.fault_crash_gate, no_arguments, -1, false)
         lowering.emit(gated)
     }
     return Lowered(-1, -1)
@@ -728,7 +728,6 @@ func let_go(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String): Lowered {
-    var library_members = Symbols.LibraryMembers()
     var meanings = Meanings()
     var operation = meanings.number_operation(call)
     if operation {
@@ -750,7 +749,7 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return item_size(call)
     } else if call.function.name == "_resize_the_shared_room" {
         return resize_the_shared_room(call)
-    } else if call.function.name == "_square_root" {
+    } else if call.function.name == library_members.number_intrinsic_square_root {
         return square_root(call)
     } else if call.function.name == "_step" {
         return stepped(call)
@@ -762,25 +761,25 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return joined_thread(call)
     } else if call.function.name == "_frame_done" {
         return frame_done(call)
-    } else if call.function.name == "_foreign_site" {
+    } else if call.function.name == library_members.fault_foreign_site {
         return foreign_slot_read(0)
-    } else if call.function.name == "_foreign_library" {
+    } else if call.function.name == library_members.fault_foreign_library {
         return foreign_slot_read(8)
-    } else if call.function.name == "_foreign_site_text" {
+    } else if call.function.name == library_members.fault_foreign_site_text {
         return foreign_site_text(call)
-    } else if call.function.name == "_place_table" {
+    } else if call.function.name == library_members.fault_place_table {
         return place_table()
-    } else if call.function.name == "_call_table" {
+    } else if call.function.name == library_members.fault_call_table {
         return call_table()
-    } else if call.function.name == "_callers" {
+    } else if call.function.name == library_members.fault_callers {
         return callers()
-    } else if call.function.name == "_read_long" {
+    } else if call.function.name == library_members.fault_read_long {
         return read_memory(call, 'bits_64')
-    } else if call.function.name == "_read_byte" {
+    } else if call.function.name == library_members.fault_read_byte {
         return read_memory(call, 'bits_8')
     } else if is_the_reports(call.function.name) {
         return report_access(call)
-    } else if call.function.name == "_command_line_address" {
+    } else if call.function.name == library_members.settings_command_line_address {
         return command_line_address()
     } else if call.function.name == "_is_held_once$made" {
         return held_once(call)
@@ -818,27 +817,27 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return log_call(call, "_deferred_close")
     } else if call.function.name == "_log_replay$made" {
         return log_call(call, "_deferred_replay")
-    } else if call.function.name == "_is_bound_to_a_freed_object" {
+    } else if call.function.name == library_members.observer_is_bound_to_a_freed_object {
         return bound_to_a_freed_object(call)
-    } else if call.function.name == "_live_allocations" {
+    } else if call.function.name == library_members.program_intrinsic_live_allocations {
         return live_allocations()
-    } else if call.function.name == "_live_bytes" {
+    } else if call.function.name == library_members.program_intrinsic_live_bytes {
         return live_bytes()
-    } else if call.function.name == "_let_go" {
+    } else if call.function.name == library_members.foreign_callback_let_go {
         return let_go(call)
-    } else if call.function.name == "_crash_gate" {
+    } else if call.function.name == library_members.fault_crash_gate {
         return crash_gate()
-    } else if call.function.name == "_settle_the_reload" {
+    } else if call.function.name == library_members.hot_reload_settle_the_reload {
         return settled_reload()
-    } else if call.function.name == "_crashed_calling" {
+    } else if call.function.name == library_members.read_evaluate_print_loop_crashed_calling {
         return crashed_calling(call)
-    } else if call.function.name == "_rescue_the_swap" {
+    } else if call.function.name == library_members.hot_reload_rescue_the_swap {
         return rescued_swap()
-    } else if call.function.name == "_crashed_after_the_swap" {
+    } else if call.function.name == library_members.hot_reload_crashed_after_the_swap {
         return crashed_after_the_swap()
-    } else if call.function.name == "_rescues_a_swap_here" {
+    } else if call.function.name == library_members.hot_reload_rescues_a_swap_here {
         return rescues_a_swap_here()
-    } else if call.function.name == "_raise_the_check_point" {
+    } else if call.function.name == library_members.hot_reload_raise_the_check_point {
         return raised_check_point()
     } else if call.function.name == "_copy_bytes" {
         return copy_bytes(call)
@@ -976,7 +975,6 @@ func store_a_count(name: String, buffer: Integer, size: Integer) {
 
 # ../../../../documentation/foreign_libraries.md#memory-c-hands-out
 func is_over_foreign_memory(buffer: Integer): Integer {
-    var library_members = Symbols.LibraryMembers()
     var owner = lowering.state.layout.program.class_named("Buffer")
     crash owner
     var attribute = owner.attribute_named(library_members.buffer_is_foreign)
@@ -991,7 +989,6 @@ func is_over_foreign_memory(buffer: Integer): Integer {
 }
 
 func stop_growing_foreign_memory(buffer: Integer) {
-    var library_members = Symbols.LibraryMembers()
     fallback lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_is_foreign}")
     var is_foreign = is_over_foreign_memory(buffer)
     var stopping = lowering.new_block()
@@ -1221,7 +1218,6 @@ func slot_size_of(list_key: String, element: Model.Type): Integer {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    var library_members = Symbols.LibraryMembers()
     if not lowering.state.program.settings.shares_the_empty_room {
         return lowering.single(-1)
     }
@@ -1275,7 +1271,6 @@ func item_size(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 func item_address(call: HighIntermediaryRepresentation.Values.Call, element: Model.Type): Integer {
-    var library_members = Symbols.LibraryMembers()
     var list = lowering.lower_value(call.receiver)
     var at = argument(call, 0)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
@@ -1430,7 +1425,6 @@ func write_in_place(address: Integer, value: Lowered, stride: Integer) {
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func writes_past_the_end(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    var library_members = Symbols.LibraryMembers()
     var reads = ListReads(lowering)
     fallback reads.gets.is_the_library_list(call.function, "list.spite")
     var index = call.arguments[0]
