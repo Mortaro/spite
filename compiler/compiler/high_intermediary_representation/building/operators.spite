@@ -1546,10 +1546,17 @@ func site_of_an_answered_class_test(
 func reads_quietly(tested: Compiler.Value): Boolean {
     var quiet_conditions = QuietConditions()
     var read = tested
-    while read.class == HighIntermediaryRepresentation.Values.Conversion and read.converted {
-        read = read.converted
+    var inner = converted_in(tested)
+    while inner {
+        read = inner
+        inner = converted_in(read)
     }
     return quiet_conditions.is_a_quiet_condition(read)
+}
+
+func converted_in(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion
+    return value.converted
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -1771,7 +1778,6 @@ func note_a_quiet_join(
     var index = sites_before
     while index < context.check_sites.count {
         var site = context.check_sites[index]
-        crash site
         site.quiet_joins.append(binary)
         index = index + 1
     }
