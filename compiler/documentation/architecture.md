@@ -1022,7 +1022,7 @@ releaser the library writes once the C library is open), it calls `adopt_for_the
 register, takes the thread's `fs` when it has one (the thread that started the dynamic linker) and otherwise calls the
 maker, which makes the thread its own state with the dynamic linker's `_dl_allocate_tls` and puts it in `fs`. So the
 calls run at once, with no lock and nothing switched per call, and a program that never opens the C library pays one
-test of a zero cell. A thread `CreateThread` started hands its state to the releaser when its entry returns. A
+test of a zero cell. A thread `thread_started` started hands its state to the releaser when its entry returns. A
 callback's trampoline (`_called_from_c_...`) starts, once the maker is there, with `adopt_for_spite`: a thread inherits
 `gs` from the thread that made it, so a thread C made starts with its maker's block. When the block's C state is this
 thread's `fs` the thread is the block's own; otherwise `gettid` against the identity at `0x48` says, and a thread
@@ -1043,7 +1043,7 @@ the scheduler, their queues and the copies for code run alone) is the shared low
 primitives it is made of are low instructions (D4432): `StartThread`, `JoinThread`, `ThreadIdentity` and
 `SystemPrimitive` (`lock`, `unlock`, `wait_on_condition`, `wake_one_on_condition`, `wake_all_on_condition`,
 `let_the_thread_go`, `clock_ticks`, `clock_frequency`, `processor_count` and `pause`). Each target gives them its
-system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `CreateThread` maps one region per thread (a guard
+system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `thread_started` (the `StartThread` instruction) maps one region per thread (a guard
 page, a 64 MiB stack as a Windows build reserves, a 256 KiB signal stack and the thread's 8 KiB block, its record at
 `0x1F00`) and starts it with `clone` (`CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|
 CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` is zero, for the C library's state
@@ -1078,7 +1078,11 @@ ends the walk), so no unwind table is written. A resumable function points `rbp`
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
 `pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
-header by masking its address. `command_line` rebuilds the command line from the kernel's arguments with Windows'
+header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
+the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
+the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` past the 336th, where the block's
+record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
+as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
 quoting (a `"` escaped, backslashes before a quote or the end doubled), so the settings read it as on Windows.
 `AddVectoredExceptionHandler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
 and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_ONSTACK|SA_RESTORER`. The signal handler

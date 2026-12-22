@@ -101,6 +101,8 @@ var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF F
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
+var _past_the_last_slot_is_none_left = "3D 50 01 00 00 72 05 B8 FF FF FF FF"
+var _closed_pipes_ignored = "6A 00 6A 00 6A 00 6A 01 BF 0D 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 83 C4 20"
 var _interrupted_sleep_resumed = "48 89 E7 48 89 E6 B8 23 00 00 00 0F 05 48 83 F8 FC 74 ED"
 var _rcx_into_r8 = "49 89 C8"
 var _largest_pooled_block = "00 00 04 00"
@@ -120,6 +122,7 @@ func emit_the_start(entry: String): Integer {
     code("31 ED")
     at_label("48 89 25", start_stack_label)
     code("48 83 E4 F0")
+    code(_closed_pipes_ignored)
     raise_the_first_threads_stack_limit()
     code(
         "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
@@ -372,8 +375,6 @@ func written_routines(): List<String> {
         "heap_block_grown"
         "zeroed_heap_block_grown"
         "pages"
-        "pages_emptied"
-        "pages_given_back"
         "thread_slot"
         "lstrlenA"
         "command_line"
@@ -381,7 +382,7 @@ func written_routines(): List<String> {
         "RtlVirtualUnwind"
         "AddVectoredExceptionHandler"
         "last_fault_handler"
-        "CreateThread"
+        "thread_started"
         "thread_joined"
         "let_the_thread_go"
         "prompt_event"
@@ -423,10 +424,6 @@ func emit_the_body(name: String) {
         emit_the_heap_resizing()
     } else if name == "pages" {
         emit_the_page_reserving()
-    } else if name == "pages_emptied" {
-        emit_the_page_emptying()
-    } else if name == "pages_given_back" {
-        emit_the_page_giving_back()
     } else if name == "prompt_event" {
         emit_the_prompt_event()
     } else if name == "thread_slot" {
@@ -443,7 +440,7 @@ func emit_the_body(name: String) {
         emit_the_fault_listening()
     } else if name == "last_fault_handler" {
         emit_the_filter_keeping()
-    } else if name == "CreateThread" {
+    } else if name == "thread_started" {
         emit_the_thread_start()
     } else if name == "adopt_for_the_c_library" {
         emit_the_c_thread_adopting()
@@ -500,6 +497,8 @@ func simple_bodies(): Dictionary<String, String> {
     var bodies = Dictionary<String, String>()
     bodies["program_ended"] = "89 CF B8 E7 00 00 00 0F 05"
     bodies["standard_stream"] = "48 89 C8"
+    bodies["pages_emptied"] = "48 89 CF 48 89 D6 BA 04 00 00 00 B8 1C 00 00 00 0F 05 {_answer_one}"
+    bodies["pages_given_back"] = "48 89 CF 48 89 D6 B8 0B 00 00 00 0F 05 {_answer_one}"
     bodies["library_closed"] = _answer_one
     bodies["thread_slot_given_back"] = _answer_one
     bodies["SetThreadStackGuarantee"] = _answer_one
@@ -527,6 +526,7 @@ func simple_bodies(): Dictionary<String, String> {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_thread_start() {
+    code("49 89 C8 49 89 D1")
     code("41 50 41 51 31 FF BE {_thread_mapping_size} BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9")
     code("B8 09 00 00 00 0F 05 41 59 41 58")
     code(_is_a_failed_call)
@@ -775,8 +775,7 @@ func refer_to(target: Integer) {
 }
 
 func emit_the_writing() {
-    code("45 31 C9")
-    code("48 89 CF 48 89 D6 44 89 C2 4D 89 CA")
+    code("48 89 CF 48 89 D6 44 89 C2")
     var writing = encoder.position()
     code("48 85 D2")
     var written = encoder.jump_if(_jump_if_equal)
@@ -785,10 +784,6 @@ func emit_the_writing() {
     code("48 01 C6 48 29 C2")
     back(writing)
     land(written)
-    code("4D 85 D2")
-    var not_asked = encoder.jump_if(_jump_if_equal)
-    code("45 89 02")
-    land(not_asked)
     code(_answer_one)
     var done = encoder.jump()
     land(failed)
@@ -943,26 +938,6 @@ func emit_the_page_reserving() {
     land(done)
 }
 
-func emit_the_page_emptying() {
-    code("41 B8 00 40 00 00")
-    emit_the_page_freeing()
-}
-
-func emit_the_page_giving_back() {
-    code("41 B8 00 80 00 00")
-    emit_the_page_freeing()
-}
-
-func emit_the_page_freeing() {
-    code("41 81 F8 00 80 00 00")
-    var decommitting = encoder.jump_if(_jump_if_not_equal)
-    code("48 89 CF BE 00 00 01 00 B8 0B 00 00 00 0F 05")
-    var done = encoder.jump()
-    land(decommitting)
-    code("48 89 CF 48 89 D6 BA 04 00 00 00 B8 1C 00 00 00 0F 05")
-    land(done)
-    code(_answer_one)
-}
 
 # ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
 func emit_the_prompt_event() {
@@ -976,6 +951,7 @@ func emit_the_slot_counting() {
     state.program.name_state(thread_slot_count_label, "thread.slot_count")
     code(_answer_one)
     at_label("F0 0F C1 05", thread_slot_count_label)
+    code(_past_the_last_slot_is_none_left)
 }
 
 func emit_the_text_length() {

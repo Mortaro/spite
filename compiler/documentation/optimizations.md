@@ -5708,6 +5708,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `rest` | `r5 = rest r4 milliseconds` | a high-resolution waitable timer, `Sleep` when there is none | `nanosleep`, again after an interruption |
 | `prompt_event`, `prompt_woken` | `r4 = the prompt event`, `prompt the event r4` | `CreateEventA`, `SetEvent` | a futex word |
 | `rested_or_prompted` | `r6 = rest r5 milliseconds or until the event r4 is prompted` | the timer and the event in `WaitForMultipleObjects` | a futex wait with a timeout |
+| `thread_started` | (in `StartThread`) | `CreateThread` | `clone` on a region of its own |
 | `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
 | `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
 

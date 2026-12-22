@@ -18,6 +18,7 @@ var _heap_into_rcx = "48 89 C1"
 var _write_file_words = 6
 var _wait_forever: Long = 4294967295
 var _timer_words = 10
+var _create_thread_words = 6
 var _jump_if_equal = 132
 var _milliseconds_kept = "48 89 4C 24 30"
 var _milliseconds_from_rdx_kept = "48 89 54 24 30"
@@ -36,6 +37,7 @@ var _one_when_waited = "31 C0 83 7C 24 30 00 0F 94 C0"
 var _answer_back = "8B 44 24 30"
 var _milliseconds_into_rcx = "8B 4C 24 30"
 var _answer_one = "B8 01 00 00 00"
+var _entry_and_value_into_r8_and_r9 = "49 89 C8 49 89 D1 31 C9 31 D2 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
 var _answer_zero = "31 C0"
 
 func WindowsEmitting(starting_state: Generators.X64.EmitterState) {
@@ -111,6 +113,9 @@ func call_a_primitive(name: String) {
         fixups.call_import("CreateEventA")
     } else if name == "prompt_woken" {
         fixups.call_import("SetEvent")
+    } else if name == "thread_started" {
+        routine_code.code(_entry_and_value_into_r8_and_r9)
+        fixups.call_import("CreateThread")
     } else if name == "thread_joined" {
         emitter_state.encoder.move_small_immediate(emitter_state.encoder.rdx, _wait_forever)
         fixups.call_import("WaitForSingleObject")
@@ -123,6 +128,9 @@ func call_a_primitive(name: String) {
 func words_of_a_primitive(name: String, count: Integer): Integer {
     if name == "written" {
         return _write_file_words
+    }
+    if name == "thread_started" {
+        return _create_thread_words
     }
     if name == "rest" or name == "rested_or_prompted" {
         return _timer_words

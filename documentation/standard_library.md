@@ -853,7 +853,8 @@ A line break is one line feed, `\n`, on every system: nothing is turned into `\r
 bytes on Windows and on Linux, to a terminal, a file or a pipe (D4803), and `read_line()` takes a line ended either way.
 
 A printed line is the one write that answers nothing: if the system refuses it (a closed pipe, a terminal that
-went away), the line is lost, since the place a failure would be reported is the output that just failed.
+went away), the line is lost and the program goes on, on every system, since the place a failure would be reported is
+the output that just failed.
 
 `print`, `write` and `error` are ordinary functions of `Console`, taking
 `...values: List<Printable>`, where a value is `Printable` when its class has a text, `String(from:)`. Every number,
