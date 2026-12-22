@@ -141,6 +141,13 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         var pooling = PoolWriting(pool_writer)
         pooling.write_the_pool()
     }
+    if program.watches_waits {
+        var watch_writer_state = FunctionLoweringState()
+        watch_writer_state.start_from(layout, program, singleton_slots)
+        var watch_writer = FunctionLowering(watch_writer_state)
+        var watching = WaitWatchWriting(watch_writer)
+        watching.write_the_watch()
+    }
     if not program.deferred_keys.is_empty() {
         var deferred_writer_state = FunctionLoweringState()
         deferred_writer_state.start_from(layout, program, singleton_slots)
