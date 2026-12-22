@@ -135,15 +135,34 @@ func returns_a_plain_local(block: List<Compiler.WrittenStatement>, line: Integer
 }
 
 # ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
-func tree_of_a_statement(context: Context, line: Integer): AbstractSyntaxTree.Shapes.SourceFile? {
+func tree_of_a_statement(
+    context: Context,
+    block: List<Compiler.WrittenStatement>,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.SourceFile? {
     var known = tree_of(context)
     if known {
         return known
     }
     var built = tree_holding_markup(context)
     fallback built
-    fallback writer.written_statement_at(built, line)
+    var built_statement = writer.statement_at(block, line)
+    fallback built_statement
+    var written = writer.written_statement_at(built, line)
+    fallback written and opens_alike(written, built_statement)
     return built
+}
+
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func opens_alike(written: Compiler.WrittenStatement, built: Compiler.WrittenStatement): Boolean {
+    fallback written.class == built.class
+    var written_printer = Printers.Spite.StatementPrinter(written)
+    var built_printer = Printers.Spite.StatementPrinter(built)
+    var written_text = written_printer.text()
+    var built_text = built_printer.text()
+    var written_lines = written_text.split("\n")
+    var built_lines = built_text.split("\n")
+    return written_lines.first() == built_lines.first()
 }
 
 # ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
@@ -156,7 +175,7 @@ func statement_as_written(context: Context, statement: Compiler.WrittenStatement
         return statement
     }
     var written = writer.written_statement_at(built, statement.line)
-    if written and written.class == statement.class {
+    if written and opens_alike(written, statement) {
         return written
     }
     return statement
