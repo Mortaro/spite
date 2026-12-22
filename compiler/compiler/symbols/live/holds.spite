@@ -2,7 +2,7 @@ var found_type = ""
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var typing = 0
 var holders = 0
-var kept_holders = List<LiveHolder>()
+var kept_holders = List<Holder>()
 var renews_every_one = false
 var chain_paths = List<String>()
 var heard_here = List<String>()
@@ -15,14 +15,14 @@ var given_types = List<String>()
 var given_files = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var given_calls = Dictionary<String, String>()
 var followed_functions = List<String>()
-var watches: LiveWatches
+var watches: Watches
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
-func LiveHolds(starting_watches: LiveWatches) {
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+func Holds(starting_watches: Watches) {
     watches = starting_watches
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func hold(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -32,7 +32,7 @@ func hold(
     lines: List<String>,
 ) {
     holders = 0
-    kept_holders = List<LiveHolder>()
+    kept_holders = List<Holder>()
     heard_here = List<String>()
     falls_back = false
     var locals = List<String>()
@@ -64,7 +64,7 @@ func hold(
     }
 }
 
-# ../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func run_on_every_write(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -94,7 +94,7 @@ func run_on_every_write(
     }
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func local_of(root: String): String {
     fallback root.starts_with("%")
     var length = root.length
@@ -103,7 +103,7 @@ func local_of(root: String): String {
     return first_step_of(text)
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func hold_a_local(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -160,7 +160,7 @@ func hold_a_local(
     return true
 }
 
-# ../../../documentation/markup.md#a-list-read-item-by-item
+# ../../../../documentation/markup.md#a-list-read-item-by-item
 func hold_an_item(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -207,7 +207,7 @@ func hold_an_item(
     return true
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func is_given_a_fresh_list(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
@@ -236,7 +236,7 @@ func is_only_indexed(root: String, roots: List<String>): Boolean {
     return not roots.contains(root) and roots.contains("{root}.[]")
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func give(shown: String, place: String, written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     var known = 0
     while known < given_names.count {
@@ -253,7 +253,7 @@ func give(shown: String, place: String, written: String, where: AbstractSyntaxTr
     return "%={given}"
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func hold_a_given(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -337,7 +337,7 @@ func is_a_parameter(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     return false
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func hold_a_path(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     piece: String,
@@ -350,8 +350,8 @@ func hold_a_path(
     lines: List<String>,
 ): String {
     var written = watches.bare(written_type)
-    if watches.reads_already(root, watches.conversion, roots, members) and not LiveTexts(watches).is_held(written, where) {
-        LiveTexts(watches).forget_the_text(root, roots, members)
+    if watches.reads_already(root, watches.conversion, roots, members) and not Texts(watches).is_held(written, where) {
+        Texts(watches).forget_the_text(root, roots, members)
         var asked = watches.members_of(root, roots, members)
         var below = members_below(root, roots)
         fallback not asked.is_empty or not below.is_empty
@@ -365,7 +365,7 @@ func hold_a_path(
         return hold_a_list(reader, piece, root, shown, written, where, roots, members, lines)
     }
     is_answered = false
-    var types = LiveTypes(watches)
+    var types = Types(watches)
     fallback not types.is_an_enum(written, where)
     if watches.is_a_node(written, where) {
         return hold_a_node(reader, piece, root, shown, written, where, roots, members, lines)
@@ -398,7 +398,7 @@ func hold_a_path(
     } else {
         note_the_overlap(written, where)
         var told = "_live_held_heard_{piece}"
-        var holder = LiveHolder(piece, number, qualified, "jsx_watch_writes({told})", "jsx_unwatch_writes({told})")
+        var holder = Holder(piece, number, qualified, "jsx_watch_writes({told})", "jsx_unwatch_writes({told})")
         holder.is_a_class = true
         kept_holders.append(holder)
         holder.declare(lines)
@@ -417,7 +417,7 @@ func open_a_holder(piece: String, number: Integer, qualified: String, held_test:
     lines.append("    fallback {held_test}")
 }
 
-# ../../../documentation/markup.md#one-change-runs-a-piece-once
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
 func note_the_overlap(written: String, where: AbstractSyntaxTree.Shapes.SourceFile) {
     var paths = watches.paths_of(written, where)
     if paths.any(chain_paths.contains) {
@@ -431,7 +431,7 @@ func next_holder(): Integer {
     return holder
 }
 
-# ../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func tell(reader: AbstractSyntaxTree.Shapes.SourceFile, shown: String, written: String) {
     watches.tell(reader, shown, written)
     if followed_functions.is_empty {
@@ -439,7 +439,7 @@ func tell(reader: AbstractSyntaxTree.Shapes.SourceFile, shown: String, written: 
     }
 }
 
-# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func hold_a_node(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     piece: String,
@@ -452,13 +452,13 @@ func hold_a_node(
     lines: List<String>,
 ): String {
     var number = next_holder()
-    var nodes = LiveNodes(watches)
+    var nodes = Nodes(watches)
     var joined = nodes.reads_joined(written, where, root, roots, members)
     var calls = follow_the_members(reader, piece, root, shown, written, where, roots, members, lines)
     var node_type = watches.node_written(written, where)
     var told = "_live_node_heard_{piece}_{number}"
     add_a_told_function(piece, told, "_changed: {node_type}", lines)
-    var holder = LiveHolder(piece, number, node_type, "_watch_changes({told}, {joined})", "_unwatch_changes({told})")
+    var holder = Holder(piece, number, node_type, "_watch_changes({told}, {joined})", "_unwatch_changes({told})")
     kept_holders.append(holder)
     holder.declare(lines)
     open_a_holder(piece, number, node_type, "held.class == {node_type}", lines)
@@ -476,7 +476,7 @@ func add_a_told_function(piece: String, told_function: String, parameter: String
     lines.append("}")
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func hold_a_list(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     piece: String,
@@ -501,7 +501,7 @@ func hold_a_list(
         var told = "_live_list_heard_{piece}_{number}"
         var change = change_of(qualified)
         add_a_told_function(piece, told, "_change: {change}", lines)
-        var holder = LiveHolder(piece, number, "Observer<{change}>", "subscribe({told})", "unsubscribe({told})")
+        var holder = Holder(piece, number, "Observer<{change}>", "subscribe({told})", "unsubscribe({told})")
         kept_holders.append(holder)
         holder.declare(lines)
         open_a_holder(piece, number, qualified, held_test, lines)
@@ -523,7 +523,7 @@ func change_of(qualified: String): String {
     return "DictionaryChange<{pair}>"
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func read_the_functions(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     shown: String,
@@ -541,9 +541,9 @@ func read_the_functions(
         if called {
             var key = "{tree.path}|{called.name}"
             var goes_round = followed_functions.contains(key)
-            var read = LiveReads(watches, tree, called)
+            var read = Reads(watches, tree, called)
             if goes_round or not read.follows {
-                var said = LiveTexts(watches).said(shown, name)
+                var said = Texts(watches).said(shown, name)
                 watches.tell(reader, said, "()")
             }
             if goes_round {
@@ -559,7 +559,7 @@ func read_the_functions(
     return followed
 }
 
-# ../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func add_every_attribute(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     root: String,
@@ -584,7 +584,7 @@ func forget_a_function(key: String) {
     followed_functions.remove(key)
 }
 
-func add_what_it_reads(read: LiveReads, root: String, roots: List<String>, members: List<String>) {
+func add_what_it_reads(read: Reads, root: String, roots: List<String>, members: List<String>) {
     var index = 0
     while index < read.roots.count {
         var below = read.roots[index]
@@ -602,7 +602,7 @@ func add_what_it_reads(read: LiveReads, root: String, roots: List<String>, membe
     }
 }
 
-# ../../../documentation/markup.md#an-object-held-as-a-type
+# ../../../../documentation/markup.md#an-object-held-as-a-type
 func hold_the_classes(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     piece: String,
@@ -614,7 +614,7 @@ func hold_the_classes(
     members: List<String>,
     lines: List<String>,
 ): List<String> {
-    var types = LiveTypes(watches)
+    var types = Types(watches)
     var asked = types.members_read(root, roots, members)
     var paths = types.paths_given_to(written, where)
     var calls = List<String>()
@@ -659,7 +659,7 @@ func hold_the_classes(
     return calls
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func follow_the_members(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     piece: String,
@@ -701,7 +701,7 @@ func follow_the_members(
     return calls
 }
 
-# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func is_made_when_asked(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, child: String): Boolean {
     if is_answered_by_a_call(child) or watches.is_a_node(written, where) {
         return true
@@ -729,10 +729,10 @@ func members_below(root: String, roots: List<String>): List<String> {
     return children
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func type_a_step(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, step: String) {
     if is_answered_by_a_call(step) {
-        var nodes = LiveNodes(watches)
+        var nodes = Nodes(watches)
         nodes.type_a_step(where, step)
         found_type = watches.found_type
         found_in = watches.found_in
@@ -743,7 +743,7 @@ func type_a_step(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, s
     type_a_member(step)
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func follow_the_items(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     piece: String,
@@ -808,7 +808,7 @@ func add_an_item_call(holder: String, written: String, step: String, calls: List
     calls.append("    }")
 }
 
-# ../../../documentation/markup.md#what-a-list-is-asked
+# ../../../../documentation/markup.md#what-a-list-is-asked
 func add_what_is_asked(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     root: String,
@@ -836,9 +836,9 @@ func add_what_is_asked(
 func asks_the_items(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
     fallback name != "[]" and name != "class" and name != "copy"
     if watches.is_a_text(name) {
-        return LiveTexts(watches).shows_an_object(written, where)
+        return Texts(watches).shows_an_object(written, where)
     }
-    fallback not LiveOperations(watches).is_declared(written, where, name)
+    fallback not Operations(watches).is_declared(written, where, name)
     found_type = written
     found_in = where
     type_an_entry()
@@ -864,7 +864,7 @@ func add_heard(name: String) {
     }
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func next_member(root: String, other: String): String {
     fallback other.starts_with("{root}.")
     var start = root.length + 1
@@ -874,7 +874,7 @@ func next_member(root: String, other: String): String {
     return first_step_of(rest)
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
+# ../../../../documentation/markup.md#what-another-objects-function-reads
 func first_step_of(rest: String): String {
     var letters = rest.split("")
     var opened = 0
@@ -896,7 +896,7 @@ func first_step_of(rest: String): String {
     return rest
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func add_the_start(piece: String, lines: List<String>) {
     lines.append("")
     lines.append("var _live_reading_{piece} = 0")
@@ -906,7 +906,7 @@ func add_the_start(piece: String, lines: List<String>) {
     lines.append("}")
 }
 
-# ../../../documentation/markup.md#a-list-read-item-by-item
+# ../../../../documentation/markup.md#a-list-read-item-by-item
 func add_the_stop(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -926,7 +926,7 @@ func add_the_stop(
     lines.append("}")
 }
 
-# ../../../documentation/markup.md#one-change-runs-a-piece-once
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
 func add_the_settling(piece: String, lines: List<String>) {
     fallback not kept_holders.is_empty
     var renewed = kept_holders.filter(is_renewed)
@@ -976,15 +976,15 @@ func add_the_settling(piece: String, lines: List<String>) {
     lines.append("}")
 }
 
-func is_renewed(holder: LiveHolder): Boolean {
+func is_renewed(holder: Holder): Boolean {
     return renews_every_one or not holder.is_a_class
 }
 
-func is_compared(holder: LiveHolder): Boolean {
+func is_compared(holder: Holder): Boolean {
     return holder.is_a_class and not renews_every_one
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func add_the_hearing(piece: String, lines: List<String>) {
     fallback not heard_here.is_empty
     var asked = List<String>()
@@ -1007,7 +1007,7 @@ func start_typing() {
     typing = 0
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func type_a_name(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
@@ -1017,7 +1017,7 @@ func type_a_name(
     found_in = null
     fallback typing < 8
     typing = typing + 1
-    if name == "this" or function and LiveTexts(watches).is_the_shown(function, name) {
+    if name == "this" or function and Texts(watches).is_the_shown(function, name) {
         found_type = reader.namespace
         found_in = reader
         return
@@ -1078,7 +1078,7 @@ func parameter_named(
     return null
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func declaration_in(
     block: AbstractSyntaxTree.Shapes.Statements.Block?,
     name: String,
@@ -1129,7 +1129,7 @@ func declaration_in_a_statement(
     return null
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func type_a_value(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
@@ -1162,7 +1162,7 @@ func type_a_member(name: String) {
     found_type = ""
     found_in = null
     fallback where and not outer.is_empty
-    var types = LiveTypes(watches)
+    var types = Types(watches)
     if types.is_a_type(outer, where) {
         types.type_a_member(outer, where, name)
         found_type = watches.found_type
@@ -1177,7 +1177,7 @@ func type_a_member(name: String) {
     }
     var tree = watches.class_tree_of(outer, where)
     if not tree {
-        found_type = LiveOperations(watches).answer_of(outer, where, name)
+        found_type = Operations(watches).answer_of(outer, where, name)
         found_in = where
         return
     }
@@ -1204,7 +1204,7 @@ func type_an_entry() {
     found_type = watches.maybe(last)
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func type_a_call(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
@@ -1230,7 +1230,7 @@ func type_a_call(
     found_type = ""
     found_in = null
     fallback where and not outer.is_empty
-    var types = LiveTypes(watches)
+    var types = Types(watches)
     if types.is_a_type(outer, where) {
         types.type_an_answer(outer, where, callee.name)
         found_type = watches.found_type
@@ -1238,7 +1238,7 @@ func type_a_call(
         return
     }
     if watches.is_a_node(outer, where) {
-        var nodes = LiveNodes(watches)
+        var nodes = Nodes(watches)
         nodes.type_a_lookup(outer, where, call, callee.name, reader)
         found_type = watches.found_type
         found_in = watches.found_in
@@ -1249,7 +1249,7 @@ func type_a_call(
         type_an_answer(tree, callee.name)
         return
     }
-    found_type = LiveOperations(watches).answer_of(outer, where, callee.name)
+    found_type = Operations(watches).answer_of(outer, where, callee.name)
     found_in = where
 }
 
@@ -1265,7 +1265,7 @@ func type_an_answer(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
     found_in = tree
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func hold_in(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -1278,7 +1278,7 @@ func hold_in(
     hold_after(generated, function.body, name, call)
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func hold_after(
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
     block: AbstractSyntaxTree.Shapes.Statements.Block?,
@@ -1342,7 +1342,7 @@ func hold_inside(
     }
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func start_and_stop(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
@@ -1354,7 +1354,7 @@ func start_and_stop(
     run_apart(reader, generated, piece)
 }
 
-# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func run_apart(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,

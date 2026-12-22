@@ -4491,7 +4491,7 @@ makes nobody wait. A build that inspects the running program keeps it, as it kee
 ## A move in a tree nobody hears walks nothing
 
 A piece listens to a node by subscribing to up to three `Observer`s of it: `_place_watchers` when it reads what is above the
-node, `_children_watchers` when it reads its children, `_branch_watchers` when it reads everything below. `Symbols.LiveReach`
+node, `_children_watchers` when it reads its children, `_branch_watchers` when it reads everything below. `Symbols.Live.Reach`
 takes that from the lookup's own body in `TreeNode`: `_parent` is above, `_children` are the children, `_parent._children` the
 `_children_watchers` of the parent (`index`, `siblings`), and the children of any other node the branch (mortaro/spite#1248,
 mortaro/spite#1249). So a brace showing `{node.parent}` is not told of a move below it. Placing an object in a tree, moving it or
