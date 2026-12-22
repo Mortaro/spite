@@ -219,6 +219,8 @@ What the compiler fixes for you, and what it leaves as an error:
   in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`, and one too large for a `Long` ends in `.0`) and a misplaced `_` in a number goes (`1__000` becomes
   `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and
   `generic $a, $b` becomes a line for each.
+  A comma between two entries of an enum or a union goes, and each stands on its own line. A comma inside `<...>`,
+  `(...)`, `[...]` or `{...}` belongs to what it is in and stays, so a union may list `Dictionary<String, Integer>`.
   A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
   becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
   `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted`), and so does `a ? b : c` with plain `b`
