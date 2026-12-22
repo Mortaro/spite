@@ -205,16 +205,10 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     if key == "Spite.Function" and not arguments.is_empty {
         return function_type_of(arguments)
     }
-    var unknown = Validators.NameResolution.UnknownType.Validator()
-    var here = current_place()
-    var unknown_answer = unknown.check_a_symbol(written, here)
-    unknown_answer.tell()
     var language_union = language_union_of(written, arguments)
     if language_union {
         return language_union
     }
-    unknown_answer = unknown.check_a_removed_form(written, state.symbols, state.context.file.namespace, here)
-    unknown_answer.tell()
     var bound = state.context.bound_types.keys
     var own_name = monomorphiser.simple_name_of(state.context.file)
     var names_itself = written == own_name and arguments.is_empty and not bound.is_empty
@@ -231,7 +225,9 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
         check_no_arguments(written, arguments, named_here)
         return Model.Type('scalar', written)
     }
-    unknown_answer = unknown.check_a_class_known_while_compiling(written, found, path, this, here)
+    var unknown = Validators.NameResolution.UnknownType.Validator()
+    var here = current_place()
+    var unknown_answer = unknown.check_a_class_known_while_compiling(written, found, path, this, here)
     unknown_answer.tell()
     var building = state.symbols.standard_library.system
     unknown_answer = unknown.check_another_systems_namespace(written, found, building, here)

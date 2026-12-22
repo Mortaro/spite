@@ -22,11 +22,11 @@ The keywords are `var func return if else while switch type enum union generic f
 false this`, and none of them can name anything. `load` is a keyword only at the start of a statement, written
 without parentheses (`load "engine"`), and it cannot name a function, a variable or a parameter; `preload` is the same. `singleton` is a
 keyword only as the first line of a file, and `type` and `singleton` are never a name, so `var union = 1` stops at
-"expected the name of a variable and found 'union'". `generics` is reserved only so that a header list gets an
-error that shows the right form: `there is no 'generics' list: a class declares each codegen value on its own line
-at the top of the file, like 'generic $value_type'`.
+"expected the name of a variable and found 'union'".
 
-Words from other languages get an error that shows the Spite form, and stay usable as names:
+Every other word is free, a class name included: a program may have its own `Items` or `Lock`, and a local named
+`assert`. A word from another language, written where the file declares no such name, gets an error that shows the
+Spite form:
 
 | Written | Error says |
 |---|---|
@@ -35,7 +35,7 @@ Words from other languages get an error that shows the Spite form, and stay usab
 | `class Name {` | `there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file` |
 
 Reflection gives every object a few names, so no attribute or function of yours may be called `class`,
-`attributes`, `functions`, `instances` or `memory`: one of its own would hide the one reflection gives
+`attributes`, `functions` or `instances`: one of its own would hide the one reflection gives
 ([reflection.md](reflection.md)). `class` written bare inside a function is the instance's own `Class`.
 
 ## A misnamed file or folder is renamed
@@ -149,7 +149,7 @@ The language's own names live in the standard library's root class `Spite`, whic
 its own names and those of the classes around it: `Nothing` is declared there, written plainly anywhere, and a name
 of your own cannot hide it.
 
-A path written the old way, naming a folder and then its own file, is rewritten by the compiler
+A path that names a folder and then its own file is rewritten by the compiler
 ([style.md](style.md#the-compiler-fixes-what-has-one-fix)):
 
 ```
@@ -341,8 +341,7 @@ cat 1
 
 The plain name stays the declaring class's own. Written bare in another class it is an error naming the path to
 write: `'Pet' is declared by the class 'Shelter' and belongs to it: outside that class, name it through the class,
-'Shelter.Pet'`. Each class used to declare its own copy of a union or type it took from another class, and naming
-another class's was an error; that rule is gone, and a copy declared alike is now moved away as a repeat (below).
+'Shelter.Pet'`. A copy of it declared alike in another class is moved away as a repeat (below).
 
 ### A union or type two classes declare
 
@@ -813,8 +812,7 @@ func SingletonBasics() {
 
 Call sites never change: `var console = Console()` reads the same whether or not the class is a singleton, and
 the class file is where that is said. `.is_singleton` is answered by `Class` for every class, from the
-line. A `func is_singleton()` that returns `true` in a class of your own is removed and `singleton` written as
-the file's first line, with a `fixed:` line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
+line. Declaring `is_singleton` in a reopening of `Class` (`spite/class.spite`) is an error,
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 

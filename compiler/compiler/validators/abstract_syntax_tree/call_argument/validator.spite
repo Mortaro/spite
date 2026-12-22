@@ -29,7 +29,7 @@ func check_arguments(
     found: AbstractSyntaxTree.Walk.Found.Expression,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
-    fallback not is_a_spread(call) and not starts_work(call)
+    fallback not is_a_spread(call)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
@@ -39,15 +39,6 @@ func check_arguments(
         }
         index = index + 1
     }
-}
-
-func starts_work(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
-    var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var is_a_handle = callee.name == "Parallel" or callee.name == "Concurrent"
-        return is_a_handle and not function_names.contains(callee.name)
-    }
-    return false
 }
 
 func is_a_spread(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {

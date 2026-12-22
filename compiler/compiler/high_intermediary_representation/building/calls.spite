@@ -898,9 +898,6 @@ func member_call(
             return folded_count
         }
     }
-    var cast_by_name = Validators.HighIntermediaryRepresentation.CastByName.Validator()
-    var cast_by_name_answer = cast_by_name.check(context, callee)
-    context.tell(cast_by_name_answer)
     var removal_from_a_chain = Validators.HighIntermediaryRepresentation.RemovalFromAChain.Validator()
     var removal_from_a_chain_answer = removal_from_a_chain.check(context, callee)
     context.tell(removal_from_a_chain_answer)
@@ -909,8 +906,8 @@ func member_call(
         var class_path = values.class_path_of(callee.target)
         var number_class = Validators.HighIntermediaryRepresentation.NumberClass.Validator()
         var number_class_answer = number_class.check_a_call(context, class_path, class_receiver.value_type, callee.name)
-        var called_name = Rewriting(context).rewrite_a_number_preset(callee, class_path, number_class_answer)
-        return called_on_a_class(class_receiver, called_name, call.arguments)
+        context.tell(number_class_answer)
+        return called_on_a_class(class_receiver, callee.name, call.arguments)
     }
     var written_receiver = walked_lists.walked_receiver(call, callee)
     if written_receiver.value_type.kind == 'handle' and callee.name == "finished_value" {
@@ -1069,8 +1066,6 @@ func member_call(
     if not function and owner.key == "DynamicLibrary" {
         return collections.foreign_call(receiver, callee.name, call.arguments, call)
     }
-    cast_by_name_answer = cast_by_name.check_a_function(context, function, callee)
-    context.tell(cast_by_name_answer)
     if not function {
         var walked_on = templates.walk_on(owner, receiver, callee.name, call.arguments)
         if walked_on {
@@ -1369,7 +1364,6 @@ func called(
     }
     var with_known_functions = with_the_functions_passed(typed_function, arguments)
     context.need(with_known_functions)
-    copy_an_inline_item(with_known_functions, arguments)
     return HighIntermediaryRepresentation.Values.Call(with_known_functions, receiver, arguments, "", "")
 }
 
@@ -1490,32 +1484,6 @@ func function_parameter_named(name: String, function: Model.FunctionModel): Stri
         index = index + 1
     }
     return ""
-}
-
-func copy_an_inline_item(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
-    fallback function.name == "_write_value" and arguments.count == 2
-    var owner = context.program.class_named(function.owner)
-    fallback owner
-    var holds_inline = owner.key.starts_with("Vector_of_") or owner.key.starts_with("Items_of_")
-    fallback holds_inline
-    var element = owner.bound_types["$element_type"]
-    fallback element
-    var is_an_object = element.kind == 'object' and element.name != "String" and not element.is_nullable
-    fallback is_an_object
-    var by_reference = owner.key.starts_with("Items_of_") and not values.fits_a_vector(element)
-    fallback not by_reference
-    var model = context.class_of(element)
-    fallback not model.is_singleton
-    var copying = model.function_named("copy")
-    if not copying {
-        copying = values.made_copy(model, "copy", 0)
-    }
-    crash copying
-    context.need(copying)
-    var item = arguments[1]
-    var no_arguments = List<Compiler.Value>()
-    var copied = HighIntermediaryRepresentation.Values.Call(copying, item, no_arguments, "", "")
-    arguments[1] = copied
 }
 
 func schema_of(function: Model.FunctionModel): Compiler.Value? {

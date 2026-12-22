@@ -615,12 +615,12 @@ there and answers "nothing", and no code after it runs. A failed one is remember
 - a function returning a `List` or a `Dictionary` answers an empty one;
 - a number answers `0`, a `Boolean` `false`, a `String` `""`, and a class made with no arguments a fresh object.
 
-```gdscript title=assert_guard/assert_guard.spite entry
+```gdscript title=fallback_guard/fallback_guard.spite entry
 var console = Console()
 
 var names = ["ada", "bo"]
 
-func AssertGuard() {
+func FallbackGuard() {
     report(1)
     report(7)
     var short = short_names(3)
@@ -975,12 +975,12 @@ belongs, and the caller would receive an object with every field at its default 
 properly built one. So `fallback` in a constructor is an error, and so is an `if` that only leaves it; the message
 names `crash` for when absence there is a bug:
 
-```gdscript title=constructor_assert_error/constructor_assert_error.spite entry error
+```gdscript title=constructor_fallback_error/constructor_fallback_error.spite entry error
 var console = Console()
 
 var ready = false
 
-func ConstructorAssertError() {
+func ConstructorFallbackError() {
     fallback ready
     console.print("ready")
 }
@@ -1211,8 +1211,8 @@ taking billions of fallbacks (a compiler pass falls back for most instructions i
 `Integer` range instead of halting on the count.
 
 ```
-spite.fallback	4b7a8666	assert_runs/assert_runs.spite:17	AssertRuns	name_at	returned=null	repeated=1000
-spite.fallback	3a356b09	assert_runs/assert_runs.spite:22	AssertRuns	title_of	returned=null
+spite.fallback	bcb4dc5f	fallback_runs/fallback_runs.spite:17	FallbackRuns	name_at	returned=null	repeated=1000
+spite.fallback	918abd70	fallback_runs/fallback_runs.spite:22	FallbackRuns	title_of	returned=null
 ```
 
 A loop the compiler runs as a worklist ([a fixed-point loop revisits only the passes whose inputs changed](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)) skips passes

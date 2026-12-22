@@ -478,8 +478,8 @@ no one value ([classes_and_files.md](classes_and_files.md#constructors-conversio
 `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()` and `Smallest()` on `Float` and `Double`, and
 `Largest()` and `Smallest()` on every whole number. `Integer.Largest()` is 2147483647 and `Float.Smallest()` the
 most negative `Float` there is. A preset builds its value on each call, and the compiler folds it. It is always
-called on the class, with its PascalCase name: `angle.pi` and `Float.pi()` are each rewritten to `Float.Pi()`
-(`fixed: a special value of a class is a preset, named in PascalCase and called on the class, so 'angle.pi' is
+called on the class: `angle.Pi` is rewritten to `Float.Pi()`
+(`fixed: a special value of a class is a preset, called on the class, so 'angle.Pi' is
 'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
 Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
 `angle.square_root` (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is
@@ -958,21 +958,7 @@ s null
 
 An attribute, a parameter, an answer, a local and a generic's value each say what they hold: a class, a union of
 classes, a `type` of the functions and attributes the value is used through, or a generic class's `$name`. There is
-no type of every class: `Anything` is not part of Spite, and a program that writes it is refused at the line,
-naming the place:
-
-```gdscript title=anything_named/anything_named.spite entry error
-var console = Console()
-
-var held: Anything? = null
-
-func AnythingNamed() {
-    console.print("held")
-}
-```
-```diagnostic
-'Anything' is not a type: say what the attribute 'held' holds, with its class, a union of its classes, a 'type' of the functions and attributes it is used through (like a 'Component'), or a generic class's '$name'
-```
+no type of every class.
 
 So a value is always used through what its place says, and the compiler optimises from that: a function taking a
 `type` is copied for each class that reaches it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
@@ -1569,7 +1555,7 @@ error ([functions_and_operators.md](functions_and_operators.md#null-only-goes-wh
 A `type` may require functions as well as attributes, and a member has one form: `render: Function<Integer, String>`
 takes an `Integer` and answers a `String`, and `finish: Function<Nothing>` answers nothing. It names the types
 it takes and returns, never the names of its parameters, because the name a class gives its own parameter does not
-matter to the shape. The compiler rewrites the old `render(Integer): String` to this form with a `fixed:` line.
+matter to the shape.
 
 Any class with a function of that signature fits, which is how a list holds "any class that can render" without a
 union naming every class in advance:

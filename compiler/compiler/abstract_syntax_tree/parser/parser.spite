@@ -10,7 +10,6 @@ var no_values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
 var no_members = List<String>()
 var no_member_lines = List<Integer>()
 var no_shapes = List<AbstractSyntaxTree.Shapes.Types.TypeMember>()
-var no_parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
 var no_statements = List<Compiler.WrittenStatement>()
 var unfit = List<AbstractSyntaxTree.Shapes.Unfit>()
 var holes = List<Hole>()
@@ -454,42 +453,18 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
         return empty_type_member
     }
     var name = advance()
-    var parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
     var result: Compiler.Type? = null
-    var is_an_attribute = not check('open_parenthesis')
-    if check('open_parenthesis') {
-        step()
-        read_member_parameters(parameters)
-        closing_parenthesis_expected('parameters_close')
-    }
     if check('colon') {
         step()
         result = type_reference()
     }
     end_of_statement()
-    var member = AbstractSyntaxTree.Shapes.Types.TypeMember(name.text, parameters, result)
-    member.is_an_attribute = is_an_attribute
-    return member
-}
-
-func read_member_parameters(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>) {
-    while not finished() and not check('close_parenthesis') and not lost {
-        var taken = member_parameter()
-        parameters.append(taken)
-        if check('comma') {
-            step()
-        }
-    }
-}
-
-func member_parameter(): AbstractSyntaxTree.Shapes.Declarations.Parameter {
-    var declared = type_at('shape_parameter')
-    return AbstractSyntaxTree.Shapes.Declarations.Parameter("", declared, false)
+    return AbstractSyntaxTree.Shapes.Types.TypeMember(name.text, result)
 }
 
 func get_empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
     var no_result: Compiler.Type? = null
-    return AbstractSyntaxTree.Shapes.Types.TypeMember("", no_parameters, no_result)
+    return AbstractSyntaxTree.Shapes.Types.TypeMember("", no_result)
 }
 
 func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {

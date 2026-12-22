@@ -35,7 +35,7 @@ Of the 92 proofs the old compiler made, 41 are built, 31 are partly built and 20
 
 Every build runs every proof, in their order (`Proofs.run`), before anything is lowered: `--check`, a release build,
 a `--hot-reload`, `--repl` or `--repl-port` start (in the run or in the compile server that writes the start) and
-every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`, `vector_fit`,
+every compile a reload runs. The proofs that only judge (`rules_after_building`, `switch_cover`,
 `every_attribute_is_read`, `every_preload_is_read`, `narrowings_fit`) once ran after a development program had
 started (D4439); they cost about 0.14 s on Slop, and a refusal after the start was a result that differed from the
 release build's (D4530), so they run before the start like the rest (D4671). One of them, `every_attribute_is_read`, is
@@ -59,7 +59,7 @@ used.
 | `CheckSite` | `statements.spite` (`note_a_proven_check`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`, `note_a_narrowed_copy`) | the check written and what the scope says already proved it, the checked type, the copy and its source | `proofs/proven_checks` |
 | `CheckSite` | `assignments.spite` (`note_an_undone_loop_check`, `note_an_undone_path`) | a path assigned a value that may be null inside a loop: whether it was narrowed before the loop and read in it, or whether the end of the body left it narrowed | `proofs/loop_narrowings` |
 | `GuardSite` | `desugaring/fallbacks.spite` (`plain_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
-| `SwitchSite`, `VectorSite` | `switches.spite`, `constraints.spite` | a switch's cases and members, a `Vector` made | `proofs/switch_cover`, `proofs/vector_fit` |
+| `SwitchSite` | `switches.spite` | a switch's cases and members | `proofs/switch_cover` |
 
 `building/function_entry.spite` puts a proof back inside the function of a site (its class, its function, its line,
 and the member a member template binds), so a validator names the same place it named while building.
@@ -312,7 +312,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   did. No count caps it: every place gets each function once. A function value handed to a function that only calls
   its parameters counts as called where it is handed, whatever holds it (`apply(listener)`; before, only a function
   taken right there or a parameter did, and a value read from an attribute was dropped).
-- **Falls back**: where the flow cannot follow a value (one cast from `Anything` or a union, answered by a foreign
+- **Falls back**: where the flow cannot follow a value (one cast from a union, answered by a foreign
   call or a function with no body, a `Function.Fact`, a parameter of a function nobody calls in the program or of one
   handed to C, a local of a value logged outside its function), the call reaches every function taken as a value with
   its signature, and every function taken as a value when none is taken with it, as before (#543).
@@ -547,7 +547,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   tries its fix, and hands the site it could not fix to `validators/high_intermediary_representation/proven_check`,
   which words it by its kind.
 - **Checked by**: conformance/check_proves_nothing, conformance/known_fact_checked, conformance/proven_element,
-  conformance/proven_index_check, conformance/assert_on_plain_value, conformance/leaving_if_proves_nothing,
+  conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/leaving_if_proves_nothing,
   conformance/crash_on_plain_local, conformance/known_fact_inside_its_if, conformance/known_fact_divisor,
   conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
@@ -735,9 +735,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`note_a_terminal_if`), and `validators/abstract_syntax_tree/default_guard`.
 - **Checked by**: tests/fallback_answers, conformance/default_answer_enum,
   conformance/fallback_built_with_arguments, conformance/default_guard, conformance/returning_guard,
-  conformance/empty_collection_guard, conformance/terminal_if, conformance/library_terminal_if, conformance/assert_in_constructor,
-  conformance/constructor_guard, conformance/guard_de_morgan, conformance/guard_inside_loop,
-  conformance/assert_is_fallback.
+  conformance/empty_collection_guard, conformance/terminal_if, conformance/library_terminal_if, conformance/fallback_in_constructor,
+  conformance/constructor_guard, conformance/guard_de_morgan, conformance/guard_inside_loop.
 
 ### A switch covers every case
 
@@ -1280,24 +1279,16 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/argument_count_missing, conformance/passed_argument_count, conformance/argument_count_disagrees,
   conformance/argument_count_outside_walk.
 
-### Whether a class fits a `Vector`
+### Whether a class fits a vector
 
 - **Status**: partly built.
 - **Rule**: every attribute is a number, a Boolean, a text, an enum, a symbol, a singleton or a `T?` of those; no
   `drop()`; no function uses `this` as a value; not a generic template. `fits_vector()`, `is_fixed_size` and
-  `any_attribute_fits_vector` fold, and an `Items<T>` stores its items inline exactly when a `Vector<T>` could be
-  made ([collections.md](../../documentation/collections.md)).
-- **Buys**: items inline, lent rather than counted.
-- **Generic templates**: every generic class is made once per set of type arguments before anything asks, so no
-  `fits_vector()` is ever asked of an unbound template and the old compiler's "not a generic template" test has
-  nothing to refuse here.
-- **Falls back**: refused for a `Vector<T>`, "'...' uses 'this' as a value, and an item of a Vector is borrowed ...";
-  an `Items<T>` holds such items by reference.
-- **Lives in**: the proof `proofs/vector_fit` refuses a `Vector` of a class that does not fit, judging every
-  `Vector` the builder recorded making (`context.vector_sites`); the test itself, `constraints.spite`
-  (`fits_a_vector`, with `uses_this_as_a_value`, and `is_kept_inline` for each attribute, which the proof asks
-  too, so its refusal and the answer an `Items<T>` folds never disagree), is still asked while building by `reads.spite`
-  and `fills.spite` (`is_fixed_size`), which choose the form of what they build from it.
+  `any_attribute_fits_vector` fold.
+- **Buys**: a branch chosen while compiling.
+- **Falls back**: the question answers `false`.
+- **Lives in**: `constraints.spite` (`fits_a_vector`, with `uses_this_as_a_value`, and `is_kept_inline` for each
+  attribute), asked while building by `reads.spite` and `fills.spite` (`is_fixed_size`).
 - **Checked by**: tests/folded_checks, tests/folded_lends, tests/lent_list_elements,
   tests/reflection_objects; conformance/folded_crash.
 
@@ -1500,7 +1491,7 @@ what they call, so it runs in every build.
 - **Lives in**: `statements.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
   judged by `proofs/proven_checks`; `reads.spite` counts each `Build` read it folds (`folded_build_read`).
 - **Checked by**: conformance/decided_if_true, conformance/decided_if_false, conformance/decided_while,
-  conformance/decided_assert_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
+  conformance/decided_fallback_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
 
 ### A `crash` that folds false is a compile error
 
@@ -2395,7 +2386,7 @@ object's fill gives.
   `Lobby.equals` is not built for it and `Lobby` is not held back by observers.
 - **Buys**: the comparers name only the functions that reach them, not every function of their type taken as a value
   anywhere in the program; their owners' `equals`, and what those read, are built only for the functions compared.
-- **Falls back**: where the flow cannot follow the value (a cast from `Anything` or a union, a foreign call's answer,
+- **Falls back**: where the flow cannot follow the value (a cast from a union, a foreign call's answer,
   a `Function.Fact`, a parameter of a function nobody calls in the program or one handed to C) the comparer keeps
   every function of its type, as before; so does a `--repl`, `--repl-port`, `--hot-reload` or `--development` build,
   and a comparer first made after the builder's last quiet point (by a high pass that builds later, or while checking
@@ -2492,10 +2483,7 @@ object's fill gives.
 
 ## Borrowing and lending
 
-These proofs let the lowering pass a value uncounted where its holder outlives the use. The borrow study of a
-`Vector` or `Items` item (its refusals of a kept, listed, returned or renamed item, of a read past a resize, of rows
-and of lends: D729, D730, D1139 to D1141, D1399, D1400) could no longer be reached once those classes left (D1707)
-and was removed (#274); a `List` that stores its items inline (#205) keeps counted every item it cannot follow, and
+These proofs let the lowering pass a value uncounted where its holder outlives the use. A `List` that stores its items inline (#205) keeps counted every item it cannot follow, and
 refuses nothing (D1781).
 
 ### A list element lent to a row
@@ -2833,7 +2821,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Status**: partly built.
 - **Rule**: every pass of `list.each_f()` writes only its own element and reads nothing another pass writes, so the
   passes run in bands.
-- **Missing**: `Vector`; writes other than the element's number and enum attributes; calls other than its own
+- **Missing**: writes other than the element's number and enum attributes; calls other than its own
   number functions; a kept thread pool.
 - **Falls back**: the loop in order.
 - **Lives in**: embedded, the high pass `high_optimization_passes/banded_loops` (`pass_weights.spite`).
@@ -3551,7 +3539,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
-  flag_given_twice, setting_named_like_flag, program_flag, check_and_build_flags, underscore_flag, format_flag.
+  flag_given_twice, setting_named_like_flag, program_flag, check_and_build_flags, underscore_flag.
 
 ### A value fits a `type`
 

@@ -135,8 +135,8 @@ value, and in a function that waits. The item is then counted for the call as be
 Writing an object into a list's slot compares it with what the slot holds. When it is the same object, nothing is
 counted and nothing is written; otherwise the new object is counted and the old one let go, as before.
 
-**When it applies:** to every write of an object, a union, a shape or a function value into a `List`, a
-`Vector` or an `Items` slot.
+**When it applies:** to every write of an object, a union, a shape or a function value into a `List`
+slot.
 
 **What a program can observe:** nothing but time.
 
@@ -467,7 +467,7 @@ range for each operand (the proof `proofs/ranges`), the rule of
 
 - a literal is its own range; a local or a parameter of a whole-number type of at most four bytes has its type's
   range until a `var` or an assignment gives it its value's; a `Long` has no range until one is given to it;
-- `count()` of a library `List`, `Dictionary`, `Vector` or `Items`, and `length()` of a `String`, run from 0 to
+- `count()` of a library `List` or `Dictionary`, and `length()` of a `String`, run from 0 to
   2147483647; `x % n`, `x / n`, `minimum`, `maximum`, `clamp`, `to_long` and `to_integer` are bound by their
   operands;
 - a comparison narrows the local it compares inside a `while` or an `if` whose condition says so, on each side of an
@@ -585,8 +585,7 @@ the same report.
 answers a `T?`, and a test that halts when the answer is missing. For a library `List` whose items are not `T?`
 (numbers, `Boolean`, objects), the compiler writes the read in place instead: one unsigned comparison of the index
 with the list's length, which halts the same way when the index is below 0 or the list changed, one load of the
-item, and for an object the count the call's answer would have taken. `count()` of a library `List`, `Vector` or
-`Items`, and `length()` of a `String`, is one load of its length.
+item, and for an object the count the call's answer would have taken. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
 
 ```
 func rises(values: List<Integer>, threshold: Integer): Integer {
@@ -1087,7 +1086,7 @@ user can observe: the time.
 
 ## A list item read only to test it is not counted
 
-`list[index] is present` on a library `List`, `Vector` or `Items` of items that cannot be null is the test
+`list[index] is present` on a library `List` of items that cannot be null is the test
 `index < count`, compared as unsigned so a negative index is outside too: the item is never read, so it is never
 counted and let go. `crash velocities[entity] and healths[entity]` is two such tests, and its report, made only when
 one fails, reads the items as before.
@@ -1417,7 +1416,7 @@ is plain arithmetic, in the whole program, while the classes another thread coun
 ```
 func PlainCounts() {
     var summer = Summer(1000000)
-    var sum = Parallel(summer.total)
+    var sum = summer.total()
     var points = List<Point>()
     var index = 0
     while index < 1000 {
@@ -1429,7 +1428,7 @@ func PlainCounts() {
 }
 ```
 
-`summer.total` runs on a worker, which lets go of `summer` when it is done, so `Summer` counts atomically; the
+Where the compiler runs `summer.total` on a worker, that worker lets go of `summer` when it is done, so `Summer` counts atomically; the
 thousand `Point`s and their list are counted only by the program's own thread, so each append takes its count with
 a plain addition and the list's release lets each go with a plain subtraction.
 
@@ -1829,14 +1828,14 @@ crashes with; they change only its time and its memory.
 
 `$T.is_fixed_size` and `$T.is_singleton`, asked of a class a generic class is specialised for, are answered while
 compiling, so an `if` on them keeps only its taken branch in each specialisation, and the other branch is never
-built: in `Store<List<Integer>>` the `Vector<$component_type>` below is not made, and so not refused.
+built: in `Store<List<Integer>>` the first branch below is not made, and so not refused.
 
 ```
 generic $component_type
 
 func describe(): String {
     if $component_type.is_fixed_size {
-        var packed = Vector<$component_type>()
+        var packed = List<$component_type>()
         var packed_count = packed.count()
         return "inline, {packed_count} so far"
     }
@@ -1922,10 +1921,10 @@ one class made in a loop can come from one run of memory for that class, freed o
 first, so a walk over them reads memory in order. A class made at one site and never kept past its loop is a
 run the loop owns.
 
-### An `Items`' storage is chosen while compiling
+### A list's storage is chosen while compiling
 
-An `Items<T>` holds its items in a block, and the layouts decide the block: the attributes of `T` every use of the
-`Items` reads are stored item after item (an array of structures) when the uses read most of each item's
+A `List<T>` holds its items in a block, and the layouts decide the block: the attributes of `T` every use of the
+list reads are stored item after item (an array of structures) when the uses read most of each item's
 attributes together, and attribute after attribute (one array per attribute) when each walk reads one or two of
 them, as an entity system's systems do. The program's code is the same either way.
 
@@ -4327,7 +4326,7 @@ against 271 s) and peak memory (3.04 GB) unchanged: after
 the functions still named there (`Ui.TextField`, `Ui.Button`, the live pieces' `_live_heard_*`) do reach an
 `Observer`'s `subscribe` or `unsubscribe` (mortaro/spite#723).
 
-**When it does not apply:** where the flow cannot follow the value (a cast from `Anything` or a union, a foreign call,
+**When it does not apply:** where the flow cannot follow the value (a cast from a union, a foreign call,
 a `Function.Fact`, a parameter of a function nobody calls or one handed to C), or the build can be inspected or
 reloaded, the comparer keeps every function of its type.
 
@@ -4418,7 +4417,7 @@ in a function that waits.
 never the one that reached zero.
 
 ```spite
-func ticks(positions: Vector<Position>, velocities: Vector<Velocity>) {
+func ticks(positions: List<Position>, velocities: List<Velocity>) {
     var index = 0
     while index < positions.count() {
         crash velocities[index]
@@ -5595,8 +5594,8 @@ fetch each frame at 60 frames a second keeps about 60 (#617). A program without 
 A thread's loop is found by its id: the program's first thread compares one word, and only another thread takes
 the lock that guards the list of loops.
 
-    var first = Concurrent(slow_read)
-    var answer: Integer = first
+    var first = slow_read()
+    var second = slow_read()
 
 writes `_scheduler_start` and `_scheduler_wait_for` for this program, and `Spite.Work_of_Integer._settled` for the
 join; `--low-ir` shows them.
@@ -5612,8 +5611,7 @@ block of the program's data (its lock, its two conditions, the count of waiting 
 made by nothing: it is empty until the first `Parallel`, and a program that makes no `Parallel` (and no helper
 thread for a blocking call) carries none of it, imports no thread function and allocates nothing for one.
 
-    var total = Parallel(sum_of_squares)
-    var answer: Long = total
+    var total = sum_of_squares()
 
 hands `sum_of_squares` to a waiting pool thread (or starts the first one), and joins it where `total` is read. The
 pool grows instead of being a fixed size, so work never waits for a thread to come free: a `Parallel` that joins
@@ -5651,9 +5649,9 @@ No system's function name appears in the low representation for them; each gener
 treat a primitive as a call of the system: it reads its operands, may write memory and is never moved, folded or
 removed.
 
-    var total = Parallel(sum_of_squares)
+    var total = sum_of_squares()
 
-shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake one thread waiting on the condition` or a
+run on a thread shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake one thread waiting on the condition` or a
 `a thread running _pool_worker`, and an `unlock`; `_pool_worker` waits with `wait on the condition`.
 
 **What a program can observe:** nothing; the same machine code is written as before (`spite_spec` test
@@ -5832,7 +5830,7 @@ var tally = Tally()
 
 func add_many(count: Integer): Integer {
     var worker = Worker()
-    var first: Integer = Parallel(worker.run)
+    var first = worker.run()
     var index = 0
     while index < count {
         index = tally.add(index)

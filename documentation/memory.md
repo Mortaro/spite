@@ -810,8 +810,7 @@ program also makes the other way round), and a back attribute that cannot be nul
 ([below](#a-parent-that-cannot-be-null)). A back attribute may hold a union or a `type`
 (`var holder: Holder? = null` with `union Holder { Drive Shelf }`) when every class it may hold links back that way:
 each class of the union, or for a `type` each class of the program that declares all of its members, so one class
-that fits the `type` and never holds the child keeps the attribute counted. There is no `Weak<T>` to write, and naming one is an unknown-type
-error.
+that fits the `type` and never holds the child keeps the attribute counted. Nothing is written to say it.
 
 A reader that subscribes one of its functions to what it holds (`names.subscribe(changed)` in a `Row` that keeps
 `names`) closes a cycle through the observer, and that one is always freed: an observer holds every subscribed

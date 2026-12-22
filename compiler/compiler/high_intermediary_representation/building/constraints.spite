@@ -18,15 +18,8 @@ func Constraints(starting_context: Context, starting_values: Values) {
 func check(starting_made: Model.ClassModel) {
     made = starting_made
     made.file.declarations.each(check_declaration)
-    note_a_vector()
     check_the_dictionary_keys()
     check_the_written_form()
-}
-
-func note_a_vector() {
-    fallback made.shown.starts_with("Vector<")
-    var site = VectorSite(made, context.current_class, context.current_function, context.line)
-    context.vector_sites.append(site)
 }
 
 func check_the_dictionary_keys() {
@@ -97,8 +90,7 @@ func unwritable_reason(written: Model.Type, path: String, is_binary: Boolean, se
     if shown.starts_with("Dictionary<") {
         return dictionary_reason(model, path, is_binary, seen)
     }
-    var is_a_list = shown.starts_with("List<") or shown.starts_with("Vector<") or shown.starts_with("Items<")
-    if is_a_list {
+    if shown.starts_with("List<") {
         return element_reason(model, path, is_binary, seen)
     }
     fallback not answers_its_own_json(model, is_binary)

@@ -242,7 +242,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   program declares a `Function`, so write `Function` and `Class` bare in packages too. A class holds one member per name, so an
   `enum Component` beside `framework/component.spite` is an error.
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
-  types. No single letters except the axis names `x`, `y`, `z`, `w`.
+  types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
+  class of yours may be called `Items`, `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
   `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence
@@ -475,8 +476,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
   is a statement of its own.
 - Every place names what it holds: an attribute, a parameter, an answer, a local and a generic's value are a class, a
-  union of classes, a `type` of what the value is used through, or a `$name`. `Anything` is not part of Spite and
-  writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
+  union of classes, a `type` of what the value is used through, or a `$name`; no type stands for every class. A
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
@@ -508,8 +508,6 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   one: `text = "{text}{piece}"`, `text = text + piece`, one character from its number `text = "{text}{Rune(code)}"`
   (appended in place when nothing else holds the text, so a loop of these is linear). `second = first` names the same
   text; `second = "{second}A"` leaves `first` as it was. Bytes become text with `buffer.read_as_string()`.
-  `append_code` is private (`'append_code' is private to 'String', as '_append_code'`), refused and never rewritten
-  (a rewrite would change what another name holding the text sees).
 - `a == b` and `a != b` are `a.equals(b)`: `b` casts to what `equals` takes (the class itself without an `equals`),
   so comparing a `Price` with `"cost"` is a compile error naming `Price(from: String)` unless that cast exists; a text is
   no exception. With a `String(from: Price)` and no such cast it is refused naming the fixes: `"cost" == price`, or
@@ -549,7 +547,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with one right spelling, a file or folder of the program with one right spelling (renamed on the disk with every
   `load` naming it: `ToolHelper.spite` becomes `tool_helper.spite`), a keyword one letter off, `import "folder"` or `require "folder"` on its own line inside a function (becomes `load "folder"`), a local or attribute that does nothing and is never read, a
   `load` nothing names (a name in any file of a loaded folder counts, reached or not), a `load` of the standard library (every program has it with no `load`; `--standard-library-path=<folder>` names another), a line ending in `\r\n` or `\r` (a
-  Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`, borrowed syntax with one Spite spelling (`+=`, `++`, `&&`, `||`, `!`, a line-ending `;`, `&Type`, `let`/`const`, `fn`/`def`, `nil`, `elif`, `new X(`, `this.name`, `assert`, `load("x")`, `2.5e3`, `1__000`), `value[attribute]` in a template over attributes (becomes `value.attributes[attribute].value`), old and abbreviated spellings (`Int`, `Bool`, `LocalDate`, `sqrt()`, `abs()`, `upper()`, a number's `text()`), `'word'` where text is wanted, an unknown type with one class it can mean, a class's `type` named outside it, an operator's function called by name (`a.sum(b)`, `names.get_at(0)`, `get_negated()`), `creature == Fish` (becomes `creature.class == Fish`), a getter or setter called by name, a conversion by name the place already makes, `<...>` on a class that is not generic, an empty constructor, `is_singleton()`, `"a " + name` (becomes `"a {name}"`), an `if` holding only an `if`, a local only returned, and a member named outside snake_case (renamed in every file). A choice stays
+  Spite file ends every line with `\n`), a check on a proven value, an `if` or `while` decided while compiling, statements after a `return`, borrowed syntax with one Spite spelling (`+=`, `++`, `&&`, `||`, `!`, a line-ending `;`, `&Type`, `let`/`const`, `fn`/`def`, `nil`, `elif`, `new X(`, `this.name`, `load("x")`, `2.5e3`, `1__000`), `value[attribute]` in a template over attributes (becomes `value.attributes[attribute].value`), abbreviated spellings (`sqrt()`, `abs()`, `upper()`), `'word'` where text is wanted, an unknown type with one class it can mean, a class's `type` named outside it, an operator's function called by name (`a.sum(b)`, `names.get_at(0)`, `get_negated()`), `creature == Fish` (becomes `creature.class == Fish`), a getter or setter called by name, a conversion by name the place already makes, `<...>` on a class that is not generic, an empty constructor, `"a " + name` (becomes `"a {name}"`), an `if` holding only an `if`, a local only returned, and a member named outside snake_case (renamed in every file). A choice stays
   an error. Fixes are written only inside the root's namespace (the program's folder and the `spite/` beside it): a
   loaded package, a loaded folder, a repository pinned to a commit and the standard library are never rewritten, so a
   mistake with one fix there is the error naming the package's file, which the package's own compile (`--check` in its
