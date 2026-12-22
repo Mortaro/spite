@@ -5671,6 +5671,33 @@ usual path doesn't make its target a loop's head, so no padding lands there.
 Development builds run no pass over the lowered program, so their code keeps its order. `--low-ir` shows `rarely runs` beside each such block.
 **What a program can observe:** nothing but time.
 
+## A jump to a place already written takes two bytes when it is near
+
+x64 has two forms of a jump: a 2-byte one for a place up to 128 bytes back or 127 ahead, and one of 5 bytes (6 for a
+conditional one) that reaches anywhere. When the place a jump goes to is already written, as the head of a loop is when its
+body jumps back to it, its distance is known while the jump is written, so the encoder picks the short form whenever it
+fits (`Encoder.jump_to`, `Encoder.jump_if_to`). Every such jump goes through these two: a block's jump to a block already
+written, a loop's way back, the slow half of an allocation going back to the function, and the waiting loops of the
+runtime routines, on every system.
+
+```spite
+func sum_to(last: Integer): Integer {
+    var sum = 0
+    var number = 1
+    while number <= last {
+        sum = sum + number
+        number = number + 1
+    }
+    return sum
+}
+```
+
+jumps back to the top of its loop in 2 bytes, where it took 5 or 6.
+
+**What stays the same:** what every program does; development builds take the short form too, since nothing patches a
+jump to a place already written. A jump ahead, to a place not yet written, keeps the long form
+([#1117](https://github.com/mortaro/spite/issues/1117)).
+
 ## The slow half of an allocation is written after the function
 
 An allocation of a known size and a free are [written in place](#small-blocks-come-from-the-compilers-own-free-lists): a few instructions when the class's list has a block, or
