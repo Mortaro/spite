@@ -19,6 +19,7 @@ var walk: Walk = 'asks'
 var total_register = -1
 var lock_label = -1
 var searched_label = -1
+var mixed_label = -1
 
 var _count = 8
 var _own: Long = 4294967296
@@ -53,6 +54,7 @@ func write() {
     }
     write_the_add()
     searched_label = machine.zeroed_label(8)
+    mixed_label = machine.zeroed_label(8)
     layout.kept_owners.each(write_an_owner)
     layout.kept_children.each(write_a_child)
     if shares_with_threads {
@@ -71,6 +73,8 @@ func write_an_owner(owner: String) {
     write_the_opening(owner)
     write_the_settling_of_an_owner(owner)
     write_the_reopening(owner)
+    var nearby = FamilyNearby(this)
+    nearby.write_the_functions(owner)
 }
 
 func write_a_child(child: String) {
@@ -170,6 +174,12 @@ func add_number(object: Integer, offset: Integer, amount: Long) {
     var place = machine.plus_number(object, offset)
     var amount_register = machine.constant_of(amount)
     var passed = machine.two_listed(place, amount_register)
+    machine.called_for_nothing("_family_add", passed)
+}
+
+func add_register(object: Integer, offset: Integer, amount: Integer) {
+    var place = machine.plus_number(object, offset)
+    var passed = machine.two_listed(place, amount)
     machine.called_for_nothing("_family_add", passed)
 }
 
@@ -303,11 +313,14 @@ func flag_the_places(owner: String, object: Integer, amount: Long) {
 
 func write_the_look(owner: String) {
     machine.begin("_family_look_{owner}", 1)
+    var nearby = FamilyNearby(this)
+    nearby.answer_when_found_nearby(owner)
     var back = layout.back_offset_of(owner)
     var is_kept = is_kept_now(owner, 0)
     var clearing = machine.opened_when(is_kept)
     flag_the_places(owner, 0, _no_flag)
     add_number(0, back, _no_longer_kept)
+    nearby.forget(owner, 0)
     machine.closed(clearing)
     var asked = machine.one_listed(0)
     var held = machine.called("_family_held_{owner}", asked)
@@ -325,6 +338,7 @@ func write_the_look(owner: String) {
     var keeping = machine.opened_unless(keeps_nothing)
     flag_the_places(owner, 0, _flag)
     add_number(0, back, _kept)
+    nearby.remember_when_simple(owner)
     machine.closed(keeping)
     machine.answered(kept)
     machine.finish()
@@ -337,6 +351,8 @@ func write_the_opening(owner: String) {
     var unmarked = walked(owner, 0, _opens)
     flag_the_places(owner, 0, _no_flag)
     add_number(0, back, _no_longer_kept)
+    var nearby = FamilyNearby(this)
+    nearby.forget(owner, 0)
     var amount = negated(unmarked)
     added(0, _count, amount)
     machine.answered_nothing()
@@ -424,6 +440,8 @@ func walk_what_it_holds(collection: Integer, class_key: String, child: String) {
     }
     crash layout.inline_stride_of(class_key) == 0 and not layout.columnar.contains(class_key)
     if walk == 'flags' {
+        var nearby = FamilyNearby(this)
+        nearby.take_the_addition_off(collection)
         added(collection, _count, 1)
         return
     }
@@ -431,12 +449,32 @@ func walk_what_it_holds(collection: Integer, class_key: String, child: String) {
 }
 
 func walk_the_items(list: Integer, model: Model.ClassModel, child: String) {
+    var storage = storage_of(list, model)
+    var length = length_of(list, model)
+    var position = machine.variable(0)
+    var top = machine.loop_top()
+    var more = machine.compared('less', position, length)
+    var done = machine.loop_while(more)
+    var eight = machine.constant_of(8)
+    var scaled = machine.product_of(position, eight)
+    var address = machine.sum_of(storage, scaled)
+    var item = machine.loaded(address, 0)
+    look_at_a_child(item, child)
+    machine.step_by(position, 1)
+    machine.loop_back(top, done)
+}
+
+func storage_of(list: Integer, model: Model.ClassModel): Integer {
     var buffer_attribute = model.attribute_named("_buffer")
-    var length_attribute = model.attribute_named("_length")
-    crash buffer_attribute and length_attribute
+    crash buffer_attribute
     var buffer_offset = layout.offset_of(buffer_attribute)
     var buffer = machine.loaded(list, buffer_offset)
-    var storage = machine.writing.storage_of(buffer)
+    return machine.writing.storage_of(buffer)
+}
+
+func length_of(list: Integer, model: Model.ClassModel): Integer {
+    var length_attribute = model.attribute_named("_length")
+    crash length_attribute
     var length_offset = layout.offset_of(length_attribute)
     var length = machine.writing.new_register()
     var loaded_length = LowIntermediaryRepresentation.Instructions.Load(
@@ -449,17 +487,7 @@ func walk_the_items(list: Integer, model: Model.ClassModel, child: String) {
         false,
     )
     machine.writing.emit(loaded_length)
-    var position = machine.variable(0)
-    var top = machine.loop_top()
-    var more = machine.compared('less', position, length)
-    var done = machine.loop_while(more)
-    var eight = machine.constant_of(8)
-    var scaled = machine.product_of(position, eight)
-    var address = machine.sum_of(storage, scaled)
-    var item = machine.loaded(address, 0)
-    look_at_a_child(item, child)
-    machine.step_by(position, 1)
-    machine.loop_back(top, done)
+    return length
 }
 
 func look_at_a_child(register: Integer, child: String) {
@@ -552,7 +580,11 @@ func write_the_visit(child: String) {
     var link_offset = layout.offset_of(link)
     var parent = machine.loaded(0, link_offset)
     var is_elsewhere = machine.compared('not_equal', parent, 1)
-    answer_when(is_elsewhere, 0)
+    var nearby = FamilyNearby(this)
+    var foreign = machine.opened_when(is_elsewhere)
+    nearby.note(1)
+    answer_number(0)
+    machine.closed(foreign)
     var count = machine.loaded(0, _count)
     var is_lasting = machine.compared_to('greater_or_equal', count, layout.immortal_count)
     answer_when(is_lasting, 0)
@@ -579,6 +611,11 @@ func write_the_visit(child: String) {
 func judge_a_child(back: Integer, count: Integer, own: Integer) {
     var is_judged = has_the_bit(0, back, _judged)
     answer_when(is_judged, 0)
+    var is_held_twice = machine.compared_to('greater', own, 1)
+    var repeated = machine.opened_when(is_held_twice)
+    var nearby = FamilyNearby(this)
+    nearby.note(1)
+    machine.closed(repeated)
     var is_held = machine.compared('greater', count, own)
     var holding = machine.opened_when(is_held)
     var amount = negated(own)
@@ -773,6 +810,11 @@ func write_the_move(child: String) {
     machine.answered(old)
     machine.closed(staying)
     machine.stored(0, link_offset, 1)
+    var was_cut = machine.is_zero(old)
+    var forgetting = machine.opened_unless(was_cut)
+    var nearby = FamilyNearby(this)
+    nearby.forget(link.attribute_type.name, old)
+    machine.closed(forgetting)
     var word = machine.loaded(0, back)
     var own = own_counts_in(word)
     var is_marked = machine.compared_to('not_equal', own, 0)
@@ -834,6 +876,8 @@ func write_the_adding(child: String) {
     machine.answered_nothing()
     machine.closed(absent)
     lock()
+    var nearby = FamilyNearby(this)
+    nearby.note_an_addition(1)
     var word = machine.loaded(0, back)
     var own = own_counts_in(word)
     var is_unmarked = machine.is_zero(own)

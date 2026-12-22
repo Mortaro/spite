@@ -2242,6 +2242,12 @@ are walked, and only the program's own functions are told of. It runs in every b
   own holds back and gives the count on the parent up; the last one brings the parent to the same question again.
   The holds of a marked child are always its count and its back word together, so nothing is freed early whatever
   changes: a child taken out of a place only brings the next look sooner. Storing another parent takes the mark off.
+- **One child after another**: a program that holds only the child it stands on (`current = current.next()`) lets the
+  last mark go at each step. Where the parent keeps its children in one list or dictionary, each stands in it once, and
+  none names another parent, the look after the first starts at the place of the last child it found and searches
+  outwards to both sides, stopping at the first child held from outside; only that one is marked. A child added to the
+  list, a child that moves away and a list held elsewhere bring the full look back. Such a parent leads to no other, so
+  it closes no ring. A walk to a neighbour costs a few steps; a jump costs up to one look.
 - **Places that change**: the lists of a kept parent carry a flag in their count. A child added to such a list, or
   stored into an attribute of a kept parent, is told: a marked child of that very parent moves the new hold into its
   back word, a marked child of another parent loses its mark. Storing another list into a kept parent takes every
@@ -2263,11 +2269,12 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Falls back**: the link reads `null` once the parent is freed, as every back reference does.
 - **Lives in**: `model/kept_parents.spite` (which pairs), `Layout.kept_children`,
   `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
-  `family_places.spite` (where a place is written).
+  `family_places.spite` (where a place is written) and `family_nearby.spite` (the look that starts at the last place).
 - **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
   tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
   tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
-  tests/a_child_held_beside_its_parents_list_stays_as_it_was, tests/hot_reload_refuses_to_let_a_kept_parent_go,
+  tests/a_child_held_beside_its_parents_list_stays_as_it_was,
+  tests/a_walk_over_held_children_finds_the_next_one_nearby, tests/hot_reload_refuses_to_let_a_kept_parent_go,
   tests/links_to_a_parent_are_reported.
 
 ### Children that never outlive their owner point back without a count

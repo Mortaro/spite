@@ -36,6 +36,7 @@ needs over the same state, as a local.
 
 - `family_writing.spite`: the functions `_family_*`, which keep a parent nobody holds while a child of it is held.
 - `family_places.spite`: what a store into a list or an attribute of such a parent asks.
+- `family_nearby.spite`: the look that starts where the last held child of such a parent was found.
 - `two_word_values.spite`: a value of two words in memory: its two loads, its two stores, and the 16 bytes of the
   frame that hold one where an address is wanted (below).
 

@@ -891,6 +891,10 @@ keep a large family in memory. To keep the child alone, cut the link: `player.te
 runs once, when the last held child is let go. Reading the parent through a held child costs what every read of an
 object costs. The work is done when nobody holds the parent any more: it then looks through the children it holds.
 
+So a loop that holds only the child it stands on (`current = current.next()`) makes the parent look at each step. In a
+parent that keeps its children in one list, a step to a neighbour looks at a few of them, and a jump to a far one may
+look at all. Hold the parent during the loop (`var team = player.team`), and neither looks at any.
+
 The compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
 `Dictionary`s of the parent itself, as many as you like. In these cases a back reference still reads `null` once its
 parent is freed, so hold the parent as well where you need it:
