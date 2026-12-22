@@ -159,9 +159,7 @@ func write_the_next_build_once() {
     fallback first_calls.profile_is_settled()
     wrote_the_next_build = true
     fallback first_calls.has_new_calls()
-    var high = start_high
-    var outputs = start_outputs
-    fallback high and outputs
+    fallback start_high and start_outputs
     var kept_build = KeptBuild(command_line)
     fallback kept_build.reads_the_running_files()
     var started = clock.now()
@@ -173,11 +171,11 @@ func write_the_next_build_once() {
     var waiting = low.compiled_on_first_call
     var no_waiting = Dictionary<String, Boolean>()
     low.compiled_on_first_call = no_waiting
-    first_calls.link_the_next(low, high)
+    first_calls.link_the_next(low, start_high)
     var next_waiting = low.compiled_on_first_call.count()
     var generator = command_line.plan.windows_generator(low)
-    outputs.write_the_started_program(high, low, generator)
-    outputs.write_the_start_manifest(high, generator)
+    start_outputs.write_the_started_program(start_high, low, generator)
+    start_outputs.write_the_start_manifest(start_high, generator)
     low.compiled_on_first_call = waiting
     command_line.flags["executable_path"] = executable
     var still_read = kept_build.reads_the_running_files()
