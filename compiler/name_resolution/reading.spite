@@ -329,8 +329,29 @@ func read_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionD
         false,
     )
     made.parameters = parameters
-    made.may_be_wrapped = state.symbols.wraps_functions
+    made.may_be_wrapped = may_be_wrapped(declaration)
     state.context.declared_functions.append(made)
+}
+
+# ../../../spite_documentation/metaprogramming.md#function-wrappers
+func may_be_wrapped(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback state.symbols.wraps_functions
+    var library = Mapping.LibraryFile()
+    if not library.holds(declaration.path) {
+        return true
+    }
+    var reflection = [
+        "Spite.Attribute"
+        "Spite.AttributeDeclaration"
+        "Spite.Argument"
+        "Spite.Call"
+        "Spite.CallDeclaration"
+        "Spite.CallDeclaration.Argument"
+        "Spite.Class"
+        "Spite.Function"
+        "Spite.FunctionDeclaration"
+    ]
+    return not reflection.contains(state.context.key)
 }
 
 # ../../../spite_documentation/collections.md#passing-a-function-for-each-element
