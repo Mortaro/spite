@@ -612,7 +612,8 @@ A class's `.functions` lists the functions it declares, the template instances g
 compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
 and the `get_` and `set_` it writes for each attribute that has none written
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
-ends and in the order they were made, so it does not depend on the order classes were compiled in. A constructor is
+ends and in the order they were made, so it does not depend on the order classes were compiled in. Its private
+functions, a name starting with `_`, are listed too, so a walk or a wrapper reaches them. A constructor is
 not one of them: it makes an instance, it does not answer on one. A class of the standard library describes its members
 the same way, `Console.functions` included.
 
@@ -634,6 +635,9 @@ over them lists it, in any build: a walk over a component's attributes sees what
 adds for its tags. A build that swaps code keeps a handle for each tag of an assembly, and a framework that walks the
 attributes of every component made a function per tag per walk for it: a game with 112,000 tags in its map blocks never
 finished its first hot-reload build (mortaro/spite#857).
+
+The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
+`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
 
 ### `Spite.Class`
 
