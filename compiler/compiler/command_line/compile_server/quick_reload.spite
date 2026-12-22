@@ -1113,7 +1113,29 @@ func keeps_the_left_out_defaults(
         }
         index = index + 1
     }
+    lower_the_defaults_read_again(changed)
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-reload-makes-a-default-it-reads-again
+func lower_the_defaults_read_again(changed: List<HighIntermediaryRepresentation.HighFunction>) {
+    crash command_line.reload_host
+    var unread = command_line.reload_host.unread
+    var index = 0
+    while index < unread.count {
+        var attribute_key = unread[index]
+        if not high.left_unread.contains(attribute_key) {
+            var parts = attribute_key.split(".")
+            var name = parts.remove_last()
+            crash name.class == String
+            var owner = parts.join(".")
+            var defaults = built_named(high.built_functions, "{owner}._attribute_defaults")
+            if defaults {
+                lower_too(defaults, changed)
+            }
+        }
+        index = index + 1
+    }
 }
 
 func built_named(
