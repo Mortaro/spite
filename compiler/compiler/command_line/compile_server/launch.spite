@@ -9,7 +9,8 @@ var command_line = CommandLine()
 var started_id = ""
 
 var _start_pause_milliseconds = 50
-var _program_patience = 150
+var _program_patience = 25
+var _writing_patience = 600
 
 func Launch(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -29,6 +30,8 @@ func starts_through_a_server(): Boolean {
     var ended_path = command_line.beside_the_executable("development_start_ended")
     var said_path = command_line.beside_the_executable("development_start_said")
     var fixed_path = command_line.beside_the_executable("development_start_fixed")
+    var kept_path = command_line.beside_the_executable("development_start_kept")
+    remove_a_file(kept_path)
     remove_a_file(ready_path)
     remove_a_file(ended_path)
     remove_a_file(said_path)
@@ -293,6 +296,19 @@ func write_the_wait_for_the_start(lines: List<String>) {
     lines.append("if (-not (Test-Path '{ready}')) \{ exit \}")
 }
 
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func write_the_wait_for_the_kept_build(lines: List<String>, id: String) {
+    var kept = command_line.beside_the_executable("development_start_kept").replace("/", "\\")
+    lines.append("$writing = 'compile-server=' + '{id}'")
+    lines.append("$waited = 0")
+    lines.append(
+        "while (-not (Test-Path '{kept}') -and $waited -lt {_writing_patience} -and (Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -match $writing \})) \{",
+    )
+    lines.append("    Start-Sleep -Milliseconds 200")
+    lines.append("    $waited = $waited + 1")
+    lines.append("\}")
+}
+
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 func tell_the_console(text: String) {
     var said = command_line.beside_the_executable("compile_server_says")
@@ -335,6 +351,9 @@ func write_the_watcher(id: String, executable: String, stop_file: String, waits_
     lines.append(
         "Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object \{ $_.Path -eq $program \} | Wait-Process",
     )
+    if waits_for_the_start {
+        write_the_wait_for_the_kept_build(lines, id)
+    }
     lines.append("Set-Content -Path '{stop_file}' -Value '{id}'")
     var batch = command_line.beside_the_executable("compile_server.cmd").replace("/", "\\")
     lines.append("$batch = '{batch}'")
