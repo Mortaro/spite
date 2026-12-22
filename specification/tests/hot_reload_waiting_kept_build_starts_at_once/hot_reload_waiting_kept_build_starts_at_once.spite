@@ -33,8 +33,11 @@ func HotReloadWaitingKeptBuildStartsAtOnce() {
     remove_a_file("{built}/greeter.compile_server.log")
     run_once("first run")
     var host_text = read_a_text("{built}/greeter.build_host")
-    var host_lines = host_text.replace("\r", "").split("\n")
-    var leaves_them = host_lines.any(is_a_waiting_line)
+    var host_json: Json? = host_text
+    crash host_json.class == Json
+    var waiting: List<String>? = host_json["waiting_keys"]
+    crash waiting.class == List<String>
+    var leaves_them = not waiting.is_empty
     console.print("the kept build leaves functions to their first calls: {leaves_them}")
     var first_port = server_port()
     var first_gone = stops_listening(first_port)
@@ -46,10 +49,6 @@ func HotReloadWaitingKeptBuildStartsAtOnce() {
     var second_port = server_port()
     var second_gone = stops_listening(second_port)
     console.print("no compile server listens after the second run: {second_gone}")
-}
-
-func is_a_waiting_line(line: String): Boolean {
-    return line.starts_with("waiting\t")
 }
 
 func executable_name(): String {
