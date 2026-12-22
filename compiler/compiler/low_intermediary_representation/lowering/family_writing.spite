@@ -173,6 +173,12 @@ func add_number(object: Integer, offset: Integer, amount: Long) {
     machine.called_for_nothing("_family_add", passed)
 }
 
+func add_register(object: Integer, offset: Integer, amount: Integer) {
+    var place = machine.plus_number(object, offset)
+    var passed = machine.two_listed(place, amount)
+    machine.called_for_nothing("_family_add", passed)
+}
+
 func added_number(object: Integer, offset: Integer, amount: Long): Integer {
     var amount_register = machine.constant_of(amount)
     return added(object, offset, amount_register)
@@ -295,6 +301,12 @@ func walked(owner: String, object: Integer, step: Integer): Integer {
     return machine.called("_family_walk_{owner}", passed)
 }
 
+func walk_for_nothing(owner: String, object: Integer, step: Integer) {
+    var step_number = machine.constant_of(step)
+    var passed = machine.two_listed(object, step_number)
+    machine.called_for_nothing("_family_walk_{owner}", passed)
+}
+
 func flag_the_places(owner: String, object: Integer, amount: Long) {
     var amount_register = machine.constant_of(amount)
     var passed = machine.two_listed(object, amount_register)
@@ -319,7 +331,7 @@ func write_the_look(owner: String) {
     machine.closed(cleaning)
     var is_free = machine.is_zero(held)
     answer_when(is_free, 0)
-    walked(owner, 0, _counts_own)
+    walk_for_nothing(owner, 0, _counts_own)
     var kept = walked(owner, 0, _judges)
     var keeps_nothing = machine.is_zero(kept)
     var keeping = machine.opened_unless(keeps_nothing)
@@ -338,7 +350,7 @@ func write_the_opening(owner: String) {
     flag_the_places(owner, 0, _no_flag)
     add_number(0, back, _no_longer_kept)
     var amount = negated(unmarked)
-    added(0, _count, amount)
+    add_register(0, _count, amount)
     machine.answered_nothing()
     machine.finish()
 }
@@ -424,7 +436,7 @@ func walk_what_it_holds(collection: Integer, class_key: String, child: String) {
     }
     crash layout.inline_stride_of(class_key) == 0 and not layout.columnar.contains(class_key)
     if walk == 'flags' {
-        added(collection, _count, 1)
+        add_register(collection, _count, 1)
         return
     }
     walk_the_items(collection, model, child)
@@ -588,12 +600,12 @@ func judge_a_child(back: Integer, count: Integer, own: Integer) {
     add_number(0, back, _judged)
     answer_number(1)
     machine.closed(staying)
-    added(0, _count, own)
+    add_register(0, _count, own)
     machine.closed(holding)
     var one = machine.constant_of(_own)
     var marks = machine.product_of(own, one)
     var taken_off = negated(marks)
-    added(0, back, taken_off)
+    add_register(0, back, taken_off)
     answer_number(0)
 }
 
@@ -602,7 +614,7 @@ func take_the_mark_off(back: Integer, own: Integer) {
     var held = machine.product_of(own, one)
     var marks = machine.plus_number(held, _judged)
     var amount = negated(marks)
-    added(0, back, amount)
+    add_register(0, back, amount)
 }
 
 func write_the_unmarking(child: String) {
