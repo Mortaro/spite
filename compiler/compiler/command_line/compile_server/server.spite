@@ -11,9 +11,6 @@ var listening_port_now = 0
 var first_calls = FirstCalls(command_line)
 var told_errors = ToldErrors()
 var changed_now = List<String>()
-var start_high: HighIntermediaryRepresentation.HighProgram? = null
-var start_outputs: Outputs? = null
-var wrote_the_next_build = false
 
 var _first_port = 47300
 var _ports_tried = 40
@@ -70,8 +67,6 @@ func serve() {
         var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
         unchanged.note_the_digests()
         first_calls.note_the_calls(low)
-        start_high = kept
-        start_outputs = outputs
     }
     if not plan.writes_the_start {
         launch.write_the_port(port, id)
@@ -81,9 +76,6 @@ func serve() {
         var connection = server.accept()
         if connection {
             keeps_serving = answers(connection, quick)
-            if keeps_serving {
-                write_the_next_build_once()
-            }
         }
     }
     server.close()
@@ -113,8 +105,6 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     written_functions.crash_on_an_unwritten_call(low)
     var lowered = clock.now()
     first_calls.link(low, kept)
-    start_high = kept
-    start_outputs = outputs
     var linked = clock.now()
     var generator = command_line.plan.windows_generator(low)
     outputs.write_the_started_program(kept, low, generator)
@@ -152,49 +142,6 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
         "wrote the start: built and proved in {building_ms} ms, lowered in {lowering_ms} ms, linked in {linking_ms} ms ({waiting} of {every} functions wait for their first call), written in {writing_ms} ms; the program runs while the digests take {digesting_ms} ms and the manifest {noting_ms} ms",
     )
     return true
-}
-
-# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
-func write_the_next_build_once() {
-    fallback not wrote_the_next_build
-    fallback holds_the_program and first_calls.start_low_holds
-    fallback first_calls.profile_is_settled()
-    wrote_the_next_build = true
-    fallback first_calls.has_new_calls()
-    var high = start_high
-    var outputs = start_outputs
-    fallback high and outputs
-    var kept_build = KeptBuild(command_line)
-    fallback kept_build.reads_the_running_files()
-    var started = clock.now()
-    var executable = command_line.executable_path()
-    var next_executable = kept_build.next_executable_path()
-    fallback kept_build.cleared_the_next_build()
-    command_line.flags["executable_path"] = next_executable
-    var low = first_calls.start_low
-    var waiting = low.compiled_on_first_call
-    var no_waiting = Dictionary<String, Boolean>()
-    low.compiled_on_first_call = no_waiting
-    first_calls.link_the_next(low, high)
-    var next_waiting = low.compiled_on_first_call.count
-    var generator = command_line.plan.windows_generator(low)
-    outputs.write_the_started_program(high, low, generator)
-    outputs.write_the_start_manifest(high, generator)
-    low.compiled_on_first_call = waiting
-    command_line.flags["executable_path"] = executable
-    var still_read = kept_build.reads_the_running_files()
-    if still_read {
-        kept_build.finish_the_next_build()
-    }
-    var finished = clock.now()
-    var spent = finished - started
-    var took = spent.total('milliseconds')
-    var log_path = command_line.beside_the_executable("compile_server.log")
-    var launch = Launch(command_line)
-    launch.append_a_line(
-        log_path,
-        "wrote the next kept build in {took} ms ({next_waiting} functions wait for their first call), finished: {still_read}",
-    )
 }
 
 func listening_port(server: Tcp.Server): Integer {
