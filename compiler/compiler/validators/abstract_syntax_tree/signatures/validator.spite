@@ -13,8 +13,9 @@ func check(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var language_names = Model.LanguageNames()
     var result = result_text(function)
-    if function.name == "drop" {
+    if function.name == language_names.drop_name {
         check_exact(
             function,
             "",
@@ -22,7 +23,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
             "is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'",
         )
     }
-    if function.name == "equals" {
+    if function.name == language_names.equals_name {
         check_exact(
             function,
             class_name,
@@ -30,26 +31,13 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
             "is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: {class_name}): Boolean'",
         )
     }
-    if function.name == "to_string" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is kept for a value's text, which is 'String(from: {class_name})' in a reopen of String, the 'spite/string.spite' beside the program: write the text there, or give this function another name",
-        )
-    }
-    if function.name == "to_debug" {
-        var text = "no class declares 'to_debug()': 'console.debug(value)' shows any value from its class and public attributes, and 'String(from: {class_name})' is its text"
-        var problem = Diagnostics.Problem(walk.file.path, function.line, text)
-        gathered.mistakes.append(problem)
-    }
     if function.name == "less_than" {
         check_a_comparison(function, "'<' and '>='")
     }
     if function.name == "greater_than" {
         check_a_comparison(function, "'>' and '<='")
     }
-    if function.name == "get_at" {
+    if function.name == language_names.get_at_name {
         check_get_at(function, result)
     }
 }

@@ -7,7 +7,8 @@ var compiling_build = Build()
 var cache = Cache()
 
 var folder = ""
-var flags = Dictionary<String, String>()
+var build_values = Dictionary<String, String>()
+var decided_by_the_program = List<String>()
 var written_flags = List<String>()
 var bare_flags = List<String>()
 var writes_high_ir = false
@@ -17,29 +18,28 @@ var program_name = ""
 var only_checks = false
 var reloads = false
 var reload_host: Model.ReloadHost? = null
-var plan = BuildPlan(flags)
+var plan = BuildPlan(build_values)
 
 func run() {
     var settings = Settings()
     folder = settings.folder
-    flags = settings.flags
+    build_values = settings.build_values
     written_flags = settings.written_flags
     bare_flags = settings.bare_flags
     writes_high_ir = settings.writes_high_ir
     writes_low_ir = settings.writes_low_ir
     program_folder = resolved_folder(folder)
     program_name = entry_name_of(program_folder)
-    if not flags.contains("program") {
-        flags["program"] = program_folder
+    if not build_values.contains("program") {
+        build_values["program"] = program_folder
     }
-    if not flags.contains("target_operating_system") {
-        flags["target_operating_system"] = compiling_build.target_operating_system
+    if environment.target_operating_system.is_empty {
+        environment.target_operating_system = compiling_build.target_operating_system
     }
     choose_the_build()
-    only_checks = flags["check"] == "true"
-    var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
-    reloads = asks_for_code and flags["writes_the_start"] != "true"
+    only_checks = environment.validate_unreached and not environment.build
     decide_the_plan()
+    reloads = plan.reloads
     choose_the_standard_library()
     open_the_cache()
     if not reloads and not only_checks and not may_start_the_kept_build() {
@@ -52,31 +52,65 @@ func run() {
 
 # ../../documentation/development_builds.md#a-test-asks-for-every-function-to-be-checked
 func decide_the_plan() {
-    plan.decide(flags)
-    take_the_test_settings()
-}
-
-# ../../documentation/development_builds.md#a-test-asks-for-every-function-to-be-checked
-func take_the_test_settings() {
-    var asked = program.environment("SPITE_CHECKS_EVERY_FUNCTION")
-    fallback asked == "true"
-    plan.checks_every_function = true
+    var constants = build_constants()
+    plan.decide(constants)
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
 func choose_the_build() {
-    var develops_here = compiling_build.target_operating_system == "windows" and flags["target_operating_system"] == "windows"
-    if flags["release"] != "true" and develops_here {
-        if not flags.contains("development") {
-            flags["development"] = "true"
+    var develops_here = compiling_build.target_operating_system == "windows" and environment.target_operating_system == "windows"
+    if not environment.release and develops_here {
+        if not is_decided("development") {
+            environment.development = true
         }
-        if not flags.contains("hot_reload") {
-            flags["hot_reload"] = "true"
+        if not is_decided("hot_reload") {
+            environment.hot_reload = true
         }
     }
-    if flags["hot_reload"] == "true" and not flags.contains("development") {
-        flags["development"] = "true"
+    if environment.hot_reload and not is_decided("development") {
+        environment.development = true
     }
+}
+
+# ../../../documentation/programs.md#compile-time-settings-build
+func build_constants(): Dictionary<String, String> {
+    var constants = Dictionary<String, String>()
+    var names = build_values.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = build_values[name]
+        crash value.class == String
+        constants[name] = value
+        index = index + 1
+    }
+    var settings = environment.setting_texts()
+    var setting_index = 0
+    while setting_index < settings.count {
+        var setting = settings[setting_index]
+        note_a_setting(constants, setting)
+        setting_index = setting_index + 1
+    }
+    return constants
+}
+
+func note_a_setting(constants: Dictionary<String, String>, setting: String) {
+    var equals = setting.index_of("=")
+    if equals.class != Integer {
+        constants[setting] = "true"
+        return
+    }
+    var name = setting.slice(0, equals)
+    var length = setting.length
+    var value = setting.slice(equals + 1, length)
+    crash name.class == String
+    crash value.class == String
+    constants[name] = value
+}
+
+# ../../../documentation/compiler.md#development-and-release-builds
+func is_decided(name: String): Boolean {
+    return environment.is_given(name) or decided_by_the_program.contains(name)
 }
 
 # ../../../documentation/repl.md#remote---repl-port
@@ -114,14 +148,14 @@ func open_the_cache() {
     var compiler = program.executable_path()
     fallback compiler.class == String
     var root = CacheRoot()
-    var folder = root.folder(flags, program_folder)
+    var folder = root.folder(program_folder)
     cache.open(folder, compiler, program_folder)
 }
 
 # ../../../documentation/compiler.md#where-the-standard-library-comes-from
 func choose_the_standard_library() {
     var found = LibraryFolder()
-    found.find(flags, bare_flags, program_folder)
+    found.find(bare_flags, program_folder)
     var library_rule = Validators.CommandLine.StandardLibrary.Validator()
     var library_answer = library_rule.check(found)
     library_answer.tell()
@@ -149,13 +183,14 @@ func take_the_build(model: Model.ProgramModel) {
         take_from_the_environment(field)
         field_index = field_index + 1
     }
-    writes_high_ir = writes_high_ir or flags["high_ir"] == "true"
-    writes_low_ir = writes_low_ir or flags["low_ir"] == "true"
+    writes_high_ir = writes_high_ir or environment.high_ir
+    writes_low_ir = writes_low_ir or environment.low_ir
     choose_the_build()
-    only_checks = flags["check"] == "true"
+    only_checks = environment.validate_unreached and not environment.build
     decide_the_plan()
     var command_line_rules = Validators.CommandLine.EveryRule()
-    command_line_rules.check(flags)
+    var constants = build_constants()
+    command_line_rules.check(constants)
     if reloads {
         read_the_reload_host()
     }
@@ -167,7 +202,7 @@ func take_the_build(model: Model.ProgramModel) {
 
 # ../../../documentation/programs.md#compile-time-settings-build
 func take_from_the_environment(field: Model.AttributeModel) {
-    fallback not flags.contains(field.name)
+    fallback not build_values.contains(field.name)
     fallback not environment.is_build_option(field.name)
     var literal = Validators.NameResolution.Settings.Validator()
     fallback literal.is_a_setting_of_the_program(field)
@@ -182,11 +217,11 @@ func take_from_the_environment(field: Model.AttributeModel) {
     var known = Validators.CommandLine.KnownFlag.Validator()
     var known_answer = known.check_the_variable(field, variable, value, place)
     known_answer.tell()
-    flags[field.name] = value
+    build_values[field.name] = value
 }
 
 func take_an_option(build: Model.ClassModel, name: String) {
-    fallback not flags.contains(name)
+    fallback not is_decided(name)
     var attribute = build.attribute_named(name)
     fallback attribute
     var literal = Validators.NameResolution.Settings.Validator()
@@ -195,7 +230,8 @@ func take_an_option(build: Model.ClassModel, name: String) {
     var written = declared_text(attribute.declaration)
     var is_off = written.is_empty or written == "false" or written == "0"
     fallback not is_off
-    flags[name] = written
+    decided_by_the_program.append(name)
+    environment.take_an_option(name, written)
 }
 
 func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration?): String {
@@ -206,7 +242,7 @@ func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribute
 }
 
 func runs_the_program(): Boolean {
-    return not only_checks and not reloads and flags["build"] != "true"
+    return not only_checks and not reloads and not environment.build
 }
 
 # ../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has
@@ -315,8 +351,8 @@ func remove_the_last_build() {
 }
 
 func executable_path(): String {
-    var given = flags["executable_path"]
-    if given.class == String {
+    var given = environment.executable_path
+    if not given.is_empty {
         return given
     }
     var build = build_folder()
@@ -326,7 +362,7 @@ func executable_path(): String {
 
 # ../../../documentation/compiler.md#build-options
 func executable_ending(): String {
-    if flags["target_operating_system"] == "windows" {
+    if environment.target_operating_system == "windows" {
         return ".exe"
     }
     return ""

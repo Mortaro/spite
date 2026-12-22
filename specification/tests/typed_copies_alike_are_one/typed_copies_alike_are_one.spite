@@ -8,16 +8,17 @@ var program = Program()
 var kept = List<Named>()
 
 func TypedCopiesAlikeAreOne() {
+    var path = program.executable_path()
+    crash path.class == String
+    var times = path.length
     var cat = Cat()
     var dog = Dog()
-    keep(cat)
-    keep(dog)
+    keep(cat, times)
+    keep(dog, times)
     var first = kept[0]
     var second = kept[1]
     crash first and second
     console.print(first.name, second.name)
-    var path = program.executable_path()
-    crash path.class == String
     var stem = path.replace(".exe", "")
     var map_path = "{stem}.functions"
     var text_path: Path? = map_path
@@ -29,7 +30,11 @@ func TypedCopiesAlikeAreOne() {
     console.print("functions for keep:", copies)
 }
 
-func keep(named: Named) {
+func keep(named: Named, times: Integer) {
+    if times > 0 {
+        keep(named, times - 1)
+        return
+    }
     kept.append(named)
 }
 

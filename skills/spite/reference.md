@@ -35,13 +35,13 @@ spite --connect --command="..."         send a line to the program a plain spite
 spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class); a block written after its free stops it (the program wrote memory after freeing it)
 spite --repl                            run with a console of Spite lines (a REPL)
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
-spite --check                           format and compile: the errors, if any (builds nothing, keeps an old executable)
+spite --validate-unreached              check the code nothing reaches too: every file and function, called or not (builds nothing, keeps an old executable; with --build it also builds)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
-spite --check --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); with --check it runs every optimisation but the machine code, so it lists what a build would; a build also lists every drop place (what goes and why)
+spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would; a build also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
-spite --final-classes=.spite/final --check   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
-spite --final-classes=.spite/final --desugar --check   the same with no markup and no sugar: tags as calls, live blocks as `_live_*` members, a choice inside a choice of tags as one `if` per branch with a `chose_<line>` flag, operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negated`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
+spite --final-classes=.spite/final --validate-unreached   write every class as it ended up, merged, in the project's folder structure (as written, summed: markup kept as written, plus the setters the compiler adds, as they are; a program class where its file sits, a class loaded from outside under its root's folder, the library's classes whole under `library/` and the program's patches to them at the top)
+spite --final-classes=.spite/final --desugar --validate-unreached   the same with no markup and no sugar: tags as calls, live blocks as `_live_*` members, a choice inside a choice of tags as one `if` per branch with a `chose_<line>` flag, operators as the calls they make (`a.sum(b)`, `not a.equals(b)`, `a.get_at(x)`, `a.set_at(x, v)`, `a.negated`) and each attribute's generated `set_x`/`get_x` printed as functions; without --final-classes, --desugar is an error (both are Build fields: `var desugar = true` beside `var final_classes = ...` in spite/build.spite does the same)
 spite --player-count=2                  a field the program's spite/build.spite declares (kebab-case)
 ```
 
@@ -85,13 +85,13 @@ program a release build accepts and proves what it proves before the program sta
 (its fixes restart the compile as a release build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,
 unchanged file rests on is refused the same way, the answer naming that file: change it too, or start again. A
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
-after reloads: what new code brings in is freed at exit. Use `--check` only for the errors
+after reloads: what new code brings in is freed at exit. Use `--validate-unreached` only for the code nothing reaches yet
 or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on
 `spite --release` (no `--debug-memory`); `--release` with `--hot-reload`, `--repl` or `--repl-port` is refused, and on
 Linux every build is the optimised one: `--optimized` only sets
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
-writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--check`
+writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--validate-unreached`
 only); what it does not build yet (a `.dll`, hot reload and the REPL inside the program) is refused while compiling; a self-contained `.so` opens through Spite's own loader and one built on the C library through the system's dynamic linker, both called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
 ([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
@@ -245,6 +245,9 @@ func is_alive(): Boolean {
   name starting with `_` is private to its class, for reads and writes alike (`'_hidden' is private to 'Secret'`).
 - The function named like the class is the constructor. Do not write an empty one: a class without a constructor
   is made from its defaults, and `func Monster() { }` is an error (`has an empty constructor: delete it`).
+- The entry class needs one: a program whose entry has functions, no constructor and only idle attributes (literals,
+  `Console()`) never runs anything, and building it is an error (`nothing in this program ever runs: ...`). No other
+  name starts a program, `main` and `constructor` included. `--validate-unreached` does not ask, since a folder others load needs none.
 - A constructed object is kept and used: `Report(text)` written as a statement of its own is an error. A class
   whose construction is the whole point is a function instead (`report(text)` on the class that needs it).
 - A program is a folder, and it starts by constructing the class of the file named after the folder
@@ -298,20 +301,20 @@ func is_alive(): Boolean {
   (`message` not `msg`, `index` not `idx`, `value` not `val`). An enum, union or type named in the wrong case (`enum job_kind`) is renamed `JobKind` in its file. A local or parameter with one right spelling is renamed in the file (`fixed: 'msg' abbreviated, ...; renamed it 'message'`, `myValue` to `my_value`); the rest are errors: `the variable 'n' is a single letter`,
   `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temperature': write the word you mean`. The language's own
   type names follow the rule: `Integer`, `Boolean`, never `Int`, `Bool`. File and folder names are snake_case too: one of the program's own with one right spelling is renamed on the disk with every `load` naming it (`fixed: the folder 'BadFolder' was not named in snake_case, ...; renamed it 'bad_folder'`, `ToolHelper.spite` to `tool_helper.spite`); capitals in a row are one word, so `HTTPHelper.spite` becomes `http_helper.spite` and `x_y_plot.spite` (class `XYPlot`) becomes `xy_plot.spite`, and `XYPlot` written names the class of `xy_plot.spite` (`XyPlot`); a taken new name (compared without case), a library or pinned file, or a `load` that only runs through the folder stays the error. The program's own folder is never renamed, nor its entry file named after it; `x_y.spite` beside `xy.spite` is refused, since both name `Xy`.
-- A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's attribute under any name. An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`equals`, `drop`) are allowed.
+- A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's stored attribute under any name (`lefts.count`; a getter that works its answer out, `name.upper_case`, is not one). An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`equals`, `drop`) are allowed.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`). Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
-  `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused; `--check` compiles and checks it, outside a generic class, so a mistake in it is an error there, while `--build`, a run and a development build check and fix only what the program reaches (a mistake in an uncalled function waits until something calls it). A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--check` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Class.instances["Wheel"]`, `[n]`, `first` and `is_empty` read no further than their answer; `count`, `last`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
+  `set_<attribute>` and of a template over members need no `_`. An unread parameter of a function that replaces another by reopening is renamed `_name` for you (`fixed:`), since a replacing function keeps its parameters; the `_` does not count when the two are compared. A function nobody calls is never reported as unused; `--validate-unreached` compiles and checks it, outside a generic class, so a mistake in it is an error there, while `--build`, a run and a development build check and fix only what the program reaches (a mistake in an uncalled function waits until something calls it). A file nothing names is not checked or formatted by `--build` or a run, in the program or a loaded package (a mistake in it waits until something names it), yet the `load`s it writes still apply, so the skip never changes what builds; `--validate-unreached` reads, checks and formats every file of the program's folder and its packages, and a `--repl` session reads them all, and a reflection walk reads only the classes its next step keeps (`Part.nested_classes["Wheel"]`, `Class.instances["Wheel"]`, `[n]`, `first` and `is_empty` read no further than their answer; `count`, `last`, `map_names()`, `filter` and `each` read them all). A use inside a branch a codegen test rules out (`if $slot_type == Entity { ... }`) still counts, so
   a parameter only that branch reads is not unused in the other instantiations.
 - An attribute nothing reads is an error too (`the attribute 'world' is never read: remove it`). A private `_name` attribute is checked too. A member of a `type` nothing reads is never an error: like a public function, a `type` may be there for other packages. So is an attribute of a class that a `type` the class fits names, whether the program passes the class as that type or only asks `.satisfies_type(Named)`: removing it would change the answer.
   Its name written in `attributes["..."]` (`Tag.attributes["label"]`, `attributes["_open"]` in its own class) counts as a read, so it is kept.
   Assigning it is not reading it, and a read counts only for its own class: `tag.label` reads `Tag.label`, not
   the entry's `label`, in a function nobody calls too, and the standard library's `x.filled_bytes` reads no program class's `filled_bytes`. In a generic class's function nobody calls, `first.label` reads `label` only of the classes that template can reach: the classes its copies are made for (`Shelf<Box>`), the classes its file names, and the classes those hold or answer. A public attribute of a folder the program `load`s is not checked, since
   code the program does not load may read it, except a singleton binding (`var world = World()`), which is an
-  error unread anywhere: a class that needs the singleton binds it itself. A template over a `Attribute` counts only when it reads the value
+  error unread anywhere: a class that needs the singleton binds it itself (`the attribute 'world' is never read: remove it, or read something of it if what making it does must stay`: removing it also removes what its making does, adding wrappers for one). A template over a `Attribute` counts only when it reads the value
   (`x.attributes[attribute].value`). An attribute kept as a marker that a walk inspects through `attribute.name` or
   `attribute.class` is unused, so say what the marker means some other way. A function nobody calls still
   reads what it names, except one of the standard library's: `other.red` in an uncalled `Color.equals` reads no `red` of yours.
@@ -383,7 +386,7 @@ line is a change it made: two fixes in one statement are both made. It fixes:
 A mistake whose fix is a choice stays an error. Fixes are written only inside the namespace the compile uses as its
 root: the program's folder and the `spite/` beside it. A loaded package's or loaded folder's file, a repository pinned
 to a commit and the standard library are never rewritten, formatted or renamed: a mistake with one fix there is the
-error, naming that file and line, and the package's own compile (`--check` in its folder) fixes it. What the compiler
+error, naming that file and line, and the package's own compile (`--validate-unreached` in its folder) fixes it. What the compiler
 would remove only because of this program's reach (a copy or a check kept across any call, or read through a getter,
 since what a call reaches depends on the program; a check of a value proven present only because this program never
 stores `null` there) stays in the package with no error, since another program loading it may need it; optimising it
@@ -494,7 +497,7 @@ its read is the error everywhere.
   `position` moves where the value lands, and `boxes[next].amount = refill()` reads `boxes[next]` after `refill()`, in
   a state machine too. A proof of the target that the value's call may take back is refused there: name the object
   first (`var target = keeper.target`, then `target.body = made()`).
-- `List<T>`: `[1, 2, 3]`, `append`, `prepend`, `insert`, `remove_at`, `remove(value)` (the first element `==` `value`; nothing happens when none is), `remove_last`, `remove_first`, `first`,
+- `List<T>`: `[1, 2, 3]` (where another type is wanted a list or dictionary literal is its own type first, converted like a named one: `var json: Json = ["a"]`, `var json: Json = {"a": 1}`, `var bytes: Buffer = ["a"]`; `[]` there is an error; where a union is wanted a list, dictionary or object literal, an empty one too, becomes the only member it fits, `var content: Content = [1, 2]`; where more fit, the one of exactly its own type; else an error naming the members), `append`, `prepend`, `insert`, `remove_at`, `remove(value)` (the first element `==` `value`; nothing happens when none is), `remove_last`, `remove_first`, `first`,
   `last` (both a `T?`, `null` on an empty list, like `[]`: `var first = names.first` then `crash first`), `count`, `contains` (compares with `==`, so on a list of a class it asks the class's `equals`, the given one
   comparing attributes; to search by one member use `any(f)` or `find_by_<member>`; a list of texts or whole numbers only
   appended to, searched, compared with `==` and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
@@ -518,8 +521,8 @@ its read is the error everywhere.
   (key by what `equals` compares); nor can a nullable, a union, a `type`, a function value or a value class. A dictionary literal writes its
   entries, `{"cactus": "cacti", "foot": "feet"}` or `{1: 1, 2: 4}` (keyed `String` or `Integer` unless declared);
   a key written twice is an error, and an empty one is `{}` where its type is declared
-  (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary is not printable: `console.print(list)` is `'List<Integer>' does not fit type
-  'Printable'`; print `list.join(", ")`, or `console.debug(list)`. Both write a null item of a `List<T?>` (or a null value of a
+  (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary shows as text when its items do (`[1, 2]`, `{ada: 36}`), in
+  `console.print`, a hole and a `String` place; `list.join(", ")` leaves the brackets out, and `console.debug(list)` shows any list, text items quoted (`["Bo"]`). All write a null item of a `List<T?>` (or a null value of a
   `Dictionary<K, V?>`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
   `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
@@ -644,7 +647,7 @@ its read is the error everywhere.
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
   pass more than the element, or walk state. A call that casts the element at its parameter (`show(index)` with
-  `show(text: String)`) hands over `index.to_string()`, not the element, so that loop stays as written. Only one statement between reading the element and stepping is
+  `show(text: String)`) hands over the element's text, not the element, so that loop stays as written. Only one statement between reading the element and stepping is
   recognised, so `var label = item.name` then `labels.append(label)` is left alone: write `items.map_names()` yourself.
 - A template sees only the element and the list, never your class: `names.each_say_hello()` looks for a member
   `say_hello` of each name; with this class's `say_hello` there, the compiler rewrites it `names.each(say_hello)`
@@ -718,7 +721,9 @@ its read is the error everywhere.
 - A `type` or a `union` makes no object: `Tag("favourite")` is an error (`'Tag' is a type, so it makes no object: ...`). Make an object of a class that fits it.
 - `union Enemy { Player Monster }`, written one member per line: `switch enemy { Player: ... Monster: { ... } }`
   must cover every member and narrows `enemy` inside each case; a function or attribute every member has can be
-  used on the union directly. Any class is a member, `String`, a number and `Boolean` included: the
+  used on the union directly: a class's own getter runs, and enums of the classes' own are read by name (`animal.mood == 'calm'`
+  whichever number each gives it; one enum must list all the values, and the types must fit one of them, else it is
+  refused: use a `switch`). A `type`'s enum attribute is met by a class's enum whose values it all lists. Any class is a member, `String`, a number and `Boolean` included: the
   compiler keeps the class with the value, so `switch`, class comparisons and narrowing work on them as on objects. A class written with its
   codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
   it with its values (`Bunda<Cu>: ...`), tell `Bunda<Cu>` from `Bunda<Glow>`, narrow to that copy and need a case
@@ -745,9 +750,13 @@ its read is the error everywhere.
   `console.print(attribute.value)` and a hole on any `T?` (`"[{name}]"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
-  Component?` answering a `Label?`). No value has a `to_debug()` (declaring or
-  calling one is an error): `console.debug(driver)` is library code over reflection, compiled per class it is given,
-  showing a text quoted, a value with a `String(from:)` as its text, and any other object as `Holder { mounted: 0 }`.
+  Component?` answering a `Label?`). A value held as any `type`
+  shows its class's text in a hole, `console.print` or a `String` place (a class without one is refused there), and
+  a `type` or constraint that wants "has a text" is `Console.Printable`.
+  `console.debug(driver)` is library code over reflection, compiled per class it is given,
+  showing a text quoted, a list item by item and a dictionary (any value with `keys` and `values`, `Console.Description.Keyed`)
+  entry by entry with text quoted inside (`["Bo"]`, `{"gold": 2}`), another value with a `String(from:)` as its text, and any
+  other object as `Holder { mounted: 0 }`.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
   no type of every class; `Class.instances` lists the classes of the program. For any object write the `type` of what the code uses: every value (numbers, enums, function values)
@@ -826,11 +835,18 @@ its read is the error everywhere.
   value and stays as written in every program, whatever the call reaches; a call handed only the local (`clean(cu)`), or only
   `this` (an own `clean()` after `var cu = this.cu`), is followed like any call. Only a path with no call in it narrows: after `if thing.pop().held`, a second `thing.pop().held`
   calls again and is still a `T?`, so write `var held = thing.pop().held` and narrow `held` (a local holding a call's
-  answer is not a copy). A getter path (`thing.reading`) narrows while `get_reading` only reads, until a call or a
+  answer is not a copy). A getter path (`thing.reading`, `hero.best.life`: every getter on it, the middle ones too) narrows while `get_reading` only reads, until a call or a
   write may assign what it reads; a getter that may write anything is refused on its second read
   (`'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it answers, ...: hold it once
-  with 'var held = thing.reading' and narrow 'held'`). Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
-  `maybe_name == "rat"` is simply false when it is null.
+  with 'var held = thing.reading' and narrow 'held'`). A member of a `type` (`fighter.life`) narrows as on a class,
+  asking every class given to the `type`; where one answers it with a getter, `var life = fighter.life` is never a copy
+  made to narrow and stays. Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
+  `maybe_name == "rat"` is simply false when it is null. After an `if` (with or without `else`, or a chain) a path is
+  what every way reaching the next line proved, the same type on each, a way that returns or halts left out:
+  `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does an assignment proven again in the
+  block; a loop's body hands nothing on. A branch's end lets go of its locals: a proof made in it after its
+  local's older holder let go (`var kept = holder.items`, then `swap_items()`, then `crash keeper.current`) is
+  refused after the `if` when a `drop()` that may run there could undo it; a local of numbers or texts changes nothing.
 - A write or a call that may assign an earlier attribute of a proven path undoes the proof whatever it writes
   (`alias.shelf = empty` after `fallback rack.shelf.item`). A write through another object to the last attribute
   undoes it only when the value could break it (`alias.item = null` does, `alias.item = other` does not). A new
@@ -852,6 +868,8 @@ its read is the error everywhere.
   An assignment over an object (`shrinker = null`, `holder.x = other`) lets go of what it overwrites, so it counts like a call that runs those drops (`'registry.names[0]' was proven before line 17, where the assignment, letting go of what it overwrites, runs 'Game.Shrinker.drop', which may shrink what it reads, ...`): read first, or prove it again after the assignment.
   A call earlier in the same statement counts the same way (`var sum = clear_count(rack) + rack.item.number` is refused; read first, `rack.item.number + clear_count(rack)`, or hold it in a `var` before the call), and so does a getter that writes. A write or call in a `then` does not undo a proof for its `else`.
   A list proof also falls to a shrink through anything that may be the same list: a local (`var alias = items`, `alias.clear()`), a parameter, a call or write that gives the attribute a new list (`shelf.renew()`), and a count kept in a `var` before such a call (`var total = items.count`, `trimmed`, `while index < total` is refused). A list made in the function, or a `copy()`, counts only once it is stored or passed.
+  What was proven below an item (`items[0].life`) also falls when another item may stand there: after `insert`, `prepend`, `reverse`, a write into the list (`items[1] = other`, a dictionary's too) or a shrink, here, in a call, through another name or a function value (`'friends[0].life' was proven before line 9, where 'reverse(...)' may put another item in 'friends[0]', ...`). `append` keeps it. To keep the item you checked, hold it: `var friend = friends[0]`.
+  Everything a path is read through counts, not only its end: in `friends[cursor.index].life` a write of `cursor.index` or `cursor` (here, through another name, in a call, a function value or started work) undoes the proof, so do a write of `hero.friend` for `hero.friend.alive` (a getter) and a change of what a class's own `get_at` reads for `grid[0]`. A loop's next pass counts: `index = index + 1` undoes a `friends[index]` proven before the loop, so prove it inside. A write of anything else keeps the proof.
 - A `T?` number of any width is narrowed before arithmetic, a comparison, a store or a call: `total + pair` with a `Short?` `pair` is an error (`this value may be null (it is a Short?), but an Integer is needed: ...`), and so is `-pair`. A `Short?` widens into an `Integer?` keeping its null. Only `==` and `!=` need no narrowing.
 - Every proof the compiler makes (narrowing, proven `[]` reads, a proven divisor, frame objects,
   singleton locks) is listed in [proofs.md](https://github.com/mortaro/spite/blob/master/documentation/proofs.md), with when it does **not** apply. Read its "Which proofs
@@ -983,7 +1001,7 @@ its read is the error everywhere.
   runs one ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
   A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder
   runs them with `Test(Pkg.Tests)` alone: naming a folder's class keeps its `load`; a build checks the package files
-  something names, and `--check` checks every file of the program and its packages.
+  something names, and `--validate-unreached` checks every file of the program and its packages.
 
 ## Metaprogramming
 
@@ -991,7 +1009,8 @@ its read is the error everywhere.
   `AttributeDeclaration`, no value); an instance's are bound (`Function`, and `Attribute<Value>` with a typed
   `.value`, `.instance`, the walked object, only in a walk). Members are ordinary lists, so "for every attribute" is a walk:
   `Monster.attributes.each(describe)` with `func describe(attribute: AttributeDeclaration)`, unrolled while compiling into
-  one call per attribute, each copy typed by its attribute (a function of another object handed a constant,
+  one call per attribute, each copy typed by its attribute, a test of a value's class decided in each (`if
+  attributes[attribute].value.class == Boolean` builds its branch only in the `Boolean` copies) (a function of another object handed a constant,
   `helper.describe(attribute)`, is compiled once for it too, however deep the calls go). In the copy for a class
   written at the call (`closest(this, Camera)` with `wanted: Class`), `value.class == wanted` proves `value` a
   `Camera`, and when every non-`null` `return` is a local or parameter so proven (no write between), the call answers
@@ -1021,7 +1040,7 @@ its read is the error everywhere.
   `return` (`if is_sized(part)` with `return part.satisfies_type(Sized)`), read with the arguments in place of its
   parameters, so such a helper decides which `Reader<part>` copies a walk makes, as the inline
   test does.
-  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s or `String`'s `.attributes` is empty.
+  [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-function-that-answers-a-question-while-compiling) A number's, `Boolean`'s, `String`'s, `List`'s or `Dictionary`'s `.attributes` is empty, and naming one of their attributes (`List<Integer>.attributes["_length"]`) is an error while compiling.
   The walked attribute is an object of its declared class, not text: its members fold, and used whole it is that
   class's object (`Monster.attributes["health"]`, or the instance's `Attribute`), so a hole or a `String`
   parameter shows its name, a copy or a list keeps it, `.attributes`/`.functions` list its own, `"health" == attribute`
@@ -1082,6 +1101,7 @@ its read is the error everywhere.
   branch and `Call(setter, kept)` is the direct `kept.set_label(...)`. Every attribute has a `set_` (the
   compiler's own where the class writes none), so such an `if` always holds and its `else` is never compiled; a
   compiler-written one has a declaration like a written one, so its `var` is read like any other (`setter.name`).
+- A member named in the code of a class the compiler knows is known while compiling: `Shelf.attributes["count"].name` and `.index`, and `List<Integer>.functions["append"].name` after `crash List<Integer>.functions["append"]` (or through a `var` given it once) are constants in the generated code, with no lookup at run time; in hot-reload and REPL builds an attribute's `.index` stays a lookup.
 - A private attribute is named by text only inside its own class, from any of its functions (`attributes["_shown"]`, `other.attributes["_shown"]`); outside, `tag.attributes["_shown"]` is refused as private to `Tag`.
 - `Whisper.attributes["to"]` names an attribute as a value: a class's `.attributes` is a `Dictionary<String,
   AttributeDeclaration>`, an object's answer `Attribute<Value>` (`.value`, `.declaration`) by a name written in the code, a declaration
@@ -1141,7 +1161,8 @@ its read is the error everywhere.
   `get_age()`, `other.age` too. Every attribute has both: where the class writes no `set_age`/`get_age` (and no
   template `set_attribute`/`get_attribute`, which answers inside the class too), the compiler writes
   `set_age(value) { attributes["age"].value = value }` and `get_age() { return attributes["age"].value }`, which
-  `has_function("set_age")` and `argument_count` see like written ones (`.functions` lists only the written ones and
+  `has_function("set_age")` and `argument_count` see like written ones (`.functions` lists the written ones, each
+  attribute's `get_` and `set_`, a template's `set_attribute` standing in included, and
   the given `equals`). A setter
   that only stores its parameter and a getter that only answers the storage, the compiler's or the class's, compile to
   the plain write and read. `attributes["age"].value` (`other.attributes["age"].value`) is the storage: the one write
@@ -1188,8 +1209,8 @@ its read is the error everywhere.
   signature is an error that writes the one it must have. A value's text is
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
-  a program gives its class a text in its reopen of `String` (`spite/string.spite`; a class's own `to_string()` is moved there, `fixed:`, unless it reads a private member). No class has a `to_debug()`, and
-  the compiler writes none: `console.debug` is library code over reflection.
+  a program gives its class a text in its reopen of `String` (`spite/string.spite`); no function name makes one.
+  `console.debug` is library code over reflection.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the
@@ -1217,7 +1238,9 @@ its read is the error everywhere.
   kebab-case like the compiler's flags (`game.exe --player-name=x` sets `environment.player_name`; `spite` itself
   refuses it and runs the program with no flags), else the `SERVE` environment variable, else a `.env`
   file loaded with `environment.load_from_file(".env")` (answers `false` when it cannot be read), else the
-  default. A value not of the setting's type stops the program with an error naming the setting and exit code 1.
+  default. The text is autocast to the setting's type (`Boolean`, `Integer` or any number, `String`, an enum `var mood: Mood =
+  'calm'`, or any class with `func Color(from: String): Color?`); a setting of another type (`var tags = List<String>()`) is a compile error. A value not of the setting's type stops the program
+  with an error naming the setting and exit code 1.
   A setting named like a `Build` field is a compile error naming both. A program given any argument makes
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
@@ -1291,7 +1314,8 @@ its read is the error everywhere.
 - A package adds a wrapper while compiling, in a function of its `singleton` class:
   `function.wrappers.append(logged)`, with `function` a function declaration known while compiling (a walk's parameter
   over `Class.functions` or `Door.functions["open"]`; a function value has no wrappers) and `logged` a function of that singleton named bare. The append writes nothing into the
-  program; one in code nothing reaches adds nothing, and the same wrapper twice is added once.
+  program; one in code nothing reaches adds nothing, and the same wrapper twice is added once. A list of your own
+  named `wrappers` (`box.wrappers.append(3)` on a `Box`) is an ordinary list.
 - `func logged(wrapped: Function, call: Call<T>): wrapped.returns`, with `T` any class or `type` the wrapped class
   fits. It is compiled once per wrapped function: `wrapped` is the wrapped function bound to the call's object
   (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`; calling it, `wrapped(amount * 2)`, runs the next wrapper or
@@ -1341,7 +1365,9 @@ its read is the error everywhere.
   with every top-level line that gave it a value before the tag. It also follows another object's attributes
   (`{item.name}`, `{item.owner.title}`: only the program's classes some piece reads get a hidden `Observer<String>`
   their setters tell, and the piece moves its subscription when `item` holds another object; so too in a file read
-  late, a class only `Test(Tests)` makes, whose object's class was resolved first), a `List` or
+  late, a class only `Test(Tests)` makes, whose object's class was resolved first; a chain may pass a value that may be
+  missing (`hero.life.points` with `var hero: Body?`, narrowed as usual) or an object held as a `type`, whose writes are
+  heard for each class given to it), a `List` or
   `Dictionary` through `subscribe` (`{items.count}`), and what a function of the class it calls reads (a computed
   attribute read by name, `shown_color` with `get_shown_color()` and no attribute, is a call of its getter). An
   attribute with no written type gets the setter too, typed as the attribute is, from its default's signatures (`var
@@ -1365,8 +1391,13 @@ its read is the error everywhere.
   runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
   A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
-  so writing that object's attributes runs the piece, and nothing else does (a list it holds is followed through
-  what gave it); a member of a
+  so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
+  an answer is heard itself (`var pods = hero.pods`, then `pods.count`), and an item read from a list is a read of that item
+  however it is written (`pods[index].size`, `pods.sum_size()`, `pods.filter(is_big)`). So are a tree node reached that way (`hero.node.find_all_children(Pod)`, through a `type` too: a child
+  placed, taken out or moved runs the piece once), the objects a lookup found (`pod.size`), and what a function or
+  getter of another object reads (`hero.total`), as long as it only reads: one that writes, asks a singleton or calls something
+  the compiler cannot follow keeps a note saying what may be missed. An object shown as text (`"{pod}"`, `"{pods}"`,
+  `text={pod}`) hears what its `String(from:)` reads. A member of a
   call answering a number, text or `Boolean` (`points_left().absolute`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
@@ -1567,7 +1598,8 @@ touches only its own element and what it made, and a `while index < list.count` 
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
-holding a function), and `map` still answers in order; a pass may take `fallback`s and call a singleton's
+holding a function), and `map` still answers in order (a map is known by its loop, so a `List` reopening that writes
+the same loop bands too); a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the
@@ -1618,7 +1650,7 @@ converts to one and back: `var json: Json = order` (the compiler writes `Json(fr
 declaration order, a list as an array, an enum as its name, every number as a `Double`, a union as the member it
 holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
-JSON; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
+JSON; an attribute is filled past its setter, so check after the read what a setter would check; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
 dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`, D5280; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain
@@ -1795,6 +1827,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `sqrt(x)`, `sqrtf(x)`, `pow(x, y)` | `this class has no function 'sqrt'` | `x.square_root`, `x.power(y)` |
 | `M_PI`, `f32::consts::PI`, `FLT_MAX`, `INT_MAX`, `INFINITY`, `NAN` | `'M_PI' is not a local, an attribute or a function of ...` | `Float.Pi()` (`Double.Pi()` for the 64-bit one), `Float.Largest()`, `Integer.Largest()`, `Float.Infinity()`, `Float.NotANumber()` |
 | `Float.pi`, `Float.pi()` | `the class Float answers only its presets, Pi(), Tau(), ..., and 'pi' is not one of them` | `Float.Pi()` |
+| `Float.Pi`, `angle.Pi` | fixed for you (`fixed:`); where it cannot be rewritten `'Float.Pi' is a preset of 'Float', so it is called: write 'Float.Pi()'` | `Float.Pi()` |
 | `count++`, `count += 1` | fixed for you on a plain name or path (`fixed: Spite has no '++'; wrote 'count = count + 1'`); on anything else `Spite has no '+=': write 'count = count + value'` | `count = count + 1` |
 | `condition ? a : b` | written as an `if` for you (`fixed:`) when `a` and `b` are plain values making the whole value of a `var`, an assignment or a `return`; elsewhere `'?' is left over after the end of the statement: a statement is one line` | an `if` with an `else`, or a function that returns one or the other |
 | `int`, `Int`, `bool`, `Bool` | `unknown type 'Int'`; `'int' abbreviates 'int', which could mean 'integer' or 'internal'` | `Integer`, `Boolean`: no name is abbreviated, the language's own included |

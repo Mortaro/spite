@@ -68,13 +68,13 @@ if [ $built -ne 0 ] || [ ! -f "$work/spare_compiler.exe" ]; then
 fi
 spare="$work/spare_compiler.exe"
 
-before="$(ask "$compiler" "--spare-flag=maybe --check")"
+before="$(ask "$compiler" "--spare-flag=maybe --validate-unreached")"
 check "the compiler as it is refuses --spare-flag" "$(echo "$before" | grep -q "is not a compiler option" && echo true)"
-given="$(ask "$spare" "--spare-flag --check")"
+given="$(ask "$spare" "--spare-flag --validate-unreached")"
 check "with the line, --spare-flag is read" "$(echo "$given" | grep -q "error" || echo true)"
-wrong="$(ask "$spare" "--spare-flag=maybe --check")"
+wrong="$(ask "$spare" "--spare-flag=maybe --validate-unreached")"
 check "with the line, --spare-flag=maybe is checked as a Boolean" "$(echo "$wrong" | grep -q "the setting Environment.spare_flag was given 'maybe'" && echo true)"
-other="$(ask "$spare" "--other-flag --check")"
+other="$(ask "$spare" "--other-flag --validate-unreached")"
 check "with the line, --other-flag is still refused" "$(echo "$other" | grep -q "is not a compiler option" && echo true)"
 
 exit $failed

@@ -143,13 +143,14 @@ func steps_before(inner: Compiler.Value): List<String> {
 }
 
 func step_kind(function: Model.FunctionModel): String {
+    var library_members = Symbols.LibraryMembers()
     var binding = function.binding_or_empty
     fallback function.declaration and not binding.member.is_empty
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    if declaration.name == "filter_member" {
+    if declaration.name == library_members.list_filter_member {
         return "filter"
     }
-    if declaration.name == "map_members" {
+    if declaration.name == library_members.list_map_members {
         return "map"
     }
     return ""
@@ -180,6 +181,7 @@ func maps_in(filters: List<String>): Boolean {
 }
 
 func fused_function(owner: Model.ClassModel, filters: List<String>, last: Model.FunctionModel): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
     fallback last.declaration and last.binding
     var last_binding: Model.TemplateBinding = last.binding
     fallback not last_binding.member.is_empty and last_binding.member_type
@@ -218,7 +220,7 @@ func fused_function(owner: Model.ClassModel, filters: List<String>, last: Model.
     )
     bound.member_owner = last_binding.member_owner
     var fused: Model.FusedStep? = null
-    if declaration.name == "filter_member" or declaration.name == "map_members" {
+    if declaration.name == library_members.list_filter_member or declaration.name == library_members.list_map_members {
         fused = Model.FusedStep(filters)
     }
     var made = context.resolver.reading.specialized(written, owner.key, bound, null, fused, fused_name, owner)

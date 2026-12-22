@@ -19,9 +19,9 @@ before a new form is added, check whether something that exists already says it.
 
 ## What the formatter rewrites
 
-Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--check` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
+Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--validate-unreached` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
 the program again, so what it compiles is the formatted file. Nothing turns this off, and there is no command
-that only formats: `--check` formats and checks without building ([compiler.md](compiler.md#formatting)):
+that only formats: `--validate-unreached` formats and checks without building ([compiler.md](compiler.md#formatting)):
 
 - 4 spaces per level, never a tab; no trailing whitespace; one line break at the end of the file.
 - Every line ends with `\n` alone. A line written with `\r\n` or a lone `\r` is read as one line break, and the
@@ -186,8 +186,11 @@ What the compiler fixes for you, and what it leaves as an error:
 
 - **Dead checks.** A `fallback`, `crash` or `if` on a value that is already narrowed or proven present is removed (an
   `if` becomes the code it runs, an `if not` its `else`); an `if` or `while` decided while compiling goes, or
-  becomes its body; a `fallback` that is always false goes with the code after it. A `while` that is always true,
-  an `if` that holds only part of a class test and a check that something undid stay errors, and so does a write or
+  becomes its body; a `fallback` that is always false goes with the code after it. A class test the value's own class
+  already answers, used as a value (kept in a variable, passed, given to a prop, joined with `and`, `or` or `not`), becomes `true` or
+  `false`, and what holds it is shortened as far as that decides it: `ready and item.class == Item` becomes `ready`. A
+  side that calls something is kept, so it still runs: `ask() and item.class == Rock` becomes `ask() and false`. A `while` that is always true,
+  and a check that something undid stay errors, and so does a write or
   a call that may undo a proof, which keeps the check and answers at run time. A local taken from a narrowed path
   is proven too: after `crash thing.store`, `var held = thing.store` and `if held` loses its `if`. These fixes rest
   on what was narrowed, and a later proof may still take that back (a call between the check and a read, a loop's
@@ -216,6 +219,8 @@ What the compiler fixes for you, and what it leaves as an error:
   in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`, and one too large for a `Long` ends in `.0`) and a misplaced `_` in a number goes (`1__000` becomes
   `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and
   `generic $a, $b` becomes a line for each.
+  A comma between two entries of an enum or a union goes, and each stands on its own line. A comma inside `<...>`,
+  `(...)`, `[...]` or `{...}` belongs to what it is in and stays, so a union may list `Dictionary<String, Integer>`.
   A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
   becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
   `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted`), and so does `a ? b : c` with plain `b`
@@ -415,7 +420,7 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
+An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. While a `--hot-reload` program runs, a public one is told and the save still goes in, and nothing is removed until the next start, so you can write an attribute, save, and read it from the next file. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
@@ -446,7 +451,7 @@ func classify(attribute: AttributeDeclaration) {
 }
 ```
 ```diagnostic
-the attribute 'world' is never read: remove it
+the attribute 'world' is never read: remove it, or read something of it if what making it does must stay
 ```
 
 **A package's public attributes are judged where their readers are.** A public attribute is data a class offers
@@ -455,7 +460,9 @@ to code it cannot see, so a folder the program `load`s is not held to what this 
 The check covers the program's own folder and the standard library (always compiled whole, so its reads are the
 same in every program). A singleton binding is checked everywhere, loaded
 packages included: `var world = World()` offers nothing another class could not bind itself, so an unread
-one is the error above wherever it is.
+one is the error above wherever it is. Its words give both ways out, since making a singleton may do more than
+set its own attributes (`var watcher = Watcher()` whose constructor adds wrappers): removing the line removes that
+too, so read something of it where what its making does must stay.
 
 A read is a read of one class's attribute: `tag.label` reads `Tag.label`, so a `label` the entry declares and
 never reads is the error above even when another class's `label` is read everywhere. The standard library's own
@@ -630,6 +637,9 @@ token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write
 ```
 
 A `get_` function that reads another object's attribute is refused under any name too, so renaming it does not help.
+The attribute is one that is stored: declared with `var`, or answered by a getter that only returns a private
+attribute, as `List`'s `count` returns its length, so `get_mark_count` answering `lefts.count` is refused. A getter
+that works its answer out is a question of its own, so `get_shouted_name` answering `name.upper_case` stays.
 Four things are not an alias, and stay:
 
 - **The attribute is private with no getter**, so there is no other way in: `Tcp.Client.read_line` over `_connection`.

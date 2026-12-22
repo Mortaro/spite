@@ -91,7 +91,7 @@ func owner_without_a_read(
     var passing_depth = state.passing_through.count
     fallback passing_depth == 0
     var value = name_of_a_class_parameter(declaration, name)
-    var indexed = indexed_by_the_name(name, walk)
+    var indexed = indexed_by_the_name(declaration, name, walk)
     var rule = Validators.NameResolution.TemplateRange.Validator()
     var rule_answer = rule.check_an_attribute_owner(
         passed,
@@ -110,6 +110,7 @@ func owner_without_a_read(
 
 # ../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
 func indexed_by_the_name(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     name: String,
     walk: AbstractSyntaxTree.Walk,
 ): AbstractSyntaxTree.Shapes.Expressions.IndexExpression? {
@@ -118,11 +119,23 @@ func indexed_by_the_name(
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and walk.is_the_name(expression.index, name) {
-            return expression
+            var passed_names = List<String>()
+            var held = class_of_a_value(expression.target, declaration, walk, passed_names)
+            if not answers_an_index(held) {
+                return expression
+            }
         }
         index = index + 1
     }
     return null
+}
+
+# ../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
+func answers_an_index(held: Model.Type?): Boolean {
+    fallback held and held.kind == 'object'
+    var model = state.program.class_named(held.name)
+    fallback model
+    return model.file.declares_an_index()
 }
 
 func attribute_owner_passed_on(name: String, walk: AbstractSyntaxTree.Walk): Model.Type? {
@@ -192,7 +205,8 @@ func name_of_a_class_parameter(
         var parameter = declaration.parameters[index]
         if parameter.name != name and parameter.declared_type {
             var given = types.type_of(parameter.declared_type)
-            if given.kind == 'object' or given.kind == 'shape' {
+            var is_a_value = given.kind == 'object' or given.kind == 'shape'
+            if is_a_value and not answers_an_index(given) {
                 return parameter.name
             }
         }
@@ -300,7 +314,36 @@ func class_of_a_value(
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         return class_of_an_element(target, declaration, walk, passed_names)
     }
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return class_of_a_member(target, declaration, walk, passed_names)
+    }
     return null
+}
+
+func class_of_a_member(
+    read: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    walk: AbstractSyntaxTree.Walk,
+    passed_names: List<String>,
+): Model.Type? {
+    var holder = class_of_a_value(read.target, declaration, walk, passed_names)
+    fallback holder and holder.kind == 'object'
+    var model = state.program.class_named(holder.name)
+    fallback model
+    return class_of_a_read(model, read.name)
+}
+
+# ../../../documentation/functions_and_operators.md#settergetter-interception
+func class_of_a_read(model: Model.ClassModel, name: String): Model.Type? {
+    var attribute = model.attribute_named(name)
+    if attribute {
+        return attribute.attribute_type.present()
+    }
+    var accessors = Model.AccessorNames()
+    var getter_name = accessors.getter_of(name)
+    var getter = model.function_named(getter_name)
+    fallback getter and getter.parameters.is_empty
+    return answer_of_a_function(getter)
 }
 
 func class_of_a_name(
@@ -328,11 +371,7 @@ func class_of_a_name(
         }
         statement_index = statement_index + 1
     }
-    var attribute = state.context.attribute_named(name)
-    if attribute {
-        return attribute.attribute_type.present()
-    }
-    return null
+    return class_of_a_read(state.context, name)
 }
 
 func class_of_a_local(
@@ -371,6 +410,10 @@ func class_of_a_called_name(
     var function = state.context.function_named(callee.name)
     if function {
         return answer_of_a_function(function)
+    }
+    var read = class_of_a_read(state.context, callee.name)
+    if read {
+        return read
     }
     var first = callee.name.slice(0, 1)
     crash first.class == String

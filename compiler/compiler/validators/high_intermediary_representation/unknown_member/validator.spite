@@ -7,12 +7,39 @@ func check_a_function(
     name: String,
 ): Validators.Answer {
     fallback not function
+    var names = Model.LanguageNames()
+    if name == names.value_text {
+        var article = every_rule.article_of(shown)
+        var missing = every_rule.missing_text("{article} {shown}", shown)
+        return mistake(context, missing)
+    }
     var advice = advice_for_member(shown, name)
     if not advice.is_empty {
         return mistake(context, advice)
     }
     var article = every_rule.article_of(shown)
     return mistake(context, "{article} {shown} has no attribute or function '{name}'")
+}
+
+# ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func check_a_union_member(
+    context: HighIntermediaryRepresentation.Building.Context,
+    function: Model.FunctionModel?,
+    shown: String,
+    name: String,
+    holders: List<String>,
+): Validators.Answer {
+    fallback not function
+    var names = Model.LanguageNames()
+    if name == names.value_text or holders.is_empty {
+        return check_a_function(context, function, shown, name)
+    }
+    var article = every_rule.article_of(shown)
+    var listed = holders.join(", ")
+    return mistake(
+        context,
+        "only {listed} has '{name}', and {article} {shown} may be another class: read it where its class is proven, like inside 'if value.class == {holders[0]} \{ }' (a call in the path, or a write or call since the test that may change it, undoes the proof)",
+    )
 }
 
 func check_a_member(
@@ -23,6 +50,10 @@ func check_a_member(
 ): Validators.Answer {
     fallback not function
     var shown = context.shown(receiver_type)
+    var names = Model.LanguageNames()
+    if name == names.value_text {
+        return check_a_function(context, function, shown, name)
+    }
     var hole_advice = advice_for_a_hole(context.current_function, name)
     if not hole_advice.is_empty {
         var article = every_rule.article_of(shown)
@@ -163,7 +194,7 @@ func check_a_spelling(
     var getter_name = names.getter_of(spelled)
     fallback owner.function_named(spelled) or owner.function_named(getter_name)
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
-    fallback sites.tree_of(context)
+    fallback sites.tree_of_a_value(context, callee)
     var fixable = Validators.Answer()
     fixable.fix = "rename '{callee.name}' to '{spelled}'"
     return fixable

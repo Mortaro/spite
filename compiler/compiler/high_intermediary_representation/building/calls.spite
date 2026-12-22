@@ -183,7 +183,7 @@ func value_of_the_call(
     if preset {
         return preset
     }
-    var class_path = values.class_path_of(call.callee)
+    var class_path = values.written_class_path_of(call.callee)
     if not class_path.is_empty {
         return constructed(call, class_path, expected)
     }
@@ -325,9 +325,6 @@ func work_call(handle: Compiler.Value, name: String): Compiler.Value {
     var work_model = context.class_of(work_type)
     var function = work_model.function_named(name)
     crash function
-    if name == "to_debug" {
-        values.need_the_work_text(work_model)
-    }
     var no_values = List<Compiler.Value>()
     return HighIntermediaryRepresentation.Values.Call(function, handle, no_values, "", "")
 }
@@ -484,9 +481,8 @@ func class_form_call(
                 var one_reading = Validators.HighIntermediaryRepresentation.UnionMemberOrAttribute.Validator()
                 var one_reading_answer = one_reading.check(context, name, united, member, candidates)
                 context.tell(one_reading_answer)
-                var making = PassedForms(context, values)
-                var made = making.class_form(owner, form, member)
-                crash made
+                var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
+                var made = forms.class_member(owner, form, member)
                 var no_values = List<Compiler.Value>()
                 return HighIntermediaryRepresentation.Values.Call(made, receiver, no_values, "", "")
             }
@@ -500,10 +496,11 @@ func union_member_class(element: Model.Type, written: String): Model.Type? {
     var fitting = Fitting(context, values)
     var candidates = values.singular_candidates(written, true)
     var united = fitting.union_model_of(element)
+    var names = Mapping.Names()
     var index = 0
     while index < candidates.count {
         var candidate = candidates[index]
-        var pascal = candidate.pascal_case
+        var pascal = names.class_name_of(candidate)
         var member_index = 0
         while member_index < united.members.count {
             var held = united.members[member_index]
@@ -526,17 +523,18 @@ func passed_form(
     name: String,
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
-    var is_a_map = name == "map" or name == "map_with_index"
+    var library_members = Symbols.LibraryMembers()
+    var is_a_map = name == library_members.list_map or name == library_members.list_map_with_index
     var walks = owner.file.namespace == "List" or owner.file.namespace == "Range"
     if is_a_map and walks {
         var mapped_forms = PassedForms(context, values)
         return mapped_forms.mapped_call(receiver, owner, name, written)
     }
-    var is_a_form = name == "count" or name == "sum_by"
+    var is_a_form = name == library_members.written(library_members.list_count) or name == library_members.list_sum_by
     fallback is_a_form and written.count == 1
-    if name == "count" {
+    if name == library_members.written(library_members.list_count) {
         fallback owner.bound_types["$element_type"] or owner.file.namespace == "Range"
-        var counting = owner.function_named("count_where")
+        var counting = owner.function_named(library_members.count_where)
         crash counting
         return called(counting, receiver, written)
     }
@@ -545,11 +543,12 @@ func passed_form(
 
 # ../../../../documentation/collections.md#passing-a-function-for-each-element
 func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Compiler.Expression?): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var listed = receiver
     var listing = owner
     var is_a_dictionary = owner.key.starts_with("Dictionary_of_")
     if is_a_dictionary {
-        var held = owner.attribute_named("_values")
+        var held = owner.attribute_named(library_members.dictionary_held_values)
         crash held
         listed = HighIntermediaryRepresentation.Values.AttributeRead(receiver, held)
         listing = context.class_of(held.attribute_type)
@@ -563,9 +562,11 @@ func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Com
         context.tell(summed_answer)
         return values.unbuilt()
     }
-    var forms = PassedForms(context, values)
-    var summing = forms.sum_for(listing, measure.value_type)
-    crash summing
+    var measure_signature = measure.value_type.signature_or_empty()
+    var total = measure_signature.answer
+    crash total.class == Model.Type
+    var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
+    var summing = forms.sum_member(listing, total)
     var arguments = List<Compiler.Value>()
     arguments.append(measure)
     return HighIntermediaryRepresentation.Values.Call(summing, listed, arguments, "", "")
@@ -715,6 +716,12 @@ func is_a_class_object(value_type: Model.Type): Boolean {
 }
 
 func holds_a_class_object(name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = context.current_class.function_named(getter_name)
+    if getter and getter.parameters.is_empty and getter.answer {
+        return is_a_class_object(getter.answer)
+    }
     var held = context.current_class.attribute_named(name)
     fallback held
     return is_a_class_object(held.attribute_type)
@@ -788,12 +795,8 @@ func call_through_a_value(
     var arguments = List<Compiler.Value>()
     var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
     var plain = desugaring.plain_value_arguments(signature, call.arguments)
-    var fixed_count = plain.count
-    if signature.is_variadic {
-        fixed_count = signature.parameters.count
-    }
     var index = 0
-    while index < fixed_count {
+    while index < plain.count {
         var argument = plain[index]
         var wanted = signature.parameters[index]
         crash wanted
@@ -812,6 +815,8 @@ func member_call(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var collections = Collections(context, values)
     var walked_lists = WalkedLists(context, values)
     var templates = Templates(context, values)
@@ -821,7 +826,7 @@ func member_call(
     if known_run {
         return known_run
     }
-    if callee.name == "append" {
+    if callee.name == library_members.list_append {
         var wrappings = Wrappings(context, values)
         var wrapper_added = wrappings.added_by(call, callee)
         if wrapper_added {
@@ -892,7 +897,7 @@ func member_call(
     if made_default {
         return made_default
     }
-    if callee.name == "count" and call.arguments.is_empty {
+    if callee.name == library_members.written(library_members.list_count) and call.arguments.is_empty {
         var folded_count = questions.folded_function_count(callee.target)
         if folded_count {
             return folded_count
@@ -957,13 +962,10 @@ func member_call(
         return shape_call(shaped, callee.name, call.arguments)
     }
     var is_an_enum = receiver.value_type.kind == 'enumeration' and not receiver.value_type.is_nullable
-    if is_an_enum and callee.name == "to_string" and call.arguments.is_empty {
-        return values.enum_text(receiver)
-    }
-    if is_an_enum and (callee.name == "to_debug" or callee.name == "to_json") and call.arguments.is_empty {
-        var gone = Validators.HighIntermediaryRepresentation.GoneDebug.Validator()
-        var gone_answer = gone.check(context, callee.name)
-        context.tell(gone_answer)
+    if is_an_enum and callee.name == "to_json" and call.arguments.is_empty {
+        var json_call = Validators.HighIntermediaryRepresentation.JsonCall.Validator()
+        var json_call_answer = json_call.check(context)
+        context.tell(json_call_answer)
         return values.unbuilt()
     }
     if is_an_enum and callee.name == "to_integer" and call.arguments.is_empty {
@@ -983,13 +985,6 @@ func member_call(
     var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
     if attribute_read {
         return called(attribute_read, receiver, call.arguments)
-    }
-    var renewing = context.renews_the_lists and callee.name == "clear" and call.arguments.count == 1
-    if renewing {
-        context.renews_the_lists = false
-        var forms = HeldOnceForms(context, values)
-        var renewer = forms.renew_lists_of(owner)
-        return called(renewer, receiver, call.arguments)
     }
     var satisfied = Validators.HighIntermediaryRepresentation.SatisfiedType.Validator()
     var satisfied_answer = satisfied.check_a_class_known_while_compiling(context, owner.key, callee, call)
@@ -1016,7 +1011,7 @@ func member_call(
     if not function and callee.name == "is_same_instance" {
         return same_instance(receiver, callee, call)
     }
-    if not function and callee.name == "equals" {
+    if not function and callee.name == language_names.equals_name {
         function = given_equals(owner)
     }
     var binding = context.current_function.binding_or_empty
@@ -1037,7 +1032,7 @@ func member_call(
             function = filled_function
         }
     }
-    if function and callee.name == "deep_copy" and call.arguments.is_empty {
+    if function and callee.name == language_names.deep_copy_name and call.arguments.is_empty {
         var sharing = Copying(context, values)
         var shared = sharing.shared_table_copy_of(owner)
         if shared {
@@ -1053,10 +1048,10 @@ func member_call(
             return through_values
         }
     }
-    if not function and (callee.name == "to_debug" or callee.name == "to_json") {
-        var gone = Validators.HighIntermediaryRepresentation.GoneDebug.Validator()
-        var gone_answer = gone.check(context, callee.name)
-        context.tell(gone_answer)
+    if not function and callee.name == "to_json" {
+        var json_call = Validators.HighIntermediaryRepresentation.JsonCall.Validator()
+        var json_call_answer = json_call.check(context)
+        context.tell(json_call_answer)
         return values.unbuilt()
     }
     var written_count = call.arguments.count
@@ -1103,8 +1098,6 @@ func member_call(
     if not function {
         return values.unbuilt()
     }
-    var folded_keys = Folded.Keys(context, values)
-    folded_keys.check_a_changing_call(receiver, callee.name)
     var drop_by_name = Validators.HighIntermediaryRepresentation.DropByName.Validator()
     var drop_by_name_answer = drop_by_name.check(context, owner, function)
     context.tell(drop_by_name_answer)
@@ -1244,37 +1237,8 @@ func copy_member_of(shape: Model.ShapeModel, answer: Model.Type, name: String): 
     return made
 }
 
-# ../../../../documentation/standard_library.md#console
-func debug_member_of(shape: Model.ShapeModel): Model.FunctionModel {
-    var text_type = context.text()
-    var made = Model.FunctionModel(
-        "to_debug",
-        shape.key,
-        text_type,
-        null,
-        null,
-        null,
-        null,
-        null,
-        false,
-        false,
-        false,
-        false,
-    )
-    shape.members.append(made)
-    var fitting = Fitting(context, values)
-    var wanted = Model.Type('shape', shape.key)
-    var fillers = context.program.fillers_of(shape.key)
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        fitting.filled_shape(filler, wanted)
-        index = index + 1
-    }
-    return made
-}
-
 func union_method_call(receiver: Compiler.Value, name: String, arguments: List<Compiler.Value>): Compiler.Value {
+    values.judge_a_copied_union(receiver.value_type, name)
     var through = values.union_shape_of(receiver.value_type, name)
     var as_shape = Model.Type('shape', through.key)
     var shaped = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', receiver, "")
@@ -1304,13 +1268,14 @@ func shape_call(receiver: Compiler.Value, name: String, written: List<Compiler.E
     }
     var shape = context.program.shape_keyed(receiver.value_type.name)
     crash shape
+    var watched = WatchedWrites(context, values)
+    if watched.names.is_hidden(name) {
+        return watched.heard_through(shape, receiver, name, written)
+    }
     var member = shape.member_named(name)
     if not member and values.is_a_copy_name(name) and written.is_empty {
         var own_type = receiver.value_type.present()
         member = copy_member_of(shape, own_type, name)
-    }
-    if not member and name == "to_debug" and written.is_empty {
-        member = debug_member_of(shape)
     }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, member, shown, name)
@@ -1318,8 +1283,10 @@ func shape_call(receiver: Compiler.Value, name: String, written: List<Compiler.E
     if not member {
         return values.unbuilt()
     }
-    var arguments = passing_arguments.arguments_for(shown, member.parameters, written, null)
-    return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, receiver, arguments)
+    var held_reads = HeldReads(context, values)
+    var answering = held_reads.answering(shape, member)
+    var arguments = passing_arguments.arguments_for(shown, answering.parameters, written, null)
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, receiver, arguments)
 }
 
 func called(
@@ -1327,6 +1294,7 @@ func called(
     receiver: Compiler.Value,
     written: List<Compiler.Expression>,
 ): Compiler.Value {
+    values.judge_a_called_copy(function)
     var passing_arguments = Arguments(context, values)
     var schema = schema_of(function)
     if schema {
@@ -1466,7 +1434,8 @@ func described_parameter_of(expression: Compiler.Expression?, function: Model.Fu
 }
 
 func described_target_of(target: Compiler.Expression?, member_name: String, function: Model.FunctionModel): String {
-    var asks = member_name == "name" or member_name == "arguments"
+    var library_members = Symbols.LibraryMembers()
+    var asks = member_name == library_members.written(library_members.declaration_get_name) or member_name == library_members.written(library_members.declaration_get_arguments)
     fallback asks
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return function_parameter_named(target.name, function)
@@ -1502,7 +1471,8 @@ func schema_of(function: Model.FunctionModel): Compiler.Value? {
 
 # ../../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
 func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value, arguments: List<Compiler.Value>) {
-    fallback function.name == "append" or function.name == "insert"
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.list_append or function.name == library_members.list_insert
     fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and receiver.object
     fallback context.program.stores_its_own_held_back(receiver.attribute)
     var comparers = FunctionComparers(context, values)
@@ -1519,14 +1489,15 @@ func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value,
 
 # ../../../documentation/proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back
 func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.Value>): Compiler.Value? {
-    var is_asked = function.name == "_held_back" or function.name == "_hash_of"
+    var library_members = Symbols.LibraryMembers()
+    var is_asked = function.name == library_members.observer_held_back or function.name == library_members.observer_hash_of
     fallback is_asked and not function.has_a_body() and arguments.count == 1
     var owner = context.program.class_named(function.owner)
     var library = Mapping.LibraryFile()
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
     var comparers = FunctionComparers(context, values)
     var given = arguments[0]
-    if function.name == "_held_back" {
+    if function.name == library_members.observer_held_back {
         return comparers.held_form_of(given)
     }
     return comparers.hash_of(given)
@@ -1534,7 +1505,8 @@ func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.
 
 # ../../../../documentation/programs.md#preloaded-files
 func volumes_preloaded(function: Model.FunctionModel): Compiler.Value? {
-    fallback function.name == "_has_volumes" and not function.has_a_body()
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.file_has_volumes and not function.has_a_body()
     var symbols = context.resolver.state.symbols
     var preloads = 0
     if symbols.preloads.holds_a_volume {
@@ -1562,10 +1534,6 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
     var function = owner.function_named(name)
     if not function {
         function = templates.member_template_of(owner, name)
-    }
-    if not function and name == "to_debug" {
-        var debugging = Debugging(context, values)
-        function = debugging.to_debug_of(owner)
     }
     var given_count = arguments.count
     if not function {
@@ -1597,7 +1565,8 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
 
 # ../../../../documentation/functions_and_operators.md#plain-values-where-a-type-is-wanted
 func is_shown_through_their_own(given: Model.Type, name: String): Boolean {
-    fallback name == "to_string"
+    var names = Model.LanguageNames()
+    fallback name == names.value_text
     fallback given.kind == 'shape' and given.is_nullable
     var shape = context.program.shape_keyed(given.name)
     fallback shape
@@ -1615,14 +1584,13 @@ func shape_method_call(receiver: Compiler.Value, name: String, arguments: List<C
         var own_type = receiver.value_type.present()
         member = copy_member_of(shape, own_type, name)
     }
-    if not member and name == "to_debug" and arguments.is_empty {
-        member = debug_member_of(shape)
-    }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, member, shown, name)
     context.tell(unknown_member_answer)
     if not member {
         return values.unbuilt()
     }
-    return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, receiver, arguments)
+    var held_reads = HeldReads(context, values)
+    var answering = held_reads.answering(shape, member)
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, receiver, arguments)
 }

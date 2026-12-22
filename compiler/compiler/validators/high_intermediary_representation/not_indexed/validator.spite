@@ -5,20 +5,23 @@ func check(
     context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel?,
     indexed: Model.Type,
+    read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
 ): Validators.Answer {
-    return check_a_member(context, function, get_at_parameters, indexed, "indexing", "get_at(index)")
+    return check_a_member(context, function, get_at_parameters, indexed, read, "indexing", "get_at(index)")
 }
 
 func check_a_write(
     context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel?,
     indexed: Model.Type,
+    written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
 ): Validators.Answer {
     return check_a_member(
         context,
         function,
         set_at_parameters,
         indexed,
+        written,
         "assigning through an index on",
         "set_at(index, value)",
     )
@@ -69,23 +72,48 @@ func check_a_member(
     function: Model.FunctionModel?,
     parameter_count: Integer,
     indexed: Model.Type,
+    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     doing: String,
     needed: String,
 ): Validators.Answer {
     if not function {
-        return refused(context, indexed, doing, needed)
+        return refused(context, indexed, index, doing, needed)
     }
     fallback function.parameters.count != parameter_count
-    return refused(context, indexed, doing, needed)
+    return refused(context, indexed, index, doing, needed)
 }
 
 func refused(
     context: HighIntermediaryRepresentation.Building.Context,
     indexed: Model.Type,
+    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     doing: String,
     needed: String,
 ): Validators.Answer {
     var shown = context.shown(indexed)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    return rules.mistake(context, "{doing} a '{shown}' needs it to define '{needed}'")
+    var instead = walked_attribute_of(context, indexed, index)
+    return rules.mistake(context, "{doing} a '{shown}' needs it to define '{needed}'{instead}")
+}
+
+# ../../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
+func walked_attribute_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    indexed: Model.Type,
+    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+): String {
+    var function = context.current_function
+    var binding = function.binding_or_empty
+    var walked = function.bound_parameter()
+    var key = index.index
+    var names_the_walked = false
+    if key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        names_the_walked = not walked.is_empty and key.name == walked
+    }
+    fallback names_the_walked and indexed.kind == 'object' and context.has_a_class(indexed)
+    var model = context.class_of(indexed)
+    fallback model.attribute_named(binding.member)
+    var printer = Printers.Spite.ExpressionPrinter(index.target)
+    var target = printer.text()
+    return ": the attribute '{walked}' stands for is written '{target}.attributes[{walked}].value'"
 }

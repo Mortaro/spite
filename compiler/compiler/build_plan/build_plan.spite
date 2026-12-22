@@ -2,7 +2,7 @@
 
 enum Kind {
     'release'
-    'check'
+    'validation'
     'development'
     'reload'
     'typed_line'
@@ -31,7 +31,6 @@ var leaves_replaced_defaults_uncompared = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
 var checks_every_function = false
-var reads_defaults_again = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
 var checks_the_memory = false
@@ -56,8 +55,8 @@ func decide(flags: Dictionary<String, String>) {
     holds = swaps or flags["development"] == "true"
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
-    is_lowered = flags["check"] != "true"
-    checks_every_function = not is_lowered
+    checks_every_function = flags["validate_unreached"] == "true"
+    is_lowered = not checks_every_function or flags["build"] == "true"
     translates_alone = is_lowered and swaps
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
@@ -78,7 +77,6 @@ func decide(flags: Dictionary<String, String>) {
     adds_live_hooks = flags["hot_reload"] == "true" or flags["repl"] == "true"
     watches_the_folders = flags["hot_reload"] == "true"
     checks_the_loaded_files = has_a_session and not watches_the_folders
-    reads_defaults_again = swaps
     needs_the_fault_frames = swaps
     reports_through_the_rescue = swaps
     checks_the_memory = flags["debug_memory"] == "true"
@@ -100,7 +98,7 @@ func port_is_served(flags: Dictionary<String, String>): Boolean {
 
 func get_kind_of_the_build(): Kind {
     if not is_lowered {
-        return 'check'
+        return 'validation'
     }
     if reloads and has_a_session {
         return 'typed_line'
@@ -115,15 +113,15 @@ func get_kind_of_the_build(): Kind {
 }
 
 # ../../documentation/development_builds.md#the-rule
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
 func proofs(): Proofs {
-    var a_later_line_may_read = reloads or calls_quickly
-    var listing = ProofList(this, not a_later_line_may_read)
+    var listing = ProofList(this, not calls_quickly, reloads)
     return listing.listed
 }
 
-# ../../documentation/hot_reload.md#an-unread-attribute-waits-for-the-next-start
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
 func proofs_after_a_swap(): Proofs {
-    var listing = ProofList(this, false)
+    var listing = ProofList(this, false, true)
     return listing.listed
 }
 
@@ -167,7 +165,7 @@ func get_program_writing(): Outputs.ProgramWriting {
 # ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
 func get_program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
-    if not is_lowered or lines_meet_the_files_as_loaded {
+    if checks_every_function or lines_meet_the_files_as_loaded {
         return Symbols.EveryFile()
     }
     return Symbols.ReachedFiles()

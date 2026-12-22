@@ -19,6 +19,7 @@ func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Valid
 }
 
 func is_an_enum_heading(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
+    fallback index >= 2
     var keyword = tokens[index - 2]
     var name = tokens[index - 1]
     var opening = tokens[index + 1]
@@ -33,27 +34,27 @@ func separates_entries(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Int
     var next = tokens[index + 1]
     crash previous
     crash next
-    var is_an_entry = previous.kind == 'symbol_literal' or previous.kind == 'class_name'
-    fallback is_an_entry and next.kind == previous.kind
-    var opening = enclosing_brace(tokens, index)
-    fallback opening >= 2
-    var keyword = tokens[opening - 2]
-    crash keyword
+    fallback next.kind == 'symbol_literal' or next.kind == 'class_name'
+    fallback previous.kind != 'comma' and previous.kind != 'open_brace'
+    var opening = enclosing_opening(tokens, index)
+    var keyword = keyword_of_a_brace(tokens, opening)
+    fallback keyword
     return listing_keywords.contains(keyword.kind)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func enclosing_brace(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Integer {
+func enclosing_opening(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Integer {
     var depth = 0
     var place = index - 1
     while place >= 0 {
         var token = tokens[place]
         crash token
-        if token.kind == 'close_brace' or token.kind == 'close_parenthesis' or token.kind == 'close_bracket' {
+        if is_a_closing(token) {
             depth = depth + 1
-        } else if token.kind == 'open_brace' and depth == 0 {
-            return place
-        } else if is_an_opening(token) and depth > 0 {
+        } else if is_an_opening(token) {
+            if depth == 0 {
+                return place
+            }
             depth = depth - 1
         }
         place = place - 1
@@ -62,7 +63,23 @@ func enclosing_brace(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integ
 }
 
 func is_an_opening(token: AbstractSyntaxTree.Tokens.Token): Boolean {
-    return token.kind == 'open_parenthesis' or token.kind == 'open_bracket' or token.kind == 'open_brace'
+    var opens_a_bracket = token.kind == 'open_parenthesis' or token.kind == 'open_bracket'
+    return opens_a_bracket or token.kind == 'open_brace' or token.kind == 'less'
+}
+
+func is_a_closing(token: AbstractSyntaxTree.Tokens.Token): Boolean {
+    var closes_a_bracket = token.kind == 'close_parenthesis' or token.kind == 'close_bracket'
+    return closes_a_bracket or token.kind == 'close_brace' or token.kind == 'greater'
+}
+
+func keyword_of_a_brace(
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    opening: Integer,
+): AbstractSyntaxTree.Tokens.Token? {
+    fallback opening >= 2
+    var brace = tokens[opening]
+    fallback brace and brace.kind == 'open_brace'
+    return tokens[opening - 2]
 }
 
 func answers_without_a_colon(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {

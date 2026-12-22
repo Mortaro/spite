@@ -478,7 +478,7 @@ no one value ([classes_and_files.md](classes_and_files.md#constructors-conversio
 `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()` and `Smallest()` on `Float` and `Double`, and
 `Largest()` and `Smallest()` on every whole number. `Integer.Largest()` is 2147483647 and `Float.Smallest()` the
 most negative `Float` there is. A preset builds its value on each call, and the compiler folds it. It is always
-called on the class: `angle.Pi` is rewritten to `Float.Pi()`
+called on the class, with its brackets: `angle.Pi` and `Float.Pi` are each rewritten to `Float.Pi()`
 (`fixed: a special value of a class is a preset, called on the class, so 'angle.Pi' is
 'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
 Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
@@ -815,14 +815,14 @@ method table.
 
 #### A hole shows a value through `String(from:)`
 
-A value's text is its cast to `String`, `String(from: value)`, written on `String` like every conversion
+A value fits `Console.Printable` exactly when a `String(from:)` takes its class, although the type is written with no
+members: a value of any other class is refused (an enum value fits, its text being its name). That cast,
+`String(from: value)`, is the value's text, written on `String` like every conversion
 ([D5010](classes_and_files.md#constructors-conversions-and-presets)): a hole, `console.print` and a `String` place
 all apply it. The library writes one for every class it has, `Null` included, and a program gives its own class a
 text by reopening `String` in the `spite` folder beside it. The cast reads the class from outside, so it uses
-what the class shows (its public attributes and functions). A class that declares `to_string(): String` has
-its text in the wrong place, and the compiler moves it there as `String(from: X)` with its reads going through
-`from` (`fixed:`), adding `load "../spite"` to the entry when it is missing; one that reads a private member is
-refused, naming it, since `String` cannot reach it:
+what the class shows (its public attributes and functions). No function's name makes a text: whatever a class calls
+its own functions, only the conversion is what a hole shows.
 
 ```gdscript title=spite/string.spite
 func String(from: TextCasts.Crate): String {
@@ -849,21 +849,16 @@ crate of 12
 [crate of 12]
 ```
 
-A call `count.to_string()` asks for the text too, and the compiler writes the cast in its place
-(`fixed:`): the value itself where the place casts it, a declaration (`var said: String = count`), an assignment, a
-`return` or an argument, and the hole `"{count}"` anywhere else, or wherever the value is not surely there, as for a
-text of one value.
-
-A value whose class is known only as the program runs, a `T?` of a `type` or a value reflection reads
-(`"{attribute.value}"`), goes through the compiler's `Printable`: a value is `Printable` when `String(from:)`
-exists for its class, and a null shows `null` through `String(from: Null)`. A class without one is refused where it
-reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
+A value whose class is known only as the program runs, a value held as a `type` (a `T?` too) or one reflection reads
+(`"{attribute.value}"`), goes through `Console.Printable`, whatever its own `type` asks for: a value is `Printable`
+when `String(from:)` exists for its class, and a null shows `null` through `String(from: Null)`. A class without one
+is refused where it reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
 Write its `String(from:)` first.
 
-An item of a `type` has a text when the type asks for one with `to_string: Spite.Function<String>`, which every
-class with a `String(from:)` meets. A `type` that does not ask promises no text, even when each class fitting it
-has one today, so a list of it has none either. `console.debug` and a crash report still show such a value with
-what they can read, and never refuse the program for it.
+One value held as a `type` shows its class's text; a list or a dictionary of a `type` has a text of its own only when
+the type promises one, and `Console.Printable` is the one that does: `List<Console.Printable>` prints whole. A `List<Part>`
+of your own `type Part` has none, even when each class fitting `Part` has one today, so show its items one by one.
+`console.debug` and a crash report still show such a list with what they can read, and never refuse the program for it.
 
 #### A hole on a nullable value shows null
 
@@ -1226,7 +1221,8 @@ func RoleNumberTwice() {
 
 A tagged union. A `switch` must cover every member, and narrows the value inside each case; when every member
 shares a function/attribute of the same shape, it can be called directly on the union value without a
-`switch` at all (duck-typed, the same way a `type` is; see below).
+`switch` at all (duck-typed, the same way a `type` is; see below). A member may be a generic with its types written,
+`Dictionary<String, Integer>`, and a `switch` names it the same way.
 
 A union is declared in the class that consumes it, and another class names it through that class (`Shelter.Pet`,
 [classes and files](classes_and_files.md#naming-another-classs-union-or-type)); it does not declare a copy of its own.
@@ -1302,6 +1298,14 @@ codegen value bound to a type and code no copy builds alike, or refused where no
 `return`, an assignment and an argument alike: `Monster` fits `Enemy`, and `null` fits the `?`. It fits a plain
 `Enemy` only once narrowed.
 
+#### A name only some classes of a union have
+
+An attribute or a function that not every class of the union has is read where the class is proven: inside a `case`, an
+`if` or a `while` that asks for it, or past a `fallback` or a `crash`. Anywhere else it is an error that names the
+classes that do have it: `only Branch has 'depth', and a Tree may be another class: read it where its class is proven,
+like inside 'if value.class == Branch { }' (a call in the path, or a write or call since the test that may change it,
+undoes the proof)`. A name no class of the union has is told as one that does not exist.
+
 A union may hold any class, `String`, a number class and `Boolean` included: the compiler keeps a number, a
 `Boolean` or an enum value held in a union with its class, so `switch`, class comparisons and narrowing tell `Integer` from
 `Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field.class == String`).
@@ -1342,6 +1346,72 @@ a text 5
 a flag false
 NORTH
 ```
+
+### A member is read as each class answers it
+
+`animal.mood` on a union, or on a value known only by its `type`, answers what `cat.mood` and `dog.mood` would: a
+class that writes its own getter has it called, and one that does not is read directly. When each class declares its
+own enum for the member, a value is read by its name, whatever number each enum gives it, in a text, a comparison, a
+`switch`, a `Json`, an answer and an argument alike:
+
+```gdscript title=moods_by_name/cat.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+```
+```gdscript title=moods_by_name/dog.spite
+enum Mood {
+    'angry'
+    'calm'
+}
+
+var is_barking = false
+var mood: Mood = 'calm'
+
+func get_mood(): Mood {
+    if is_barking {
+        return 'angry'
+    }
+    return attributes["mood"].value
+}
+```
+```gdscript title=moods_by_name/moods_by_name.spite entry
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+func MoodsByName() {
+    var tom = Cat()
+    var rex = Dog()
+    var spot = Dog()
+    spot.is_barking = true
+    var animals = List<Animal>()
+    animals.append(tom)
+    animals.append(rex)
+    animals.append(spot)
+    animals.each(show)
+}
+
+func show(animal: Animal) {
+    var is_calm = animal.mood == 'calm'
+    console.print("{animal.mood}", is_calm)
+}
+```
+```output
+calm true
+calm true
+angry false
+```
+
+The member is typed by the enum that lists every value the others list, and a `T?` when one of the classes answers a
+`T?`. Where no enum lists them all, or the classes hold types no one of them fits, such as an `Integer` and a
+`String`, the read is refused, naming both, and each case of a `switch` reads it instead, where the class is known.
 
 A class written with its codegen values
 (`Bunda<Cu>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
@@ -1401,7 +1471,7 @@ numbers 1
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
 is checked where it is written, inside a generic class that nothing makes too, once something names that class (a
-build does not read a file nothing names, `--check` reads them all, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
+build does not read a file nothing names, `--validate-unreached` reads them all, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
 twice in `union Placed` is `'Placed' lists 'Box' twice: a union names each member once`, at the second line.
 
 A union lists classes directly, never a `type` and never another union. A `type` is a shape many
@@ -1433,6 +1503,54 @@ its header already names against the members.
 A function taking a union is compiled once per class a call hands it, so inside the copy for a `Monster` the value is
 a `Monster` and nothing is compared while running; a value whose class is known only while running reaches the
 function as written ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+
+### A literal becomes the member it fits
+
+A literal in brackets or braces becomes the only member it fits; where more than one fits, the one of exactly its
+own type; else it is an error naming the members and the line to write. So it is in every place a value is given: a
+`var`, an argument, an answer, an attribute's default, an item of a list. A list literal fits a list that holds its
+items and a dictionary literal a dictionary that holds its entries. An object literal fits a class made without
+arguments that has each attribute it names, each holding the value written: of a `Rock` and a `Label` whose `weight`
+is an `Integer` and a `String`, `{weight: "heavy"}` is a `Label`. An empty `[]` fits every list, and `{}` every
+dictionary and every class made without arguments, so each is refused where the union has more than one.
+
+```gdscript title=union_literals/rock.spite
+var weight = 3
+```
+```gdscript title=union_literals/union_literals.spite entry
+union Content {
+    Rock
+    List<Integer>
+}
+
+var console = Console()
+
+func UnionLiterals() {
+    show([1, 2])
+    show({weight: 4})
+    show([])
+}
+
+func show(content: Content) {
+    switch content {
+        Rock: console.print("a rock of", content.weight)
+        List<Integer>: console.print("a list of", content.count)
+    }
+}
+```
+```output
+a list of 2
+a rock of 4
+a list of 0
+```
+
+`[1, 2]` where a union holds a `List<Long>` and a `List<Double>` fits both, and its own type, `List<Integer>`, is
+neither:
+
+```diagnostic
+this literal fits more than one member of UnionLiterals.Numbers (List<Long>, List<Double>): write the one you mean
+first, 'var value: List<Long> = ...', and give 'value' here
+```
 
 ## Inline types and duck typing
 
@@ -1491,8 +1609,9 @@ fit and the error names the attribute.
 Where the place an object literal goes wants a class, the literal is an object of that class: `var point: Point =
 { x: 1, y: 2 }` makes a `Point` with its constructor, which takes no arguments, then sets each field as
 `point.x = 1` would, through its setter when the class has one. The same holds for an argument and an answer. A
-field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`, and so is a class
-whose constructor takes arguments.
+field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`. A class whose
+constructor takes arguments is not filled this way: the literal is an object of its own and is converted when the class
+has a conversion, as `Buffer` does, and otherwise the error names the call to write.
 
 ```gdscript title=object_literal_takes_the_class/point.spite
 var x = 0
@@ -1534,7 +1653,9 @@ naming the setter the class lacks. A function held in an attribute member, `on_r
 called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
-either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
+either. An attribute member typed by an enum is also met by a class's own enum whose values it all lists, read by name
+([a member is read as each class answers it](#a-member-is-read-as-each-class-answers-it)).
+A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
 that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit

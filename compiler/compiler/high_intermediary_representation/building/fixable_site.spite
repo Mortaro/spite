@@ -1,4 +1,5 @@
 var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func tree_of(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
@@ -8,18 +9,30 @@ func tree_of(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func is_written_once(context: Context): Boolean {
-    var function = context.current_function
+    var is_generic = not context.current_class.bound_types.is_empty
+    return not is_generic and reads_as_its_class_writes_it(context.current_function)
+}
+
+func reads_as_its_class_writes_it(function: Model.FunctionModel): Boolean {
     var binding = function.binding_or_empty
     var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
-    var is_generic = not context.current_class.bound_types.is_empty
     var is_a_type_copy = not function.bound_type_name.is_empty
     var is_a_copy = function.is_a_walk_copy or function.typed_copy or is_a_type_copy
-    return not is_a_walk and not is_generic and not is_a_copy and not is_written_for_the_class(function)
+    return not is_a_walk and not is_a_copy and not is_written_for_the_class(function)
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func tree_of_a_copy(context: Context, site: CheckSite): AbstractSyntaxTree.Shapes.SourceFile? {
+    if not site.holds_in_every_copy {
+        return tree_of(context)
+    }
+    fallback reads_as_its_class_writes_it(context.current_function)
+    return tree_of_known_code(context)
 }
 
 func is_written_for_the_class(function: Model.FunctionModel): Boolean {
     fallback function.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     return written.is_a_written_member(function.declaration)
 }
 
@@ -33,6 +46,36 @@ func tree_of_the_whole_function(context: Context): AbstractSyntaxTree.Shapes.Sou
     fallback built
     fallback not table.holds_markup(path) or reads_as_written(context, built)
     return built
+}
+
+# ../../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func tree_of_a_value(context: Context, expression: Compiler.Expression): AbstractSyntaxTree.Shapes.SourceFile? {
+    var known = tree_of(context)
+    if known {
+        return known
+    }
+    var built = tree_holding_markup(context)
+    fallback built
+    fallback writer.twin_of(built, expression)
+    return built
+}
+
+# ../../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func reach_the_value(context: Context, expression: Compiler.Expression) {
+    fallback not tree_of(context)
+    var built = tree_holding_markup(context)
+    fallback built
+    var twin = writer.twin_of(built, expression)
+    fallback twin
+    replacements.add_a_twin(expression, twin)
+}
+
+func tree_holding_markup(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
+    fallback is_written_once(context)
+    var path = context.path()
+    var table = context.resolver.state.symbols
+    fallback table.may_write_a_later_fix(path) and table.holds_markup(path)
+    return table.files[path]
 }
 
 # ../../../../documentation/markup.md#how-it-is-written
@@ -107,6 +150,84 @@ func returns_a_plain_local(block: List<Compiler.WrittenStatement>, line: Integer
     fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
     fallback returned.value
     return true
+}
+
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func tree_of_a_statement(
+    context: Context,
+    block: List<Compiler.WrittenStatement>,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    var known = tree_of(context)
+    if known {
+        return known
+    }
+    var built = tree_holding_markup(context)
+    fallback built
+    var built_statement = writer.statement_at(block, line)
+    fallback built_statement
+    var written = writer.written_statement_at(built, line)
+    fallback written and opens_alike(written, built_statement)
+    return built
+}
+
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func opens_alike(written: Compiler.WrittenStatement, built: Compiler.WrittenStatement): Boolean {
+    fallback written.class == built.class
+    var written_printer = Printers.Spite.StatementPrinter(written)
+    var built_printer = Printers.Spite.StatementPrinter(built)
+    var written_text = written_printer.text()
+    var built_text = built_printer.text()
+    var written_lines = written_text.split("\n")
+    var built_lines = built_text.split("\n")
+    return written_lines.first == built_lines.first
+}
+
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func statement_as_written(context: Context, statement: Compiler.WrittenStatement): Compiler.WrittenStatement {
+    if tree_of(context) {
+        return statement
+    }
+    var built = tree_holding_markup(context)
+    if not built {
+        return statement
+    }
+    var written = writer.written_statement_at(built, statement.line)
+    if written and opens_alike(written, statement) {
+        return written
+    }
+    return statement
+}
+
+# ../../../../documentation/markup.md#a-local-that-only-returns-its-tag
+func returns_a_held_tag(block: List<Compiler.WrittenStatement>, line: Integer): Boolean {
+    var index = position_as_written(block, line)
+    fallback index > 0
+    var before = block[index - 1]
+    var returned = block[index]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.markup
+    fallback not before.declared_type
+    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
+    var value = returned.value
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.name == before.name
+}
+
+# ../../../../documentation/markup.md#a-local-that-only-returns-its-tag
+func tag_held_before(
+    context: Context,
+    line: Integer,
+    name: String,
+): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
+    fallback not fixes_the_built_tree(context)
+    var tree = tree_as_written(context)
+    fallback tree
+    var block = block_as_written(context, tree, line)
+    fallback block.class == List<Compiler.WrittenStatement> and returns_a_held_tag(block, line)
+    var index = position_as_written(block, line)
+    var before = block[index - 1]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.name == name
+    return before
 }
 
 # ../../../../documentation/metaprogramming.md#asking-what-a-generic-was-given

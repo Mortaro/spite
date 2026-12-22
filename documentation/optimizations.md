@@ -67,7 +67,7 @@ executable, nor are those of a class only such functions use. Nobody who takes t
 A function that did something before the setting is asked keeps its name, and so does a class your program finds by
 walking `Class.instances`.
 
-A function nobody calls, outside a generic class, is compiled and checked by `--check`, so a mistake in it is
+A function nobody calls, outside a generic class, is compiled and checked by `--validate-unreached`, so a mistake in it is
 reported there; another build leaves it out, and nothing it would make (a class, a copy function, a shape filler)
 reaches the executable either ([compiler.md](compiler.md#every-function-is-checked)). A `--hot-reload`, `--repl` or
 `--repl-port` build compiles one when a reload or a REPL line first calls it
@@ -91,6 +91,15 @@ type, so every `notify` and `unsubscribe` on one is left out, with the value mad
 subscribes to is the list it was before lists told their changes: the same code, the same layout and the same
 `--debug-memory` counts ([collections.md](collections.md#a-list-tells-its-changes)). It is decided per observer type: one
 `subscribe` on any `List<Integer>` keeps the telling in every `List<Integer>`. An inspectable build keeps every observer.
+
+### A move in a tree nobody hears walks nothing
+
+A piece of markup that reads a lookup, `node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
+moving it or taking it out looks for the pieces to tell: above the place, and in the whole moved branch. When no reached
+code listens to a tree of that type, the walk and the list of listeners are left out, and moving a branch of 20,000
+objects costs what moving one does. One brace over a lookup keeps it for every tree of that type. It also stays when a
+class answers its `node` with a `get_node` of its own, when the program replaces a function of `TreeNode`, `List`,
+`Observer` or `Buffer`, and in an inspectable build, where a later save can add such a brace.
 
 ### An observer finds an equal subscriber by its hash
 
@@ -210,7 +219,15 @@ calls `greet("loud")` runs `shout`. What you can observe: a smaller executable a
 When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
-code the program can run. A constructor and `drop` are always kept.
+code the program can run. A constructor and `drop` are always compiled.
+
+### A function written into every one of its callers is not in the executable
+
+A small function is written into the code that calls it. When no call of it is left, and nothing holds it as a value,
+a callback or the start of a thread, the function itself is left out of the executable. A build that holds the program
+for a reload (`--hot-reload`, `--development`, the REPL) keeps it, since a save or a line may call it. What you can
+observe: a smaller executable, by half for a program that prints one line. A crash in such code still names the
+function you wrote, with its file and line; the `.functions` file beside the executable has no line for it.
 
 ### Functions whose machine code is the same are one
 
@@ -632,18 +649,19 @@ declared attribute, because it lists the declaration, not the slots.
 ### `String`'s words cost a text nothing
 
 `String`'s irregular and uncountable words are attributes a program changes by reopening `String`. Every text is a
-`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 32
+`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 24
 bytes whether the program inflects words or not. A program that writes one of them, or whose reopened default is more
 than literals, is refused, because every text would then carry the tables and making the tables makes texts.
 
 ### Short text lives inside the `String`
 
 A text is a `String`, a `Buffer` and the bytes. Every text is one allocation: the three sit together in one block. A
-written text, a join and a first append get room for 47 bytes or for the whole text if that is longer, so a short
-text never needs a block of its own for its bytes. When the bytes outgrow the room they move to storage of their own,
-and the room inside is not used again. Freeing the `String` frees the block.
+text whose length is known where it is made (a written text, a join, a slice, a text read out of a `Buffer`) gets the
+room its bytes need, rounded up to 8 bytes; a text built piece by piece starts with room for 47 bytes. When the bytes
+outgrow the room they move to storage of their own, and the room inside is not used again. Freeing the `String` frees
+the block.
 
-A text whose bytes fit that room (47 bytes) and that never leaves the function making it (it is read, compared,
+A text of at most 47 bytes that never leaves the function making it (it is read, compared,
 looked up or handed to calls that keep nothing of it, never stored, answered or handed out) is not allocated at all:
 its block is room in the function's frame, so `"id{digit}"` made in a loop and only measured costs nothing. A join
 whose length is known only when it runs takes the frame's room when it fits and the heap when it does not.
@@ -689,7 +707,7 @@ The executable keeps what the running program never writes (the place and call t
 words of every crash and stop, decimal constants, the unwind tables) in a read-only section. Windows charges a
 writable section to the program's memory in full when it starts; a read-only one is read from the file only when
 touched and shared by every copy of the program running, so a program that never crashes never pays for its crash
-words. A hot-reload build keeps one writable section, since a reload writes into it.
+words. A hot-reload build does the same, and keeps writable only what a reload may write.
 
 ### Each text a crash report reads is written once
 
@@ -1697,7 +1715,9 @@ positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the funct
 writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
 a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
 call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
-function is a value kept in a `var`, the walk runs in order as written.
+function is a value kept in a `var`, the walk runs in order as written. The compiler knows a map by its loop, not
+its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
+appends the given function's answer, the list returned) runs in bands the same way.
 
 **What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
 its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`

@@ -1,6 +1,8 @@
 var reading = AbstractSyntaxTree.UnusedNames.Reads()
 var write_blocks = List<List<Compiler.WrittenStatement>>()
 var write_lines = List<Integer>()
+var holds_a_singleton = false
+var may_fix = true
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check(
@@ -12,11 +14,14 @@ func check(
     write_blocks = List<List<Compiler.WrittenStatement>>()
     write_lines = List<Integer>()
     var answer = Validators.Answer()
-    if may_go(table, declaration, path) {
+    if may_fix and may_go(table, declaration, path) {
         answer.fix = "remove the attribute '{declaration.name}'"
         return answer
     }
     var text = "the attribute '{declaration.name}' is never read: remove it"
+    if holds_a_singleton {
+        text = "{text}, or read something of it if what making it does must stay"
+    }
     var problem = Diagnostics.Problem(path, declaration.line, text)
     problem.class_name = owner
     problem.is_among_the_attributes = true

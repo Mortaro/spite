@@ -8,7 +8,9 @@ var positions = Dictionary<String, Integer>()
 var dropped = List<Boolean>()
 var waiting = List<String>()
 var noted = List<String>()
-var protected_names = ["drop", "_read_value", "_settled", "_attribute_defaults", "to_string", "to_debug"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var protected_names = [language_names.drop_name, library_members.list_read_value, "_settled", "_attribute_defaults"]
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized() and not high.replaced_functions.is_empty
@@ -114,6 +116,7 @@ func wait_for_a_callee(key: String, caller: Model.FunctionModel) {
 
 func is_droppable(function: Model.FunctionModel): Boolean {
     fallback not function.is_a_constructor() and not protected_names.contains(function.name)
+    fallback function.name != language_names.value_text
     var shape_key = "shape {function.name}"
     var shape_calls = counts[shape_key]
     var is_dispatched_to = shape_calls.class == Integer and shape_calls > 0

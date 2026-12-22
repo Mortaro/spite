@@ -56,11 +56,8 @@ func laid_out_the_program_data(start: Integer, page_size: Integer): Integer {
         offset = offset + name.length + 1
         index = index + 1
     }
-    if emitter.state.call_shape.has_read_only_data {
-        read_only_start = aligned(offset, page_size)
-        offset = laid_out_labels(read_only_start, true)
-    }
-    return offset
+    read_only_start = aligned(offset, page_size)
+    return laid_out_labels(read_only_start, true)
 }
 
 func fill_the_program_data() {
@@ -107,20 +104,14 @@ func note_the_read_only_labels() {
         shared_labels.append(false)
         index = index + 1
     }
-    fallback emitter.state.call_shape.has_read_only_data
+    var call_shape = emitter.state.call_shape
+    var never_written = call_shape.read_only_labels(program)
     index = 0
-    var constants = program.constant_labels.keys
-    while index < constants.count {
-        var label = constants[index]
+    while index < never_written.count {
+        var label = never_written[index]
         read_only_labels[label] = true
-        shared_labels[label] = true
+        shared_labels[label] = call_shape.shares_equal_constants and program.constant_labels.contains(label)
         index = index + 1
-    }
-    if program.place_table >= 0 {
-        read_only_labels[program.place_table] = true
-    }
-    if program.call_table >= 0 {
-        read_only_labels[program.call_table] = true
     }
     index = 0
     while index < program.pointer_labels.count {

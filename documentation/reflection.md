@@ -52,7 +52,11 @@ declared in monster.spite: true
 
 `Monster` read as a value is its `Class`. `.attributes` and `.functions` are dictionaries keyed by the member's
 name, so `each` walks them and `[]` with a name answers the member or `null`. Every member of a reflection object is read as an
-attribute, with no `()`, and none of them can be assigned. A list member template works on them like on any list,
+attribute, with no `()`, and none of them can be assigned. `.functions` lists the functions the class writes and,
+after them, the ones the compiler writes for every class: a getter and a setter for each attribute the class does not
+write one for ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)),
+`equals`, `copy` and `deep_copy`, so a walk over a class's functions meets those too. Only what a call reaches is
+built, so a class whose `copy` nobody calls carries none. A list member template works on them like on any list,
 so the names of every attribute are one call:
 
 ```gdscript
@@ -135,7 +139,10 @@ A function taking attributes says which it takes: `heal` takes a `Attribute<Inte
 calls it for `health` alone and `+ 5` is ordinary arithmetic; `show` takes a `Attribute<Console.Printable>`, so
 it is called for every attribute whose class has a text, `String(from:)`. The walk compiles a copy for each attribute, and
 in each `.value` has that attribute's own class, as a function taking a `type` is compiled for each class that
-reaches it: the body must make sense for each of them. The value type is a class, a union or a `type`, and a nullable
+reaches it: the body must make sense for each of them, and, as there, a test of a value's class
+(`if attributes[attribute].value.class == Boolean`) is decided in each copy, so a branch for another class is never
+built for it; a test of a class's own description (`described.class == Enum`, with `described` a `Class`) still runs,
+since a `Class` may be an `Enum`. The value type is a class, a union or a `type`, and a nullable
 attribute is walked only by a nullable one (`Attribute<Console.Printable?>`). A bare `Attribute` says nothing of its value and is refused, and a
 walk that no attribute fits is an error (`'heal' takes a 'Spite.Attribute<Boolean>', and no attribute of 'Monster'
 holds one, so this walk would call it on none: ...`). A function reading every attribute whatever it holds takes the
@@ -228,11 +235,52 @@ field. There the walked `attribute` is known in each copy ([Known while compilin
 declaration does that: another one used as the key in the same copy, such as
 `var other = Monster.attributes["name"]`, indexes as it would anywhere else, and a declaration parameter is refused for
 the same reason it is outside a walk. There is no shorter
-form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is, so the compiler rewrites it in a
-template over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
-`troll.attributes[attribute].value`, with a `fixed:` line. Where it cannot (inside a text's `{}` hole) the error names
-the read: "its body reads 'troll[attribute]', which is 'troll.get_at(attribute)' on the value itself". An instance's attributes are
-never replaced, so a walk copies a field through `.value`:
+form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is. So a dictionary keyed by
+declarations is read with the walked attribute itself, `keys[attribute]`, one keyed by text with its name, as any
+`String` parameter takes it, and a class that declares a `get_at` is asked through it:
+
+```gdscript title=indexed_by_the_walk/order.spite
+var amount = 3
+var note = "fine"
+```
+```gdscript title=indexed_by_the_walk/indexed_by_the_walk.spite entry
+var console = Console()
+
+func IndexedByTheWalk() {
+    var order = Order()
+    var amount = Order.attributes["amount"]
+    var keys = Dictionary<AttributeDeclaration, String>()
+    keys[amount] = "price"
+    var remarks = {"note": "remark"}
+    label_attributes(order, keys, remarks)
+}
+
+func label_attribute(
+    attribute: AttributeDeclaration,
+    order: Order,
+    keys: Dictionary<AttributeDeclaration, String>,
+    remarks: Dictionary<String, String>,
+) {
+    var held = order.attributes[attribute].value
+    var key = keys[attribute]
+    var remark = remarks[attribute]
+    console.print(attribute.name, held, key, remark)
+}
+```
+```output
+amount 3 price null
+note fine null remark
+```
+
+On a value whose class declares neither `get_at` nor `set_at`, the compiler rewrites `troll[attribute]` in a template
+over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
+`troll.attributes[attribute].value`, with a `fixed:` line, inside a text's `{}` hole too. It reads the class off the
+declaration of the parameter, `var` or attribute that is indexed; where that names none, as in a generic class over
+`$value_type`, the error names what to write: "read it as 'troll.attributes[attribute].value'", or, where the body reads
+the walked class another way, "indexing a 'Troll' needs it to define 'get_at(index)': the attribute 'attribute' stands
+for is written 'troll.attributes[attribute].value'".
+
+An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
 ```gdscript
 func copied(attribute: AttributeDeclaration) {
@@ -456,8 +504,8 @@ branch kept.
 
 A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
 (D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
-the functions a class writes, the `equals` it is given and the setters and getters the compiler writes, as a lookup
-by a name known only while running does, so a class never has an empty `.functions`.
+the functions a class writes, the `equals`, `copy` and `deep_copy` it is given and the setters and getters the
+compiler writes, as a lookup by a name known only while running does, so a class never has an empty `.functions`.
 
 A hole that reads a value known only while running leaves the lookup to run time, as above: a `Call` through
 it fills no arguments.
@@ -612,14 +660,19 @@ A class's `.functions` lists the functions it declares, the template instances g
 compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
 and the `get_` and `set_` it writes for each attribute that has none written
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
-ends and in the order they were made, so it does not depend on the order classes were compiled in. Its private
-functions, a name starting with `_`, are listed too, so a walk or a wrapper reaches them. A constructor is
-not one of them: it makes an instance, it does not answer on one. A class of the standard library describes its members
-the same way, `Console.functions` included.
+ends: the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An
+accessor that a template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it,
+so every listing of a class, while compiling and while running, names the same functions. The `copy` and
+`deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
+are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
+them: it makes an instance, it does not answer on one. A class of the standard library describes its members the same
+way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that
-stores them. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
+stores them. So naming one of their attributes, `List<Integer>.attributes["_length"]`, is an error while compiling
+(`'List<Integer>' describes no attributes, since the compiler stores its values itself, ...`), never an empty list the
+running program indexes. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
 the error names the getter that reads it. A walk over another class's attributes still sees its private ones, so a
 serializer or a column built from a walk is never silently incomplete; naming `_x` outside its class stays the error.
 Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
@@ -639,7 +692,9 @@ attributes of every component made a function per tag per walk for it: a game wi
 finished its first hot-reload build (mortaro/spite#857).
 
 The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
-`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
+`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is. A class whose
+writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `_jsx_writes` nor the
+functions that go with it, nor a setter the compiler wrote to tell them.
 
 ### `Spite.Class`
 
@@ -649,7 +704,7 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 | `.outer_class` | the `Class?` of the folder it sits in, `null` at a program's root | `Shop.Tools.Hammer.outer_class` is `Shop.Tools` |
 | `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count` |
 | `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order | `Monster.attributes["health"]` |
-| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order they were made | `Monster.functions["alive"]` |
+| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order above | `Monster.functions["alive"]` |
 | `.enums` | a `Dictionary<String, Enum>` of the enums it declares, keyed by name, in declaration order | `Player.enums["Job"]` |
 | `.unions` | a `Dictionary<String, Union>` of the unions it declares | `Component.unions["Replication"].members` |
 | `.types` | a `Dictionary<String, Type>` of the types it declares | `Player.types["Named"].owner` |
@@ -1571,7 +1626,9 @@ reflection on it is ordinary code that costs nothing at run time:
   where a type is (`List<kind>`, or `func made(kind: Class): kind`) is `'kind' is not a class known while
   compiling, so it cannot be a type here`.
 - **Asking a constant list is a constant too**: `Part.nested_classes.is_empty` folds, as
-  do `count`, `filter(...)` over the list and `map_names()`, so an `if` on them keeps one branch and the branch
+  do `count`, `count_name_starts_with(...)`, `filter(...)` over the list and `map_names()`, and so does `+`, `-` or `*` of
+  such a count with another known whole number while the answer fits an `Integer` (`folder.functions.count >
+  equality + copies` in a copy is `true` or `false`), so an `if` on them keeps one branch and the branch
   not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
   (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first`, `last` and a
   name answer it as a `T?` proven present, so a `crash` on a `var` holding one is already proven and is removed;
@@ -1650,6 +1707,21 @@ with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_class
 `Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
 walked as one.
 
+### A member named while compiling is known
+
+A member looked up by a name written in the code, in a class the compiler can identify, is that member:
+`Shelf.attributes["count"].name` is the text `"count"` and its `.index` its place among `Shelf`'s attributes, both
+written into the generated code with no lookup while the program runs. A
+function's lookup answers a `FunctionDeclaration?`, so its `.name` folds once a `crash` (or a `fallback` or an `if`)
+proved the lookup present: after `crash List<Integer>.functions["append"]`, `List<Integer>.functions["append"].name`
+is `"append"`. The same holds through a `var` given such a lookup and never given anything else. Any copy of a
+generic class lists the same members, so `List<Integer>` answers for every list. A class the program asks nothing
+else of carries no reflection data for it.
+
+What stays a lookup: the object itself (handed on, kept, or compared with `==`, which asks which object it is), a
+function's `.index`, and an attribute's `.index` in a build that swaps code or answers typed lines, where a save can
+add attributes before it.
+
 ### A name looked up in each copy of a walk
 
 In a copy of a walk, a lookup by name over the walked class's `.functions` or `.attributes` is decided for that class,
@@ -1712,7 +1784,7 @@ that get past what is asked of it right after it. A name in `[]` is decided from
 answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
 all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
-`--check` reads every file.
+`--validate-unreached` reads every file.
 
 ### A function that answers a question while compiling
 

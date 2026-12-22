@@ -3,9 +3,9 @@
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var operands = LowOptimizationPasses.Operands()
 var indexes = Dictionary<String, Integer>()
-var wholes = List<List<Exact>>()
-var floats = List<List<Exact>>()
-var doubles = List<List<Exact>>()
+var wholes = List<List<Exact?>>()
+var floats = List<List<Exact?>>()
+var doubles = List<List<Exact?>>()
 var constant_flags = List<List<Boolean>>()
 var constant_values = List<List<Long>>()
 var narrows = List<List<Boolean>>()
@@ -17,6 +17,7 @@ var keyed_doubles = Dictionary<String, Exact>()
 var wild_floats = Dictionary<String, Exact>()
 var wild_doubles = Dictionary<String, Exact>()
 var holders = Holders(program)
+var unknown_fact = Exact()
 var region_doubles = Dictionary<String, Exact>()
 var killed = Dictionary<String, Boolean>()
 var regions_unknown = false
@@ -56,6 +57,7 @@ var _largest_unsigned_integer: Long = 4294967295
 
 func ExactSums(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
+    unknown_fact.forget()
 }
 
 func study() {
@@ -135,20 +137,17 @@ func spread_until_settled(function: LowIntermediaryRepresentation.LowFunction) {
 
 func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
     var register_total = operands.most_register_of(function)
-    var made_wholes = List<Exact>()
-    var made_floats = List<Exact>()
-    var made_doubles = List<Exact>()
+    var made_wholes = List<Exact?>()
+    var made_floats = List<Exact?>()
+    var made_doubles = List<Exact?>()
     var flags = List<Boolean>()
     var values = List<Long>()
     var counts = List<Integer>()
     var register = 0
     while register < register_total {
-        var whole = Exact()
-        made_wholes.append(whole)
-        var single = Exact()
-        made_floats.append(single)
-        var double = Exact()
-        made_doubles.append(double)
+        made_wholes.append(null)
+        made_floats.append(null)
+        made_doubles.append(null)
         flags.append(false)
         values.append(0)
         counts.append(0)
@@ -325,13 +324,10 @@ func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, ind
     if is_open {
         var parameter = 0
         while parameter < function.parameter_count {
-            var whole = fact_in(wholes, index, parameter)
             var declared = declared_parameter(function, parameter)
-            whole.take(declared)
-            var single = fact_in(floats, index, parameter)
-            single.forget()
-            var double = fact_in(doubles, index, parameter)
-            double.forget()
+            keep_fact(wholes, index, parameter, declared)
+            keep_fact(floats, index, parameter, unknown_fact)
+            keep_fact(doubles, index, parameter, unknown_fact)
             parameter = parameter + 1
         }
     }
@@ -365,15 +361,43 @@ func answered_whole_at(call: LowIntermediaryRepresentation.Instructions.CallAt, 
     return unknown_fact
 }
 
-func fact_in(lists: List<List<Exact>>, function_index: Integer, register: Integer): Exact {
+func fact_in(lists: List<List<Exact?>>, function_index: Integer, register: Integer): Exact {
     var facts = lists[function_index]
-    crash facts.class == List<Exact>
+    crash facts.class == List<Exact?>
     if register < 0 or register >= facts.count {
-        var unknown = Exact()
-        unknown.forget()
-        return unknown
+        return unknown_fact
     }
-    return facts[register]
+    var fact = facts[register]
+    if fact {
+        return fact
+    }
+    return Exact()
+}
+
+func keep_fact(lists: List<List<Exact?>>, function_index: Integer, register: Integer, fact: Exact) {
+    var facts = lists[function_index]
+    crash facts.class == List<Exact?>
+    facts[register] = fact
+}
+
+func join_fact(lists: List<List<Exact?>>, function_index: Integer, register: Integer, adding: Exact) {
+    var known = fact_in(lists, function_index, register)
+    var grown = grown_by(known, adding)
+    settle_fact(lists, function_index, register, known, grown)
+}
+
+func settle_fact(lists: List<List<Exact?>>, function_index: Integer, register: Integer, known: Exact, grown: Exact) {
+    if not known.is_empty {
+        settle_into(known, grown)
+        return
+    }
+    fallback not grown.is_empty
+    changed = true
+    if not grown.is_known or forgets_what_changes {
+        keep_fact(lists, function_index, register, unknown_fact)
+        return
+    }
+    keep_fact(lists, function_index, register, grown)
 }
 
 func float_of(function_index: Integer, register: Integer): Exact {
@@ -428,12 +452,6 @@ func definition_fact(function_index: Integer, instruction: Compiler.Instruction,
     return defined_decimal(instruction, size)
 }
 
-func get_unknown_fact(): Exact {
-    var unknown = Exact()
-    unknown.forget()
-    return unknown
-}
-
 func is_constant(register: Integer): Boolean {
     var flags = constant_flags[current]
     crash flags.class == List<Boolean>
@@ -455,13 +473,14 @@ func join_into(known: Exact, adding: Exact) {
 }
 
 # ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
-func join_an_integer_into(known: Exact, adding: Exact) {
+func join_an_integer(function_index: Integer, register: Integer, adding: Exact) {
+    var known = fact_in(wholes, function_index, register)
     var grown = grown_by(known, adding)
     var is_an_integer_range = grown.is_known and fits_an_integer(grown.low, grown.high)
     if not grown.is_empty and not is_an_integer_range and may_squeeze(known) {
         grown = integer_range(true)
     }
-    settle_into(known, grown)
+    settle_fact(wholes, function_index, register, known, grown)
 }
 
 # ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
@@ -470,7 +489,8 @@ func may_squeeze(known: Exact): Boolean {
     return known.is_empty or fits_an_integer(known.low, known.high)
 }
 
-func join_whole_into(known: Exact, adding: Exact, target: Integer) {
+func join_whole(target: Integer, adding: Exact) {
+    var known = fact_in(wholes, current, target)
     var grown = grown_by(known, adding)
     var narrow_flags = narrows[current]
     crash narrow_flags.class == List<Boolean>
@@ -481,7 +501,7 @@ func join_whole_into(known: Exact, adding: Exact, target: Integer) {
     if only_narrow and leaves_the_width and may_squeeze(known) {
         grown = integer_range(true)
     }
-    settle_into(known, grown)
+    settle_fact(wholes, current, target, known, grown)
 }
 
 func grown_by(known: Exact, adding: Exact): Exact {
@@ -818,7 +838,7 @@ func spread_through(function: LowIntermediaryRepresentation.LowFunction) {
     }
 }
 
-func read_fact(lists: List<List<Exact>>, local: Dictionary<Integer, Exact>, register: Integer): Exact {
+func read_fact(lists: List<List<Exact?>>, local: Dictionary<Integer, Exact>, register: Integer): Exact {
     if is_local and local.contains(register) {
         var held = local[register]
         crash held.class == Exact
@@ -841,14 +861,11 @@ func spread_one(instruction: Compiler.Instruction) {
     while index < targets.count {
         var target = targets[index]
         var whole = defined_whole(instruction, target)
-        var whole_known = fact_in(wholes, current, target)
-        join_whole_into(whole_known, whole, target)
+        join_whole(target, whole)
         var single = defined_decimal(instruction, 4)
-        var single_known = fact_in(floats, current, target)
-        join_into(single_known, single)
+        join_fact(floats, current, target, single)
         var double = defined_decimal(instruction, 8)
-        var double_known = fact_in(doubles, current, target)
-        join_into(double_known, double)
+        join_fact(doubles, current, target, double)
         local_wholes[target] = whole
         local_floats[target] = single
         local_doubles[target] = double
@@ -970,18 +987,15 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         while index < call.arguments.count {
             var argument = call.arguments[index]
             var whole = read_fact(wholes, local_wholes, argument)
-            var whole_parameter = fact_in(wholes, called, index)
             if callee.integer_parameters[index] == true {
-                join_an_integer_into(whole_parameter, whole)
+                join_an_integer(called, index, whole)
             } else {
-                join_into(whole_parameter, whole)
+                join_fact(wholes, called, index, whole)
             }
             var single = read_fact(floats, local_floats, argument)
-            var single_parameter = fact_in(floats, called, index)
-            join_into(single_parameter, single)
+            join_fact(floats, called, index, single)
             var double = read_fact(doubles, local_doubles, argument)
-            var double_parameter = fact_in(doubles, called, index)
-            join_into(double_parameter, double)
+            join_fact(doubles, called, index, double)
             index = index + 1
         }
     }

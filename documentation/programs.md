@@ -52,6 +52,29 @@ A constructor is setup, not logic, and the entry constructor is no exception: `f
 constructor ([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A program whose constructor grows
 complicated splits it into functions it calls, and then reads as a table of contents.
 
+### A program that never runs anything
+
+A class with functions, no constructor and nothing in its attributes that starts work would build into a program that
+ends at once, without a word. So building it is an error that names the constructor it lacks:
+
+```gdscript title=turns/turns.spite entry error
+var console = Console()
+
+func main() {
+    console.print("never shown")
+}
+```
+```diagnostic
+nothing in this program ever runs: a program runs by constructing its class, and 'Turns' has no constructor
+```
+
+No name but the class's own starts a program, `main` and `constructor` included. An attribute may start one: a class
+whose constructor does the work (`var level = Level()`), a call, text a class converts, or anything handed `this` or one
+of the class's functions.
+The error comes only when every attribute holds literals and objects that nothing starts, `Console()` among them. A
+folder that other programs load needs no constructor: `--validate-unreached` never asks for one, and neither does `--repl`, where the
+functions are called by hand.
+
 Nothing reaches the program by position, and a named value is never read by its text: `--level=3` and a bare `--verbose` reach the program only as the
 `Environment` attributes they set, `var level = 0` and `var verbose = false`, typed, with a default and a name the
 compiler checks ([below](#run-time-settings-environment)). `Program` has no `arguments()`, no `argument_named` and no
@@ -117,9 +140,11 @@ value on the command line must be a setting: a flag no field declares, or a word
 program with exit code 1 and an error saying how to declare it. A flag written in snake_case (`--worker_count=4`
 for `var worker_count = 1`) is refused the same way, with the kebab-case spelling to write. The
 default's literal is the setting's type: `false` is a `Boolean`, a whole number an `Integer`, `""` a `String`.
-A setting may also be a value of an enum the `Environment` declares, its type written, `var mood: Mood =
-'calm'`, and then only that enum's value names are accepted, the error listing them. Anything else is an error
-naming the forms. A value that is not of the setting's type
+A setting of any other type writes its type, and the text given is cast to it the way any text meeting that type is
+([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)): a value of an enum, `var mood: Mood = 'calm'`,
+takes only that enum's value names, the error listing them, and a class of the program, `var paint: Color =
+"#ffffff"`, is read through its `func Color(from: String): Color?`, a text it answers `null` for being refused. A
+value that is not of the setting's type
 (`--verbose=maybe`, or `VERBOSE=maybe` in the environment or a `.env` file) stops the program with exit code 1
 and an error naming the setting, the value and the form it takes, since the program was started wrong and there
 is no line of it to point to.
@@ -152,13 +177,13 @@ field, once, when `Environment()` is first made. A program given any argument ma
 entry starts, so one that never makes it still refuses a flag it does not declare, and a program given none pays
 nothing.
 
-A setting may be named like one of the compiler's own options: `var check = "none"` in `spite/environment.spite` is read from
-`--check=yes` on the built program's command line, and the compiler's `--check` is a different flag, given to `spite`.
+A setting may be named like one of the compiler's own options: `var validate_unreached = "none"` in
+`spite/environment.spite` is read from `--validate-unreached=yes` on the built program's command line, and the compiler's `--validate-unreached` is a different flag, given to `spite`.
 A setting named like a field the program's `spite/build.spite` declares is the error below, since a program's `Build` and
 `Environment` names share one set.
 
 ```gdscript title=spite/environment.spite
-var workers: Long = 1
+var workers = List<String>()
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
 var console = Console()
@@ -170,7 +195,7 @@ func SettingTypeError() {
 }
 ```
 ```diagnostic
-so it is declared with only a literal default, and the literal is its type
+so it is declared with a default, and its type is one a text converts to
 ```
 
 ## Compile-time settings: `Build`

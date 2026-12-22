@@ -1,4 +1,5 @@
 var is_learned = false
+var links_learned = 0
 var linked = List<String>()
 var linked_by_the_made = List<String>()
 var linked_side_by_side = List<String>()
@@ -18,8 +19,6 @@ var reading_function_key = ""
 var called_implicitly = [
     "drop"
     "equals"
-    "to_string"
-    "to_debug"
     "copy"
     "deep_copy"
     "get_count"
@@ -56,7 +55,15 @@ var summaries = Dictionary<String, List<BackReferenceStore>>()
 var named_counts = Dictionary<String, Integer>()
 var is_summarizing = false
 var expands_while_summarizing = false
-var appending = ["append", "insert", "prepend", "add", "set_at"]
+var language_names = LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var appending = [
+    library_members.list_append
+    library_members.list_insert
+    library_members.list_prepend
+    "add"
+    language_names.set_at_name
+]
 var folded_stores = List<BackReferenceStore>()
 var folded_by_ends = Dictionary<String, List<BackReferenceStore>>()
 var stores_by_ends = Dictionary<String, List<BackReferenceStore>>()
@@ -94,6 +101,7 @@ func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
 func learn(program: ProgramModel) {
     fallback not is_learned
     is_learned = true
+    links_learned = program.links_written()
     known_classes = program.classes
     program_order = program.order
     program.order.each(note_the_constructors)
@@ -539,7 +547,7 @@ func read_the_class(model: ClassModel) {
 func read_a_function(function: FunctionModel) {
     fallback function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     fallback not written.is_a_written_member(declaration)
     start_reading(function, declaration)
     reading_body = declaration.body

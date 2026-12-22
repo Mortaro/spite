@@ -214,106 +214,6 @@ func missing_words_of(shown: String): String {
     return "spite: '{shown}' was proven present, but reading it again answered nothing, since what it reads changed after the check, {place}\n"
 }
 
-func lower_symbol_from_text(read: HighIntermediaryRepresentation.Values.EnumFromText): Lowered {
-    var lowering = FunctionLowering(state)
-    var counting = Counting(state)
-    var values = Values(state)
-    var text = lowering.lower_value(read.text)
-    var target = lowering.new_register()
-    var zero = lowering.constant(0)
-    var cleared = LowIntermediaryRepresentation.Instructions.Copy(target, zero)
-    lowering.emit(cleared)
-    var after = lowering.new_block()
-    var index = 0
-    while index < read.enumeration.values.count {
-        var name = read.enumeration.values[index]
-        var value_type = Model.Type('object', "String")
-        var named = HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
-        var lowered_name = values.lower_text(named)
-        var arguments = List<Integer>()
-        arguments.append(text.value)
-        arguments.append(lowered_name.value)
-        var matches = lowering.new_register()
-        var compared = LowIntermediaryRepresentation.Instructions.Call(matches, "String.equals", arguments, -1, false)
-        lowering.emit(compared)
-        var answering = lowering.new_block()
-        var next = lowering.new_block()
-        var test = LowIntermediaryRepresentation.Instructions.Branch(matches, answering, next)
-        lowering.emit(test)
-        lowering.switch_to(answering)
-        var copied = LowIntermediaryRepresentation.Instructions.Copy(target, lowered_name.value)
-        lowering.emit(copied)
-        lowering.jump_to(after)
-        lowering.switch_to(next)
-        counting.release(lowered_name.value)
-        index = index + 1
-    }
-    lowering.jump_to(after)
-    lowering.switch_to(after)
-    crash read.text
-    counting.discard(text, read.text.value_type)
-    return counting.owned(target)
-}
-
-func lower_enum_from_text(read: HighIntermediaryRepresentation.Values.EnumFromText): Lowered {
-    var lowering = FunctionLowering(state)
-    var counting = Counting(state)
-    var values = Values(state)
-    if read.value_type.is_a_walked_name {
-        return lower_symbol_from_text(read)
-    }
-    var text = lowering.lower_value(read.text)
-    var target = lowering.new_register()
-    var presence = lowering.new_register()
-    var zero = lowering.constant(0)
-    var absent = LowIntermediaryRepresentation.Instructions.Copy(presence, zero)
-    lowering.emit(absent)
-    var cleared = LowIntermediaryRepresentation.Instructions.Copy(target, zero)
-    lowering.emit(cleared)
-    var after = lowering.new_block()
-    var index = 0
-    while index < read.enumeration.values.count {
-        var name = read.enumeration.values[index]
-        var number = read.enumeration.numbers[index]
-        crash number.class == Long
-        var value_type = Model.Type('object', "String")
-        var named = HighIntermediaryRepresentation.Values.TextConstant(name, value_type, false)
-        var lowered_name = values.lower_text(named)
-        var arguments = List<Integer>()
-        arguments.append(text.value)
-        arguments.append(lowered_name.value)
-        var matches = lowering.new_register()
-        var compared = LowIntermediaryRepresentation.Instructions.Call(matches, "String.equals", arguments, -1, false)
-        lowering.emit(compared)
-        counting.release(lowered_name.value)
-        var answering = lowering.new_block()
-        var next = lowering.new_block()
-        var test = LowIntermediaryRepresentation.Instructions.Branch(matches, answering, next)
-        lowering.emit(test)
-        lowering.switch_to(answering)
-        var value = lowering.constant(number)
-        var copied = LowIntermediaryRepresentation.Instructions.Copy(target, value)
-        lowering.emit(copied)
-        var one = lowering.constant(1)
-        var present = LowIntermediaryRepresentation.Instructions.Copy(presence, one)
-        lowering.emit(present)
-        lowering.jump_to(after)
-        lowering.switch_to(next)
-        index = index + 1
-    }
-    lowering.jump_to(after)
-    lowering.switch_to(after)
-    crash read.text
-    counting.discard(text, read.text.value_type)
-    return Lowered(target, presence)
-}
-
-func lower_enum_text(text: HighIntermediaryRepresentation.Values.EnumText): Lowered {
-    var lowering = FunctionLowering(state)
-    var number = lowering.lower_value(text.number)
-    return enum_text_of(number.value, text.enumeration, text.value_type)
-}
-
 func enum_text_of(number: Integer, enumeration: Model.EnumModel, string_type: Model.Type): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
@@ -514,7 +414,7 @@ func small_object(class_key: String, size: Integer): Integer {
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)
@@ -578,7 +478,7 @@ func call_the_fillers(
 ) {
     var lowering = FunctionLowering(state)
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, receiver, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(class_id, receiver)
     lowering.emit(loaded)
     var after = lowering.new_block()
     var fillers = state.layout.reached_fillers(call.shape.key)
@@ -596,8 +496,9 @@ func call_the_fillers(
 
 # ../../../../documentation/memory.md
 func is_a_shared_copy(call: HighIntermediaryRepresentation.Values.ShapeCall, filler: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var name = call.member.name
-    fallback name == "copy" or name == "deep_copy" or name == "_deep_copy_in"
+    fallback name == language_names.copy_name or name == language_names.deep_copy_name or name == "_deep_copy_in"
     if filler.kind == 'scalar' or filler.kind == 'enumeration' or filler.is_a_walked_name {
         return true
     }
@@ -675,7 +576,6 @@ func call_a_filler(
         counting.retain(own)
         var symbol_name = Lowered(own, -1)
         symbol_name.owned = true
-        symbol_name = quoted_as_the_member_asks(symbol_name, call.member.name)
         var copied_symbol = LowIntermediaryRepresentation.Instructions.Copy(target, symbol_name.value)
         lowering.emit(copied_symbol)
         lowering.jump_to(after)
@@ -686,7 +586,6 @@ func call_a_filler(
         var enumeration = enum_model_of(filler.name)
         var string_type = call.value_type
         var named = enum_text_of(own, enumeration, string_type)
-        named = quoted_as_the_member_asks(named, call.member.name)
         var copied_name = LowIntermediaryRepresentation.Instructions.Copy(target, named.value)
         lowering.emit(copied_name)
         lowering.jump_to(after)
@@ -710,13 +609,17 @@ func call_a_filler(
     }
     var member_name = call.member.name
     var filling_class = state.layout.program.class_named(filler.name)
-    if filling_class and member_name == "to_string" and not filling_class.function_named("to_string") {
-        member_name = "to_debug"
-    }
     if filling_class and call.member.is_an_attribute {
         member_name = "get_{member_name}"
     }
     var key = "{filler.name}.{member_name}"
+    var answer_type = filling_answer(filling_class, member_name)
+    if answer_type and presence < 0 and is_boxed_when_read(answer_type, call.value_type) {
+        call_and_box(key, passed, answer_type, call.value_type, target)
+        lowering.jump_to(after)
+        lowering.switch_to(next)
+        return
+    }
     if state.resumable_mode and lowering.is_resumable(key) {
         var working = Working(lowering)
         working.waited_into(key, passed, target, presence)
@@ -728,6 +631,42 @@ func call_a_filler(
     lowering.emit(called)
     lowering.jump_to(after)
     lowering.switch_to(next)
+}
+
+func filling_answer(filling_class: Model.ClassModel?, member_name: String): Model.Type? {
+    fallback filling_class
+    var function = filling_class.function_named(member_name)
+    fallback function
+    return function.answer
+}
+
+# ../../../../documentation/values_and_types.md#what-fits-a-type
+func call_and_box(key: String, passed: List<Integer>, answer_type: Model.Type, read: Model.Type, target: Integer) {
+    var lowering = FunctionLowering(state)
+    var answered = lowering.new_register()
+    var answered_presence = -1
+    if lowering.travels_as_two_words(answer_type) {
+        answered_presence = lowering.new_register()
+    }
+    if state.resumable_mode and lowering.is_resumable(key) {
+        var working = Working(lowering)
+        working.waited_into(key, passed, answered, answered_presence)
+    } else {
+        var called = LowIntermediaryRepresentation.Instructions.Call(answered, key, passed, answered_presence, false)
+        lowering.emit(called)
+    }
+    var made = Lowered(answered, answered_presence)
+    made.owned = lowering.counts_an_answer(answer_type)
+    var boxed = boxed_answer(made, answer_type, read)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, boxed.value)
+    lowering.emit(copied)
+}
+
+func boxed_answer(made: Lowered, answer_type: Model.Type, read: Model.Type): Lowered {
+    if read.is_nullable and answer_type.is_nullable {
+        return boxed_into_a_maybe(made, answer_type)
+    }
+    return boxed_into_a_shape(made, answer_type)
 }
 
 # ../../../../documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
@@ -751,7 +690,7 @@ func compare_a_held_class(
     var wanted = state.layout.class_id_of(filler_key)
     var wanted_register = lowering.constant(wanted)
     var other_class = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(other_class, other, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(other_class, other)
     lowering.emit(loaded)
     var same_class = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(
@@ -808,8 +747,9 @@ func compare_a_held_class(
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func held_equals_key(filler: Model.Type): String {
+    var language_names = Model.LanguageNames()
     if filler.is_a_walked_name {
-        return "String.equals"
+        return "String.{language_names.equals_name}"
     }
     var model = state.layout.program.class_named(filler.name)
     var is_compared_by_its_equals = filler.kind == 'object' or filler.kind == 'scalar'
@@ -862,15 +802,7 @@ func check_an_own_class(
 ) {
     var lowering = FunctionLowering(state)
     var argument_class = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(
-        argument_class,
-        argument,
-        0,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
+    var loaded = state.program.class_word_read(argument_class, argument)
     lowering.emit(loaded)
     var fillers = state.layout.program.fillers_of(call.shape.key)
     var index = 0
@@ -987,43 +919,6 @@ func boxes_a_filling_attribute(call: HighIntermediaryRepresentation.Values.Shape
         index = index + 1
     }
     return false
-}
-
-# ../../../../documentation/standard_library.md#console
-func quoted_as_the_member_asks(named: Lowered, member_name: String): Lowered {
-    if member_name == "to_debug" {
-        return quoted_enum_text(named, "'")
-    }
-    return named
-}
-
-func quoted_enum_text(named: Lowered, quote_text: String): Lowered {
-    var lowering = FunctionLowering(state)
-    var counting = Counting(state)
-    var values = Values(state)
-    var value_type = Model.Type('object', "String")
-    var quote = HighIntermediaryRepresentation.Values.TextConstant(quote_text, value_type, false)
-    var opening = values.lower_text(quote)
-    var arguments = List<Integer>()
-    arguments.append(opening.value)
-    arguments.append(named.value)
-    var joined = lowering.new_register()
-    var summed = LowIntermediaryRepresentation.Instructions.Call(joined, "String.sum", arguments, -1, false)
-    lowering.emit(summed)
-    counting.release(opening.value)
-    counting.release(named.value)
-    var closing_quote_value_type = Model.Type('object', "String")
-    var closing_quote = HighIntermediaryRepresentation.Values.TextConstant(quote_text, closing_quote_value_type, false)
-    var closing = values.lower_text(closing_quote)
-    var closing_arguments = List<Integer>()
-    closing_arguments.append(joined)
-    closing_arguments.append(closing.value)
-    var finished = lowering.new_register()
-    var closed = LowIntermediaryRepresentation.Instructions.Call(finished, "String.sum", closing_arguments, -1, false)
-    lowering.emit(closed)
-    counting.release(joined)
-    counting.release(closing.value)
-    return counting.owned(finished)
 }
 
 func decimal_converted(source: Integer, from_type: Model.Type, to_type: Model.Type): Lowered {

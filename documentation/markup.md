@@ -246,15 +246,92 @@ that object's attribute is written, and when `item` itself is given another obje
 whole program while compiling: only the classes some live piece reads get a hidden list of the pieces
 watching each object, a private `_jsx_writes` (an `Observer<String>`, which `jsx_watch_writes`, `jsx_unwatch_writes`
 and `_jsx_tell` only subscribe to, unsubscribe from and notify), and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
-The setter is the one the class writes, with the telling appended, or one the compiler writes.
+The setter is the one the class writes, with the telling appended, or one the compiler writes. A write through a setter
+the compiler wrote (`player.life = Life()`) is the plain store followed by the telling, so it keeps what was proven
+about `player.life` as any store does. The list belongs to the object: a copy starts with nobody watching it, and
+`equals` does not compare it.
 
 The piece fills and empties that list itself: after it runs, `_live_watching_0()` reads `item` again and, when it
 holds another object than last time, leaves the old one's list and joins the new one's, so a piece hears only the
 object it shows. A chain is followed link by link (`item.owner.name` watches `item` for `owner` and the owner for
-`name`), and so is a list entry (`items[0].name`). A function called on the object (`item.describe()`) counts as
-reading every attribute of its class.
+`name`), and so is a list entry (`items[0].name`). A function called on the object (`item.describe()`), or its
+getter (`item.total`), is followed into what it reads
+([What another object's function reads](#what-another-objects-function-reads)).
 This holds wherever the component's file is read: when it is read late (a class only a test class makes) and the
 object's class was already resolved, the compiler resolves that class again with its new members.
+
+### What another object's function reads
+
+A brace that reads `hero.total`, answered by `get_total()` or by a function, hears what that function reads: the
+attributes of `hero` it reads, private ones included, a list it walks and that list's items, another object
+(`owner.name`), a tree (`node.find_all_children(Pod)`) and what a lookup found there, and what each function it calls
+reads. It hears nothing else: a write of an attribute the function does not read runs no piece.
+
+```gdscript
+var node = TreeNode(this)
+
+func get_total(): Integer {
+    var total = 0
+    var pods = node.find_all_children(Pod)
+    var index = 0
+    while index < pods.count {
+        var pod = pods[index]
+        total = total + pod.size
+        index = index + 1
+    }
+    return total
+}
+```
+
+`<Label shown={hero.total} />` runs again when a `Pod` is placed under the hero, taken out or moved, and when the
+`size` of a `Pod` standing there is written.
+
+A function is followed only while it does nothing but read. One that writes an attribute, asks a singleton, makes tags or
+calls something the compiler cannot follow counts as reading every public attribute of its class, and the compiler
+says in a note that it may miss what only that function reads
+([A read the compiler cannot follow](#a-read-the-compiler-cannot-follow)). A build that swaps code compiles in full
+when a save changes what such a function reads
+([hot_reload.md](../compiler/documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full)).
+
+### One change runs a piece once
+
+A piece that hears one change in two places, a list through two names or two nodes that are both moved, runs once. Each run
+leaves everything the last one listened to and joins what it read this time, and a change tells only those that were
+listening when it began, once each.
+
+A piece never runs because of itself: what it changes in a tree while it runs, its own tags placed under the node it
+reads included, does not start it again.
+
+### A chain that may be missing
+
+A chain may pass a value that can be missing: with `var hero: Body? = null`, a function that narrows `hero` and answers
+`hero.life.points` reads through it. The piece listens as far as the chain goes: while `hero` is null it listens to
+nothing below it, once `hero` is given a body it listens to that body and to its life, and when `hero` is set back to
+null it leaves both. The same holds for a null in the middle (`hero.weapon.owner.name`) and for an entry of a list or a
+dictionary (`party[0].life.points`).
+
+### An object held as a type
+
+A chain may pass an object held as a `type`: with `type Fighter { life: Body.Life }` and `var hero: Fighter? = null`,
+a brace reading `hero.life.points` hears what a chain of classes would. A write to `points` runs it, another life
+given to the hero runs it and moves it to the new life, and so does another hero of any class. A member one of those
+classes answers with a function is followed for that class as for an object held as its own class
+([What another object's function reads](#what-another-objects-function-reads)), and a tree read through the `type`
+(`hero.node.children`) is heard the same way.
+
+The compiler sees the whole program, so it knows each class given to the `type`. Each class of the program that has the
+`type`'s members can tell its writes; one that is never given to the `type`, and that no other brace reads, tells
+nothing in a finished build: it has no list of watchers and its writes are plain stores
+([optimizations.md](../compiler/documentation/optimizations.md#a-class-no-piece-watches-tells-nobody)). A build that
+inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the list, since a save or a typed line may
+give it to the `type` later.
+
+A class of the standard library given to the `type` cannot tell its writes. The compiler says so in a note that does
+not stop the build, naming that class:
+
+```
+shelf.spite: note: a brace reads through a 'Named', and the compiler cannot hear a write to a 'File' given to it: it does not run again when that object is written
+```
 
 ### A list a brace reads
 
@@ -273,6 +350,57 @@ returned by a function used as a value) may be changed by anyone holding it, so 
 its type may run the piece, and a proof across it is undone as for any call that may write
 ([failure.md](failure.md#nothing-fails-silently)).
 
+### A list read item by item
+
+An item read from a list is a read of that item, however it is written: `var pod = pods[index]` and then `pod.size`,
+`pods[index].size` in place, or `pods.sum_size()`. The brace runs again when the list changes and when the `size` of an
+item it read is written; an item it did not read runs nothing.
+
+```gdscript
+var pods = List<Pod>()
+
+func Board() {
+    <Label shown={size_at(1)} />
+    <Label shown={pods.sum_size()} />
+}
+
+func size_at(index: Integer): Integer {
+    fallback index >= 0 and index < pods.count
+    return pods[index].size
+}
+```
+
+The first label hears only the second pod, the other one every pod.
+
+A long list costs what changed. A run compares each item it reads with the one the last run read in that place, and listens
+only to those that are new: an `append` to ten thousand pods joins one, and a write to one joins none. When items were
+taken out or moved, the run leaves those it no longer reads. A piece that also reads an object of the same class
+through a chain of attributes leaves and joins all of them on each run instead, so that one write still runs it once.
+
+### What a list is asked
+
+An operation written from an attribute (`sum_size`, `any_ready`, `sort_by_name`, `map_names`) reads that attribute of every
+item. The compiler takes this from the operation's own declaration, a function of the list with an
+`AttributeDeclaration` parameter, so each such operation of `List` and `Dictionary` is heard with no list of names kept
+anywhere. A function handed to the list, `pods.filter(is_big)`, is read with each item as its parameter. An
+operation that changes the list is a change like any other, and a brace only reads
+([A live piece only reads](#a-live-piece-only-reads)).
+
+Where the compiler cannot tell what is read, it says so in a note ([A read the compiler cannot
+follow](#a-read-the-compiler-cannot-follow)).
+
+### An object shown as text
+
+An object shown as text is read through its `String(from:)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): with
+`func String(from: Pod): String` answering `"pod of {from.size}"`, a brace showing `"{pod}"` runs again when the `size` of
+that pod is written, and one showing `"{pods}"` when a pod is added, taken out or any pod's `size` is written. It
+holds in a text hole, for an attribute that takes a `String` (`text={pod}`), for a local declared a `String` and for a
+function that answers one, and for what a function of the class answers to be shown (`"first {first()}"`). What that
+`String(from:)` does not read runs nothing. An object another object's function answers is not followed there
+(`"{hero.best()}"`): the compiler says so in a note, and a local holding it is heard
+(`var best = hero.best()`, then `"{best}"`).
+
 ### A call reads what its function reads
 
 A brace calling a function of the class, `title={describe()}`, reads what that function's own lines read, and what
@@ -285,9 +413,10 @@ call of that getter, so the piece runs again when what the getter reads is writt
 A local whose value is not a chain of attributes, and a parameter or local of a function the piece calls, is followed
 by the object it holds each time the piece runs: when its line gives it a value, the piece starts listening to that
 object's attributes it reads, and when the piece runs again it stops listening to all of them and listens to what its
-locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
-piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
-written. The same holds for a list given among the children a tag is passed, since the block is made again with
+locals hold this time. A local that names a path is that path: with `var pods = hero.pods`, `pods.count` hears what
+`hero.pods.count` would. A list or dictionary held by a local, by a parameter or as a function's answer is listened to
+itself, so a change of it runs the piece, and so is what gave it: `var drawn = panel_layers()` runs the piece
+again when what `panel_layers` reads is written. A local given another value later is followed by each value it was given. The same holds for a list given among the children a tag is passed, since the block is made again with
 its line, and for a block after that line reading it (`while index < drawn.count`). So the piece runs again when one of those
 objects is written, and for no other write:
 
@@ -350,9 +479,11 @@ object's watchers run the parent's pieces, and the parent takes this component a
 piece therefore works out its value first and then gives it to the tag that stands at that moment: the tag made
 anew gets the newest value, the one thrown away is never drawn into, and a component whose tag went away in between
 is left as it is. In `_live_0()` this is a local holding the value, declared with the type the write takes: the
-parameter of the tag's setter for that prop when it has one, else the attribute's declared type. Nothing is read
+parameter of the setter the tag's file writes for that prop when it has one, else the attribute's own type. Nothing is read
 from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
 the brace is read as the prop wants it, as it is when the tag is first made.
+An attribute whose default leaves out a class's codegen value (`var position = Vector3(0.0, 1.0, 0.0)`) names no whole
+type, so there the local is declared without one and takes the class of the value.
 
 ### A read the compiler cannot follow
 
@@ -366,9 +497,17 @@ slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cann
 These are: a member of what a call answers when the answer is an object (`pick().name`), a call through a function
 value kept in an attribute or local, and a local given a value where it cannot be run again
 ([above](#a-local-given-again)). A local or parameter is followed by what it holds instead
-([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
-standard library other than a list or dictionary) is reported the same way, and its writes are not heard. A class of
+([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a union, or a class of the
+standard library other than a list or dictionary) is reported the same way, and its writes are not heard. An object held
+as a `type` is heard through the classes given to it ([above](#an-object-held-as-a-type)). A class of
 a folder the program loads (`load "shop"`) is read like the program's own, and its writes are heard.
+
+A function of another object that does more than read ([above](#what-another-objects-function-reads)) keeps the brace
+heard for that object's public attributes, and the note says what may be missed:
+
+```
+board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written
+```
 
 ### An error in a live piece names its line
 
@@ -458,7 +597,7 @@ switch mood {
 
 becomes `<Row title={row_title} shade={row_shade} />`, `get_row_shade` answers `switch mood { 'calm': return 1
 'busy': return 2 'quiet': return 3 }`, one case per line, and the message says `the cases made the same 'Row'`.
-When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#switch-over-a-union)
+When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value)
 asks for (`if mood == 'busy' { return _busy_title }`, then `return _rest_title`), and a case answering what `_:`
 answers is left to `_:`.
 
@@ -1193,11 +1332,16 @@ var intensity = 0
 
 A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children` or `node.find_first_parent(Camera)` alike, runs again
 whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
-and when the node itself, or one above it, is moved. The piece listens to the node it reads, as it listens to a
+and when the node itself, or one above it, is moved. One move runs it once. What a lookup found is followed too:
+a brace reading `pod.size` of the `pod` that `hero.node.find_first_child(Pod)` answered, or of each one in
+`find_all_children(Pod)`, runs again when that `size` is written, and so does one showing the found list as text
+(`"{pods}"`); one reading only `pods.count` does not. It does not matter how the node is reached: through an
+attribute, a parameter, a local or an object held as a `type`. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
 `on_enter_tree` bookkeeping is written for it.
-A node no piece listens to tells no one, and what it would tell with is left out of the program
-([optimizations.md](optimizations.md#an-observer-nothing-subscribes-to-is-never-told)).
+A node no piece listens to tells no one. When no piece of the program listens to a tree, a release build leaves out what it
+would tell with and the walk that looks for a listener, so moving a branch costs the same however many nodes it has
+([optimizations.md](optimizations.md#a-move-in-a-tree-nobody-hears-walks-nothing)).
 
 ```gdscript title=live_lookup/live_lookup.spite entry
 func LiveLookup() {
@@ -1307,9 +1451,36 @@ one that nothing reads is renamed `_damage`. These two wait for the next read of
 fix, such as a loop rewritten as a member template, so neither is lost to the other. Inside a function that holds tags, a fix found after building is
 written for every statement that holds no tag: the statement at the fix's line reads the same as written, so it
 takes the fix in the file as it is written, and the tags around it stay tags (`fallback item` before
-`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around). A fix on a
-statement that holds a tag, and an `if` that only guards the statements after it, which would move them, are told
-as errors instead, except the ones below.
+`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around), and an `if`
+that only returns before the code after it becomes a `fallback` there too (`if not _ready { return null }` before
+`return <Label text="ready" />` is written `fallback _ready`). A fix on a statement that holds a tag is told as an
+error instead, except the ones below.
+
+### A fix of one value reaches a tag
+
+A fix found after building that only rewrites one value, a call, a member, a comparison or a literal, is written into
+that value's own place in the file even on a line that holds a tag: in a prop, a brace or a statement among the tags.
+Only that value's text changes, and the tag around it stays as its author wrote it, so
+`<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
+A number a preset spells digit for digit (`size={3.1415927}` is written `size={Float.Pi()}`) and a `<>` the
+arguments decide (`position={Vector3(1.0, 2.0, 3.0)}`) are written the same way. The value is found by its line and
+column in the file as it is written; one the compiler wrote itself has no such place and stays the error.
+
+### A fix of a statement reaches a tag
+
+A fix that removes a statement or replaces one with what it runs is made in the file as it is written too, when the
+statement stands in a block: a `crash name` that proves nothing inside a `while` among the tags is removed, an `if`
+decided while compiling gives way to the tags it holds, and a `_:` after cases that name every value goes from a
+`switch` whose cases return tags. A statement standing directly among the tags has no block around it, so such a fix
+of it stays the error. Three or more `if`s returning a tag each are not gathered into a `switch`: a tag is built in
+several steps, so they are not a chain of plain returns.
+
+### A local that only returns its tag
+
+A local that holds a tag and is returned on the next line, `var badge = <Badge text="kept" />` before `return badge`,
+is written as `return <Badge text="kept" />` in the file as it is written, as a local holding any other value is
+(`fixed: 'badge' was declared only to be returned on the next line; wrote its tag after 'return'`). One with a
+written type is left as it is.
 
 ### A loop a member template replaces is rewritten in a file that holds tags
 

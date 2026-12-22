@@ -663,6 +663,7 @@ func is_a_judged_attribute(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     name: String,
 ): Boolean {
+    var language_names = Model.LanguageNames()
     var internal_name = view.internal_name_of(name)
     fallback internal_name.class == String
     var held_type = view.declared_type_of(internal_name)
@@ -671,13 +672,22 @@ func is_a_judged_attribute(
     fallback is_an_object and context.has_a_class(held_type)
     var model = context.class_of(held_type)
     var library = Mapping.LibraryFile()
-    fallback not library.holds(model.file.path) and not model.function_named("drop")
+    fallback not library.holds(model.file.path) and not model.function_named(language_names.drop_name)
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(member.name)
-    fallback not model.function_named(setter_name)
+    var setter = model.function_named(setter_name)
+    fallback not is_a_setter_of_its_own(setter)
     var attribute = model.attribute_named(member.name)
     fallback attribute
     return attribute.attribute_type.kind != 'handle'
+}
+
+# ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func is_a_setter_of_its_own(setter: Model.FunctionModel?): Boolean {
+    fallback setter
+    fallback setter.declaration
+    var written = Symbols.Written.Members()
+    return not written.is_a_written_member(setter.declaration)
 }
 
 func check_the_lost_write(
@@ -809,7 +819,8 @@ func is_a_new_member_call(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     studying: List<String>,
 ): Boolean {
-    if callee.name == "copy" or callee.name == "deep_copy" {
+    var language_names = Model.LanguageNames()
+    if callee.name == language_names.copy_name or callee.name == language_names.deep_copy_name {
         return true
     }
     var held_model = class_held_by(context, model, callee.target, studying)

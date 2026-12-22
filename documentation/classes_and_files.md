@@ -84,7 +84,7 @@ folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
 the capital in front of a lowercase letter starts the next. So the file of `XYPlot` is `xy_plot.spite`, and writing
 `XYPlot` or `XyPlot` names the class of `xy_plot.spite`, which the compiler calls `XyPlot`, its file's name in
-`pascal_case`. The rule is the library's `snake_case`, which anyone can call
+`pascal_case`. So `func XYPlot()` in that file is its constructor, and the formatter writes it `func XyPlot()`. The rule is the library's `snake_case`, which anyone can call
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case` is `"xy_plot"`.
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
@@ -630,6 +630,37 @@ whose default reads 'started': ...` for a circle through a write, and `the defau
 itself, and '_count' has no value until its default is done: give it a default that does not write it` for a
 default whose function sets its own attribute, a write its default would undo.
 
+### Defaults run first in every constructor
+
+A constructor starts by giving the attributes their defaults, in the order above, and then runs its own body. The
+arguments of a making are worked out before that, as for any call, so the order is always the arguments, then the
+defaults, then the body. A default with an effect has run before the constructor's first line, and the body reads
+the defaults' values:
+
+```gdscript title=defaults_first/defaults_first.spite entry
+var console = Console()
+
+var greeting = shown("the default")
+
+func DefaultsFirst() {
+    console.print("the constructor, after {greeting}")
+}
+
+func shown(text: String): String {
+    console.print(text)
+    return text
+}
+```
+```output
+the default
+the constructor, after the default
+```
+
+A class without a constructor is given its defaults when it is made. A conversion (`func Box(from: Size)`) and a
+preset make their object with a constructor or a plain `Box()`, so the object they answer has its defaults the
+same way. A default the constructor replaces before anything reads it, and whose making does nothing else, is
+skipped ([above](#a-default-the-constructor-replaces-is-removed)).
+
 There is one function per name. A file declaring a name twice is an error, `'DuplicateFunction' declares 'twice'
 twice: a later file may reopen a class and replace a declaration, but one file declares each name once`, and there
 is no overloading: an argument is cast to the parameter's type instead
@@ -780,6 +811,21 @@ other presets or a constructor call on literals: it does no work but building. T
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
 `Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
+
+A preset is a function, so it is called: `Float.Pi` where a value belongs is rewritten to `Float.Pi()`. Where a type
+belongs, or with an argument, it is an error that says what the name is:
+
+```gdscript title=preset_type/preset_type.spite entry error
+var console = Console()
+
+func PresetType() {
+    var angle: Float.Pi = 1.5
+    console.print(angle)
+}
+```
+```diagnostic
+'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
+```
 
 A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 

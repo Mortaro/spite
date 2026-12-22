@@ -286,11 +286,7 @@ func write_the_headers() {
     layout.dword(64)
     layout.dword(_portable_executable_signature)
     layout.word(_x64_machine_type)
-    if layout.read_only_start > 0 {
-        layout.word(3)
-    } else {
-        layout.word(2)
-    }
+    layout.word(3)
     layout.dword(0)
     layout.dword(0)
     layout.dword(0)
@@ -300,14 +296,10 @@ func write_the_headers() {
     var code_count_3 = code.filled_bytes
     write_a_section(".text", code_count_3, layout.text_address, _code_section_characteristics)
     var data_count_3 = layout.data.filled_bytes
-    if layout.read_only_start > 0 {
-        write_a_section(".data", layout.read_only_start, layout.data_address, _data_section_characteristics)
-        var read_only_count = data_count_3 - layout.read_only_start
-        var read_only_address = layout.data_address + layout.read_only_start
-        write_a_section(".rdata", read_only_count, read_only_address, _read_only_section_characteristics)
-    } else {
-        write_a_section(".data", data_count_3, layout.data_address, _data_section_characteristics)
-    }
+    write_a_section(".data", layout.read_only_start, layout.data_address, _data_section_characteristics)
+    var read_only_count = data_count_3 - layout.read_only_start
+    var read_only_address = layout.data_address + layout.read_only_start
+    write_a_section(".rdata", read_only_count, read_only_address, _read_only_section_characteristics)
     while layout.file.filled_bytes < header_size {
         layout.file.append(0)
     }

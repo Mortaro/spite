@@ -258,6 +258,36 @@ var mass = 1
 '_set_body(null)' is a call: it runs '_set_body' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_set_body'
 ```
 
+### A function read without its call is not its answer
+
+The other way round, a function named without `()` is the function, not what it answers. Reaching into it, putting
+it in a text's hole, comparing it with a value, testing it as a condition or passing it where a value is wanted is
+refused, naming the function and the call to write; one that takes arguments lists them:
+
+```gdscript title=uncalled_function_error/uncalled_function_error.spite entry error
+var console = Console()
+
+func UncalledFunctionError() {
+    var item = Item()
+    var size = item.key.length
+    console.print(size)
+}
+```
+```gdscript title=uncalled_function_error/item.spite
+var name = "ink"
+
+func key(): String {
+    return name
+}
+```
+```diagnostic
+'key' is a function of Item: write 'key()'
+```
+
+`item.keyed.length`, with `func keyed(prefix: String): String`, says `'keyed' is a function of Item taking (prefix):
+call it with them, 'keyed(...)'`. Where a function value is wanted, the name alone stays right
+([above](#functions-are-values)).
+
 ## Variadic arguments
 
 A last parameter written `...name: List<Type>` takes every remaining argument, written one by one at the call,
@@ -346,7 +376,7 @@ constraint; `attributes` and `functions` are met the same way ([reflection.md](r
 
 A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
 function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Making text of a
-value typed by a `type`, in a hole, `console.print` or a `String` place, goes through the compiler's `type Printable`
+value typed by a `type`, in a hole, `console.print` or a `String` place, goes through `Console.Printable`
 ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): every class that reaches
 it needs its own `String(from:)`, and nothing stands in for a missing one.
 
@@ -1129,7 +1159,9 @@ fixed: 'hero.full_name()' calls what Hero answers as an attribute; wrote 'hero.f
 ```
 
 Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a function: write
-'hero.full_name', with no parentheses`.
+'hero.full_name', with no parentheses`. A name holding a function or a class is called: `shelf.kind()` with
+`var kind: Class = Rock` makes a `Rock`, and so does a getter answering a `Class`
+([reflection.md](reflection.md#a-call-built-before-it-runs)).
 
 ## Use the operator, not its function
 

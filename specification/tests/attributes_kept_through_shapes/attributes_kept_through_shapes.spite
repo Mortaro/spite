@@ -5,11 +5,16 @@ type Counting {
 var console = Console()
 var program = Program()
 
+var adders = List<Function<Counting, Integer, Nothing>>()
+
 func AttributesKeptThroughShapes() {
     var circle = Circle()
     var square = Square()
-    add_up(circle, 1000)
-    add_up(square, 10)
+    adders.append(add_up)
+    var adding = adders[0]
+    crash adding
+    adding(circle, 1000)
+    adding(square, 10)
     console.print(circle.total, square.total, circle.radius)
     var shape_away = accesses_away_from_calls("function AttributesKeptThroughShapes.add_up:", " at r")
     console.print("accesses in the loop away from its calls:", shape_away)
@@ -34,6 +39,7 @@ func accesses_away_from_calls(heading: String, marker: String): Integer {
     crash written.class == String
     var lines = written.split("\n")
     var in_the_function = false
+    var was_found = false
     var block_accesses = 0
     var block_calls = false
     var block_ends = false
@@ -54,6 +60,7 @@ func accesses_away_from_calls(heading: String, marker: String): Integer {
         }
         if line.starts_with("function ") {
             in_the_function = line.starts_with(heading)
+            was_found = was_found or in_the_function
         } else if in_the_function {
             if line.contains(marker) {
                 block_accesses = block_accesses + 1
@@ -70,5 +77,6 @@ func accesses_away_from_calls(heading: String, marker: String): Integer {
     if in_the_function and not block_calls and not block_ends and not block_first {
         away = away + block_accesses
     }
+    crash was_found
     return away
 }

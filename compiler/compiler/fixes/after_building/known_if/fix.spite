@@ -26,14 +26,19 @@ func fixed_a_class_test(
 ) {
     var answer = rule.check_an_answered_class_test(context, site)
     fallback answer.is_fixable
-    var statement = rule.if_at_the_site(site)
-    if not statement {
-        var checks = Fixes.AfterBuilding.ProvenCheck.Fix()
-        checks.removed_a_narrowed_test(context, site)
-        return
-    }
     var shown = context.shown(site.checked_type)
     var said = what_the_test_knew(site, shown)
+    var statement = rule.if_asking_only_the_test(site)
+    if not statement {
+        if rule.holds_a_narrowed_test(context, site) {
+            var checks = Fixes.AfterBuilding.ProvenCheck.Fix()
+            checks.removed_a_narrowed_test(context, site)
+            return
+        }
+        var values = Fixes.AfterBuilding.AnsweredTest.Fix()
+        values.fixed(context, site, said)
+        return
+    }
     var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()
     deciding.replace_by_what_it_runs(context, site, statement, site.holds, said)
 }

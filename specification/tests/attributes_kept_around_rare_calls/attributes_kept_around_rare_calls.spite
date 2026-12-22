@@ -1,11 +1,16 @@
 var console = Console()
 var program = Program()
 
+var runs = List<Function<Integer, Nothing>>()
+
 var _later_limit = 50000
 
 func AttributesKeptAroundRareCalls() {
     var tally = Tally()
-    tally.count_up(1000)
+    runs.append(tally.count_up)
+    var count_up = runs[0]
+    crash count_up
+    count_up(1000)
     tally.trim(_later_limit)
     var rare_count = tally.rare.count
     var weight: Long? = tally.weight * 1000.0
@@ -26,6 +31,7 @@ func accesses_away_from_calls(): Integer {
     crash written.class == String
     var lines = written.split("\n")
     var in_the_loop = false
+    var was_found = false
     var block_accesses = 0
     var block_calls = false
     var block_ends = false
@@ -46,11 +52,12 @@ func accesses_away_from_calls(): Integer {
         }
         if line.starts_with("function ") {
             in_the_loop = line.starts_with("function AttributesKeptAroundRareCalls.Tally.count_up:")
+            was_found = was_found or in_the_loop
         } else if in_the_loop {
-            if line.contains("in Tally.total") or line.contains("in Tally.weight") or line.contains("in Tally.largest") {
+            if line.contains("in AttributesKeptAroundRareCalls.Tally.") {
                 block_accesses = block_accesses + 1
             }
-            if line.contains("(") {
+            if line.contains("(") or line.contains(" = allocate ") {
                 block_calls = true
             }
             if line.contains("return") {
@@ -62,5 +69,6 @@ func accesses_away_from_calls(): Integer {
     if in_the_loop and not block_calls and not block_ends and not block_first {
         away = away + block_accesses
     }
+    crash was_found
     return away
 }

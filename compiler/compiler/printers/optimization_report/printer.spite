@@ -26,7 +26,8 @@ var depths = List<Integer>()
 var depth = 0
 var statement_line = 0
 var whole_numbers = ["Tiny", "Byte", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
-var growing = ["append", "prepend", "insert"]
+var library_members = Symbols.LibraryMembers()
+var growing = [library_members.list_append, library_members.list_prepend, library_members.list_insert]
 var paths = Outputs.RelativePaths("")
 var report_folder: String
 var program_name: String
@@ -108,7 +109,7 @@ func add_the_drop_places(written: List<String>) {
     written.append("## {drops.title} ({counted})")
     written.append("")
     if not is_lowered {
-        written.append("Only a build lowers the program, so `--check` lists no drop place.")
+        written.append("Only a build lowers the program, so `--validate-unreached` alone lists no drop place.")
         return
     }
     written.append(
@@ -350,8 +351,6 @@ func inner_values_of(value: Compiler.Value): List<Compiler.Value> {
         HighIntermediaryRepresentation.Values.AttributeRead: add_present(found, value.object)
         HighIntermediaryRepresentation.Values.Function.Value: add_present(found, value.receiver)
         HighIntermediaryRepresentation.Values.NumberRoom: add_both(found, value.made, value.number)
-        HighIntermediaryRepresentation.Values.EnumText: add_present(found, value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: add_present(found, value.text)
         HighIntermediaryRepresentation.Values.WholeNumber: return found
         HighIntermediaryRepresentation.Values.DecimalNumber: return found
         HighIntermediaryRepresentation.Values.TextConstant: return found
@@ -418,10 +417,11 @@ func add_a_list_reference(list_key: String) {
 }
 
 func why_it_is_a_reference(element: Model.Type, held: Model.ClassModel): String {
+    var language_names = Model.LanguageNames()
     if element.is_nullable {
         return "an item may be null, and only an item that is always there is laid inline"
     }
-    if held.function_named("drop") {
+    if held.function_named(language_names.drop_name) {
         return "'{held.shown}' has a drop(), which runs on the object itself"
     }
     var index = 0
@@ -530,7 +530,8 @@ func read_a_copy(
     copied: HighIntermediaryRepresentation.Values.Call,
     place: Integer,
 ) {
-    fallback copied.function.name == "copy" and copied.arguments.is_empty
+    var language_names = Model.LanguageNames()
+    fallback copied.function.name == language_names.copy_name and copied.arguments.is_empty
     var copied_type = copied.value_type
     var model = high.model.class_named(copied_type.name)
     fallback model and copied_type.kind == 'object'
@@ -673,8 +674,6 @@ func escapes(value: Compiler.Value?, name: String): Boolean {
         HighIntermediaryRepresentation.Values.PresenceTest: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Conversion: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.NumberRoom: return any_inner_escapes(value, name)
-        HighIntermediaryRepresentation.Values.EnumText: return any_inner_escapes(value, name)
-        HighIntermediaryRepresentation.Values.EnumFromText: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Class.Object: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Class.OfValue: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Function.Fact: return any_inner_escapes(value, name)

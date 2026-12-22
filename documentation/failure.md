@@ -80,6 +80,7 @@ There is one rule, and every form below follows it.
 | Written | When it is null |
 |---|---|
 | `if value { } else { }` | runs the `else`; inside the `{ }`, `value` is a `T` |
+| `if not value { } else { }` | runs the block; inside the `else`, `value` is a `T` |
 | `fallback value` | the function answers "nothing" (below); after it, `value` is a `T` for the rest of the block |
 | `if not value { return ... }` | the block runs and leaves; after it, `value` is a `T` for the rest of the block |
 | `crash value` | the program halts; after it, `value` is a `T` |
@@ -92,6 +93,10 @@ so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[inde
 `0.0`. Either way, a condition that passes narrows. To ask only whether a value is there, whatever it holds, write
 `value.class == T`: `crash keys[index].class == Double` passes on `0.0`, `if count.class == Integer` runs on `0`, and both narrow
 the same way. `fallback flag` and `crash flag` on a `Boolean?` pass only when the flag is there and `true`.
+
+After an `if`, with or without its `else`, a value is what every way that reaches the next line proved it to be, a
+way that returns or halts left out: `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does
+an assignment proven again inside the block ([proofs.md](proofs.md#a-proof-made-on-every-way-holds-after-the-if)).
 
 `fallback value and other_condition` narrows too, and `other_condition` already sees the narrowed type. Each side of
 an `and` narrows on its own, for `fallback`, `crash` and `if` alike, since each is known true when the whole is:
@@ -231,7 +236,9 @@ That compiles, with `fixed: 'watcher' only copied 'tracker' so it could be narro
 A check on something that cannot be null proves nothing: `fallback tracker` written twice, or a `fallback` on a
 plain `Tracker`. On a line of its own the compiler removes it and names the check that already proved it ("fixed:
 'tracker' was already narrowed by 'fallback tracker' on line 8; removed this check"), whatever the type, text and
-numbers included, and so does a `crash value.class == T` or `fallback value.class == T` once `value` is already narrowed to `T`
+numbers included; a `fallback` or `crash` on a plain `Tracker` is removed with "this value cannot be null here", and no error
+calls the `Tracker` a condition that is not a `Boolean`, since the line is gone once the compile ends (an `if` or
+`while` on a plain `Tracker`, which nothing removes, still is that error); and so does a `crash value.class == T` or `fallback value.class == T` once `value` is already narrowed to `T`
 ("fixed: 'found' was already narrowed by the 'if found.class != String' on line 15, which leaves; removed this check"). An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
 the 'if' and kept the code it runs". In a `while` condition, and on either side of an `and` or `or`, it is an error with the same words, ending in "remove this check".
 A `while` condition is tested again after its body, so it is a new proof when the body may change what it tests:
@@ -248,7 +255,14 @@ a write to the narrowed path itself included, and in a loop no next pass reads i
 still undoes the proof. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about
 `rack.item` when `clear` may write it, while `if clear(rack) and rack.item` does. So does a call earlier in the
 same statement: `var sum = clear_count(rack) + rack.item.number` reads `rack.item` after the call, and is refused.
-A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`.
+A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`, and it
+starts with the opposite of the condition: past `if not one or not one.animal { } else {`, both `one` and `one.animal`
+are there. The `else` of an `and` starts with nothing new, since either side may be the false one.
+
+A check of a path checks every link before it, so `if is_open and node.next.next {` proves `node.next` as well, and
+`if not node.next.next { } else {` does in its `else`. `node.next.next.class == Node` says the same. Where the path is not there,
+any link may be the missing one, so nothing is proven: not in the `else` of `if node.next.next`, not inside
+`if not node.next.next {`, and on neither side of an `or`.
 
 Proving it again is a check like any other: `fallback`, `crash` or `if` on the same path after that line tests the value at run time and narrows it again. With nothing that undoes the proof between, the same check is a repeat, and the compiler removes it.
 
@@ -269,6 +283,10 @@ A list proof watches everything that may be the same list: a shrink through a lo
 `alias.clear()`) or through a parameter, a call or a write that may give the attribute another list
 (`shelf.renew()` assigning `items`), and a count kept in a `var` before such a call all undo it. A list the function
 made itself, or a `copy()`, is its own until it is stored or passed.
+What was proven below an item (`items[0].life`) is gone too when another item may stand there: after `insert`, `prepend`, `reverse` or a
+write into the list, while `append` keeps it ([an item that may have moved](proofs.md#an-item-that-may-have-moved-is-proven-again)).
+The same holds for whatever an index, a key or a getter is read from: moving `cursor.index` on undoes `items[cursor.index]`
+([everything a path is read through](proofs.md#everything-a-path-is-read-through-may-undo-its-proof)).
 
 ```gdscript title=call_undoes_proof_error/monster.spite
 var name = "goblin"
@@ -1154,9 +1172,9 @@ the condition is never run twice: its answer is kept for the check and for the r
 skipped never ran, so it is left out:
 
 ```
-spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
-spite.frame	crash_compound/crash_compound.spite:21	CrashCompound	finish
-spite.frame	crash_compound/crash_compound.spite:10	CrashCompound	CrashCompound
+spite: the program stopped at crash_compound/crash_compound.spite:22 in CrashCompound.finish, site bcd0f675 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
+spite.frame	crash_compound/crash_compound.spite:22	CrashCompound	finish
+spite.frame	crash_compound/crash_compound.spite:11	CrashCompound	CrashCompound
 ```
 
 A crash that narrows a `T?` fails because something is not there, so it never prints a value for it: a default would
@@ -1168,9 +1186,9 @@ needs it there and `true`). A key a dictionary does not hold is `is missing: key
 `is null`.
 
 ```
-spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site dee21e94 (clip.keys[start + 1] is missing: index 3, count 2)
-spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site d458f5d0 (scores[player] is missing: key "bea")
-spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 9c008993 (rig.skeleton is null)
+spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site 91447d1b (clip.keys[start + 1] is missing: index 3, count 2)
+spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site f762d501 (scores[player] is missing: key "bea")
+spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 73dbf689 (rig.skeleton is null)
 ```
 
 The call chain is always written, even when it is one line. Only the functions of the program and of the packages it

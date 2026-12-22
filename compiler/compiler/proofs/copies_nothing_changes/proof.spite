@@ -102,7 +102,8 @@ func judge(statements: List<Compiler.Statement>, at: Integer) {
 }
 
 func is_a_plain_copy(function: Model.FunctionModel): Boolean {
-    fallback function.name == "copy" or function.name == "deep_copy"
+    var language_names = Model.LanguageNames()
+    fallback function.name == language_names.copy_name or function.name == language_names.deep_copy_name
     if function.is_synthetic {
         return true
     }
@@ -142,9 +143,10 @@ func is_shareable(class_key: String): Boolean {
 }
 
 func class_is_shareable(class_key: String): Boolean {
+    var language_names = Model.LanguageNames()
     var model = program.class_named(class_key)
     fallback model and not model.is_singleton and not compared.contains(class_key)
-    fallback not model.function_named("drop")
+    fallback not model.function_named(language_names.drop_name)
     var path = model.file.path.replace("\\", "/")
     var is_a_collection = path.ends_with("/common/spite/list.spite") or path.ends_with("/common/spite/dictionary.spite")
     var is_text = path.ends_with("/common/spite/string.spite") or path.ends_with("/common/spite/buffer.spite")
@@ -274,8 +276,6 @@ func follow_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: follow_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: follow_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: follow_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: follow_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: follow_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: note_a_keeper()
         HighIntermediaryRepresentation.Values.Function.Value: note_a_keeper()
         HighIntermediaryRepresentation.Values.Function.ValueCall: note_a_keeper()
@@ -362,7 +362,8 @@ func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgra
 
 # ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
 func is_a_given_equals(function: Model.FunctionModel): Boolean {
-    return function.is_synthetic and function.name == "equals"
+    var language_names = Model.LanguageNames()
+    return function.is_synthetic and function.name == language_names.equals_name
 }
 
 func note_a_compared(held: Model.Type) {
@@ -458,8 +459,6 @@ func ask_in_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: ask_in_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: ask_in_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: ask_in_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: ask_in_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: ask_in_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: ask_in_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: ask_in_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: ask_in_a_value_call(value)

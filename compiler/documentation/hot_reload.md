@@ -24,7 +24,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    the counts, the scheduler's state) its name and address; every system function the executable imports with the
    address of its entry; the digest of the shared routines (allocating, freeing, stopping); every class's id and
    layout; every enum's values; and a digest of each of the program's files. A reload compiles against it.
-3. **The reloader**, `Spite.HotReload`, library Spite (`spite_standard_library/common/spite/hot_reload.spite`, and
+3. **The reloader**, `Spite.HotReload`, library Spite (`standard_library/common/spite/hot_reload.spite`, and
    `windows/spite/hot_reload.spite` for the room, the compiler's run and the swap), which the start of the program
    starts through `Spite.ReloadPoint`. That class is the one part the compiler writes for the build
    (`.spite/build/spite/reload_point.spite`), since it is what varies: the program's folder, the compiler's path, the
@@ -43,7 +43,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    manifest, compiles the program, and compares the digest of every function's machine code with the manifest's.
    A digest leaves out the four bytes of every reference that leaves the function and puts in its place what it
    names (`call Hero.grow`, `state singleton.World`, `import Sleep`, the text a constant holds), so a function
-   whose code is the same compiles to the same digest wherever it lands. A foreign call's site, the number a fault report reads back as `foreign=` and `from=`, is a number worked out from that text, not its place in the compile, for the same reason. Every function whose digest changed, and
+   whose code is the same compiles to the same digest wherever it lands. A foreign call's site, the number a fault report reads back as `foreign=` and `from=`, is a number worked out from that text, not its place in the compile, for the same reason. A reload or typed line that lowers only its changed functions writes the table those numbers are looked up in from every site the running program holds plus its own, so a fault in a C library still names the call and its line in a function the save did not touch (mortaro/spite#1218). Every function whose digest changed, and
    every function the running program lacks, is written into `<program>.reload_<n>`, laid out at the given address,
    with every reference resolved against the running program: a call to a function the program has goes to its
    start (and so through its slot), state the program holds is the program's, and new state and constants are
@@ -55,7 +55,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    writes each changed function's slot, and makes the new manifest the running one. A library is never unloaded: a
    call already running finishes on the old code, and values the old code made stay valid.
 6. **The ends.** A reload never swaps `_start`, so in such a build `_start` calls `_ends`, an ordinary function
-   with a slot that ends every piece the program holds at exit (the `to_debug` guard's table, the singletons, the
+   with a slot that ends every piece the program holds at exit (the table of pairs being compared, the singletons, the
    callback table). A reload that brings a piece in changes `_ends` and swaps it, so the piece is ended too
    (`tests/hot_reload_frees_a_piece_it_brings_in`), and a later reload whose program no longer has the piece still
    ends the one the running program has (`tests/repl_line_after_a_shown_object_frees_its_guard`). Other builds end the pieces in `_start` itself. Before `_start` lets go of the reload point, it forgets it (`stop_the_check_points`), and a check point that finds no reload point calls nothing, so a `drop()` that runs while the program ends, and loops or sleeps, reaches no freed reload state (mortaro/spite#804, `tests/hot_reload_ends_with_a_drop_that_waits`).
@@ -72,6 +72,21 @@ over `reload_host` once the code is swapped in, so the manifest always describes
 State is matched by name, never by place: each piece of data the lowering makes for state is named where it is made
 (`singleton.<class>`, `static.<class>`, `slot.<function>`, `memory.allocations`, `scheduler`, ...). Data that is
 neither named state nor a constant (a callback's per-site room) is refused by name when changed code reaches it.
+
+## What a reload never writes is read only
+
+A reload writes the state the manifest names: the slots, the singletons' records, the static objects, the place
+table's link to the newest record. It never writes a constant without a name there (the words of a crash, a decimal,
+the texts a report reads): a function it brings copies the constants it reads into its own library, and
+`check_named_data` refuses a reload that would reach unnamed data that is not constant. Nor does it write the call
+table, since each library carries its own. So a hot-reload executable keeps those in its read-only section
+(`x64/slotted/`, `read_only_labels`) as every other executable does, and the system does not charge them to the
+program's memory when it starts ([optimizations.md](optimizations.md#data-nothing-writes-costs-no-memory-until-read)).
+A development build of the compiler had 57 MB of writable data, committed before its first line ran, of which its
+call table is 25 MB and the words of its crashes most of the rest (mortaro/spite#985).
+
+A constant the manifest does name stays writable, and so does the place table, whose second eight bytes a reload
+writes (`tests/hot_reload_constants_are_read_only`).
 
 ## A reload is refused when
 
@@ -137,7 +152,7 @@ names every frame, as the release build's does (mortaro/spite#866).
 
 A `--repl` build carries the parts above without the watcher (`--repl --hot-reload` adds it): `Spite.ReloadPoint`
 then also holds the session `Spite.Session` and the console `Spite.ReadEvaluatePrintLoop`
-(`spite_standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
+(`standard_library/common/spite/read_evaluate_print_loop.spite`, and `windows/spite/` for reading the input
 without waiting). The start of the program hands the entry instance to the session and starts the console, every
 check point asks the console whether a whole line waits, and once the constructor returns the console reads and
 runs lines until the input ends. A typed line's value is shown through `Console.Shown`, and a null through
@@ -227,7 +242,9 @@ A build that swaps code can reach every live object with its class number: a bui
 (`--debug-memory`) keeps every allocation in the live list (`memory.live`), and any other, a REPL's included, finds
 them in the allocator's own chunks
 ([optimizations.md](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks)). The manifest lists every literal default of a scalar or enum attribute of the
-program's own classes (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
+program's own classes, and of each attribute the program declares in its reopening of a library class (an `Environment`
+setting in `spite/environment.spite` included, so a saved new default reaches the running settings with no
+compiler code of their own) (`default <Class.attribute> <bits> <bytes>`: a whole number, a decimal's bits, a `Boolean` or
 an enum value's number) and every text literal default of a `String` attribute (`default <Class.attribute> text
 <the literal as written>`). A reload whose compile finds such a default changed writes `_reload_settle`: once per reload (it keeps
 the generation it settled in the state `reload.settled`), it walks every live object and, in each one of the class,
@@ -491,12 +508,25 @@ server, and the batch file starts a fresh one that builds what the program now r
 
 ## A question that ends the server is answered in full
 
-The server writes the address it is answering into `<program>.compile_server_answering` before it works on a
-question and removes it once it answered. A server that ends while answering (a fault in the quick path) leaves it
-behind; the program then gets no answer, so it does not give up on the save or the line: it waits for a server as
-when none listens (a program alone starts one again) and asks again. The next server finds the same address in the
-file and answers that question in full with its own compiler (`Server.ended_answering`), which takes or refuses it
-as a full compile does, so a question that breaks the quick path still gets the full compile's answer.
+The server writes the address it is answering into `<program>.compile_server_answering` before it works on a question
+and removes it once it answered and the checks after the swap are done. A server that ends while answering (a fault in
+the quick path) leaves it behind; the program then gets no answer, so it does not give up on the save or the line: it
+waits for a server as when none listens (a program alone starts one again) and asks again. The next server finds the
+same address in the file and answers that question in full with its own compiler (`Server.ended_answering`), which
+takes or refuses it as a full compile does, so a question that breaks the quick path still gets the full compile's
+answer.
+
+## What an ended run leaves is not read again
+
+A server that is stopped by force (its console closes, or a job that holds the run ends, as the spec runner's does)
+leaves its files behind, and a run in the same folder asks about the same first address. So a program removes two of
+them when its hot reload starts, before it asks anything (`Spite.HotReload.start`), however it was started: the
+address being answered (`compile_server_answering`), which made the first save of the next run a full answer
+(mortaro/spite#1186), and what the checks after a swap told (`compile_server_says`), which the next run printed as its
+own. The others are safe as they are: the port file and `development_start` are removed by the start that writes them
+again, `repl_port` when nothing listens there, `reload_session` and `reload_call` before a line is read,
+`compile_server_asks` by the server before each answer, the kept build is compared by its key and digests, and
+`compile_server_stop_<id>` names one server only.
 
 ## A hot-reload build says how far it is
 
@@ -508,7 +538,7 @@ development start, `QuietProgress` otherwise; mortaro/spite#803, #864). While it
 at most every 10 seconds says how many functions are built, how many wait and the last one built
 (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a stuck build
 can be told from a slow one, and a build that keeps making new functions shows which (mortaro/spite#857). A big program's first build
-takes minutes, and without these lines it looks stalled. A `--check`, a `--release` build, the compile server and the compile
+takes minutes, and without these lines it looks stalled. A `--validate-unreached`, a `--release` build, the compile server and the compile
 it runs for a reload print none: a check answers in one report, and a reload's answer is the program's to show.
 They are printed only on a terminal: redirected to a file or a pipe, none is, so what a caller reads never depends on
 how fast the machine is (mortaro/spite#993, D5236).
@@ -599,7 +629,9 @@ A typed REPL line that is not a quick call is answered by the server too. The cl
 typed`; the server reads the session, writes `Spite.Session` from it again (`Building.Reload.Session`), and when its
 `session.spite` is the one the server built (the same kept `var`s and typed functions), the line keeps no `var`, and
 it loads no file, it parses the new `typed_lines.spite` alone, pairs `run_line` with the kept one and translates it
-as a changed body (`QuickReload.took_the_typed_line`). The answer carries the line's `session value` as a full compile's
+as a changed body (`QuickReload.took_the_typed_line`). The members the compiler writes into a file (`equals`, `copy`,
+`deep_copy`, getters and setters) are left out of both sides: `Spite.Session` is a singleton, so the class has none
+of them, though the file alone would. The answer carries the line's `session value` as a full compile's
 does; an answer to a save or a quick call carries none, though the kept `run_line` is the last typed line's. Any other line (a `var` kept for later lines, a new typed function, a `load`) is answered `full` and compiled as
 before, and so is a line typed while a program file changed since the server kept it, outside `--hot-reload`
 (`QuickReload.line_meets_a_changed_file`): a line is compiled against the files as the program loaded them, so the
@@ -674,7 +706,8 @@ reload fills, the text settles and the settling find nothing to do) and which pr
 A reload asked when no program file differs from the digest the server kept, and no file of the program's folders
 is one the server never built (`QuickReload.adds_a_file` maps the folders again), answers `unchanged`: nothing is
 built, lowered or swapped, and no checks run after it, unless a newer question stopped the last ones. A new file
-answers `full`.
+answers `full`. A compile that finds no file changed (a typed line the same as the one before) answers `unchanged` after
+the line's `session` lines, so the console still shows the class of what it answers.
 
 ## A new private function is swapped in
 
@@ -732,6 +765,17 @@ adds an attribute or changes a default. So it takes the kept `_attribute_default
 reads again too (`QuickReload.lower_the_defaults_read_again`), or there would be nothing to write the fill from: a
 save that only changed a body then ran on objects whose slots still held nothing, a fault for an object
 (mortaro/spite#1181) and a silent 0 for a number.
+
+## A brace that reads more is compiled in full
+
+A class whose writes a brace hears tells them from its setters, and each write in the program tells beside its store
+([markup.md](../../documentation/markup.md#another-objects-attribute)). When a save makes a brace read an attribute its
+class does not tell yet, or makes a function a brace reads through (`hero.total`, answered by `Hero.get_total`) read
+something else, functions outside the changed file change too, so the compile server answers `full`
+(`HeardClasses`, which compares what the fresh classes tell, and what each followed function reads
+(`SymbolTable.live_followed`), with the kept ones). A changed list of what a file's pieces read, or of what one of its
+followed functions reads, never takes the path that parses that file alone. The `String(from:)` of an object a brace
+shows as text is such a function: once a brace hears one, a save of a program's `spite/string.spite` is answered `full`.
 
 ## A reload keeps making what the running program makes
 
@@ -822,26 +866,45 @@ code cannot be compiled for this run and that the program starts again, so the p
 
 Any other run builds as before. `<program>.build_kept` says which it did, on every such run: `started the kept
 build`, or `built again:` and why (there is no kept build, the kept build has no key or no manifest, the compiler
-changed, the flags differ, the first program or library file that changed, or a folder or file added or removed; `tests/hot_reload_says_why_it_built_again`,
+changed, the flags differ, the first program or library file that changed, a folder or file added or removed, or a
+setting that asks for what a compile writes, such as `--low-ir` or `--optimization-report`, which a kept build has no
+compile to write from; `tests/hot_reload_says_why_it_built_again`, `tests/a_run_writes_what_its_flags_ask`,
 `tests/hot_reload_waiting_kept_build_starts_at_once`). The standard library is installed with the compiler, so a new
 compiler is the only way it changes.
 
 ## A development build proves before the program starts
 
 The build that starts a `--hot-reload`, `--repl` or `--repl-port` program runs every proof before the program
-starts, as `--check` and a release build do (`proofs.md#every-build-proves-before-the-program-starts`, D4671), so it
+starts, as `--validate-unreached` and a release build do (`proofs.md#every-build-proves-before-the-program-starts`, D4671), so it
 refuses what they refuse, with the same words, and a refused program does not start. The judging proofs once ran
 after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
 ([The checks run after the swap](#the-checks-run-after-the-swap)).
 
-## An unread attribute waits for the next start
+## An unread attribute is told while a session runs
 
 The start judges every attribute as a release build does, so what one removes or refuses the other does too
-(mortaro/spite#987, D4530). A save and a typed line leave that one proof, `every_attribute_is_read`, to the next start
-(D5300): the code reading a new attribute is often in a file not saved yet, and removing the attribute between the two
-saves would lose what was just written. A program started with `--repl` or `--repl-port` leaves it out at its start too
-(D5301): its typed lines read any attribute, and show whole objects, where no compile sees it. `--check` and a release
-build still judge that program.
+(mortaro/spite#987, D4530). While a `--hot-reload` session runs, a reload's compile and the checks after a swap judge
+them too (D5287, mortaro/spite#1235), with two differences, since the code reading a new attribute is often in a file
+not saved yet:
+
+- nothing is removed for it: the fix that deletes an attribute nobody reads waits for the next start or a release
+  build, so writing an attribute, saving, and reading it from the next file works;
+- a public attribute nobody reads is told as an error with its line
+  (`error: the attribute 'speed' is never read: remove it, or read it from another file (the reload goes on; the
+  next start removes or refuses it)`), but the reload goes on and the running program takes the save. After a swap the program's
+  console shows `spite: an attribute nobody reads yet; the running program keeps it:` with the list, and
+  `spite: every attribute is read again` once a later save reads them all. A private `_name` attribute can only be
+  read in its own file, so it is an error at once, as in a release build.
+
+The judge is the release build's, on the same sets (`Proofs.EveryAttributeIsRead`): the reads are taken from each
+function as it is built, before any pass, and from each file's names (`FunctionReads`, `NameReads`), and one
+`judge` turns the sets into the answer. The compile server keeps the sets its start build took
+(`SessionReads`); a save replaces the sets of the functions it built again and of the files it changed, and the check
+after the swap judges the kept sets instead of walking the program, so it never reads a body a pass has folded. A save
+that adds a class takes every file's names again, since a name's class can change with it. The judge runs after the
+answer is sent, so a reload answers as fast as before. A program started with `--repl` or `--repl-port` leaves it out, at its
+start and after (D5301): its typed lines read any attribute, and show whole objects, where no compile sees it; the
+variables typed lines keep are never judged. `--validate-unreached` and a release build still judge that program.
 
 ## A compile server ends with its program
 
@@ -855,9 +918,15 @@ stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server
 build come right after it, while the program runs, and the server writes `<program>.development_start_kept` once
 they are on disk. A program that ends sooner (a short one ends in a second) has the watcher wait for that file, for
 as long as the start's own compiler runs (until `development_start_ended`) and two minutes at most, so even a short
-run leaves a kept build; the server only finishes writing, it answers nothing more. A run ended before that leaves only what it finished; the next run starts
-the kept build when it is whole on disk and builds again otherwise (`tests/hot_reload_says_why_it_built_again` runs a
-program that ends at once).
+run leaves a kept build; the server only finishes writing, it answers nothing more. The server writes its port into
+`<program>.development_start`, and a run that finds that start still writing (neither `development_start_kept` nor
+`development_start_ended` yet, and the port still held) waits for it before it judges the kept build, at most as long
+as the watcher does, so a run started right after a short one starts the kept build as a later run would. A writer
+that is gone (its port free) is not waited for. The `build_kept` line says how long the run waited, when it did
+(`started the kept build (after waiting 840 ms for the last start to write it)`). A run ended before the start was
+written leaves only what it finished; the next run starts the kept build when it is whole on disk and builds again
+otherwise (`tests/hot_reload_says_why_it_built_again` runs a program that ends at once;
+`tests/hot_reload_kept_build_written_by_a_killed_server` kills the server while it writes).
 `tests/hot_reload_server_ends_with_a_killed_run` kills the program and its run and counts what is left.
 
 ## The checks run after the swap

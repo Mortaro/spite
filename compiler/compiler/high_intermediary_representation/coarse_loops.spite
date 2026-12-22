@@ -155,11 +155,12 @@ func is_plain(of_type: Model.Type): Boolean {
 
 # ../../documentation/optimizations.md#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once
 func is_a_plain_object(of_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     fallback of_type.kind == 'object'
     var class_model = model.class_named(of_type.name)
     fallback class_model
     fallback not class_model.is_singleton
-    var dropping = class_model.function_named("drop")
+    var dropping = class_model.function_named(language_names.drop_name)
     fallback not dropping
     var index = 0
     while index < class_model.declared_attributes.count {
@@ -196,8 +197,6 @@ func read_a_value(value: Compiler.Value?) {
         Values.Function.ValueCall: rule_out()
         Values.NumberRoom: rule_out()
         Values.ShapeCall: rule_out()
-        Values.EnumText: rule_out()
-        Values.EnumFromText: rule_out()
         Values.Class.Object: rule_out()
         Values.Class.OfValue: rule_out()
         Values.Function.Fact: rule_out()

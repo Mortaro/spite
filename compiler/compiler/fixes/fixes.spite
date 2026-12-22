@@ -9,6 +9,7 @@ type FixedFiles {
 var console = Console()
 var gathering = Diagnostics.Gathering()
 var program = Program()
+var replacements = Printers.Spite.Replacements()
 
 var most_restarts = 8
 var most_fix_passes = 8
@@ -28,6 +29,7 @@ var emptied_folders = List<String>()
 var resting_changes = List<Integer>()
 var resting_problems = List<Integer>()
 var resting_renamings = List<Integer>()
+var resting_replacements = List<Integer>()
 var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
 var goes_on = false
 var restart_cause = ""
@@ -161,6 +163,35 @@ func tree_as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSynta
     trees_as_written[built.path] = tree
     built_trees[built.path] = built
     return tree
+}
+
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_of(built: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
+    var written = tree_as_written(built)
+    fallback written
+    return twin_in(written, expression)
+}
+
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_in(written: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
+    fallback expression.column > 0
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    var shown = printer.text()
+    var walk = AbstractSyntaxTree.Walk(written)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        crash found.expression
+        var is_the_place = found.expression.line == expression.line and found.expression.column == expression.column
+        if is_the_place and not replacements.is_a_twin(found.expression) {
+            var candidate_printer = Printers.Spite.ExpressionPrinter(found.expression)
+            if candidate_printer.text() == shown {
+                return found.expression
+            }
+        }
+        index = index + 1
+    }
+    return null
 }
 
 # ../../../documentation/markup.md#how-it-is-written
@@ -308,7 +339,50 @@ func written_block_of(
         }
         index = index + 1
     }
+    var held = written_holder_at(walk, line)
+    if held and held.class == target.class {
+        var holder = holder_at(walk, line)
+        crash holder
+        return holder.statements
+    }
     return block
+}
+
+# ../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func written_statement_at(built: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Compiler.WrittenStatement? {
+    var written = tree_as_written(built)
+    fallback written
+    var walk = AbstractSyntaxTree.Walk(written)
+    return written_holder_at(walk, line)
+}
+
+# ../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func written_holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): Compiler.WrittenStatement? {
+    var held: Compiler.WrittenStatement? = null
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        if found.statement.line == line and found.holder {
+            fallback not held
+            held = found.statement
+        }
+        index = index + 1
+    }
+    return held
+}
+
+func holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): AbstractSyntaxTree.Shapes.Statements.Block? {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        if found.statement.line == line and found.holder {
+            return found.holder
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func statement_at(block: List<Compiler.WrittenStatement>, line: Integer): Compiler.WrittenStatement? {
@@ -454,7 +528,12 @@ func has_fixed(path: String, line: Integer): Boolean {
 }
 
 # ../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
-func rests_on_a_narrowing(changes_before: Integer, problems_before: Integer, renamings_before: Integer) {
+func rests_on_a_narrowing(
+    changes_before: Integer,
+    problems_before: Integer,
+    renamings_before: Integer,
+    replacements_before: Integer,
+) {
     var change_index = changes_before
     while change_index < later_changes.count {
         resting_changes.append(change_index)
@@ -469,6 +548,11 @@ func rests_on_a_narrowing(changes_before: Integer, problems_before: Integer, ren
     while renaming_index < later_renamings.count {
         resting_renamings.append(renaming_index)
         renaming_index = renaming_index + 1
+    }
+    var replacement_index = replacements_before
+    while replacement_index < replacements.written.count {
+        resting_replacements.append(replacement_index)
+        replacement_index = replacement_index + 1
     }
 }
 
@@ -488,6 +572,11 @@ func a_narrowing_was_taken_back() {
         var renaming_index = resting_renamings.remove_last()
         crash renaming_index.class == Integer
         later_renamings.remove_at(renaming_index)
+    }
+    while not resting_replacements.is_empty {
+        var replacement_index = resting_replacements.remove_last()
+        crash replacement_index.class == Integer
+        replacements.remove_at(replacement_index)
     }
 }
 
@@ -722,7 +811,7 @@ func check_it_reads_back(
 }
 
 func written_by_hand(declarations: List<Compiler.Declaration>): List<Compiler.Declaration> {
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     var kept = List<Compiler.Declaration>()
     var index = 0
     while index < declarations.count {

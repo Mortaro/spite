@@ -6,8 +6,8 @@ func check_an_enum_member(
     values: HighIntermediaryRepresentation.Building.Values,
 ): Validators.Answer {
     var is_a_copy = values.is_a_copy_name(member)
-    var answered_by_a_value = ["to_string", "to_debug", "to_json"]
-    fallback not answered_by_a_value.contains(member) and not is_a_copy
+    var names = Model.LanguageNames()
+    fallback member != names.value_text and not is_a_copy
     return no_function(context, shown, shape, member)
 }
 
@@ -227,11 +227,11 @@ func no_function(
     shape: String,
     member: String,
 ): Validators.Answer {
-    if member == "to_string" {
-        return mistake(
-            context,
-            "'{shown}' does not fit type '{shape}': a value shows as text through String(from: {shown}), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program",
-        )
+    var names = Model.LanguageNames()
+    if member == names.value_text {
+        var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+        var missing = rules.missing_text("a value", shown)
+        return mistake(context, "'{shown}' does not fit type '{shape}': {missing}")
     }
     return mistake(context, "'{shown}' does not fit type '{shape}': it has no function '{member}'")
 }

@@ -1,3 +1,5 @@
+var settings = Environment()
+
 var model = Model.ProgramModel()
 var built_functions = List<HighFunction>()
 var checked_functions = List<HighFunction>()
@@ -37,6 +39,7 @@ var setter_loop_texts = List<String>()
 var fixpoint_worklists = List<FixpointWorklist>()
 var band_fresh_classes = Dictionary<String, List<String>>()
 var band_count_names = Dictionary<String, String>()
+var banded_walks = Dictionary<String, Integer>()
 var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
 var deferred_functions = List<Model.FunctionModel>()
@@ -48,6 +51,8 @@ var memo_made_singletons = Dictionary<String, List<String>>()
 var list_makings = Dictionary<String, Values.MakeObject>()
 var list_makings_found = false
 var absent_attributes = List<String>()
+var attributes_through_shapes = List<String>()
+var late_attributes = List<String>()
 var unsubscribed_observers = List<String>()
 var shared_members = List<String>()
 var quiet_singletons = List<String>()
@@ -63,6 +68,7 @@ var setup_list_walks = List<SetupListWalk>()
 var replaced_functions = List<Model.FunctionModel>()
 var replaced_library_classes = List<String>()
 var collections = ["List", "Dictionary", "Observer", "Buffer"]
+var run_by_a_move = ["TreeNode", "List", "Observer", "Buffer"]
 var literal_dictionaries = List<LiteralDictionary>()
 var context: Building.Context? = null
 var layout: Layout? = null
@@ -107,11 +113,10 @@ func collections_are_the_librarys(): Boolean {
 # ../../../documentation/compiler.md#read-what-was-not-optimised
 func is_optimized(): Boolean {
     crash context
-    if context.build_flags["check"] != "true" {
+    if not settings.validate_unreached or settings.build {
         return true
     }
-    var report_path = context.build_flags["optimization_report"]
-    return report_path.class == String and not report_path.is_empty
+    return not settings.optimization_report.is_empty
 }
 
 func is_an_ordinary_class(class_key: String): Boolean {
@@ -153,5 +158,8 @@ func is_deferred(key: String): Boolean {
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func observers_nothing_subscribes_to(): List<String> {
     var untold = UntoldObservers()
-    return untold.of(built_functions, model)
+    if replaced_library_classes.any(run_by_a_move.contains) {
+        return untold.of(built_functions, model)
+    }
+    return untold.with_the_unheard_moves(built_functions, model)
 }

@@ -1,5 +1,6 @@
 # ../../../documentation/repl.md#typing-spite-into-a-running-program
 
+var settings = Environment()
 var typed_lines = Diagnostics.TypedLines()
 
 var reads_the_console: Boolean
@@ -19,7 +20,8 @@ func Session(plan: BuildPlan) {
 
 # ../../../documentation/repl.md#how-it-works
 func serve(builder: HighIntermediaryRepresentation.Builder, model: Model.ClassModel) {
-    var serving = model.function_named("serve")
+    var library_members = Symbols.LibraryMembers()
+    var serving = model.function_named(library_members.read_evaluate_print_loop_serve)
     crash serving
     builder.context.need(serving)
     builder.program.prompt = serving
@@ -69,7 +71,7 @@ func write_the_serving(lines: List<String>) {
 func add_the_session(builder: HighIntermediaryRepresentation.Builder, entry: Model.ClassModel, folder: String) {
     var context = builder.context
     var typed = HighIntermediaryRepresentation.Building.Reload.SessionFile()
-    var text = typed_session(context)
+    var text = typed_session()
     typed.read(text)
     var writer = HighIntermediaryRepresentation.Building.Reload.Session(context, typed)
     var session_text = writer.source(entry)
@@ -109,9 +111,9 @@ func write_a_session_file(path: String, text: String) {
 }
 
 # ../../../documentation/repl.md#typing-spite-into-a-running-program
-func typed_session(context: HighIntermediaryRepresentation.Building.Context): String {
-    var executable = context.build_flags["executable_path"]
-    fallback continues_a_session and executable.class == String
+func typed_session(): String {
+    var executable = settings.executable_path
+    fallback continues_a_session and not executable.is_empty
     var stem = executable
     if executable.ends_with(".exe") {
         var length = executable.length
