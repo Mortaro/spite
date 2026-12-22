@@ -1,6 +1,6 @@
 # ../../../ARCHITECTURE.md#the-targets
 
-var state = EmitterState()
+var state = Generators.X64.EmitterState()
 var encoder = Generators.X64.Encoder()
 var start_stack_label = -1
 var command_line_label = -1
@@ -68,6 +68,13 @@ var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
 var heap_state_label = -1
+var carries_every_routine = false
+var routine_names = List<String>()
+var routine_offsets = Dictionary<String, Integer>()
+var adopted_blocks_label = -1
+var unhandled_fault_label = -1
+var c_thread_maker_label = -1
+var c_thread_releaser_label = -1
 
 var _no_such_thread = "FD"
 var _thread_block_size = "00 20 00 00"
@@ -97,7 +104,7 @@ var _largest_pooled_block = "00 00 04 00"
 var _heap_chunk_size = "00 00 40 00"
 var _heap_state_size = 160
 
-func SystemRoutines(starting_state: EmitterState) {
+func SystemRoutines(starting_state: Generators.X64.EmitterState) {
     state = starting_state
     encoder = starting_state.encoder
 }
@@ -155,7 +162,7 @@ func emit_the_routines() {
         }
         index = index + 1
     }
-    if state.carries_every_routine {
+    if carries_every_routine {
         var every = every_routine()
         index = 0
         while index < every.count {
@@ -166,7 +173,7 @@ func emit_the_routines() {
             index = index + 1
         }
     }
-    state.routine_names = names
+    routine_names = names
     if names.contains("GetProcAddress") or names.contains("LoadLibraryA") {
         emit_the_carried_functions()
     }
@@ -384,14 +391,9 @@ func written_routines(): List<String> {
     ]
 }
 
-# ../../../OPTIMIZATIONS.md#the-stack-guard-is-a-call-of-the-system
-func routine_name(_family: String, name: String, _decimal_size: Integer): String {
-    return name
-}
-
 func emit_a_routine(name: String) {
     encoder.align_to(16)
-    state.routine_offsets[name] = encoder.position()
+    routine_offsets[name] = encoder.position()
     code(_keeping)
     emit_the_body(name)
     code(_giving_back)
@@ -623,11 +625,11 @@ func emit_the_adopted_block_kept() {
 }
 
 func adopted_blocks(): Integer {
-    if state.adopted_blocks_label < 0 {
-        state.adopted_blocks_label = zeroed_label(8)
-        state.program.name_state(state.adopted_blocks_label, "c_thread.adopted")
+    if adopted_blocks_label < 0 {
+        adopted_blocks_label = zeroed_label(8)
+        state.program.name_state(adopted_blocks_label, "c_thread.adopted")
     }
-    return state.adopted_blocks_label
+    return adopted_blocks_label
 }
 
 # ../../../ARCHITECTURE.md#the-linux-target
@@ -649,11 +651,11 @@ func emit_the_filter_keeping() {
 }
 
 func unhandled_fault(): Integer {
-    if state.unhandled_fault_label < 0 {
-        state.unhandled_fault_label = zeroed_label(8)
-        state.program.name_state(state.unhandled_fault_label, "fault.unhandled")
+    if unhandled_fault_label < 0 {
+        unhandled_fault_label = zeroed_label(8)
+        state.program.name_state(unhandled_fault_label, "fault.unhandled")
     }
-    return state.unhandled_fault_label
+    return unhandled_fault_label
 }
 
 func decimal_registers(opcode: String) {
@@ -681,20 +683,20 @@ func emit_the_c_thread_makers() {
 
 func c_thread_maker(): Integer {
     c_thread_labels()
-    return state.c_thread_maker_label
+    return c_thread_maker_label
 }
 
 func c_thread_releaser(): Integer {
     c_thread_labels()
-    return state.c_thread_releaser_label
+    return c_thread_releaser_label
 }
 
 func c_thread_labels() {
-    fallback state.c_thread_maker_label < 0
-    state.c_thread_maker_label = zeroed_label(8)
-    state.program.name_state(state.c_thread_maker_label, "c_thread.maker")
-    state.c_thread_releaser_label = zeroed_label(8)
-    state.program.name_state(state.c_thread_releaser_label, "c_thread.releaser")
+    fallback c_thread_maker_label < 0
+    c_thread_maker_label = zeroed_label(8)
+    state.program.name_state(c_thread_maker_label, "c_thread.maker")
+    c_thread_releaser_label = zeroed_label(8)
+    state.program.name_state(c_thread_releaser_label, "c_thread.releaser")
 }
 
 # ../../../ARCHITECTURE.md#the-linux-target

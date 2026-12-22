@@ -1,0 +1,270 @@
+# ../../../ARCHITECTURE.md#the-targets
+
+var no_program = LowIntermediaryRepresentation.LoweredProgram()
+var no_shape = Direct()
+var no_allocation = Allocation.Registers()
+var no_keeping = PlainBlocks()
+var no_convention = CallingConvention()
+var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
+var code = Buffer()
+var data = Buffer()
+var imports = List<String>()
+var text_address = 4096
+var data_address = 0
+var address_table_offset = 0
+var label_offsets = List<Integer>()
+var slot_offsets = List<Integer>()
+var name_offsets = List<Integer>()
+var read_only_start = 0
+var read_only_labels = List<Boolean>()
+var shared_labels = List<Boolean>()
+var image_base: Long
+
+func DataLayout(starting_emitter: Emitter, starting_code: Buffer, starting_image_base: Long) {
+    emitter = starting_emitter
+    code = starting_code
+    image_base = starting_image_base
+}
+
+func make_room(size: Integer) {
+    var index = 0
+    while index < size {
+        data.append(0)
+        index = index + 1
+    }
+}
+
+func laid_out_the_program_data(start: Integer, page_size: Integer): Integer {
+    note_the_read_only_labels()
+    var index = 0
+    while index < emitter.state.program.data.count {
+        label_offsets.append(0)
+        index = index + 1
+    }
+    var offset = laid_out_labels(start, false)
+    index = 0
+    while index < emitter.state.foreign_names.count {
+        slot_offsets.append(offset)
+        offset = offset + 16
+        index = index + 1
+    }
+    index = 0
+    while index < emitter.state.foreign_names.count {
+        var name = emitter.state.foreign_names[index]
+        name_offsets.append(offset)
+        offset = offset + name.length + 1
+        index = index + 1
+    }
+    if emitter.state.call_shape.has_read_only_data {
+        read_only_start = aligned(offset, page_size)
+        offset = laid_out_labels(read_only_start, true)
+    }
+    return offset
+}
+
+func fill_the_program_data() {
+    var index = 0
+    while index < emitter.state.program.data.count {
+        var bytes = emitter.state.program.data[index]
+        var label_offset = label_offsets[index]
+        crash label_offset.class == Integer
+        write_bytes_at(label_offset, bytes)
+        index = index + 1
+    }
+    index = 0
+    while index < emitter.state.foreign_names.count {
+        var name = emitter.state.foreign_names[index]
+        var name_offset = name_offsets[index]
+        crash name_offset.class == Integer
+        write_text_at(name_offset, name)
+        index = index + 1
+    }
+    fill_the_pointers()
+    fill_the_slots()
+}
+
+func patch_the_program_code() {
+    emitter.state.import_fixups.each(fix_an_import)
+    emitter.state.data_fixups.each(fix_a_label)
+    emitter.state.slot_fixups.each(fix_a_slot)
+}
+
+# ../../../ARCHITECTURE.md#the-linux-target
+func patch_the_library_calls_as_imports() {
+    emitter.state.library_fixups.each(fix_an_import)
+}
+
+func aligned(size: Integer, alignment: Integer): Integer {
+    return (size + alignment - 1) / alignment * alignment
+}
+
+func note_the_read_only_labels() {
+    var program = emitter.state.program
+    var index = 0
+    while index < program.data.count {
+        read_only_labels.append(false)
+        shared_labels.append(false)
+        index = index + 1
+    }
+    fallback emitter.state.call_shape.has_read_only_data
+    index = 0
+    var constants = program.constant_labels.keys
+    while index < constants.count {
+        var label = constants[index]
+        read_only_labels[label] = true
+        shared_labels[label] = true
+        index = index + 1
+    }
+    if program.place_table >= 0 {
+        read_only_labels[program.place_table] = true
+    }
+    if program.call_table >= 0 {
+        read_only_labels[program.call_table] = true
+    }
+    index = 0
+    while index < program.pointer_labels.count {
+        var filled = program.pointer_labels[index]
+        shared_labels[filled] = false
+        index = index + 1
+    }
+}
+
+func laid_out_labels(start: Integer, read_only: Boolean): Integer {
+    var offset = start
+    var laid_out = Dictionary<String, Integer>()
+    var index = 0
+    while index < emitter.state.program.data.count {
+        if read_only_labels[index] == read_only {
+            var bytes = emitter.state.program.data[index]
+            var shared = shared_text_of(index, bytes)
+            if laid_out.contains(shared) {
+                var known = laid_out[shared]
+                crash known.class == Integer
+                label_offsets[index] = known
+            } else {
+                label_offsets[index] = offset
+                if not shared.is_empty {
+                    laid_out[shared] = offset
+                }
+                var bytes_count = bytes.filled_bytes
+                offset = aligned(offset + bytes_count, 8)
+            }
+        }
+        index = index + 1
+    }
+    return offset
+}
+
+# ../../../OPTIMIZATIONS.md#each-text-a-crash-report-reads-is-written-once
+func shared_text_of(label: Integer, bytes: Buffer): String {
+    fallback shared_labels[label] == true
+    var text = bytes.read_as_string()
+    if text.class == String {
+        return text
+    }
+    return ""
+}
+
+# ../../../OPTIMIZATIONS.md#a-text-literal-is-made-once-in-the-programs-data
+func fill_the_pointers() {
+    var program = emitter.state.program
+    var index = 0
+    while index < program.pointer_labels.count {
+        var label = program.pointer_labels[index]
+        var place = program.pointer_places[index]
+        var target = program.pointer_targets[index]
+        var target_label = program.pointer_target_labels[index]
+        crash place.class == Integer
+        crash target.class == Integer
+        crash target_label.class == Integer
+        var label_offset = label_offsets[label]
+        crash label_offset.class == Integer
+        var address = label_address(target_label)
+        data.write_long_little_endian_at(label_offset + place, address + target)
+        index = index + 1
+    }
+}
+
+# ../../../HOT_RELOAD.md#the-parts
+func fill_the_slots() {
+    var keys = emitter.state.call_shape.slot_labels.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var label = emitter.state.call_shape.slot_labels[key]
+        var body = emitter.state.call_shape.body_offsets[key]
+        crash label.class == Integer
+        crash body.class == Integer
+        var label_offset = label_offsets[label]
+        crash label_offset.class == Integer
+        var address = code_address(body)
+        data.write_long_little_endian_at(label_offset, address)
+        index = index + 1
+    }
+}
+
+func code_address(offset: Integer): Long {
+    var base = image_base + text_address
+    return base + offset
+}
+
+func label_address(label: Integer): Long {
+    var label_offset = label_offsets[label]
+    crash label_offset.class == Integer
+    var base = image_base + data_address
+    return base + label_offset
+}
+
+# ../../../HOT_RELOAD.md#the-manifest
+func import_address(name: String): Long {
+    var place = imports.index_of(name)
+    crash place.class == Integer
+    var base = image_base + data_address
+    return base + address_table_offset + 8 * place
+}
+
+func write_text_at(at: Integer, text: String) {
+    var bytes: Buffer = text
+    write_bytes_at(at, bytes)
+}
+
+func write_bytes_at(at: Integer, bytes: Buffer) {
+    var index = 0
+    while index < bytes.filled_bytes {
+        data[at + index] = bytes[index]
+        index = index + 1
+    }
+}
+
+func relative(at: Integer, target: Integer): Integer {
+    var next = text_address + at + 4
+    return target - next
+}
+
+func fix_an_import(fixup: Fixup) {
+    var place = imports.index_of(fixup.target)
+    crash place.class == Integer
+    var target = data_address + address_table_offset + 8 * place
+    var distance = relative(fixup.at, target)
+    code.write_integer_little_endian_at(fixup.at, distance)
+}
+
+func fix_a_label(fixup: Fixup) {
+    var label_offset = label_offsets[fixup.index]
+    crash label_offset.class == Integer
+    var distance = relative(fixup.at, data_address + label_offset)
+    code.write_integer_little_endian_at(fixup.at, distance)
+}
+
+func fix_a_slot(fixup: Fixup) {
+    var target = slot_offsets[fixup.index]
+    if fixup.target == "name" {
+        target = name_offsets[fixup.index]
+    }
+    crash target.class == Integer
+    if fixup.target == "owner" {
+        target = target + 8
+    }
+    var distance = relative(fixup.at, data_address + target)
+    code.write_integer_little_endian_at(fixup.at, distance)
+}
