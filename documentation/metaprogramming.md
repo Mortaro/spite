@@ -516,13 +516,14 @@ anywhere else ([reflection.md](reflection.md#an-instance-indexed-by-a-declaratio
 The **class a template walks is not written on the parameter: the body says it**. It is the class of the value the
 body reads the declaration on, so `monster.attributes[attribute].value` makes this a template over `Monster`, and a body that reads it
 on a `Label` and a `Monster` walks the attributes they both have. The value must be known from its declaration: a
-parameter, an attribute, or a local declared with its type or made by a constructor. A value whose class is not
+parameter, an attribute, a getter, or a local declared with its type or made by a constructor. A value whose class is not
 known that way, or a body that reads the declaration on nothing, is an error that says what to write.
 
 The rest of the rules for which class a body means are few:
 
-- A value counts as known when it is a parameter, an attribute, a local declared with its type or made by a
-  constructor, an own function's answer, or an element of a list so known.
+- A value counts as known when it is a parameter, an attribute or getter (the class's own, or one of a value so
+  known, as in `guild.heroes`), a local declared with its type or made by a constructor, an own function's answer, or
+  an element of a list so known.
 - Reads on parameters count before the others, so when a body reads a parameter `monster` and a local `rock`, the
   declaration (and `attribute.class`) is `Monster`'s. When it reads several classes, the template walks the
   attributes they all have, in the first class's order; two classes with nothing in common is an error. When one
