@@ -250,6 +250,9 @@ func ConstantOverflow() {
 '(65536 - 120) * 65536' is 4287102976, which does not fit in an Integer, the type its arithmetic is done in, so it would wrap: write the number itself, 4287102976, which is a Long
 ```
 
+That is said of the numbers the file writes. A product that is known only because the compiler made a copy of the
+function for one value it is given (`stage.functions.count * 1000`, once per class of a list) keeps its check and halts.
+
 ### A comparison takes its right side like an argument
 
 A comparison is a call on its left side ([A comparison is a call on its left side](functions_and_operators.md#a-comparison-is-a-call-on-its-left-side)),
