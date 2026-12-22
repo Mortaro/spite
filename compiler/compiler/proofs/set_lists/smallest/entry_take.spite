@@ -182,12 +182,13 @@ func starts_before_the_loop(): Boolean {
 }
 
 func starts_with(statement: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if statement.name == counter {
         return helper.is_a_number(statement.value, 0) or helper.is_a_number(statement.value, 1)
     }
     if statement.name == keys_name {
         fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-        fallback statement.value.function.name == "get_keys" and statement.value.arguments.is_empty
+        fallback statement.value.function.name == library_members.dictionary_listed_keys and statement.value.arguments.is_empty
         fallback statement.value.function.owner.starts_with("Dictionary_of_")
         fallback statement.value.receiver and helper.is_a_plain_list(statement.value.receiver)
         dictionary = statement.value.receiver
@@ -412,9 +413,10 @@ func takes_after_the_loop(): Boolean {
 }
 
 func note_a_removal(statement: Compiler.Statement) {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "remove_at" and statement.value.arguments.count == 1
+    fallback statement.value.function.name == library_members.remove_at and statement.value.arguments.count == 1
     fallback statement.value.receiver and is_the_dictionary(statement.value.receiver)
     var asked = statement.value.arguments[0]
     fallback helper.is_the_name(asked, chosen)

@@ -542,17 +542,19 @@ func walk_an_argument(
 }
 
 func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback argument.class == Values.Function.Value
     var parts = key.split(".")
     var name = parts.last
     crash name.class == String
-    return name == "subscribe" or name == "unsubscribe"
+    return name == library_members.subscribe or name == library_members.unsubscribe
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func note_a_subscription(call: Values.Call, receiver: String) {
+    var library_members = Symbols.LibraryMembers()
     var name = call.function.name
-    fallback name == "subscribe" or name == "unsubscribe"
+    fallback name == library_members.subscribe or name == library_members.unsubscribe
     var argument = call.arguments[0]
     fallback argument and argument.class == Values.Function.Value
     walk_and_escape(argument.receiver)

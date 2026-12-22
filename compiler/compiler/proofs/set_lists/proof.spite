@@ -623,7 +623,7 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
     if reading_names.contains(name) {
         var items = element_of(list)
         taint(items)
-        if name == "find" {
+        if name == library_members.find {
             return items
         }
         return copied_list(call.value_type, items)
@@ -690,7 +690,7 @@ func note_a_queue_use(call: HighIntermediaryRepresentation.Values.Call, list: St
         places.note_a_use_beside_a_queue(list)
         return
     }
-    if name == "remove_first" {
+    if name == library_members.list_remove_first {
         places.note_a_take_from_the_front(list)
     }
     if queue_writing_names.contains(name) and not is_made_by_its_band(call) {
@@ -761,12 +761,12 @@ func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call,
     fallback not marking
     var name = call.function.name
     var is_kept = smallest_entry_names.contains(name)
-    var is_taken = name == "get_keys" and call.in_a_smallest_take
+    var is_taken = name == library_members.dictionary_listed_keys and call.in_a_smallest_take
     if not is_kept and not is_taken {
         places.note_a_use_beside_the_smallest(dictionary)
         return
     }
-    var writes = name == language_names.set_at_name or name == language_names.clear_name or name == "remove_at"
+    var writes = name == language_names.set_at_name or name == language_names.clear_name or name == library_members.remove_at
     if writes and not is_made_by_its_band(call) {
         note_a_use_at_once(dictionary)
     }
@@ -804,7 +804,7 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
         places.note_a_use_beside_the_smallest(list)
         return
     }
-    var writes = name == library_members.list_append or name == language_names.clear_name or name == "remove_at"
+    var writes = name == library_members.list_append or name == language_names.clear_name or name == library_members.remove_at
     if writes and not is_made_by_its_band(call) {
         note_a_use_at_once(list)
     }
@@ -814,7 +814,7 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
 func mark_a_smallest_call(call: HighIntermediaryRepresentation.Values.Call, list: String) {
     fallback marking
     var name = call.function.name
-    var is_taking = name == "remove_at" and call.in_a_smallest_take
+    var is_taking = name == library_members.remove_at and call.in_a_smallest_take
     fallback smallest_rewritten_names.contains(name) or is_taking
     var key = places.smallest_key_of(list)
     fallback not key.is_empty
