@@ -1459,7 +1459,11 @@ A wrapper nothing wraps is never compiled, and a function with no wrappers is co
 constructor is not one of a class's `.functions`, so it is never wrapped. A setter the compiler writes
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)) is wrapped like
 a written one: `Seat.functions["set_gold"].wrappers.append(guess)` runs `guess` on every write of `gold`, `seat.gold = 7`
-and a bare `gold = 7` alike, while a default still sets the storage without it.
+and a bare `gold = 7` alike, while a default still sets the storage without it. A getter that only answers its
+storage is still read in place, so a wrapper on it never runs. The reflection classes the wrapping
+itself reads (`Spite.Class`, `Spite.FunctionDeclaration`, `Spite.AttributeDeclaration`, `Spite.Attribute`,
+`Spite.Argument`, `Spite.Function`, `Spite.Call`, `Spite.CallDeclaration`) keep their attributes read and written in
+place, so a wrapper on one of their accessors never runs.
 
 The mistakes are compile errors at the append:
 

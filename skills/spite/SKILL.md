@@ -304,7 +304,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `wrapped` is the wrapped function bound to the call's object (`wrapped.instance`, `wrapped.name`, `wrapped.declaration`),
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
-  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
+  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default; a getter that only answers its storage is read in place, so a wrapper on it never runs, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
   nothing more. [metaprogramming.md](https://github.com/Spite-Language/spite_documentation/blob/master/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
