@@ -197,7 +197,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `assign_an_attribute`), `statements.spite` (`forget_the_stored_items`, `finish_a_stretch`), `context.spite` (`note_the_loop_writes_left_behind`), `scope.spite` (`forget`, `forget_below`, `forget_below_the_items`, `keep_present`, `hold_the_narrowings`, `let_go_of_the_narrowings`); the
   refusals in a loop are the proof `proofs/loop_narrowings`, judging what `note_an_undone_loop_check` and
   `note_an_undone_path` recorded.
-- **Checked by**: tests/a_proof_made_on_every_way_holds_after_the_if, conformance/a_way_that_ends_unproven_leaves_a_maybe,
+- **Checked by**: tests/a_proof_made_on_every_way_holds_after_the_if, tests/a_link_proven_on_both_ways_holds_after_the_if,
+  conformance/a_way_that_ends_unproven_leaves_a_maybe,
   conformance/a_loop_body_hands_no_proof_on, conformance/two_members_proven_on_two_ways_stay_a_union,
   tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,
   tests/loop_narrows_its_local_again, tests/narrowed_past_a_same_path_write_that_returns;
