@@ -258,14 +258,21 @@ func item_value_of(written: Compiler.Expression?, wanted: Model.Type): Compiler.
         return new_list(wanted)
     }
     var held = value.value_type.present()
-    if held.kind == 'object' and held.name == "String" {
-        return json_holding_the_text(value, wanted)
+    var is_a_text = held.kind == 'object' and held.name == "String"
+    var is_a_decimal = held.kind == 'scalar' and (held.name == "Double" or held.name == "Float")
+    if is_a_text or is_a_decimal {
+        var double = context.scalar_type("Double")
+        var given = value
+        if held.name == "Float" {
+            given = fitting.fitted(value, double)
+        }
+        return json_holding_the_value(given, wanted)
     }
     return fitting.fitted(value, wanted)
 }
 
 # ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
-func json_holding_the_text(text: Compiler.Value, json: Model.Type): Compiler.Value {
+func json_holding_the_value(given: Compiler.Value, json: Model.Type): Compiler.Value {
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
     var made = new_list(json)
@@ -274,7 +281,7 @@ func json_holding_the_text(text: Compiler.Value, json: Model.Type): Compiler.Val
     crash setter
     var parameter = setter.parameters[0]
     crash parameter
-    var held = fitting.fitted(text, parameter.parameter_type)
+    var held = fitting.fitted(given, parameter.parameter_type)
     var arguments = List<Compiler.Value>()
     arguments.append(held)
     var set = calls.method_call(made, "set_value", arguments)
