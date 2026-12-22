@@ -78,11 +78,14 @@ func fixed_the_generic_arguments(
     made: Model.Type,
     inferred: String,
 ) {
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_value(context, call)
     var count = call.generic_arguments.count()
     var answer = rule.check_the_generic_arguments(count, made, inferred, tree)
     fallback answer.is_fixable()
     crash tree
+    sites.reach_the_value(context, call)
+    var replacements = Printers.Spite.Replacements()
+    var twin = replacements.twin_of(call)
     var before_printer = Printers.Spite.ExpressionPrinter(call.callee)
     var shown = before_printer.text()
     var given = List<String>()
@@ -99,6 +102,9 @@ func fixed_the_generic_arguments(
     }
     var shown_given = given.join(", ")
     call.generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        twin.generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    }
     var shown_made = context.shown(made)
     var path = context.path()
     var problem = Diagnostics.Problem(
