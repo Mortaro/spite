@@ -698,7 +698,8 @@ operand and what it does for the link, from the lowest link up, in the order the
 (`Operators.chained_binary_value`) does so while each link is an ordinary arithmetic operation that reads its left
 side first (no `and` or `or`, no decimal constant, no test of a class or a maybe), the lowering
 (`Values.lower_operation`) while each link is an unfolded operation other than `and` and `or`, and the syntax-tree walk,
-the formatter (`ExpressionPrinter.binary_text`), the rewriting of the passes, the ranges proof, the value walkers of
+the formatter (`ExpressionPrinter.binary_text`, which stops going down at an operand a fix replaces, so the replacement
+is printed), the rewriting of the passes, the ranges proof, the value walkers of
 the passes, proofs and printers (`<walker>_in_a_chain`) and the syntax-tree checks of the builder, the validators and
 the model (`InnerCalls.either_side_holds_a_call`, `ConstructorPaths.mentions_in_a_binary`) for every operation. A check
 that only reads the tree (`Operators.is_a_decimal_constant`) walks its left side in a loop as well. A walker that answers a value for an
