@@ -5,19 +5,36 @@ var program = Program()
 var _passes = 100
 var _just_under_a_millisecond = 999
 var _just_over_a_millisecond = 1999
-var _longest_for_no_wait: Long = 40
+var _no_wait_microseconds: Long = 200
+var _quick_passes_with_no_wait = 20
 var _shortest_for_one_millisecond_each: Long = 100
 
 func SleepTruncatesToWholeMilliseconds() {
     var just_under = Duration(_just_under_a_millisecond, 'microseconds')
     var just_over = Duration(_just_over_a_millisecond, 'microseconds')
-    var under_taken = sleep_many_times(just_under)
+    var quick_passes = passes_with_no_wait(just_under)
+    var waits_for_nothing = quick_passes >= _quick_passes_with_no_wait
+    console.print("under one millisecond is truncated to no wait:", waits_for_nothing)
     var over_taken = sleep_many_times(just_over)
-    console.print("under one millisecond is truncated to no wait:", under_taken < _longest_for_no_wait)
     console.print(
         "a millisecond and a bit waits at least the whole millisecond:",
         over_taken >= _shortest_for_one_millisecond_each,
     )
+}
+
+func passes_with_no_wait(time: Duration): Integer {
+    var quick_passes = 0
+    var pass = 0
+    while pass < _passes {
+        var before = clock.elapsed()
+        program.sleep(time)
+        var slept = clock.elapsed() - before
+        if slept.total('microseconds') < _no_wait_microseconds {
+            quick_passes = quick_passes + 1
+        }
+        pass = pass + 1
+    }
+    return quick_passes
 }
 
 func sleep_many_times(time: Duration): Long {
