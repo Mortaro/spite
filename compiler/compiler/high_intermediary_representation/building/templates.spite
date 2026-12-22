@@ -1341,6 +1341,7 @@ func union_enum_value(
     fallback context.has_a_class(first_member)
     var first_class = context.class_of(first_member)
     var element_type = owner.bound_types["$element_type"]
+    refuse_two_members_listing(template, element_type, owner_type, name, written)
     var candidates = enum_members_of(template, element_type, first_class)
     var index = 0
     while index < candidates.count {
@@ -1387,6 +1388,41 @@ func union_enum_value(
         index = index + 1
     }
     return null
+}
+
+# ../../../../documentation/collections.md#member-templates-over-an-enum-value
+func refuse_two_members_listing(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    owner_type: Model.Type,
+    name: String,
+    written: String,
+) {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(owner_type)
+    var accessors = Model.AccessorNames()
+    var found = List<String>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var listing = enum_members_listing(template, element_type, model, written)
+        var place = 0
+        while place < listing.count {
+            var member = accessors.name_as_read(listing[place])
+            var is_new = not found.contains(member)
+            if is_new and every_member_has(united, member) {
+                found.append(member)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    var shown = context.shown(owner_type)
+    var template_member = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
+    var answer = template_member.check_a_union_enum_value(context, found, name, written, shown)
+    context.tell(answer)
 }
 
 func union_member_name(union_type: Model.Type, wanted: String): String {
