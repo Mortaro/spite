@@ -13,7 +13,8 @@ func CarParts() {
     car.node.append_child(door)
     door.node.append_child(handle)
     var parts = car.node.find_all_children(Part)
-    console.print(handle.node.has_child(car), parts.count, door.node.index)
+    var is_above = handle.node.has_child(car)
+    console.print(is_above, parts.count, door.node.index)
     door.node.remove_from_parent()
     var above = handle.node.parent
     if above.class == Part {
