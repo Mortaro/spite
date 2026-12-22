@@ -36,6 +36,7 @@ var safe: Long = 2305843009213693952
 
 var _largest_integer: Long = 2147483647
 var _rounds_before_forgetting = 200
+var _rounds_inside_before_forgetting = 1000
 var _smallest_double_exponent = -1074
 var _smallest_float_exponent = -149
 var _largest_double_exponent = 1023
@@ -113,14 +114,22 @@ func study() {
     is_settled = true
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
 func spread_until_settled(function: LowIntermediaryRepresentation.LowFunction) {
     var changed_before = changed
+    var forgot_before = forgets_what_changes
+    var rounds = 0
     changed = true
     while changed {
         changed = false
+        rounds = rounds + 1
+        if rounds > _rounds_inside_before_forgetting {
+            forgets_what_changes = true
+        }
         spread_through(function)
         changed_before = changed_before or changed
     }
+    forgets_what_changes = forgot_before
     changed = changed_before
 }
 
