@@ -1829,6 +1829,10 @@ them again before it asks the heap (`take_a_kept_large_block`, `keep_a_freed_lar
 - **A growth moves.** Within these sizes a grown block is a new one, the bytes copied and the old one kept, and doesn't take
   the heap's lock when the thread has one that fits.
 - **Which thread keeps it** is the one that lets go of it, whoever asked for it: the heap knows no owners.
+- **A thread that stays asleep keeps none.** A pool thread first sleeps for at most a second. When no work came by then, it gives
+  every block it keeps back to the heap (`large_blocks_given_back`) and sleeps until there is work. So the threads of a game
+  that works in each frame keep theirs, and a program that went quiet has them back after a second. A thread wakes
+  once for that and not again.
 
 A block the thread keeps is marked as let go of, so freeing it twice stops the program as before. When a thread a
 `Parallel` ran on ends, its lists go to the next thread with its small ones.
@@ -1836,7 +1840,8 @@ A block the thread keeps is marked as let go of, so freeing it twice stops the p
 **When it does not apply:** blocks above 256 KiB, whose pages the system hands out already cleared and takes back at
 once; a thread that keeps 1 MiB already; a build that reloads code, whose large blocks are all on one list it walks.
 
-**What a user can observe:** the time, and up to 1 MiB a thread that stays with the program after a large phase.
+**What a user can observe:** the time, and up to 1 MiB for each thread that works. The program's own thread, which never sleeps in
+the pool, keeps its share until it ends.
 
 ## A chunk whose blocks are all free goes back to the system
 
@@ -6033,7 +6038,8 @@ that look.
 **When it does not apply:** a wait for a time, a file, a socket or a condition of the program, which sleeps at once.
 
 **What a user can observe:** the time. A program between two parallel loops keeps its pool's processors for those
-microseconds longer.
+microseconds longer. A thread looks once after each work it finished, never again until the next, so a program that only waits for input
+or for its next frame looks at nothing.
 
 ## The system primitives are instructions of their own
 
@@ -6054,6 +6060,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
+| `large_blocks_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |

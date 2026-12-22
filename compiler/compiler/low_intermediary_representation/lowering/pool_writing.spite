@@ -22,6 +22,7 @@ var _longest_counted_item: Long = 1000000000
 var _shortest_sure_item: Long = 100000
 var _all_processor_groups: Long = 65535
 var _low_32_bits: Long = 4294967295
+var _milliseconds_of_a_nap: Long = 1000
 
 func PoolWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -55,8 +56,12 @@ func unlock(pool: Integer) {
 }
 
 func sleep_on(pool: Integer, offset: Integer) {
+    sleep_at_most(pool, offset, forever)
+}
+
+func sleep_at_most(pool: Integer, offset: Integer, milliseconds: Long) {
     var condition = machine.plus_number(pool, offset)
-    var timeout = machine.constant_of(forever)
+    var timeout = machine.constant_of(milliseconds)
     var exclusive = machine.constant_of(0)
     var sleeping = machine.three_listed(condition, pool, timeout)
     sleeping.append(exclusive)
@@ -153,6 +158,7 @@ func write_worker() {
     wake_the_sleeping_callers(pool)
     var counted = machine.variable(0)
     look_for_work(pool, counted)
+    nap_before_the_sleep(pool)
     var waiting = machine.loop_top()
     var head = machine.loaded(pool, _first_queued)
     var nothing_queued = machine.is_zero(head)
@@ -252,6 +258,23 @@ func answer_one_below_two(bands: Integer) {
     var one = machine.constant_of(1)
     machine.answered(one)
     machine.closed(several)
+}
+
+# ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
+func nap_before_the_sleep(pool: Integer) {
+    var head = machine.loaded(pool, _first_queued)
+    var nothing_queued = machine.is_zero(head)
+    var one_queued = machine.opened_when(nothing_queued)
+    sleep_at_most(pool, _work_arrives, _milliseconds_of_a_nap)
+    var head_after = machine.loaded(pool, _first_queued)
+    var still_nothing = machine.is_zero(head_after)
+    var woken = machine.opened_when(still_nothing)
+    unlock(pool)
+    var nothing = machine.none_listed()
+    machine.system_primitive("large_blocks_given_back", nothing)
+    lock(pool)
+    machine.closed(woken)
+    machine.closed(one_queued)
 }
 
 func write_join() {
