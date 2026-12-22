@@ -880,8 +880,13 @@ not saved yet:
   `spite: every attribute is read again` once a later save reads them all. A private `_name` attribute can only be
   read in its own file, so it is an error at once, as in a release build.
 
-The judge walks the whole program, as every other check after the swap does, after the answer is sent, so a
-reload's answer takes as long as before. A program started with `--repl` or `--repl-port` leaves it out, at its
+The judge is the release build's, on the same sets (`Proofs.EveryAttributeIsRead`): the reads are taken from each
+function as it is built, before any pass, and from each file's names (`FunctionReads`, `NameReads`), and one
+`judge` turns the sets into the answer. The compile server keeps the sets its start build took
+(`SessionReads`); a save replaces the sets of the functions it built again and of the files it changed, and the check
+after the swap judges the kept sets instead of walking the program, so it never reads a body a pass has folded. A save
+that adds a class takes every file's names again, since a name's class can change with it. The judge runs after the
+answer is sent, so a reload answers as fast as before. A program started with `--repl` or `--repl-port` leaves it out, at its
 start and after (D5301): its typed lines read any attribute, and show whole objects, where no compile sees it; the
 variables typed lines keep are never judged. `--validate-unreached` and a release build still judge that program.
 
