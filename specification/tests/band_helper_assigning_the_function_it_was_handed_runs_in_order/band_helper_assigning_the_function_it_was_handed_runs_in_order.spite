@@ -1,0 +1,42 @@
+var console = Console()
+var build = Build()
+
+var noting = Noting()
+
+var _item_count = 40000
+
+func BandHelperAssigningTheFunctionItWasHandedRunsInOrder() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    noting.note_all(items)
+    var noted = noting.noted.count()
+    console.print("noted:", noted)
+    var last = noting.noted.last()
+    var last_item = items.last()
+    crash last_item
+    console.print("last is the last item's:", last == last_item.shown)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report
+    var lines = report.split("\\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.contains("/noting.spite:") and line.contains("Item>` runs in order") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("loops run in order:", in_order)
+}

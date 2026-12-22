@@ -2943,6 +2943,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   Refused: a write into a singleton, a foreign call, a function value, a shape filled by a function the compiler
   supplies, a wait or a handle, recursion, and a function the compiler supplies outside that list. A block
   that only ends the program (a `crash` and its report) is not studied: the pass may halt (D1747).
+  A function handed to a function the pass calls is followed to the one given at the call, and refuses the pass when
+  the function it is handed to assigns that parameter again. What the compiler adds to a class for its bands, and
+  every function it supplies there, has a `$` in its name (`_claim_room$made`), so it is never a function of the
+  program's own of the same name.
   A `contains` of a shared list stays a read: [a list used only as a set](#a-list-used-only-as-a-set) keeps no
   index for a list that code run at once searches, unless the pass made that list itself. In a loop over a list's
   positions the pass may also write its own slot of the walked list, and, for a [walk given a named
