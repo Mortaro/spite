@@ -2150,6 +2150,22 @@ are walked, and only the program's own functions are told of. It runs in every b
   tests/back_reference_made_together_other_way, tests/back_reference_made_together_leaving,
   tests/back_reference_made_together_linked_elsewhere, tests/back_reference_constructor_keeps_this.
 
+### A link is known by its class and its attribute
+
+- **Status**: built.
+- **Rule**: a link of the study above names two places, each a class and its attribute: `Entry.parent|Entry.children`.
+  A link says something only about the attributes it names, so a menu whose `Entry.add` links `parent` and `children`
+  changes nothing for a `Node` that has attributes of the same names.
+- **How**: every store the study gathers carries the place it writes (`BackReferenceStore.slot`). The class of its
+  holder is the class being read for `this`, the declared class of a parameter, the class an object is made of, and for
+  a local the class of what it was given: an attribute's, or an item's of a list. A store followed into a caller keeps
+  the place its own function knew. A place whose class isn't known (a union, a `type`, the answer of a call) is written
+  `*.parent` and stands for that attribute in every class, both where a link is found and where one is ruled out.
+- **When it does not apply:** two attributes of one class are told apart by their names alone, as they should be; and a
+  link through a `*` place still reaches every class with an attribute of that name.
+
+**Checked by:** tests/a_tree_keeps_its_parents_beside_a_menu, tests/a_tree_keeps_its_parents_alone.
+
 ### The back-reference study finds a store by its ends
 
 - **Status**: built (D4240 to confirm).
