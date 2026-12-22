@@ -758,6 +758,21 @@ value made while compiling only when the constructor it calls reads nothing; one
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
 `Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
 
+A preset is a function, so it is called: `Float.Pi` where a value belongs is rewritten to `Float.Pi()`. Where a type
+belongs, or with an argument, it is an error that says what the name is:
+
+```gdscript title=preset_type/preset_type.spite entry error
+var console = Console()
+
+func PresetType() {
+    var angle: Float.Pi = 1.5
+    console.print(angle)
+}
+```
+```diagnostic
+'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
+```
+
 A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
 ## Singletons

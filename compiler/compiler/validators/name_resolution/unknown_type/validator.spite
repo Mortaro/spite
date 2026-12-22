@@ -178,6 +178,34 @@ func check(
     return mistake(place, function_name, text)
 }
 
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func check_a_function(
+    path: List<String>,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    place: NameResolution.Place,
+): Validators.Answer {
+    var written = path.join(".")
+    var owner_path = path.copy()
+    crash owner_path.remove_last()
+    var owner = owner_path.join(".")
+    var simple_owner = owner_path.last()
+    crash simple_owner
+    var names = List<String>()
+    var index = 0
+    while index < function.parameters.count() {
+        var parameter = function.parameters[index]
+        names.append(parameter.name)
+        index = index + 1
+    }
+    var listed = names.join(", ")
+    var text = "'{written}' is the function '{function.name}({listed})' of '{owner}', not a type: only a preset is called on its class, and a preset takes no arguments"
+    if function.is_a_preset_of(simple_owner) {
+        text = "'{written}' is a preset of '{owner}', not a type: call it with no arguments, '{written}()'"
+    }
+    var function_name = place.function_name()
+    return mistake(place, function_name, text)
+}
+
 func mistake(place: NameResolution.Place, function_name: String, text: String): Validators.Answer {
     var class_name = place.class_name()
     var problem = Diagnostics.Problem(place.path, place.line, text)

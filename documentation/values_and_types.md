@@ -477,7 +477,8 @@ no one value ([classes_and_files.md](classes_and_files.md#constructors-conversio
 `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()` and `Smallest()` on `Float` and `Double`, and
 `Largest()` and `Smallest()` on every whole number. `Integer.Largest()` is 2147483647 and `Float.Smallest()` the
 most negative `Float` there is. A preset builds its value on each call, and the compiler folds it. It is always
-called on the class, with its PascalCase name: `angle.pi` and `Float.pi()` are each rewritten to `Float.Pi()`
+called on the class, with its PascalCase name and its brackets: `angle.pi`, `Float.pi()` and `Float.Pi` are each
+rewritten to `Float.Pi()`
 (`fixed: a special value of a class is a preset, named in PascalCase and called on the class, so 'angle.pi' is
 'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
 Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
