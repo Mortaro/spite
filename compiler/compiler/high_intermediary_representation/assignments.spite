@@ -53,9 +53,7 @@ var apart = List<String>()
 var drops_gone_wide = List<String>()
 var no_program_model = Model.ProgramModel()
 var held_drops = HeldDrops(no_program_model)
-var drops_reached_from = Dictionary<String, List<String>>()
-var drop_runners = List<Integer>()
-var drop_runners_are_known = false
+var attribute_keys = AttributeKeys()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -179,8 +177,6 @@ func forget_the_reaches() {
     }
     reaches = Dictionary<String, List<Boolean>>()
     held_drops.forget_what_drops_run()
-    drops_reached_from = Dictionary<String, List<String>>()
-    drop_runners_are_known = false
 }
 
 # ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
@@ -204,21 +200,10 @@ func note_the_drops_reached(among: List<String>) {
     while index < current_calls.count {
         var key = current_calls[index]
         var reached = drops_reached_by(key)
-        add_the_drops_among(reached, among, found)
+        held_drops.add_the_drops_among(reached, among, found)
         index = index + 1
     }
     found.each(current_calls.append)
-}
-
-func add_the_drops_among(reached: List<String>, among: List<String>, found: List<String>) {
-    var index = 0
-    while index < reached.count {
-        var drop_key = reached[index]
-        if among.contains(drop_key) and not found.contains(drop_key) {
-            found.append(drop_key)
-        }
-        index = index + 1
-    }
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
@@ -228,7 +213,7 @@ func drops_run_by_the_calls(called_keys: List<String>): List<String> {
     while index < called_keys.count {
         var key = called_keys[index]
         var reached = drops_reached_by(key)
-        add_the_drops_among(reached, drops, found)
+        held_drops.add_the_drops_among(reached, drops, found)
         index = index + 1
     }
     return found
@@ -236,7 +221,7 @@ func drops_run_by_the_calls(called_keys: List<String>): List<String> {
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func drops_reached_by(key: String): List<String> {
-    var known = drops_reached_from[key]
+    var known = held_drops.drops_reached_from[key]
     if known.class == List<String> {
         return known
     }
@@ -252,13 +237,13 @@ func drops_reached_by(key: String): List<String> {
         }
         index = index + 1
     }
-    drops_reached_from[key] = found
+    held_drops.drops_reached_from[key] = found
     return found
 }
 
 func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: List<String>) {
     var reached = reach_of(key)
-    var runners = functions_that_run_drops()
+    var runners = held_drops.functions_that_run_drops(keys, drops)
     var index = 0
     while index < runners.count {
         var runner = runners[index]
@@ -266,38 +251,7 @@ func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: L
             var reached_key = keys[runner]
             crash reached_key.class == String
             var run = held_drops.drops_run_in(reached_key, drops)
-            add_the_new_drops(run, found, waiting)
-        }
-        index = index + 1
-    }
-}
-
-# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func functions_that_run_drops(): List<Integer> {
-    if drop_runners_are_known {
-        return drop_runners
-    }
-    drop_runners = List<Integer>()
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        var run = held_drops.drops_run_in(key, drops)
-        if not run.is_empty {
-            drop_runners.append(index)
-        }
-        index = index + 1
-    }
-    drop_runners_are_known = true
-    return drop_runners
-}
-
-func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<String>) {
-    var index = 0
-    while index < run.count {
-        var drop_key = run[index]
-        if not found.contains(drop_key) {
-            found.append(drop_key)
-            waiting.append(drop_key)
+            held_drops.add_the_new_drops(run, found, waiting)
         }
         index = index + 1
     }
@@ -1898,35 +1852,9 @@ func writes_none_in(key: String, class_keys: List<String>, names: List<String>, 
     var index = 0
     while index < current_writes.count {
         var written = current_writes[index]
-        fallback not touches_one_of(written, class_keys, names)
+        fallback not attribute_keys.touches_one_of(written, class_keys, names)
         index = index + 1
     }
     current_calls.each(pending.append)
     return true
-}
-
-func touches_one_of(attribute_key: String, class_keys: List<String>, names: List<String>): Boolean {
-    if attribute_key == anything {
-        return true
-    }
-    var length = attribute_key.length
-    if attribute_key.starts_with("[]") {
-        var listed = attribute_key.slice(2, length)
-        crash listed.class == String
-        return class_keys.contains(listed)
-    }
-    if attribute_key.starts_with("[+]") {
-        var grown = attribute_key.slice(3, length)
-        crash grown.class == String
-        return class_keys.contains(grown)
-    }
-    if attribute_key.starts_with("?.") {
-        var named = attribute_key.slice(2, length)
-        crash named.class == String
-        return names.contains(named)
-    }
-    var parts = attribute_key.split(".")
-    crash parts.remove_last().class == String
-    var owner = parts.join(".")
-    return owner.is_empty or class_keys.contains(owner)
 }
