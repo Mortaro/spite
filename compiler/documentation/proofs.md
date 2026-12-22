@@ -2467,7 +2467,8 @@ object's fill gives.
   point before it recompares the comparers (`fill_the_reflection`), and `function_comparers.candidates_of` asks
   `never_exists`. Between quiet points a default not judged yet is left out, and the comparers are recompared once it
   is.
-- **Checked by**: tests/a_placeholder_default_is_never_compared.
+- **Checked by**: tests/a_placeholder_default_is_never_compared. Its two `compares` lines are a release build's, the form
+  the runner builds: a development build of it keeps both functions.
 
 ### A function value is compared only with the functions that flow to the comparison
 
