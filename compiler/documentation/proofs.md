@@ -3444,17 +3444,24 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
   go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
   attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
-  Any other band that reaches a function taking a lock of any form runs in order, whether or not a caller is known
-  to hold it (the conservative rule while #1121 is open: a call path the compiler does not see, such as work settled
-  through the scheduler, may hold it): the singleton-locks pass makes the root's first statement `bands = 1`, so one
-  band claims every chunk on the starter's thread, however the root is called.
+  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order:
+  the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
+  starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
+  it reach the band's root, through every call the waits graph knows: functions of other locks, function values by
+  what they may reach, and the program's callbacks once a function C calls back is reached. A band root no call
+  reaches (its starter unseen) counts every lock as held. A lock no holder of which reaches the root (the one
+  `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
+  take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
+  for the band.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
   `high_optimization_passes/singleton_locks/bands_in_order.spite`.
 - **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
-  band_asking_a_remembering_singleton_under_a_held_lock, band_in_a_fixer_names_who_holds_the_lock (the report names the
+  band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
+  `fallback` keep their bands), band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
+  reaches the band only through another singleton's function), band_in_a_fixer_names_who_holds_the_lock (the report names the
   function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
   band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,

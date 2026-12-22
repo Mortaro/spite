@@ -7,6 +7,7 @@ var held_over_bands = Dictionary<String, List<String>>()
 var in_order = List<String>()
 var in_order_calls = List<String>()
 var in_order_classes = List<String>()
+var reached_while_held = Dictionary<String, Dictionary<String, Boolean>>()
 
 func LocksOverBands(waits: Waits) {
     note_the_callers(waits)
@@ -178,7 +179,9 @@ func holds_its_lock(waits: Waits, key: String): Boolean {
     return name != owner_name
 }
 
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
+    var unseen_start = not callers.contains(root)
     var seen = Dictionary<String, Boolean>()
     var waiting = List<String>()
     waiting.append(root)
@@ -188,7 +191,8 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
         if not seen.contains(key) {
             seen[key] = true
             var owner_key = waits.owner_of(key)
-            if not unguarded.contains(key) and waits.is_locked(key) {
+            var takes_a_lock = not unguarded.contains(key) and waits.is_locked(key)
+            if takes_a_lock and (unseen_start or can_be_held_over(waits, owner_key, root)) {
                 in_order.append(root)
                 in_order_calls.append(key)
                 in_order_classes.append(owner_key)
@@ -197,6 +201,46 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
             waits.add_the_callees(key, waiting)
         }
     }
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func can_be_held_over(waits: Waits, class_key: String, root: String): Boolean {
+    var reached = reached_while_held[class_key]
+    if reached.class == Dictionary<String, Boolean> {
+        return reached.contains(root)
+    }
+    var found = reached_from_the_lock(waits, class_key)
+    reached_while_held[class_key] = found
+    return found.contains(root)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func reached_from_the_lock(waits: Waits, class_key: String): Dictionary<String, Boolean> {
+    var reached = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    var keys = waits.callees.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if waits.owner_of(key) == class_key and waits.is_locked(key) {
+            waiting.append(key)
+        }
+        index = index + 1
+    }
+    var callbacks_added = false
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next.class == String
+        if not reached.contains(next) {
+            reached[next] = true
+            waits.add_the_callees(next, waiting)
+            if not callbacks_added and waits.foreign_callers.contains(next) {
+                callbacks_added = true
+                waits.callback_roots.each(waiting.append)
+            }
+        }
+    }
+    return reached
 }
 
 func add_the_callers(key: String, waiting: List<String>) {
