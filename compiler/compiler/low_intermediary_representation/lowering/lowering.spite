@@ -165,13 +165,9 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         var gating = CrashGateWriting(gate_writer)
         gating.write_the_gate()
     }
-    var guards_debug_texts = ends_a_piece("Spite.Debugging", "_debugging_end")
-    if guards_debug_texts {
-        write_a_cycle_guard("Spite.Debugging", 1, "_debugging_end", "debug.guard")
-    }
     var guards_comparisons = ends_a_piece("Spite._PairsBeingCompared", "_pairs_being_compared_end")
     if guards_comparisons {
-        write_a_cycle_guard("Spite._PairsBeingCompared", 2, "_pairs_being_compared_end", "pairs_being_compared")
+        write_the_cycle_guard()
     }
     lower_the_start()
     check_the_handed_calls()
@@ -281,11 +277,11 @@ func note_the_steady_singletons() {
 }
 
 # ../../../documentation/architecture.md#what-the-compiler-writes-itself
-func write_a_cycle_guard(key: String, addresses: Integer, ending: String, state_name: String) {
+func write_the_cycle_guard() {
     var guard_writer_state = FunctionLoweringState()
     guard_writer_state.start_from(layout, program, singleton_slots)
     var guard_writer = FunctionLowering(guard_writer_state)
-    var guarding = CycleGuardWriting(guard_writer, key, addresses, ending, state_name)
+    var guarding = CycleGuardWriting(guard_writer)
     guarding.write_the_guard()
 }
 
@@ -777,12 +773,6 @@ func ends_a_piece(class_key: String, end_key: String): Boolean {
 }
 
 func end_the_pieces(lowering: FunctionLowering) {
-    var guards_debug_texts = ends_a_piece("Spite.Debugging", "_debugging_end")
-    if guards_debug_texts {
-        var no_arguments = List<Integer>()
-        var freed_guard = LowIntermediaryRepresentation.Instructions.Call(-1, "_debugging_end", no_arguments, -1, false)
-        lowering.emit(freed_guard)
-    }
     var guards_comparisons = layout.program.class_named("Spite._PairsBeingCompared")
     if guards_comparisons {
         var none_given = List<Integer>()

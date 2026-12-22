@@ -815,14 +815,14 @@ method table.
 
 #### A hole shows a value through `String(from:)`
 
-A value's text is its cast to `String`, `String(from: value)`, written on `String` like every conversion
+A value fits `Console.Printable` exactly when a `String(from:)` takes its class, although the type is written with no
+members: a value of any other class is refused (an enum value fits, its text being its name). That cast,
+`String(from: value)`, is the value's text, written on `String` like every conversion
 ([D5010](classes_and_files.md#constructors-conversions-and-presets)): a hole, `console.print` and a `String` place
 all apply it. The library writes one for every class it has, `Null` included, and a program gives its own class a
 text by reopening `String` in the `spite` folder beside it. The cast reads the class from outside, so it uses
-what the class shows (its public attributes and functions). A class that declares `to_string(): String` has
-its text in the wrong place, and the compiler moves it there as `String(from: X)` with its reads going through
-`from` (`fixed:`), adding `load "../spite"` to the entry when it is missing; one that reads a private member is
-refused, naming it, since `String` cannot reach it:
+what the class shows (its public attributes and functions). No function's name makes a text: whatever a class calls
+its own functions, only the conversion is what a hole shows.
 
 ```gdscript title=spite/string.spite
 func String(from: TextCasts.Crate): String {
@@ -849,21 +849,16 @@ crate of 12
 [crate of 12]
 ```
 
-A call `count.to_string()` asks for the text too, and the compiler writes the cast in its place
-(`fixed:`): the value itself where the place casts it, a declaration (`var said: String = count`), an assignment, a
-`return` or an argument, and the hole `"{count}"` anywhere else, or wherever the value is not surely there, as for a
-text of one value.
-
-A value whose class is known only as the program runs, a `T?` of a `type` or a value reflection reads
-(`"{attribute.value}"`), goes through the compiler's `Printable`: a value is `Printable` when `String(from:)`
-exists for its class, and a null shows `null` through `String(from: Null)`. A class without one is refused where it
-reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
+A value whose class is known only as the program runs, a value held as a `type` (a `T?` too) or one reflection reads
+(`"{attribute.value}"`), goes through `Console.Printable`, whatever its own `type` asks for: a value is `Printable`
+when `String(from:)` exists for its class, and a null shows `null` through `String(from: Null)`. A class without one
+is refused where it reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
 Write its `String(from:)` first.
 
-An item of a `type` has a text when the type asks for one with `to_string: Spite.Function<String>`, which every
-class with a `String(from:)` meets. A `type` that does not ask promises no text, even when each class fitting it
-has one today, so a list of it has none either. `console.debug` and a crash report still show such a value with
-what they can read, and never refuse the program for it.
+One value held as a `type` shows its class's text; a list or a dictionary of a `type` has a text of its own only when
+the type promises one, and `Console.Printable` is the one that does: `List<Console.Printable>` prints whole. A `List<Part>`
+of your own `type Part` has none, even when each class fitting `Part` has one today, so show its items one by one.
+`console.debug` and a crash report still show such a list with what they can read, and never refuse the program for it.
 
 #### A hole on a nullable value shows null
 

@@ -500,8 +500,8 @@ branch kept.
 
 A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
 (D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
-the functions a class writes, the `equals` it is given and the setters and getters the compiler writes, as a lookup
-by a name known only while running does, so a class never has an empty `.functions`.
+the functions a class writes, the `equals`, `copy` and `deep_copy` it is given and the setters and getters the
+compiler writes, as a lookup by a name known only while running does, so a class never has an empty `.functions`.
 
 A hole that reads a value known only while running leaves the lookup to run time, as above: a `Call` through
 it fills no arguments.
@@ -656,9 +656,10 @@ A class's `.functions` lists the functions it declares, the template instances g
 compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
 and the `get_` and `set_` it writes for each attribute that has none written
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
-ends and in the order they were made, so it does not depend on the order classes were compiled in. A constructor is
-not one of them: it makes an instance, it does not answer on one. A class of the standard library describes its members
-the same way, `Console.functions` included.
+ends and in the order they were made, so it does not depend on the order classes were compiled in. The `copy` and
+`deep_copy` the compiler gives a class that writes none are listed too, being called like every own function. A
+constructor is not one of them: it makes an instance, it does not answer on one. A class of the standard library
+describes its members the same way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that

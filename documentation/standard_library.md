@@ -904,8 +904,7 @@ one by one, `[Parcel { weight: 3 }, null]`, read through the type `Console.Descr
 attributes in braces when it has any (`["salt", "rice"] { label: "pantry" }`). Any other object shows its class name
 and its public attributes, nesting into the ones that are objects;
 private attributes (a name starting with `_`) are the class's own business and stay out. An object already being
-shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends. No class has
-a `to_debug()`: declaring one is an error, and so is calling one.
+shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends.
 
 ```gdscript title=debug_doc/crew.spite
 var captain = ""

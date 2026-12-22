@@ -521,8 +521,8 @@ its read is the error everywhere.
   (key by what `equals` compares); nor can a nullable, a union, a `type`, a function value or a value class. A dictionary literal writes its
   entries, `{"cactus": "cacti", "foot": "feet"}` or `{1: 1, 2: 4}` (keyed `String` or `Integer` unless declared);
   a key written twice is an error, and an empty one is `{}` where its type is declared
-  (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary is not printable: `console.print(list)` is `'List<Integer>' does not fit type
-  'Printable'`; print `list.join(", ")`, or `console.debug(list)`. Both write a null item of a `List<T?>` (or a null value of a
+  (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary shows as text when its items do (`[1, 2]`, `{ada: 36}`), in
+  `console.print`, a hole and a `String` place; `list.join(", ")` leaves the brackets out, and `console.debug(list)` shows any list. All write a null item of a `List<T?>` (or a null value of a
   `Dictionary<K, V?>`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
   `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
@@ -647,7 +647,7 @@ its read is the error everywhere.
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
   pass more than the element, or walk state. A call that casts the element at its parameter (`show(index)` with
-  `show(text: String)`) hands over `index.to_string()`, not the element, so that loop stays as written. Only one statement between reading the element and stepping is
+  `show(text: String)`) hands over the element's text, not the element, so that loop stays as written. Only one statement between reading the element and stepping is
   recognised, so `var label = item.name` then `labels.append(label)` is left alone: write `items.map_names()` yourself.
 - A template sees only the element and the list, never your class: `names.each_say_hello()` looks for a member
   `say_hello` of each name; with this class's `say_hello` there, the compiler rewrites it `names.each(say_hello)`
@@ -748,8 +748,10 @@ its read is the error everywhere.
   `console.print(attribute.value)` and a hole on any `T?` (`"[{name}]"` with a `String?`, a number, an enum, a class, a `union` or a `type`) show `null` when it holds none (a `T?` is `T` or `Null`, and a function every member of a union has is called on it directly); any other function of `T` (`text[0].unicode`) and any other `type` need it narrowed or proven present
   first (`this value may be null (it is a Rock?), but a Singer is needed: ...`). A `type` with `?` takes any `T?`
   whose `T` fits, kept as it is (`var held: Component? = maybe_label()`, a `List<Component?>` item, a `render():
-  Component?` answering a `Label?`). No value has a `to_debug()` (declaring or
-  calling one is an error): `console.debug(driver)` is library code over reflection, compiled per class it is given,
+  Component?` answering a `Label?`). A value held as any `type`
+  shows its class's text in a hole, `console.print` or a `String` place (a class without one is refused there), and
+  a `type` or constraint that wants "has a text" is `Console.Printable`.
+  `console.debug(driver)` is library code over reflection, compiled per class it is given,
   showing a text quoted, a value with a `String(from:)` as its text, and any other object as `Holder { mounted: 0 }`.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
@@ -1192,8 +1194,8 @@ its read is the error everywhere.
   signature is an error that writes the one it must have. A value's text is
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
-  a program gives its class a text in its reopen of `String` (`spite/string.spite`; a class's own `to_string()` is moved there, `fixed:`, unless it reads a private member). No class has a `to_debug()`, and
-  the compiler writes none: `console.debug` is library code over reflection.
+  a program gives its class a text in its reopen of `String` (`spite/string.spite`); no function name makes one.
+  `console.debug` is library code over reflection.
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the

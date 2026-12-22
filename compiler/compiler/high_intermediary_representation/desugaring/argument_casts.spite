@@ -7,7 +7,8 @@ func plain_argument(
 ): Compiler.Expression? {
     fallback written
     fallback casts_to_text(given.value_type, wanted, context)
-    var to_text = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(written, "to_string")
+    var names = Model.LanguageNames()
+    var to_text = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(written, names.value_text)
     to_text.line = written.line
     to_text.column = written.column
     var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
@@ -29,7 +30,8 @@ func casts_to_text(
     fallback not given.is_nullable and given.name != "String"
     fallback given.kind == 'scalar' or given.kind == 'object'
     var model = context.class_of(given)
-    if model.function_named("to_string") {
+    var names = Model.LanguageNames()
+    if model.function_named(names.value_text) {
         return true
     }
     return false

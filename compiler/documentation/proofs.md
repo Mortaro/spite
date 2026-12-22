@@ -1205,12 +1205,12 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   compiled. A condition that calls something keeps both branches, so the call still runs.
 - **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape (a getter or
   setter too, when a shape reads or writes its attribute), a constructor, or one the compiler calls by
-  its name (`drop`, `to_string`, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
+  its name (`drop`, a value's text, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
   `Spite.` classes) holds anything; so does an attribute of those classes, one the lowering writes (`_buffer`,
   `_length`, `item_count` and the rest), one a write through a shape names, and every attribute of a class handed to C
   or made without a constructor. Those functions, the entry, and every function the builder's side lists hold (fills,
   describers, comparers) are where the walk starts, but for constructors, which start where an object is made (every
-  making is seen), and the functions the compiler calls by their name on an object (`drop`, `to_string`, the
+  making is seen), and the functions the compiler calls by their name on an object (`drop`, a value's text, the
   defaults), which start once an object of their class is (the entry's class is made at the start, with or without a
   constructor), and the functions of `String`, `Buffer` and `Path` the compiler never calls by their name (it calls
   `sum`, `equals`, `_append_text`, the byte reads and writes and the preloaded files), which start where a call is
@@ -1606,7 +1606,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   fill handed that parameter. Where that is a whole number, a decimal, a text, `null` or another class object, it is
   known while compiling. The facts are proven from the built program at each compile, never taken from the library
   ([reflection.md](../../documentation/reflection.md#the-spite-classes)).
-- **Buys**: a call of a function that only answers such an attribute (`get_name`, `get_is_singleton`, `to_string`,
+- **Buys**: a call of a function that only answers such an attribute (`get_name`, `get_is_singleton`, a value's text,
   `fits_vector`), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
   local given one and never assigned again, is the attribute's value, with no test of the object's slot and no fill
   (`high_optimization_passes/class_object_reads`).
@@ -1889,7 +1889,7 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Status**: built, embedded in the pass `high_optimization_passes/constant_texts` (D2125, to confirm).
 - **Rule**: an interpolation handed straight to the library's `String.equals`, `contains`, `starts_with` or the
   compiler's `_holds_piece` is equal to a run of the other text exactly when each piece, in order, matches where the
-  last one ended: a text piece byte for byte, an `Integer` or `Long` hole as the digits its `to_string()` writes
+  last one ended: a text piece byte for byte, an `Integer` or `Long` hole as the digits its text has
   (a `-` below 0, the digits from the last). The holes are worked out in the order the join works them out, and the
   join reads its text holes' bytes only after the last hole, as the comparison does, so no call runs between a hole
   and its reading that the join did not have too. A join on the left of `==` is compared in place only when the
@@ -2074,7 +2074,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   `group.a = held` (or `null`) in a function read by an explicit call. A function the root reaches through calls
   holds a store of the back attribute that counts as linked only when every mention of its name in the program is
   a call the accepted walks read, from a root or a function itself kept this way (the largest such set), and the
-  name is none the compiler may call without it being written (`drop`, `equals`, `to_string`, `get_` and `set_`
+  name is none the compiler may call without it being written (`drop`, `equals`, `get_` and `set_`
   names, `_` names, and the others it calls by name). Every other store of the back attribute keeps it counted.
 - **Missing**: a call of a function two classes name on a receiver whose class is not known (a local that is not
   made there), a link a recursive call may place the other way one attribute deeper, a pair whose two objects are
@@ -3577,7 +3577,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: a name, parameter or attribute only written and never read is refused
   ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
-  it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`, `to_debug`), so another class's attribute
+  it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`), so another class's attribute
   of the same name never hides it. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
@@ -3707,7 +3707,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **How, for a `$T`**: the class a `$T` is given is compared with its constraint the same way, each member's types
   as well as its name (D1398), and a `type` member's own members are compared by type too, a pair of class and
   `type` already being compared counting as fitting so a `type` that names itself ends. A `T?` is compared as its `T`,
-  and null has to fill every member too: it answers `to_string()` and `to_debug()` with a `String` and nothing else
+  and null has to fill every member too: it has a text (`String(from: Null)`) and nothing else
   (D754, D1934).
 - **Missing**: nothing known.
 - **Falls back**: refused, "'...' does not fit type '...': it has no function '...'", "... it has no attribute
