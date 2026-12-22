@@ -40,7 +40,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   `building/values.spite` is the entry of the values builder: `Values(context)` keeps `value_of` (the exhaustive `switch`
   over the written expressions) and the helpers several concerns use. Its concerns take the `Context` and the `Values`
   and never hold the parent; one that needs another makes it as a local (`var fitting = Fitting(context, values)`).
-  `building/operators.spite` holds the binary and unary values, logic, comparisons and class tests; `building/turned_operators.spite` the operator of a comparison with its sides swapped; `building/quiet_conditions.spite` whether a condition runs nothing a skipped side would do;
+  `building/operators.spite` holds the binary and unary values, logic, comparisons and class tests; `building/maybe_comparisons.spite` a comparison through a value that may be missing; `building/turned_operators.spite` the operator of a comparison with its sides swapped; `building/quiet_conditions.spite` whether a condition runs nothing a skipped side would do;
   `building/type_tests.spite` a class test, `value.class.satisfies_type(...)` on a named value's class and the classes it fills that `type` with;
   `building/literals.spite` the literal, default, text, enum and `this` values; `building/fitting.spite` `fitted`, the
   conversions, unions, shapes and signatures; `building/collections.spite` the list, dictionary and object literals, the
