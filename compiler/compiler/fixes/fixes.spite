@@ -173,10 +173,7 @@ func twin_of(built: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.E
 }
 
 # ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
-func twin_in(
-    written: AbstractSyntaxTree.Shapes.SourceFile,
-    expression: Compiler.Expression,
-): Compiler.Expression? {
+func twin_in(written: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
     fallback expression.column > 0
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var shown = printer.text()
@@ -184,13 +181,12 @@ func twin_in(
     var index = 0
     while index < walk.expressions.count() {
         var found = walk.expressions[index]
-        var candidate = found.expression
-        crash candidate
-        var is_the_place = candidate.line == expression.line and candidate.column == expression.column
-        if is_the_place and not replacements.is_a_twin(candidate) {
-            var candidate_printer = Printers.Spite.ExpressionPrinter(candidate)
+        crash found.expression
+        var is_the_place = found.expression.line == expression.line and found.expression.column == expression.column
+        if is_the_place and not replacements.is_a_twin(found.expression) {
+            var candidate_printer = Printers.Spite.ExpressionPrinter(found.expression)
             if candidate_printer.text() == shown {
-                return candidate
+                return found.expression
             }
         }
         index = index + 1
@@ -366,11 +362,10 @@ func written_holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): Compiler.W
     var index = 0
     while index < walk.statements.count() {
         var found = walk.statements[index]
-        var statement = found.statement
-        crash statement
-        if statement.line == line and found.holder {
+        crash found.statement
+        if found.statement.line == line and found.holder {
             fallback not held
-            held = statement
+            held = found.statement
         }
         index = index + 1
     }
@@ -381,9 +376,8 @@ func holder_at(walk: AbstractSyntaxTree.Walk, line: Integer): AbstractSyntaxTree
     var index = 0
     while index < walk.statements.count() {
         var found = walk.statements[index]
-        var statement = found.statement
-        crash statement
-        if statement.line == line and found.holder {
+        crash found.statement
+        if found.statement.line == line and found.holder {
             return found.holder
         }
         index = index + 1
