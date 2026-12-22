@@ -446,47 +446,6 @@ spite
 3 words, first token spite
 ```
 
-```gdscript title=call_argument_error/call_argument_error.spite entry error
-var console = Console()
-
-func CallArgumentError() {
-    var source = "spite is small"
-    console.print(source.slice(0, 5))
-}
-```
-```diagnostic
-is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
-```
-
-```gdscript title=call_argument_fixed/token.spite
-var text: String
-
-func Token(new_text: String) {
-    text = new_text
-}
-```
-```gdscript title=call_argument_fixed/call_argument_fixed.spite entry
-var console = Console()
-
-func CallArgumentFixed() {
-    var source = "spite is small"
-    var first_word = source.slice(0, 5)
-    crash first_word.class == String
-    console.print(first_word)
-    var tokens = List<Token>()
-    var token = Token(first_word)
-    tokens.append(token)
-    var word_count = source.split(" ").count
-    var first_token = tokens.first
-    crash first_token
-    console.print("{word_count} words, first token {first_token.text}")
-}
-```
-```output
-spite
-3 words, first token spite
-```
-
 These are no arguments, so a call is fine there: a condition, a `return`, an assignment, a hole in a text, and calling something on a result, such as
 `source.split(" ").count`.
 

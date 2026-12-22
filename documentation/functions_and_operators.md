@@ -905,46 +905,6 @@ func ReadOnlyError() {
 'fahrenheit' is read-only
 ```
 
-```gdscript title=read_only_doc/temperature.spite
-var _celsius: Float
-
-func Temperature(starting_celsius: Float) {
-    _celsius = starting_celsius
-}
-
-func get_fahrenheit(): Float {
-    return _celsius * 9.0 / 5.0 + 32.0
-}
-```
-```gdscript title=read_only_doc/read_only_doc.spite entry
-var console = Console()
-
-func ReadOnlyDoc() {
-    var boiling = Temperature(100.0)
-    console.print(boiling.fahrenheit)
-}
-```
-```output
-212
-```
-
-```gdscript title=read_only_error/temperature.spite
-var _celsius = 0.0
-
-func get_fahrenheit(): Float {
-    return _celsius * 9.0 / 5.0 + 32.0
-}
-```
-```gdscript title=read_only_error/read_only_error.spite entry error
-func ReadOnlyError() {
-    var boiling = Temperature()
-    boiling.fahrenheit = 50.0
-}
-```
-```diagnostic
-'fahrenheit' is read-only
-```
-
 ### A value worked out from the object is a getter
 
 What you would read like an attribute, you write as a getter. Name it for what it is and not for what it does: `get_full_name`, `get_trimmed`,
