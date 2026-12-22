@@ -93,6 +93,9 @@ opens on a name is an object, which takes the class its place wants
 An empty list literal has no first item to read. Where a list converts, its list is made first,
 `var items = List<String>()`, and `items` is given; where none does, `a list cannot be used where an Integer is needed`.
 
+Where a union is wanted, a list or dictionary literal is the member it fits
+([values_and_types.md](values_and_types.md#a-literal-becomes-the-member-it-fits)).
+
 ## `Dictionary<Key, Value>`
 
 A dictionary names two types: what it is keyed by, then what it holds. `Dictionary<String, Integer>` finds a count

@@ -175,7 +175,15 @@ func append_to(list: Compiler.Value, value: Compiler.Value) {
 }
 
 func list_value(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, expected: Model.Type?): Compiler.Value {
-    var list_type = list_type_for(literal, expected)
+    var wanted = expected
+    if expected {
+        var place = expected.present()
+        if place.kind == 'union' {
+            var union_literals = UnionLiterals(context, values)
+            wanted = union_literals.list_member(literal, place)
+        }
+    }
+    var list_type = list_type_for(literal, wanted)
     if not literal.text_of_the_tag.is_empty {
         judge_a_text_body(literal, list_type)
     }
@@ -201,6 +209,11 @@ func dictionary_value(
 ): Compiler.Value {
     if expected {
         var present = expected.present()
+        if present.kind == 'union' {
+            var union_literals = UnionLiterals(context, values)
+            var member = union_literals.braces_member(literal, present)
+            return dictionary_value(literal, member)
+        }
         if is_filled_by_entries(present) {
             return gathered_dictionary(literal, present)
         }
@@ -589,11 +602,6 @@ func lists_named_by(place: Model.Type): List<Model.Type> {
     var text = context.text()
     var list_of_texts = context.resolver.monomorphiser.list_type_of(text)
     var named = [list_of_texts]
-    if place.kind == 'union' {
-        var fitting = Fitting(context, values)
-        var united = fitting.union_model_of(place)
-        united.members.each(named.append)
-    }
     if place.kind == 'object' and context.has_a_class(place) {
         var model = context.class_of(place)
         var index = 0
@@ -611,9 +619,6 @@ func lists_named_by(place: Model.Type): List<Model.Type> {
 
 func takes_the_list(list: Model.Type, place: Model.Type): Boolean {
     var fitting = Fitting(context, values)
-    if place.kind == 'union' {
-        return values.is_a_member_of(list, place)
-    }
     if place.kind == 'shape' {
         return fitting.satisfies(list, place)
     }

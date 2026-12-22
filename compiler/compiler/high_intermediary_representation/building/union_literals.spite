@@ -1,0 +1,118 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var field_names = List<String>()
+
+func UnionLiterals(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/values_and_types.md#a-literal-becomes-the-member-it-fits
+func list_member(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, place: Model.Type): Model.Type? {
+    var collections = Collections(context, values)
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var lists = united.members.filter(collections.is_filled_by_items)
+    if literal.entries.is_empty {
+        refuse_an_empty_literal("[]", place, lists)
+        return null
+    }
+    if lists.count == 1 {
+        return lists.first
+    }
+    var own_type = collections.list_type_for(literal, null)
+    judge_the_own_type(own_type, place, lists)
+    return own_type
+}
+
+# ../../../../documentation/values_and_types.md#a-literal-becomes-the-member-it-fits
+func braces_member(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral, place: Model.Type): Model.Type? {
+    var collections = Collections(context, values)
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var dictionaries = united.members.filter(collections.is_filled_by_entries)
+    if collections.is_written_with_keys(literal) {
+        if dictionaries.count == 1 {
+            return dictionaries.first
+        }
+        var own_type = collections.dictionary_type_by_its_keys(literal)
+        judge_the_own_type(own_type, place, dictionaries)
+        return own_type
+    }
+    note_the_fields(literal)
+    var filled = united.members.filter(is_filled_by_the_fields)
+    if literal.pairs.is_empty {
+        dictionaries.each(filled.append)
+        refuse_an_empty_literal("\{}", place, filled)
+        return null
+    }
+    if filled.count == 1 {
+        return filled.first
+    }
+    var object_type = collections.type_told_by(literal)
+    var shown = context.shown(object_type)
+    var rule = Validators.HighIntermediaryRepresentation.UnionFit.Validator()
+    var answer = rule.check_an_object_literal(context, shown, place, united.members, filled)
+    context.tell(answer)
+    return null
+}
+
+func judge_the_own_type(own_type: Model.Type, place: Model.Type, likely: List<Model.Type>) {
+    fallback not values.is_a_member_of(own_type, place)
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var shown = context.shown(own_type)
+    var rule = Validators.HighIntermediaryRepresentation.UnionFit.Validator()
+    var answer = rule.check_a_literal(context, shown, place, united.members, likely)
+    context.tell(answer)
+}
+
+func refuse_an_empty_literal(written: String, place: Model.Type, likely: List<Model.Type>) {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var rule = Validators.HighIntermediaryRepresentation.UnionFit.Validator()
+    var answer = rule.check_an_empty_literal(context, written, place, united.members, likely)
+    context.tell(answer)
+}
+
+func note_the_fields(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral) {
+    field_names = List<String>()
+    var index = 0
+    while index < literal.pairs.count {
+        var pair = literal.pairs[index]
+        if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+            note_a_field(pair.key)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_field(key: Compiler.Expression?) {
+    if key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        field_names.append(key.name)
+    }
+}
+
+# ../../../../documentation/values_and_types.md#an-object-literal-takes-the-class-its-place-wants
+func is_filled_by_the_fields(member: Model.Type): Boolean {
+    fallback member.kind == 'object' and context.has_a_class(member)
+    var model = context.class_of(member)
+    fallback model.declared_attributes.any(is_public)
+    var constructor = values.constructor_of(model)
+    fallback not constructor or constructor.parameters.is_empty
+    var index = 0
+    while index < field_names.count {
+        var name = field_names[index]
+        fallback model.attribute_named(name)
+        index = index + 1
+    }
+    return true
+}
+
+func is_public(attribute: Model.AttributeModel): Boolean {
+    return not attribute.name.starts_with("_")
+}

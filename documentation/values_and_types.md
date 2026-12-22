@@ -1434,6 +1434,50 @@ A function taking a union is compiled once per class a call hands it, so inside 
 a `Monster` and nothing is compared while running; a value whose class is known only while running reaches the
 function as written ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 
+### A literal becomes the member it fits
+
+Where a union is wanted, a literal in brackets or braces is the member it fits, in every place a value is given: a
+`var`, an argument, an answer, an attribute's default, an item of a list. A list literal is the union's one list and a
+dictionary literal its one dictionary, whose items are cast to what it holds; of more than one, it is the member of
+the literal's own type. An object literal is the one member made without arguments that has each attribute it names.
+
+```gdscript title=union_literals/rock.spite
+var weight = 3
+```
+```gdscript title=union_literals/union_literals.spite entry
+union Content {
+    Rock
+    List<Integer>
+}
+
+var console = Console()
+
+func UnionLiterals() {
+    show([1, 2])
+    show({weight: 4})
+}
+
+func show(content: Content) {
+    switch content {
+        Rock: console.print("a rock of", content.weight)
+        List<Integer>: console.print("a list of", content.count)
+    }
+}
+```
+```output
+a list of 2
+a rock of 4
+```
+
+The compiler never picks for you. A literal that fits no member is refused naming the members, an object literal
+whose attributes more than one member has names those, and an empty `[]` or `{}`, which holds nothing to tell, names
+the members it could be. Each says what to write, a value of the member's own type first:
+
+```diagnostic
+'[]' holds nothing to tell which member of UnionLiterals.Content it becomes (List<Integer>): write the one you mean
+first, 'var value: List<Integer> = []', and give 'value' here
+```
+
 ## Inline types and duck typing
 
 A `type` is a class matched by shape: any value with the same attribute names and types is accepted,
