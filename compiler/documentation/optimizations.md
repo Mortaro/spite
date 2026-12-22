@@ -6529,11 +6529,11 @@ already lets a banded crash report a later position first).
 ## A loop whose passes write only their own item runs in bands
 
 `orbits.each_advance()` on a `List` of a class of the program runs on several threads at once, one band of the
-list for each processor, when every pass [writes only what it alone
-reaches](proofs.md#passes-that-write-only-what-they-alone-reach): the attributes of its element, its own locals and
-whatever it makes. There is no parallel form to write: the program
-writes `each_advance()`, and when the compiler cannot prove the pass, the loop is the loop as written (the high pass
-`high_optimization_passes/banded_loops`).
+list for each processor, when every pass writes only what its own element alone reaches. It is a loop over the list's
+positions, and everything about it, the proof, the weight and the code that starts and joins the bands, is
+[that loop's](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands). There is no
+parallel form to write: the program writes `each_advance()`, and when the compiler cannot prove the passes, the call
+stays as written.
 
 ```spite
 var angle = 0.0
@@ -6561,47 +6561,41 @@ func advance() {
 first band and waits for the others, so whatever comes after the loop (`orbits.sum_turns()`) runs after every pass,
 as written.
 
-A pass may also make what it works with: every
-object and list the pass makes is its own, so it may write them, call any function on them (the library's
-`List` functions among them) and keep them in any attribute of its element; it may read anything nothing in the
-pass writes (a shared table, its element's other objects), and it writes nothing else. `shapes.each_settle()`,
-where `settle` fills a fresh `List<Corner>` from a shared `Weights`, adds up the corners and keeps the list and the
-sum in its shape, runs in bands. A pass may take `fallback`s, and call any singleton function that only changes
-its singleton with numbers and texts written in the source: those calls
-[wait for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join). A pass that reads a singleton, calls
-a function value or writes anything its element only points at runs in order.
+A pass may make what it works with: every object and list it makes is its own, so it may write them, call any function
+on them and keep them in any attribute of its element. It may read anything nothing in the pass writes (a shared table,
+its element's other objects). `shapes.each_settle()`, where `settle` fills a fresh `List<Corner>` from a shared
+`Weights`, adds up the corners and keeps the list and the sum in its shape, runs in bands. A pass may take `fallback`s,
+and call any singleton function that only changes its singleton with numbers and texts written in the source: those
+calls [wait for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join).
 
-**What the compiler writes.** The library's `each_advance()` is a plain loop calling `_each_range_advance(start, end)`
-over the whole list. For a proven call the pass replaces it with `_each_range_advance$bands(least, times)` on the
-list's class, and builds `_each_range_advance$split(start, end, bands, times)` and `_items_held_once$bands()` beside
-it. All three are IR the compiler writes, never Spite source. The driver reads the list's count and the processor
-count (an intrinsic the compiler declares itself), caps the bands at 64 and at the count, uses one band when the
-count is under `least` or an item is held by more than one slot, and calls the split over the whole list. The split
-given one band runs `_each_range_advance(start, end)` `times` times. Otherwise it halves the bands, starts
-the upper half on the pool with the IR's own work node (the `into_handle` conversion, as `Parallel`'s lowering
-does), runs the lower half itself, and joins (the `join` conversion); each band then takes chunks of the list until
-none is left ([a band that finishes early takes the next chunk](#a-band-that-finishes-early-takes-the-next-chunk)).
-Which walks may band, and from which count, is proven before the pass runs, in `proofs/banded_walks`.
+**What the compiler writes.** One function on the list's class for each pass, however many places call it:
+`_each_range_advance$bands(rounds)`, whose body is the loop over positions as a program would write it
+(`high_optimization_passes/banded_loops/member_walks.spite`), handed to the position loops' banding. Every call of
+`each_advance()` in the program becomes a call of it with one round. The bands, their chunks and the check that each
+item is held once are the ones [below](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands).
+When the banding refuses the loop, no function is made and every call stays as written.
 
 **When it pays.** A band costs handing it to a thread of the [pool](#a-parallel-runs-on-a-thread-the-program-keeps)
 (the start of one the first time), so the compiler weighs the pass while compiling, on the high representation (`proofs/work_weights.spite`): each statement 1,
 a loop's body times its bound (the literal it is counted to, or the number a named constant nothing writes holds,
 `while round < _rounds`, or else 8), a call what its function weighs, through
-every function the pass reaches, the library's included. A pass that
-weighs less than 256 never runs in bands (it is bound by memory, not by the processor). For a heavier pass the
+every function it reaches, the library's included. A light pass that writes its own element alone gets [as many bands as its items pay for](#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for). Any
+other pass that weighs less than 256 runs in order, and for a heavier one the
 compiler writes the smallest count at which the bands pay, the count times the weight reaching a million; the loop
 compares the list's count with it when it starts and runs in order below it.
 
+Two items are enough for bands here, where a loop over positions asks for 64: the passes of an `each_` are called by
+the program itself on a list it chose to walk.
+
 **Why some of it is at run time.** A list may hold one object twice, and two bands would then write it at once, so
-above that count the loop first reads each element's reference count (one load per element) and runs in order when
-any element is held anywhere else too. How many processors there are (`GetActiveProcessorCount`, at most 64), how
+each item's reference count is asked. How many processors there are (`GetActiveProcessorCount`, at most 64), how
 many elements the list holds and who else holds them are known only when the loop runs; which functions qualify,
 what they weigh and the count they need are decided while compiling. A program with no such loop carries none of
 it.
 
 **What a program can observe:** the time, and the same output. A pass whose checked arithmetic overflows still
 halts the program with the same message, but the frames it reports are those of its band (the function the band
-runs and the library's `_each_range_` loop), and when several passes would overflow, the one reported may be another
+runs), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
 
 ## A pass whose weight is a guess is measured on its first item
@@ -6630,7 +6624,8 @@ the rest is worth:
 An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
 its answer counts.
 
-The same is done for a pass whose weight is known, when it is so heavy that fewer than 64 items pay.
+The same is done for a pass whose weight is known, when it is so heavy that fewer than 64 items pay, except for an
+`each_x()`: its known weight already lets two items run at once.
 
 **Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
 proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
@@ -6640,11 +6635,54 @@ share the work, never what comes out.
 [the number of processors](#the-number-of-processors-is-asked-once).
 
 **When it does not apply:** a pass that weighs less than 256, a pass that
-[appends to a list by chunks](proofs.md#a-list-the-function-made-is-appended-to-by-chunks), and an `each_x()` walk. A list whose first
+[appends to a list by chunks](proofs.md#a-list-the-function-made-is-appended-to-by-chunks), and an `each_x()` that a
+counted loop repeats, whose rounds would come out of order. A list whose first
 two items are light and the others heavy still runs in order. A `--debug-memory` build measures nothing, so what it
 counts is the same in every run.
 
 **What a program can observe:** the time.
+
+## A light pass runs in as many bands as its items pay for
+
+`particles.each_advance()`, where `advance` is five additions and an `if`, is worth nothing to a second thread over a
+hundred particles and a great deal over a million. So a pass that writes its own item alone is
+never refused for being light. What the compiler works out is how many items make one band worth starting, 100,000
+units of weight divided by what one pass weighs, and the driver cuts the list into that many bands when the loop
+starts: the count divided by the items of a band, and never more than the processors. A list too short for two bands
+runs in order, as written, after one division and one comparison. In a counted loop of one such pass the rounds count
+too, since each band runs them all.
+
+```spite
+var x = 0.0
+var speed = 0.0
+
+func advance() {
+    speed = speed - 0.0098
+    x = x + speed * 0.001
+}
+```
+
+**Each item is asked as it is run.** Where a pass writes more than its item, the driver reads every element's reference count before the first band
+starts. For a light pass that read costs as much as the pass, since both wait on the same memory, so here the band asks
+each item right before running it, when the item is in the cache anyway. An item held somewhere else too is left out,
+and once every band has joined, the program's own thread runs the ones left out, in order (the same band function, told
+which items to take). A pass that touches its own item only doesn't care when the others ran, and an item the list holds
+twice gets its two passes one after the other.
+
+A pass that takes a `fallback` keeps the rule of
+[the section on passes that write only their own item](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands): its counts are read first. One that weighs 256 or
+more by a guess gets a band for every processor above the count the guess asks for, and
+[is measured on its first item](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item) below it.
+
+**The rule asks** that the passes write nothing but their own item, or only the item's own slot in a list of numbers.
+A loop over positions also needs a weight that is not a guess. A pass that also writes what its item points at, its own
+object, a singleton or a list it appends to keeps the limit of 256. So does one that reads or writes a link to an item of the same
+class (`body.leader.height`); a class that only has such a link, which the pass never reads, is no obstacle, and one that puts another object in the item's slot.
+
+**The code that reports a stop is not work of the loop.** `crash x` compiles to a test and a report that runs at most
+once. The weight leaves the report out, so three plain loops over 1,000 numbers no longer start threads for it.
+
+**What a program can observe:** the time, as in any band.
 
 ## A counted loop of one banded pass runs its count inside each band
 
@@ -6662,7 +6700,7 @@ A `while` whose body is only a call that [runs in bands](#a-loop-whose-passes-wr
 and the step of its counter (an `Integer` counted by one up to a literal) starts the bands once: each band runs all
 ten passes of its own elements, one element after another, and the counter ends at the bound, as the loop would
 leave it. It is built as an `if tick < 10` that runs the passes `10 - tick` times and then sets `tick = 10`
-(`high_optimization_passes/banded_loops/pass.spite`, which passes `10 - tick` as the driver's `times`).
+(`high_optimization_passes/banded_loops/pass.spite`, which passes `10 - tick` as the rounds of `_each_range_advance$bands`).
 Each pass writes only its own element and reads nothing another pass writes, so an element's ten passes in a row
 leave every element as ten rounds over the list would. Below the count at which bands pay, or when an element is
 held elsewhere too, the rounds run over the whole list one after another, as written.
@@ -6838,7 +6876,7 @@ chunk or the end of the list, then claims again, and stops at the first claim pa
 exactly one band, since each claim answers a different count. The driver's frame lives until every band is joined,
 so the claim count does too. With one band (a short list, an item held twice) the split runs the whole list in
 order, as before, and claims nothing. Nothing of it is a library class or written in Spite source: it is the IR the
-pass writes (`high_optimization_passes/banded_loops/band_functions.spite`, `position_loops.spite`) and two
+pass writes (`high_optimization_passes/banded_loops/position_loops.spite`) and two
 intrinsics the lowering writes (`low_intermediary_representation/lowering/intrinsics.spite`).
 
 **Why the output cannot change.** The proof that lets a loop band (each pass writes only its own item and what it

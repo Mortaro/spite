@@ -3437,7 +3437,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### Passes that write only what they alone reach
 
 - **Status**: partly built (mortaro/spite#411).
-- **Rule**: a pass of `list.each_f()` runs in bands when every value it
+- **Rule**: the passes of `list.each_f()`, or of a loop over a list's positions, run in bands when every value one
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
   pass (an object or a list it makes), the element itself, or shared (anything else: a text written in the
@@ -3482,15 +3482,17 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
-  it and the function it was in (and the program's own function that reached it, when that one is the library's).
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the proof `banded_walks` for each
-  `each_f()` (it runs right before the high pass `banded_loops`, which reads the walks and counts it noted) and by
-  `position_loops.spite` for a loop over positions. A pass is weighed as [calls in a
+  it and the function it was in (and the program's own function that reached it, when that one is the library's). A
+  proven loop of the program that looks too light for bands is listed too when that is a guess, for example because a loop
+  inside its passes ends at something only the item knows.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the high pass `banded_loops`
+  (`position_loops.spite`) for a loop over positions and for each `each_f()`, which `member_walks.spite` writes as such
+  a loop. A pass is weighed as [calls in a
   row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
   reaches included.
 - **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
   and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
-  tests/a_pass_is_weighed_through_what_it_assigns, tests/loops_run_in_order_reported (the report names a
+  tests/a_pass_is_weighed_through_what_it_assigns, tests/a_light_guess_is_reported, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 

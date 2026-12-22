@@ -1619,7 +1619,8 @@ items when no pass changes one, read a singleton it names (bands run only when t
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
 lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
 its own, joined in order after the loop); a short list whose items hide their work from the compiler (an inner loop to `parts.count`)
-runs its first item alone and measures it, so a few heavy items run in bands too; bands take small chunks of the list in turn, so uneven
+runs its first item alone and measures it, so a few heavy items run in bands too, in a loop, an `each(f)` or an `each_<member>()`; a light pass
+that touches only its item runs in as many bands as its items pay for, so a hundred particles run in order and a million on every processor; bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program; threads that wait for each other forever (a singleton's lock held while its holder waits for work whose
 thread wants that lock) stop it too, with a report naming the lock. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes

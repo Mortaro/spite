@@ -86,6 +86,18 @@ func is_walked(attribute: Model.AttributeModel): Boolean {
     return walked
 }
 
+# ../../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func reaches_past(element: Model.Type, followed: List<Model.Type>): Boolean {
+    fallback not walked_classes.is_empty or not walked_edges.is_empty
+    if element.kind != 'object' or not walked_edges.is_empty {
+        return true
+    }
+    if walked_classes.count != 1 or not walked_classes.contains(element.name) {
+        return true
+    }
+    return followed.any(reaches)
+}
+
 func element_of(model: Model.ClassModel): Model.Type? {
     var building = values_of()
     var lists = HighIntermediaryRepresentation.Building.HeldOnceForms(context, building)

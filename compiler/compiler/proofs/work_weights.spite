@@ -8,6 +8,8 @@ var unknown_bound = 8
 var largest_bound = 1000000
 var lightest_banded = 256
 var work_per_band_start = 1000000
+var work_per_band = 100000
+var skips_the_endings = false
 var is_rough = false
 var rough_functions = List<String>()
 var numbers_nothing_writes: Dictionary<String, Compiler.Value>
@@ -57,17 +59,21 @@ func weight_of_function(key: String): Integer {
     return weight
 }
 
-# ../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
-func least_count_of_weight(weight: Integer): Integer {
-    var least = (work_per_band_start + weight - 1) / weight
-    if least < 2 {
-        least = 2
+# ../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func items_of_a_band(weight: Integer): Integer {
+    return least_count_of(weight, work_per_band)
+}
+
+func least_count_of(weight: Integer, work: Integer): Integer {
+    if weight < 1 {
+        return work
     }
-    return least
+    return (work + weight - 1) / weight
 }
 
 func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): Integer {
     fallback block
+    fallback not skips_the_endings or not ends_the_program(block)
     var total = 0
     var index = 0
     while index < block.statements.count {
@@ -77,6 +83,13 @@ func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): I
         index = index + 1
     }
     return total
+}
+
+# ../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var last = block.statements.last
+    fallback last and last.class == HighIntermediaryRepresentation.Statements.Stop
+    return not last.then
 }
 
 func weight_of_statement(statement: Compiler.Statement): Integer {
@@ -221,8 +234,8 @@ func weight_of_value(value: Compiler.Value?): Integer {
         HighIntermediaryRepresentation.Values.LocalRead: return 0
         HighIntermediaryRepresentation.Values.ThisRead: return 0
         HighIntermediaryRepresentation.Values.AttributeRead: return 0
-        HighIntermediaryRepresentation.Values.MakeObject: return 0
-        HighIntermediaryRepresentation.Values.ForeignCall: return 0
+        HighIntermediaryRepresentation.Values.MakeObject: return unseen_work()
+        HighIntermediaryRepresentation.Values.ForeignCall: return unseen_work()
         HighIntermediaryRepresentation.Values.Class.Membership: return 0
         HighIntermediaryRepresentation.Values.PresenceTest: return 0
         HighIntermediaryRepresentation.Values.Function.Value: return 0
