@@ -721,7 +721,8 @@ A function is asked with a `crash` first, since its lookup answers a `FunctionDe
 What reflection cannot reach stays a plain text in the same file, each with the reason beside it: the fields of a
 class that stores its values itself (`List`, `String`, `Dictionary` describe no attributes, mortaro/spite#1224), the
 members of a class internal to the library (`Spite.Fault`, `Spite.Asserts`, `Spite.Settings`, `Spite.CopyTable`, which
-no code outside the library may name), `Spite.Function`'s fields, and walk members, which a class does not list. A
+no code outside the library may name), a private member (`List`'s `_read_value`, `Buffer`'s `_is_foreign`), which
+reflection names only inside its own class, `Spite.Function`'s fields, and walk members, which a class does not list. A
 name every class may answer (`drop`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
 not to one class, and is a constant of `Model.LanguageNames`. A member the compiler writes itself
 (`_deep_copy_in`, `_function_list`) is named where it is written. Each text of the table, an internal intrinsic of
