@@ -963,7 +963,6 @@ func takes_a_made_list(value: Compiler.Value?): Boolean {
 
 func note_a_parameter(parameter: Model.ParameterModel) {
     current_parameters.append(parameter.name)
-    held_drops.note(parameter.parameter_type)
 }
 
 func read_an_assignment(assigned: Statements.Assign) {
@@ -1126,7 +1125,9 @@ func read_a_present(value: Compiler.Value) {
 
 func read_a_value(value: Compiler.Value?) {
     fallback value
-    held_drops.note(value.value_type)
+    if value.class != Values.LocalRead and value.class != Values.ThisRead and value.class != Values.AttributeRead {
+        held_drops.note(value.value_type)
+    }
     switch value {
         Values.Call: read_a_call(value)
         Values.Conversion: read_a_conversion(value)

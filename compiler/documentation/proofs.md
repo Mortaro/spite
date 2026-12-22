@@ -327,9 +327,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: a class's `drop()` runs where one of its objects is let go, so a call counts a `drop()` only when
-  something it reaches can let go of an object of that class. A function can let go only of what it holds: its
-  parameters and `this`, every value it works out (a made object, an answer, a read), and what an attribute it
-  overwrites held. Each of those has a type, and a type may hold an object of the class when it is the class, a
+  something it reaches can let go of an object of that class. A function can let go only of what it owns: every value it
+  makes or is answered (a made object, a call's answer, a conversion, a function value), what an attribute it
+  overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of). What it
+  only reads (a local, a parameter, `this`, an attribute) is borrowed: such an object goes only when its holder lets
+  go of it, and that is one of the above, wherever it runs. Each of those has a type, and a type may hold an object of the class when it is the class, a
   class that holds such a type in an attribute or as a type parameter (a `List<Resource>`, a `Bag` with a
   `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
   shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
