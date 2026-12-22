@@ -384,7 +384,7 @@ goes on, since the next reload reads the file again.
 
 | What | Where |
 |---|---|
-| the program's side | `standard_library/common/spite/hot_reload.spite`, and the same under `windows/` |
+| the program's side | `standard_library/common/spite/hot_reload.spite` and `standard_library/windows/spite/hot_reload.spite` |
 | the prompt | `standard_library/common/spite/read_evaluate_print_loop.spite` |
 | the server, its start and its rest | `compiler/compiler/command_line/compile_server/` |
 | what a quick reload does | `compiler/compiler/command_line/compile_server/quick_reload.spite` |
