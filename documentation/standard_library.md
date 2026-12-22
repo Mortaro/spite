@@ -433,7 +433,7 @@ long, so a `Process` started there fails to run.
 | `byte_count()` | `Long?` | how many bytes it holds; `null` when it cannot be opened |
 | `last_written()` | `Instant?` | when it was last written ([time.md](time.md)); `null` when it does not exist |
 | `read_as_buffer()` | `Buffer?` | the whole file; `null` when it cannot be read, and an empty buffer for an empty file |
-| `read_buffer_at(position, count)` | `Buffer?` | up to `count` bytes starting `position` bytes in: fewer at the end, none past it; `null` when it cannot be opened; a negative `position` or `count` halts |
+| `read_buffer_at(position, count)` | `Buffer?` | up to `count` bytes starting `position` bytes in: fewer at the end, none past it; `null` when it cannot be opened, and for a negative `position` or `count` |
 | `write_buffer(buffer)` | `Boolean` | replaces the content with the buffer's bytes |
 | `is_executable` | `Boolean` | whether the system runs it as a program; set it to make it one ([below](#run-a-file-as-a-program)) |
 | `append_buffer(buffer)` | `Long?` | adds the buffer's bytes to the end; answers the position they start at, `null` when the file could not be opened or the bytes could not all be written |
@@ -1171,14 +1171,14 @@ the client left: true
 
 | `Tcp.Server` | Does |
 |---|---|
-| `listen_locally(port)`, `listen_everywhere(port)` | listens on `127.0.0.1`, or on every interface of both IPv4 and IPv6; `false` when it cannot |
+| `listen_locally(port)`, `listen_everywhere(port)` | listens on `127.0.0.1`, or on every interface of both IPv4 and IPv6; `false` when it cannot, and for a port outside 0 to 65535 |
 | `listen_at(address: IpAddress, port)` | listens on the one interface an address names (a host name's, through `var read: IpAddress? = "localhost"`, its first address, IPv4 first); `false` when it cannot |
 | `accept(): Tcp.Connection?` | waits for the next client; `null` when the server is not listening |
 | `close()` | stops listening |
 
 | `Tcp.Client` | Does |
 |---|---|
-| `connect(address: IpAddress, port)` | connects to an address (a host name's through `var read: IpAddress? = "example.com"`); `false` when nobody answers |
+| `connect(address: IpAddress, port)` | connects to an address (a host name's through `var read: IpAddress? = "example.com"`); `false` when nobody answers, and for a port outside 0 to 65535 |
 | `connect_locally(port)` | connects to `127.0.0.1` |
 
 | A `Tcp.Client` and a `Tcp.Connection` | Do |
@@ -1372,8 +1372,8 @@ pong
 
 | `Udp.Server` | Does |
 |---|---|
-| `open_locally(port)`, `open_everywhere(port)` | opens on `port` of `127.0.0.1`, or of every interface of both IPv4 and IPv6; port `0` is one the system picks; `false` when the port is taken |
-| `open_at(address: IpAddress, port)` | opens on the one interface an address names; `false` when the port is taken |
+| `open_locally(port)`, `open_everywhere(port)` | opens on `port` of `127.0.0.1`, or of every interface of both IPv4 and IPv6; port `0` is one the system picks; `false` when the port is taken or outside 0 to 65535 |
+| `open_at(address: IpAddress, port)` | opens on the one interface an address names; `false` when the port is taken or outside 0 to 65535 |
 
 | `Udp.Client` | Does |
 |---|---|
@@ -1382,8 +1382,8 @@ pong
 | A `Udp.Server` and a `Udp.Client` | Do |
 |---|---|
 | `port: Integer` | get-only: the port it is open on, the one the system gave it after `open()` (asked of the system with `getsockname`), so a client can tell a server where to answer; reading it when it is not open halts, since it has none, and a program that wants the number after `close()` keeps it in a `var` before closing, which says it means to |
-| `send_to(address: IpAddress, port, buffer): Boolean` | sends one datagram; `false` when the socket cannot reach the address (an IPv6 one from `open_locally`) or the system refuses it |
-| `receive(): Udp.Datagram?` | waits for the next datagram; `null` when it is closed |
+| `send_to(address: IpAddress, port, buffer): Boolean` | sends one datagram; `false` when it is closed, when the socket cannot reach the address (an IPv6 one from `open_locally`), for a port outside 0 to 65535, or when the system refuses it |
+| `receive(): Udp.Datagram?` | waits for the next datagram; `null` when it is closed, and only then: a datagram sent earlier to a port nobody holds (which Windows reports on the next receive) is not an end, and the receive goes on to the next datagram |
 | `close()` | closes it |
 
 | `Udp.Datagram` | Does |
@@ -1696,12 +1696,12 @@ a value inside a message is read from where it starts: `var item: Item? = bytes.
 | `append_<number>(value)` | | adds the number's bytes at the end |
 | `write_<number>_at(position, value)` | | replaces the bytes at `position`; a position whose bytes are not all in the buffer halts |
 | `slice(start)` | `Buffer` | a new buffer of the bytes from `start` to the end; a `start` below 0 or past `filled_bytes` halts |
-| `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there; a negative `count` halts |
+| `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there, and for a negative `count` |
 | `append_buffer(other, start, count)` | | copies `count` bytes of `other`, from `start`, to the end (`other` may be the buffer itself); a negative `start` or `count`, or a run not inside `other`, halts |
 | `write_buffer_at(position, other, start, count)` | | replaces the `count` bytes at `position` with `count` bytes of `other` from `start` (`other` may be the buffer itself, the runs overlapping); a run not inside either buffer halts |
 | `append_string(text)` | | adds the text's UTF-8 bytes at the end |
 | `a == b` | `Boolean` | the same bytes, in the same order; `!=` is the opposite |
-| `read_string_at(position, count)` | `String?` | the text the `count` bytes at `position` spell, `null` when they are not valid UTF-8 |
+| `read_string_at(position, count)` | `String?` | the text the `count` bytes at `position` spell, `null` unless every byte is there and they are valid UTF-8 |
 | `read_as_string()` | `String?` | the text all the bytes spell, `null` when they are not valid UTF-8 ([below](#bytes-base64-compression-hashes-and-passwords)) |
 
 `<number>` is `tiny`, or one of `short`, `unsigned_short`, `integer`, `unsigned_integer`, `long`, `unsigned_long`,

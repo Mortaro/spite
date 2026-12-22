@@ -347,8 +347,10 @@ func _system_address_length(as_ipv6: Boolean): Integer {
     return 16
 }
 
-func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
+func _system_address(port: Integer, as_ipv6: Boolean): Buffer? {
     crash as_ipv6 or is_ipv4
+    var narrow_port: UnsignedShort? = port
+    fallback narrow_port.class == UnsignedShort
     var address = Buffer(28)
     var index = 0
     while index < 28 {
@@ -359,8 +361,6 @@ func _system_address(port: Integer, as_ipv6: Boolean): Buffer {
     var narrow_family: UnsignedShort? = family
     crash narrow_family.class == UnsignedShort
     address.write_unsigned_short_little_endian_at(0, narrow_family)
-    var narrow_port: UnsignedShort? = port
-    crash narrow_port.class == UnsignedShort
     address.write_unsigned_short_big_endian_at(2, narrow_port)
     if not as_ipv6 {
         index = 0
