@@ -949,9 +949,7 @@ its read is the error everywhere.
     `fallback` taken prints nothing as it fails; it shows up only in a crash's trace, unless the program is built with `--trace-fallbacks`, which prints each one as it fails.
 - A condition on a `T?` is false for `null` and otherwise tests the value's cast (`0`, `0.0`, `""`, an empty
   collection are false), and a passing one narrows. Presence alone is `value.class == T`: `crash keys[index].class == Double` passes on
-  `0.0`, `if count.class == Integer` runs on `0`. Code written before D5010 keeps its meaning by moving once: check it with
-  the setting `SPITE_MIGRATE_PRESENCE=1`, which prints each condition that asked presence, and run the compiler's
-  `scripts/migrate_presence.py` on that output to write `x.class == T` there.
+  `0.0`, `if count.class == Integer` runs on `0`.
 - Reading a number from text answers a `T?`: `var read: Integer? = text` is an `Integer?`, `null` for `"forty two"`,
   `"12abc"`, `""` or a number the type cannot hold, so narrow it (`crash count.class == Integer` where the text is yours, `if`/`fallback`
   where it came from outside). `var age: Integer = text` is an error; `var age: Integer? = text` reads it, and a literal is read while compiling
