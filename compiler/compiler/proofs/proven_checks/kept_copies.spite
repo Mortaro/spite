@@ -31,7 +31,7 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         has_read_the_program = true
     }
     assignments.logged_function_key = read.function_key
-    if may_a_getter_on_the_path_change(read) {
+    if may_a_getter_on_the_path_change(read) or may_an_item_on_the_way_move(read) {
         return true
     }
     if not read.getter.is_empty {
@@ -51,6 +51,27 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
             return true
         }
         index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func may_an_item_on_the_way_move(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
+    var items = HighIntermediaryRepresentation.ItemPlaces(read)
+    var place = 0
+    while place < items.shown.count {
+        var watched = items.keys_watching(place)
+        var index = read.start
+        while index < read.loop_end {
+            var value = read.calls[index]
+            crash value
+            var lets_go = read.lets_go_at(index) and assignments.let_go_may_shrink(watched)
+            if not read.is_left_behind(index) and (lets_go or assignments.value_may_shrink(value, watched)) {
+                return true
+            }
+            index = index + 1
+        }
+        place = place + 1
     }
     return false
 }

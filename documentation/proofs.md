@@ -34,6 +34,8 @@ accepted or refused whatever the optimisation settings.
   [Narrowing](#narrowing-a-t), [an `if` that leaves](#an-if-that-leaves-proves-the-rest).
 - **A call between your check and your read**: the proof survives unless the call may assign what you read or
   shrink a list you read. [A call keeps a proof](#a-call-keeps-a-proof-it-cannot-change).
+- **A list changing between `items[0].life` and its next read**: `append` keeps the proof, `insert` or `reverse` does not.
+  [An item that may have moved](#an-item-that-may-have-moved-is-proven-again).
 - **Reading `list[index]`**: a bound (`index < list.count`), a count (`list.count >= 3`), a count kept in a
   `var`, or `not list.is_empty` proves it. [Proven reads](#a-proven-count-or-bound-proves-a-read).
 - **Reading numbers from bytes**: one bound covers a header (`crash body + 13 <= bytes.filled_bytes`).
@@ -174,6 +176,21 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 - **Falls back**: refused: `'keeper.target' was proven before line 12, where 'forget(...)' may assign 'target'
   again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line`.
   Prove it again after the call.
+
+### An item that may have moved is proven again
+
+- **Proves**: `items[0].life` is what the check saw, while the same item stands at `items[0]`.
+- **Rule**: what was proven through an item is gone once another item may stand in its place: after `insert`, `prepend`,
+  `reverse`, `items[1] = other` and everything that shrinks the list, called here, in a function called here, through
+  another name for the same list or through a function value. That `items[0]` is there stays proven where the list
+  cannot have become shorter. A dictionary's values follow the same rule. `append` moves nothing, so it keeps every
+  proof, in a loop too.
+- **Buys**: a loop that reads `items[index].life` and appends elsewhere, or to the same list, checks once.
+- **Falls back**: refused: `'friends[0].life' was proven before line 9, where 'reverse(...)' may put another item in
+  'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line`. Hold the
+  item (`var friend = friends[0]`) when you want the one you checked, wherever it stands now. In a list whose items may
+  be `null` (`List<Friend?>`) the same holds for `friends[0]` itself, and a getter that reads an item of a list is
+  asked again after any list of that class was reordered or written into.
 
 ### A getter narrows while it only reads
 

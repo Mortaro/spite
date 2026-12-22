@@ -118,6 +118,55 @@ func check_a_getter_change(
     )
 }
 
+# ../../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func check_a_moved_item(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    place: String,
+    called: String,
+    index: Integer,
+): Validators.Answer {
+    fixes.a_narrowing_was_taken_back()
+    var line = read.call_lines[index]
+    crash line.class == Integer
+    if index < read.end {
+        return mistake_about(
+            read,
+            "'{read.shown}' was proven before line {line}, where {called} may put another item in '{place}', so this read would use an item nobody checked: prove '{read.shown}' again after that line",
+        )
+    }
+    return mistake_inside(
+        read.path,
+        line,
+        read.owner,
+        read.function_name,
+        "{called} inside this loop may put another item in '{place}', which undoes what was proven about '{read.shown}' before the loop, and the next pass would read it unproven: prove it inside the loop instead",
+    )
+}
+
+# ../../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func check_a_getter_moving_items(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    changer: String,
+    index: Integer,
+): Validators.Answer {
+    fixes.a_narrowing_was_taken_back()
+    var line = read.call_lines[index]
+    crash line.class == Integer
+    if index < read.end {
+        return mistake_about(
+            read,
+            "'{read.shown}' was proven before line {line}, where {changer} may put another item in a list '{read.getter_name}' reads, so this read would call it again unproven: prove '{read.shown}' again after that line",
+        )
+    }
+    return mistake_inside(
+        read.path,
+        line,
+        read.owner,
+        read.function_name,
+        "{changer} inside this loop may put another item in a list '{read.getter_name}' reads, which undoes what was proven about '{read.shown}' before the loop, and the next pass would read it unproven: prove it inside the loop instead",
+    )
+}
+
 # ../../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func check_a_getter_write(
     read: HighIntermediaryRepresentation.NarrowedRead,

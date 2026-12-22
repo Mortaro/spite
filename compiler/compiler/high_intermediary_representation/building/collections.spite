@@ -1196,11 +1196,7 @@ func note_an_item_read(value: Compiler.Value, path: String) {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     var shrunk = ShrunkLists()
     fallback shrunk.holds_items(value.function.owner)
-    var library = Mapping.LibraryFile()
-    var file_path = context.path()
-    fallback not library.holds(file_path)
-    var generated_text = context.resolver.state.symbols.generated_texts[file_path]
-    fallback generated_text.class != String
+    fallback context.is_in_the_programs_own_file()
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty
@@ -1223,7 +1219,7 @@ func note_an_item_read(value: Compiler.Value, path: String) {
     read.end = end
     read.loop_end = end
     read.line = context.line
-    read.path = file_path
+    read.path = context.path()
     var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
     read.owner = every_rule.plain_class_name(context.current_class.shown)
     read.function_name = every_rule.shown_function_name(context.current_function)
@@ -1245,9 +1241,26 @@ func watch_the_shared_lists(
         read.object = place
         read.attribute = place.attribute
     }
+    read.item_way = call.receiver
+    read.is_in_the_programs_own_file = true
+    if holds_values_that_may_be_null(call.function.owner) {
+        read.maybe_item = call
+    }
     read.list_type = place.value_type.present()
     read.shared_lists = context.shared_lists
     read.shared_types = context.shared_types
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func holds_values_that_may_be_null(class_key: String): Boolean {
+    var owner = context.program.class_named(class_key)
+    fallback owner
+    var item_type = owner.bound_types["$element_type"]
+    if not item_type {
+        item_type = owner.bound_types["$value_type"]
+    }
+    fallback item_type
+    return item_type.is_nullable
 }
 
 func is_a_reflection_list(owner: Model.ClassModel): Boolean {

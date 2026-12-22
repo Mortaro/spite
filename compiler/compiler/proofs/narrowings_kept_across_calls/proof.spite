@@ -5,9 +5,11 @@ var high = HighIntermediaryRepresentation.HighProgram(no_model)
 var assignments = HighIntermediaryRepresentation.Assignments(high)
 var rule = Validators.HighIntermediaryRepresentation.KeptNarrowing.Validator()
 var writes = HighIntermediaryRepresentation.Writes()
+var lists = HighIntermediaryRepresentation.Building.ShrunkLists()
 var told = List<String>()
 var is_a_let_go_there = false
 var let_go_text = ""
+var told_shrinks = List<String>()
 
 func check(starting: HighIntermediaryRepresentation.HighProgram) {
     high = starting
@@ -23,8 +25,10 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     assignments.logged_function_key = read.function_key
     if not read.watched_lists.is_empty {
         check_an_item_read(read)
+        check_the_items_on_the_way(read)
         return
     }
+    check_the_items_on_the_way(read)
     check_the_getters_on_the_path(read)
     if not read.getter.is_empty {
         check_a_getter_read(read)
@@ -40,6 +44,63 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func check_the_items_on_the_way(read: HighIntermediaryRepresentation.NarrowedRead) {
+    var items = HighIntermediaryRepresentation.ItemPlaces(read)
+    var place = 0
+    while place < items.shown.count {
+        var watched = items.keys_watching(place)
+        var shown = items.shown[place]
+        var index = read.start
+        while index < read.loop_end {
+            var value = read.calls[index]
+            crash value
+            var shrink_key = shrink_key_of(read, shown, index)
+            if not told_shrinks.contains(shrink_key) and not read.is_left_behind(index) {
+                check_what_moves_an_item(read, shown, index, value, watched)
+            }
+            index = index + 1
+        }
+        place = place + 1
+    }
+}
+
+func shrink_key_of(read: HighIntermediaryRepresentation.NarrowedRead, shown: String, index: Integer): String {
+    return "{read.path}|{read.function_key}|{read.line}|{index}|{shown}"
+}
+
+func check_what_moves_an_item(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    shown: String,
+    index: Integer,
+    value: Compiler.Value,
+    watched: List<String>,
+) {
+    if assignments.value_may_shrink(value, watched) {
+        var called = assignments.move_shown(watched)
+        report_a_moved_item(read, shown, called, index)
+    } else if read.lets_go_at(index) and assignments.let_go_may_shrink(watched) {
+        var dropped = assignments.let_go_shown(watched)
+        var called = "the assignment, letting go of what it overwrites, runs {dropped}, which"
+        report_a_moved_item(read, shown, called, index)
+    }
+}
+
+func report_a_moved_item(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    shown: String,
+    called: String,
+    index: Integer,
+) {
+    var call_line = read.call_lines[index]
+    crash call_line.class == Integer
+    var key = "{read.path}|{read.function_key}|{read.shown}|{call_line}|{shown}"
+    fallback not told.contains(key)
+    told.append(key)
+    var rule_answer = rule.check_a_moved_item(read, shown, called, index)
+    rule_answer.tell()
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -90,16 +151,29 @@ func check_what_reaches_a_getter(
         var rule_answer = rule.check_a_getter_write(read, written.name, index)
         rule_answer.tell()
     }
+    var is_told = false
+    var moved: Model.AttributeModel? = null
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
-        if may_assign_there(read, index, value, attribute) {
+        var holds_the_items = attribute.name == lists.items
+        var may_assign = may_assign_there(read, index, value, attribute)
+        if may_assign and holds_the_items {
+            moved = attribute
+        }
+        if may_assign and not holds_the_items {
+            is_told = true
             var called = called_there(value)
             var rule_answer = rule.check_a_getter_change(read, called, attribute.name, index)
             rule_answer.tell()
         }
         attribute_index = attribute_index + 1
     }
+    fallback moved and not is_told
+    fallback may_assign_there(read, index, value, moved)
+    var mover = called_there(value)
+    var moved_answer = rule.check_a_getter_moving_items(read, mover, index)
+    moved_answer.tell()
 }
 
 func check_an_item_read(read: HighIntermediaryRepresentation.NarrowedRead) {
@@ -148,6 +222,8 @@ func check_what_reaches_a_list(
 }
 
 func report_a_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
+    var shrink_key = shrink_key_of(read, read.shown, index)
+    told_shrinks.append(shrink_key)
     var called = assignments.shrink_shown(read.watched_lists)
     var rule_answer = rule.check_a_shrink(read, called, index)
     rule_answer.tell()
@@ -155,6 +231,8 @@ func report_a_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: I
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func report_a_let_go_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
+    var shrink_key = shrink_key_of(read, read.shown, index)
+    told_shrinks.append(shrink_key)
     var shown = assignments.let_go_shown(read.watched_lists)
     var called = "the assignment, letting go of what it overwrites, runs {shown}, which"
     var rule_answer = rule.check_a_shrink(read, called, index)

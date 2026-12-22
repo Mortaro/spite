@@ -231,7 +231,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `fallback items[0].class == String` reads `items[0]` again rather than through the earlier proof
   (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
-  A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_shrink` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
+  A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_moved_item` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
   A call counts from where it runs in its statement: every call, a getter's included, is logged as it is built (`Context.log_a_call_as_it_is_built`, from `Values.value_of`), so `cleared(alias) + rack.item.number`, a comparison, a text hole, a list item, an index after the list, or an argument of a call on an earlier call's answer is refused like a read on the next line, while a read before the call in the same statement keeps its proof. A getter on a later side of a condition counts like a call (`WrittenGetters`).
   A call or a write in a `then` does not reach a read in its `else` (`NarrowedRead.is_on_another_branch`), unless the read was proven before a loop around both.
@@ -270,6 +270,38 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_shrink_in_a_package_names_its_call_chain, tests/a_shrink_in_a_package_clears_without_the_code_its_chain_names,
   conformance/narrowed_past_a_write_to_an_earlier_attribute,
   conformance/narrowed_past_a_write_to_an_object_handed_on, tests/narrowed_past_filling_a_new_object.
+
+### An item that may have moved is proven again
+
+- **Status**: built (mortaro/spite#1203, D5361).
+- **Rule**: a narrowed path that goes through `list[index]` or `dictionary[key]` rests on the same item standing there,
+  which is less than the place being there. Each item read on the way of a `NarrowedRead` (`ItemPlaces.gather`: an
+  attribute's object, a getter's or a type member's receiver, a copy's `path_value`) watches its list by the keys a
+  `[]` proof watches, marked `[~]` instead of `[-]`. `Assignments.note_a_moved_item` writes the `[~]` keys for every
+  function that may put another item in a place (`ShrunkLists.moving`: `insert`, `prepend`, `reverse`, `set_at`, and all
+  of `shrinking`), and the `[-]` keys only for those that shrink, so `items[0]` stays proven after an `insert` and
+  `append` writes neither. A list function reached as a value (`var turn = items.reverse`) or through a member of a
+  `type` names no list, so it writes the keys of any list of its class, for both marks (`note_a_list_function`); a
+  local whose function was taken counts as handed on (`HandedLists`).
+  The proof of `items[0]` itself asks the `[~]` keys only where the list's items may be `null` (`NarrowedRead.maybe_item`):
+  there the check proved the item and not only the place. An item's place read through another item (`rows[0][1]`)
+  asks for the items before it (`NarrowedRead.item_way`). Where the read of the item is already refused for a shrink on
+  that line, what is below it is not told again (`told_shrinks`). Not asked in the library's own files, nor in a file the
+  compiler wrote, like the `[]` proofs.
+  A getter that reads an item reads the pseudo attribute `$items` of the list's class (`ShrunkLists.items`), which every
+  `_write_value` that is not an append and every `_forget_value` writes: `squad.leader.life`, where `get_leader()`
+  answers `members[0]`, is refused after `squad.members.reverse()`. This is per class of list, as `_length` is.
+- **Buys**: `items[index].life` checked and read with only an `append` between, in a loop too, needs no second check.
+- **Falls back**: refused, "'friends[0].life' was proven before line 9, where 'reverse(...)' may put another item in
+  'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line"; in a
+  loop, at the call, "... inside this loop may put another item in 'friends[0]', which undoes what was proven about ...".
+  A copy of what stands below an item stays where the item may move (`KeptCopies.may_an_item_on_the_way_move`), and a
+  second check after the move is no repeat.
+- **Lives in**: `high_intermediary_representation/item_places.spite`, `assignments.spite`, `building/shrunk_lists.spite`,
+  the pass `proofs/narrowings_kept_across_calls` (`check_the_items_on_the_way`), `proofs/proven_checks/kept_copies.spite`.
+- **Checked by**: conformance/a_moved_item_is_proven_again,
+  conformance/a_getter_reading_an_item_is_asked_again_after_a_move,
+  conformance/an_item_whose_list_may_hold_null_is_proven_again, tests/what_leaves_an_item_in_its_place_keeps_its_proof.
 
 ### A getter narrows while it only reads
 
