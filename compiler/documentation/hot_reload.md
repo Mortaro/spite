@@ -457,8 +457,8 @@ the program. Anything else is answered `full`.
 
 A running `--hot-reload` program asks the resident compile server directly (mortaro/spite#753, D3943): on a save or a
 typed line, `Spite.HotReload.asked_the_server` reads the server's port from `<program>.compile_server`, writes
-`<program>.compile_server_asks` (so running checks stop) and sends `program <address> id=<id>` over a `Tcp.Client`,
-with the id the port file names beside the port: a server with another id (one that took a port a server of another
+`<program>.compile_server_asks` (so running checks stop) and sends `program <address> id=<id>` over a `Tcp.Client`
+(with ` line` behind it when a line waits for the answer), with the id the port file names beside the port: a server with another id (one that took a port a server of another
 program left) answers `elsewhere` and the program waits for its own. The server
 does what the relay compiler did before it: a line that only calls a function is answered `unchanged` with its call
 file and its `session value`/`session reads` (`QuickCall.asks`), a session that loads a file answers `full`, a typed
@@ -559,7 +559,8 @@ told in that line's answer alone, never counted, kept or voided.
 
 A line typed or sent over the REPL's port waits for its own answer, and whoever sent it may never have read the
 console, so that answer has every error in full, those told before too: a bare `1 error, 1 from before: <place>` would
-leave out the words (`ToldErrors.a_line_waits`, asked of the session file before the compile, `QuickCall.a_line_waits`).
+leave out the words. The program says in its question that a line waits (`ToldErrors.a_line_waits`): the session file
+can't tell, since an answered line stays in it, and the next save would pass for a line and its errors for unread ones.
 An error first told to a line is told in full to the next save as well, since the console did not show it; `void:` and
 the count stay as they are.
 
