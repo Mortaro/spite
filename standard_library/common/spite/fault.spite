@@ -16,6 +16,7 @@ var _longest_ending = 16
 var _line_at = 2048
 var _line_size: Long = 6144
 var _tab = 9
+var _dash = 45
 var _newline = 10
 var _hash = 35
 var _slash = 47
@@ -545,7 +546,9 @@ func reloaded_function(address: Long): Long {
     fallback place != 0
     var end = place + 8 + _read_long(place)
     var class_name = field_end(place + 8, end) + 1
-    fallback class_name < end and _read_byte(class_name + 1) != _tab
+    fallback class_name < end
+    var is_nobodys = _read_byte(class_name) == _dash and _read_byte(class_name + 1) == _tab
+    fallback not is_nobodys
     return class_name
 }
 
