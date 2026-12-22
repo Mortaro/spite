@@ -41,6 +41,7 @@ A pass or proof never tests the mode itself.
 | `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
 | `lowering_settings()`: `marks_every_suspect`, `frees_every_cycle_at_the_end`, `names_its_state` | `low_intermediary_representation/lowering`, `lowered_program` | swaps code ([architecture.md](../../documentation/architecture.md#the-lowering-is-given-its-settings)) |
 | `lowering_settings()`: `checks_the_memory` | `low_intermediary_representation/lowering` | `--debug-memory` |
+| `lowering_settings()`: `watches_the_counts`, `forgotten_class`; the two passes that place an object inside its holder left out | `low_intermediary_representation/lowering`; `high_pass_list.spite` | `SPITE_WATCHES_THE_COUNTS` in the environment, for tests alone ([architecture.md](../../documentation/architecture.md#a-test-build-watches-every-count)) |
 | `lowering_settings()`: `settles_after_a_reload` | `low_intermediary_representation/lowering` (intrinsics) | swaps code |
 | `folds_every_build_setting` | `high_intermediary_representation/building` (the build setting reads) | not `--hot-reload`, `--repl` or `--development` (a live build folds only the library's options) |
 | `fallback_trace_streams` | `high_intermediary_representation/building` (crash sites) | 1 with `--trace-fallbacks`, else 0 |

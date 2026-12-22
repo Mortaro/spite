@@ -442,8 +442,8 @@ compiler runs work on another thread, or that makes a `ForeignCallback`, which C
 even then only for the classes another thread can count. The compiler finds every class whose objects code on another
 thread can name, hold or reach ([no other thread counts a class](proofs.md#no-other-thread-counts-a-class)), and every
 count of any other class stays plain, in the whole program. A count whose class is not known while compiling (a union, a shape, a
-function value) stays atomic in a program with threads, and a program that makes a `ForeignCallback` counts every
-class atomically.
+function value) stays atomic in a program with threads, and so does every class the function of a
+`ForeignCallback` can count, a window's own callback included; the program's other classes stay plain.
 
 A loop over a list's positions that runs in bands counts plainly the classes only its passes make: a `Worker` and
 the scratch lists each pass makes and drops are seen by no other band, so they never need a locked count, while

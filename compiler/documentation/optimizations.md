@@ -471,9 +471,8 @@ foreign call handed a text made a `CString` for the conversion to run on, ran it
 at once. When the function called never names `this` (no read or write of its attributes, no call on it, no `this`
 handed on), nothing reads what the defaults wrote, so the object is made with a copy of its defaults that leaves out
 every one that is quiet, by the [rules of a default the constructor
-replaces](#defaults-the-constructor-replaces-are-never-made). With nothing left to run, the object is only made and let
-go, and the [placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) keeps it in registers:
-it is never made at all.
+replaces](#defaults-the-constructor-replaces-are-never-made). Where every default is quiet, nothing is left to run and
+the object is [never made](#a-receiver-nothing-reads-is-never-made).
 
 **When it applies:** to the object a conversion or a preset is called on, when the built function names no `this`,
 in a build that does not swap code; the defaults left out are the quiet ones, a singleton they use first is still used
@@ -481,11 +480,28 @@ there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
 
 **When it does not apply:** a conversion that reads an attribute of its class (`console.print(label)` in
 `Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
-a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
+a class with a `drop()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
 `CString` (mortaro/spite#837).
+
+## A receiver nothing reads is never made
+
+Where the function called names no `this` and making its receiver does nothing anybody could see, the call is given no
+object at all: there is nothing to allocate, count or let go. `var text: String = 42` runs `String(from: Integer)` on
+such a receiver, and making it cost an object for every conversion wherever the
+[placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) could not put it in the frame.
+
+**When it applies:** to a receiver of the [section above](#a-receiver-nothing-reads-is-made-without-its-defaults) whose
+defaults are all quiet and use no singleton first, when the function has a body, is called at once and finishes without
+waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
+
+**When it does not apply:** a call that runs as work of its own, a function that may wait, and a function without a
+body keep their receiver, as something other than the call may hold it; so does a class with a `drop()` and every
+other case the section above leaves alone.
+
+**What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
@@ -530,8 +546,9 @@ class and everything its attributes, items, keys and values hold) are the progra
 themselves, are not singletons, and nothing in the whole program asks which object one of them is (an
 `===` or `!==`, or an `==` that still compares identity; a test against `null` aside)
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
-copy answers like the original, so it does not stop the sharing. The program makes no `Concurrent`, starts no thread and
-hands no callback to C, the function does not wait, and the build is not a `--repl`, `--repl-port`,
+copy answers like the original, so it does not stop the sharing. No code on another thread
+(a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
+nothing; the program makes no `Concurrent`, the function does not wait, and the build is not a `--repl`, `--repl-port`,
 `--development` or `--hot-reload` one.
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
@@ -1596,8 +1613,8 @@ a plain addition and the list's release lets each go with a plain subtraction.
 A count is plain where its object's class is known while compiling: a name's, a parameter's, an argument's, an
 attribute's or an item's declared class. A count whose class is not known there (a union, a shape, a function
 value, a count the compiler's own machinery writes, `_release` itself when it is called rather than written in
-place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts every class
-atomically, since C may call it from any thread. What a user can observe: the time
+place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts atomically only the
+classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a user can observe: the time
 (`plain_reference_counts_where_no_thread_reaches_a_class`, 25.6 ms with every count atomic, against 22.4 ms with
 no thread at all). `tests/plain_counts` and `tests/thread_counted_classes` (a class counted on both threads, beside
 one only the program's thread counts) show it.
@@ -6037,8 +6054,9 @@ owned and waits for it as usual, so it never sees the singleton half-way through
 publishes the plain store to it. This replaces the stack of skipped locks the language describes: the lock is
 still taken, only without the atomic instruction, so nothing needs to be taken again when a task starts.
 
-**When it does not apply:** in a program that makes a `ForeignCallback`, since C may call one from a thread of its
-own that is not counted; there every free lock is claimed with a compare-exchange.
+**When it does not apply:** to a singleton the function of a `ForeignCallback` can reach
+([a callback counts only the classes it reaches](proofs.md#a-callback-counts-only-the-classes-it-reaches)), since C may
+call it from a thread of its own that is not counted; there a free lock is claimed with a compare-exchange.
 
 **What a program can observe:** only the time. Counting a task is one atomic addition when the thread starts and
 one when its work ends, made only in a program where some singleton takes a lock.
@@ -7145,9 +7163,10 @@ class) whose class frees quietly (no `drop()` in it or in what it holds), when e
 default is `attribute = list[index]` in a function of the singleton, proven, all from the same list attribute of
 the singleton; that list attribute is assigned only by its default; no function the program compiles writes or
 forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
-`list[index] = attribute` on those two attributes; no shape writes a member of either name; the program makes no
-work on other threads; and no reflection names either class. **When it does not:** the attribute is counted as
-before.
+`list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
+thread can reach the singleton or a list of that class ([no other thread counts a
+class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
+reflection names either class. **When it does not:** the attribute is counted as before.
 
 **What a program can observe:** one allocation fewer under `--debug-memory` (the default), and time. Every object
 is freed at the same moment as before: the list held each item the attribute pointed at for as long as it pointed
@@ -7155,6 +7174,11 @@ at it.
 
 It is decided by the high pass `high_optimization_passes/lent_attributes`, which records each such attribute in the
 layout.
+
+A list's growth may take a room of its own first (`_resize_the_shared_room`), which lets no item go. The specs count
+it: `a_lent_attribute_holds_while_its_list_grows` makes one object less, `a_lent_attribute_a_band_reaches_is_counted`
+keeps the count of the singleton a band reads, and `an_attribute_its_list_lets_go_of_is_counted` clears the list,
+removes and replaces the item, or puts another list in its place, and each attribute still holds its object.
 
 ## An object only its holder holds lives inside it
 
@@ -7235,7 +7259,8 @@ the vector loop reached, which is the total it would have reached itself.
 The proof (`low_optimization_passes/vector_loops/exact_sums.spite`) follows every decimal through the whole program:
 a literal is its own multiple and size; a whole number of a known range made a decimal is a multiple of one; a sum,
 difference or product of two exact decimals is exact while it fits, with the multiple and size that follow; a
-parameter holds what every call passes it; and a decimal read from a list holds what every write to a list of that
+parameter holds what every call passes it, and is unknown from the start in a function some call passes another number of
+arguments; and a decimal read from a list holds what every write to a list of that
 type, anywhere in the program, stored (and zero). A list filled from bytes, or written through anything the proof
 cannot follow, proves nothing, and neither does a decimal a call answers.
 

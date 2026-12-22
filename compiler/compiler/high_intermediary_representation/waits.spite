@@ -35,6 +35,7 @@ var current_touched_from_outside = List<String>()
 var current_own_reads = List<String>()
 var own_reads = Dictionary<String, List<String>>()
 var has_callbacks = false
+var has_unknown_callbacks = false
 var starts_itself = List<String>()
 var plain_leaves = List<String>()
 var is_unplain = false
@@ -58,6 +59,8 @@ var shape_writers = List<String>()
 var writes_through_a_shape = false
 var foreign_callers = List<String>()
 var callback_roots = List<String>()
+var callbacks_are_followed = false
+var classes_callbacks_count = List<String>()
 var locks_over_bands: LocksOverBands? = null
 
 func Waits(high: HighProgram) {
@@ -415,8 +418,16 @@ func get_locks_any(): Boolean {
     return not locked.is_empty
 }
 
-func get_skips_locks_while_idle(): Boolean {
-    return not has_callbacks
+# ../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func skips_the_lock_while_idle(class_key: String): Boolean {
+    if not has_callbacks {
+        return true
+    }
+    return callbacks_are_followed and not classes_callbacks_count.contains(class_key)
+}
+
+func any_lock_is_skipped_while_idle(): Boolean {
+    return locked.any(skips_the_lock_while_idle)
 }
 
 func can_hold_for_a_loop(key: String, holder: String): Boolean {
@@ -651,6 +662,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     var parallel_count = started_in_parallel.count
     var taken_count = taken_as_values.count
     var had_callbacks = has_callbacks
+    var had_unknown_callbacks = has_unknown_callbacks
     waits_itself = without(waits_itself, key)
     plain_leaves = without(plain_leaves, key)
     starts_itself = without(starts_itself, key)
@@ -659,6 +671,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     read_a_function(function)
     var starts_the_same = started.count == started_count and started_in_parallel.count == parallel_count
     var hands_the_same = taken_as_values.count == taken_count and has_callbacks == had_callbacks
+    hands_the_same = hands_the_same and has_unknown_callbacks == had_unknown_callbacks
     kept_answers_because = "{key} starts or hands on other work"
     fallback starts_the_same and hands_the_same
     kept_answers_because = "{key} takes a function as a value"
@@ -975,7 +988,10 @@ func read_a_making(made: Values.MakeObject) {
 
 # ../../documentation/proofs.md#which-singletons-another-thread-reaches
 func note_a_callback_root(made: Values.MakeObject) {
-    fallback not made.arguments.is_empty
+    if made.arguments.is_empty {
+        has_unknown_callbacks = true
+        return
+    }
     var handed = made.arguments[0]
     if handed.class == Values.Function.Value {
         var key = handed.function.key()
@@ -985,6 +1001,8 @@ func note_a_callback_root(made: Values.MakeObject) {
         if not callback_roots.contains(key) {
             callback_roots.append(key)
         }
+    } else {
+        has_unknown_callbacks = true
     }
 }
 

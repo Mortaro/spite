@@ -690,8 +690,9 @@ The rules are on [Concurrency](concurrency.md) and in
   in a row, a band of a banded loop), every function those call, the constructors and attribute defaults of what they make, and, where they call a function
   value, every function the program takes as a value. A class is counted by another thread when that code names a
   value of it or of anything that holds it (an attribute, a list's or a dictionary's items, a union's member, a
-  shape's filler). A union or shape whose members are not known counts every class. A program that makes a
-  `ForeignCallback` counts every class atomically.
+  shape's filler). A union or shape whose members are not known counts every class. The function of a
+  `ForeignCallback` is code on another thread too, with the `drop()` of what it counts and the constructor of a
+  singleton it may be the first to ask for.
 - **Buys**: plain counts for every other class whose objects' class is known where they are counted.
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it.
 

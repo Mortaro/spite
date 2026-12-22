@@ -979,6 +979,15 @@ already holds takes that site's answer, since the kept program's bodies have bee
 evaluator would give up on them; a new pair is evaluated, and the log's `spent` line counts the new ones it could not
 evaluate. So the checks after the swap accept what the plain build accepts.
 
+## A build that swaps code counts with a lock
+
+A build that swaps code counts every class with a lock (`Proofs.NoThreadCounts.Proof(swaps)`). Which classes another
+thread counts ([proofs.md](proofs.md#no-other-thread-counts-a-class)) is read from the whole program, and a save changes
+it: when a changed body hands a `Horse` to a `type` that another thread walks, that thread counts the horse from then on,
+while code the reload leaves as it was still counts the same horse. If that code counted it without a lock, two threads
+would lose counts and free the horse while it is still held. A development build that does not swap
+(`--development --hot-reload=false`) keeps its plain counts, since nothing changes it while it runs.
+
 ## A development build runs no optimisation pass
 
 A build that swaps code runs no low pass over any function, the standard library's included (D3746, D4433: a
