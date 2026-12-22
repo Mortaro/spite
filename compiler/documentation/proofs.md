@@ -3272,14 +3272,15 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 - **Status**: built (#1121).
 - **Proves**: no band spins on a lock whose owner waits at the join for that band.
-- **Rule**: a band root's starters are its callers outside the functions the loop was cut into (its pieces). When
-  every starter is a function of the band's singleton that takes its lock for the whole call (not a constructor, not
-  one that reads first and lets the lock go), and no piece assigns that singleton's attributes, the pieces skip the
-  lock: the starter holds it until the join, so every other thread still waits, and the band pass already proved
-  the pieces may run at once. The locks held as a band starts are those of every function that takes its lock and
-  reaches the band root through calls, pieces of other bands included. A band that reaches any other function taking
-  one of those locks runs in order: the singleton-locks pass sets the `bands` argument of each starter's call to the
-  root to 1, so one band claims every chunk on the starter's thread.
+- **Rule**: a band root's starters are the first functions outside the functions the loop was cut into (its pieces,
+  the band's driver among them) on every call path up to it. When every starter is a function of the band's
+  singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
+  go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
+  attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
+  Any other band that reaches a function taking a lock of any form runs in order, whether or not a caller is known
+  to hold it (the conservative rule while #1121 is open: a call path the compiler does not see, such as work settled
+  through the scheduler, may hold it): the singleton-locks pass makes the root's first statement `bands = 1`, so one
+  band claims every chunk on the starter's thread, however the root is called.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;

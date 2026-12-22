@@ -1835,10 +1835,10 @@ func keep_the_chosen(): Integer {
 
 When a singleton takes its lock, `keep_the_chosen` holds it for its whole call, and its loop still runs in bands:
 the bands work for the call that holds the lock, so they read `names` and `chooser` without taking it again, and
-every other thread waits for the call as before. When a band would call a function that takes a lock held as the
-loop starts, by this function or one the calls to it come through, such as another function of the same singleton
-or one that remembers answers, or when a pass assigns the singleton's attributes, the loop runs in order on the
-thread that holds the lock: a band on another thread could never get it.
+every other thread waits for the call as before. When a band would call any other function that takes a lock, such
+as another function of the same singleton or one that remembers answers, or when a pass changes the singleton, the
+loop runs in order on the thread that started it: a band on another thread could wait for a lock that thread holds,
+and the compiler does not yet prove which locks are free (#1121).
 [proofs.md](proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs) states the rule.
 
 What you can observe: the time and the same output. `--optimization-report` names a loop run in order for this

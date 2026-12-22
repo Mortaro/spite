@@ -75,18 +75,23 @@ func runs_under_its_starters_lock(key: String): Boolean {
     return unguarded.contains(key)
 }
 
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func starters_of(root: String): List<String> {
     var found = List<String>()
-    var calling = callers[root]
-    if calling {
-        var stem = stem_of(root)
-        var index = 0
-        while index < calling.count() {
-            var caller = calling[index]
-            if not is_a_piece(caller, stem) {
-                found.append(caller)
+    var stem = stem_of(root)
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(root)
+    while not waiting.is_empty() {
+        var key = waiting.remove_last()
+        crash key
+        if not seen.contains(key) {
+            seen[key] = true
+            if is_a_piece(key, stem) {
+                add_the_callers(key, waiting)
+            } else if not found.contains(key) {
+                found.append(key)
             }
-            index = index + 1
         }
     }
     return found
@@ -107,6 +112,7 @@ func run_under_the_starters_lock(waits: Waits, root: String) {
             seen[key] = true
             fallback not waits.writes(key, owner_key)
             if waits.owner_of(key) == owner_key and waits.is_locked(key) {
+                fallback waits.is_reading_first(key)
                 pieces.append(key)
             }
             waits.add_the_callees(key, waiting)
@@ -143,8 +149,6 @@ func holds_its_lock(waits: Waits, key: String): Boolean {
 }
 
 func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
-    var held = held_over(waits, root)
-    fallback not held.is_empty()
     var seen = Dictionary<String, Boolean>()
     var waiting = List<String>()
     waiting.append(root)
@@ -154,7 +158,7 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
         if not seen.contains(key) {
             seen[key] = true
             var owner_key = waits.owner_of(key)
-            if not unguarded.contains(key) and waits.is_locked(key) and held.contains(owner_key) {
+            if not unguarded.contains(key) and waits.is_locked(key) {
                 in_order.append(root)
                 in_order_calls.append(key)
                 in_order_classes.append(owner_key)
@@ -163,28 +167,6 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
             waits.add_the_callees(key, waiting)
         }
     }
-}
-
-func held_over(waits: Waits, root: String): List<String> {
-    var held = List<String>()
-    var stem = stem_of(root)
-    var seen = Dictionary<String, Boolean>()
-    var waiting = List<String>()
-    waiting.append(root)
-    while not waiting.is_empty() {
-        var key = waiting.remove_last()
-        crash key
-        if not seen.contains(key) {
-            seen[key] = true
-            var owner_key = waits.owner_of(key)
-            var holding = not is_a_piece(key, stem) and holds_its_lock(waits, key)
-            if holding and not held.contains(owner_key) {
-                held.append(owner_key)
-            }
-            add_the_callers(key, waiting)
-        }
-    }
-    return held
 }
 
 func add_the_callers(key: String, waiting: List<String>) {

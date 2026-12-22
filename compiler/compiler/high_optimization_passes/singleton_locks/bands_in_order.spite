@@ -30,6 +30,7 @@ func run_in_order(locks: HighIntermediaryRepresentation.LocksOverBands) {
             }
             starter_index = starter_index + 1
         }
+        run_alone(root)
         var stem = locks.stem_of(root)
         var call = locks.in_order_calls[index]
         crash call
@@ -38,6 +39,28 @@ func run_in_order(locks: HighIntermediaryRepresentation.LocksOverBands) {
         note_in_order(stem, starters, call, class_key)
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func run_alone(key: String) {
+    var split = by_key[key]
+    fallback split
+    var bands_type = integer_type(split)
+    var one = HighIntermediaryRepresentation.Values.WholeNumber(bands_type, 1, false)
+    var alone = HighIntermediaryRepresentation.Statements.Assign("bands", one, 0)
+    split.body.statements.insert(0, alone)
+}
+
+func integer_type(split: HighIntermediaryRepresentation.HighFunction): Model.Type {
+    var index = 0
+    while index < split.function.parameters.count() {
+        var parameter = split.function.parameters[index]
+        if parameter.name == "bands" {
+            return parameter.parameter_type
+        }
+        index = index + 1
+    }
+    crash
 }
 
 func order_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
