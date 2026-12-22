@@ -50,6 +50,28 @@ func loaded(address: Integer, offset: Integer): Integer {
     return target
 }
 
+func loaded_half_word(address: Integer, offset: Integer): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_32', false, "", false)
+    writing.emit(made)
+    return target
+}
+
+func exchanged_half_word(address: Integer, offset: Integer, expected: Integer, desired: Integer): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        target,
+        address,
+        offset,
+        expected,
+        desired,
+        'bits_32',
+        false,
+    )
+    writing.emit(made)
+    return target
+}
+
 # ../../../documentation/optimizations.md#the-allocators-tag-carries-the-class-number
 func class_number_of(object: Integer): Integer {
     var target = writing.new_register()

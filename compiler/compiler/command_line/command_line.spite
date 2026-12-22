@@ -59,8 +59,20 @@ func decide_the_plan() {
 # ../../documentation/development_builds.md#a-test-asks-for-every-function-to-be-checked
 func take_the_test_settings() {
     var asked = program.environment("SPITE_CHECKS_EVERY_FUNCTION")
-    fallback asked == "true"
-    plan.checks_every_function = true
+    if asked == "true" {
+        plan.checks_every_function = true
+    }
+    take_the_watching()
+}
+
+# ../../documentation/architecture.md#a-test-build-watches-every-count
+func take_the_watching() {
+    var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
+    fallback watched and not watched.is_empty()
+    plan.watches_the_counts = true
+    if watched != "true" {
+        plan.forgotten_class = watched
+    }
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds

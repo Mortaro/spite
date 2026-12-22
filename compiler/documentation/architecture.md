@@ -481,6 +481,30 @@ replaces code and state the build cannot see:
 `checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
 reports the memory at the end.
 
+### A test build watches every count
+
+A count without a lock is a proof: [no other thread counts the class](proofs.md#no-other-thread-counts-a-class), or
+[no other work runs](proofs.md#a-function-only-one-thread-runs-counts-plainly). When such a proof is wrong the program
+loses a count now and then and reads freed memory long after, so no expected output shows it reliably. A build made with
+`SPITE_WATCHES_THE_COUNTS=true` in the environment checks both proofs while the program runs
+(`lowering/count_watching.spite`). It is a setting of the tests alone, read beside `SPITE_CHECKS_EVERY_FUNCTION`
+(`take_the_test_settings`): no flag, no `Build` attribute, and not in the pages for programs.
+
+Before every count, with or without a lock, the build calls a watcher. An object keeps the first thread that counted it
+in the free upper half of the class number in front of it (the counted header, 64 bits for a number under 65,536), and
+two marks in the two lowest bits: another thread counted it, and it was counted without a lock because of its class. An
+object that gets both marks stops the program, naming the class, whether or not the two counts met. A function proven to
+run alone asks, where it starts, whether other work is running, and stops the program if so.
+
+What is not watched: a constant, whose count decides nothing; a buffer inside its text's own block, which has no header;
+the counts of a function that runs alone, which are covered by the question where it starts, not one by one. The passes
+that place an object inside its holder (`embedded_attributes`, `inline_items`) stay off in this build, so every other
+object has its header. A build that swaps code counts everything with a lock, so nothing is watched there.
+
+Any other value names a class the build counts without a lock on purpose
+(`SPITE_WATCHES_THE_COUNTS=Reshaped.Shape`), which is how the check itself is checked
+(tests/a_wrong_lock_proof_stops_a_watched_program).
+
 ### The lowering is given what a development build adds
 
 What only a build that swaps code lowers is a `LowIntermediaryRepresentation.LoweringAdditions` the plan hands the
