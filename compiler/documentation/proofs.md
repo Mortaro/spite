@@ -559,7 +559,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: no dead checks in the source.
 - **How**: inside a `while`, only a proof made inside that loop makes a check redundant (the frame of the scope the
   path was narrowed in is compared with the loop's), since an assignment later in the loop would leave the next
-  pass unproven. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
+  pass unproven. A narrowed local tested again is the presence test its attribute would be
+  (`Operators.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
+  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
   `fallback` is one that asks a compile-time question (a call such as `has_function`, or a `Build` field); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
   bare name is refused too (D1746). The
@@ -581,7 +583,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   which words it by its kind.
 - **Checked by**: conformance/check_proves_nothing, conformance/known_fact_checked, conformance/proven_element,
   conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/crash_then_if_on_plain_value,
-  conformance/leaving_if_proves_nothing,
+  conformance/leaving_if_proves_nothing, conformance/narrowed_locals_checked_again,
+  tests/a_narrowed_local_is_checked_in_a_loop,
   conformance/crash_on_plain_local, conformance/known_fact_inside_its_if, conformance/known_fact_divisor,
   conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,

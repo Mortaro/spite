@@ -2080,6 +2080,10 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
     }
+    var narrowed = narrowed_local_check_of(value)
+    if narrowed {
+        return narrowed
+    }
     if not context.removes_a_plain_check {
         var condition_rule = Validators.HighIntermediaryRepresentation.NotACondition.Validator()
         var condition_rule_answer = condition_rule.check(context, value)
@@ -2110,6 +2114,17 @@ func cast_to_a_boolean(cast: Model.FunctionModel, value: Compiler.Value): Compil
     var given = List<Compiler.Value>()
     given.append(value)
     return HighIntermediaryRepresentation.Values.Call(cast, receiver, given, "", "")
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func narrowed_local_check_of(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback not context.is_boolean(value.value_type)
+    var declared_type = context.scope.types[value.name]
+    fallback declared_type
+    fallback declared_type.is_nullable and not value.value_type.is_nullable
+    var held = HighIntermediaryRepresentation.Values.LocalRead(declared_type, value.name)
+    return HighIntermediaryRepresentation.Values.PresenceTest(held)
 }
 
 func proven_check_of(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value? {

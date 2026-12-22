@@ -1291,9 +1291,10 @@ compiler gathers them (`streams`), and notes its printed line in `.spite/shown_l
 The first process of a compile empties that file; the compile a fix restarts reads it and prints no line twice. A mistake whose words were printed already is printed as one short line (`line_to_print`: the
 place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
 `print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
-errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
-found (D5233, D5236). An error in a piece the compiler wrote for a tag is not printed while a fix waits for the
-line it stands for, since the piece repeats what the fix rewrites; it stays gathered, so it is told if it is still there.
+errors the last compile no longer found (an error a fix resolved), then the count, `N errors`; a compile that
+succeeds prints the `void:` line alone (`void_what_the_fixes_resolved`). The order is the order
+found (D5233, D5236). An error is not printed while a fix waits for its line, since the fix rewrites that line; it
+stays gathered, so it is told if it is still there.
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs
