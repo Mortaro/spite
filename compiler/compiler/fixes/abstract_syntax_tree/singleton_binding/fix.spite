@@ -38,6 +38,9 @@ func fix_a_binding(
     fallback local.value
     var answer = rule.check_a_local_binding(walked, class_name, questions, local)
     fallback answer.is_fixable
+    fallback not walked.waits(statement_found)
+    var nothing_written = List<Compiler.WrittenStatement>()
+    walked.mark_replaced(statement_found, nothing_written)
     crash statement_found.holder
     var made = local.value
     var printer = Printers.Spite.ExpressionPrinter(made)
@@ -84,6 +87,8 @@ func fix_a_call(
 ) {
     var answer = rule.check_an_inline_binding(walked, class_name, questions, made)
     fallback answer.is_fixable
+    fallback not walked.waits_at(expression_found)
+    walked.mark_changed_at(expression_found)
     var bound = rule.binding_name_of(made)
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()

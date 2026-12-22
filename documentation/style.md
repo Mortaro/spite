@@ -167,8 +167,16 @@ Anything with exactly one fix is treated like the order of a file: the compiler 
 `fixed:` line for it on the error output, `<path>:<line>: fixed: <what was wrong>; <what it did> (in
 <Class>.<function>)`, the line being the one the mistake was on, so you read what changed. A `fixed:` line is only
 printed for a change that was made: two fixes in one statement (a last `if` that becomes `fallback` and a dead check
-inside it) are both made, and a fix whose statement another fix took away waits for the next compile. Then it
-compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
+inside it) are both made, and a fix whose statement another fix took away waits for the next compile. While a file
+is read, a fix never applies to a piece another fix already rewrote in that pass: a statement another fix replaced,
+one around it or one inside it, or a statement whose expression another fix rewrote, waits, and the compiler fixes
+the file again on the text it wrote, in the same compile, until no fix waits. Two `if`s that only return, one
+inside the other, become one `if` joined with `and`, and then a `fallback` on both tests: `fallback first != 1 or
+second != 9`, never less than was there. The written file is read back before it is saved: fixes that would leave
+it fewer conditions or fewer functions called than it held, when none of them removes code on purpose (statements
+after a `return`, a repeated case, a default replaced on every path, the value an `if` returned that is what
+`fallback` returns), are not saved, and the compiler stops naming
+them. Then it compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
 compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and
 the compile stops: <the fix>`, told once, and the compile stops there instead of starting again. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
 namespace, the program's own files: a loaded package's file, a repository pinned to a commit and the standard

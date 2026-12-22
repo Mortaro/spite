@@ -1,0 +1,32 @@
+var numbers = List<Integer>()
+var total: Long = 0
+
+var _count = 1000
+
+func fill() {
+    var index = 0
+    while index < _count {
+        numbers.append(index % 7)
+        index = index + 1
+    }
+}
+
+func gather(start: Long, depth: Integer): Long {
+    if depth <= 0 {
+        return start
+    }
+    var rounds = depth % 3
+    while rounds > 0 {
+        total = total + start
+        start = numbers.count - rounds
+        rounds = rounds - 1
+    }
+    var sum = start
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        sum = sum + number
+        index = index + 1
+    }
+    return sum + gather(start, depth - 1) + gather(start + sum, depth - 2)
+}
