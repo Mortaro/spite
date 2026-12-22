@@ -859,6 +859,11 @@ exists for its class, and a null shows `null` through `String(from: Null)`. A cl
 reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
 Write its `String(from:)` first.
 
+An item of a `type` has a text when the type asks for one with `to_string: Spite.Function<String>`, which every
+class with a `String(from:)` meets. A `type` that does not ask promises no text, even when each class fitting it
+has one today, so a list of it has none either. `console.debug` and a crash report still show such a value with
+what they can read, and never refuse the program for it.
+
 #### A hole on a nullable value shows null
 
 A hole needs no narrowing: any `T?` in a hole, a `String?`, a number, an enum, a class, a `union` or a `type`, shows

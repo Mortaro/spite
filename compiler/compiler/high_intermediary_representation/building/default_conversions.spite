@@ -60,22 +60,6 @@ func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model
     return typed.copy_for(found, arguments)
 }
 
-func has_a_declared_conversion(target: Model.ClassModel, source: Model.Type): Boolean {
-    var given = source.present()
-    if target.conversion_from(given) {
-        return true
-    }
-    var index = 0
-    while index < target.declared_functions.count {
-        var function = target.declared_functions[index]
-        if takes_what_it_meets(target, function, given) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
 func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel, given: Model.Type): Boolean {
     fallback not function.is_synthetic
     fallback function.declared and function.declared.is_a_conversion and function.answer
@@ -88,6 +72,30 @@ func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel
         return true
     }
     return false
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func surely_converts(target: Model.ClassModel, source: Model.Type): Boolean {
+    var given = source.present()
+    if target.conversion_from(given) {
+        return true
+    }
+    var typed = TypedCopies(context, values)
+    var index = 0
+    while index < target.declared_functions.count {
+        var function = target.declared_functions[index]
+        if takes_what_it_meets(target, function, given) and typed.promises(given, taken_by(function)) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func taken_by(conversion: Model.FunctionModel): Model.Type {
+    var taken = conversion.parameters[0]
+    crash taken
+    return taken.parameter_type
 }
 
 func refuse_both(target: Model.ClassModel, given: Model.Type, first: Model.FunctionModel, second: Model.FunctionModel) {
