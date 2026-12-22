@@ -165,6 +165,9 @@ proof stays. If something can, the next read is refused, and the message names t
 
 Check it again after the call, or take the value into a `var` before it. If the change happens far away, the message names the calls on the way there.
 
+A call can only change what it can reach: what you hand it, the object it is called on, and the singletons it uses.
+A call that writes some other list, such as one it makes for itself or a list of another type, leaves your proof alone.
+
 ### A getter narrows while it only reads
 
 A getter runs at every read. If it only reads, a check of it holds like that of an attribute. If it changes something, the second read is refused, and you hold the
