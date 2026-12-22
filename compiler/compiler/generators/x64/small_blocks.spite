@@ -33,6 +33,9 @@ var unwind: UnwindTables
 var call_shape: Generators.X64.CallShape
 var keeping: Generators.X64.BlockKeeping
 var routine_code: RoutineCode
+var sets_slow_halves_apart = false
+var place = ""
+var slow_halves = List<SlowHalf>()
 
 var _largest_inlined_size: Long = 120
 var _largest_tagged_class = 65535
@@ -49,6 +52,7 @@ var _call_room = 40
 var _kept_room = 56
 var _sweeping_room = 120
 var _breakpoint = 204
+var _no_size: Long = -1
 
 func SmallBlocks(
     starting_encoder: Encoder,
@@ -982,12 +986,36 @@ func allocate_inline(size: Long) {
         encoder.byte(offset)
         offset = offset + 8
     }
+    no_state.append(empty)
+    go_on_after_a_slow_half(no_state, size)
+}
+
+# ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
+func go_on_after_a_slow_half(jumps: List<Integer>, size: Long) {
+    if sets_slow_halves_apart {
+        var going_on = encoder.position()
+        var half = SlowHalf(jumps, size, going_on, place)
+        slow_halves.append(half)
+        return
+    }
     var done = encoder.jump()
-    land(empty)
-    no_state.each(land)
+    call_the_slow_half(jumps, size)
+    land(done)
+}
+
+func call_the_slow_half(jumps: List<Integer>, size: Long) {
+    jumps.each(land)
+    if size < 0 {
+        call_free()
+        return
+    }
     encoder.move_small_immediate(encoder.rcx, size)
     call_allocate()
-    land(done)
+}
+
+func write_a_slow_half(half: SlowHalf) {
+    call_the_slow_half(half.jumps, half.size)
+    back(half.going_on)
 }
 
 # ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists
@@ -1032,12 +1060,9 @@ func free_inline() {
     }
     code("05 00 00 10 00 89 41 F8")
     code("4D 8B 44 D3 48 4C 89 01 49 89 4C D3 48 49 FF 43 40")
-    var done = encoder.jump()
-    land(not_small)
-    called.each(land)
-    call_free()
+    called.append(not_small)
+    go_on_after_a_slow_half(called, _no_size)
     land(nothing)
-    land(done)
 }
 
 # ../../../documentation/optimizations.md#a-session-counts-its-memory-in-each-threads-state
