@@ -471,9 +471,8 @@ foreign call handed a text made a `CString` for the conversion to run on, ran it
 at once. When the function called never names `this` (no read or write of its attributes, no call on it, no `this`
 handed on), nothing reads what the defaults wrote, so the object is made with a copy of its defaults that leaves out
 every one that is quiet, by the [rules of a default the constructor
-replaces](#defaults-the-constructor-replaces-are-never-made). With nothing left to run, the object is only made and let
-go, and the [placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) keeps it in registers:
-it is never made at all.
+replaces](#defaults-the-constructor-replaces-are-never-made). Where every default is quiet, nothing is left to run and
+the object is [never made](#a-receiver-nothing-reads-is-never-made).
 
 **When it applies:** to the object a conversion or a preset is called on, when the built function names no `this`,
 in a build that does not swap code; the defaults left out are the quiet ones, a singleton they use first is still used
@@ -481,11 +480,28 @@ there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
 
 **When it does not apply:** a conversion that reads an attribute of its class (`console.print(label)` in
 `Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
-a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
+a class with a `drop()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
 `CString` (mortaro/spite#837).
+
+## A receiver nothing reads is never made
+
+Where the function called names no `this` and making its receiver does nothing anybody could see, the call is given no
+object at all: there is nothing to allocate, count or let go. `var text: String = 42` runs `String(from: Integer)` on
+such a receiver, and making it cost an object for every conversion wherever the
+[placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) could not put it in the frame.
+
+**When it applies:** to a receiver of the [section above](#a-receiver-nothing-reads-is-made-without-its-defaults) whose
+defaults are all quiet and use no singleton first, when the function has a body, is called at once and finishes without
+waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
+
+**When it does not apply:** a call that runs as work of its own, a function that may wait, and a function without a
+body keep their receiver, as something other than the call may hold it; so does a class with a `drop()` and every
+other case the section above leaves alone.
+
+**What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
