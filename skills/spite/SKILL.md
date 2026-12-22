@@ -455,7 +455,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
   `copy()` binds the copy's value to the copy. Freeing takes no stack per level: a structure a million levels deep
   frees wherever its depth is (first child, `left`, last link), so build it the way that reads best.
-- Singletons are bound once beside the attributes (`var console = Console()`), never called inline.
+- Singletons are bound once beside the attributes (`var console = Console()`), never called inline and never passed: a
+  parameter typed by a singleton class is removed by the compiler, or refused when it can't tell what to write. A `type`
+  or `$name` parameter takes a singleton like any other class.
 - `console.print` and `console.error` end a line; `console.write('output', "", text)` writes without one (`'error'` for the
   error stream). Color a piece with `Console.Styled(value, look)`: on a terminal only, so output and tests stay plain.
 - An attribute the constructor fills on every path has no default (`var pet: Pet`), written below the attributes

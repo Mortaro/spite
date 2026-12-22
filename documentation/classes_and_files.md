@@ -763,6 +763,33 @@ func GenericSingleton() {
 true 2 0
 ```
 
+### A singleton is never passed
+
+A parameter can't have a singleton class as its type. Every class reaches a singleton itself, so the parameter would only be a second way to the same
+object. The compiler removes the parameter and its argument at each call, and the function reads the singleton:
+
+```gdscript title=passed_singleton/passed_singleton.spite entry
+var console = Console()
+
+func PassedSingleton() {
+    announce(console, "ready")
+}
+
+func announce(output: Console, text: String) {
+    output.print(text)
+}
+```
+```diagnostic
+fixed: 'announce' was given 'console', a singleton it reaches itself; wrote 'announce("ready")'
+fixed: 'announce' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter and read 'console', bound beside the attributes
+```
+
+It is an error for you to repair when the compiler can't tell what to write: the singleton takes arguments, the parameter may be `null`, the function is
+used as a value or assigns the parameter, or another class has a function of the same name. The error names the function and the parameter.
+
+A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a `$name`. Write one of these when other
+classes should fit as well. A conversion, `X(from: Y)`, may name a singleton, because the class of the value picks it.
+
 ## Classes are references
 
 Numbers, `Boolean`s and enum values are copied when you pass them. Everything else is shared: a function that gets a `Member`

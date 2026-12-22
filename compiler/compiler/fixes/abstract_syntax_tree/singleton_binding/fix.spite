@@ -119,36 +119,11 @@ func fix_a_call(
 }
 
 func bound_at_the_top(name: String, made: Compiler.Expression, line: Integer): Boolean {
-    var index = 0
-    while index < walked.attribute_declarations.count {
-        var attribute = walked.attribute_declarations[index]
-        fallback attribute.name != name
-        index = index + 1
-    }
     var copy = copied_call(made)
-    var binding = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, null, copy)
-    binding.line = line
-    binding.path = walked.file.path
-    binding.holds_a_singleton = true
+    var top = Fixes.SingletonLine(walked.file)
+    var binding = top.bound(name, copy, line)
+    fallback binding
     walked.attribute_declarations.append(binding)
-    var place = walked.file.declarations.count
-    var position = walked.file.declarations.count - 1
-    while position >= 0 {
-        var declaration = walked.file.declarations[position]
-        var is_a_member = declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration or declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-        if is_a_member {
-            place = position
-        }
-        position = position - 1
-    }
-    var neighbour = walked.file.declarations[place]
-    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        binding.line = neighbour.line
-    }
-    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        binding.line = neighbour.line
-    }
-    walked.file.declarations.insert(place, binding)
     return true
 }
 

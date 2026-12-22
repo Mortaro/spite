@@ -1,0 +1,39 @@
+var file: AbstractSyntaxTree.Shapes.SourceFile
+
+func SingletonLine(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
+    file = starting_file
+}
+
+# ../../../documentation/classes_and_files.md#singletons
+func bound(
+    name: String,
+    made: Compiler.Expression,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
+    var place = file.declarations.count
+    var position = file.declarations.count - 1
+    while position >= 0 {
+        var declaration = file.declarations[position]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            fallback declaration.name != name
+            place = position
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            place = position
+        }
+        position = position - 1
+    }
+    var binding = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, null, made)
+    binding.line = line
+    binding.path = file.path
+    binding.holds_a_singleton = true
+    var neighbour = file.declarations[place]
+    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        binding.line = neighbour.line
+    }
+    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        binding.line = neighbour.line
+    }
+    file.declarations.insert(place, binding)
+    return binding
+}
