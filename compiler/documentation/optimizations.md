@@ -4157,6 +4157,31 @@ read through `strtof` and `strtod`, which the low evaluation never runs, so this
 executable. A conversion that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
 can. A build that inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the call.
 
+## A call that does nothing is left out
+
+```spite
+func grant_everything(level: Integer) {
+    fallback build.server
+    var vault = SecretVault()
+    vault.unlock(level)
+}
+```
+
+With `--server=false` nothing of the body is left, and nobody should learn from the executable that the function was
+ever there. A `fallback` a `Build` setting decided is not noted in the ring of fallbacks a crash report shows
+(`building/statements.spite`), so its line and the names in it are not written. The high pass `emptied_calls` then finds
+each function whose statements are all gone, or only return the same plain answer: a number, a text, null or an empty
+collection. A call of it is left out, and where its answer is used the plain answer stands there.
+`unreached_functions` drops the function, so its name, its file and its line leave the executable, and so does a class
+only such functions made. A function that only calls functions like that is one itself.
+
+What the call was handed is still worked out when that does anything (`[first, second]` as an argument is still made).
+
+**When it does not apply:** a function that does something before the condition is reached keeps its name, since it still
+runs. One that is held as a value, called through a `type` or asked for by reflection stays callable; it has no place in
+the table a crash report reads, so its name is in the executable only where the program itself asks for it. A
+`--development`, `--hot-reload` or `--repl` build decides no `Build` setting and keeps every call.
+
 ## A lookup at one distance reads its parents
 
 `node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is

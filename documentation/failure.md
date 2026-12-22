@@ -1219,6 +1219,9 @@ skipped a pass, it writes one `spite.skipped` line naming the loop, so the trail
 spite.skipped	fixpoint_worklists/walked.spite:35	Walked	study
 ```
 
+A `fallback` that a build setting decides while compiling (`fallback build.server` in a release build) is not on the
+trail: it answers the same every time, and its line would tell a reader of the executable what was left out.
+
 A `spite.fallback` line carries no values. The fallback's place, the `.crashes` map and its condition are what it says: a
 guard that narrows failed because something was not there, and one that tests a condition names its operands on that
 line, while the crash that ends the run prints every value at its own site. A `fallback` of several parts joined by `and`

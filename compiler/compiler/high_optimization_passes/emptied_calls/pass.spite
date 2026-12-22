@@ -1,0 +1,279 @@
+# ../../../documentation/optimizations.md#a-call-that-does-nothing-is-left-out
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var judged = Dictionary<String, Boolean>()
+var offered = Dictionary<String, Boolean>()
+var kept_names = ["drop", "_read_value", "_settled", "_attribute_defaults", "to_string", "to_debug"]
+var found = false
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized()
+    program = high
+    high.built_functions.each(note_a_body)
+    high.built_functions.each(judge)
+    fallback found
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < high.built_functions.count() {
+        var built = high.built_functions[index]
+        leave_out_in(built.body)
+        rewriting.rewrite_block(built.body)
+        index = index + 1
+    }
+}
+
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key()
+    bodies[key] = built
+}
+
+func judge(built: HighIntermediaryRepresentation.HighFunction) {
+    var nothing = does_nothing(built.function)
+    fallback nothing
+    found = true
+    var answer = answer_of(built.body)
+    built.shows_no_place = not answer or answer.class != HighIntermediaryRepresentation.Values.MakeObject
+}
+
+func does_nothing(function: Model.FunctionModel): Boolean {
+    var key = function.key()
+    var known = judged[key]
+    if known {
+        return known
+    }
+    judged[key] = false
+    var built = bodies[key]
+    fallback built and built.is_from_the_source and can_be_left_out(function)
+    fallback is_an_empty_block(built.body)
+    fallback not function.answer or answer_of(built.body)
+    judged[key] = true
+    return true
+}
+
+func can_be_left_out(function: Model.FunctionModel): Boolean {
+    fallback not function.is_a_constructor() and not kept_names.contains(function.name)
+    if program.entry and program.entry.key() == function.key() {
+        return false
+    }
+    return function.has_a_body()
+}
+
+func is_an_empty_block(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    return block.statements.all(is_an_empty_statement)
+}
+
+func is_an_empty_statement(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return is_an_empty_block(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        return not statement.value or is_a_plain_answer(statement.value)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    var call = emptied_call(statement.value)
+    fallback call
+    return is_free(call.receiver) and call.arguments.all(is_free)
+}
+
+func answer_of(block: HighIntermediaryRepresentation.Statements.Block): Compiler.Value? {
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Return {
+            return statement.value
+        }
+        if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            var inner = answer_of(statement)
+            if inner {
+                return inner
+            }
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_a_plain_answer(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return value.arguments.is_empty() and is_a_collection(value.value_type.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.never_halts() and value.converted
+        return is_a_plain_answer(value.converted)
+    }
+    return is_a_constant(value)
+}
+
+func is_a_collection(name: String): Boolean {
+    return name == "String" or name.starts_with("List_of_") or name.starts_with("Dictionary_of_")
+}
+
+func is_a_number(value: Compiler.Value): Boolean {
+    var is_whole = value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return is_whole or value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+}
+
+func is_a_constant(value: Compiler.Value): Boolean {
+    var is_a_text = value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_a_number(value) or is_a_text or value.class == HighIntermediaryRepresentation.Values.NullConstant
+}
+
+func is_free(value: Compiler.Value?): Boolean {
+    if not value {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_free(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.never_halts() and is_free(value.converted)
+    }
+    return is_a_constant(value)
+}
+
+func emptied_call(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback not value.is_a_join and not value.literal_answer and does_nothing(value.function)
+    return value
+}
+
+func leave_out_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        leave_out_of(statement, kept)
+        index = index + 1
+    }
+    block.statements = kept
+}
+
+func leave_out_of(statement: Compiler.Statement, kept: List<Compiler.Statement>) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Evaluate: leave_out_an_evaluation(statement, kept)
+        HighIntermediaryRepresentation.Statements.Declare: answer_a_declaration(statement, kept)
+        HighIntermediaryRepresentation.Statements.Assign: answer_an_assignment(statement, kept)
+        HighIntermediaryRepresentation.Statements.Return: answer_a_return(statement, kept)
+        HighIntermediaryRepresentation.Statements.If: leave_out_in_an_if(statement, kept)
+        HighIntermediaryRepresentation.Statements.While: leave_out_in_a_while(statement, kept)
+        HighIntermediaryRepresentation.Statements.Block: leave_out_in_a_block(statement, kept)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: kept.append(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: kept.append(statement)
+        HighIntermediaryRepresentation.Statements.Stop: kept.append(statement)
+    }
+}
+
+func leave_out_an_evaluation(
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+    kept: List<Compiler.Statement>,
+) {
+    var call = emptied_call(evaluated.value)
+    if evaluated.waited or not call {
+        kept.append(evaluated)
+        return
+    }
+    keep_the_work_of(call, evaluated.line, kept)
+}
+
+func answer_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare, kept: List<Compiler.Statement>) {
+    declared.value = answered(declared.value, declared.line, kept)
+    kept.append(declared)
+}
+
+func answer_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign, kept: List<Compiler.Statement>) {
+    assigned.value = answered(assigned.value, assigned.line, kept)
+    kept.append(assigned)
+}
+
+func answer_a_return(returned: HighIntermediaryRepresentation.Statements.Return, kept: List<Compiler.Statement>) {
+    returned.value = answered(returned.value, returned.line, kept)
+    kept.append(returned)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func leave_out_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, kept: List<Compiler.Statement>) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        leave_out_in(current.then_branch)
+        link = current.else_if()
+        if not link {
+            leave_out_in(current.else_branch)
+        }
+    }
+    kept.append(branch)
+}
+
+func leave_out_in_a_while(loop: HighIntermediaryRepresentation.Statements.While, kept: List<Compiler.Statement>) {
+    leave_out_in(loop.body)
+    kept.append(loop)
+}
+
+func leave_out_in_a_block(block: HighIntermediaryRepresentation.Statements.Block, kept: List<Compiler.Statement>) {
+    leave_out_in(block)
+    kept.append(block)
+}
+
+func answered(value: Compiler.Value?, line: Integer, kept: List<Compiler.Statement>): Compiler.Value? {
+    var call = emptied_call(value)
+    if not call {
+        return value
+    }
+    keep_the_work_of(call, line, kept)
+    return answer_in_place_of(call)
+}
+
+func answer_in_place_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    var key = call.function.key()
+    var built = bodies[key]
+    crash built
+    var answer = answer_of(built.body)
+    fallback answer
+    return answer.copy()
+}
+
+func keep_the_work_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer, kept: List<Compiler.Statement>) {
+    keep_the_work(call.receiver, line, kept)
+    var index = 0
+    while index < call.arguments.count() {
+        var argument = call.arguments[index]
+        keep_the_work(argument, line, kept)
+        index = index + 1
+    }
+    offer(call.function)
+}
+
+func keep_the_work(part: Compiler.Value?, line: Integer, kept: List<Compiler.Statement>) {
+    fallback part and not is_free(part)
+    var work = HighIntermediaryRepresentation.Statements.Evaluate(part, line)
+    kept.append(work)
+}
+
+func offer(function: Model.FunctionModel) {
+    var key = function.key()
+    fallback not offered.contains(key)
+    offered[key] = true
+    program.replaced_functions.append(function)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var call = emptied_call(value)
+    if not call or not is_free(call.receiver) or not call.arguments.all(is_free) {
+        return value
+    }
+    var answer = answer_in_place_of(call)
+    if not answer or not is_a_number(answer) {
+        return value
+    }
+    offer(call.function)
+    return answer
+}
