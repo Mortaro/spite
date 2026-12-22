@@ -17,6 +17,7 @@ var pending = List<Compiler.Statement>()
 var dropped_reads = List<Compiler.Value>()
 var waiting = List<Model.FunctionModel>()
 var queued = List<String>()
+var queued_keys = Dictionary<String, Boolean>()
 var line = 0
 var made_classes = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
@@ -484,9 +485,33 @@ func note_where_it_was_taken(index: Integer) {
 func need(function: Model.FunctionModel) {
     hand_on_an_undecided_fallback(function)
     var key = function.key()
-    fallback not queued.contains(key)
+    fallback not queued_keys.contains(key)
     queued.append(key)
+    queued_keys[key] = true
     waiting.append(function)
+}
+
+func is_queued(key: String): Boolean {
+    return queued_keys.contains(key)
+}
+
+func truncate_queued(count: Integer) {
+    var index = count
+    while index < queued.count {
+        queued_keys.remove_at(queued[index])
+        index = index + 1
+    }
+    queued.truncate(count)
+}
+
+func replace_queued(kept: List<String>) {
+    queued = kept
+    queued_keys = Dictionary<String, Boolean>()
+    var index = 0
+    while index < kept.count {
+        queued_keys[kept[index]] = true
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/metaprogramming.md#adding-a-wrapper
