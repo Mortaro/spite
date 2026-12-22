@@ -6905,6 +6905,11 @@ at it.
 It is decided by the high pass `high_optimization_passes/lent_attributes`, which records each such attribute in the
 layout.
 
+A list's growth may take a room of its own first (`_resize_the_shared_room`), which lets no item go. The specs count
+it: `a_lent_attribute_holds_while_its_list_grows` makes one object less, `a_lent_attribute_a_band_reaches_is_counted`
+keeps the count of the singleton a band reads, and `an_attribute_its_list_lets_go_of_is_counted` clears the list,
+removes and replaces the item, or puts another list in its place, and each attribute still holds its object.
+
 ## An object only its holder holds lives inside it
 
 ```spite
