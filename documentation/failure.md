@@ -253,6 +253,11 @@ A write or a call in a `then` never reaches its `else`, so the `else` keeps what
 starts with the opposite of the condition: past `if not one or not one.animal { } else {`, both `one` and `one.animal`
 are there. The `else` of an `and` starts with nothing new, since either side may be the false one.
 
+A check of a path checks every link before it, so `if is_open and node.next.next {` proves `node.next` as well, and
+`if not node.next.next { } else {` does in its `else`. `node.next.next.class == Node` says the same. Where the path is not there,
+any link may be the missing one, so nothing is proven: not in the `else` of `if node.next.next`, not inside
+`if not node.next.next {`, and on neither side of an `or`.
+
 Proving it again is a check like any other: `fallback`, `crash` or `if` on the same path after that line tests the value at run time and narrows it again. With nothing that undoes the proof between, the same check is a repeat, and the compiler removes it.
 
 A write to an earlier attribute of the path undoes the proof whatever it writes, since it changes which object is read: after `fallback rack.shelf.item`, `alias.shelf = empty` means `rack.shelf.item` must be proven again, and so does a call that may assign `shelf`.
