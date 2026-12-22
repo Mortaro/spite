@@ -418,7 +418,7 @@ func read_a_binary_bound(condition: AbstractSyntaxTree.Shapes.Expressions.Binary
         return
     }
     if condition.operator == 'less_or_equal' {
-        statements.read_a_bound_at_most(condition)
+        read_a_bound_at_most(condition)
         return
     }
     var counts = condition.operator == 'equal_equal' or condition.operator == 'greater_or_equal'
@@ -752,4 +752,27 @@ func names_null(written: Compiler.Expression?): Boolean {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var names = Model.LanguageNames()
     return written.name == names.null_class
+}
+
+# ../../../documentation/proofs.md#a-proven-count-or-bound-proves-a-read
+func read_a_bound_at_most(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var sum = binary.left
+    if sum.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and binary.right {
+        read_a_sum_at_most(sum, binary.right)
+    }
+}
+
+func read_a_sum_at_most(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, counted: Compiler.Expression) {
+    var name = added_name_of(sum)
+    var reach = added_reach_of(sum)
+    fallback not name.is_empty and reach > 0
+    crash sum.left
+    var turned = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(sum.left, 'less', counted)
+    if reach > 1 {
+        var lowered_text: String = reach - 1
+        var lowered = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', lowered_text)
+        var index = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(sum.left, 'plus', lowered)
+        turned = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(index, 'less', counted)
+    }
+    read_a_binary_bound(turned)
 }
