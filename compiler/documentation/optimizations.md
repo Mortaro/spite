@@ -6914,15 +6914,14 @@ func Item(new_price: Integer, new_owner: Owner) {
 }
 ```
 
-When an attribute's object can only ever be held by the one object that holds it, its bytes are laid inside the
-holder: `Item` grows by the size of an `Owner` (its header and its numbers), `item.owner` is the address of that room
-instead of a load, and writing it copies the numbers of the new `Owner` into the room and lets the new object go.
+When an attribute's object can only ever be held by the one object that holds it, its numbers are laid inside the
+holder: `Item` holds the numbers of an `Owner` where it held a pointer to one ([only the
+numbers](#a-room-is-only-the-numbers)), `item.owner` is the address of that room instead of a load, and writing it
+copies the numbers of the new `Owner` into the room and lets the new object go.
 An `Owner` made only to be handed to `Item` is then made in registers (see [objects that never leave their function
 live in registers or the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame)), so making
-an item is one allocation instead of two, and reading `item.owner.age` is one load from the item
-(`defaults_the_constructor_replaces_are_never_made`: 9.1 ms before, 6.4 ms after, half the allocations;
-`template_chains_run_as_one_loop`: 22.6 ms before, 18.2 ms after). The room's header holds the class and a count no
-release brings to zero, so the code that reads an `Owner` is the code that reads any `Owner`.
+an item is one allocation instead of two, and reading `item.owner.age` is one load from the item. The numbers keep
+the places they have in any `Owner`, so the code that reads an `Owner` is the code that reads any `Owner`.
 
 The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`), from the functions the program can reach (a function made from a
@@ -6943,6 +6942,34 @@ tell the room from an object of its own.
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
 it kept anywhere (a list, another attribute, an answer), compared as an object, turned into another type, a second
 holder for one object, a class with objects or texts in it.
+
+A back reference refuses only the attribute that is one and the class it points at. It once refused the whole program,
+and the library has one in every program (`Function._declaration`, whose owner lists its wrappers), so nothing was
+laid inside anywhere while every answer stayed right. The spec `plain_numbers_are_laid_inside_their_holder` therefore
+reads from the low form where each value lies.
+
+### A room is only the numbers
+
+A room has no class number, no count and no pointer to it. `HighIntermediaryRepresentation.Layout.embed` gives back
+the 8 bytes of the pointer, then puts the room at the first place in the holder where every byte the held object's
+numbers use is free: the bytes its class number and count would take belong to the holder's own attributes and header.
+A holder of one `Integer` and two objects of three `Float`s took 32 bytes and two objects of 24 beside it; it now takes
+48 bytes and nothing beside it.
+
+An attribute with no default is null until the constructor gives it a value, and nothing can read it before that. For a
+room that null is not written.
+
+### Nothing counts a room
+
+The count a room would have is where the holder keeps other numbers, so code that counted a room would change a
+program's numbers. A name declared from a room, and a room handed to a call, are therefore not counted, and a parameter
+that its function counts (one it assigns again, or takes) refuses the attribute, as does a name or a call in a function
+that can wait.
+
+Once every function is lowered, `LowIntermediaryRepresentation.UncountedRooms` follows the address of every room through
+copies and calls, and stops the build at the first place that counts it, asks its class, keeps it or answers it. The
+crash names the function and the attribute: a missed case is a fault of the compiler in a build, never a wrong number in
+a program.
 
 ### What a held object may be written with
 

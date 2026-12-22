@@ -89,11 +89,11 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     var register = lowering.new_register()
     state.locals[declare.name] = register
     state.register_names[register] = declare.name
-    var borrowed = is_a_borrowed_local(declare, value)
+    var borrowed = is_a_borrowed_local(declare, value) or counting.is_a_room(declare.value)
     if not borrowed {
         counting.kept(value, declare.declared_type)
     }
-    if declare.value and (borrowed or names_a_room(declare.value)) {
+    if borrowed and declare.value {
         state.borrowed_sources.append(declare.value)
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
@@ -116,14 +116,6 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     if declare.hides != "" {
         let_go_of_the_hidden(declare.hides)
     }
-}
-
-# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
-func names_a_room(value: Compiler.Value): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return state.layout.is_embedded(value.attribute)
-    }
-    return false
 }
 
 # ../../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
@@ -578,7 +570,9 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     }
     var kept_value = lowered_or_shared(assign)
     if state.layout.is_embedded(assign.attribute) {
-        values.store_the_part_inside(object.value, assign.attribute, kept_value)
+        if assign.value.class != HighIntermediaryRepresentation.Values.NullConstant {
+            values.store_the_part_inside(object.value, assign.attribute, kept_value)
+        }
         counting.discard(object, assign.object.value_type)
         return
     }

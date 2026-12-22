@@ -13,6 +13,7 @@ The program as functions of blocks of instructions over virtual registers, once 
 - `lowered_unit.spite`: what the lowering of one built function wrote, with data labels of its own; `lowering/unit_join.spite` joins the units into the program in the order of the built functions (documentation/development_builds.md, "A function's lowering writes only its own unit").
 - `placed_objects.spite`, `proven_tests.spite` and `register_ranges.spite`: the facts a proof records on a function; `call_frames.spite`: the frame of a call.
 - `alone_copies.spite`: which functions get a copy for the code run alone (no lock on its counts), decided once for every target (D4431); each target's emitter writes them.
+- `uncounted_rooms.spite`: run once every function is lowered, it crashes on code that counts, keeps or asks the class of an object laid inside its holder ([optimizations.md](../../documentation/optimizations.md#nothing-counts-a-room)), a fault of the compiler.
 - `written_functions.spite`: run once the low passes end, it crashes on a call of a function the program never wrote, a fault of the compiler.
 
 It only lowers: every decision the lowering reads was recorded by a high pass.

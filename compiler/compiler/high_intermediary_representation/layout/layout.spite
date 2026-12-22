@@ -829,7 +829,7 @@ func rebuilder_of(attribute: Model.AttributeModel): Model.FunctionModel? {
     return rebuilt["{attribute.owner}.{attribute.name}"]
 }
 
-# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+# ../../../documentation/optimizations.md#a-room-is-only-the-numbers
 func embed(found: Dictionary<String, String>) {
     var keys = found.keys()
     var index = 0
@@ -837,19 +837,137 @@ func embed(found: Dictionary<String, String>) {
         var key = keys[index]
         var held = found[key]
         crash held
-        var parts = key.split(".")
-        var last = parts.count() - 1
-        var name = parts[last]
-        crash name
-        var whole = key.length()
-        var named = name.length()
-        var holder = key.slice(0, whole - named - 1)
-        crash holder
-        var room = size_of(held)
-        var start = size_of(holder)
-        offsets[key] = start
-        sizes[holder] = start + room
         embedded[key] = held
+        offsets.remove_at(key)
+        index = index + 1
+    }
+    keys.each(place_a_room)
+}
+
+# ../../../documentation/optimizations.md#a-room-is-only-the-numbers
+func place_a_room(key: String) {
+    var held = embedded[key]
+    crash held
+    var whole = key.length()
+    var parts = key.split(".")
+    var name = parts.remove_last()
+    crash name
+    var named = name.length()
+    var holder = key.slice(0, whole - named - 1)
+    crash holder
+    var bytes = bytes_in_use(holder)
+    var numbers = numbers_of(held)
+    var step = widest_number_of(held)
+    var start = 0
+    while not fits_between(bytes, numbers, start) {
+        start = start + step
+    }
+    offsets[key] = start
+    take_the_numbers(bytes, numbers, start)
+    sizes[holder] = (bytes.count() + slot_size - 1) / slot_size * slot_size
+}
+
+func holds_rooms(): Boolean {
+    return not embedded.is_empty()
+}
+
+# ../../../documentation/optimizations.md#a-room-is-only-the-numbers
+func bytes_in_use(class_key: String): List<Boolean> {
+    var bytes = numbers_of(class_key)
+    var holds_its_word = has_a_class_word(class_key)
+    if holds_its_word {
+        take(bytes, 0, slot_size)
+    }
+    take(bytes, slot_size, header_size - slot_size)
+    var back = back_offsets[class_key]
+    if back {
+        take(bytes, back, slot_size)
+    }
+    var model = program.class_named(class_key)
+    crash model
+    var index = 0
+    while index < model.declared_attributes.count() {
+        var attribute = model.declared_attributes[index]
+        var key = "{class_key}.{attribute.name}"
+        var held = embedded[key]
+        var start = offsets[key]
+        if held and start {
+            var numbers = numbers_of(held)
+            take_the_numbers(bytes, numbers, start)
+        }
+        index = index + 1
+    }
+    return bytes
+}
+
+# ../../../documentation/optimizations.md#a-room-is-only-the-numbers
+func numbers_of(class_key: String): List<Boolean> {
+    var bytes = List<Boolean>()
+    var model = program.class_named(class_key)
+    crash model
+    var index = 0
+    while index < model.declared_attributes.count() {
+        var attribute = model.declared_attributes[index]
+        var key = "{class_key}.{attribute.name}"
+        var offset = offsets[key]
+        if offset and not embedded.contains(key) and not absent.contains(key) {
+            var width = placed_width(attribute.attribute_type)
+            take(bytes, offset, width)
+        }
+        var presence = presence_offsets[key]
+        if presence {
+            var flag_width = placed_flag_width()
+            take(bytes, presence, flag_width)
+        }
+        index = index + 1
+    }
+    return bytes
+}
+
+func widest_number_of(class_key: String): Integer {
+    var model = program.class_named(class_key)
+    crash model
+    var widest = 1
+    var index = 0
+    while index < model.declared_attributes.count() {
+        var attribute = model.declared_attributes[index]
+        var width = placed_width(attribute.attribute_type)
+        widest = widest.maximum(width)
+        index = index + 1
+    }
+    return widest
+}
+
+func placed_width(of_type: Model.Type): Integer {
+    if packs {
+        return width_in_bytes(of_type)
+    }
+    return slot_size
+}
+
+func placed_flag_width(): Integer {
+    if packs {
+        return 1
+    }
+    return slot_size
+}
+
+func fits_between(bytes: List<Boolean>, numbers: List<Boolean>, start: Integer): Boolean {
+    var index = 0
+    while index < numbers.count() {
+        var at = start + index
+        fallback numbers[index] != true or at >= bytes.count() or bytes[at] != true
+        index = index + 1
+    }
+    return true
+}
+
+func take_the_numbers(bytes: List<Boolean>, numbers: List<Boolean>, start: Integer) {
+    var index = 0
+    while index < numbers.count() {
+        if numbers[index] == true {
+            take(bytes, start + index, 1)
+        }
         index = index + 1
     }
 }

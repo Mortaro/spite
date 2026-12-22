@@ -15,6 +15,7 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var assigned_here = List<String>()
 var depth = 0
+var waits_here = false
 var shape_members = List<String>()
 var used_whole = List<String>()
 var layout: HighIntermediaryRepresentation.Layout? = null
@@ -377,6 +378,8 @@ func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function
     crash assignments
     assigned_here = assignments.names_assigned_in(function.body)
+    var key = function.function.key()
+    waits_here = lending.waits(key)
     depth = 0
     study_a_block(function.body)
 }
@@ -435,7 +438,7 @@ func study_a_named_part(
     var held = candidates[key]
     crash held
     var name = declare.name
-    if assigned_here.contains(name) or declare.hides != "" {
+    if waits_here or assigned_here.contains(name) or declare.hides != "" {
         refused.append(key)
         return
     }
@@ -544,6 +547,8 @@ func study_a_kept_write(
     var held = candidates[key]
     crash held
     var given = written.value
+    var is_given_later = given.class == HighIntermediaryRepresentation.Values.NullConstant
+    fallback not is_given_later or current.function.name != "_attribute_defaults"
     var is_new = new_values.is_new(given, held)
     if not is_new {
         is_new = new_values.is_a_finished_local(given, statements, at, held, assigned_here)
@@ -770,7 +775,7 @@ func study_a_handed(
     fallback value
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         var key = key_of(value.attribute)
-        var is_lent = candidates.contains(key) and lending.keeps_nothing(called, place)
+        var is_lent = not waits_here and candidates.contains(key) and lending.keeps_nothing(called, place)
         if is_lent and stays_until_the_answer(value, key, handed_by) {
             used_whole.append(key)
             study_value(value.object, value.attribute.owner, statements)

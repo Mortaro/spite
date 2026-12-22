@@ -47,6 +47,23 @@ func keeps_nothing_of_the_parameter(function: HighIntermediaryRepresentation.Hig
     fallback place < function.function.parameters.count()
     var parameter = function.function.parameters[place]
     fallback parameter and not parameter.is_variadic and parameter.parameter_type.kind == 'object'
+    fallback not is_counted_by_its_function(function, parameter.name, place)
     var parts = PartsOfAName(this)
     return parts.are_all_uses(function.body.statements, 0, parameter.name, parameter.parameter_type.name)
+}
+
+# ../../../documentation/optimizations.md#nothing-counts-a-room
+func is_counted_by_its_function(
+    function: HighIntermediaryRepresentation.HighFunction,
+    name: String,
+    place: Integer,
+): Boolean {
+    crash high.assignments
+    var reassigned = high.assignments.names_assigned_in(function.body)
+    if reassigned.contains(name) {
+        return true
+    }
+    fallback high.taken_parameters
+    var key = function.function.key()
+    return high.taken_parameters.is_taken(key, place)
 }

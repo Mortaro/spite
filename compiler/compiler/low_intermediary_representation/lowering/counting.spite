@@ -242,6 +242,14 @@ func release_because(register: Integer, reason: String) {
     lowering.emit(released)
 }
 
+# ../../../documentation/optimizations.md#nothing-counts-a-room
+func is_a_room(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return state.layout.is_embedded(value.attribute)
+    }
+    return false
+}
+
 func kept(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
     if lowering.is_a_pointer(of_type) and not value.owned {

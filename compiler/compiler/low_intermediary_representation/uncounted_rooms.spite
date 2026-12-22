@@ -1,0 +1,134 @@
+var written = Dictionary<String, LowFunction>()
+var waiting = List<LowFunction>()
+var current = LowFunction("", 0)
+var operands = LowOptimizationPasses.Operands()
+var has_grown = false
+var layout: HighIntermediaryRepresentation.Layout
+
+var _count_offset = 8
+
+func UncountedRooms(starting_layout: HighIntermediaryRepresentation.Layout) {
+    layout = starting_layout
+}
+
+# ../../documentation/optimizations.md#nothing-counts-a-room
+func crash_on_a_counted_room(program: LoweredProgram) {
+    program.lowered_functions.each(note_a_function)
+    while not waiting.is_empty() {
+        var function = waiting.remove_last()
+        crash function
+        follow_the_rooms_of(function)
+    }
+}
+
+func note_a_function(function: LowFunction) {
+    written[function.key] = function
+    if not function.rooms.is_empty() {
+        waiting.append(function)
+    }
+}
+
+func follow_the_rooms_of(function: LowFunction) {
+    current = function
+    has_grown = true
+    while has_grown {
+        has_grown = false
+        function.blocks.each(follow_a_block)
+    }
+}
+
+func follow_a_block(block: LowBlock) {
+    block.instructions.each(follow_an_instruction)
+}
+
+func follow_an_instruction(instruction: Compiler.Instruction) {
+    if instruction.class == Instructions.Call {
+        follow_a_call(instruction)
+        return
+    }
+    operands.read(instruction)
+    var index = 0
+    while index < operands.uses.count() {
+        var register = operands.uses[index]
+        var room = current.rooms[register]
+        if room {
+            follow_a_use(instruction, register, room)
+        }
+        index = index + 1
+    }
+}
+
+func follow_a_use(instruction: Compiler.Instruction, register: Integer, room: String) {
+    if instruction.class == Instructions.Copy {
+        fallback mark(current, instruction.target, room)
+        return
+    }
+    if instruction.class == Instructions.Select {
+        fallback mark(current, instruction.target, room)
+        return
+    }
+    if instruction.class == Instructions.Load {
+        look_at_a_place(instruction.offset, room)
+        return
+    }
+    if instruction.class == Instructions.Store and instruction.source != register {
+        look_at_a_place(instruction.offset, room)
+        return
+    }
+    var only_looks = instruction.class == Instructions.Compare or instruction.class == Instructions.Stop
+    if not only_looks {
+        stop_the_build("keeps, answers or counts", room)
+    }
+}
+
+func look_at_a_place(offset: Integer, room: String) {
+    if offset >= _count_offset and offset < layout.header_size {
+        stop_the_build("counts", room)
+    }
+    var held = layout.embedded[room]
+    crash held
+    var is_the_class_word = offset < _count_offset and layout.has_a_class_word(held)
+    if offset < 0 or is_the_class_word {
+        stop_the_build("asks the class of", room)
+    }
+}
+
+func follow_a_call(call: Instructions.Call) {
+    var index = 0
+    while index < call.arguments.count() {
+        var register = call.arguments[index]
+        var room = current.rooms[register]
+        if room {
+            hand_a_room(call.function, index, room)
+        }
+        index = index + 1
+    }
+}
+
+func hand_a_room(callee: String, position: Integer, room: String) {
+    if callee == "_release" {
+        stop_the_build("lets go of", room)
+    }
+    var called = written[callee]
+    if not called {
+        stop_the_build("hands to {callee}", room)
+        return
+    }
+    if mark(called, position, room) and called != current {
+        waiting.append(called)
+    }
+}
+
+func mark(function: LowFunction, register: Integer, room: String): Boolean {
+    fallback not function.rooms.contains(register)
+    function.rooms[register] = room
+    if function == current {
+        has_grown = true
+    }
+    return true
+}
+
+func stop_the_build(what_it_does: String, room: String) {
+    var fault = "{current.key} {what_it_does} {room}, whose object has no count of its own"
+    crash fault == ""
+}
