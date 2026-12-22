@@ -1149,7 +1149,8 @@ its read is the error everywhere.
   `get_age()`, `other.age` too. Every attribute has both: where the class writes no `set_age`/`get_age` (and no
   template `set_attribute`/`get_attribute`, which answers inside the class too), the compiler writes
   `set_age(value) { attributes["age"].value = value }` and `get_age() { return attributes["age"].value }`, which
-  `has_function("set_age")` and `argument_count` see like written ones (`.functions` lists only the written ones and
+  `has_function("set_age")` and `argument_count` see like written ones (`.functions` lists the written ones, each
+  attribute's `get_` and `set_`, a template's `set_attribute` standing in included, and
   the given `equals`). A setter
   that only stores its parameter and a getter that only answers the storage, the compiler's or the class's, compile to
   the plain write and read. `attributes["age"].value` (`other.attributes["age"].value`) is the storage: the one write

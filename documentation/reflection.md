@@ -660,7 +660,9 @@ A class's `.functions` lists the functions it declares, the template instances g
 compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
 and the `get_` and `set_` it writes for each attribute that has none written
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
-ends and in the order they were made, so it does not depend on the order classes were compiled in. The `copy` and
+ends: the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An
+accessor that a template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it,
+so every listing of a class, while compiling and while running, names the same functions. The `copy` and
 `deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
 are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
 them: it makes an instance, it does not answer on one. A class of the standard library describes its members the same
@@ -698,7 +700,7 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 | `.outer_class` | the `Class?` of the folder it sits in, `null` at a program's root | `Shop.Tools.Hammer.outer_class` is `Shop.Tools` |
 | `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count` |
 | `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order | `Monster.attributes["health"]` |
-| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order they were made | `Monster.functions["alive"]` |
+| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order above | `Monster.functions["alive"]` |
 | `.enums` | a `Dictionary<String, Enum>` of the enums it declares, keyed by name, in declaration order | `Player.enums["Job"]` |
 | `.unions` | a `Dictionary<String, Union>` of the unions it declares | `Component.unions["Replication"].members` |
 | `.types` | a `Dictionary<String, Type>` of the types it declares | `Player.types["Named"].owner` |

@@ -6589,6 +6589,22 @@ every class of the compiler; making their 580 given `equals` made the compiler's
 (mortaro/spite#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
 list comparisons as writes.
 
+## A class lists its functions in one order
+
+A class's functions are listed in six places: the `.functions` an object and a class answer while running, a walk over
+them, a lookup by a name or a pattern, a count, and a list known while compiling. All ask `ListedFunctions.of`, which
+answers the functions the class writes, then each attribute's `get_` and `set_`, then what the class is given
+(`equals`, `copy`, `deep_copy`): the order the class's own text has once the compiler has written its members into it.
+
+A setter or getter that a template stands for (`set_attribute(attribute: AttributeDeclaration, ...)`) has no text, and
+its function is made when something names it. The listing makes it, in its attribute's place. Read from the made
+functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
+its object could list different functions (mortaro/spite#1208).
+
+**What a program can observe:** every listing of a class names the same functions, called or not.
+
+**Checked by:** tests/every_listing_names_the_setters_of_a_template, tests/function_values.
+
 ## A listed equals is built when something calls it
 
 Listing a class's functions where the program runs (`tested.functions.values()`, a `Spite.Class` class object, a walk

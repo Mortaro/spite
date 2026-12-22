@@ -262,16 +262,12 @@ func known_parameter(target: Compiler.Expression?): String? {
 func listed_functions(class_key: String, descriptions: List<String>, names: List<String>) {
     var model = context.program.class_named(class_key)
     crash model
-    var equality = Equality(context, values)
-    equality.list_the_given_equals(model)
-    var reflection = Reflection(context, values)
+    var functions = ListedFunctions(context, values).of(model)
     var index = 0
-    while index < model.declared_functions.count {
-        var declared = model.declared_functions[index]
-        if reflection.declarations.is_listed(declared) {
-            descriptions.append("{class_key}|{declared.name}")
-            names.append(declared.name)
-        }
+    while index < functions.count {
+        var declared = functions[index]
+        descriptions.append("{class_key}|{declared.name}")
+        names.append(declared.name)
         index = index + 1
     }
 }
