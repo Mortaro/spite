@@ -422,11 +422,10 @@ func written_routines(): List<String> {
         "zeroed_heap_block_grown"
         "pages"
         "thread_slot"
-        "lstrlenA"
         "command_line"
         "unwind_entry"
         "caller_unwound"
-        "AddVectoredExceptionHandler"
+        "first_fault_handler"
         "last_fault_handler"
         "thread_started"
         "thread_joined"
@@ -474,15 +473,13 @@ func emit_the_body(name: String) {
         emit_the_prompt_event()
     } else if name == "thread_slot" {
         emit_the_slot_counting()
-    } else if name == "lstrlenA" {
-        emit_the_text_length()
     } else if name == "command_line" {
         emit_the_command_line()
     } else if name == "unwind_entry" {
         emit_the_function_entry()
     } else if name == "caller_unwound" {
         emit_the_unwinding()
-    } else if name == "AddVectoredExceptionHandler" {
+    } else if name == "first_fault_handler" {
         emit_the_fault_listening()
     } else if name == "last_fault_handler" {
         emit_the_filter_keeping()
@@ -551,8 +548,8 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["pages_given_back"] = "48 89 CF 48 89 D6 B8 0B 00 00 00 0F 05 {_answer_one}"
     bodies["library_closed"] = _answer_one
     bodies["thread_slot_given_back"] = _answer_one
-    bodies["SetThreadStackGuarantee"] = _answer_one
-    bodies["RtlInstallFunctionTableCallback"] = _answer_one
+    bodies["report_stack_kept"] = _answer_one
+    bodies["unwind_finder"] = _answer_one
     bodies["rearm_the_guard"] = _answer_one
     bodies["last_error"] = _answer_zero
     bodies["last_error_restored"] = _answer_zero
@@ -560,7 +557,6 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["rest"] = "89 C8 31 D2 41 B8 E8 03 00 00 41 F7 F0 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 {_interrupted_sleep_resumed} 48 83 C4 10 {_answer_one}"
     bodies["prompt_woken"] = "C7 01 01 00 00 00 48 89 CF BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 {_answer_one}"
     bodies["rested_or_prompted"] = "49 89 C8 89 D0 31 D2 41 B9 E8 03 00 00 41 F7 F1 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 4C 89 C7 BE 80 00 00 00 31 D2 49 89 E2 B8 CA 00 00 00 0F 05 48 83 C4 10 31 C0 41 87 00"
-    bodies["GetCurrentThreadId"] = "65 8B 04 25 48 00 00 00"
     bodies["thread_slot_read"] = "65 48 8B 04 CD 80 14 00 00"
     bodies["thread_slot_written"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
@@ -771,7 +767,7 @@ func c_thread_labels() {
 func emit_the_fault_listening() {
     fault_handler_label = zeroed_label(8)
     state.program.name_state(fault_handler_label, "fault.handler")
-    at_label("48 89 15", fault_handler_label)
+    at_label("48 89 0D", fault_handler_label)
     code(
         "31 FF BE {_signal_stack_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
     )
@@ -1201,16 +1197,6 @@ func emit_the_slot_counting() {
     code(_answer_one)
     at_label("F0 0F C1 05", thread_slot_count_label)
     code(_past_the_last_slot_is_none_left)
-}
-
-func emit_the_text_length() {
-    code(_answer_zero)
-    var counting = encoder.position
-    code("80 3C 01 00")
-    var ended = encoder.jump_if(_jump_if_equal)
-    code("48 FF C0")
-    encoder.jump_to(counting)
-    land(ended)
 }
 
 func emit_the_command_line() {

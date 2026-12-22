@@ -1172,6 +1172,9 @@ What each takes and answers:
 - `context_captured(room)`: the calling thread's registers written into room, a context as `unwind_entry` and `caller_unwound` read it (the instruction at 248, the stack at 152, the frame at 160). Answers 0.
 - `unwind_entry(instruction, base_at)`: the unwind entry of the function holding the instruction, with where its image starts written at base_at; 0 when no function the program's unwind tables describe holds it.
 - `caller_unwound(context, entry, base)`: the context, stopped in the function the entry describes in the image starting at base, moves out to the function that called it. Never fails.
+- `first_fault_handler(function)`: every fault of every thread goes to the function first, before any handler a library set. Answers what the system answers, never read.
+- `report_stack_kept(size)`: the calling thread keeps size bytes of its stack for a report written after the stack ran out; answers 1, or 0 when the system could not keep them.
+- `unwind_finder(start, length, finder)`: the function finder answers the unwind entry of any code placed between start and start + length, code a reload swapped in; answers 1, or 0 when the system took no finder.
 - `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
@@ -1282,7 +1285,7 @@ writes read only, a stack that never runs, and section headers for the tools). I
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
 ([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
-`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's AddVectoredExceptionHandler` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
+`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); none names a Windows function, and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
@@ -1378,7 +1381,7 @@ the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` 
 record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
 as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
 quoting (a `"` escaped, backslashes before a quote or the end doubled), so the settings read it as on Windows.
-`AddVectoredExceptionHandler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
+`first_fault_handler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
 and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_ONSTACK|SA_RESTORER`. The signal handler
 makes the Windows shapes the lowering reads on its signal stack: an exception record (the code the signal stands for,
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
@@ -1521,7 +1524,7 @@ unwind record for the functions it copies: the address of the record before it, 
 many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
 reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
 `table.unwind`. At its start the program names `_swapped_function_entry` to the system
-(`RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
+(the primitive `unwind_finder`, Windows' `RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
 room; the system asks it for an address no loaded file holds, and it walks the records and answers the entry, or
 nothing. A foreign fault then finds `_frame_handler` at a swapped function's frame as at any other
 (mortaro/spite#1178), and the walk of a report steps out of a swapped resumable function too.

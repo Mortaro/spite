@@ -6411,6 +6411,9 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `own_image`, `image_holding`, `image_path` | `r4 = where the program's own image starts` | `GetModuleHandleA`, `GetModuleHandleExA`, `GetModuleFileNameA` | the fixed load address, and `/proc/self/exe` |
 | `file_mapped` | `r5 = the file r3 mapped to be read, its size into r4` (a report reading the `.functions` file) | `CreateFileA`, `GetFileSize`, `CreateFileMappingA`, `MapViewOfFile`, the size and the file kept at `[rsp+38h]` and `[rsp+40h]` between the calls | `open`, `lseek`, `mmap` |
 | `context_captured`, `unwind_entry`, `caller_unwound` | `this thread's registers into the context r4` (a crash report's walk of its callers) | `RtlCaptureContext`, `RtlLookupFunctionEntry`, `RtlVirtualUnwind` | the `rbp` chain, and the table of resumable frames |
+| `first_fault_handler` | `every fault goes first to r4` | `AddVectoredExceptionHandler`, first in line | `sigaction` for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on a stack of their own |
+| `report_stack_kept` | `this thread keeps r4 bytes of stack for a report` | `SetThreadStackGuarantee` | 1: the signal stack is the room |
+| `unwind_finder` | `the function r6 finds the unwind entries between r4 and r4 + r5` (swapped code) | `RtlInstallFunctionTableCallback` | 1: the walk reads the `rbp` chain |
 
 No system's function name appears in the low representation for them, nor in the machine code the shared generator
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
@@ -6425,8 +6428,8 @@ system has no slot left. The passes treat a primitive as a call of the
 system: it reads its operands, may write memory and is never moved, folded or removed.
 
 The `spite_spec` test `compiler_shared_code_names_no_system_function` reads every file of the compiler but
-`generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; the places that still
-name one wait on mortaro/spite#969 in its list, which only shrinks. The proof that a call never ends is the one
+`generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; none is left
+(mortaro/spite#969). The proof that a call never ends is the one
 exception: it knows a foreign library's ending functions (`ExitProcess`, `TerminateProcess`) by the names the library
 gives them, on every system, and calls none.
 

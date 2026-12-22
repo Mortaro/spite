@@ -50,6 +50,11 @@ var _size_written_and_kept = "48 8B 4C 24 38 48 89 01 48 89 44 24 38"
 var _mapping_asked = "48 8B 4C 24 40 31 D2 41 B8 02 00 00 00 45 31 C9 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
 var _view_asked = "48 89 C1 BA 04 00 00 00 45 31 C0 45 31 C9 48 8B 44 24 38 48 89 44 24 20"
 var _unwind_words = 10
+var _first_of_all = "48 89 CA B9 01 00 00 00"
+var _guarantee_words = 5
+var _guarantee_pointed_at = "48 89 4C 24 20 48 8D 4C 24 20"
+var _finder_words = 6
+var _finder_arguments = "4D 89 C1 49 89 D0 48 89 CA 48 8D 49 03 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
 var _unwind_arguments = "48 89 4C 24 20 49 89 D1 4C 89 C2 4C 8B 81 F8 00 00 00 31 C9 48 8D 44 24 40 48 89 44 24 28 48 8D 44 24 48 48 89 44 24 30 48 C7 44 24 38 00 00 00 00"
 
 func WindowsEmitting(starting_state: Generators.X64.EmitterState) {
@@ -159,6 +164,15 @@ func call_a_primitive(name: String) {
         fixups.call_import("RtlVirtualUnwind")
     } else if name == "file_mapped" {
         emit_a_file_mapped()
+    } else if name == "first_fault_handler" {
+        routine_code.code(_first_of_all)
+        fixups.call_import("AddVectoredExceptionHandler")
+    } else if name == "report_stack_kept" {
+        routine_code.code(_guarantee_pointed_at)
+        fixups.call_import("SetThreadStackGuarantee")
+    } else if name == "unwind_finder" {
+        routine_code.code(_finder_arguments)
+        fixups.call_import("RtlInstallFunctionTableCallback")
     } else {
         var windows_name = names.windows_name(name)
         fixups.call_import(windows_name)
@@ -181,6 +195,12 @@ func words_of_a_primitive(name: String, count: Integer): Integer {
     }
     if name == "caller_unwound" {
         return _unwind_words
+    }
+    if name == "report_stack_kept" {
+        return _guarantee_words
+    }
+    if name == "unwind_finder" {
+        return _finder_words
     }
     return count
 }

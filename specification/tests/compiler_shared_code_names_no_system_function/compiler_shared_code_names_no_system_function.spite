@@ -64,16 +64,6 @@ var named_on_purpose = [
     "proofs/calls_that_never_end/call_walk.spite ExitProcess"
     "proofs/calls_that_never_end/call_walk.spite TerminateProcess"
 ]
-var places_waiting_on_issue_969 = [
-    "generators/linux_x64/system_routines.spite AddVectoredExceptionHandler"
-    "generators/linux_x64/system_routines.spite GetCurrentThreadId"
-    "generators/linux_x64/system_routines.spite RtlInstallFunctionTableCallback"
-    "generators/linux_x64/system_routines.spite SetThreadStackGuarantee"
-    "generators/linux_x64/system_routines.spite lstrlenA"
-    "low_intermediary_representation/lowering/lowering.spite AddVectoredExceptionHandler"
-    "low_intermediary_representation/lowering/machine_writing.spite SetThreadStackGuarantee"
-    "low_intermediary_representation/lowering/swapped_functions_writing.spite RtlInstallFunctionTableCallback"
-]
 
 # ../../../compiler/documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func CompilerSharedCodeNamesNoSystemFunction() {
@@ -84,11 +74,6 @@ func CompilerSharedCodeNamesNoSystemFunction() {
     if broken == 0 {
         console.print("no file of the compiler but the Windows target's names a function of the system")
     }
-    places_waiting_on_issue_969.each(print_a_moved_place)
-}
-
-func print_a_moved_place(place: String) {
-    console.print("{place}: no longer named there, take it off the places waiting on mortaro/spite#969")
 }
 
 func read_a_folder(folder: Directory, relative: String) {
@@ -134,14 +119,6 @@ func judge(path: String, text: String) {
 
 func judge_a_place(place: String) {
     fallback not named_on_purpose.contains(place)
-    var index = 0
-    while index < places_waiting_on_issue_969.count {
-        if places_waiting_on_issue_969[index] == place {
-            places_waiting_on_issue_969.remove_at(index)
-            return
-        }
-        index = index + 1
-    }
     broken = broken + 1
     console.print("{place}: a function of the system named outside generators/windows_x64; ask a system primitive")
 }
