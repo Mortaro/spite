@@ -350,6 +350,12 @@ func hold_a_path(
     lines: List<String>,
 ): String {
     var written = watches.bare(written_type)
+    if watches.reads_already(root, watches.conversion, roots, members) and not LiveTexts(watches).is_held(written, where) {
+        LiveTexts(watches).forget_the_text(root, roots, members)
+        var asked = watches.members_of(root, roots, members)
+        var below = members_below(root, roots)
+        fallback not asked.is_empty or not below.is_empty
+    }
     if written.is_empty or not where {
         tell(reader, shown, "")
         return ""
@@ -535,7 +541,8 @@ func read_the_functions(
             var goes_round = followed_functions.contains(key)
             var read = LiveReads(watches, tree, called)
             if goes_round or not read.follows {
-                watches.tell(reader, "{shown}.{name}", "()")
+                var said = LiveTexts(watches).said(shown, name)
+                watches.tell(reader, said, "()")
             }
             if goes_round {
                 add_every_attribute(tree, root, roots, members)
@@ -826,7 +833,10 @@ func add_what_is_asked(
 
 func asks_the_items(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
     fallback name != "[]" and name != "class" and name != "copy"
-    fallback not watches.operations.is_declared(written, where, name)
+    if watches.is_a_text(name) {
+        return LiveTexts(watches).shows_an_object(written, where)
+    }
+    fallback not LiveOperations(watches).is_declared(written, where, name)
     found_type = written
     found_in = where
     type_an_entry()
@@ -1005,7 +1015,7 @@ func type_a_name(
     found_in = null
     fallback typing < 8
     typing = typing + 1
-    if name == "this" {
+    if name == "this" or (function and LiveTexts(watches).is_the_shown(function, name)) {
         found_type = reader.namespace
         found_in = reader
         return
@@ -1120,7 +1130,7 @@ func declaration_in_a_statement(
 # ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func type_a_value(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
-    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
     value: Compiler.Expression?,
 ) {
     found_type = ""
@@ -1165,7 +1175,7 @@ func type_a_member(name: String) {
     }
     var tree = watches.class_tree_of(outer, where)
     if not tree {
-        found_type = watches.operations.answer_of(outer, where, name)
+        found_type = LiveOperations(watches).answer_of(outer, where, name)
         found_in = where
         return
     }
@@ -1195,7 +1205,7 @@ func type_an_entry() {
 # ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func type_a_call(
     reader: AbstractSyntaxTree.Shapes.SourceFile,
-    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
     var callee = call.callee
@@ -1237,7 +1247,7 @@ func type_a_call(
         type_an_answer(tree, callee.name)
         return
     }
-    found_type = watches.operations.answer_of(outer, where, callee.name)
+    found_type = LiveOperations(watches).answer_of(outer, where, callee.name)
     found_in = where
 }
 

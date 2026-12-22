@@ -389,6 +389,18 @@ operation that changes the list is a change like any other, and a brace only rea
 Where the compiler cannot tell what is read, it says so in a note ([A read the compiler cannot
 follow](#a-read-the-compiler-cannot-follow)).
 
+### An object shown as text
+
+An object shown as text is read through its `String(from:)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): with
+`func String(from: Pod): String` answering `"pod of {from.size}"`, a brace showing `"{pod}"` runs again when the `size` of
+that pod is written, and one showing `"{pods}"` when a pod is added, taken out or any pod's `size` is written. It
+holds in a text hole, for an attribute that takes a `String` (`text={pod}`), for a local declared a `String` and for a
+function that answers one, and for what a function of the class answers to be shown (`"first {first()}"`). What that
+`String(from:)` does not read runs nothing. An object another object's function answers is not followed there
+(`"{hero.best()}"`): the compiler says so in a note, and a local holding it is heard
+(`var best = hero.best()`, then `"{best}"`).
+
 ### A call reads what its function reads
 
 A brace calling a function of the class, `title={describe()}`, reads what that function's own lines read, and what
@@ -1320,7 +1332,8 @@ A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children
 whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
 and when the node itself, or one above it, is moved. One move runs it once. What a lookup found is followed too:
 a brace reading `pod.size` of the `pod` that `hero.node.find_first_child(Pod)` answered, or of each one in
-`find_all_children(Pod)`, runs again when that `size` is written. It does not matter how the node is reached: through an
+`find_all_children(Pod)`, runs again when that `size` is written, and so does one showing the found list as text
+(`"{pods}"`); one reading only `pods.count` does not. It does not matter how the node is reached: through an
 attribute, a parameter, a local or an object held as a `type`. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
 `on_enter_tree` bookkeeping is written for it.

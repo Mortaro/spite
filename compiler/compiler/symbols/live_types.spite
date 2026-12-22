@@ -96,9 +96,7 @@ func members_read(root: String, roots: List<String>, members: List<String>): Lis
 # ../../../documentation/markup.md#an-object-held-as-a-type
 func paths_given_to(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var declared = watches.written_names.declared(written, where)
-    if not declared or library.holds(declared.owner.path) {
-        return List<String>()
-    }
+    fallback declared and not library.holds(declared.owner.path)
     var name = watches.symbols.name_of(declared.declaration)
     return paths_fitting(declared.owner, name)
 }
@@ -112,15 +110,9 @@ func note_the_half_heard(written: String, where: AbstractSyntaxTree.Shapes.Sourc
 }
 
 # ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func members_written(
-    written: String,
-    where: AbstractSyntaxTree.Shapes.SourceFile,
-    read: List<String>,
-): List<String> {
+func members_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, read: List<String>): List<String> {
     var declared = watches.written_names.declared(written, where)
-    if declared and library.holds(declared.owner.path) {
-        return List<String>()
-    }
+    fallback not declared or not library.holds(declared.owner.path)
     return read
 }
 
@@ -203,11 +195,7 @@ func paths_fitting(owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): L
     return found
 }
 
-func fitting_among(
-    paths: List<String>,
-    owner: AbstractSyntaxTree.Shapes.SourceFile,
-    name: String,
-): List<String> {
+func fitting_among(paths: List<String>, owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): List<String> {
     var found = List<String>()
     var declaration = watches.written_names.declaration_named(owner, name)
     if declaration.class != AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {

@@ -26,6 +26,7 @@ var reads = List<String>()
 var watches = List<String>()
 var used_definers = List<Compiler.WrittenStatement>()
 var read_functions = List<String>()
+var shown_functions = Dictionary<String, String>()
 var unfollowed_texts = List<String>()
 var in_a_function = false
 var written_texts = List<String>()
@@ -87,7 +88,6 @@ var setup = List<Compiler.WrittenStatement>()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 var generated: GeneratedMembers
 var types: VisibleTypes
-var item_reads: ItemReads
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func LivePieces(
@@ -98,7 +98,6 @@ func LivePieces(
     file = starting_file
     generated = starting_generated
     types = starting_types
-    item_reads = ItemReads(this)
     file.declarations.each(learn_a_declaration)
 }
 
@@ -242,7 +241,8 @@ func case_holds_tags(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCas
 func takes(name: String, attribute: String, value: Compiler.Expression): Boolean {
     fallback sites.contains(name) and attribute != "parent"
     start_reading()
-    read_expression(value)
+    var tag = site_type_of(name)
+    ShownValues(this).read_a_given(value, tag, attribute)
     var follows = unfollowed_texts.is_empty
     fallback settings.keeps_every_brace_live or not reads.is_empty or not watches.is_empty or not follows
     var printer = Printers.Spite.ExpressionPrinter(value)
@@ -252,7 +252,6 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var function_name = "_live_{index}"
     var site = "_live_site_{name}"
     if passed_sites.contains(name) {
-        var tag = site_type_of(name)
         function_name = "_live_each_{index}"
         site = "live_site"
         lines.append("func {function_name}(live_site: {tag}) \{")
@@ -291,6 +290,7 @@ func start_reading() {
     watches = List<String>()
     used_definers = List<Compiler.WrittenStatement>()
     read_functions = List<String>()
+    shown_functions = Dictionary<String, String>()
     unfollowed_texts = List<String>()
     written_texts = List<String>()
     function_locals = List<String>()
@@ -386,7 +386,7 @@ func read_expression(value: Compiler.Expression?) {
         AbstractSyntaxTree.Shapes.Expressions.ListLiteral: value.entries.each(read_a_value)
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: value.pairs.each(read_a_value)
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: read_both(value.key, value.value)
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: read_a_text(value)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: ShownValues(this).read_a_text(value)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
     }
 }
@@ -398,15 +398,6 @@ func read_a_value(value: Compiler.Expression) {
 func read_both(first: Compiler.Expression?, second: Compiler.Expression?) {
     read_expression(first)
     read_expression(second)
-}
-
-func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
-    var index = 0
-    while index < text.pieces.count {
-        var piece = text.pieces[index]
-        read_expression(piece.hole)
-        index = index + 1
-    }
 }
 
 func read_a_name(name: String) {
@@ -528,7 +519,11 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
     }
     var target = member.target
     crash target
-    item_reads.note_a_lost_item(member)
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and ItemReads(this).watch_below_a_local(member) {
+        read_expression(target)
+        return
+    }
+    ItemReads(this).note_a_lost_item(member)
     if answers_a_value(target) {
         read_expression(target)
         return
@@ -537,7 +532,7 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
         read_a_member_of_a_name(target, member)
         return
     }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not ItemReads(this).counts_what_is_found(member, target) {
         var printer = Printers.Spite.ExpressionPrinter(member)
         var printed = printer.text()
         unfollow(printed)
@@ -577,7 +572,7 @@ func is_an_object_class(head: String): Boolean {
 
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     judge_a_changing_call(call)
-    item_reads.read_what_is_handed(call)
+    ItemReads(this).read_what_is_handed(call)
     if calls_on_its_own_local(call.callee) {
         read_a_held_call(call.callee)
         call.arguments.each(read_a_value)
@@ -703,7 +698,7 @@ func held_root_of(value: Compiler.Expression?): String {
         return held_root_of_a_name(value.name)
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return item_reads.root_of(value)
+        return ItemReads(this).root_of(value)
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var inner = held_root_of(value.target)
@@ -738,7 +733,7 @@ func is_made_here(name: String): Boolean {
 func read_a_held_call(callee: Compiler.Expression?) {
     fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if not in_a_function {
-        item_reads.read_a_call_on_a_local(callee)
+        ItemReads(this).read_a_call_on_a_local(callee)
         return
     }
     var held_root = held_root_of(callee.target)
@@ -790,7 +785,7 @@ func place_of(value: Compiler.Expression?): String {
         return printer.text()
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        return item_reads.place_of_a_sum(value)
+        return ItemReads(this).place_of_a_sum(value)
     }
     return chain_of(value)
 }
@@ -801,7 +796,7 @@ func read_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_a_value_and_tag(statement.value, statement.markup)
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_a_declared(statement)
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: read_an_assigned(statement)
-        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_a_value_and_tag(statement.value, statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: ShownValues(this).read_an_answer(statement)
         AbstractSyntaxTree.Shapes.Statements.IfStatement: read_branches(statement)
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: read_a_loop(statement)
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: read_cases(statement)
@@ -815,6 +810,7 @@ func read_statement(statement: Compiler.WrittenStatement) {
 # ../../../../documentation/markup.md#a-live-block-among-the-children
 func read_a_declared(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     read_a_value_and_tag(statement.value, statement.markup)
+    ShownValues(this).read_where_text_is_wanted(statement.value, statement.declared_type)
     if in_a_function {
         function_locals.append(statement.name)
         held.learn_a_local(statement)
@@ -838,7 +834,7 @@ func read_a_tag(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     var index = 0
     while index < element.written_attributes.count {
         var attribute = element.written_attributes[index]
-        read_expression(attribute.value)
+        ShownValues(this).read_a_given(attribute.value, element.tag, attribute.name)
         index = index + 1
     }
     element.children.each(read_a_child)

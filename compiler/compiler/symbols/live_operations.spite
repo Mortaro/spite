@@ -1,6 +1,4 @@
 var library = Mapping.LibraryFile()
-var known = Dictionary<String, Boolean>()
-var patterns = Dictionary<String, Model.AttributeTemplates>()
 var watches: LiveWatches
 
 # ../../../documentation/markup.md#what-a-list-is-asked
@@ -63,7 +61,7 @@ func members_asked(
 func templates_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Model.AttributeTemplates? {
     var tree = tree_of(written, where)
     fallback tree
-    var held = patterns[tree.path]
+    var held = watches.operation_templates[tree.path]
     if held {
         return held
     }
@@ -76,7 +74,7 @@ func templates_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile):
         }
         index = index + 1
     }
-    patterns[tree.path] = templates
+    watches.operation_templates[tree.path] = templates
     return templates
 }
 
@@ -86,9 +84,7 @@ func changes_it(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, na
     if not tree {
         return true
     }
-    if watches.has_the_attribute(tree, name) {
-        return false
-    }
+    fallback not watches.has_the_attribute(tree, name)
     var called = watches.function_answering(tree, name)
     if called {
         return tells(tree, called)
@@ -123,12 +119,12 @@ func tells(
     called: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ): Boolean {
     var key = "{tree.path}|{called.name}"
-    var answered = known[key]
+    var answered = watches.changing_operations[key]
     if answered.class == Boolean {
         return answered
     }
     fallback called.body
-    known[key] = false
+    watches.changing_operations[key] = false
     var printer = Printers.Spite.StatementPrinter(called.body)
     var text = printer.text()
     var does = text.contains("_observer.")
@@ -140,7 +136,7 @@ func tells(
         }
         index = index + 1
     }
-    known[key] = does
+    watches.changing_operations[key] = does
     return does
 }
 

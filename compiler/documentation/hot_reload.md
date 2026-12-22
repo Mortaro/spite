@@ -771,7 +771,8 @@ class does not tell yet, or makes a function a brace reads through (`hero.total`
 something else, functions outside the changed file change too, so the compile server answers `full`
 (`HeardClasses`, which compares what the fresh classes tell, and what each followed function reads
 (`SymbolTable.live_followed`), with the kept ones). A changed list of what a file's pieces read, or of what one of its
-followed functions reads, never takes the path that parses that file alone.
+followed functions reads, never takes the path that parses that file alone. The `String(from:)` of an object a brace
+shows as text is such a function: once a brace hears one, a save of a program's `spite/string.spite` is answered `full`.
 
 ## A reload keeps making what the running program makes
 

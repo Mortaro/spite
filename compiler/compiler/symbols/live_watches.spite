@@ -18,17 +18,18 @@ var found_type = ""
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var grown_before = List<List<Compiler.Declaration>>()
-var symbols: SymbolTable
-var written_names: LiveNames
 var fitting_paths = Dictionary<String, List<String>>()
 var followed = Dictionary<String, Boolean>()
-var operations: LiveOperations
+var changing_operations = Dictionary<String, Boolean>()
+var operation_templates = Dictionary<String, Model.AttributeTemplates>()
+var conversion = "String(from)"
+var symbols: SymbolTable
+var written_names: LiveNames
 
 # ../../../documentation/markup.md#another-objects-attribute
 func LiveWatches(starting_symbols: SymbolTable) {
     symbols = starting_symbols
     written_names = LiveNames(starting_symbols)
-    operations = LiveOperations(this)
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
@@ -266,8 +267,11 @@ func watch_a_piece(
         crash root.class == String
         crash member.class == String
         if owner == piece {
-            roots.append(root)
-            members.append(member)
+            var heard_member = LiveTexts(this).member_heard(reader, generated, root, member)
+            if not heard_member.is_empty {
+                roots.append(root)
+                members.append(heard_member)
+            }
         }
         index = index + 1
     }
@@ -380,9 +384,7 @@ func paths_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Lis
         return types.paths_given_to(written, where)
     }
     var tree = class_tree_of(written, where)
-    if not tree {
-        return List<String>()
-    }
+    fallback tree
     return [tree.path]
 }
 
@@ -423,10 +425,11 @@ func asked_of_an_item(
     item_type: String,
     item_where: AbstractSyntaxTree.Shapes.SourceFile?,
 ): List<String> {
-    var item = bare(item_type)
-    if item.is_empty or not item_where {
-        return List<String>()
+    if is_a_text(name) {
+        return [name]
     }
+    var item = bare(item_type)
+    fallback not item.is_empty and item_where
     var types = LiveTypes(this)
     var names = List<String>()
     if types.is_a_type(item, item_where) {
@@ -437,7 +440,7 @@ func asked_of_an_item(
             names = names_answered(tree)
         }
     }
-    return operations.members_asked(written, where, name, names)
+    return LiveOperations(this).members_asked(written, where, name, names)
 }
 
 func names_answered(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
@@ -556,6 +559,9 @@ func function_answering(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     name: String,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    if is_a_text(name) {
+        return LiveTexts(this).conversion_of(tree)
+    }
     fallback not has_the_attribute(tree, name)
     var accessors = Model.AccessorNames()
     var getter = accessors.getter_of(name)
@@ -598,7 +604,7 @@ func follows_the_function(tree: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
     if called and not is_generic(tree) {
         var read = LiveReads(this, tree, called)
         is_followed = read.follows
-        symbols.live_followed[key] = read.written()
+        symbols.live_followed[key] = read.reads_as_text()
     }
     followed[key] = is_followed
     return is_followed
@@ -805,7 +811,9 @@ func follow_a_local(
     var where = holds.found_in
     var read = members_of(root, roots, members)
     if written.is_empty or not where {
-        tell(reader, name, "")
+        if not LiveTexts(this).asks_only_a_text(read) {
+            tell(reader, name, "")
+        }
         return
     }
     fallback not values.contains(written)
@@ -817,8 +825,10 @@ func follow_a_local(
 func give_what_is_read(given: String, read: List<String>, roots: List<String>, members: List<String>) {
     var index = 0
     while index < read.count {
-        roots.append(given)
-        members.append(read[index])
+        var steps = read[index]
+        var member = LiveStep(steps)
+        roots.append("{given}{member.above}")
+        members.append(member.name)
         index = index + 1
     }
 }
@@ -979,7 +989,7 @@ func type_a_list_member(outer: String, where: AbstractSyntaxTree.Shapes.SourceFi
     var pair = item_of(outer, "Dictionary<")
     var comma = pair.index_of(", ")
     if comma.class != Integer {
-        found_type = operations.answer_of(outer, where, name)
+        found_type = LiveOperations(this).answer_of(outer, where, name)
         return
     }
     var pair_length = pair.length
@@ -1343,4 +1353,9 @@ func tell(reader: AbstractSyntaxTree.Shapes.SourceFile, root: String, written: S
     var entry = "{root}|{written}"
     fallback not reader.live_unheard.contains(entry)
     reader.live_unheard.append(entry)
+}
+
+# ../../../documentation/markup.md#an-object-shown-as-text
+func is_a_text(member: String): Boolean {
+    return member.ends_with(conversion)
 }
