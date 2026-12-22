@@ -505,8 +505,7 @@ func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Mo
     getters.gather(value.object)
     fallback start < end or not context.loop_bases.is_empty or getters.runs_one
     var read = read_since_its_check(path, value.attribute, narrowed_type)
-    read.object = value.object
-    read.path_value = value
+    read.stands_for(value, value.object)
     context.narrowed_reads.append(read)
 }
 
@@ -516,10 +515,8 @@ func note_a_getter_read(value: Compiler.Value, path: String, narrowed_type: Mode
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
     var read = read_since_its_check(path, no_attribute, narrowed_type)
-    read.getter = value.function.key()
-    read.getter_name = value.function.name
-    read.object = value.receiver
-    read.path_value = value
+    read.asks(value.function)
+    read.stands_for(value, value.receiver)
     context.narrowed_reads.append(read)
 }
 

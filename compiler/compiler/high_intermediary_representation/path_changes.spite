@@ -9,7 +9,7 @@ var item_places = List<String>()
 var item_keys = List<List<String>>()
 var list_keys = List<String>()
 var list_attributes = List<Model.AttributeModel>()
-var attributes = List<Model.AttributeModel>()
+var read_attributes = List<Model.AttributeModel>()
 var is_a_let_go = false
 var let_go_text = ""
 var getters: PathGetters
@@ -26,11 +26,11 @@ func PathChanges(starting_read: NarrowedRead, starting_assignments: Assignments,
     gather_the_items()
     gather_the_getters()
     if read.watched_lists.is_empty {
-        attributes = writes.attributes_of(read, model)
+        read_attributes = writes.attributes_of(read, model)
     } else {
         list_keys = read.lists_to_watch()
         list_attributes = writes.attributes_of_the_list(read, model)
-        attributes = writes.attributes_of_the_index(read, model)
+        read_attributes = writes.attributes_of_the_index(read, model)
     }
 }
 
@@ -188,7 +188,7 @@ func changed_getter(index: Integer, value: Compiler.Value): PathChange? {
 
 func change_of_a_getter(index: Integer, value: Compiler.Value, getter: AskedGetter): PathChange? {
     fallback not words.is_the_call(value, getter.key)
-    var asked = getter.attributes
+    var asked = getter.asked_attributes
     var written = writes.attribute_a_getter_reads(read, index, asked)
     if written {
         return getter_changed_by(index, "this write", written.name)
@@ -236,8 +236,8 @@ func written_step(index: Integer): PathChange? {
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func assigned_step(index: Integer, value: Compiler.Value): PathChange? {
     var place = 0
-    while place < attributes.count {
-        var attribute = attributes[place]
+    while place < read_attributes.count {
+        var attribute = read_attributes[place]
         if may_assign_there(index, value, attribute) {
             var change = PathChange(index, 'assigned')
             change.changed = attribute.name
