@@ -894,6 +894,10 @@ compares whole numbers, which are never NaN, so the 'not' goes in`). A `fallback
 turned the same way. Three cases stay errors naming that `fallback`, since the fix is not
 the compiler's to make: an `if` in a constructor, which takes no `fallback`, an `if` holding a comment, which
 the rewrite would lose, and one in a file of the standard library or of a pinned commit, which the compiler never rewrites.
+An `if` whose `and` reads, on a later side, what an earlier side proves (a class test, a null test, a
+`satisfies_type`) is neither rewritten nor told: `if shape.class == Box and shape.is_open { return false }` would turn
+into `fallback shape.class != Box or not shape.is_open`, and the right side of an `or` does not yet take what its left
+side rules out, so it stays as written.
 
 The rule covers every answer type a `fallback` can return, so an `if` that only returns `0`, `false` or `""` is
 rewritten the same way into the `fallback` it is:
