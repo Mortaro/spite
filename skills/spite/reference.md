@@ -53,7 +53,7 @@ D4690) and keep it running. It ends when its constructor returns, unless a clien
 a run the program starts of its own executable (each test `Test` runs apart) goes on without it (on a given port
 saying `spite: another run of this program serves ...`); a given port another program holds stops the start with
 `error: the REPL could not listen on 127.0.0.1:4000, which another program holds: build with another --repl-port`.
-The listener has no authentication, on `127.0.0.1` only. Save a file, then send a line of Spite: `spite --connect --command="..."` (in the folder; `--connect=4000` from anywhere)
+The listener has no authentication, on `127.0.0.1` only; a connection opening like a browser's request is closed. Save a file, then send a line of Spite: `spite --connect --command="..."` (in the folder; `--connect=4000` from anywhere)
 first swaps in every save the watcher has seen, then runs the line in the program and answers one JSON line, the
 value and its class or the compiler's error; objects keep their state. A line sent while the constructor still runs
 waits at each check point until every attribute of the program it reads (through the program's functions it calls)

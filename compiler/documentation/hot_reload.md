@@ -453,6 +453,15 @@ every function whose lowered digest the program already runs and keeps every fun
 does (`Outputs.written_reload`). A changed body therefore reloads without building, proving or lowering the rest of
 the program. Anything else is answered `full`.
 
+## A web page cannot ask
+
+The compile server and the REPL port listen on `127.0.0.1`, which a web page open in a browser on the same machine
+reaches too (mortaro/spite#1280). A browser always sends its request line first, `METHOD target HTTP/1.1`, a WebSocket
+handshake included, and a TLS handshake or any other binary start holds control bytes before its first newline. So a
+connection whose first line ends in a word starting `HTTP/`, or holds a control byte other than a tab, is closed at
+once: the compile server answers nothing of it, and the REPL closes it before any line of it is run, however the bytes
+arrive. Every other program on the machine can still reach both ports.
+
 ## The program asks the compile server itself
 
 A running `--hot-reload` program asks the resident compile server directly (mortaro/spite#753, D3943): on a save or a
