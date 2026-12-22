@@ -3,7 +3,11 @@
 Everything here is enforced by the compiler. When it rejects something it says what to write instead, and it
 never warns: it errors or it is fine. A file that does not read or parse lists every such mistake in it as
 `path:line: error: message` (its spelling first; once it spells right, every syntax mistake, one for each broken
-statement or declaration); the other errors come as `path:line: error: message (in Class.function)`. A later stage
+statement or declaration); the other errors come as `path:line: error: message (in Class.function)`, each printed as
+soon as it is found and the whole list every time (no cut-off); the same mistake again elsewhere is one short line
+ending `(as above)`, errors a fix resolved are named in one `void: <places>` line, and the last line counts what is
+left (`3 errors`); a hot reload's answer does the same across saves (`3 errors, 2 from before: <places>`, or
+`no errors`). A later stage
 waits for the earlier one to be clean, so fix the list and compile again. Every compile first rewrites your files into the one
 style (`formatted path` is printed), so what you read back may differ from what you wrote (a UTF-8 byte order mark at the
 very start of a file is removed with a `fixed:` line; one anywhere else is an error). A file must be UTF-8: a byte that is not, such as a Latin-1 `é` a script saved, is an error at its line naming the byte, its offset in the file and its column, so write files from scripts as UTF-8. Where a mistake has
@@ -75,7 +79,7 @@ the program goes on:` and the report, and the program goes on from the check poi
 new code crashes right after the swap (until the loop that swapped comes round again) is reported, its swap taken
 back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save
 again to reload`), and the program goes on from that check point with its old code; the next save swaps in as usual. Another run of the same program started meanwhile never takes the crashed code. A run with nothing changed starts the last build at once; otherwise its first build prints a line per phase
-(`spite --hot-reload: building (41 s)`; piped, only past the first 5 s), and while it builds a count every 10 s
+(`spite --hot-reload: building (41 s)`; only on a terminal, never piped), and while it builds a count every 10 s
 (`building, 5120 functions built, 312 waiting, last Game.Hero.update (95 s)`), so a long one is not mistaken for a stall. A development build accepts every
 program a release build accepts and proves what it proves before the program starts, so it refuses what a release build refuses
 (its fixes restart the compile as a release build's do, so it tells the same fixes, the ones a first fix exposes included); a save (or a line) that breaks a proof code in another,

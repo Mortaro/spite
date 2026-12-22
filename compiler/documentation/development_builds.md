@@ -230,11 +230,7 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, the watcher started for the program ends at once, and the run builds and
-runs the program itself exactly as before, so errors are told the same way. Only the first round of that compile
-starts through the server (`Rounds.is_the_first_round`): a later round is the same command line run again for a
-failed check, and a server it started would fail on the same mistake and, telling it, remove the rounds' ledger
-(`.spite/failed_checks.txt`), so every round failed the same check again up to `most_rounds` before anything was
-told (mortaro/spite#978). `--build`, `--check`, Linux and
+runs the program itself exactly as before, so errors are told the same way. `--build`, `--check`, Linux and
 `--release` builds never start this way. Since mortaro/spite#729 (D4690, D4700) this is what a plain `spite` run on
 Windows is: a build without `--release` is the development build, with the REPL on a free port.
 

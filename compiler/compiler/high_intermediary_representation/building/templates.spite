@@ -704,7 +704,7 @@ func specialized_over_a_pattern(
         bound_function,
     )
     rule_answer.tell()
-    crash place.class == Integer
+    fallback place.class == Integer
     var symbol = context.resolver.types.walked_name_type()
     var pattern = Model.BoundPattern(function_part, bound_function, class_key, true)
     var template_index = template.template_index()
@@ -1577,7 +1577,9 @@ func walked_over(
     var calls = Calls(context, values)
     var plural_name = "{template.name}s"
     var written_owner = values.owner_of_a_template(template, owner, plural_name)
-    crash written_owner
+    if not written_owner {
+        return values.unbuilt()
+    }
     var member_owner = bound_parameters(template, written_owner)
     var names = walked_names(member_owner)
     if member_owner.kind == 'pattern' {

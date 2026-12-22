@@ -500,13 +500,24 @@ at most every 10 seconds says how many functions are built, how many wait and th
 can be told from a slow one, and a build that keeps making new functions shows which (mortaro/spite#857). A big program's first build
 takes minutes, and without these lines it looks stalled. A `--check`, a `--release` build, the compile server and the compile
 it runs for a reload print none: a check answers in one report, and a reload's answer is the program's to show.
-On a terminal every line is printed; redirected to a file or a pipe, only the phases entered after the first 5
-seconds are, so a small program's build (and a test that prints the compiler's errors) reads the same each time.
+They are printed only on a terminal: redirected to a file or a pipe, none is, so what a caller reads never depends on
+how fast the machine is (mortaro/spite#993, D5236).
+
+## A reload tells which errors still count
+
+The server keeps the errors it told last (`CommandLine.CompileServer.ToldErrors`, by place and the words before the
+advice). Each answer for the program is written as: one `<path> changed` line per changed file (from the program's
+folder), `void: <places>` for told errors the answer no longer finds, the new errors and other lines as the compile
+printed them, and the count, `N errors, K from before: <places>` naming the places of errors told in an earlier
+answer and still there (`answer_lines`, for an answer in full; `cleared_lines`, for a swap that built, after errors
+were told). An answer whose compile finds no error after an answer that did ends `no errors`. The compile in full
+checks the whole program, so an error in another file that followed from the changed one is voided like the changed
+file's own (D5233, D5236).
 
 ## A failing answer never ends or restarts the server
 
-A compile stops at its first mistake outside a check, runs itself again for a fix it wrote (D1833) and runs a round per
-failing check (`Diagnostics.Rounds`); each of those starts the same command line again. In the server that command
+A compile stops at its first mistake outside a check and runs itself again for a fix it wrote (D1833), which starts the
+same command line again (before mortaro/spite#977 a failing check started one more round of it too). In the server that command
 line is the server's own, so a second server would start and the first would wait on it forever with the program's
 question unanswered (mortaro/spite#805). The server therefore never does either: it goes on after a fix like any
 build that swaps code (`Fixes.go_on_after_a_fix`), a failure while it builds the program ends it as a plain mistake

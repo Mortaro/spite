@@ -553,7 +553,9 @@ func build_the_waiting_functions() {
 func build_a_waiting_function(function: Model.FunctionModel) {
     var check = function.written_place()
     fallback not gathering.has_failed(check)
-    gathering.start_a_check(check)
+    gathering.start_a_building_check(check)
+    var queued_before = context.queued.count
+    var waiting_before = context.waiting.count
     var values = Building.Values(context)
     var late = Building.LateAnswers(context, values)
     if waits_for_the_key_maps(function) {
@@ -565,7 +567,15 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     } else if function.is_synthetic {
         build_a_listed_body(function)
     }
+    leave_what_a_failed_check_asked_for(check, queued_before, waiting_before)
     gathering.start_a_check("")
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func leave_what_a_failed_check_asked_for(check: String, queued_before: Integer, waiting_before: Integer) {
+    fallback gathering.has_failed(check)
+    context.queued.truncate(queued_before)
+    context.waiting.truncate(waiting_before)
 }
 
 # ../../documentation/optimizations.md#a-listed-equals-is-built-when-something-calls-it
@@ -720,8 +730,11 @@ func build_the_waiting_defaults() {
         var class_key = context.made_classes[defaults_built]
         var check = "the defaults of {class_key}"
         if not gathering.has_failed(check) {
-            gathering.start_a_check(check)
+            gathering.start_a_building_check(check)
+            var queued_before = context.queued.count
+            var waiting_before = context.waiting.count
             build_defaults(class_key)
+            leave_what_a_failed_check_asked_for(check, queued_before, waiting_before)
             gathering.start_a_check("")
         }
         defaults_built = defaults_built + 1

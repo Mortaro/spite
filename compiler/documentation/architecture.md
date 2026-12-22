@@ -1181,7 +1181,8 @@ agent publishes a release; only Mortaro does (D1761).
 A step holds no error text. When it finds something to judge (a folder name, a token it cannot read, a parsed
 file), it hands it to the validator of that rule at once. The validator answers fine or a mistake, and the step
 or entry that called it tells a mistake through `Diagnostics.Failure` right after the call. A mistake with one fix is fixed before it is told: the layer's fix rule changes the tree
-first (below).
+first (below). The fixed files are written when the check ends, and a check that goes on building writes them only
+then, never from inside the build, so a restart for the fixes holds nothing the build made.
 
 Reading a file judges nothing (D1975). The lexer reads every mark as a token of its own and keeps what starts no token
 (a character with no token, a text, symbol or hole that never closes, a `$` with no name) as an
@@ -1212,14 +1213,25 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 |---|---|---|
 | a rule of `validators/abstract_syntax_tree` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (mortaro/spite#805) |
 | a rule that asks for another shape of a statement the builder builds the same either way (a `while` that is a template walk, an `if` chain that is a switch, a rest case, a returned local, a call on the same instance) when its fix cannot be written (a file holding markup) | `Context.tell_and_go_on` gathers it like a proof and the building goes on (mortaro/spite#812) | the statement builds the same, so nothing is left half way; a round each cost a whole compile, which on a program of 7,000 files was 5 to 20 minutes per such line |
-| reading a file (its lexer and parser), building a function or a class's defaults | a new round: `Diagnostics.Rounds` runs the compiler again, and that run skips the failed check | a step cannot be left half way, and nothing in the language unwinds it. A fresh run has no half-built state, so it cannot echo |
+| building a function or a class's defaults | the check is marked failed (`Failure.stop_every`, `Gathering.a_failed_check`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (mortaro/spite#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used |
+| reading a file (its lexer and parser) | the same: the check `reading <path>` is marked failed, the rest of that file's mistakes are dropped (a syntax mistake after a spelling one), and `SymbolTable.read_one_class` leaves the file's tree out, as if the file were not there; the other files are still read | the lexer and parser always read a file to its end (an `Unreadable` token, an `Unfit` piece), so a read is never left half way; leaving the tree out is what a fresh compile that skipped the file did |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
 
-The first run drives the rounds, so at most two compilers are in memory: each later round writes what it found to
-`.spite/failed_checks.txt` (`Diagnostics.Ledger`) and answers `goes_on_answer`, and the last one tells everything.
-A round costs one compile up to the next failure, the same as fixing that error and compiling again. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure skips every copy of it in later rounds (each class filling a generic one, each template or walk copy): those copies would fail on the same line, and a round each told nothing new while the check waited on them (#591). Rounds stop at
-25 errors in the program or after `most_rounds`; the list then ends `and possibly more in the program`. A fix
-written in a round restarts the compile from nothing, since the lines it found may have moved.
+A check runs in one process from the first file read to the last error told: there are no rounds and no child
+compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
+skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
+copies would fail on the same line (#591). A fix restarts the compile from nothing, since the lines it found may have
+moved.
+
+### A check shows each mistake as it is found
+
+`Gathering.add` prints each problem it keeps at once (`show`), unless the compile server, a walk that gathers (`goes_on`, whose problems a speculative build may take back) or a question asked of the
+compiler gathers them (`streams`), and notes its printed line in `.spite/shown_lines.txt` (`Diagnostics.ShownLines`).
+The first process of a compile empties that file; the compile a fix restarts reads it and prints no line twice. A mistake whose words were printed already is printed as one short line (`line_to_print`: the
+place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
+`print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
+errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
+found (D5233, D5236).
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs
@@ -1229,7 +1241,8 @@ so far, since a check of a plain value is a fix or a proof's error before it is 
 the whole build answers then, so `present_values` waits, and the builder's own refusal is dropped when that found an
 error in its function, as it may be an echo of it. So an entry file that does not parse, or one error
 in a stage's input, hides what later stages would say; that is a missing error, never a false one, and `Gathering.add`
-keeps only the first error of a line for the same reason. `Diagnostics.Listing` cuts the list to its limits.
+keeps only the first error of a line for the same reason. `Diagnostics.Listing` cuts the list to its limits only
+for the compile server, which gathers instead of printing.
 
 ## Fixes
 
@@ -1297,12 +1310,11 @@ the file yet. Every other fix starts the compile over, as a new process with not
   with mistakes found, or after the proofs (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no
   program, so everything on the way is freed before the next compiler starts (#994).
 
-Three places start over from inside a step and hold what is built until the restarts end, since nothing in the language
-unwinds a step: a mistake that stops a building check while a fix waits (`Failure.stop_every`), a class read for the
-first time while building, and a file someone edited during the compile.
+Two places start over from inside a step and hold what is built until the restarts end, since nothing in the language
+unwinds a step: a class read for the first time while building, and a file someone edited during the compile.
 
-The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server and a round are
-handed an empty path, so a compiler they start runs its own restarts.
+The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server is handed
+an empty path, so a compiler it starts runs its own restarts.
 
 `symbols/repeated_declarations.spite` (`Symbols.RepeatedDeclarations`) finds what repeats and decides where each lands
 and whether it can: it needs every file of a root, so the fix runs after `read_the_program`, the first moment every class

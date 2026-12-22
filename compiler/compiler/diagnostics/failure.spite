@@ -12,19 +12,22 @@ func stop(problem: Problem) {
 func stop_every(found: List<Problem>) {
     var first = found.first
     crash first
+    fallback not gathering.stops_the_running_check()
     if gathering.goes_on or gathering.answers_a_question {
         found.each(gathering.add_a_gathered)
         return
     }
-    fixes.run()
+    if not gathering.builds_on {
+        fixes.run()
+    }
     if not gathering.has_one_in_the_function_of(first) {
         found.each(gathering.add)
     }
     if gathering.running_check.is_empty {
         gathering.tell()
     }
-    var rounds = Rounds()
-    rounds.go_on_past(gathering.running_check)
+    gathering.a_failed_check(gathering.running_check)
+    gathering.failure_telling.tell_a_failure(gathering)
 }
 
 func stop_at(path: String, line: Integer, class_name: String, text: String) {

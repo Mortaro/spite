@@ -424,6 +424,24 @@ Goblin roars louder
 A refused reload leaves the program exactly as it was, so a save that caught a file half-written is harmless: the
 next save reloads.
 
+### Which errors still count
+
+Each reload's answer says what changed, which errors no longer count, and which are new; its last line is the whole
+truth, so a log read from any point tells what is left to fix. Nothing is redrawn, so a terminal and a log read the
+same (D5236):
+
+```text
+spite: combat/attack.spite changed
+void: combat/attack.spite:12
+combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.strike)
+3 errors, 2 from before: combat/arrow.spite:8, world/map.spite:40
+```
+
+An error is printed in full once; while it stays, a later answer only names its place in the last line (`from
+before`). `void:` names the places of errors the reload no longer finds, the changed file's own and those that came
+from it in other files, since every reload checks the whole program again. A reload that leaves none ends
+`no errors`.
+
 ### A reload that breaks what the running code rests on
 
 A `--hot-reload` build proves what a release build proves, over the code the program runs: a number nothing writes, a
@@ -608,8 +626,8 @@ worked out while compiling, so the check folds away with the branch it guards.
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
   executable`. While it builds, a line at most every 10 seconds says how many functions are built, how many wait
   and the last one built (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update
-  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
-  first 5 seconds print, so a small build stays quiet.
+  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none, and they are printed only on a terminal: redirected to a file
+  or a pipe, none is, so what a caller reads never depends on how fast the machine is.
 - **Nothing stays after the program ends.** Its compile server ends with it, killed included. A run started again
   with nothing changed starts the last build at once, beside a new compile server that reads the program while it
   runs; a typed line sent before that server listens waits for it and says so

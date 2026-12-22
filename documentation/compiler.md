@@ -825,19 +825,36 @@ checks go on to the rest:
   proofs that need the whole build (unread names, values that may be null, the rest of the build's facts), which come
   once it builds. An error from an earlier stage never echoes as a false one in a later stage.
 
-The errors in the program's own files come first, in the order found, at most 25, followed by `and N more in the
-program` when there were more. Then come the errors in loaded packages, at most 25 together, followed by one
-`and N more in <package>` per package that had more. Finding a type error takes one more pass over the program, so
-past 25 of those the compile stops looking and the list ends `and possibly more in the program`.
+Each error is printed as soon as it is certain, in the order the compile finds it, and the list is complete: there is
+no cut-off, in the program's files or in loaded packages. Fixes the compiler made on the way are printed when it writes them, a `note:` once per check, and
+the exit code is 1. Errors are read by agents more than by people, so each line says what it must and no more
+(D5236).
 
-Fixes the compiler made on the way are printed before the errors, and the exit code is 1.
+### The same mistake elsewhere is one short line
 
-### A check shows its rounds on a terminal
+A mistake is printed in full the first time. The same mistake again (the same words) at another place is one line
+that keeps the place and the words before the advice, and says `(as above)`:
 
-Each function that fails to type-check costs one more pass, so a `--check` with many such errors can take a while
-before it lists them. When the error stream is a terminal (`Console.is_a_terminal('error')`), the check keeps one line
-on it that it rewrites at each pass, `spite --check: round 3, 2 failing places found so far`, and clears it before the
-list. Redirected to a file or a pipe, nothing of it is written, so the errors read the same either way.
+```
+combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
+combat/arrow.spite:8: error: unknown type 'Node' (as above)
+```
+
+A repeated `fixed:` line is shortened the same way.
+
+### A check ends with the count of errors left
+
+The last line of a compile that failed is the count of errors left, `3 errors` (`1 error`); each was printed above
+it. When the compiler's fixes changed the files and it compiled them again, the errors printed before the fixes that
+the second compile no longer finds are named once, in one line of places, `void: combat/attack.spite:12, ...`, and
+are not counted. Places are always the path from where the compiler runs, never a bare file name that two files
+share.
+
+### A check runs in one process
+
+A file that does not read and a function that does not type-check cost nothing more than reading or building them
+once: the check leaves each out and goes on in the same process, so the first error shows as soon as it is found
+and nothing is redrawn on the terminal.
 
 ---
 
