@@ -2580,17 +2580,30 @@ every build.
 - **How**: `model/back_references.spite` (`note_the_closing_slots`) reads the stores of each function for two that
   close each other through the same attribute, both on objects the function makes itself. The pair counts when each
   object has one name, both names are declared once and in the same block (`model/declaration_blocks.spite`), and the
-  pair stays in its function as `model/made_pair_walk.spite` reads it (the same walk D2580 uses). The function's key
-  and the closing object's name are recorded; lowering (`low_intermediary_representation/lowering/statements.spite`,
-  `note_a_closing_slot`, `clear_the_closing_slot`) stores `null` into that attribute wherever the local is let go: at
-  its block's end and at every return that leaves the block.
+  pair stays in its function as `model/made_pair_walk.spite` reads it (the same walk D2580 uses). An object of the
+  pair read for its `attributes` or `functions` leaves, since a walk over them hands out every value it holds. The
+  closing object's name is recorded under the written function (`keep_the_closing_slots`); lowering
+  (`low_intermediary_representation/lowering/statements.spite`, `note_a_closing_slot`, `clear_the_closing_slot`)
+  stores `null` into that attribute wherever the local is let go: at its block's end and at every return that leaves
+  the block.
+- **A copy of a function clears the same slot**: the compiler copies a function per attribute a walk hands it, per
+  type of a parameter and per known argument, and a copy may itself be copied. Each keeps the declaration it was
+  copied from, so `closing_slot_of` finds the slot through that declaration, whenever the copy was made: the order the
+  pair is freed in never depends on what else the program asks for (#1168). The slot is given only when the copy's
+  local holds the class the slot was read for. A function a hot reload replaced has another declaration and is read
+  again (`read_again`).
 - **Buys**: the pair is freed with no `drop()` skipped and nothing written by the program.
 - **Costs**: one store and one release where the local goes, written while compiling; nothing else at run time.
 - **Missing**: a pair linked through calls of another function, made in different blocks, held under two names, or
   one of whose objects leaves the function keeps its counts and leaks, which `--debug-memory` names at exit.
 - **Lives in**: `model/back_references.spite`, `model/declaration_blocks.spite`, `model/made_pair_walk.spite`,
   `low_intermediary_representation/lowering/statements.spite` and `counting.spite` (`release_held`).
-- **Checked by**: tests/partner_pair_cleared_when_it_goes.
+- **Checked by**: tests/partner_pair_cleared_when_it_goes, tests/a_pair_in_a_walked_function_with_a_deep_copy_before and
+  tests/a_pair_in_a_walked_function_with_a_deep_copy_after (each `_in_development` too),
+  tests/a_pair_in_a_copy_made_for_another_type, tests/a_pair_handed_out_through_its_attributes_keeps_its_partner,
+  tests/a_pair_answered_through_its_attributes_keeps_its_partner,
+  tests/a_pair_put_into_a_list_through_its_attributes_keeps_its_partner,
+  tests/hot_reload_keeps_a_pair_the_new_body_hands_out.
 
 ### A function value bound to its own owner holds it back
 
