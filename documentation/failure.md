@@ -55,6 +55,7 @@ Finding out is called narrowing: after it, the same name is a plain `Monster`.
 | `if value { } else { }` | the `else` runs. Inside the first block, `value` is there |
 | `fallback value` | the function ends. After it, `value` is there |
 | `crash value` | the program stops. After it, `value` is there |
+| `if not value { } else { }` | the first block runs. Inside the `else`, `value` is there |
 | `if not value { return ... }` | the block runs. After it, `value` is there |
 | `while value { }` | the loop ends. Inside it, `value` is there |
 | `switch value { Monster: ... Null: ... }` | the `Null` case runs |
@@ -111,6 +112,9 @@ count.class == Integer` ([control_flow.md](control_flow.md#presence-is-asked-wit
 
 `fallback value and other` checks both, and `other` may already use `value`.
 
+After an `if`, a value is whatever every way to the next line made it. So `if name.class == Null { name = "none" }` leaves a plain `String`
+([proofs.md](proofs.md#a-proof-made-on-every-way-holds-after-the-if)).
+
 ### Narrowing a path
 
 One check is enough for a whole chain. After `fallback start.next.next`, both `start.next` and `start.next.next` are there. This is how a linked
@@ -155,6 +159,9 @@ visit b
 visit c
 third c after b
 ```
+
+If a chain isn't there, any link of it may be the missing one. So the `else` of `if node.next.next` knows nothing, and neither does either side of an
+`or`. The `else` of `if not one or not one.animal` knows that both are there.
 
 Giving the path a new value undoes the check, as `current = current.next` does here. The loop's condition then checks again.
 
@@ -248,7 +255,9 @@ func count_shown() {
 goblin 1
 ```
 
-The same goes for a write through another name for the same object, and for a call that may make a list shorter after you checked an index.
+The same goes for a write through another name for the same object, and for a call that may make a list shorter after you checked an index. It also
+goes for whatever the path is read through: after `cursor.index` changes, `items[cursor.index]` is checked again, and after an `insert` in the list,
+`items[0].life` is ([proofs.md](proofs.md#everything-a-path-is-read-through-may-undo-its-proof)).
 
 ### A new name for a new type
 
@@ -424,7 +433,8 @@ func NullableComparison() {
 false true true true
 ```
 
-You can also compare through something that may be missing. `made.kind == "make"` is false when there is no `made`.
+You can also compare through something that may be missing. `made.kind == "make"` is false when there is no `made`. Only being there counts, so an
+empty text or a `0` in front is fine: `label.length == 0` is true for `""`.
 
 ## Three outcomes, and no others
 
@@ -444,12 +454,12 @@ makes the program longer and not more correct. Where a caller really can do some
 
 `fallback condition` ends the function when the condition is false. What the function returns then follows from its type:
 
-```gdscript title=assert_guard/assert_guard.spite entry
+```gdscript title=fallback_guard/fallback_guard.spite entry
 var console = Console()
 
 var names = ["ada", "bo"]
 
-func AssertGuard() {
+func FallbackGuard() {
     report(1)
     report(7)
     var short = short_names(3)
@@ -760,12 +770,12 @@ Aria
 
 The caller would get an object that is only half set up and couldn't tell. Use `crash` when something must be there:
 
-```gdscript title=constructor_assert_error/constructor_assert_error.spite entry error
+```gdscript title=constructor_fallback_error/constructor_fallback_error.spite entry error
 var console = Console()
 
 var ready = false
 
-func ConstructorAssertError() {
+func ConstructorFallbackError() {
     fallback ready
     console.print("ready")
 }
@@ -873,7 +883,25 @@ Only your code and your packages are listed, not the standard library.
 `<name>.crashes` beside the executable has the condition for each.
 
 A `fallback` prints nothing when it is taken, since that is normal and may happen thousands of times. To see them as they happen, build with
-`--trace-fallbacks`.
+`--trace-fallbacks`. One that a build setting already decides while compiling, such as `fallback build.server`, is never listed.
+
+### A report names what is written
+
+The report, its fallbacks and the `.crashes` file name the function you wrote, also when the compiler made its own functions out of it. A crash inside
+a tag is in the constructor that the tag stands in, and the values are yours and not the ones the compiler keeps for the tag. Only `spite.frame` lines
+may name a function the compiler made, since those are the calls that really ran.
+
+If the compiler finds an error in code it wrote for your markup, about a name you never wrote, the message says that the mistake is the compiler's.
+
+### A report leaves out what only a development build calls
+
+A build with `--hot-reload` or `--repl` has functions that a release build doesn't, for example to keep an object over a reload. They are left out of
+the report, so the same crash reads the same in both builds.
+
+### A report needs no memory
+
+A crash may come from the very thing a report would need: the memory is damaged, or there is none left. So the program sets a small room aside when it
+starts, and the report is written there. If the report itself runs into the damage, you get what was written until then.
 
 ### A function the compiler writes has a place
 
@@ -911,13 +939,22 @@ spite.caller	NativeFaultStack.descend	repeated=2931
 | `foreign=`, `library=`, `from=` | the C function that was running, its library, and the line of Spite that called it |
 | `spite.function`, `spite.caller` | the function, and those that called it |
 
+### Every thread keeps room for the report
+
+A function that never stops calling itself fills its thread's stack. Each thread keeps 64 KB free for the report, so you get one on every thread, also
+on one that a C library made.
+
+A thread has 64 MiB of stack, and 1 GiB in a development build, where each call needs more. Only the part that was used takes memory.
+
+### Where the names come from
+
 The names come from the file `<name>.functions` beside the executable. Two names on one line mean that both functions had the same code and are now
 one.
 
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it, such as a graphics driver that tries out memory. On Windows, the library gets to handle its own
-faults first, and only what it leaves is reported. A `--hot-reload` build reports every fault at once.
+faults first, and only what it leaves is reported. That is the same in a development build.
 
 ### A C++ exception through a Spite frame
 

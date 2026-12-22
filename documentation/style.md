@@ -135,6 +135,7 @@ is an error and you decide.
 | | `value << 3`, `flags & mask` | `value.shifted_left(3)`, `flags.bits_and(mask)` |
 | Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
 | | an `if` whose condition is known | the code that runs |
+| | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
 | Long ways to say something | see [the table below](#the-short-form-is-the-only-form) | |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
@@ -144,12 +145,24 @@ is an error and you decide.
 | Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
 | Singletons made in place | `Console().print(text)` | `var console = Console()` and `console.print(text)` |
 | Order | an attribute below a function | moved to its place, with its comment |
+| Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
+| | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
+| | a comma between two entries of an enum or a union | each entry on its own line |
 
 A fix is only made in the files of your own program. In a package it stays an error, to be fixed where the package is compiled
 ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
 
+When several fixes meet in one place, they are made one after the other in the same compile. Before a file is saved, the compiler reads what it wrote. If the
+fixed file would check less or call fewer functions than before, and no fix was meant to remove that, the file stays as it was and the error names the
+fixes.
+
 Some mistakes look as if they had one fix and don't. An unused local whose value comes from a call stays an error, since removing the line would also
 remove the call. Renaming to a name that is already taken stays an error as well.
+
+### A saved file holds what its author wrote
+
+A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the full type of
+`TreeNode(this)`, and keeps that to itself. Its messages quote the code as it stands in your file.
 
 ## Names
 
@@ -160,7 +173,7 @@ remove the call. Renaming to a name that is already taken stays an error as well
 - **No single letters**, except `x`, `y`, `z` and `w`, which are the names of what they hold.
 - **Not the name of a function of the class**, since that name already means the function. `var stem = file_stem(path)`.
 - **Not a class that hides another** ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)).
-- **Not** `attributes`, `functions`, `instances`, `class` or `memory` for an attribute or a function. Every object already has those.
+- **Not** `attributes`, `functions`, `instances` or `class` for an attribute or a function. Every object already has those.
 
 Words that other languages reserve, such as `default`, `register` or `static`, are ordinary names here.
 
@@ -231,6 +244,9 @@ func WrittenNotRead() {
 
 If making the value does nothing else, as with a number or a text, the compiler removes the line itself.
 
+An unused singleton is an error too, though making it may do something, such as adding wrappers. Remove the line if you don't need that, or read something of
+the singleton if you do.
+
 **Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
 `attributes`, or because the object is turned into text or JSON. Asking only for the name or the class of an attribute doesn't read it:
 
@@ -255,7 +271,7 @@ func classify(attribute: AttributeDeclaration) {
 }
 ```
 ```diagnostic
-the attribute 'world' is never read: remove it
+the attribute 'world' is never read: remove it, or read something of it if what making it does must stay
 ```
 
 A public attribute of a package you load is not checked, since other programs may read it. Neither is a function that nobody calls. It is left out of the
@@ -264,7 +280,8 @@ finished program anyway ([compiler.md](compiler.md#development-builds-and-tree-s
 **A parameter** that has to be there but isn't needed starts with `_`, as in `_name`. If you read it after all, the compiler takes the `_` away. Operators,
 setters, conversions and templates need no `_`, since their parameters aren't yours to choose.
 
-If the program has other errors, those come first, and unused attributes are reported once they are fixed.
+If the program has other errors, those come first, and unused attributes are reported once they are fixed. In a running `--hot-reload` program an unused public
+attribute is only reported, and the save still goes in, so you can write the attribute first and the file that reads it next.
 
 ## Comments are links
 
@@ -306,6 +323,8 @@ You can also link to a page of a Spite repository on GitHub, with its full addre
 # https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links
 func Game() {
 ```
+
+When the compiler moves a file or a page, the links to it [follow](classes_and_files.md#what-a-moved-file-names-follows-it).
 
 It is checked when that repository lies beside your program's folder or beside a folder above it. The standard library links only this way. Links in
 packages you load are not checked.
@@ -361,6 +380,7 @@ These are fine:
 
 - The attribute is private, so there is no other way to reach it.
 - The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
+- The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.
 - The call passes on something else than it got: `rack.scale(size, 2)`.
 - The language calls the function: `drop`, `equals`, `less_than`, `greater_than`, `get_is_empty`.
 

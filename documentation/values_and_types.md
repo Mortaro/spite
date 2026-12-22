@@ -141,6 +141,11 @@ length of a list ([proofs.md](proofs.md#a-range-proves-arithmetic-fits)).
 Decimals don't stop the program. `x / 0.0` is infinity, and the square root of `-1.0` is not a number. A decimal is printed with the fewest
 digits that give the same value again, so `0.1` prints `0.1`.
 
+### A short number is read with one operation
+
+A text becomes the `Double` that is nearest to what is written, however long it is. For a short number, such as `7`, `1.5` or `-2.25e3`, that takes one
+multiplication or division and makes no object. A long one is worked out digit by digit, with the same result.
+
 A decimal's last bits aren't a promise. A loop over decimals may add them up in another order to be faster. A loop that compares decimals with
 `==` keeps the order you wrote.
 
@@ -250,6 +255,8 @@ func ConstantOverflow() {
 ```diagnostic
 '(65536 - 120) * 65536' is 4287102976, which does not fit in an Integer, the type its arithmetic is done in, so it would wrap: write the number itself, 4287102976, which is a Long
 ```
+
+If only one copy of a function is sure to overflow, made for one of the classes it is used with, the check stays and the program stops there instead.
 
 In a comparison, too, the wider number stands on the left. The compiler turns it around for you.
 
@@ -622,7 +629,8 @@ value.
 ### Values in text
 
 Any value can stand in the braces. A text that is nothing but one value, `"{clicks}"`, is the value itself, and the compiler writes `clicks`.
-With a call in it, the text can't be an argument, since a call never stands inside another:
+If the value may be `null`, the braces stay, and `null` is shown as a text. With a call in it, the text can't be an argument, since a call never stands
+inside another:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
 var console = Console()
@@ -673,7 +681,11 @@ crate of 12
 ```
 
 It sees the class from outside, so it can use its public attributes and functions only. Showing a class without one is an error that says what to
-write.
+write. No function's name does this: a `to_string` of your own is a function like any other.
+
+In the types, this is `Console.Printable`: a class fits it when there is a `String(from:)` for it. A value held as another `type` can be shown as well, by the
+text of its own class. A list can be shown when its items can, so a `List<Console.Printable>` prints whole. For a `List<Part>` of a `type Part` of your own, show
+the items one by one.
 
 #### A hole on a nullable value shows null
 
@@ -748,20 +760,7 @@ Everything else that `T` can do waits until you know that it is there.
 
 ### Every place names what it holds
 
-Every attribute, parameter and result has a type. There is none that means "anything":
-
-```gdscript title=anything_named/anything_named.spite entry error
-var console = Console()
-
-var held: Anything? = null
-
-func AnythingNamed() {
-    console.print("held")
-}
-```
-```diagnostic
-'Anything' is not a type: say what the attribute 'held' holds, with its class, a union of its classes, a 'type' of the functions and attributes it is used through (like a 'Component'), or a generic class's '$name'
-```
+Every attribute, parameter and result has a type. There is none that means "anything".
 
 Write what you need from the value instead. `type Shown { class: Class }` takes any object, since every object has a class. A `type` or a `union`
 without members is refused as well.
@@ -990,6 +989,78 @@ alive true
 What all members have can be used directly. For the rest, find out which one it is, with a
 [`switch`](control_flow.md#switch-over-a-union) that names every member or with [`value.class == Monster`](control_flow.md#valueclass--class).
 
+### A name only some classes of a union have
+
+Such an attribute or function can be used where the class is proven: inside a `case`, an `if` or a `while` that asks for it, or after a `fallback` or `crash`.
+Anywhere else the error names the classes that have it:
+
+    only Branch has 'depth', and a Tree may be another class: read it where its class is proven, like inside 'if value.class == Branch { }'
+
+### A member is read as each class answers it
+
+`animal.mood` gives what the value's own class answers. If that class has a getter, it runs. If each class has an enum of its own for the member, the values are
+matched by their names, whatever their numbers are:
+
+```gdscript title=moods_by_name/cat.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+```
+```gdscript title=moods_by_name/dog.spite
+enum Mood {
+    'angry'
+    'calm'
+}
+
+var is_barking = false
+var mood: Mood = 'calm'
+
+func get_mood(): Mood {
+    if is_barking {
+        return 'angry'
+    }
+    return attributes["mood"].value
+}
+```
+```gdscript title=moods_by_name/moods_by_name.spite entry
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+func MoodsByName() {
+    var tom = Cat()
+    var rex = Dog()
+    var spot = Dog()
+    spot.is_barking = true
+    var animals = List<Animal>()
+    animals.append(tom)
+    animals.append(rex)
+    animals.append(spot)
+    animals.each(show)
+}
+
+func show(animal: Animal) {
+    var is_calm = animal.mood == 'calm'
+    console.print("{animal.mood}", is_calm)
+}
+```
+```output
+calm true
+calm true
+angry false
+```
+
+One of the enums has to list every value that the others have. Where that isn't so, or where the types don't go together, such as an `Integer` and a `String`, the
+read is an error. Use a `switch` then, and read it in each case.
+
+### What a union may hold
+
 A union may hold numbers, `Boolean`s and texts too:
 
 ```gdscript title=union_values/union_values.spite entry
@@ -1081,6 +1152,46 @@ a cu of size 1
 a glow of shine 7
 numbers 1
 ```
+
+### A literal becomes the member it fits
+
+Where a union is wanted, a literal in brackets or braces becomes the member that it fits:
+
+```gdscript title=union_literals/rock.spite
+var weight = 3
+```
+```gdscript title=union_literals/union_literals.spite entry
+union Content {
+    Rock
+    List<Integer>
+}
+
+var console = Console()
+
+func UnionLiterals() {
+    show([1, 2])
+    show({weight: 4})
+    show([])
+}
+
+func show(content: Content) {
+    switch content {
+        Rock: console.print("a rock of", content.weight)
+        List<Integer>: console.print("a list of", content.count)
+    }
+}
+```
+```output
+a list of 2
+a rock of 4
+a list of 0
+```
+
+A list fits by its items, a dictionary by its entries, and an object by the attributes it names and the types of their values. If more than one member fits, the
+one of exactly the literal's own type is taken. If there is none, the error lists the members, and you write the one you mean first: `var value: List<Long> =
+[1, 2]`.
+
+### More about unions
 
 What else to know:
 
@@ -1243,13 +1354,15 @@ func shifted(point: Point): Point {
 1 2 6 6
 ```
 
-The class must be one that is made without arguments.
+The class must be one that is made without arguments. If it isn't, the literal is an object of its own, and becomes the class only through a
+[conversion](classes_and_files.md#constructors-conversions-and-presets), as with `Buffer`.
 
 ### What fits a type
 
 A class fits a `type` when it has every member the type asks for:
 
-- **An attribute** with the same type. A getter that returns it will do, as long as nobody writes the attribute through the type.
+- **An attribute** with the same type. A getter that returns it will do. If the program writes the attribute through the type, the class needs a setter too. An
+  enum of the class's own fits when the type's enum lists all its values.
 - **A function** with the same number of parameters, of exactly the same types, that returns what is asked for. The names of the parameters don't
   matter. An attribute that holds such a function will do.
 - **The type's own name** in a member means anything that fits the type.

@@ -235,6 +235,32 @@ var mass = 1
 '_set_body(null)' is a call: it runs '_set_body' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_set_body'
 ```
 
+### A function read without its call is not its answer
+
+It is the same the other way round. A function named without `()` is the function and not what it answers, so its answer can't be read from it:
+
+```gdscript title=uncalled_function_error/uncalled_function_error.spite entry error
+var console = Console()
+
+func UncalledFunctionError() {
+    var item = Item()
+    var size = item.key.length
+    console.print(size)
+}
+```
+```gdscript title=uncalled_function_error/item.spite
+var name = "ink"
+
+func key(): String {
+    return name
+}
+```
+```diagnostic
+'key' is a function of Item: write 'key()'
+```
+
+If the function takes arguments, the error lists them.
+
 ### Comparing function values
 
 Two function values are equal when they are the same function on equal objects. `===` asks for the very same object:
@@ -391,6 +417,44 @@ doesn't, and that is the error here.
 
 A value whose class is only known while the program runs, such as an item of a `List<Named>`, uses the function as you wrote it.
 
+### A copy keeps what each line means
+
+A version for one class never reads a line in another way than you wrote it. `attribute.class` on an `Attribute` is the class of what it holds. Handed
+to `kind_of`, which takes any printable value, the attribute is just a value, and there `value.class` is `Attribute`:
+
+```gdscript title=spite/string.spite
+func String(from: Shelf.Crate): String {
+    return "crate of {from.count}"
+}
+```
+```gdscript title=shelf/crate.spite
+var count = 4
+```
+```gdscript title=shelf/shelf.spite entry
+var console = Console()
+var crate = Crate()
+
+func Shelf() {
+    load "../spite"
+    attributes.each(show)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    var kind = kind_of(attribute)
+    console.print(attribute, kind, attribute.class == Crate)
+}
+
+func kind_of(value: Console.Printable): String {
+    if value.class == Crate {
+        return "a crate"
+    }
+    return "an attribute"
+}
+```
+```output
+crate an attribute true
+```
+
 ## Every operator is a function
 
 Write the function, and your class has the operator:
@@ -476,6 +540,8 @@ needs it to define 'sum(other)'
 The right side is converted to what the function takes, like any argument: `price == "10"` works when there is a `Price(from: String)`. If it can't be
 converted, that is an error and never simply `false`.
 
+A value held as a `type` or a union has the operator when the `type` names its function, or when every class of the union has it.
+
 `get_at` returns a `T?`, since there may be nothing at that index. Only one that returns its own class may leave the `?` away, so that lookups chain:
 `json["player"]["name"]`.
 
@@ -515,6 +581,7 @@ two lists of equal points.
 - Values of different classes are never equal, and `null` is equal only to `null`.
 - Objects that point back at each other are fine. A tree and its `deep_copy()` are equal.
 - A singleton is one object, and an enum is compared by its value.
+- Who listens to an object is not compared. Write your own `equals` if it should be.
 
 If you write your own, it takes the class itself: `func equals(other: Money): Boolean`. A class with its own `equals` can't be the key of a
 `Dictionary`, which looks objects up by identity.
@@ -656,6 +723,45 @@ owner BOB
 `owner` has its own setter here. `balance` hasn't, so the templates `set_attribute` and `get_attribute` get it. A template answers for all attributes
 that have no function of their own ([metaprogramming.md](metaprogramming.md)).
 
+If the object is held as a `type` or a union, the setter that runs is the one of its real class:
+
+```gdscript title=setters_through_a_type/cat.spite
+var lives = 9
+
+func set_lives(value: Integer) {
+    attributes["lives"].value = value.clamp(0, 9)
+}
+```
+```gdscript title=setters_through_a_type/dog.spite
+var lives = 1
+```
+```gdscript title=setters_through_a_type/setters_through_a_type.spite entry
+type Lived {
+    lives: Integer
+}
+
+var console = Console()
+
+func SettersThroughAType() {
+    var tom = Cat()
+    var rex = Dog()
+    var lived = List<Lived>()
+    lived.append(tom)
+    lived.append(rex)
+    lived.each(revive)
+    console.print(tom.lives, rex.lives)
+}
+
+func revive(one: Lived) {
+    one.lives = one.lives + 10
+}
+```
+```output
+9 11
+```
+
+If one class of a union has no such attribute, or no value fits all of them, the write is an error. Use a `switch` and write it in each case.
+
 Every read calls the getter again. If the getter may return something else the next time, keep the value in a `var` before you check it.
 
 ### Every attribute has a setter and a getter
@@ -699,6 +805,16 @@ The default of an attribute is where it starts and doesn't run the setter.
 
 You don't have to write any of them. An attribute without a setter or getter has one that only stores and reads, which costs nothing while the program
 runs. [Reflection](reflection.md) lists them like the ones you write.
+
+### A setter takes what its attribute holds
+
+In a class with an attribute `age`, a function `set_age` with one parameter is its setter. It takes what the attribute holds and returns nothing. The
+parameter may have another type if one goes into the other, such as a `Float` for an `Integer`. Any other form is an error that shows both ways out:
+
+    machine.spite:10: error: '_set_tier' is the name of the setter of '_tier', and this function takes 'Gear?' and answers 'Integer': give it another name, or make it 'func _set_tier(leaving: Integer)'
+
+With no parameter or several, it is an ordinary function that happens to have the name, and writing the attribute doesn't call it. The same is true of
+a `get_age` that takes something.
 
 ### A setter as a function value
 
@@ -858,7 +974,8 @@ fixed: 'hero.full_name()' calls what Hero answers as an attribute; wrote 'hero.f
 ```
 
 It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. If you write parentheses, the compiler takes
-them away.
+them away. A name that holds a function or a class keeps them, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
+`Rock`.
 
 ## Use the operator, not its function
 
@@ -928,6 +1045,31 @@ func half_of(value: Float): Float {
 To accept several kinds of values, take a [`type` or a union](classes_and_files.md).
 
 A parameter that is never read is an error, like every unused name. If it has to be there, start its name with `_`.
+
+## A function that always calls itself
+
+A function may call itself, as long as some way through it returns first. If every way calls it again, it can only run out of stack, so that is an
+error. Functions that always call each other are one too:
+
+```gdscript title=endless_grow_error/endless_grow_error.spite entry error
+var console = Console()
+
+func EndlessGrowError() {
+    var grown = grow(3)
+    console.print(grown)
+}
+
+func grow(amount: Integer): Integer {
+    var next = amount + 1
+    return grow(next)
+}
+```
+```diagnostic
+endless_grow_error/endless_grow_error.spite:10: error: 'grow' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while' (in EndlessGrowError.grow)
+```
+
+An `if`, a `fallback`, a `crash`, the right side of an `and` or `or`, or `program.exit()` before the call is a way out. Whether it is ever taken is up
+to you.
 
 ## Functions the compiler calls by name
 

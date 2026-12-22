@@ -69,6 +69,12 @@ var found = find(name)
 fallback found
 ```
 
+### Every side of an `and` narrows
+
+What one side of an `and` proves holds on the sides after it and in the block. This is so in every condition, `while` included. An `or` proves nothing in its
+block, but its right side knows that the left one was false. The `else` of an `if` starts with the opposite of the condition, so after `if not found { }`, its
+`else` has `found`.
+
 ### An `if` that leaves proves the rest
 
 After an `if` whose block always returns or crashes, the opposite of its condition is true:
@@ -90,6 +96,35 @@ function returns. An attribute is never proven in this way in a program that can
 After `target = other`, what was known about `target` and everything below it is forgotten. In a loop, an assignment also undoes a check that you made before the
 loop, since the next pass would read the new value. Check inside the loop then.
 
+### A proof made on every way holds after the `if`
+
+After an `if`, a value is whatever every way to the next line made it. A way that returns or crashes doesn't count:
+
+```gdscript
+if name.class == Null {
+    name = "none"
+}
+console.print(name.length)
+```
+
+Here `name` is a `String` on both ways. If one of them left it open, it would still be a `String?`.
+
+### An item that may have moved is proven again
+
+You checked `items[0].life`. After `insert`, `prepend`, `reverse`, `items[1] = other` or anything that makes the list shorter, another item may stand there, so you
+check again. `append` moves nothing and keeps the proof. If you want the same item wherever it stands, take it into a `var`.
+
+### Everything a path is read through may undo its proof
+
+`friends[cursor.index].life` is read through `friends`, `cursor`, `index`, the item and `life`. When any of them may change, the check is gone, also when a
+function you call changes it or when it has another name there. In a loop, this counts for the next pass too:
+
+```text
+this write inside this loop may change 'index', which undoes what was proven about 'friends[index].life' before the loop, and the next pass would read it unproven: prove it inside the loop instead
+```
+
+Writing anything else keeps it. `cursor.steps = 3` changes nothing that was read.
+
 ### A call keeps a proof it cannot change
 
 The compiler follows each call through everything that it may reach. If nothing there can assign the attribute that you checked, or shrink the list, the
@@ -104,7 +139,16 @@ Check it again after the call, or take the value into a `var` before it. If the 
 ### A getter narrows while it only reads
 
 A getter runs at every read. If it only reads, a check of it holds like that of an attribute. If it changes something, the second read is refused, and you hold the
-value in a `var`.
+value in a `var`. That goes for each getter on the path, and for the `get_at` of a class of yours.
+
+### A member read through a `type` narrows where every class stores it
+
+`fighter.life`, with `fighter` held as a `type` or a union, is checked like any attribute as long as every class stores it. If one of them has a getter for it, that
+getter decides. The error names the class, and the way out is always a `var`:
+
+```text
+'fighter.life' calls 'Ghost.get_life' again here
+```
 
 ### Proving what is proven is an error
 
@@ -210,6 +254,13 @@ Some conditions are decided while compiling: a [`Build` setting](programs.md#com
 ([metaprogramming](metaprogramming.md)).
 
 - A `crash` that can only fail refuses the program. That is how generic code says which classes it is for.
+### An `if` on a late answer keeps only its branch
+
+Some questions can only be answered once the whole program is read, for example whether a function waits. There too, only the branch that is taken is in the
+program.
+
+### What else follows
+
 - **What nothing uses isn't in the program.** Only what can be reached from its start is built.
 - **You can ask** whether a function waits, whether it writes a parameter, how many arguments it takes, and whether a class keeps state. If the compiler
   can't tell, it answers the careful way.
@@ -247,6 +298,12 @@ The compiler decides what runs at the same time ([concurrency](concurrency.md)).
 - **The passes of a loop** run at once if each of them writes only its own item and what it made itself.
 - **A loop** that calls one singleton many times takes its lock once.
 
+### A band never waits for a lock held while it runs
+
+A loop that runs on several threads is cut into bands, and the thread that started it waits for them. If a band needed a lock that this thread holds, both would wait
+forever. So the compiler lets the bands work under the lock that is already held, as long as they don't write the singleton. Otherwise the loop runs in order,
+and `--optimization-report` lists it under "Loops run in order".
+
 ### No other thread counts a class
 
 Spite counts how often each object is held. If the objects of a class stay in one thread, that is plain arithmetic. Otherwise the count has to be safe for several
@@ -265,6 +322,7 @@ Each of these is an error, with the page that explains it:
 - a value written to an object that nobody reads afterwards
 - singletons that [make each other in a circle](classes_and_files.md#singletons)
 - a loop that can't end
+- a function that [always calls itself](functions_and_operators.md#a-function-that-always-calls-itself)
 - a value that [doesn't fit a `type`](values_and_types.md#inline-types-and-duck-typing)
 - a value that [can't be written as JSON](json.md) or [can't cross into C](foreign_libraries.md#what-crosses)
 - long code for which there is [a shorter form](control_flow.md)
