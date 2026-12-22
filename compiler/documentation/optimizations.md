@@ -682,8 +682,8 @@ the text's room, which can be up to twice its length.
 
 A `String` is a 32-byte object that holds its length and a `Buffer` of its bytes, and a `Buffer` holds a pointer
 to its storage. Every text is one allocation: the `String`, then its `Buffer`, then the bytes. A written text, a
-join and an append's first text get room for 47 bytes or for the whole text if that is longer; a `String()` (what
-`slice`, `split`, a number's `to_string()` and the rest of the library start from) gets the room its default
+join and a slice get [the room their bytes need](#a-text-takes-the-room-its-bytes-need); a `String()` whose length is
+not known where it is made (a number's `to_string()`, a text built piece by piece) gets the room its default
 `Buffer(16)` asks for, at least 47 bytes. Every other `Buffer` (one `Buffer(n)` makes) has room for 47 bytes inside
 itself too, so a short buffer is one allocation and not two. When the bytes outgrow the room, they move to storage
 of their own, and the room inside is not used again.
@@ -700,7 +700,7 @@ func labels(count: Integer): List<String> {
 }
 ```
 
-Each label is one allocation of 32 + 48 + 48 bytes and one free. The `String` and its `Buffer` mark in their own
+Each label is one allocation of 32 + 40 bytes and its characters' room, and one free. The `String` and its `Buffer` mark in their own
 padding (the unused upper bytes of the 32-bit length and count slots) that they were made together. Freeing the
 `String` frees the block; when something still holds the `Buffer` (a program that reopens `String` and hands
 `_buffer` out), the block stays until that holder lets the `Buffer` go, and that release frees it.
@@ -711,11 +711,44 @@ objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a user can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
 
+## A text takes the room its bytes need
+
+A text whose length is known where it is made is made with room for its bytes and their ending zero, rounded up to 8
+bytes, and no more: a name of 7 letters is a block of 88 bytes, where room for 47 letters made every short text one of
+128. Programs hold many short texts for long (names, keys, words of a file), so this is most of what a text costs.
+
+```spite
+func initials(names: List<String>): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < names.count {
+        var first = names[index].slice(0, 1)
+        if first.class == String {
+            made.append("{first}.")
+        }
+        index = index + 1
+    }
+    return made
+}
+```
+
+**When it applies:** to a join, a written text, a text C hands back, and a `String()` whose next line gives it a run
+of bytes with the library's `_append_part` or `_append_bytes` (what `slice`, `split`, `trim`, `substring` and reading
+a text out of a `Buffer` do), where the run's length is a number, a local or one minus the other. A longer slice is
+one allocation for the same reason, where it made the 47 bytes of room first and then storage of its own.
+
+**When it does not apply:** a `String()` filled any other way, and a program that makes a `String` and its `Buffer`
+apart (above). A text that is appended to after it was made moves its bytes to storage of their own, at least twice
+its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes,
+whatever its starting size: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
+
+**What a program can observe:** the memory, and `program.live_bytes()`.
+
 ## A short text that never leaves its function lives in the frame
 
 A text a function makes (a written text, a join, a number's digits, a `slice`) and only reads, compares, looks up
 or hands to calls that keep nothing of it is room in the function's frame instead of a heap block, when its bytes
-fit the room [inside its `String`](#short-text-lives-inside-its-string) (47 bytes): the `String`, its `Buffer`
+fit 47 bytes of room [inside its `String`](#short-text-lives-inside-its-string): the `String`, its `Buffer`
 and the bytes are the same 120 bytes, cleared where the text is made, and nothing is allocated. Whether a join fits
 is known only when it runs, so the compiler writes both: a join whose length fits takes the frame's room, a longer
 one is made on the heap as before. The text marks itself as living in the frame (its flag is 2 where a text made

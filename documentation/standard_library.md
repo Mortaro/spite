@@ -92,8 +92,8 @@ Immutable: no function writes into a text, and every member answers a new one. A
 `second = first` names the same text, and building onto `second` (`second = "{second}A"`) gives `second` a new text
 and leaves `first` as it was. How a text is held is the compiler's, and no program can tell: a short text a function makes and keeps
 to itself lives in the function's frame and allocates nothing, and any other text is one reference-counted block
-holding the `String`, its `Buffer` and room for 47 bytes, so short text is one allocation and longer text moves its
-bytes out once they outgrow the room ([optimizations.md](optimizations.md#short-text-lives-inside-the-string)).
+holding the `String`, its `Buffer` and the room its bytes need, so a text is one allocation and one appended to moves
+its bytes out once they outgrow the room ([optimizations.md](optimizations.md#short-text-lives-inside-the-string)).
 Holding text inline changes only the allocation counts and the time, never what a program prints, compares or answers. A value is placed inside written text, `"hello {name}"`, and two values join
 with `+` ([values_and_types.md](values_and_types.md#string)). `==`, `!=`, `<` and `>` compare by content. `copy()` and
 `deep_copy()` both answer a new text with the same bytes.
