@@ -27,11 +27,19 @@ func starts_its_line(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integ
 func is_on_a_generic_line(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
     var comma = tokens[index]
     crash comma
+    var closed = 0
     var place = index - 1
     while place >= 0 {
         var token = tokens[place]
         crash token
         fallback token.line == comma.line
+        if token.kind == 'greater' {
+            closed = closed + 1
+        }
+        if token.kind == 'less' {
+            closed = closed - 1
+        }
+        fallback closed >= 0
         if token.kind == 'keyword_generic' {
             return starts_its_line(tokens, place)
         }
