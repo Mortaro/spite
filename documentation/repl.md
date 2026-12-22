@@ -591,7 +591,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   changed are lowered again. Anything else (a removed or retyped attribute, a changed signature or enum, such a typed
   line, a file that does not compile) is compiled in full by the server itself, which starts the compiler for it
   in its own console and sends its answer back, and the server then builds again what the program runs. The
-  program never starts a compiler: while no server listens yet (the first seconds after a start, or while the
+  program goes on with the code it has meanwhile and says once `spite: the save is compiled in full, and the program
+  goes on with the code it has until it is done`; a newer save made before the answer comes replaces it, so the
+  program never swaps in code older than its last save. The program never starts a compiler: while no server listens yet (the first seconds after a start, or while the
   server builds again after a full answer), a save waits and the program says so once, `spite: the compile server
   is not listening yet, so the save reloads once it listens`, and a typed line waits for it at its check point. A build without `--hot-reload` or a REPL starts no server. The files beside the executable are
   `game.compile_server` (its port), `game.compile_server.cmd` (what starts it), `game.compile_server_watch.ps1`
