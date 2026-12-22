@@ -1,0 +1,109 @@
+# ../../../documentation/architecture.md#the-targets
+
+var names = SystemNames()
+var system_libraries = List<String>()
+var system_imports = List<List<String>>()
+var system_fixups = List<Generators.X64.Fixup>()
+var fault_unblocking = List<Integer>()
+var imports_share_one_table = false
+
+# ../../../documentation/hot_reload.md#system-functions-a-reload-adds
+func reload_library_of(from_the_library: Boolean): String {
+    if from_the_library {
+        return names.c_runtime_library
+    }
+    return names.reload_kernel_library
+}
+
+func emit_the_start(_state: Generators.X64.EmitterState) { }
+
+func emit_the_system_routines(_state: Generators.X64.EmitterState) { }
+
+func start_a_function(_state: Generators.X64.EmitterState, _key: String) { }
+
+func entry_offset(state: Generators.X64.EmitterState): Integer {
+    var found = state.function_offsets[state.program.entry]
+    crash found
+    return found
+}
+
+# ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
+func primitive_name(name: String): String {
+    return names.windows_name(name)
+}
+
+# ../../../documentation/optimizations.md#the-stack-guard-is-a-call-of-the-system
+func routine_name(family: String, name: String, decimal_size: Integer): String {
+    return names.c_runtime_name(family, name, decimal_size)
+}
+
+# ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
+func imports_from_the_system(
+    state: Generators.X64.EmitterState,
+    found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
+): Boolean {
+    fallback state.program.imports_the_system
+    var file_name = found.file_name.lower_case
+    fallback names.system_libraries.contains(file_name)
+    var encoder = state.encoder
+    var loaded = encoder.load_from_address(encoder.rax)
+    var fixup = Generators.X64.Fixup(loaded, found.name, 0)
+    if file_name == names.reload_kernel_library {
+        state.import_fixups.append(fixup)
+    } else if file_name == names.c_runtime_library {
+        if not state.library_imports.contains(found.name) {
+            state.library_imports.append(found.name)
+        }
+        state.library_fixups.append(fixup)
+    } else {
+        fixup.index = system_library_index(file_name)
+        note_a_system_import(fixup.index, found.name)
+        system_fixups.append(fixup)
+    }
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
+func system_library_index(file_name: String): Integer {
+    var found = system_libraries.index_of(file_name)
+    if found.class == Integer {
+        return found
+    }
+    system_libraries.append(file_name)
+    var imported = List<String>()
+    system_imports.append(imported)
+    return system_libraries.count - 1
+}
+
+func note_a_system_import(library_index: Integer, name: String) {
+    var imported = system_imports[library_index]
+    crash imported.class == List<String>
+    if not imported.contains(name) {
+        imported.append(name)
+    }
+}
+
+# ../../../documentation/architecture.md#the-targets
+func pass_foreign_arguments(
+    state: Generators.X64.EmitterState,
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+): Integer {
+    var frames = Generators.X64.Frames(state)
+    var encoder = state.encoder
+    frames.pass_arguments(call.arguments)
+    var decimal_count = 0
+    var index = 0
+    while index < call.decimal_sizes.count and index < 4 {
+        var size = call.decimal_sizes[index]
+        var register = state.parameter_registers[index]
+        crash register.class == Integer
+        if size > 0 {
+            encoder.decimal_register_from(index, register, size == 8)
+            decimal_count = decimal_count + 1
+        }
+        index = index + 1
+    }
+    return decimal_count
+}
+
+func prepare_a_foreign_call(_state: Generators.X64.EmitterState, _call: LowIntermediaryRepresentation.Instructions.CallAt, _decimal_count: Integer) { }

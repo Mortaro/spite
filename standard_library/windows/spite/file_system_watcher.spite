@@ -25,31 +25,13 @@ func _watch_folder(path: Path): Boolean {
     return _open_watch(written, written, "")
 }
 
-func _watch_file(file_path: Path): Boolean {
-    var path = file_path.written
-    var cut = path.length
-    var found = false
-    while cut > 0 and not found {
-        var before = path[cut - 1]
-        found = before == "/" or before == "\\"
-        if not found {
-            cut = cut - 1
-        }
-    }
-    var path_length = path.length
-    var name = path.slice(cut, path_length)
-    crash name.class == String
+func _separates_folders_at(path: String, at: Integer): Boolean {
+    var character = path[at]
+    return character == "/" or character == "\\"
+}
+
+func _watch_named(folder: String, path: String, name: String): Boolean {
     var lower_name = name.lower_case
-    var folder = "."
-    if cut > 1 {
-        var sliced_folder = path.slice(0, cut - 1)
-        crash sliced_folder.class == String
-        folder = sliced_folder
-    } else if cut == 1 {
-        var sliced_folder = path.slice(0, 1)
-        crash sliced_folder.class == String
-        folder = sliced_folder
-    }
     return _open_watch(folder, path, lower_name)
 }
 

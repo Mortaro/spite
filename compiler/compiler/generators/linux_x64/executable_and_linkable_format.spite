@@ -5,22 +5,15 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
-var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping)
+var no_convention = Generators.X64.CallingConvention()
+var no_state = Generators.X64.EmitterState()
+var system = LinuxEmitting(no_state)
+var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var code = Buffer()
-var data = Buffer()
+var layout = Generators.X64.DataLayout(emitter, code, 0)
 var imports = List<String>()
-var text_address = 4096
-var data_address = 0
-var image_base: Long = 4194304
 var page_size = 4096
 var header_size = 4096
-var address_table_offset = 0
-var label_offsets = List<Integer>()
-var slot_offsets = List<Integer>()
-var name_offsets = List<Integer>()
-var read_only_start = 0
-var read_only_labels = List<Boolean>()
-var shared_labels = List<Boolean>()
 var section_names = Buffer()
 var section_name_offsets = List<Integer>()
 var section_headers_offset = 0
@@ -41,273 +34,56 @@ var _string_table = 3
 var _allocated = 2
 var _allocated_and_writable = 3
 var _allocated_and_runnable = 6
+var _image_base: Long = 4194304
 
-func ExecutableAndLinkableFormat(starting_emitter: Emitter, starting_code: Buffer) {
+func ExecutableAndLinkableFormat(
+    starting_emitter: Generators.X64.Emitter,
+    starting_system: LinuxEmitting,
+    starting_code: Buffer,
+) {
     emitter = starting_emitter
+    system = starting_system
     code = starting_code
+    layout = Generators.X64.DataLayout(starting_emitter, starting_code, _image_base)
 }
 
 func written(): Buffer {
     var code_count = code.filled_bytes
-    var code_room = aligned(code_count, page_size)
-    data_address = text_address + code_room
-    imports = emitter.state.routine_names
+    var code_room = layout.aligned(code_count, page_size)
+    layout.data_address = layout.text_address + code_room
+    imports = system.routines.routine_names
+    layout.imports = imports
     lay_out_the_data()
     patch_the_code()
     lay_out_the_section_names()
     write_the_headers()
     write_padded(code, page_size)
-    write_padded(data, 8)
+    write_padded(layout.data, 8)
     write_the_section_headers()
     return file
 }
 
-func aligned(size: Integer, alignment: Integer): Integer {
-    return (size + alignment - 1) / alignment * alignment
-}
-
 func lay_out_the_data() {
-    address_table_offset = 0
+    layout.address_table_offset = 0
     var import_count = imports.count
-    var offset = aligned(8 * import_count, 8)
-    note_the_read_only_labels()
+    var start = layout.aligned(8 * import_count, 8)
+    var offset = layout.laid_out_the_program_data(start, page_size)
+    layout.make_room(offset)
     var index = 0
-    while index < emitter.state.program.data.count {
-        label_offsets.append(0)
-        index = index + 1
-    }
-    offset = laid_out_labels(offset, false)
-    index = 0
-    while index < emitter.state.foreign_names.count {
-        slot_offsets.append(offset)
-        offset = offset + 16
-        index = index + 1
-    }
-    index = 0
-    while index < emitter.state.foreign_names.count {
-        var name = emitter.state.foreign_names[index]
-        name_offsets.append(offset)
-        offset = offset + name.length + 1
-        index = index + 1
-    }
-    if emitter.state.call_shape.has_read_only_data {
-        read_only_start = aligned(offset, page_size)
-        offset = laid_out_labels(read_only_start, true)
-    }
-    fill_the_data(offset)
-}
-
-func note_the_read_only_labels() {
-    var program = emitter.state.program
-    var index = 0
-    while index < program.data.count {
-        read_only_labels.append(false)
-        shared_labels.append(false)
-        index = index + 1
-    }
-    fallback emitter.state.call_shape.has_read_only_data
-    index = 0
-    var constants = program.constant_labels.keys
-    while index < constants.count {
-        var label = constants[index]
-        read_only_labels[label] = true
-        shared_labels[label] = true
-        index = index + 1
-    }
-    if program.place_table >= 0 {
-        read_only_labels[program.place_table] = true
-    }
-    if program.call_table >= 0 {
-        read_only_labels[program.call_table] = true
-    }
-    index = 0
-    while index < program.pointer_labels.count {
-        var filled = program.pointer_labels[index]
-        shared_labels[filled] = false
-        index = index + 1
-    }
-}
-
-func laid_out_labels(start: Integer, read_only: Boolean): Integer {
-    var offset = start
-    var laid_out = Dictionary<String, Integer>()
-    var index = 0
-    while index < emitter.state.program.data.count {
-        if read_only_labels[index] == read_only {
-            var bytes = emitter.state.program.data[index]
-            var shared = shared_text_of(index, bytes)
-            if laid_out.contains(shared) {
-                var known = laid_out[shared]
-                crash known.class == Integer
-                label_offsets[index] = known
-            } else {
-                label_offsets[index] = offset
-                if not shared.is_empty {
-                    laid_out[shared] = offset
-                }
-                var bytes_count = bytes.filled_bytes
-                offset = aligned(offset + bytes_count, 8)
-            }
-        }
-        index = index + 1
-    }
-    return offset
-}
-
-# ../../../documentation/optimizations.md#each-text-a-crash-report-reads-is-written-once
-func shared_text_of(label: Integer, bytes: Buffer): String {
-    fallback shared_labels[label] == true
-    var text = bytes.read_as_string()
-    if text.class == String {
-        return text
-    }
-    return ""
-}
-
-func fill_the_data(size: Integer) {
-    var index = 0
-    while index < size {
-        data.append(0)
-        index = index + 1
-    }
-    index = 0
     while index < imports.count {
         var name = imports[index]
-        var routine = emitter.state.routine_offsets[name]
+        var routine = system.routines.routine_offsets[name]
         crash routine.class == Integer
-        var address = code_address(routine)
-        data.write_long_little_endian_at(address_table_offset + 8 * index, address)
+        var address = layout.code_address(routine)
+        layout.data.write_long_little_endian_at(layout.address_table_offset + 8 * index, address)
         index = index + 1
     }
-    index = 0
-    while index < emitter.state.program.data.count {
-        var bytes = emitter.state.program.data[index]
-        var label_offset = label_offsets[index]
-        crash label_offset.class == Integer
-        write_bytes_at(label_offset, bytes)
-        index = index + 1
-    }
-    index = 0
-    while index < emitter.state.foreign_names.count {
-        var name = emitter.state.foreign_names[index]
-        var name_offset = name_offsets[index]
-        crash name_offset.class == Integer
-        write_text_at(name_offset, name)
-        index = index + 1
-    }
-    fill_the_pointers()
-    fill_the_slots()
-}
-
-# ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
-func fill_the_pointers() {
-    var program = emitter.state.program
-    var index = 0
-    while index < program.pointer_labels.count {
-        var label = program.pointer_labels[index]
-        var place = program.pointer_places[index]
-        var target = program.pointer_targets[index]
-        var target_label = program.pointer_target_labels[index]
-        crash place.class == Integer
-        crash target.class == Integer
-        crash target_label.class == Integer
-        var label_offset = label_offsets[label]
-        crash label_offset.class == Integer
-        var address = label_address(target_label)
-        data.write_long_little_endian_at(label_offset + place, address + target)
-        index = index + 1
-    }
-}
-
-# ../../../documentation/hot_reload.md#the-parts
-func fill_the_slots() {
-    var keys = emitter.state.call_shape.slot_labels.keys
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        var label = emitter.state.call_shape.slot_labels[key]
-        var body = emitter.state.call_shape.body_offsets[key]
-        crash label.class == Integer
-        crash body.class == Integer
-        var label_offset = label_offsets[label]
-        crash label_offset.class == Integer
-        var address = code_address(body)
-        data.write_long_little_endian_at(label_offset, address)
-        index = index + 1
-    }
-}
-
-func code_address(offset: Integer): Long {
-    var base = image_base + text_address
-    return base + offset
-}
-
-func label_address(label: Integer): Long {
-    var label_offset = label_offsets[label]
-    crash label_offset.class == Integer
-    var base = image_base + data_address
-    return base + label_offset
-}
-
-# ../../../documentation/hot_reload.md#the-manifest
-func import_address(name: String): Long {
-    var place = imports.index_of(name)
-    crash place.class == Integer
-    var base = image_base + data_address
-    return base + address_table_offset + 8 * place
-}
-
-func write_text_at(at: Integer, text: String) {
-    var bytes: Buffer = text
-    write_bytes_at(at, bytes)
-}
-
-func write_bytes_at(at: Integer, bytes: Buffer) {
-    var index = 0
-    while index < bytes.filled_bytes {
-        data[at + index] = bytes[index]
-        index = index + 1
-    }
+    layout.fill_the_program_data()
 }
 
 func patch_the_code() {
-    emitter.state.import_fixups.each(fix_an_import)
-    emitter.state.library_fixups.each(fix_an_import)
-    emitter.state.data_fixups.each(fix_a_label)
-    emitter.state.slot_fixups.each(fix_a_slot)
-}
-
-func relative(at: Integer, target: Integer): Integer {
-    var next = text_address + at + 4
-    return target - next
-}
-
-func fix_an_import(fixup: Generators.X64.Fixup) {
-    var place = imports.index_of(fixup.target)
-    crash place.class == Integer
-    var target = data_address + address_table_offset + 8 * place
-    var distance = relative(fixup.at, target)
-    code.write_integer_little_endian_at(fixup.at, distance)
-}
-
-func fix_a_label(fixup: Generators.X64.Fixup) {
-    var label_offset = label_offsets[fixup.index]
-    crash label_offset.class == Integer
-    var distance = relative(fixup.at, data_address + label_offset)
-    code.write_integer_little_endian_at(fixup.at, distance)
-}
-
-func fix_a_slot(fixup: Generators.X64.Fixup) {
-    var target = slot_offsets[fixup.index]
-    if fixup.target == "name" {
-        target = name_offsets[fixup.index]
-    }
-    crash target.class == Integer
-    if fixup.target == "owner" {
-        target = target + 8
-    }
-    var distance = relative(fixup.at, data_address + target)
-    code.write_integer_little_endian_at(fixup.at, distance)
+    layout.patch_the_program_code()
+    layout.patch_the_library_calls_as_imports()
 }
 
 func write_padded(section: Buffer, alignment: Integer) {
@@ -318,21 +94,21 @@ func write_padded(section: Buffer, alignment: Integer) {
         index = index + 1
     }
     var file_count = file.filled_bytes
-    var padded = aligned(file_count, alignment)
+    var padded = layout.aligned(file_count, alignment)
     while file.filled_bytes < padded {
         file.append(0)
     }
 }
 
 func get_segment_count(): Integer {
-    if read_only_start > 0 {
+    if layout.read_only_start > 0 {
         return 4
     }
     return 3
 }
 
 func get_section_count(): Integer {
-    if read_only_start > 0 {
+    if layout.read_only_start > 0 {
         return 5
     }
     return 4
@@ -352,9 +128,9 @@ func lay_out_the_section_names() {
         section_names.append(0)
         index = index + 1
     }
-    var data_count = data.filled_bytes
+    var data_count = layout.data.filled_bytes
     var names_count = section_names.filled_bytes
-    section_headers_offset = data_address + aligned(data_count, 8) + aligned(names_count, 8)
+    section_headers_offset = layout.data_address + layout.aligned(data_count, 8) + layout.aligned(names_count, 8)
 }
 
 func write_the_headers() {
@@ -372,7 +148,7 @@ func write_the_headers() {
     word(_x86_64_machine)
     dword(1)
     var entry_offset = emitter.entry_offset()
-    var entry = code_address(entry_offset)
+    var entry = layout.code_address(entry_offset)
     qword(entry)
     qword(_file_header_size)
     qword(section_headers_offset)
@@ -385,16 +161,16 @@ func write_the_headers() {
     var sections = section_count
     word(sections)
     word(sections - 1)
-    var code_end = text_address + code.filled_bytes
+    var code_end = layout.text_address + code.filled_bytes
     write_a_segment(_loadable_segment, _readable + _runnable, 0, code_end, code_end)
-    var writable_size = data.filled_bytes
-    if read_only_start > 0 {
-        writable_size = read_only_start
+    var writable_size = layout.data.filled_bytes
+    if layout.read_only_start > 0 {
+        writable_size = layout.read_only_start
     }
-    write_a_segment(_loadable_segment, _readable + _writable, data_address, writable_size, writable_size)
-    if read_only_start > 0 {
-        var read_only_size = data.filled_bytes - read_only_start
-        var read_only_at = data_address + read_only_start
+    write_a_segment(_loadable_segment, _readable + _writable, layout.data_address, writable_size, writable_size)
+    if layout.read_only_start > 0 {
+        var read_only_size = layout.data.filled_bytes - layout.read_only_start
+        var read_only_at = layout.data_address + layout.read_only_start
         write_a_segment(_loadable_segment, _readable, read_only_at, read_only_size, read_only_size)
     }
     write_a_segment(_stack_segment, _readable + _writable, 0, 0, 0)
@@ -410,7 +186,7 @@ func write_a_segment(kind: Integer, flags: Integer, at: Integer, file_size: Inte
     var address: Long = 0
     var alignment = 16
     if kind == _loadable_segment {
-        address = image_base + at
+        address = layout.image_base + at
         alignment = page_size
     }
     qword(address)
@@ -439,19 +215,26 @@ func write_the_section_headers() {
     var code_count = code.filled_bytes
     var text_name = section_name_offsets[0]
     crash text_name.class == Integer
-    write_a_section(text_name, _program_bits, _allocated_and_runnable, text_address, code_count, 16)
-    var writable_size = data.filled_bytes
-    if read_only_start > 0 {
-        writable_size = read_only_start
+    write_a_section(text_name, _program_bits, _allocated_and_runnable, layout.text_address, code_count, 16)
+    var writable_size = layout.data.filled_bytes
+    if layout.read_only_start > 0 {
+        writable_size = layout.read_only_start
     }
     var data_name = section_name_offsets[1]
     crash data_name.class == Integer
-    write_a_section(data_name, _program_bits, _allocated_and_writable, data_address, writable_size, 8)
-    if read_only_start > 0 {
+    write_a_section(data_name, _program_bits, _allocated_and_writable, layout.data_address, writable_size, 8)
+    if layout.read_only_start > 0 {
         var read_only_name = section_name_offsets[2]
         crash read_only_name.class == Integer
-        var read_only_size = data.filled_bytes - read_only_start
-        write_a_section(read_only_name, _program_bits, _allocated, data_address + read_only_start, read_only_size, 8)
+        var read_only_size = layout.data.filled_bytes - layout.read_only_start
+        write_a_section(
+            read_only_name,
+            _program_bits,
+            _allocated,
+            layout.data_address + layout.read_only_start,
+            read_only_size,
+            8,
+        )
     }
     var names_name = section_name_offsets[3]
     crash names_name.class == Integer
@@ -472,7 +255,7 @@ func write_a_section(name: Integer, kind: Integer, flags: Integer, at: Integer, 
     dword(name)
     dword(kind)
     qword(flags)
-    var address = image_base + at
+    var address = layout.image_base + at
     qword(address)
     qword(at)
     qword(size)
@@ -499,4 +282,19 @@ func dword(value: Integer) {
 
 func qword(value: Long) {
     file.append_long_little_endian(value)
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func add_the_imports(host: Model.ReloadHost) {
+    var index = 0
+    while index < imports.count {
+        var name = imports[index]
+        var address = layout.import_address(name)
+        if emitter.state.library_imports.contains(name) {
+            host.library_imports[name] = address
+        } else {
+            host.imports[name] = address
+        }
+        index = index + 1
+    }
 }
