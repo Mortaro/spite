@@ -53,7 +53,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   compiling answers, and the copy of a function that knows it; `building/folded/walked_lookups.spite` whether a name
   looked up over the walked class's `.functions` or `.attributes` is there, in each copy of a walk.
 - `building/fill_reads.spite` and `building/repeated_fills.spite`: what one reflection fill read, and which fills
-  would read something else by now, so only those are made again
+  would read something else by now; the builder does not ask it yet and makes every fill again
   ([architecture.md](../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed)).
 - `building/writers.spite`: the writer a `Spite.Attribute<Value>` carries when `Value` is the attribute's own type, a
   function of the owner's class that writes the field; `Spite.Attribute.set_value` calls it. A write through a union or

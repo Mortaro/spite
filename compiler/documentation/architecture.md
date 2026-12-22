@@ -676,18 +676,22 @@ Reflection's objects are filled once no function waits (`Builder.fill_the_reflec
 nothing else reached. Building those can change what an earlier fill said: a new function reads `source_line`, so every
 fill that writes lines needs them now, or it makes a `Medal`, so `Medal.call_declarations` has one more.
 
+**Not on yet**: any such change makes every fill again (`Builder.describe_again`). The record below is kept, and
+`RepeatedFills.is_out_of_date` is not asked until a run over the whole suite proves that a kept fill always says what
+a new one would.
+
 - **What a fill read** is kept beside it (`building/fill_reads.spite`): each setting of `building/features.spite` it
   asked and the answer it got, how many written calls of its class it listed, how many classes the program had if it
   listed the copies of a template, and which classes its attributes hold.
-- **What is made again**: `building/repeated_fills.spite` compares that record with the program of now, and only a
-  fill that would read another answer is made again. A fill that asked for reads and writes, for calls or for wrappers
+- **What would be made again**: `building/repeated_fills.spite` compares that record with the program of now, and only a
+  fill that would read another answer needs making again. A fill that asked for reads and writes, for calls or for wrappers
   is made again when any of those changed. A fill whose class gained a function is made again as well.
 - **What may read more**: a question a fill asks about something that can still change goes into its record. A record
   that forgets one keeps an old answer in the program.
 - **How to see it**: `--high-ir` ends with one line per fill and how many times it was made
   (`filled Spite.Class:Medal: 2`).
 
-Before, any such change made every fill again. In a profile of Slop's physics check (133 s), the first round of fills took
+What it would save: in a profile of Slop's physics check (133 s), the first round of fills took
 31 s and the second 34 s.
 
 ### The waiting functions are built in the order they were asked for
