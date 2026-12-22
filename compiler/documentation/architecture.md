@@ -544,8 +544,8 @@ A count without a lock is a proof: [no other thread counts the class](proofs.md#
 [no other work runs](proofs.md#a-function-only-one-thread-runs-counts-plainly). When such a proof is wrong the program
 loses a count now and then and reads freed memory long after, so no expected output shows it reliably. A build made with
 `SPITE_WATCHES_THE_COUNTS=true` in the environment checks both proofs while the program runs
-(`lowering/count_watching.spite`). It is a setting of the tests alone, read beside `SPITE_CHECKS_EVERY_FUNCTION`
-(`take_the_test_settings`): no flag, no `Build` attribute, and not in the pages for programs.
+(`lowering/count_watching.spite`). It is a setting of the tests alone: no flag, no `Build` attribute, and not in the
+pages for programs.
 
 Before every count, with or without a lock, the build calls a watcher. An object keeps the first thread that counted it
 in the free upper half of the class number in front of it (the counted header, 64 bits for a number under 65,536), and
@@ -1475,6 +1475,16 @@ restarts.
   compiler names the fix that keeps coming back and crashes.
 
 A `fixed:` line names the line the mistake was on in the file that run read.
+
+### Fixes that meet in one place
+
+A fix never changes what another one already rewrote in the same pass (`AbstractSyntaxTree.Walk.Rewrites`). It waits, and the
+fixes run again on the tree that was read back, at most `most_fix_passes` times. If some still wait then, the compile starts over.
+
+Before the text is written, `check_it_keeps_the_code` compares it with what the file held before its fixes: as many conditions of each
+kind (equality, order, other), and as many different functions called. A condition and its opposite count as one kind, so
+turning a test around passes. A fix that removes code on purpose says so (`Diagnostics.Problem.removes_code`). This catches a lost test, but
+not one whose values were exchanged, so each new fix still needs its own tests.
 
 ### One compiler runs the restarts
 

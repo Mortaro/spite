@@ -37,7 +37,8 @@ One file goes through these steps, all before the next file is opened:
 1. **The lexer** cuts the text into tokens. Something that starts no token is kept as an `Unreadable`, and it reads on.
 2. **The parser** makes a tree of them. What does not fit the grammar is kept as an `Unfit`, and it reads on at the next
    safe point. So one file can tell several mistakes at once.
-3. **The fixes** change what has one right form. A file that changed is printed, written and read again.
+3. **The fixes** change what has one right form. A file that changed is printed, written and read again. When one fix has to wait for another, they run again on
+   what was read back.
 4. **The desugar** replaces every tag with the statements it stands for, so no later stage knows that tags exist.
 5. **The rules** look for mistakes.
 
@@ -56,7 +57,7 @@ written tag must survive:
   reads, into the functions a brace calls as well. A read of a local is followed through what the local holds.
 - **What it took.** A tag made while a piece runs again replaces the one made before, which `TakenSites` arranges.
 
-`live_watches.spite` ends the work once every class has been read: only then is it known which attributes some brace
+`symbols/live/` ends the work once every class has been read: only then is it known which attributes some brace
 reads, and those get a hidden observer.
 
 ## From name to name
@@ -71,7 +72,7 @@ chooses between the two.
 When everything has been read:
 
 - fixes that need several files run: a misnamed file is renamed, a `load` nothing needs goes, a `union` two classes
-  repeat moves to where both see it;
+  repeat moves to where both see it. Links and `load`s that name a moved file follow it, in markdown pages too (`mapping/markdown_pages.spite`);
 - classes with several files (a library class and its reopenings) are merged into one.
 
 Before a `load` is removed, `loaded_mentions.spite` looks through every file of every loaded folder for a use of it, also
@@ -90,7 +91,9 @@ out instead of stopping the compile (`files_on_disk.spite`).
 | the lexer and parser | `abstract_syntax_tree/lexer/`, `abstract_syntax_tree/parser/` |
 | the shapes of the tree | `abstract_syntax_tree/shapes/` |
 | walking a tree | `abstract_syntax_tree/walk/` |
-| tags | `abstract_syntax_tree/markup/`, `symbols/desugaring.spite`, `symbols/live_watches.spite` |
+| tags | `abstract_syntax_tree/markup/`, `symbols/desugaring.spite`, `symbols/live/` |
+| the library members the compiler names | `symbols/library_members.spite`, `symbols/library_names.spite` |
+| the digest of each file read, for the next start | `symbols/read_digests.spite` |
 | the rules and fixes of a file | `validators/abstract_syntax_tree/`, `fixes/tokens/`, `fixes/abstract_syntax_tree/` |
 
 ---

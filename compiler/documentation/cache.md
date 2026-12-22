@@ -44,7 +44,8 @@ A file passes four doors while it is read, and each has an entry:
 | desugared | the tree after its tags were replaced by plain Spite | the desugar |
 | checked | "every rule was met" | running the rules on the file |
 
-Everything after reading works on the whole program and is done again on every build.
+Everything after reading works on the whole program and is done again on every build. Should one of those stages ever keep something, its key has to say
+[whether threads can enter the program](optimizations.md#whether-threads-can-enter-is-asked-before-lowering), since references are then counted differently.
 
 ## Keys
 
@@ -60,6 +61,12 @@ and which classes a file asks about is only known by reading it. So such an entr
 
 An edit inside a function body changes that file's own entries and nobody else's, since no other file asked about the
 body. Making a class a singleton changes the answer to a question, and only the files that asked it are read again.
+
+### A file's digest comes from its bytes
+
+A digest of a large text takes time, so `.spite/file_digests` keeps the last one of each file. It is taken again only when the bytes just read have the same
+length and the same quick 64-bit hash as then. A file's size and time are never trusted: a copy, a backup or a `git checkout` can give other bytes the same ones.
+If the kept list is damaged, it is thrown away.
 
 ## Many sessions at once
 
@@ -79,7 +86,7 @@ A tree belongs to a compiler's source, not to its executable. While building, th
 and writes the digest of them all as the second line of the program's `.functions` file. A running compiler reads that line
 from its own `.functions` and uses it as the name of its tree, so a Windows and a Linux compiler of the same source share
 one. The library's folder for one system is left out of the digest, since only its system calls differ. A compiler without
-the line uses the digest of its executable.
+the line uses the digest of its executable's bytes, worked out on every compile.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
 same source, so a later round would take what an earlier one worked out and prove nothing. `bootstrap.sh`,
@@ -107,7 +114,8 @@ questions.
 
 The entry also holds what the desugar tells on the side: which source line each generated line came from, so an error in
 one still points at the program, and the notes about a brace whose reads the compiler cannot follow, which a hit prints
-again as a fresh build would.
+again as a fresh build would. Where the desugar replaced an attribute's value, the entry keeps the written one too (`AttributeDeclaration.written`), since
+that is what a fix saves.
 
 ## The checked entry
 

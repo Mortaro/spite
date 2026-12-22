@@ -20,7 +20,19 @@ The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
 | `reload_members.spite`, `written_dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
-`compiler/compiler/symbols/desugaring.spite` runs this for every file, and `symbols/live_watches.spite` adds what a class needs so that others can watch it.
+`compiler/compiler/symbols/desugaring.spite` runs this for every file. Once every class is read, `compiler/compiler/symbols/live/` adds what a class needs so that others can
+watch it:
+
+| File | Its work |
+|---|---|
+| `watches.spite` | the observers of the classes that are read, and the functions that watch them |
+| `watch.spite`, `chain_path.spite` | one object at the end of a chain, with every step that may be missing |
+| `holds.spite`, `holder.spite` | what a local holds, compared place by place with the last run |
+| `reads.spite` | what a function of another object reads, and whether it does more than that |
+| `operations.spite` | what an operation of a list reads of its items, taken from the library's own declarations |
+| `nodes.spite`, `reach.spite` | what a lookup in a tree answers, and which moves can change that, taken from the lookup's own body |
+| `types.spite`, `names.spite`, `name.spite` | an object read through a `type`, and what a written name stands for |
+| `texts.spite` | an object shown as text |
 
 ## A brace that runs again
 

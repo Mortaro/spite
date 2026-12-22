@@ -5,7 +5,7 @@ of that kind go? The first answer is the settings, the second is the build plan.
 
     spite                    a development build: starts fast, swaps in what you save
     spite --release          a release build: every optimisation
-    spite --check            no executable: every function is checked
+    spite --validate-unreached    no executable: every function is checked
 
 ## The settings
 
@@ -25,7 +25,19 @@ through reflection (`Environment.attributes["high_ir"].name`), so removing or mi
 `compiler/scripts/flag_is_one_line.sh` shows that adding a flag takes that one line.
 
 A flag that is no setting of the compiler may be a field of the program's own `Build`. Only the program's code can tell, so
-it is judged once the program's `Build` has been read.
+it is judged once the program's `Build` has been read. For that, the file replaces the library's `_refuse_the_undeclared`: here it refuses only words
+given by position.
+
+### What it answers
+
+The stages read a setting as an ordinary typed attribute, `environment.hot_reload`. Beside that, `Environment` answers:
+
+- `is_given(name)`: whether a flag or a variable gave the setting. A default from the program's own `spite/build.spite` counts only where nothing did
+  (`take_an_option`).
+- `given_flags()`: every flag as written, also those of the program's `Build`.
+- `handed_settings()`: the settings as flags again, for a process that the compiler starts, such as a reload or the compile server.
+
+What the program reads as `Build.<name>` comes from `CommandLine.build_constants()`, as the texts that conditions are folded from.
 
 `CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
 (the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
@@ -49,7 +61,7 @@ been read. It says which kind of build this is:
 |---|---|
 | release | `--release` |
 | development | everything else on Windows, and `--development`, `--hot-reload`, `--repl`, `--repl-port` |
-| check | `--check` |
+| validation | `--validate-unreached` without `--build` |
 | reload | a running program asked for its changed code |
 | typed line | a line was typed into a running program |
 
@@ -62,7 +74,8 @@ implementation of a part to use.
 build need different behaviour, the plan does one of three things:
 
 - **It leaves a pass or proof out of a list.** `proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` are the
-  lists, in the order they run. A development build runs no low pass at all, so its low list is empty.
+  lists, in the order they run. A development build runs no low pass at all, so its low list is empty. A build with a REPL leaves out the proof that every
+  attribute is read, since a typed line may read it.
 - **It hands a stage a setting**, named for what it does and not for the build that wants it: `shrinks_every_class`,
   `follows_parameters`.
 - **It hands a stage one of two implementations** of the same `type`, each in a folder of its own:

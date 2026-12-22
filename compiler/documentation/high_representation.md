@@ -46,7 +46,7 @@ first), it marks the changed tree, and a second build starts from the written on
 
 ## The typed desugar
 
-Most short forms become plain Spite while a file is read ([tags](reading.md#what-desugaring-a-tag-keeps-in-mind)). Three
+Most short forms become plain Spite while a file is read ([tags](reading.md#what-desugaring-a-tag-keeps-in-mind)). Some
 of them can't, because their plain form depends on types that are only known here. The builder asks `desugaring/` for the
 plain form when it meets one, and builds that instead.
 
@@ -80,10 +80,21 @@ class that can be made so. Any other answer type has no plain default, and a rul
 
 ### An argument cast is its plain call
 
-`show(index)`, where `show` takes a `String` and `index` is an `Integer`, is `show(index.to_string())`, and `paint(text)`, where
+`show(index)`, where `show` takes a `String` and `index` is an `Integer`, is `show(String(index))`, and `paint(text)`, where
 `Color` has a constructor that converts a `String`, is `paint(Color(text))`. The builder keeps the written argument beside its
 plain form. A rule that asks what a loop does with its items reads the plain form and sees that a call is made. A fix that
 prints the code prints the written one.
+
+### A form a list answers is a plain member
+
+`names.map(shout)` answers a list of whatever `shout` returns, and no function of the library can name that type. So for each list and each such type, `list_forms.spite`
+writes an ordinary function, as Spite text, in which the type is called `Answer`:
+
+- `map` and `map_with_index`, on a list or a range of numbers, and `sum_by`;
+- the forms that name a class of a union, such as `filter_files()`.
+
+The text is parsed and built like a function that the program wrote, though it is never put into a file. No later stage knows these functions by name. A pass that makes one
+faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
 
 ## What the later stages record on it
 
