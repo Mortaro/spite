@@ -9,7 +9,7 @@ var rule = Validators.HighIntermediaryRepresentation.CallThatNeverEnds.Validator
 var library = Mapping.LibraryFile()
 var written_members = Symbols.WrittenMembers()
 var walk = CallWalk()
-var functions = Dictionary<String, Model.FunctionModel>()
+var calling_functions = Dictionary<String, Model.FunctionModel>()
 var certain = Dictionary<String, List<String>>()
 var certain_lines = Dictionary<String, Integer>()
 var told = List<String>()
@@ -19,7 +19,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     walk = CallWalk()
-    functions = Dictionary<String, Model.FunctionModel>()
+    calling_functions = Dictionary<String, Model.FunctionModel>()
     certain = Dictionary<String, List<String>>()
     certain_lines = Dictionary<String, Integer>()
     told = List<String>()
@@ -37,7 +37,7 @@ func note_the_certain_calls(built: HighIntermediaryRepresentation.HighFunction) 
     fallback walk.calls_back(key)
     var calls = walk.certain_calls_of(built)
     fallback not calls.is_empty
-    functions[key] = built.function
+    calling_functions[key] = built.function
     certain[key] = calls
     var index = 0
     while index < calls.count {
@@ -50,7 +50,7 @@ func note_the_certain_calls(built: HighIntermediaryRepresentation.HighFunction) 
 }
 
 func judge(key: String) {
-    var function = functions[key]
+    var function = calling_functions[key]
     crash function
     var owner = context.program.class_named(function.owner)
     fallback owner and is_the_programs(function, owner) and not told.contains(key)
@@ -68,7 +68,7 @@ func judge(key: String) {
 }
 
 func function_of(key: String): Model.FunctionModel {
-    var function = functions[key]
+    var function = calling_functions[key]
     crash function
     return function
 }
