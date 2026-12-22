@@ -1,0 +1,85 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 1200
+
+func Parlour() {
+    var first = greeter.greeting()
+    console.print(first)
+    wait_for("compile_server")
+    console.print("the compile server listens")
+    write_greeter()
+    var waited = 0
+    var now = first
+    while now == first and waited < _most_waits {
+        sleep_a_little()
+        now = greeter.greeting()
+        waited = waited + 1
+    }
+    console.print(now)
+    var answer = first_answer()
+    console.print("the first answer is quick: {answer.starts_with("answered rebuilt")}")
+    console.print("the old mark named its address: {answer.contains(" at 6442450944 ")}")
+}
+
+func first_answer(): String {
+    var waited = 0
+    var found = answer_in_the_log()
+    while found.is_empty() and waited < _most_waits {
+        sleep_a_little()
+        found = answer_in_the_log()
+        waited = waited + 1
+    }
+    return found
+}
+
+func answer_in_the_log(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("answered ") {
+            return line
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func wait_for(extension: String) {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    var waited = 0
+    while not file.exists() and waited < _most_waits {
+        sleep_a_little()
+        waited = waited + 1
+    }
+}
+
+func sleep_a_little() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    program.sleep(fifty_milliseconds)
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/parlour.{extension}"
+}
+
+func write_greeter() {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string("func greeting(): String \{\n    return \"good evening\"\n}\n")
+    if not written {
+        console.print("greeter.spite could not be written")
+    }
+}

@@ -37,6 +37,7 @@ var _most_server_pauses = 6000
 func start(built_in: String, built_by: String, built_with: String, watched_folders: List<String>) {
     fallback not started
     started = true
+    _forget_what_an_earlier_run_left()
     working_folder = built_in
     compiler = built_by
     arguments = built_with
@@ -391,6 +392,24 @@ func _executable_stem(): String {
         return stem
     }
     return executable
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#what-an-ended-run-leaves-is-not-read-again
+func _forget_what_an_earlier_run_left() {
+    var stem = _executable_stem()
+    _forget_a_left_file("{stem}.compile_server_answering")
+    _forget_a_left_file("{stem}.compile_server_says")
+}
+
+func _forget_a_left_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var left = File(file_path)
+    fallback left.exists()
+    var removed = left.remove()
+    if not removed {
+        console.error("spite: '{path}', left by an earlier run, cannot be removed, so the first reload may take longer or tell what an earlier one told")
+    }
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-checks-run-after-the-swap
