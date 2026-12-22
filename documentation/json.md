@@ -95,7 +95,12 @@ func JsonLiteral() {
 `json.text` is the JSON text of a value, and `json.pretty_text` the same spread over lines, four spaces deeper for
 each level. `Json(from: String)` reads JSON text, `var json: Json? = text`, and answers `null` when the text is
 not one whole JSON value: a missing brace, anything after the value (`{} x`), a number too large for a `Double`
-(`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. The depth limit keeps text from
+(`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. It reads what a web
+browser's `JSON.parse` reads, spaces around the value and a lone text, number or `null` included, and refuses what it
+refuses: a leading zero (`01`), a raw control character inside a text, a trailing comma, a comment, `NaN`, single
+quotes and a byte order mark. Of two equal keys the last one is kept. Two things answer `null` where `JSON.parse`
+answers something: `1e999`, which it reads as infinity, and a lone surrogate escape (`"\ud800"`), which UTF-8 text
+cannot hold. The depth limit keeps text from
 outside from running the reader out of stack. Narrow it
 like any `T?`: `crash` when bad text is a bug, `fallback` when the program should carry on.
 
@@ -180,12 +185,38 @@ missing true
 
 ## A class converts from a JSON value
 
-`Boolean`, every number class, `String`, `List<T>` and `Dictionary<String, T>` each convert from a `Json`, answering
-their `?`: the value when the `Json` holds that kind, `null` otherwise. So a lookup casts with no `.value`:
-`var alive: Boolean? = json["player"]["alive"]`. `Integer` and the other whole numbers take a whole `Double` that
-fits them, so `3.7` into an `Integer` is `null`; a `Float` takes any `Double` it can hold. A `List<T>` or
-`Dictionary<String, T>` converts each element through `T(from: Json)`, and one element that does not convert makes
-the whole of it `null`.
+`Json` only holds what JSON holds and converts nothing: a value is used by casting it where it goes, and each class's
+own conversion from `Json` decides what it takes, answering its `?`. A text that holds a number is a number where one
+is wanted, and a number is a text where a text is wanted:
+
+```gdscript title=json_casts/json_casts.spite entry
+var console = Console()
+
+func JsonCasts() {
+    var json: Json? = "\{\"age\": 3, \"level\": \"12\", \"name\": \"Ada\"}"
+    crash json.class == Json
+    var shown: String? = json["age"]
+    var level: Integer? = json["level"]
+    var not_a_number: Integer? = json["name"]
+    console.print(shown, level, not_a_number)
+}
+```
+```output
+3 12 null
+```
+
+- `String` takes a text, and a number written as the number's own text: `3` is `"3"`, `1.5` is `"1.5"`.
+- Every number class takes a number, and a text through its own conversion from `String`: `"12"` is `12`,
+  `"abc"` and `"1e999"` are `null`. `Integer` and the other whole numbers take only a whole value that fits them, so
+  `3.7` into an `Integer` is `null`; a `Float` takes any `Double` it can hold.
+- `Boolean` takes only `true` and `false`, never a text, since the text `"false"` is not false.
+- A JSON `null`, a missing key, a list or an object is `null` into a `String`, a number or a `Boolean`.
+- A `List<T>` or `Dictionary<String, T>` converts each element through `T(from: Json)`, and one element that does
+  not convert makes the whole of it `null`. A lookup casts with no `.value`: `var alive: Boolean? =
+  json["player"]["alive"]`.
+
+A class of the program that writes its own `Level(from: Json)` decides for itself, and that conversion is the one
+used everywhere a `Level` is wanted.
 
 **A class of the program converts from a `Json` holding an object**, through the conversion the compiler writes for
 it: the class is made without arguments and each public attribute is filled from the key with its name, as written

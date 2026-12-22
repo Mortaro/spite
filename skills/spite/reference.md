@@ -1636,7 +1636,9 @@ like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a
 missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end
 (`if json["player"]["name"].value.class == String`). `Boolean`, the numbers, `String`, `List<T>` and `Dictionary<String, T>`
 convert from a `Json` answering their `?`, so `var alive: Boolean? = json["player"]["alive"]` needs no `.value`
-(whole numbers take only a whole `Double`; a list or dictionary converts each element). A class with special needs
+(each class's own conversion decides: a number takes a text through its conversion from `String`, `"12"` is `12` and
+`"abc"` null; a `String` takes a number as its text, `3` is `"3"`; a `Boolean` only `true`/`false`; whole numbers take
+only a whole value; a list or dictionary converts each element). A class with special needs
 writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
 program's reopen of `Json` (`spite/json/json.spite` beside the program, since `Json` is a library folder,
 `load "../spite"`), used wherever a `Circle` is written. A `Float` or `Double`, and whatever holds one (a list, a dictionary, a class with a
