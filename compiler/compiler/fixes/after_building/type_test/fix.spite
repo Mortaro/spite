@@ -29,8 +29,8 @@ func fixed_a_statement(
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: statement.value = fixed(context, values, statement.value)
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: statement.value = fixed(context, values, statement.value)
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: statement.value = fixed(context, values, statement.value)
-        AbstractSyntaxTree.Shapes.Statements.WhileStatement: statement.condition = fixed(context, values, statement.condition)
-        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: statement.condition = fixed(context, values, statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: statement.condition = fixed_a_condition(context, values, statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: statement.condition = fixed_a_condition(context, values, statement.condition)
         AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
         AbstractSyntaxTree.Shapes.Statements.IfStatement: return
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return
@@ -38,6 +38,17 @@ func fixed_a_statement(
         AbstractSyntaxTree.Shapes.Statements.Block: return
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
     }
+}
+
+# ../../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func fixed_a_condition(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    condition: Compiler.Expression?,
+): Compiler.Expression? {
+    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
+    var written = operators.written_form(condition)
+    return fixed(context, values, written)
 }
 
 func fixed_a_binary(
