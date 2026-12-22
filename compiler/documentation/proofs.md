@@ -818,7 +818,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   changed buffer, and then halts: "spite: 'header.read_integer_little_endian_at(body)' is outside its list: a
   bound proves only the top of an index, and this one is below 0 or the list changed, at ...".
 - **Lives in**: `high_intermediary_representation/building/width_reads.spite`, which reads the facts the bound
-  recorded (`statements.spite`, `read_a_bound_at_most`).
+  recorded (`loops.spite`, `read_a_bound_at_most`).
 - **Checked by**: tests/list_byte_numbers; conformance/byte_reads (the refusals).
 
 ### An index built from loop counters is proven by one guard
