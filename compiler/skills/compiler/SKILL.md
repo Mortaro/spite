@@ -36,6 +36,7 @@ is changed there too.
 | You add | Where |
 |---|---|
 | a flag | one `var` line in `compiler/spite/environment.spite`; a group there only when more must be said about it |
+| a check only compiler work needs, that reports and changes nothing | a word in `build_plan/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `build_plan/proof_list.spite` |
@@ -50,6 +51,9 @@ is changed there too.
   what the copy changes ([copies](../../documentation/architecture.md#a-copy-carries-every-field)).
 - **Number per function.** A made-up name or a list of sites never counts across functions, so a function is built the same
   whatever was built before it.
+- **A body notes each answer it reads that other functions add** (`context.body_reads.note`), at the `Context` table its
+  helpers read. A new such table gets a note, and `SPITE_COMPILER_CHECKS=body_reads` names a body that read without one
+  ([records](../../documentation/high_representation.md#a-body-records-what-it-read)).
 - **A node the desugar makes** is marked `is_desugared` and never placed in the file's tree.
 - **An instruction does one job.** A run-time halt is a `Check` or a `Stop` of its own.
 

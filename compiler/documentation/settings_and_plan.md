@@ -97,6 +97,29 @@ So every stage can be read without knowing which builds exist, and a new kind of
 every stage. `compiler/scripts/no_mode_in_stages.sh` counts the tests of the mode outside the plan and fails when there is
 one.
 
+### Checks for whoever works on the compiler
+
+A check that only reports, and that no program's author needs, is asked for with one process variable,
+`SPITE_COMPILER_CHECKS`, a list of words separated by commas. The plan reads it from the process, not from the
+settings, so a program setting of the same name never turns a check on. No flag, `Environment` attribute or `.env` line
+reaches it. `build_plan/asked_checks.spite` holds the words there are:
+
+| Word | What it does |
+|---|---|
+| `body_reads` | [checks every body's record of what it read](high_representation.md#checking-the-records) |
+| `drop_a_read` | with `body_reads`: the first body built again that reads its retyped parameters gets none and leaves that reading out of its record, so the check must name it |
+
+A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
+only what the check compares. A word that isn't a check is an error that names the checks there are, so a typing
+mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
+neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the
+compile fails.
+
+Older test hooks have process variables of their own and could move here: `SPITE_WATCHES_THE_COUNTS`
+(`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS` (`fixes/fixes.spite`),
+`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`) and `SPITE_MOVE_BEFORE_READING`
+(`symbols/files_on_disk.spite`).
+
 ## Where to look
 
 | What | In `compiler/compiler/` |

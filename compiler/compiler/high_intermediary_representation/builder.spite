@@ -40,6 +40,7 @@ func build(): HighProgram {
         context.builds_whole = true
         var alone = built_once()
         context.builds_whole = false
+        check_the_body_reads()
         return alone
     }
     var model_before = Building.ModelCheckpoint(context.program)
@@ -68,6 +69,7 @@ func build(): HighProgram {
     }
     context.late_wrappers_start_again = false
     context.builds_whole = false
+    check_the_body_reads()
     return built
 }
 
@@ -1015,12 +1017,14 @@ func finish_after_the_defaults(function: Model.FunctionModel, defaults: Statemen
     made.is_from_the_source = true
     made.leading_defaults = defaults
     program.built_functions.append(made)
+    keep_the_reads(function)
 }
 
 # ../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_class = owner
     context.current_function = function
+    context.body_reads.start(context.plan.checks_the_body_reads)
     context.object_count = 0
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
@@ -1095,6 +1099,88 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
     program.built_functions.append(made)
+    keep_the_reads(function)
+}
+
+# ../../documentation/high_representation.md#a-body-records-what-it-read
+func keep_the_reads(function: Model.FunctionModel) {
+    fallback context.body_reads.is_on
+    var key = function.key()
+    context.kept_reads[key] = context.body_reads.text()
+}
+
+# ../../documentation/high_representation.md#checking-the-records
+func check_the_body_reads() {
+    fallback context.plan.checks_the_body_reads and not gathering.has_found_something
+    var firsts = program.built_functions.copy()
+    var problem_count = gathering.problems.count
+    var place_count = gathering.told_places.count
+    var failed_count = gathering.failed_checks.count
+    var before = Building.Checkpoint(context, program)
+    var missed = List<String>()
+    var same = 0
+    var noticed = 0
+    var index = 0
+    while index < firsts.count {
+        var first = firsts[index]
+        var answer = read_again(first)
+        if answer == "same" {
+            same = same + 1
+        }
+        if answer == "noticed" {
+            noticed = noticed + 1
+        }
+        if answer == "missed" {
+            var shown = first.function.shown_owner()
+            var name = first.function.written_name()
+            missed.append("{shown}.{name}")
+        }
+        index = index + 1
+    }
+    before.put_back()
+    gathering.problems.truncate(problem_count)
+    gathering.told_places.truncate(place_count)
+    gathering.failed_checks.truncate(failed_count)
+    var console = Console()
+    var line_index = 0
+    while line_index < missed.count {
+        var body = missed[line_index]
+        console.error("a record missed what it read: {body}")
+        line_index = line_index + 1
+    }
+    console.error("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
+}
+
+# ../../documentation/high_representation.md#checking-the-records
+func read_again(first: HighFunction): String {
+    var function = first.function
+    fallback first.is_from_the_source and function.declaration and not function.is_synthetic
+    var key = function.key()
+    var first_reads = ""
+    var kept = context.kept_reads[key]
+    if kept {
+        first_reads = kept
+    }
+    var first_printer = Printers.HighIntermediaryRepresentation.Printer(first)
+    var first_text = first_printer.text()
+    var count_before = program.built_functions.count
+    context.site_ordinals = Dictionary<String, Integer>()
+    context.body_reads.forgets_one = context.plan.drops_a_read
+    build_unless_filtered_out(function)
+    context.body_reads.forgets_one = false
+    fallback program.built_functions.count > count_before
+    var again = program.built_functions[count_before]
+    var again_printer = Printers.HighIntermediaryRepresentation.Printer(again)
+    var again_text = again_printer.text()
+    var again_reads = context.body_reads.text()
+    program.built_functions.truncate(count_before)
+    if again_text == first_text {
+        return "same"
+    }
+    if again_reads != first_reads {
+        return "noticed"
+    }
+    return "missed"
 }
 
 func declare_parameter(parameter: Model.ParameterModel) {
