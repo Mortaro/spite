@@ -31,6 +31,7 @@ var in_a_function = false
 var written_texts = List<String>()
 var function_locals = List<String>()
 var held = HeldReads()
+var source_lines = SourceLines()
 var reading_the_passed = false
 var passed_declared = List<String>()
 var given_before = List<String>()
@@ -86,6 +87,7 @@ var setup = List<Compiler.WrittenStatement>()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 var generated: GeneratedMembers
 var types: VisibleTypes
+var item_reads: ItemReads
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func LivePieces(
@@ -96,6 +98,7 @@ func LivePieces(
     file = starting_file
     generated = starting_generated
     types = starting_types
+    item_reads = ItemReads(this)
     file.declarations.each(learn_a_declaration)
 }
 
@@ -259,7 +262,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
         lines.append("    fallback {site}")
     }
     add_the_definitions(lines)
-    piece_lines[function_name] = line_of(value)
+    piece_lines[function_name] = source_lines.line_of_an_expression(value)
     piece_definers[function_name] = printed_definers
     piece_values[function_name] = value
     if passed_sites.contains(name) {
@@ -274,7 +277,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var text = lines.join("\n")
     pieces.append(text)
     note_the_reads(index)
-    var piece_line = line_of(value)
+    var piece_line = source_lines.line_of_an_expression(value)
     note_the_writes("\{{printed}}", piece_line)
     if not follows {
         unfollowed_pieces.append(index)
@@ -351,7 +354,7 @@ func note_the_reads(index: Integer) {
 
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func report(printed: String, value: Compiler.Expression) {
-    var line = line_of(value)
+    var line = source_lines.line_of_an_expression(value)
     note_unfollowed("\{{printed}}", line)
 }
 
@@ -368,22 +371,6 @@ func note_unfollowed(printed: String, line: Integer) {
     crash first.class == String
     file.live_unfollowed.append("{printed}|{first}")
     file.live_unfollowed_lines.append(line)
-}
-
-func line_of(value: Compiler.Expression): Integer {
-    switch value {
-        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return value.line
-        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return value.line
-    }
 }
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
@@ -541,7 +528,7 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
     }
     var target = member.target
     crash target
-    read_an_item_of_a_block(target, member.name)
+    item_reads.note_a_lost_item(member)
     if answers_a_value(target) {
         read_expression(target)
         return
@@ -556,16 +543,6 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
         unfollow(printed)
     }
     read_expression(target)
-}
-
-# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func read_an_item_of_a_block(target: Compiler.Expression, member: String) {
-    fallback in_the_region and target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
-    var list = target.target
-    fallback list and list.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var region_value = region_locals[list.name]
-    fallback region_value.class == String
-    watch("@{list.name}={region_value}", "[].{member}")
 }
 
 func read_a_member_of_a_name(
@@ -600,6 +577,7 @@ func is_an_object_class(head: String): Boolean {
 
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     judge_a_changing_call(call)
+    item_reads.read_what_is_handed(call)
     if calls_on_its_own_local(call.callee) {
         read_a_held_call(call.callee)
         call.arguments.each(read_a_value)
@@ -725,9 +703,7 @@ func held_root_of(value: Compiler.Expression?): String {
         return held_root_of_a_name(value.name)
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        var listed = held_root_of(value.target)
-        fallback not listed.is_empty
-        return "{listed}.[]"
+        return item_reads.root_of(value)
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var inner = held_root_of(value.target)
@@ -760,7 +736,11 @@ func is_made_here(name: String): Boolean {
 
 # ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func read_a_held_call(callee: Compiler.Expression?) {
-    fallback in_a_function and callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    if not in_a_function {
+        item_reads.read_a_call_on_a_local(callee)
+        return
+    }
     var held_root = held_root_of(callee.target)
     fallback not held_root.is_empty
     watch(held_root, callee.name)
@@ -808,6 +788,9 @@ func place_of(value: Compiler.Expression?): String {
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         var printer = Printers.Spite.ExpressionPrinter(value)
         return printer.text()
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return item_reads.place_of_a_sum(value)
     }
     return chain_of(value)
 }
@@ -928,7 +911,7 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
     in_the_region = false
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var printed = printer.text()
-    var line = line_of(expression)
+    var line = source_lines.line_of_an_expression(expression)
     return accepts_a_region("\{{printed}}", line)
 }
 

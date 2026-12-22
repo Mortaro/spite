@@ -2,24 +2,11 @@ var follows = true
 var roots = List<String>()
 var members = List<String>()
 var walked = List<String>()
+var handed_items = Dictionary<String, String>()
 var typed = ""
 var typed_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var held = AbstractSyntaxTree.Markup.HeldReads()
-var changing_calls = [
-    "append"
-    "prepend"
-    "insert"
-    "remove_at"
-    "remove_first"
-    "remove_last"
-    "remove"
-    "clear"
-    "set_at"
-    "sort"
-    "reverse"
-    "subscribe"
-    "unsubscribe"
-]
+var given = AbstractSyntaxTree.Markup.GivenAgain()
 var watches: LiveWatches
 var tree: AbstractSyntaxTree.Shapes.SourceFile
 var current: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
@@ -248,7 +235,13 @@ func read_through(target: Compiler.Expression?, name: String) {
         give_up()
         return
     }
-    fallback not watches.is_a_container(typed)
+    if watches.is_a_container(typed) {
+        var listed = path_of(target)
+        if listed.is_empty and not is_made_here(target) {
+            give_up()
+        }
+        return
+    }
     var types = LiveTypes(watches)
     fallback not types.is_an_enum(typed, typed_in)
     var outer = typed
@@ -281,7 +274,7 @@ func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
 
 # ../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    call.arguments.each(read_a_value)
+    read_the_arguments(call)
     if names_a_singleton(call.callee) {
         give_up()
         return
@@ -309,6 +302,43 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     read_a_method(callee.target, callee.name)
 }
 
+# ../../../documentation/markup.md#what-a-list-is-asked
+func read_the_arguments(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var handed = function_handed(argument)
+        if handed and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+            hand_the_items(handed, call.callee.target)
+        } else {
+            read_expression(argument)
+        }
+        index = index + 1
+    }
+}
+
+func function_handed(argument: Compiler.Expression): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not names_a_local(argument.name) and not watches.has_the_attribute(tree, argument.name)
+    var holds = LiveHolds(watches)
+    return holds.function_named(tree, argument.name)
+}
+
+# ../../../documentation/markup.md#what-a-list-is-asked
+func hand_the_items(handed: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, target: Compiler.Expression?) {
+    if walked.contains(handed.name) {
+        give_up()
+        return
+    }
+    type_of(target)
+    var taken = handed.parameters.first
+    var path = path_of(target)
+    if taken and watches.is_a_container(typed) and not path.is_empty {
+        handed_items["{handed.name}:{taken.name}"] = "{path}.[]"
+    }
+    read_a_function(handed)
+}
+
 func read_a_called_name(name: String) {
     var called = watches.function_answering(tree, name)
     if called and not names_a_local(name) {
@@ -321,10 +351,8 @@ func read_a_called_name(name: String) {
 # ../../../documentation/markup.md#what-another-objects-function-reads
 func read_a_method(target: Compiler.Expression?, name: String) {
     type_of(target)
-    if watches.is_a_container(typed) {
-        if changing_calls.contains(name) and not is_made_here(target) {
-            give_up()
-        }
+    if typed_in and watches.is_a_container(typed) {
+        ask_a_list(target, typed, typed_in, name)
         return
     }
     var nodes = LiveNodes(watches)
@@ -333,6 +361,28 @@ func read_a_method(target: Compiler.Expression?, name: String) {
         return
     }
     read_through(target, name)
+}
+
+# ../../../documentation/markup.md#what-a-list-is-asked
+func ask_a_list(
+    target: Compiler.Expression?,
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+) {
+    if watches.operations.changes_it(written, where, name) {
+        if not is_made_here(target) {
+            give_up()
+        }
+        return
+    }
+    fallback not watches.operations.is_declared(written, where, name)
+    var path = path_of(target)
+    if path.is_empty {
+        give_up()
+    } else {
+        add(path, name)
+    }
 }
 
 # ../../../documentation/markup.md#what-another-objects-function-reads
@@ -405,7 +455,7 @@ func is_made_here(value: Compiler.Expression?): Boolean {
     }
     var holds = LiveHolds(watches)
     var declared = holds.declaration_in(current.body, value.name)
-    fallback declared and not is_given_again(current.body, declared)
+    fallback declared and not given.is_given_again(current.body, declared)
     return held.is_made_here(declared.value)
 }
 
@@ -434,12 +484,16 @@ func path_of(value: Compiler.Expression?): String {
 
 func path_of_a_name(name: String): String {
     var holds = LiveHolds(watches)
-    fallback not holds.is_a_parameter(current, name)
+    if holds.is_a_parameter(current, name) {
+        var handed = handed_items["{current.name}:{name}"]
+        fallback handed.class == String
+        return handed
+    }
     var declared = holds.declaration_in(current.body, name)
     if not declared {
         return name
     }
-    fallback not is_given_again(current.body, declared)
+    fallback not given.is_given_again(current.body, declared)
     return path_of(declared.value)
 }
 
@@ -455,54 +509,4 @@ func path_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
     var step = nodes.step_of(call, callee.name, tree)
     fallback not step.is_empty
     return "{target}.{step}"
-}
-
-# ../../../documentation/markup.md#what-another-objects-function-reads
-func is_given_again(
-    block: AbstractSyntaxTree.Shapes.Statements.Block?,
-    declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
-): Boolean {
-    fallback block
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        if gives_again(statement, declared) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func gives_again(
-    statement: Compiler.WrittenStatement,
-    declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
-): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        return statement.name == declared.name and statement !== declared
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        var target = statement.target
-        fallback target and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-        return target.name == declared.name
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        return is_given_again(statement.then_branch, declared) or is_given_again(statement.else_branch, declared)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-        return is_given_again(statement.body, declared)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
-        return is_given_again(statement, declared)
-    }
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
-    var index = 0
-    while index < statement.cases.count {
-        var switch_case = statement.cases[index]
-        if is_given_again(switch_case.body, declared) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }

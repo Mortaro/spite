@@ -22,11 +22,13 @@ var symbols: SymbolTable
 var written_names: LiveNames
 var fitting_paths = Dictionary<String, List<String>>()
 var followed = Dictionary<String, Boolean>()
+var operations: LiveOperations
 
 # ../../../documentation/markup.md#another-objects-attribute
 func LiveWatches(starting_symbols: SymbolTable) {
     symbols = starting_symbols
     written_names = LiveNames(starting_symbols)
+    operations = LiveOperations(this)
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
@@ -282,17 +284,17 @@ func watch_a_piece(
             distinct.append(root)
         } else if not distinct.contains(root) and root.starts_with("@") {
             distinct.append(root)
-            follow_a_local(reader, generated, piece, root, roots, members, lines, heard, holds)
+            follow_a_local(reader, generated, piece, root, roots, members, holds)
         } else if not distinct.contains(root) {
             distinct.append(root)
             watch_a_root(reader, generated, piece, root, roots, members, lines, watched, heard)
+            note_the_chain(root, reader, generated, holds)
         }
         index = index + 1
     }
     holds.counts_its_runs = watched.any(hears_a_node)
     holds.hold(reader, generated, piece, roots, members, lines)
     var watching = lines_watching(watched, holds.holders > 0)
-    add_the_given(reader, generated, piece, holds, watched.count, watching)
     fallback not watching.is_empty or not heard.is_empty or not lines.is_empty
     if not watching.is_empty {
         lines.append("")
@@ -357,15 +359,39 @@ func lines_watching(watched: List<LiveWatch>, holds_more: Boolean): List<String>
     return watching
 }
 
-# ../../../documentation/markup.md#what-another-objects-function-reads
-func add_the_given(
+# ../../../documentation/markup.md#one-change-runs-a-piece-once
+func note_the_chain(
+    root: String,
     reader: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
-    piece: String,
     holds: LiveHolds,
-    places_taken: Integer,
-    watching: List<String>,
 ) {
+    var value = generated.parsed_expression(root, generated.next_line)
+    type_of(value, reader)
+    var written = bare(found_type)
+    fallback not written.is_empty and found_in
+    var paths = paths_of(written, found_in)
+    paths.each(holds.chain_paths.append)
+}
+
+func paths_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var types = LiveTypes(this)
+    if types.is_a_type(written, where) {
+        return types.paths_given_to(written, where)
+    }
+    var tree = class_tree_of(written, where)
+    if not tree {
+        return List<String>()
+    }
+    return [tree.path]
+}
+
+# ../../../documentation/markup.md#what-another-objects-function-reads
+func lines_giving(
+    reader: AbstractSyntaxTree.Shapes.SourceFile,
+    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+    holds: LiveHolds,
+): List<String> {
     var given = List<String>()
     var index = 0
     while index < holds.given_names.count {
@@ -377,20 +403,62 @@ func add_the_given(
         crash written.class == String
         crash where
         if given_place == "" and holder.class == String {
-            var place = places_taken + index
             var value = generated.parsed_expression(shown, generated.next_line)
-            var path = LivePath(this, reader, place)
+            var path = LivePath(this, reader, index)
             path.follow(value, shown)
             var qualified = qualified_type_of(written, where)
             path.declare(given, qualified)
-            given.append("    {holder}(watched_{place})")
+            given.append("    {holder}(watched_{index})")
         }
         index = index + 1
     }
-    fallback not given.is_empty
-    watching.append("    _live_start_{piece}()")
-    given.each(watching.append)
-    watching.append("    _live_stop_{piece}()")
+    return given
+}
+
+# ../../../documentation/markup.md#what-a-list-is-asked
+func asked_of_an_item(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+    item_type: String,
+    item_where: AbstractSyntaxTree.Shapes.SourceFile?,
+): List<String> {
+    var item = bare(item_type)
+    if item.is_empty or not item_where {
+        return List<String>()
+    }
+    var types = LiveTypes(this)
+    var names = List<String>()
+    if types.is_a_type(item, item_where) {
+        names = types.member_names(item, item_where)
+    } else {
+        var tree = class_tree_of(item, item_where)
+        if tree {
+            names = names_answered(tree)
+        }
+    }
+    return operations.members_asked(written, where, name, names)
+}
+
+func names_answered(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var names = List<String>()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            names.append(declaration.name)
+        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.parameters.is_empty and is_from_the_file(declaration) {
+            var length = declaration.name.length
+            var short = declaration.name.slice(4, length)
+            if declaration.name.starts_with("get_") and short.class == String {
+                names.append(short)
+            } else {
+                names.append(declaration.name)
+            }
+        }
+        index = index + 1
+    }
+    return names
 }
 
 # ../../../documentation/markup.md#what-another-objects-function-reads
@@ -408,6 +476,9 @@ func give_the_functions(
         crash member.class == String
         if not root.starts_with("%") and not root.starts_with("@") {
             var given = given_for(reader, generated, holds, root, member)
+            if given.is_empty {
+                given = given_for_the_items(reader, generated, holds, root, member)
+            }
             if not given.is_empty {
                 roots[index] = given
             }
@@ -442,6 +513,22 @@ func given_for(
     var shown = printer.text()
     var given = holds.give(shown, "", written, where)
     return "{given}{steps}"
+}
+
+# ../../../documentation/markup.md#what-a-list-is-asked
+func given_for_the_items(
+    reader: AbstractSyntaxTree.Shapes.SourceFile,
+    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+    holds: LiveHolds,
+    root: String,
+    member: String,
+): String {
+    var value = generated.parsed_expression(root, generated.next_line)
+    type_of(value, reader)
+    var written = bare(found_type)
+    var where = found_in
+    fallback where and is_a_container(written) and holds.asks_the_items(written, where, member)
+    return holds.give(root, "", written, where)
 }
 
 # ../../../documentation/markup.md#what-another-objects-function-reads
@@ -697,8 +784,6 @@ func follow_a_local(
     root: String,
     roots: List<String>,
     members: List<String>,
-    lines: List<String>,
-    heard: List<String>,
     holds: LiveHolds,
 ) {
     var equals = root.index_of("=")
@@ -720,187 +805,20 @@ func follow_a_local(
     var where = holds.found_in
     var read = members_of(root, roots, members)
     if written.is_empty or not where {
-        fallback not read.all(is_read_of_an_item)
         tell(reader, name, "")
         return
     }
     fallback not values.contains(written)
-    if is_a_container(written) and not is_answered(value, reader) {
-        hear_the_list_it_holds(reader, name, written, written_value, value, roots, members)
-    }
-    if is_held_from_a_block(written, where, read) {
-        var given = holds.give(name, place, written, where)
-        give_what_is_read(given, read, roots, members)
-        return
-    }
-    var names = names_heard(reader, name, root, written, where, roots, members)
-    fallback not names.is_empty
-    names.each(heard.append)
-    var qualified = qualified_type_of(written, where)
-    var held_watched = present_test("watched", written, where)
-    var followed = "_live_followed_{piece}_{name}"
-    lines.append("var {followed} = List<{qualified}>()")
-    lines.append("")
-    lines.append("func _live_follow_{piece}_{name}(watched: {qualified}?) \{")
-    lines.append("    fallback {held_watched}")
-    lines.append("    watched.jsx_watch_writes(_live_heard_{piece})")
-    lines.append("    {followed}.append(watched)")
-    lines.append("}")
-    lines.append("")
-    lines.append("func _live_forget_{piece}_{name}() \{")
-    lines.append("    var index = 0")
-    lines.append("    while index < {followed}.count \{")
-    lines.append("        var watched = {followed}[index]")
-    lines.append("        watched.jsx_unwatch_writes(_live_heard_{piece})")
-    lines.append("        index = index + 1")
-    lines.append("    }")
-    lines.append("    {followed}.clear()")
-    lines.append("}")
-    var body = body_of(reader, "_live_in_{piece}")
-    crash body
-    var forget = generated.parsed_expression("_live_forget_{piece}_{name}()", generated.next_line)
-    var forgetting = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(forget)
-    body.statements.insert(0, forgetting)
-    follow_after(generated, body, name, "_live_follow_{piece}_{name}({name})")
+    var given = holds.give(name, place, written, where)
+    give_what_is_read(given, read, roots, members)
 }
 
-# ../../../documentation/markup.md#a-list-a-brace-reads
-func hear_the_list_it_holds(
-    reader: AbstractSyntaxTree.Shapes.SourceFile,
-    name: String,
-    written: String,
-    written_value: String,
-    value: Compiler.Expression,
-    roots: List<String>,
-    members: List<String>,
-) {
-    if names_a_list_of_the_file(reader, value, roots) {
-        roots.append(written_value)
-        members.append("[]")
-    } else {
-        tell(reader, name, written)
-    }
-}
-
-func names_a_list_of_the_file(
-    reader: AbstractSyntaxTree.Shapes.SourceFile,
-    value: Compiler.Expression,
-    roots: List<String>,
-): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return has_the_attribute(reader, value.name)
-    }
-    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and value.target
-    var printer = Printers.Spite.ExpressionPrinter(value.target)
-    var outer = printer.text()
-    return roots.contains(outer)
-}
-
-func is_read_of_an_item(member: String): Boolean {
-    return member.starts_with("[].")
-}
-
-func is_answered(value: Compiler.Expression, reader: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    return value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression or is_answered_by_a_node(value, reader)
-}
-
-# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func is_held_from_a_block(
-    written: String,
-    where: AbstractSyntaxTree.Shapes.SourceFile,
-    read: List<String>,
-): Boolean {
-    if is_a_container(written) or is_a_node(written, where) {
-        return true
-    }
-    var index = 0
-    while index < read.count {
-        if is_answered_by_a_function(written, where, read[index]) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+# ../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func give_what_is_read(given: String, read: List<String>, roots: List<String>, members: List<String>) {
     var index = 0
     while index < read.count {
-        var member = read[index]
-        if is_read_of_an_item(member) {
-            var opening = "[]."
-            var start = opening.length
-            var length = member.length
-            var below = member.slice(start, length)
-            crash below.class == String
-            roots.append("{given}.[]")
-            members.append(below)
-        } else {
-            roots.append(given)
-            members.append(member)
-        }
-        index = index + 1
-    }
-}
-
-func body_of(
-    tree: AbstractSyntaxTree.Shapes.SourceFile,
-    function_name: String,
-): AbstractSyntaxTree.Shapes.Statements.Block? {
-    var index = 0
-    while index < tree.declarations.count {
-        var declaration = tree.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == function_name {
-            return declaration.body
-        }
-        index = index + 1
-    }
-    return null
-}
-
-func follow_after(
-    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
-    block: AbstractSyntaxTree.Shapes.Statements.Block?,
-    name: String,
-    call: String,
-) {
-    fallback block
-    var followed = List<Compiler.WrittenStatement>()
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        followed.append(statement)
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
-            var called = generated.parsed_expression(call, statement.line)
-            var calling = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
-            calling.line = statement.line
-            followed.append(calling)
-        }
-        follow_inside(generated, statement, name, call)
-        index = index + 1
-    }
-    block.statements = followed
-}
-
-func follow_inside(
-    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
-    statement: Compiler.WrittenStatement,
-    name: String,
-    call: String,
-) {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        follow_after(generated, statement.then_branch, name, call)
-        follow_after(generated, statement.else_branch, name, call)
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-        follow_after(generated, statement.body, name, call)
-    }
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
-    var index = 0
-    while index < statement.cases.count {
-        var switch_case = statement.cases[index]
-        follow_after(generated, switch_case.body, name, call)
+        roots.append(given)
+        members.append(read[index])
         index = index + 1
     }
 }
@@ -1060,7 +978,10 @@ func type_a_list_member(outer: String, where: AbstractSyntaxTree.Shapes.SourceFi
     }
     var pair = item_of(outer, "Dictionary<")
     var comma = pair.index_of(", ")
-    fallback comma.class == Integer
+    if comma.class != Integer {
+        found_type = operations.answer_of(outer, where, name)
+        return
+    }
     var pair_length = pair.length
     var key = pair.slice(0, comma)
     var value = pair.slice(comma + 2, pair_length)

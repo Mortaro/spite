@@ -50,6 +50,22 @@ func type_an_answer(written: String, where: AbstractSyntaxTree.Shapes.SourceFile
     watches.found_in = declared.owner
 }
 
+# ../../../documentation/markup.md#what-a-list-is-asked
+func member_names(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var names = List<String>()
+    var declared = watches.written_names.declared(written, where)
+    if not declared or declared.declaration.class != AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+        return names
+    }
+    var index = 0
+    while index < declared.declaration.members.count {
+        var member = declared.declaration.members[index]
+        names.append(member.name)
+        index = index + 1
+    }
+    return names
+}
+
 func member_named(declaration: Compiler.Declaration, name: String): AbstractSyntaxTree.Shapes.Types.TypeMember? {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
     var index = 0

@@ -350,6 +350,45 @@ returned by a function used as a value) may be changed by anyone holding it, so 
 its type may run the piece, and a proof across it is undone as for any call that may write
 ([failure.md](failure.md#nothing-fails-silently)).
 
+### A list read item by item
+
+An item read from a list is a read of that item, however it is written: `var pod = pods[index]` and then `pod.size`,
+`pods[index].size` in place, or `pods.sum_size()`. The brace runs again when the list changes and when the `size` of an
+item it read is written; an item it did not read runs nothing.
+
+```gdscript
+var pods = List<Pod>()
+
+func Board() {
+    <Label shown={size_at(1)} />
+    <Label shown={pods.sum_size()} />
+}
+
+func size_at(index: Integer): Integer {
+    fallback index >= 0 and index < pods.count
+    return pods[index].size
+}
+```
+
+The first label hears only the second pod, the other one every pod.
+
+A long list costs what changed. A run compares each item it reads with the one the last run read in that place, and listens
+only to those that are new: an `append` to ten thousand pods joins one, and a write to one joins none. When items were
+taken out or moved, the run leaves those it no longer reads. A piece that also reads an object of the same class
+through a chain of attributes leaves and joins all of them on each run instead, so that one write still runs it once.
+
+### What a list is asked
+
+An operation written from an attribute (`sum_size`, `any_ready`, `sort_by_name`, `map_names`) reads that attribute of every
+item. The compiler takes this from the operation's own declaration, a function of the list with an
+`AttributeDeclaration` parameter, so each such operation of `List` and `Dictionary` is heard with no list of names kept
+anywhere. A function handed to the list, `pods.filter(is_big)`, is read with each item as its parameter. An
+operation that changes the list is a change like any other, and a brace only reads
+([A live piece only reads](#a-live-piece-only-reads)).
+
+Where the compiler cannot tell what is read, it says so in a note ([A read the compiler cannot
+follow](#a-read-the-compiler-cannot-follow)).
+
 ### A call reads what its function reads
 
 A brace calling a function of the class, `title={describe()}`, reads what that function's own lines read, and what
@@ -362,9 +401,10 @@ call of that getter, so the piece runs again when what the getter reads is writt
 A local whose value is not a chain of attributes, and a parameter or local of a function the piece calls, is followed
 by the object it holds each time the piece runs: when its line gives it a value, the piece starts listening to that
 object's attributes it reads, and when the piece runs again it stops listening to all of them and listens to what its
-locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
-piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
-written. The same holds for a list given among the children a tag is passed, since the block is made again with
+locals hold this time. A local that names a path is that path: with `var pods = hero.pods`, `pods.count` hears what
+`hero.pods.count` would. A list or dictionary held by a local, by a parameter or as a function's answer is listened to
+itself, so a change of it runs the piece, and so is what gave it: `var drawn = panel_layers()` runs the piece
+again when what `panel_layers` reads is written. A local given another value later is followed by each value it was given. The same holds for a list given among the children a tag is passed, since the block is made again with
 its line, and for a block after that line reading it (`while index < drawn.count`). So the piece runs again when one of those
 objects is written, and for no other write:
 

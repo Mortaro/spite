@@ -1379,8 +1379,9 @@ its read is the error everywhere.
   runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
   A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
-  so writing that object's attributes runs the piece, and nothing else does (a list it holds is followed through
-  what gave it). So are a tree node reached that way (`hero.node.find_all_children(Pod)`, through a `type` too: a child
+  so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
+  an answer is heard itself (`var pods = hero.pods`, then `pods.count`), and an item read from a list is a read of that item
+  however it is written (`pods[index].size`, `pods.sum_size()`, `pods.filter(is_big)`). So are a tree node reached that way (`hero.node.find_all_children(Pod)`, through a `type` too: a child
   placed, taken out or moved runs the piece once), the objects a lookup found (`pod.size`), and what a function or
   getter of another object reads (`hero.total`), as long as it only reads: one that writes, asks a singleton or calls something
   the compiler cannot follow keeps a note saying what may be missed. A member of a
