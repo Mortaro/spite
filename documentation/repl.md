@@ -131,8 +131,8 @@ spite> console.print(monsters.count)
 console.print(monsters.count): error: 'monsters.count' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
 ```
 
-- **A line that does not compile** prints the compiler's error, and nothing changes: the session and the program
-  are as they were before the line.
+- **A line that does not compile** prints the compiler's error, without the count of errors that ends a check, and
+  nothing changes: the session and the program are as they were before the line.
 - **A line that only calls a function answers at once.** `shot("intro", 2)`, `step(3)` or `total()`: a call of one of
   the program's own functions, handed only literals (text, whole numbers, decimals, `true` or `false`), whose
   parameters are all `String`, `Integer`, `Long`, `Float`, `Double` or `Boolean`, compiles nothing while no file of

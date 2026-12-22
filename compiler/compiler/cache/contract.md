@@ -15,8 +15,7 @@ whether its output came from here. No stage tests the build mode to use it, and 
   no system. Programs that name the same folder share its entries.
 - `compiler_digest.spite`: what names the running compiler's tree, so a new compiler starts a new tree and never
   reads an entry another compiler wrote: the digest of its source when its `.functions` names one (below), else the
-  SHA-256 of its executable, hashed once per compiler file and remembered in `<root>/compilers/` under its path, size
-  and modified time.
+  SHA-256 of its executable's bytes, hashed on every compile (never remembered under its size and time).
 - `source_digest.spite`: the digest of every text a build read, which `outputs` writes into the executable's
   `.functions` (below).
 - `key.spite`: a key is the SHA-256 of the stage's name, its output format's version and every input it declares,
@@ -28,12 +27,14 @@ whether its output came from here. No stage tests the build mode to use it, and 
   named by their place, a flag per optional value.
 - `record.spite`: the questions an entry asked about other units and the digest of each answer, kept under the early
   key (the key without the answers). The format lands with the store; step 6 is the first to write records.
-- `file_digests.spite`: `.spite/file_digests` in the program's folder, `digest, size, modified time, path` per file
-  read from disk, so an unchanged file is not hashed again. Only a file last written over two seconds before the store
-  opened is remembered: its text was read after that write and no later write happened (it would have moved the
-  time), so the size and time always name the text that was hashed; any other file is hashed on every read.
+- `file_digests.spite`: `.spite/file_digests` in the program's folder, `digest, length, fast hash, path` per file
+  read. Every read goes over the bytes just read: when their length and their 64-bit fast hash (FNV-1a over every
+  byte) are the ones kept for that path, the kept SHA-256 is taken, otherwise the SHA-256 is made anew. A file's size
+  and modified time never stand for its bytes: a copy, a restored backup, `git checkout` or an unpacked archive can
+  give other bytes the same size and time. A kept file with a line that does not read whole (damaged, half written)
+  is dropped, and every file is hashed anew.
 - `sweep.spite` and `stored_entry.spite`: once a day (`<root>/swept`), the trees of compilers unused for 30 days
-  (their `last_used`), memos and temporary files past their age, and, past 8 GB in this compiler's tree, its oldest
+  (their `last_used`), temporary files past their age, and, past 8 GB in this compiler's tree, its oldest
   entries down to 6 GB. Everything is renamed into the `temporary` folder before it is removed, so a reader never meets half a
   file; a session that loses an entry to the sweep builds it again.
 - `folders.spite`: makes a folder, touches a file, removes one.

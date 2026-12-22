@@ -490,11 +490,11 @@ this switch over 'light' has no case for 'amber'
 When every case of a switch but one does the same thing, and the cases name every value or member, the switch is an
 `if` on that one value with the shared case in its `else`, and the compiler writes it (`fixed: every case of this
 switch but 'Fish' did the same thing, and the cases named every value; wrote 'if creature.class == Fish' with the
-shared case in its 'else'`); in a file it does not rewrite, that `if` is the error. A switch over an enum that leaves
-values out stays a switch: a value it leaves out goes on after the switch, where an `else` would run the shared case
-for it.
+shared case in its 'else'`); in a file it does not rewrite, that `if` is the error. A switch that leaves a value of
+its enum out is not rewritten: it is the missing value's error above, since an `else` would run the shared case for
+the value nobody thought of.
 
-```gdscript title=switch_leaving_values_out/switch_leaving_values_out.spite entry
+```gdscript title=one_exception_and_a_value_left_out/one_exception_and_a_value_left_out.spite entry error
 enum Kind {
     'sword'
     'bow'
@@ -504,11 +504,10 @@ enum Kind {
 
 var console = Console()
 
-func SwitchLeavingValuesOut() {
+func OneExceptionAndAValueLeftOut() {
     var blade = family('sword')
-    var arrow = family('bow')
     var drink = family('potion')
-    console.print(blade, arrow, drink)
+    console.print(blade, drink)
 }
 
 func family(kind: Kind): Integer {
@@ -517,11 +516,10 @@ func family(kind: Kind): Integer {
         'bow': return 2
         'staff': return 2
     }
-    return 3
 }
 ```
-```output
-1 2 3
+```diagnostic
+this switch over 'kind' has no case for 'potion'
 ```
 
 **Three `if`s that only compare one value with its enum values and return are a `switch`.** When they name every

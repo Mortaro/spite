@@ -232,10 +232,13 @@ func listed_line(copy: String, name: String): String? {
         var second = hash_of(text, _second_hash_base, _second_hash_modulus)
         return "{name}\t{size}\t{first}\t{second}"
     }
-    var modified = file.last_written()
-    fallback modified
-    var nanoseconds = modified.since_1970.total('nanoseconds')
-    return "{name}\t{size}\t{nanoseconds}"
+    var bytes = file.read_as_buffer()
+    fallback bytes.class == Buffer
+    var hashing = Cryptography.Sha256()
+    var hashed = hashing.hash(bytes)
+    var hexadecimal = Cache.Hexadecimal()
+    var digest = hexadecimal.of(hashed)
+    return "{name}\t{size}\t{digest}"
 }
 
 func hash_of(text: String, base: Long, modulus: Long): Long {

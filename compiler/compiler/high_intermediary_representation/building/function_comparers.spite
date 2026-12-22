@@ -474,7 +474,7 @@ func hashed_when_it_is(
 func hashed_parts_of(owner_type: Model.Type, owner: Compiler.Value): List<Compiler.Value> {
     var parts = List<Compiler.Value>()
     var equality = Equality(context, values)
-    fallback equality.is_given_equals(owner_type)
+    fallback is_compared_by_its_attributes(owner_type)
     var model = context.class_of(owner_type)
     var held_items = equality.held_items_function(model)
     fallback held_items.is_empty
@@ -488,6 +488,20 @@ func hashed_parts_of(owner_type: Model.Type, owner: Compiler.Value): List<Compil
         index = index + 1
     }
     return parts
+}
+
+# ../../../documentation/optimizations.md#an-observer-finds-an-equal-subscriber-by-its-hash
+func is_compared_by_its_attributes(owner_type: Model.Type): Boolean {
+    var equality = Equality(context, values)
+    if equality.is_given_equals(owner_type) {
+        return true
+    }
+    fallback owner_type.kind == 'object' and context.has_a_class(owner_type)
+    var model = context.class_of(owner_type)
+    var equals = model.function_named("equals")
+    fallback equals and equals.declaration
+    var written = Symbols.WrittenMembers()
+    return equals.declaration.source == written.source
 }
 
 # ../../../documentation/optimizations.md#an-observer-finds-an-equal-subscriber-by-its-hash
