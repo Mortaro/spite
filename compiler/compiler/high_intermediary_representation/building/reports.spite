@@ -1,3 +1,5 @@
+var generated_lines = Diagnostics.GeneratedLines()
+
 var state = StatementsState()
 
 func Reports(starting_state: StatementsState) {
@@ -1095,11 +1097,13 @@ func show_the_values_in_scope(mentioned: List<String>) {
 
 func show_the_scope(mentioned: List<String>) {
     var literals = Literals(state.values.context, state.values)
+    var path = state.context.path()
     var names = state.context.scope.visible_written_names()
     var index = 0
     while index < names.count {
         var name = names[index]
-        if state.shown_count < 12 and not mentioned.contains(name) {
+        var is_made = generated_lines.is_a_made_name(path, name)
+        if state.shown_count < 12 and not mentioned.contains(name) and not is_made {
             show_a_named_value(name)
         }
         index = index + 1
@@ -1119,13 +1123,22 @@ func show_the_attributes(mentioned: List<String>, names: List<String>) {
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         var is_hidden = state.shown_count >= 12 or mentioned.contains(attribute.name) or names.contains(attribute.name)
-        is_hidden = is_hidden or in_the_library and attribute.name.starts_with("_")
+        is_hidden = is_hidden or in_the_library and attribute.name.starts_with("_") or is_made_for_a_tag(attribute)
         var present = attribute.attribute_type.present()
         if not is_hidden and can_be_shown(present, false) {
             show_a_named_value(attribute.name)
         }
         attribute_index = attribute_index + 1
     }
+}
+
+# ../../../../documentation/failure.md#a-report-names-what-is-written
+func is_made_for_a_tag(attribute: Model.AttributeModel): Boolean {
+    var path = state.context.current_class.file.path
+    if attribute.declaration and not attribute.declaration.path.is_empty {
+        path = attribute.declaration.path
+    }
+    return generated_lines.is_a_made_name(path, attribute.name)
 }
 
 func show_a_named_value(name: String) {

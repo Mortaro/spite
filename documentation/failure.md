@@ -1276,6 +1276,19 @@ says so: it names the line of the brace it was written for, says it is an error 
 program, and keeps the rule's own words in parentheses, since no line the program could add would prove what the
 compiler's code reads.
 
+#### A report names what is written
+
+The line that says where the program stopped, a `spite.fallback` line and a `.crashes` entry name the function
+you wrote, never one the compiler made out of it: a crash inside a tag's block or a brace is in the constructor the
+tags stand in. For the same reason its values are the ones you wrote. The attributes and locals the compiler keeps for
+the tags (`_live_count_0`, `live_at_0`) are left out, and so they never use up one of the 12 places:
+
+```
+spite: the program stopped at a_crash_in_a_tags_block_names_the_constructor/board.spite:7 in ACrashInATagsBlockNamesTheConstructor.Board.Board, site f49fc369 (size=0)
+```
+
+Only the `spite.frame` lines keep the made name (`_live_in_0`), because they are the calls that ran.
+
 ### A crash names the same file on every machine
 
 The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a native fault and of the `.crashes` map

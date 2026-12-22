@@ -940,7 +940,8 @@ its read is the error everywhere.
   - absence is a bug: `crash condition` halts with
     `spite: the program stopped at path:line in Class.function, site <id> (name=value, ...)`, the path named from
     the program's folder (`shop/orders/cart.spite`), a loaded package's folder or `spite_standard_library://`, never
-    where it was built, followed by the
+    where it was built, the function and the values the ones you wrote (a crash inside a tag's block names the
+    constructor, not `_live_in_0`), followed by the
     fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back;
     its `earlier=` and `repeated=` counts are `Long`s, so a run taking billions of fallbacks never overflows them)
     and the call chain as `spite.frame` lines, innermost first (walked with the unwind data, so a stop in or under a
