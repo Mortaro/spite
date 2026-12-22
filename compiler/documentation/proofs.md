@@ -3268,6 +3268,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `high_intermediary_representation/coarse_loops.spite` and `waits.spite`.
 - **Checked by**: tests/coarse_locks.
 
+### A band never waits for a lock held while it runs
+
+- **Status**: built (#1121).
+- **Proves**: no band spins on a lock whose owner waits at the join for that band.
+- **Rule**: a band root's starters are its callers outside the functions the loop was cut into (its pieces). When
+  every starter is a function of the band's singleton that takes its lock for the whole call (not a constructor, not
+  one that reads first and lets the lock go), and no piece assigns that singleton's attributes, the pieces skip the
+  lock: the starter holds it until the join, so every other thread still waits, and the band pass already proved
+  the pieces may run at once. The locks held as a band starts are those of every function that takes its lock and
+  reaches the band root through calls, pieces of other bands included. A band that reaches any other function taking
+  one of those locks runs in order: the singleton-locks pass sets the `bands` argument of each starter's call to the
+  root to 1, so one band claims every chunk on the starter's thread.
+- **Falls back**: the loop runs in order, listed under "Loops run in order".
+- **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
+  (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
+  `high_optimization_passes/singleton_locks/bands_in_order.spite`.
+- **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
+  band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
+  band_asking_a_remembering_singleton_under_a_held_lock.
+
 ### A loop that starts no task tests for tasks once
 
 - **Status**: missing. **Falls back**: the task count is tested on every call. **Checked by**: none.

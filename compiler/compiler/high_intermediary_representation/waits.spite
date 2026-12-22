@@ -53,6 +53,7 @@ var shape_writers = List<String>()
 var writes_through_a_shape = false
 var foreign_callers = List<String>()
 var callback_roots = List<String>()
+var locks_over_bands: LocksOverBands? = null
 
 func Waits(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -98,6 +99,13 @@ func Waits(high: HighProgram) {
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
     find_what_reads_first()
+    locks_over_bands = LocksOverBands(this)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func runs_under_its_starters_lock(key: String): Boolean {
+    fallback locks_over_bands
+    return locks_over_bands.runs_under_its_starters_lock(key)
 }
 
 # ../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
