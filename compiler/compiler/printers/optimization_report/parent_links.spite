@@ -52,6 +52,7 @@ func read_a_pair(holder: Model.ClassModel, attribute: Model.AttributeModel, pare
     var keepers = List<String>()
     var is_linked = false
     var is_told_from_the_other_side = false
+    var study = model.back_references
     var index = 0
     while index < parent.declared_attributes.count {
         var keeping = parent.declared_attributes[index]
@@ -59,7 +60,7 @@ func read_a_pair(holder: Model.ClassModel, attribute: Model.AttributeModel, pare
         var keeps = model.back_references.holds_the_class(model, keeping.attribute_type, holder.key)
         if keeps and not is_itself {
             keepers.append("`{parent.shown}.{keeping.name}`")
-            is_linked = is_linked or model.back_references.linked.contains("{attribute.name}|{keeping.name}")
+            is_linked = is_linked or study.is_a_link_of(study.linked, attribute, keeping)
             is_told_from_the_other_side = is_told_from_the_other_side or is_the_way_back(attribute, keeping)
         }
         index = index + 1
