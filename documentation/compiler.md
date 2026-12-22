@@ -533,7 +533,8 @@ checked in the copies made for what it is handed, never on its own.
 A standard library is a folder, not a program: it holds `common` and a folder per system, and no entry file. Run
 `spite --validate-unreached` in it and every function of every class of `common` and of this machine's system is
 checked as if it were called, with that folder as the library, so a mistake in a library function no program calls
-yet is reported now. A plain `spite`, `--build` or a run there says so instead of looking for an entry:
+yet is reported now. A generic class is made once, with `Integer` for every type it takes (`List<Integer>`,
+`Dictionary<Integer, Integer>`), and its functions are checked in that copy. A plain `spite`, `--build` or a run there says so instead of looking for an entry:
 
 ```
 'D:/spite/standard_library' is a standard library, which holds no program: 'spite --validate-unreached' in it checks every function of the library as if it were called
