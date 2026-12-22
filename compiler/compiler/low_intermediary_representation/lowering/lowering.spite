@@ -264,6 +264,9 @@ func count_a_call(called: String): Boolean {
     if base.ends_with("$unguarded") {
         base = base.replace("$unguarded", "")
     }
+    if base.ends_with("$item") {
+        base = base.replace("$item", "")
+    }
     fallback taken.takes_any(base)
     var known = calls_of[base]
     if known.class == Integer {
@@ -446,7 +449,31 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
     if lowering.is_resumable(function_key) {
         lower_a_step(function, owner.file.path, function_key, unit)
     }
+    if layout.item_functions.contains(function_key) {
+        lower_for_an_item(function, owner.file.path, unit)
+    }
     return unit
+}
+
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+func lower_for_an_item(
+    function: HighIntermediaryRepresentation.HighFunction,
+    source_path: String,
+    unit: LowIntermediaryRepresentation.LoweredUnit,
+) {
+    var lowering_state = FunctionLoweringState()
+    lowering_state.start_from(layout, program, singleton_slots)
+    lowering_state.unit = unit
+    lowering_state.runs_on_an_item = true
+    var lowering = FunctionLowering(lowering_state)
+    lowering.state.waits = waits
+    lowering.state.assignments = assignments
+    lowering.state.trimmed_keys = trimmed_keys
+    lowering.state.makes_work = high.makes_work
+    lowering.state.taken = taken
+    lowering.state.fresh_by_constructor = fresh_by_constructor
+    var made = lowering.lowered(function, source_path)
+    unit.add_a_function(made)
 }
 
 func lower_the_unguarded_bodies() {
@@ -623,6 +650,10 @@ func copy_for_a_band(
     if unguarded {
         key = name.replace("$unguarded", "")
     }
+    var runs_on_an_item = key.ends_with("$item")
+    if runs_on_an_item {
+        key = key.replace("$item", "")
+    }
     if key.ends_with("$defaults") {
         copy_the_defaults(key, reaching)
         return
@@ -645,6 +676,7 @@ func copy_for_a_band(
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
     lowering.state.skips_the_lock = unguarded
+    lowering.state.runs_on_an_item = runs_on_an_item
     lowering.state.copies_for_the_bands = true
     lowering.state.logged_names = reaching
     var made = lowering.lowered(function, owner.file.path)

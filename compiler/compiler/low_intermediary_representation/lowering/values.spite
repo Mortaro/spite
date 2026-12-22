@@ -49,6 +49,10 @@ func lower_null(null_type: Model.Type): Lowered {
 
 func lower_this(): Lowered {
     var lowering = FunctionLowering(state)
+    if state.runs_on_an_item {
+        var columns = ColumnLists(lowering)
+        return columns.handed_out_whole(state.lowering_owner)
+    }
     var this_register = state.locals["this"]
     crash this_register.class == Integer
     return lowering.single(this_register)

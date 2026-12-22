@@ -25,6 +25,9 @@ func lowered(
     if state.skips_the_lock {
         key = "{key}$unguarded"
     }
+    if state.runs_on_an_item {
+        key = "{key}$item"
+    }
     if state.copies_for_the_bands {
         key = "{key}$logged"
     }
@@ -65,9 +68,16 @@ func lowered(
     }
     state.resume_blocks = List<Integer>()
     var dispatch = state.current
-    var this_register = new_register()
-    state.locals["this"] = this_register
-    state.register_names[this_register] = "this"
+    var columns = ColumnLists(this)
+    var place = List<Integer>()
+    var this_register = -1
+    if state.runs_on_an_item {
+        place = columns.take_the_place()
+    } else {
+        this_register = new_register()
+        state.locals["this"] = this_register
+        state.register_names[this_register] = "this"
+    }
     state.scopes = List<List<Integer>>()
     var held = List<Integer>()
     state.scopes.append(held)
@@ -80,6 +90,9 @@ func lowered(
     if state.resumable_mode {
         body = new_block()
         switch_to(body)
+    }
+    if state.runs_on_an_item {
+        columns.be_an_item(high.function.owner, place)
     }
     hold_the_parameters(high.function)
     var owner_key = high.function.owner
@@ -96,7 +109,6 @@ func lowered(
             singletons.lock_the_singleton()
         }
     }
-    var columns = ColumnLists(this)
     if high.function.name == "_reserve" and columns.is_columnar(owner_key) {
         columns.write_the_reserve(owner_key)
         return state.function

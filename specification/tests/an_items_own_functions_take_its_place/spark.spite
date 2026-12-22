@@ -1,0 +1,56 @@
+enum State {
+    'cold'
+    'warm'
+    'glowing'
+}
+
+var slowed = 0
+var state: State = 'cold'
+var place = 0.0
+
+var speed: Float
+var heat: Integer
+var mark: Byte
+
+func Spark(number: Integer) {
+    speed = 0.25 * (number % 16)
+    heat = number % 100
+    if number % 3 == 0 {
+        mark = 0
+    } else {
+        mark = 2
+    }
+}
+
+func drift() {
+    place = place + speed
+    warm_up(1)
+}
+
+func warm_up(added: Integer) {
+    heat = heat + added
+    if heat > 90 {
+        state = 'glowing'
+    } else if heat > 50 {
+        state = 'warm'
+    }
+}
+
+func slow_down(round: Integer) {
+    speed = speed * 0.5
+    if round > 3 {
+        warm_up(round + mark)
+    }
+}
+
+func is_slower_than(before: Float): Boolean {
+    return speed < before
+}
+
+func is_bright(): Boolean {
+    return state == 'glowing' and mark > 0
+}
+
+func warmth(): Integer {
+    return heat * (mark + 1)
+}

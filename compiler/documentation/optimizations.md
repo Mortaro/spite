@@ -3246,8 +3246,12 @@ With every `Point` made as `var point = Point(index % 1000, index % 30)` and the
 the list's storage (`objects_of_one_class_sit_together`: 64 ms before, 39 ms after; `report_over_records`: 517 ms
 before, 433 ms after).
 
-**Not built:** one array per attribute (the layout the attributes a walk reads would want), an element holding
-text or objects, an object appended that is read again after, and the list's other functions.
+A walk of the list that only names its items (`each_step()`, `map_weight()`, `find_index_by_age(3)`), and the same walk
+divided over the machine's threads, counts among the functions above when it reads its items only for attributes and
+calls of the class's own functions, and nothing in it may grow or write the list while an item has a name.
+
+**Not built:** an element holding text or objects, an object appended that is read again after, and the list's other
+functions.
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each stride in the layout.
 
@@ -3260,10 +3264,10 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
-items are only read and written for attributes (never the receiver of a function of the class, and never summed or
-counted through a function member such as `sum_fingerprint`). The list's `get_at` as a function is never called
-then; if it were, it would stop the program saying the item cannot be handed out whole.
+**When it applies:** to such a list whose element's attributes are all numbers, `Boolean`s or enums that can't be
+`null`, held in their own slots, and whose items are only read and written for attributes or called through functions
+of their class that can [take the item's place](#an-items-own-functions-take-its-place). The list's `get_at` as a
+function is never called then; if it were, it would stop the program saying the item cannot be handed out whole.
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
 `Owner` inside it has a `price` array and an `owner.age` array, `items[index].owner.age` is a load from the second,
@@ -3293,6 +3297,50 @@ func sum_points(): Long {
 `point` is the position, and `point.down` and `point.across` are reads of two arrays.
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each such list in the layout.
+
+### An item's own functions take its place
+
+```spite
+func step(delta: Float) {
+    place = place + speed * delta
+    if place > edge {
+        turn_round()
+    }
+}
+```
+
+`particles.each_step()` or `particle.step(delta)` runs a function of the class on an item that has no object of its
+own. The compiler writes such a function a second time: the copy is given where the list's arrays begin, how long
+they are and the item's position instead of an object, so `place` in it is `place` of that position, and
+`turn_round()` calls the second form of that function. The first form stays for objects that aren't in such a list.
+Most of these functions are small and are then written into the loop that calls them, which leaves a loop over arrays.
+
+A function has a second form when every function it calls on `this` has one, it is no constructor, it doesn't wait
+(`sleep`, a file, a socket), and it calls no function of an object laid inside the item. The list keeps its objects
+whole when a function called on its items has no second form, or when a function called on `list[index]` could grow
+or write that list.
+
+**What a program can observe:** only time and memory (`an_items_own_functions_take_its_place`).
+
+### A list read out of order keeps its items whole
+
+```spite
+var record = records[drawn[round]]
+total = total + record.price + record.tax + record.weight + record.stock
+```
+
+One array per attribute is good for a loop that walks the list, and bad for code that jumps to one item and reads
+much of it: the item's attributes lie in as many places as it has attributes. So the compiler estimates both
+layouts from the program: where an item is named, whether its position is what the innermost loop counts, how deep
+in loops that is, and how many attributes are touched there, those the called functions touch included. An item
+reached out of order costs one missed cache line for each attribute in arrays, and one line plus its size when it
+is whole; an item reached in order costs only its bytes. When the arrays come out at more than twice the whole
+items, the list keeps its items whole in its storage (`a_list_read_out_of_order_keeps_its_items_whole`).
+
+### An item inside its list is held once
+
+A walk is divided over the threads only after it asked that no object stands in the list twice. An item inside its
+list, whole or in arrays, is held by that list alone, so the answer is known and nothing is asked.
 
 ## A list used as a set keeps a hash index
 

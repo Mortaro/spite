@@ -243,9 +243,17 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     }
     var outer = state.pending_releases
     state.pending_releases = List<Integer>()
-    var arguments = List<Integer>()
     var calling = List<String>()
     calling.append(called_key)
+    var columns = ColumnLists(lowering)
+    var place = columns.place_of_a_receiver(call)
+    if not place.is_empty {
+        var answered = called_on_an_item(call, place, calling)
+        counting.release_the_pending()
+        state.pending_releases = outer
+        return answered
+    }
+    var arguments = List<Integer>()
     var held = is_a_held_receiver(call, calling)
     var receiver = lower_a_receiver(call, held)
     crash call.receiver
@@ -462,23 +470,44 @@ func is_plain_reading_of(object: Compiler.Value?): Boolean {
     return is_plain_reading(object)
 }
 
+# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
+func called_on_an_item(
+    call: HighIntermediaryRepresentation.Values.Call,
+    place: List<Integer>,
+    calling: List<String>,
+): Lowered {
+    add_arguments(place, call.arguments, calling)
+    var written_key = call.function.key()
+    return finished_call_of(call, "{written_key}$item", place)
+}
+
 func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Integer>): Lowered {
+    var written_key = call.function.key()
+    var function_key = unguarded_in_a_coarse_loop(written_key)
+    return finished_call_of(call, function_key, arguments)
+}
+
+func finished_call_of(
+    call: HighIntermediaryRepresentation.Values.Call,
+    function_key: String,
+    arguments: List<Integer>,
+): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var target = -1
     if not call.value_type.is_nothing {
         target = lowering.new_register()
     }
-    var written_key = call.function.key()
-    var function_key = unguarded_in_a_coarse_loop(written_key)
     var presence = -1
     if lowering.travels_as_two_words(call.value_type) {
         presence = lowering.new_register()
     }
     var called = LowIntermediaryRepresentation.Instructions.Call(target, function_key, arguments, presence, false)
-    called.known_positions = call.known_positions
-    called.known_regions = call.known_regions
-    called.known_values = call.known_values
+    if not function_key.ends_with("$item") {
+        called.known_positions = call.known_positions
+        called.known_regions = call.known_regions
+        called.known_values = call.known_values
+    }
     if made_functions.goes_on_in(call.function) {
         var call_frames = LowIntermediaryRepresentation.CallFrames()
         called.place = call_frames.no_place

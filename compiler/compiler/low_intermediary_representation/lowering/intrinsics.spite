@@ -237,6 +237,10 @@ func held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
 func item_held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    if lowering.state.layout.inline_stride_of(call.function.owner) > 0 {
+        var always = lowering.constant(1)
+        return lowering.single(always)
+    }
     var element = element_type_of(call)
     var address = item_address(call, element)
     var object = lowering.new_register()

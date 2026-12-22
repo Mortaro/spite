@@ -1,0 +1,97 @@
+var console = Console()
+var program = Program()
+var field = Field()
+
+var _count = 5000
+var _rounds = 12
+
+# ../../../compiler/documentation/optimizations.md#an-items-own-functions-take-its-place
+func AnItemsOwnFunctionsTakeItsPlace() {
+    var sparks = made_sparks()
+    var round = 0
+    while round < _rounds {
+        sparks.each_drift()
+        push(sparks, round)
+        round = round + 1
+    }
+    tell(sparks)
+    grow_while_called()
+    read_the_low_form()
+}
+
+func made_sparks(): List<Spark> {
+    var sparks = List<Spark>()
+    var index = 0
+    while index < _count {
+        var spark = Spark(index)
+        sparks.append(spark)
+        index = index + 1
+    }
+    return sparks
+}
+
+func push(sparks: List<Spark>, round: Integer) {
+    var index = round
+    while index < sparks.count {
+        var spark = sparks[index]
+        var before = spark.speed
+        spark.slow_down(round)
+        if spark.is_slower_than(before) {
+            spark.slowed = spark.slowed + 1
+        }
+        index = index + 7
+    }
+}
+
+func tell(sparks: List<Spark>) {
+    var glowing = 0
+    var place = 0.0
+    var slowed = 0
+    var warmth: Long = 0
+    var index = 0
+    while index < sparks.count {
+        var spark = sparks[index]
+        if spark.state == 'glowing' {
+            glowing = glowing + 1
+        }
+        place = place + spark.place
+        slowed = slowed + spark.slowed
+        warmth = warmth + spark.warmth()
+        index = index + 1
+    }
+    console.print("glowing {glowing}, place {place}, slowed {slowed}, warmth {warmth}, bright {sparks.count_is_bright()}")
+}
+
+func grow_while_called() {
+    var first = Seed(1)
+    field.seeds.append(first)
+    var round = 0
+    while round < _rounds {
+        var index = field.seeds.count - 1
+        if field.seeds[index] {
+            field.seeds[index].spread(round)
+        }
+        round = round + 1
+    }
+    var total = 0
+    var index = 0
+    while index < field.seeds.count {
+        var seed = field.seeds[index]
+        total = total + seed.weight
+        index = index + 1
+    }
+    console.print("seeds {field.seeds.count}, weight {total}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var takes_a_place = text.contains("Spark.slow_down$item")
+    var stays_whole = not text.contains("Seed.spread$item")
+    console.print("in columns {takes_a_place}, seeds whole {stays_whole}")
+}
