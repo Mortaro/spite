@@ -6846,6 +6846,16 @@ last step is `count_`, `any_`, `all_`, `sum_`, `each_` or `map_` (a `filter_` or
 class, so it runs on its own list). A program sees only the order: each element's members run before the next
 element's.
 
+The pass knows no template by its name (mortaro/spite#1143): `ListLoop` (`fused_chains/list_loop.spite`) reads what
+the template's body does. It is one walk when its only loop at the top starts at 0, runs while the position is below
+the list's count, reads the item first (`_read_value(index)` or `get_at(index)`, with a `crash item` after it), steps
+on by one last, and nothing else in it names the list, the position or a member of the list; inside the loop it calls
+only `append` on a list it made itself. A walk that appends the item when the member holds and answers that list is a
+`filter_` step, one that appends each member's value is a `map_` step, and any walk may be the last step, after a
+`map_` only when it names no `$element_type`. So a template a program adds to `List` in its own `spite/list.spite`
+joins a chain as the library's do, in the middle and at the end (`tests/own_chains_run_as_one_loop`), and one that
+divides by the list's `count` at its end runs on its own list.
+
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()
 ```
@@ -6869,7 +6879,8 @@ body, only a call of it, so a reload swaps a member alone and the loop calls the
 loop never goes past the count the list had when it started
 ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 
-**Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
+**Not built:** a step in the middle that tests more than its member (`if item.attributes[member].value > 2`), a
+`filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
 
 ## A parameter every call passes the same constant is that constant

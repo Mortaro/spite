@@ -18,17 +18,7 @@ var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var chain_steps = List<String>()
 var chain_functions = List<Model.FunctionModel>()
 var chain_first: Compiler.Value? = null
-var after_a_map = ["count_member", "any_member", "all_member", "sum_member", "each_member", "map_members"]
-var fused_templates = [
-    "filter_member"
-    "count_member"
-    "any_member"
-    "all_member"
-    "sum_member"
-    "each_member"
-    "map_members"
-    "find_by_member"
-]
+var loops = Dictionary<String, ListLoop>()
 var first_count_name = "fused_count"
 var keeps_to_its_first_items: Boolean
 
@@ -88,6 +78,7 @@ func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     building = HighOptimizationPasses.FunctionBuilding(high)
     chained_program = high
     proving = Proofs.ChainsLeaveTheirList.Proof(high)
+    loops.clear()
 }
 
 func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
@@ -199,17 +190,28 @@ func steps_before(inner: Compiler.Value): List<String> {
 }
 
 func step_kind(function: Model.FunctionModel): String {
-    var library_members = Symbols.LibraryMembers()
+    if function.fused {
+        return function.fused.kind
+    }
+    var loop = loop_of(function)
+    fallback loop and loop.is_one_walk
+    return loop.step
+}
+
+func loop_of(function: Model.FunctionModel): ListLoop? {
     var binding = function.binding_or_empty
     fallback function.declaration and not binding.member.is_empty
-    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    if declaration.name == library_members.list_filter_member {
-        return "filter"
+    var owner = context.program.class_named(function.owner)
+    fallback owner
+    fallback owner.file.namespace == "List"
+    var key = "{function.declaration.path}:{function.declaration.line}"
+    var known = loops[key]
+    if known {
+        return known
     }
-    if declaration.name == library_members.list_map_members {
-        return "map"
-    }
-    return ""
+    var loop = ListLoop(owner, function)
+    loops[key] = loop
+    return loop
 }
 
 func member_step(function: Model.FunctionModel, kind: String): String {
@@ -237,14 +239,15 @@ func maps_in(filters: List<String>): Boolean {
 }
 
 func fused_function(owner: Model.ClassModel, filters: List<String>, last: Model.FunctionModel): Model.FunctionModel? {
-    var library_members = Symbols.LibraryMembers()
     fallback last.declaration and last.binding
     var last_binding: Model.TemplateBinding = last.binding
     fallback not last_binding.member.is_empty and last_binding.member_type
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = last.declaration
-    fallback fused_templates.contains(declaration.name)
-    var maps = maps_in(filters)
-    fallback not maps or after_a_map.contains(declaration.name)
+    var loop = loop_of(last)
+    fallback loop and loop.is_one_walk
+    if maps_in(filters) {
+        fallback not loop.answers_the_items and not checks_what_a_map_answered(last, loop)
+    }
     var steps = filters.join("_")
     var unmapped_steps = steps.replace("=", "to_")
     var plain_steps = unmapped_steps.replace("()", "")
@@ -253,7 +256,7 @@ func fused_function(owner: Model.ClassModel, filters: List<String>, last: Model.
     if known {
         return known
     }
-    var body = fused_body(declaration, filters)
+    var body = fused_body(declaration, loop, filters)
     fallback body
     var written = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(
         declaration.name,
@@ -276,85 +279,79 @@ func fused_function(owner: Model.ClassModel, filters: List<String>, last: Model.
     )
     bound.member_owner = last_binding.member_owner
     var fused: Model.FusedStep? = null
-    if declaration.name == library_members.list_filter_member or declaration.name == library_members.list_map_members {
-        fused = Model.FusedStep(filters)
+    if not loop.step.is_empty {
+        fused = Model.FusedStep(loop.step, filters)
     }
     var made = context.resolver.reading.specialized(written, owner.key, bound, null, fused, fused_name, owner)
     owner.declared_functions.append(made)
     return made
 }
 
+func checks_what_a_map_answered(last: Model.FunctionModel, loop: ListLoop): Boolean {
+    fallback loop.readings.count > 1
+    var mapped_list = context.program.class_named(last.owner)
+    crash mapped_list
+    var mapped = mapped_list.bound_types["$element_type"]
+    crash mapped
+    return mapped.is_nullable
+}
+
 func fused_body(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    loop: ListLoop,
     filters: List<String>,
 ): AbstractSyntaxTree.Shapes.Statements.Block? {
     fallback declaration.body
     var body: AbstractSyntaxTree.Shapes.Statements.Block = declaration.body
     var statements = List<Compiler.WrittenStatement>()
-    var fused_one = false
     var index = 0
     while index < body.statements.count {
         var statement = body.statements[index]
-        var fused = fused_loop(statement, filters)
-        if fused and not fused_one {
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
             if keeps_to_its_first_items {
-                var counted = first_count(fused.line)
+                var counted = first_count(statement.line)
                 statements.append(counted)
             }
+            var fused = fused_loop(statement, loop, filters)
             statements.append(fused)
-            fused_one = true
         } else {
             statements.append(statement)
         }
         index = index + 1
     }
-    fallback fused_one
     var made = AbstractSyntaxTree.Shapes.Statements.Block(statements)
     made.line = body.line
     made.end_line = body.end_line
     return made
 }
 
-func fused_loop(statement: Compiler.WrittenStatement?, filters: List<String>): Compiler.WrittenStatement? {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-        return filtered_loop(statement, filters)
-    }
-    return null
-}
-
-func filtered_loop(
-    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+func fused_loop(
+    written: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+    loop: ListLoop,
     filters: List<String>,
-): Compiler.WrittenStatement? {
-    fallback loop.body and loop.condition
-    var loop_body: AbstractSyntaxTree.Shapes.Statements.Block = loop.body
-    var count = loop_body.statements.count
-    fallback count >= 3
-    var reading = loop_body.statements[0]
-    var stepping = loop_body.statements[count - 1]
-    crash reading
+): Compiler.WrittenStatement {
+    crash written.body
+    crash written.condition
+    var stepping = written.body.statements.last
     crash stepping
-    fallback reads_the_item(reading)
-    var middle = List<Compiler.WrittenStatement>()
-    var index = 1
-    while index < count - 1 {
-        var inner = loop_body.statements[index]
-        crash inner
-        middle.append(inner)
+    var steps = List<Compiler.WrittenStatement>()
+    var first_name = item_name(0, filters, loop.item)
+    var index = 0
+    while index < loop.readings.count {
+        var reading = loop.readings[index]
+        var renamed = renamed_reading(reading, first_name)
+        steps.append(renamed)
         index = index + 1
     }
-    var steps = List<Compiler.WrittenStatement>()
-    var first_reading = renamed_reading(reading, filters)
-    steps.append(first_reading)
-    var guarded = guarded_by(middle, filters, loop.line)
+    var guarded = guarded_by(loop, filters, written.line)
     guarded.each(steps.append)
     steps.append(stepping)
     var stepped = AbstractSyntaxTree.Shapes.Statements.Block(steps)
-    stepped.line = loop_body.line
-    stepped.end_line = loop_body.end_line
-    var condition = walked_condition(loop.condition)
+    stepped.line = written.body.line
+    stepped.end_line = written.body.end_line
+    var condition = walked_condition(written.condition, loop.position)
     var made = AbstractSyntaxTree.Shapes.Statements.WhileStatement(condition, stepped)
-    made.line = loop.line
+    made.line = written.line
     return made
 }
 
@@ -367,38 +364,30 @@ func first_count(line: Integer): Compiler.WrittenStatement {
 }
 
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
-func walked_condition(condition: Compiler.Expression): Compiler.Expression {
+func walked_condition(condition: Compiler.Expression, walked: String): Compiler.Expression {
     if not keeps_to_its_first_items {
         return condition
     }
-    var position = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("index")
+    var position = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(walked)
     var counted = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first_count_name)
     var was_there = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(position, 'less', counted)
     return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(condition, 'and', was_there)
 }
 
-func renamed_reading(reading: Compiler.WrittenStatement, filters: List<String>): Compiler.WrittenStatement {
+func renamed_reading(reading: Compiler.WrittenStatement, name: String): Compiler.WrittenStatement {
     if reading.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        return renamed_variable(reading, filters)
+        crash reading.value
+        var renamed = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, null, reading.value)
+        renamed.line = reading.line
+        return renamed
     }
-    return reading
+    var read = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+    var checked = AbstractSyntaxTree.Shapes.Statements.CrashStatement(read)
+    checked.line = reading.line
+    return checked
 }
 
-func renamed_variable(
-    reading: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
-    filters: List<String>,
-): Compiler.WrittenStatement {
-    if not maps_in(filters) {
-        return reading
-    }
-    crash reading.value
-    var name = item_name(0, filters)
-    var renamed = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, reading.declared_type, reading.value)
-    renamed.line = reading.line
-    return renamed
-}
-
-func item_name(step: Integer, filters: List<String>): String {
+func item_name(step: Integer, filters: List<String>, written_name: String): String {
     var maps_before = 0
     var index = 0
     while index < filters.count {
@@ -411,29 +400,19 @@ func item_name(step: Integer, filters: List<String>): String {
         }
         index = index + 1
     }
-    return "item"
+    return written_name
 }
 
-func reads_the_item(statement: Compiler.WrittenStatement): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        return statement.name == "item"
-    }
-    return false
-}
-
-func guarded_by(
-    middle: List<Compiler.WrittenStatement>,
-    filters: List<String>,
-    line: Integer,
-): List<Compiler.WrittenStatement> {
-    var inside = middle
+func guarded_by(loop: ListLoop, filters: List<String>, line: Integer): List<Compiler.WrittenStatement> {
+    var inside = loop.middle
     var index = filters.count - 1
     while index >= 0 {
         var filter = filters[index]
         crash filter.class == String
-        var reading = item_name(index, filters)
+        var reading = item_name(index, filters, loop.item)
         if filter.starts_with("=") {
-            inside = mapped_into(filter, index, filters, inside, line)
+            var mapped = item_name(index + 1, filters, loop.item)
+            inside = mapped_into(filter, reading, mapped, inside, line)
         } else {
             inside = filtered_into(filter, reading, inside, line)
         }
@@ -444,13 +423,11 @@ func guarded_by(
 
 func mapped_into(
     filter: String,
-    index: Integer,
-    filters: List<String>,
+    reading: String,
+    mapped: String,
     inside: List<Compiler.WrittenStatement>,
     line: Integer,
 ): List<Compiler.WrittenStatement> {
-    var reading = item_name(index, filters)
-    var mapped = item_name(index + 1, filters)
     var length = filter.length
     var member = filter.slice(1, length)
     crash member.class == String

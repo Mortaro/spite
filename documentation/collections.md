@@ -842,7 +842,7 @@ func FusedChain() {
 34 34
 ```
 
-You notice it in one way: the first item goes through the whole chain before the second one starts. A chain ends where you keep a list in a `var`.
+You notice it in one way: the first item goes through the whole chain before the second one starts. A chain ends where you keep a list in a `var`. A template you add to `List` yourself joins the chain too, as long as it is one loop over every item.
 
 ## Observer tells who subscribed
 
