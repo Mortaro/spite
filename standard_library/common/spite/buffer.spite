@@ -535,6 +535,16 @@ func _take_written(written_count: Integer) {
     filled_bytes = written_count
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-buffer
+func _take_zeroed(count: Integer) {
+    while filled_bytes + 8 <= count {
+        append_long_little_endian(0)
+    }
+    while filled_bytes < count {
+        append(0)
+    }
+}
+
 func _copy_first_bytes(width: Integer): Buffer {
     var copied = Buffer(width)
     copied.append_buffer(this, 0, width)

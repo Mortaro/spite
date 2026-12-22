@@ -22,7 +22,8 @@ func run_attached(): Integer? {
     var child = _attached_child(shell_line)
     fallback child != 0
     _wait_for_object(child, -1)
-    var answer = _zeroed(4)
+    var answer = Buffer(4)
+    answer._take_zeroed(4)
     var asked = _exit_code_of_process(child, answer)
     _close_handle(child)
     fallback asked != 0
@@ -35,9 +36,11 @@ func start(): Boolean {
     var command_text = _command_line()
     var shell_line = "cmd.exe /c {command_text} >nul 2>&1 <nul"
     var wide_line = shell_line._to_wide()
-    var startup = _zeroed(_startup_size)
+    var startup = Buffer(_startup_size)
+    startup._take_zeroed(_startup_size)
     startup.write_integer_little_endian_at(0, _startup_size)
-    var information = _zeroed(_information_size)
+    var information = Buffer(_information_size)
+    information._take_zeroed(_information_size)
     var no_value: Long = 0
     var made = _create_process(
         no_value,
@@ -61,9 +64,11 @@ func start(): Boolean {
 
 func _attached_child(line: String): Long {
     var wide_line = line._to_wide()
-    var startup = _zeroed(_startup_size)
+    var startup = Buffer(_startup_size)
+    startup._take_zeroed(_startup_size)
     startup.write_integer_little_endian_at(0, _startup_size)
-    var information = _zeroed(_information_size)
+    var information = Buffer(_information_size)
+    information._take_zeroed(_information_size)
     var no_value: Long = 0
     var made = _create_process(
         no_value,
@@ -104,13 +109,15 @@ func _run_child(line: String): Integer? {
         errors_writing = _inherited_standard_handle(_standard_error)
     }
     var input_reading = _inherited_standard_handle(_standard_input)
-    var startup = _zeroed(_startup_size)
+    var startup = Buffer(_startup_size)
+    startup._take_zeroed(_startup_size)
     startup.write_integer_little_endian_at(0, _startup_size)
     startup.write_integer_little_endian_at(60, _uses_standard_handles)
     startup.write_long_little_endian_at(80, input_reading)
     startup.write_long_little_endian_at(88, output_writing)
     startup.write_long_little_endian_at(96, errors_writing)
-    var information = _zeroed(_information_size)
+    var information = Buffer(_information_size)
+    information._take_zeroed(_information_size)
     var creation = 0
     if time_limit {
         creation = _starts_suspended
@@ -196,7 +203,8 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
         }
     }
     _keep_what_was_read(output_bytes, errors_bytes, errors_reading != 0)
-    var answer = _zeroed(4)
+    var answer = Buffer(4)
+    answer._take_zeroed(4)
     var asked = _exit_code_of_process(child, answer)
     crash asked != 0
     var code = answer.read_integer_little_endian_at(0)
@@ -205,7 +213,8 @@ func _read_until_finished(child: Long, job: Long, output_reading: Long, errors_r
 }
 
 func _read_what_waits(handle: Long, into: Buffer): Integer {
-    var waiting = _zeroed(4)
+    var waiting = Buffer(4)
+    waiting._take_zeroed(4)
     var no_value: Long = 0
     var peeked = _peek_named_pipe(handle, no_value, 0, no_value, waiting, no_value)
     if peeked == 0 {
@@ -219,7 +228,8 @@ func _read_what_waits(handle: Long, into: Buffer): Integer {
         wanted = _chunk_size
     }
     var chunk = Buffer(wanted)
-    var got = _zeroed(4)
+    var got = Buffer(4)
+    got._take_zeroed(4)
     var read = _read_file(handle, chunk, wanted, got, no_value)
     if read == 0 {
         return -1
@@ -239,7 +249,8 @@ func _job_for(child: Long, first_thread: Long): Long {
     var no_value: Long = 0
     var job = _create_job_object(no_value, no_value)
     fallback job != 0
-    var limits = _zeroed(_limit_size)
+    var limits = Buffer(_limit_size)
+    limits._take_zeroed(_limit_size)
     limits.write_integer_little_endian_at(16, _kills_on_close)
     _set_information_job_object(job, _extended_limits, limits, _limit_size)
     var assigned = _assign_process_to_job_object(job, child)
@@ -252,17 +263,21 @@ func _job_for(child: Long, first_thread: Long): Long {
 }
 
 func _pipe_ends(): Buffer? {
-    var security = _zeroed(_security_size)
+    var security = Buffer(_security_size)
+    security._take_zeroed(_security_size)
     security.write_integer_little_endian_at(0, _security_size)
     security.write_integer_little_endian_at(16, 1)
-    var reading = _zeroed(8)
-    var writing = _zeroed(8)
+    var reading = Buffer(8)
+    reading._take_zeroed(8)
+    var writing = Buffer(8)
+    writing._take_zeroed(8)
     var made = _create_pipe(reading, writing, security, _pipe_size)
     fallback made != 0
     var reading_handle = _first_handle(reading)
     var writing_handle = _first_handle(writing)
     _set_handle_information(reading_handle, _inherits_handle, 0)
-    var ends = _zeroed(16)
+    var ends = Buffer(16)
+    ends._take_zeroed(16)
     ends.write_long_little_endian_at(0, reading_handle)
     ends.write_long_little_endian_at(8, writing_handle)
     return ends
@@ -284,7 +299,8 @@ func _inherited_standard_handle(which: Integer): Long {
     var handle = _standard_handle(which)
     fallback handle != 0 and handle != -1
     var this_process: Long = -1
-    var copied = _zeroed(8)
+    var copied = Buffer(8)
+    copied._take_zeroed(8)
     var duplicated = _duplicate_handle(this_process, handle, this_process, copied, 0, 1, _same_access)
     fallback duplicated != 0
     return _first_handle(copied)

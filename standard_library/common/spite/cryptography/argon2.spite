@@ -322,14 +322,16 @@ func _derived(
     _append_counted(parameters, salt)
     _append_counted(parameters, secret)
     _append_counted(parameters, associated)
-    var seed = _zeroed(72)
+    var seed = Buffer(72)
+    seed._take_zeroed(72)
     var parameters_length = parameters.filled_bytes
     _blake2b(parameters, 0, parameters_length, seed, 0, 64)
     var segment_length = memory_cost / (4 * lanes)
     var lane_length = segment_length * 4
     var block_count = lane_length * lanes
     var work_at = block_count * 1024
-    var memory = _zeroed(work_at + _work_area_bytes)
+    var memory = Buffer(work_at + _work_area_bytes)
+    memory._take_zeroed(work_at + _work_area_bytes)
     var lane = 0
     while lane < lanes {
         seed.write_integer_little_endian_at(68, lane)
@@ -375,24 +377,11 @@ func _derived(
         lane = lane + 1
     }
     var tag = Buffer(tag_length)
-    var tag_room = _zeroed(tag_length)
+    var tag_room = Buffer(tag_length)
+    tag_room._take_zeroed(tag_length)
     _long_hash(memory, work_at, 1024, tag_room, 0, tag_length)
     tag.append_buffer(tag_room, 0, tag_length)
     return tag
-}
-
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var filled = 0
-    while filled + 8 <= size {
-        room.append_long_little_endian(0)
-        filled = filled + 8
-    }
-    while filled < size {
-        room.append(0)
-        filled = filled + 1
-    }
-    return room
 }
 
 func _byte_at(room: Buffer, at: Integer): Integer {
@@ -686,7 +675,8 @@ func _long_hash(
     target_at: Integer,
     target_length: Integer,
 ) {
-    var prefixed = _zeroed(source_length + 4)
+    var prefixed = Buffer(source_length + 4)
+    prefixed._take_zeroed(source_length + 4)
     prefixed.write_integer_little_endian_at(0, target_length)
     _copy(source, source_at, prefixed, 4, source_length)
     var prefixed_length = source_length + 4
@@ -694,7 +684,8 @@ func _long_hash(
         _blake2b(prefixed, 0, prefixed_length, target, target_at, target_length)
         return
     }
-    var chain = _zeroed(128)
+    var chain = Buffer(128)
+    chain._take_zeroed(128)
     _blake2b(prefixed, 0, prefixed_length, chain, 0, 64)
     _copy(chain, 0, target, target_at, 32)
     var written = 32
@@ -716,8 +707,10 @@ func _blake2b(
     target_at: Integer,
     target_length: Integer,
 ) {
-    var state = _zeroed(64)
-    var block = _zeroed(128)
+    var state = Buffer(64)
+    state._take_zeroed(64)
+    var block = Buffer(128)
+    block._take_zeroed(128)
     var index = 0
     while index < 8 {
         var initial = _blake_initial[index]
@@ -748,7 +741,8 @@ func _blake2b(
 }
 
 func _blake_compress(state: Buffer, block: Buffer, counter: Long, last: Boolean) {
-    var work = _zeroed(128)
+    var work = Buffer(128)
+    work._take_zeroed(128)
     _copy(state, 0, work, 0, 64)
     var index = 0
     while index < 8 {

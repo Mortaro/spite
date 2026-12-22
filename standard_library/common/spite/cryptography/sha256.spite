@@ -117,16 +117,6 @@ func hmac(key: Buffer, message: Buffer): Buffer {
     return _digest(outer_input, 96)
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var filled = 0
-    while filled < size {
-        room.append(0)
-        filled = filled + 1
-    }
-    return room
-}
-
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
     crash held.class == Byte
@@ -134,9 +124,12 @@ func _byte_at(room: Buffer, at: Integer): Integer {
 }
 
 func _digest(source: Buffer, source_length: Integer): Buffer {
-    var state = _zeroed(32)
-    var schedule = _zeroed(256)
-    var tail = _zeroed(128)
+    var state = Buffer(32)
+    state._take_zeroed(32)
+    var schedule = Buffer(256)
+    schedule._take_zeroed(256)
+    var tail = Buffer(128)
+    tail._take_zeroed(128)
     var index = 0
     while index < 8 {
         var initial = _initial_state[index]
@@ -169,7 +162,8 @@ func _digest(source: Buffer, source_length: Integer): Buffer {
     if tail_length == 128 {
         _compress(state, tail, 64, schedule)
     }
-    var digest = _zeroed(32)
+    var digest = Buffer(32)
+    digest._take_zeroed(32)
     var word_index = 0
     while word_index < 8 {
         var word = _state_word(state, word_index * 4)
