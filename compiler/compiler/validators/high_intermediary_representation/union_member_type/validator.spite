@@ -100,6 +100,49 @@ func check_a_taken_write(
     )
 }
 
+# ../../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func check_a_one_type_place(
+    context: HighIntermediaryRepresentation.Building.Context,
+    given: Model.Type,
+    wanted: Model.Type,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
+): Validators.Answer {
+    fallback given.kind == 'union'
+    var united = fitting.union_model_of(given.present())
+    fallback not united.answered_by_class.is_empty
+    var rules = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
+    var wanted_shown = rules.shown_with_an_article(context, wanted)
+    return mistake(
+        context,
+        "'{united.member_read}' read through '{united.read_through}' cannot be used where {wanted_shown} is needed: {united.answered_by_class}: use it in each case of a 'switch', where the class is known",
+    )
+}
+
+# ../../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func each_class_answers(
+    context: HighIntermediaryRepresentation.Building.Context,
+    united: Model.UnionModel,
+    word: String,
+    types: List<Model.Type>,
+): String {
+    var shown = List<String>()
+    var index = 0
+    while index < types.count {
+        var held = types[index]
+        crash held
+        var place = place_shown(context, united, index, held)
+        shown.append(place)
+        index = index + 1
+    }
+    var last = shown.remove_last()
+    crash last.class == String
+    if shown.is_empty {
+        return "{word} {last}"
+    }
+    var listed = shown.join(", ")
+    return "{word} {listed} and {last}"
+}
+
 func kind_shown(member: Model.FunctionModel): String {
     if member.is_an_attribute {
         return "an attribute"
