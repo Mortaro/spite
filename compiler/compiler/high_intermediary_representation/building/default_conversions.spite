@@ -84,18 +84,16 @@ func surely_converts(target: Model.ClassModel, source: Model.Type): Boolean {
     var index = 0
     while index < target.declared_functions.count {
         var function = target.declared_functions[index]
-        if takes_what_it_meets(target, function, given) and typed.promises(given, taken_by(function)) {
-            return true
+        if takes_what_it_meets(target, function, given) {
+            var taken = function.parameters[0]
+            crash taken
+            if typed.promises(given, taken.parameter_type) {
+                return true
+            }
         }
         index = index + 1
     }
     return false
-}
-
-func taken_by(conversion: Model.FunctionModel): Model.Type {
-    var taken = conversion.parameters[0]
-    crash taken
-    return taken.parameter_type
 }
 
 func refuse_both(target: Model.ClassModel, given: Model.Type, first: Model.FunctionModel, second: Model.FunctionModel) {
