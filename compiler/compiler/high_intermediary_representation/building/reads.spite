@@ -149,10 +149,8 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
         }
         return reflection.class_objects.class_object(bound.name)
     }
-    var getter_names = Model.AccessorNames()
-    var getter_name = getter_names.getter_of(identifier.name)
-    var getter = context.current_class.function_named(getter_name)
-    if getter and getter.parameters.is_empty and getter.answer {
+    var getter = context.current_class.getter_of(identifier.name)
+    if getter and getter.answer {
         return own_getter_read(getter)
     }
     if identifier.is_a_class_name {
@@ -205,9 +203,8 @@ func own_getter_of(name: String): Model.FunctionModel? {
     fallback not own_storage_answer.is_a_mistake
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(name)
-    var getter = context.current_class.function_named(getter_name)
-    if getter {
-        return getter
+    if context.current_class.function_named(getter_name) {
+        return context.current_class.getter_of(name)
     }
     return templates.member_template_of(context.current_class, getter_name)
 }
@@ -743,13 +740,15 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var attribute = owner.attribute_named(member.name)
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(member.name)
-    var getter = owner.function_named(getter_name)
+    var getter = owner.getter_of(member.name)
+    var declared = owner.function_named(getter_name)
     var preset = owner.preset_named(member.name)
     var constant_on_value = Validators.HighIntermediaryRepresentation.ConstantOnValue.Validator()
     var constant_on_value_answer = constant_on_value.check(context, preset, owner.shown, member.name)
     Rewriting(context).rewrite_a_preset_read(member, owner.shown, member.name, constant_on_value_answer)
     var is_outside = owner.key != context.current_class.key
-    if not getter and attribute or not getter and is_outside {
+    var may_be_a_template = not getter and not declared
+    if may_be_a_template and attribute or may_be_a_template and is_outside {
         getter = templates.member_template_of(owner, getter_name)
     }
     var reads_through_a_getter = is_outside or not attribute
@@ -1519,7 +1518,7 @@ func handle_member(handle: Compiler.Value, name: String): Compiler.Value {
     if attribute {
         return HighIntermediaryRepresentation.Values.AttributeRead(result, attribute)
     }
-    var getter = owner.function_named("get_{name}")
+    var getter = owner.getter_of(name)
     var shown = context.shown(result.value_type)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, getter, shown, name)
@@ -1759,8 +1758,9 @@ func union_member_name_of(union_type: Model.Type, name: String): String {
     if model.function_named(name) {
         return name
     }
-    if model.function_named("get_{name}") {
-        return "get_{name}"
+    var getter = model.getter_of(name)
+    if getter {
+        return getter.name
     }
     return name
 }

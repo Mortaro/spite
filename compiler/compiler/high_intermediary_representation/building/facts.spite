@@ -1497,7 +1497,7 @@ func dispatch_to(filler: Model.Type, call: HighIntermediaryRepresentation.Values
     fallback model
     var reached = model.function_named(call.member.name)
     if not reached and call.member.is_an_attribute {
-        reached = model.function_named("get_{call.member.name}")
+        reached = model.getter_of(call.member.name)
     }
     if not reached and call.member.is_an_attribute {
         note_a_filler_attribute(attribute_reads, model, call.member.name)
@@ -1526,7 +1526,7 @@ func write_through_a_filler(filler: Model.Type, member: String) {
     fallback not filler.is_a_walked_name
     var model = program.class_named(filler.name)
     fallback model
-    var setter = model.function_named("set_{member}")
+    var setter = model.setter_of(member)
     if setter {
         var key = setter.key()
         add_a_reached_key(key)

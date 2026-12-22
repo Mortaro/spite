@@ -416,15 +416,13 @@ func set_a_field(
         return
     }
     var value = fitting.fitted_value_of(pair.value, attribute.attribute_type)
-    var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
     var accessors = Accessors()
-    var declared_setter = model.function_named(setter_name)
+    var declared_setter = model.setter_of(name)
     var setter = accessors.setter_to_run(context, model, declared_setter, attribute)
     if setter {
         var arguments = List<Compiler.Value>()
         arguments.append(value)
-        var set = calls.method_call(made, setter_name, arguments)
+        var set = calls.method_call(made, setter.name, arguments)
         var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(set, context.line)
         context.pending.append(evaluated)
         return
