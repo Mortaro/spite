@@ -94,7 +94,9 @@ func count_a_class(class_key: String) {
     var index = 0
     while index < model.declared_attributes.count() {
         var attribute = model.declared_attributes[index]
-        count_a_type(attribute.attribute_type)
+        if has_a_slot(attribute) {
+            count_a_type(attribute.attribute_type)
+        }
         index = index + 1
     }
     var bound = model.bound_types.keys()
@@ -106,6 +108,12 @@ func count_a_class(class_key: String) {
         count_a_type(bound_type)
         bound_index = bound_index + 1
     }
+}
+
+# ../../../documentation/proofs.md#no-other-thread-counts-a-class
+func has_a_slot(attribute: Model.AttributeModel): Boolean {
+    var key = "{attribute.owner}.{attribute.name}"
+    return not high.absent_attributes.contains(key)
 }
 
 func count_the_members(union_key: String) {
