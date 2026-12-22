@@ -1150,7 +1150,9 @@ its read is the error everywhere.
   (`_set_body` of a `Body?` where a `Function<Body, Nothing>` is needed, a held or nullable value or a markup
   prop too; `.name`, `.instance` and `==` stay the named function's); never the other way. A call there
   (`_set_body(null)`) is refused as a call naming its answer: a function value is written without its arguments. A default is the storage's starting
-  value and runs no setter. Two setters that write each other's attribute recurse until the stack overflows. A
+  value and runs no setter. A function whose every path calls itself again, directly or through others (two setters
+  that write each other's attribute), is a compile error at the call: return before it on some path (an `if`, a
+  `fallback`, a `crash`, the right side of `and`/`or`, or a call that may end the program counts). A
   private attribute's are private: `_open = true` runs `_set_open(true)`, `_open` runs `_get_open()`.
 - Operators are functions a class may define: `sum`, `subtract`, `multiply`, `divide`, `remainder`, `equals`,
   `less_than`, `greater_than`, `get_negated` (read `negated`), `get_at(index)`, `set_at(index, value)`. Without `equals`, a class is

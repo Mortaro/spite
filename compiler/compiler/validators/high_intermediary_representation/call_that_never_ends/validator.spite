@@ -1,0 +1,55 @@
+var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+
+# ../../../../../documentation/functions_and_operators.md#a-function-that-always-calls-itself
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    called: List<Model.FunctionModel>,
+): Validators.Answer {
+    var last = called.last
+    crash last
+    var name = name_of(context, last, last.owner)
+    if called.count == 1 {
+        return every_rule.mistake_at(
+            context,
+            line,
+            "'{name}' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while'",
+        )
+    }
+    var chain = List<String>()
+    var index = 0
+    while index < called.count {
+        var function = called[index]
+        var step = name_of(context, function, last.owner)
+        chain.append("'{step}'")
+        index = index + 1
+    }
+    var steps = chain.join(", which always calls ")
+    return every_rule.mistake_at(
+        context,
+        line,
+        "'{name}' always calls {steps}, so none of them returns: return before one of these calls on some path, or repeat with a 'while'",
+    )
+}
+
+func name_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    function: Model.FunctionModel,
+    owner: String,
+): String {
+    if function.declared and function.declared.is_a_conversion and not function.parameters.is_empty {
+        var given = function.parameters[0]
+        crash given
+        var shown = context.shown(given.parameter_type)
+        crash function.declaration
+        return "{function.declaration.name}(from: {shown})"
+    }
+    var name = every_rule.shown_function_name(function)
+    if function.owner == owner {
+        return name
+    }
+    var owner_class = context.program.class_named(function.owner)
+    crash owner_class
+    var owner_name = every_rule.plain_class_name(owner_class.shown)
+    return "{owner_name}.{name}"
+}
