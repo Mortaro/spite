@@ -17,14 +17,14 @@ func RunEcho() {
 code 0 output build finished
 ```
 
-The first text is the program. The list holds what you give to it, and each text in the list is one argument, also with spaces in
-it. A program is found the way your terminal finds it, and what your terminal knows by itself, such as `echo`, works too.
+The first text is the program. The list holds what you give to it. Each text in the list arrives as one argument, exactly as you wrote
+it, also with spaces or quotes in it, and never starts a second command. So texts from strangers are safe there. What the program
+does with them is another matter: a text that starts with `-` may be an option for it.
 
-**On Windows, never put text from strangers into the list or into `environment_variables`.** A `"` and a `&` in it can start a second
-program, and `%NAME%` is replaced by the variable of that name. Let through only letters and digits you know, as in
-[files.md](files.md#file-names-from-other-people).
+**The program itself always has to be yours.** It can be a whole command, `Process("git --version", [])`, and then the shell reads it.
 
-The name of the program and the names of environment variables are read by the shell on both systems. They always have to be yours.
+A program is found the way your terminal finds it. What your terminal knows by itself, such as `echo`, works too. A path with a `/` in
+it, such as `tools/build.exe`, is a file.
 
 ## Run it
 
@@ -33,6 +33,13 @@ The name of the program and the names of environment variables are read by the s
 | `process.run()` | runs it, waits until it is done and answers its exit code. 0 usually means that all went well. `null` if it couldn't be started or took too long |
 | `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards |
 | `process.start()` | starts it and goes on at once. You never hear from it again, and it keeps running when your program ends. `false` if it couldn't be started |
+
+It also couldn't be started if:
+
+- `working_directory` doesn't exist,
+- a text has a zero byte in it,
+- a variable has no name, or one with a `=` in it,
+- on Windows, a text for a `.bat` or `.cmd` file has a `"` or a `%` in it, or one for these or for something like `echo` has a line end.
 
 A program that doesn't exist isn't a `null`: the shell answers with a code of its own, 1 on Windows and 127 on Linux. On Linux a
 program that was ended by a signal answers 128 and the number of the signal.
@@ -45,8 +52,8 @@ Set these before you run it.
 
 | Write | It does |
 |---|---|
-| `process.working_directory = "tools"` | the folder it runs in. `null`, as it starts out, is yours |
-| `process.environment_variables["LOG"] = "1"` | gives it a variable, on top of those your program has |
+| `process.working_directory = "tools"` | the folder it runs in, and where it looks for a program such as `tools/build.exe`. `null`, as it starts out, is yours |
+| `process.environment_variables["LOG"] = "1"` | gives it a variable, on top of those your program has. On Windows, `path` and `PATH` are the same one |
 | `process.time_limit = Duration(30, 'seconds')` | how long `run` waits. After that, the program and all it started are ended. `null`, as it starts out, waits forever |
 | `process.with_errors = true` | puts what it prints as errors into the output |
 | `process.keeps_errors_apart = true` | keeps the errors for you to read on their own |
