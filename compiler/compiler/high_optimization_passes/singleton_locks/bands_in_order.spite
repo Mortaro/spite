@@ -45,22 +45,26 @@ func run_in_order(locks: HighIntermediaryRepresentation.LocksOverBands) {
 func run_alone(key: String) {
     var split = by_key[key]
     fallback split
-    var bands_type = integer_type(split)
-    var one = HighIntermediaryRepresentation.Values.WholeNumber(bands_type, 1, false)
-    var alone = HighIntermediaryRepresentation.Statements.Assign("bands", one, 0)
+    var name = high.band_count_names[key]
+    fallback name
+    var counted = count_parameter(split, name)
+    fallback counted
+    var one = HighIntermediaryRepresentation.Values.WholeNumber(counted.parameter_type, 1, false)
+    var alone = HighIntermediaryRepresentation.Statements.Assign(name, one, 0)
     split.body.statements.insert(0, alone)
 }
 
-func integer_type(split: HighIntermediaryRepresentation.HighFunction): Model.Type {
+# ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func count_parameter(split: HighIntermediaryRepresentation.HighFunction, name: String): Model.ParameterModel? {
     var index = 0
     while index < split.function.parameters.count() {
         var parameter = split.function.parameters[index]
-        if parameter.name == "bands" {
-            return parameter.parameter_type
+        if parameter.name == name {
+            return parameter
         }
         index = index + 1
     }
-    crash
+    return null
 }
 
 func order_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
