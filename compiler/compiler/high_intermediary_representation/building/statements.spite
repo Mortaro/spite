@@ -34,9 +34,7 @@ func finish_a_stretch(log_start: Integer, block: HighIntermediaryRepresentation.
     var leaves = state.endings.always_leaves(block)
     state.context.scope.let_go_of_the_narrowings(leaves)
     fallback leaves
-    state.context.left_starts.append(log_start)
-    var log_end = state.context.logged_calls.count
-    state.context.left_ends.append(log_end)
+    state.context.leave_behind_from(log_start)
     state.context.note_the_loop_writes_left_behind(log_start)
 }
 
@@ -1498,7 +1496,9 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var notes_the_failure = not leaves_a_walk_copy(condition)
     var plain = fallbacks.failure_branch(statement, notes_the_failure)
     var noting = fallbacks.notes
+    var log_start = state.context.logged_calls.count
     crashes.build_a_failure_branch(plain, failed)
+    state.context.leave_behind_from(log_start)
     if fallbacks.is_refused {
         var refused = HighIntermediaryRepresentation.Statements.Return(null, 0)
         failed.statements.append(refused)
