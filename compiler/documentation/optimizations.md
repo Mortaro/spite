@@ -6676,6 +6676,12 @@ that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-
 append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
 and the optimisation report lists it under "Chains run step by step" (`tests/fused_chain_changes_its_list`).
 
+Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
+speed-up (`tests/fused_order`, `tests/fused_order_hot_reload`, `tests/fused_order_crash`). The loop holds no member's
+body, only a call of it, so a reload swaps a member alone and the loop calls the new one, and in such a build the
+loop never goes past the count the list had when it started
+([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
+
 **Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
 
