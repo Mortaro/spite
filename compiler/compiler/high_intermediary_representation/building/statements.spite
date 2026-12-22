@@ -825,69 +825,6 @@ func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, 
     state.context.note_a_check_site(site)
 }
 
-# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
-func note_a_decided_condition(
-    condition: Compiler.Value,
-    keyword: String,
-    written: Compiler.Expression?,
-    build_reads_before: Integer,
-) {
-    var numbers = DecidedNumbers(state)
-    var decided = numbers.decided_number_of(condition)
-    fallback decided
-    var holds = decided.number != 0
-    var is_a_check = keyword == "fallback" or keyword == "crash"
-    fallback not is_a_check or not holds
-    var is_a_copy = state.context.builds_one_of_many_copies
-    var reads_a_setting = state.context.folded_build_reads > build_reads_before
-    fallback not is_a_copy and not reads_a_setting
-    var path = state.context.path()
-    var library = Mapping.LibraryFile()
-    fallback not library.is_written_by_the_compiler(path)
-    crash written
-    var printer = Printers.Spite.ExpressionPrinter(written)
-    var whole = printer.text()
-    var site = CheckSite("decided condition", state.context)
-    var told = class_test_told_of(whole)
-    if told {
-        fallback keyword != "if"
-        site = told
-        site.kind = "decided condition"
-    }
-    site.written = whole
-    site.keyword = keyword
-    site.holds = holds
-    site.source = known_presence_of(written, holds)
-    if not told {
-        state.context.note_a_check_site(site)
-    }
-}
-
-# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
-func class_test_told_of(whole: String): CheckSite? {
-    var last = state.context.check_sites.last
-    fallback last and last.kind == "answered class test" and not last.kept_read
-    fallback last.whole_test == whole and last.line == state.context.line
-    return last
-}
-
-func known_presence_of(written: Compiler.Expression, holds: Boolean): String? {
-    var tested = written
-    var names_a_present_value = holds
-    if tested.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and tested.operator == 'not' {
-        crash tested.operand
-        tested = tested.operand
-        names_a_present_value = not holds
-    }
-    fallback is_a_bare_path(tested)
-    var printer = Printers.Spite.ExpressionPrinter(tested)
-    var name = printer.text()
-    if names_a_present_value {
-        return "'{name}' is proven present here"
-    }
-    return "'{name}' is known to be null here"
-}
-
 func note_a_proven_check(condition: Compiler.Expression?) {
     fallback is_a_bare_path(condition)
     crash condition
@@ -1205,7 +1142,8 @@ func built_up_to_its_else_if(
     var condition = operators.condition_of(statement.condition)
     state.context.builds_an_if_condition = false
     note_a_check_of_a_proven_value(written, condition, "if")
-    note_a_decided_condition(condition, "if", written, build_reads_before)
+    var decided_conditions = DecidedConditions(state)
+    decided_conditions.note_a_decided_condition(condition, "if", written, build_reads_before)
     flush_the_pending()
     if condition.class == HighIntermediaryRepresentation.Values.WholeNumber {
         ifs.build_a_decided_if(statement, condition.number != 0)
@@ -1504,7 +1442,8 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     if is_whole {
         note_a_check_that_always_holds(condition, "fallback", written_condition)
         note_a_check_of_a_proven_value(written_condition, condition, "fallback")
-        note_a_decided_condition(condition, "fallback", written_condition, build_reads_before)
+        var decided_conditions = DecidedConditions(state)
+        decided_conditions.note_a_decided_condition(condition, "fallback", written_condition, build_reads_before)
     }
     var numbers = DecidedNumbers(state)
     var decided = numbers.decided_number_of(condition)
