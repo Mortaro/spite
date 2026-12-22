@@ -87,8 +87,9 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
         return
     }
     var format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
-    var wide_true = guard_translating.needs_a_wide_lane(selecting.when_true)
-    var wide_false = guard_translating.needs_a_wide_lane(selecting.when_false)
+    var only_low_halves_count = not state.read_past_an_integer.contains(target)
+    var wide_true = guard_translating.needs_a_wide_lane(selecting.when_true, only_low_halves_count)
+    var wide_false = guard_translating.needs_a_wide_lane(selecting.when_false, only_low_halves_count)
     if wide_true or wide_false {
         format = 'whole_64'
     }

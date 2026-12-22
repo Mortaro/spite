@@ -64,6 +64,56 @@ func study_the_body() {
         register = register + 1
     }
     check_what_leaves()
+    find_what_is_read_past_an_integer()
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func find_what_is_read_past_an_integer() {
+    state.read_past_an_integer = List<Integer>()
+    var path_index = state.path.count() - 1
+    while path_index >= 0 {
+        var block_index = state.path[path_index]
+        crash block_index
+        var block = state.function.blocks[block_index]
+        crash block
+        var place = block.instructions.count() - 1
+        while place >= 0 {
+            var instruction = block.instructions[place]
+            crash instruction
+            note_what_is_read_past_an_integer(instruction)
+            place = place - 1
+        }
+        path_index = path_index - 1
+    }
+}
+
+func note_what_is_read_past_an_integer(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        note_a_whole_read(instruction.condition)
+        if state.read_past_an_integer.contains(instruction.target) {
+            note_a_whole_read(instruction.when_true)
+            note_a_whole_read(instruction.when_false)
+        }
+        return
+    }
+    fallback not compares_only_integers(instruction)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.width != 'bits_64' {
+        note_a_whole_read(instruction.address)
+        return
+    }
+    state.operands.read(instruction)
+    state.operands.uses.each(note_a_whole_read)
+}
+
+func compares_only_integers(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+    return instruction.compares_integers
+}
+
+func note_a_whole_read(register: Integer) {
+    if not state.read_past_an_integer.contains(register) {
+        state.read_past_an_integer.append(register)
+    }
 }
 
 func note_decimal_sizes(instruction: Compiler.Instruction) {
