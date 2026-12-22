@@ -102,7 +102,7 @@ An `AttributeDeclaration` is what a class says about an attribute. An `Attribute
 | `attribute.owner_class` | `AttributeDeclaration` | the class it is written in |
 | `attribute.source_file` | `AttributeDeclaration` | the [`File`](files.md) it is written in |
 
-Setting `attribute.value` goes past a `set_` function that the class may have.
+Setting `attribute.value` goes past a `set_` function that the class may have. Inside a function that goes through an object's attributes, `attribute.instance` is that object.
 
 # `Function`, `FunctionDeclaration`, `Argument`, `Call`
 
@@ -114,6 +114,8 @@ around, such as `rex.bark` without parentheses, is one as well.
 | `function.name` | its name |
 | `function.declaration` | its `FunctionDeclaration` |
 | `function.call_function()` | calls it. It **stops the program** if the function takes arguments, and doesn't tell you what it returned |
+
+`function.instance` is the object that it belongs to, for a function that is passed around.
 
 | Write on a `FunctionDeclaration` | You get |
 |---|---|

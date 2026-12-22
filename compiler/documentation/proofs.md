@@ -1277,7 +1277,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
   count passes; a total holds at most `passes` terms
-  ([values_and_types.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
+  ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read only by the next condition on it, which
   makes a range once both sides are within the limit (#594). A local declared `T?` gets the range its present value
@@ -1422,7 +1422,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 - **Status**: built (wider than the old rule).
 - **Rule**: a maths member whose receiver and arguments are known is answered by the compiler, a not-a-number answer
-  excepted ([standard_library.md](../../documentation/standard_library.md#maths)).
+  excepted ([numbers.md](../../standard_library/documentation/numbers.md#float-double)).
 - **Buys**: no call at run time.
 - **Falls back**: the call of the library's Spite function (D4813), or one instruction.
 - **Lives in**: the passes `low_optimization_passes/compile_time_evaluation` and `constant_folding`; see

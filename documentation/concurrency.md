@@ -104,7 +104,7 @@ itself is done by a helper thread, which touches nothing of your program.
 Only one piece of your code runs on the program's thread at a time, and it only changes over at a wait. So nothing changes under your hands between two
 lines.
 
-A read from the network always waits for its answer ([standard_library.md](standard_library.md#tcp)). There is no form that returns "nothing yet".
+A read from the network always waits for its answer ([network.md](../standard_library/documentation/network.md#tcpclient-tcpconnection)). There is no form that returns "nothing yet".
 
 ### A wait in a frame does not hold the frame
 

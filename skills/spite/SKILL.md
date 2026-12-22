@@ -15,7 +15,8 @@ than it says is not written at all, and told as `compiler fault: this fix would 
 The whole language, every rule the compiler enforces and the habits from other languages it rejects, is in
 [reference.md](reference.md) beside this file. Read it before writing more than a few lines of Spite: each habit
 it lists costs a compile round trip to rediscover. The full documentation is
-[docs/](https://github.com/mortaro/spite/blob/master/README.md).
+[docs/](https://github.com/mortaro/spite/blob/master/README.md). What each class of the
+standard library can do, every function of it, is in [a page for each](https://github.com/mortaro/spite/blob/master/standard_library/documentation/README.md).
 
 ## The flow: one running program, every change through it
 

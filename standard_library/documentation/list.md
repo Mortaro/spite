@@ -89,7 +89,8 @@ place 9: null
 | `names.remove_swapping(2)` | removes place 2 and puts the last one there. **Stops the program** if there is no such place |
 
 Removing at the end is quick. Removing anywhere else moves everything behind it, so a long list notices. If the order doesn't
-matter, `remove_swapping` is as quick as the end. To remove many, use `remove_where` once and not `remove_at` in a loop.
+matter, `remove_swapping` is as quick as the end. To remove many, use `remove_where` once and not `remove_at` in a loop. It changes the
+list itself, so it can't stand at the end of a chain such as `names.filter(is_short).remove_where(is_old)`.
 
 ## Do something with each one
 

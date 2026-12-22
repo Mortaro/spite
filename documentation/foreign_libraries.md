@@ -64,12 +64,8 @@ func move_file(from: String, to: String, flags: Integer): Boolean {
 
 ## Opening a library
 
-| Member | |
-|---|---|
-| `load_file(path)` | opens a `.dll`, `.so` or `.dylib` and returns whether that worked |
-| `declarations` | the functions that you want to call, by name. You fill it |
-| `exports` | the functions that the file has |
-| `file_name`, `handle` | what was opened, and the system's number for it |
+`load_file(path)` opens a `.dll`, `.so` or `.dylib` and returns whether that worked. The functions that you want to call go into `declarations`. All classes on this
+page, with everything they have, are in [the library's page](../standard_library/documentation/foreign_libraries.md).
 
 A file that doesn't open is not an error yet. Decide with `fallback opened` or `crash opened`. If you call into it anyway, the program stops and names the
 function and the file. So does a call of a function that the library doesn't have.
@@ -173,17 +169,8 @@ type.
 
 Where it matters exactly which C type is meant, name it:
 
-| Class | In C | From and to |
-|---|---|---|
-| `DynamicLibrary.CString` | `const char*` | `String` |
-| `DynamicLibrary.CWideString` | `const wchar_t*`, Windows only | `String` |
-| `DynamicLibrary.CBool` | `BOOL`, 4 bytes | `Boolean` |
-| `DynamicLibrary.CInt` | `int` | `Integer` |
-| `DynamicLibrary.CLong` | `long`: 32 bits on Windows, 64 on Linux | `Integer` or `Long` |
-| `DynamicLibrary.CSize` | `size_t` | `Long` |
-| `DynamicLibrary.CPointer` | a pointer or handle | `Long` |
-| `DynamicLibrary.CMemory` | [memory that C hands out](#memory-c-hands-out) | `Buffer?` |
-| `DynamicLibrary.CValue<T>` | a struct by value | the `type` `T` |
+`DynamicLibrary.CInt` is an `int`, `DynamicLibrary.CString` a `const char*`, `DynamicLibrary.CPointer` any pointer or handle
+([all of them](../standard_library/documentation/foreign_libraries.md#dynamiclibrarycint-dynamiclibraryclong-dynamiclibrarycsize-dynamiclibrarycbool-dynamiclibrarycpointer-dynamiclibrarycstring-dynamiclibrarycwidestring-dynamiclibrarycvalue)).
 
 You don't convert anything yourself. Values are converted when you fill an argument and when you use the result:
 

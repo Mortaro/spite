@@ -603,24 +603,10 @@ func aim() {
 zoom 2
 ```
 
-Every class whose tags stand in such a tree has a `node`. The node belongs to the object, and all questions are answered with objects, never with nodes:
+Every class whose tags stand in such a tree has a `node`. The node belongs to the object, and all questions are answered with objects, never with nodes.
 
-| Ask | Answer |
-|---|---|
-| `parent`, `root` | the object above, the topmost one |
-| `children`, `siblings` | the objects directly below, those beside it |
-| `next`, `previous`, `index` | the one after it, the one before it, its place |
-| `find_first_parent(Kind)`, `find_all_parents(Kind)` | the nearest one above that is a `Kind`, all of them |
-| `find_first_child(Kind)`, `find_all_children(Kind)` | the first one below, at any depth, all of them |
-| `find_direct_children(Kind)` | those directly below |
-| `find_child_by_key(key)` | the first one below with that `key` |
-| `has_child(other)`, `inside_tree` | whether `other` is below it, whether it is in a tree at all |
-
-`Kind` is a class or a `type`. What may be missing is a `T?`.
-
-You can also build the tree by hand, with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()` and `remove_children(start, count)`.
-Placing an object below itself stops the program. A copy never takes the original's place
-([a copied branch stands alone](memory.md#a-copied-branch-stands-alone)).
+`node.children`, `node.next`, `node.find_all_children(Gun)` and everything else it can answer is in [tree.md](../standard_library/documentation/tree.md), and so is how to put a
+tree together by hand. What you look for is a class or a `type`, and what may be missing is a `T?`.
 
 Any two classes with such a node can stand in one tree. A library that wants only its own classes in a tree names their `type`:
 `TreeNode<Shop.Component>(this)`.
