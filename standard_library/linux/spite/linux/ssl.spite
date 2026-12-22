@@ -166,6 +166,13 @@ func Ssl() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["verified_chain"] = DynamicLibrary.FunctionDeclaration(
+        "SSL_get0_verified_chain",
+        [
+            DynamicLibrary.Argument("session", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
     _library.declarations["verify_result"] = DynamicLibrary.FunctionDeclaration(
         "SSL_get_verify_result",
         [
@@ -335,5 +342,11 @@ func write(session: Long, bytes: Buffer, size: Integer): Integer {
     call.arguments["session"] = session
     call.arguments["bytes"] = bytes
     call.arguments["size"] = size
+    return call.call()
+}
+
+func _verified_chain(session: Long): Long {
+    var call = DynamicLibrary.Call(_library.declarations["verified_chain"])
+    call.arguments["session"] = session
     return call.call()
 }

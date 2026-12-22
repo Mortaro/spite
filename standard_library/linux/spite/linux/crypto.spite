@@ -254,6 +254,21 @@ func Crypto() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["stack_count"] = DynamicLibrary.FunctionDeclaration(
+        "OPENSSL_sk_num",
+        [
+            DynamicLibrary.Argument("stack", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["stack_item"] = DynamicLibrary.FunctionDeclaration(
+        "OPENSSL_sk_value",
+        [
+            DynamicLibrary.Argument("stack", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("index", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
     _library.declarations["start_key_generation"] = DynamicLibrary.FunctionDeclaration(
         "EVP_PKEY_keygen_init",
         [
@@ -605,4 +620,17 @@ func last_error_reason(): String? {
     var reason = parts[last]
     fallback reason.class == String
     return reason
+}
+
+func _stack_count(stack: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["stack_count"])
+    call.arguments["stack"] = stack
+    return call.call()
+}
+
+func _stack_item(stack: Long, index: Integer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["stack_item"])
+    call.arguments["stack"] = stack
+    call.arguments["index"] = index
+    return call.call()
 }
