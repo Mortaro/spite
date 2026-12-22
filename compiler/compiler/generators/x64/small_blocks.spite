@@ -15,6 +15,7 @@ var allocating_routine = -1
 var freeing_routine = -1
 var resizing_routine = -1
 var releasing_routine = -1
+var returning_routine = -1
 var sweeping_routine = -1
 var thread_slots = "78 14 00 00"
 var freed_mark = "5B 5B 5B 5B 5B 5B 5B 5B"
@@ -94,6 +95,7 @@ func emit_the_routines(starting_stop_routine: Integer) {
         }
         if threaded {
             emit_the_releasing_routine()
+            emit_the_returning_routine()
         }
     }
 }
@@ -187,6 +189,10 @@ func call_release() {
     if releasing_routine >= 0 {
         call_routine(releasing_routine)
     }
+}
+
+func call_return() {
+    call_routine(returning_routine)
 }
 
 func call_routine(routine: Integer) {
@@ -1020,6 +1026,31 @@ func resize_a_kept_size(no_kept_room: List<Integer>) {
     land(grows_too_large)
     land(was_too_large)
     land(shrinks_by_half)
+}
+
+# ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
+func emit_the_returning_routine() {
+    fallback keeps_large_blocks
+    returning_routine = encoder.position()
+    code("48 83 EC 38")
+    var nothing_kept = List<Integer>()
+    find_the_state_inline(nothing_kept)
+    code("49 83 BB 68 04 00 00 00")
+    var no_bytes = encoder.jump_if(_jump_if_equal_opcode)
+    nothing_kept.append(no_bytes)
+    code("49 C7 83 68 04 00 00 00 00 00 00 49 8D 83 80 04 00 00 48 89 44 24 20 C7 44 24 28 26 00 00 00")
+    var each_block = encoder.position()
+    code("48 8B 44 24 20 48 8B 08 48 85 C9")
+    var list_empty = encoder.jump_if(_jump_if_equal_opcode)
+    code("48 8B 11 48 89 10 48 83 E9 {large_header}")
+    system.call_a_primitive("heap_block_given_back")
+    back(each_block)
+    land(list_empty)
+    code("48 83 44 24 20 08 83 6C 24 28 01")
+    back_if(_jump_if_not_equal_opcode, each_block)
+    nothing_kept.each(land)
+    leave()
+    described_from(returning_routine, _kept_room)
 }
 
 func emit_the_releasing_routine() {
