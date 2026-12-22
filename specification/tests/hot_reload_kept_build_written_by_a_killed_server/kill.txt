@@ -1,0 +1,26 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$folder = (Resolve-Path -LiteralPath $folder).Path
+$build = Join-Path $folder '.spite\build'
+foreach ($name in @('quick.exe', 'quick.build_key', 'quick.build_kept', 'quick.development_start', 'quick.development_start_kept', 'quick.development_start_ended')) {
+  $path = Join-Path $build $name
+  if (Test-Path $path) { Remove-Item -LiteralPath $path -Force }
+}
+function Here {
+  return @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Replace('/', '\').ToLower().Contains($folder.ToLower()) -and $_.ProcessId -ne $PID })
+}
+$arguments = @('--hot-reload', "--standard-library-path=$library")
+$first = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+$first.WaitForExit()
+'the first run ended'
+Here | Where-Object { $_.Name -eq 'cmd.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Here | Where-Object { $_.CommandLine.Contains('--writes-the-start') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+'the server writing the start is killed'
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+$second = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+$second.WaitForExit()
+$seconds = $clock.Elapsed.TotalSeconds
+'the second run ended with exit ' + $second.ExitCode
+'it did not wait out the patience: ' + ($seconds -lt 60)
+$kept = (Get-Content -LiteralPath (Join-Path $build 'quick.build_kept') -Raw).Trim()
+'it said why: ' + ($kept.StartsWith('started the kept build') -or $kept.StartsWith('built again:'))
+Here | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

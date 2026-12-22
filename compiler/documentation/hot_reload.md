@@ -629,7 +629,9 @@ A typed REPL line that is not a quick call is answered by the server too. The cl
 typed`; the server reads the session, writes `Spite.Session` from it again (`Building.Reload.Session`), and when its
 `session.spite` is the one the server built (the same kept `var`s and typed functions), the line keeps no `var`, and
 it loads no file, it parses the new `typed_lines.spite` alone, pairs `run_line` with the kept one and translates it
-as a changed body (`QuickReload.took_the_typed_line`). The answer carries the line's `session value` as a full compile's
+as a changed body (`QuickReload.took_the_typed_line`). The members the compiler writes into a file (`equals`, `copy`,
+`deep_copy`, getters and setters) are left out of both sides: `Spite.Session` is a singleton, so the class has none
+of them, though the file alone would. The answer carries the line's `session value` as a full compile's
 does; an answer to a save or a quick call carries none, though the kept `run_line` is the last typed line's. Any other line (a `var` kept for later lines, a new typed function, a `load`) is answered `full` and compiled as
 before, and so is a line typed while a program file changed since the server kept it, outside `--hot-reload`
 (`QuickReload.line_meets_a_changed_file`): a line is compiled against the files as the program loaded them, so the
@@ -704,7 +706,8 @@ reload fills, the text settles and the settling find nothing to do) and which pr
 A reload asked when no program file differs from the digest the server kept, and no file of the program's folders
 is one the server never built (`QuickReload.adds_a_file` maps the folders again), answers `unchanged`: nothing is
 built, lowered or swapped, and no checks run after it, unless a newer question stopped the last ones. A new file
-answers `full`.
+answers `full`. A compile that finds no file changed (a typed line the same as the one before) answers `unchanged` after
+the line's `session` lines, so the console still shows the class of what it answers.
 
 ## A new private function is swapped in
 
@@ -863,7 +866,9 @@ code cannot be compiled for this run and that the program starts again, so the p
 
 Any other run builds as before. `<program>.build_kept` says which it did, on every such run: `started the kept
 build`, or `built again:` and why (there is no kept build, the kept build has no key or no manifest, the compiler
-changed, the flags differ, the first program or library file that changed, or a folder or file added or removed; `tests/hot_reload_says_why_it_built_again`,
+changed, the flags differ, the first program or library file that changed, a folder or file added or removed, or a
+setting that asks for what a compile writes, such as `--low-ir` or `--optimization-report`, which a kept build has no
+compile to write from; `tests/hot_reload_says_why_it_built_again`, `tests/a_run_writes_what_its_flags_ask`,
 `tests/hot_reload_waiting_kept_build_starts_at_once`). The standard library is installed with the compiler, so a new
 compiler is the only way it changes.
 
@@ -913,9 +918,15 @@ stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server
 build come right after it, while the program runs, and the server writes `<program>.development_start_kept` once
 they are on disk. A program that ends sooner (a short one ends in a second) has the watcher wait for that file, for
 as long as the start's own compiler runs (until `development_start_ended`) and two minutes at most, so even a short
-run leaves a kept build; the server only finishes writing, it answers nothing more. A run ended before that leaves only what it finished; the next run starts
-the kept build when it is whole on disk and builds again otherwise (`tests/hot_reload_says_why_it_built_again` runs a
-program that ends at once).
+run leaves a kept build; the server only finishes writing, it answers nothing more. The server writes its port into
+`<program>.development_start`, and a run that finds that start still writing (neither `development_start_kept` nor
+`development_start_ended` yet, and the port still held) waits for it before it judges the kept build, at most as long
+as the watcher does, so a run started right after a short one starts the kept build as a later run would. A writer
+that is gone (its port free) is not waited for. The `build_kept` line says how long the run waited, when it did
+(`started the kept build (after waiting 840 ms for the last start to write it)`). A run ended before the start was
+written leaves only what it finished; the next run starts the kept build when it is whole on disk and builds again
+otherwise (`tests/hot_reload_says_why_it_built_again` runs a program that ends at once;
+`tests/hot_reload_kept_build_written_by_a_killed_server` kills the server while it writes).
 `tests/hot_reload_server_ends_with_a_killed_run` kills the program and its run and counts what is left.
 
 ## The checks run after the swap
