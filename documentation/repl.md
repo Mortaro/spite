@@ -333,6 +333,10 @@ watcher has seen, so a tool that saves a file and sends a line never polls. With
 ([Loading what you changed](#loading-what-you-changed)). A `--release` build includes none of this: the slots cost
 every call a jump.
 
+A program watches its files while it is the one you work on: started from its own folder, from one below it or from one
+above it. Started from anywhere else it is a tool you use on something else, and a save of its files leaves it alone. So a
+development build of a formatter can format another project while you edit the formatter.
+
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a release build accepts:
 it builds the functions the program reaches, as a release build does, and proves what a release build proves before the
 program starts, so it refuses what a release build refuses, with the same words, and a refused program does not start. A fix

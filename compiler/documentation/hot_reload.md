@@ -468,6 +468,16 @@ compile per save, and it starts again only once a started server has answered an
 server whose id `<program>.compile_server_watch.ps1` does not name writes and starts the watcher itself
 (`Launch.watch_the_program_for`), so it ends with the program.
 
+## A program used on another one does not watch
+
+A development build of a tool (the compiler itself, built with `--development`) carries the reloader, and its own
+sources often change while it works on another program. `Spite.HotReload.start` therefore watches the folders only when
+the program is the one being worked on (`_is_the_program_worked_on`): its working directory is the folder it was built
+from, one below it or one above it. A run always starts its program there, and so does the spec runner. From any other
+folder nothing is watched, so no save is taken, no compile server starts, and the work goes on with the code it began
+with. A typed line still reaches such a program (mortaro/spite#979,
+`tests/a_development_build_used_on_another_program_never_reloads_itself`).
+
 ## A full answer is compiled by the server
 
 When a program's question cannot be answered by translating the changed bodies alone, the server compiles it in
