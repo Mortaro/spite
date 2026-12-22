@@ -792,12 +792,24 @@ run alone. Which copies there are is decided once for every target, as every dec
 a target's folder holds only the primitives of threads (starting one, its block, its waits and wakes).
 
 The allocator never names a register a convention decides. It reads the target's `X64.CallingConvention`, a table
-the target fills (`windows_x64/convention.spite`, `linux_x64/convention.spite` for System V): the registers that carry the first arguments, the registers a
+the target names (`x64/conventions/microsoft_x64.spite` for Windows, `x64/conventions/system_v.spite` for Linux): the registers that carry the first arguments, the registers a
 call keeps (in the order values take them), the scratch registers a value may hold where nothing it lives through
 calls, the first decimal register a call keeps (16 when none is kept), the room a caller leaves above its
 arguments (the shadow space), how many decimal registers carry arguments, and whether a whole number and a decimal
 argument share one position (Windows: the third argument is `r8` or `xmm2`, whichever its kind) or are counted apart
 (System V). `x64/frames.spite` takes the parameters and passes the arguments from that table alone.
+
+#### A foreign call follows the convention table
+
+A convention describes a call, not a system, so both tables live in `x64/conventions/` and a target only names the
+one it uses. `Frames.pass_foreign_arguments` passes a C function's arguments from the table alone: with shared
+positions (Microsoft x64) every argument takes its position's whole-number register or the stack above the shadow
+space, and a decimal among the first `decimal_argument_registers` also goes into its `xmm` register, copied from its
+whole-number register when the table says a decimal rides in both (`decimals_ride_in_whole_registers`, as Windows
+wants for a variadic function); counted apart (System V) the whole numbers take the next whole-number register, the
+decimals the next `xmm` register, and the rest go on the stack in order. When the table says a call tells its count
+of decimal registers (`tells_the_decimal_count`, System V for a variadic function), `al` holds it before the call.
+The internal convention of Spite's own calls is the same table read by `pass_arguments` and `take_the_parameters`.
 
 `x64/allocation/allocation.spite` is the allocator's entry: its lists live in one object, `AllocationState` (`allocation_state.spite`), and
 `allocate` calls the phases by name, each a class of its own that reads and fills those lists through the state it is given:
@@ -817,11 +829,9 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 
 | File | System detail |
 |---|---|
-| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the generator `compiler.spite` picks: it makes the system's convention table, `SystemEmitting` and executable writer and hands them to the shared emitter |
-| `windows_x64/convention.spite` | the Microsoft x64 calling convention, as a table |
-| `linux_x64/convention.spite` | the System V AMD64 calling convention, as a table |
-| `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, an import of a system library by name, and a foreign call's arguments in shared positions |
-| `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, `al` before a foreign call, a foreign call's arguments counted apart, and the fault signals a crash rescue unblocks |
+| `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the generator `compiler.spite` picks: it names the convention the system uses (Microsoft x64 or System V, both in `x64/conventions/`), makes its `SystemEmitting` and executable writer and hands them to the shared emitter |
+| `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
+| `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
 | `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
 | `linux_x64/system_routines.spite` | the routines a Windows build imports from kernel32, written with Linux system calls (`clone` threads, futex locks and waits, `mmap`, signals and their stacks) |
 | `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
@@ -925,9 +935,10 @@ the layout asks the mode.
 `linux_x64` holds what Linux does differently (D5058). `executable_and_linkable_format.spite`
 writes a static ELF64 executable at a fixed address (headers and code read and run, data read and write, data nothing
 writes read only, a stack that never runs, and section headers for the tools). Its functions take System V arguments
-(`convention.spite`, which `x64/frames.spite` reads: the whole numbers and decimals counted apart, the stacked ones
-above the return address; a resumable function's frame comes in `rdi`, the first argument register), and `LinuxEmitting.pass_foreign_arguments`
-passes a foreign function's arguments the same way, with `al` the count of decimal registers. The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
+(`x64/conventions/system_v.spite`, which `x64/frames.spite` reads: the whole numbers and decimals counted apart, the stacked ones
+above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
+function's arguments go the same way, with `al` the count of decimal registers
+([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). The lowering still names Windows' kernel functions (`the system's TlsAlloc`, `Sleep`,
 `WriteFile` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping

@@ -204,6 +204,84 @@ func pass_arguments(arguments: List<Integer>) {
     }
 }
 
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func pass_foreign_arguments(call: LowIntermediaryRepresentation.Instructions.CallAt): Integer {
+    if state.convention.arguments_share_positions {
+        return pass_by_position(call)
+    }
+    return pass_by_kind(call)
+}
+
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func pass_by_position(call: LowIntermediaryRepresentation.Instructions.CallAt): Integer {
+    pass_arguments(call.arguments)
+    var decimal_count = 0
+    var index = 0
+    while index < call.decimal_sizes.count and index < state.convention.decimal_argument_registers {
+        var size = call.decimal_sizes[index]
+        if size > 0 {
+            var register = state.parameter_registers[index]
+            crash register.class == Integer
+            if not state.convention.decimals_ride_in_whole_registers {
+                var argument = call.arguments[index]
+                register = encoder.rax
+                read_into(register, argument)
+            }
+            encoder.decimal_register_from(index, register, size == 8)
+            decimal_count = decimal_count + 1
+        }
+        index = index + 1
+    }
+    return decimal_count
+}
+
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
+func pass_by_kind(call: LowIntermediaryRepresentation.Instructions.CallAt): Integer {
+    var whole_count = 0
+    var decimal_count = 0
+    var stacked_count = 0
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var size = decimal_size_at(call.decimal_sizes, index)
+        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
+            decimal_count = decimal_count + 1
+        } else if size == 0 and whole_count < state.parameter_registers.count {
+            whole_count = whole_count + 1
+        } else {
+            read_into(encoder.rax, argument)
+            encoder.store_outgoing(stacked_count)
+            stacked_count = stacked_count + 1
+        }
+        index = index + 1
+    }
+    whole_count = 0
+    decimal_count = 0
+    index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var size = decimal_size_at(call.decimal_sizes, index)
+        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
+            read_into(encoder.rax, argument)
+            encoder.decimal_register_from(decimal_count, encoder.rax, size == 8)
+            decimal_count = decimal_count + 1
+        } else if size == 0 and whole_count < state.parameter_registers.count {
+            var register = state.parameter_registers[whole_count]
+            read_into(register, argument)
+            whole_count = whole_count + 1
+        }
+        index = index + 1
+    }
+    return decimal_count
+}
+
+func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
+    if index < sizes.count {
+        return sizes[index]
+    }
+    return 0
+}
+
 # ../../../documentation/architecture.md#the-targets
 func resumable_prologue(frame_offset: Integer, outgoing: Integer) {
     var frame = state.convention.argument_registers[0]

@@ -14,9 +14,12 @@ func CallAt(starting_state: Generators.X64.EmitterState, starting_system: Genera
 
 # ../../../../documentation/architecture.md#the-targets
 func emit(call: LowIntermediaryRepresentation.Instructions.CallAt) {
-    var decimal_count = system.pass_foreign_arguments(state, call)
+    var decimal_count = frames.pass_foreign_arguments(call)
     frames.read_into(encoder.r11, call.address)
-    system.prepare_a_foreign_call(state, call, decimal_count)
+    system.prepare_a_foreign_call(state, call)
+    if state.convention.tells_the_decimal_count {
+        encoder.move_small_immediate(encoder.rax, decimal_count)
+    }
     encoder.call_r11()
     if state.program.call_table >= 0 {
         places.note_a_call_site(call.line, call.frames, call.place)

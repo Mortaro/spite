@@ -92,62 +92,14 @@ func imports_from_the_system(
     return false
 }
 
-# ../../../documentation/architecture.md#the-targets
-func pass_foreign_arguments(
-    state: Generators.X64.EmitterState,
-    call: LowIntermediaryRepresentation.Instructions.CallAt,
-): Integer {
-    var frames = Generators.X64.Frames(state)
-    var encoder = state.encoder
-    var whole_count = 0
-    var decimal_count = 0
-    var stacked_count = 0
-    var index = 0
-    while index < call.arguments.count {
-        var argument = call.arguments[index]
-        var size = decimal_size_at(call.decimal_sizes, index)
-        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
-            decimal_count = decimal_count + 1
-        } else if size == 0 and whole_count < state.parameter_registers.count {
-            whole_count = whole_count + 1
-        } else {
-            frames.read_into(encoder.rax, argument)
-            encoder.store_outgoing(stacked_count)
-            stacked_count = stacked_count + 1
-        }
-        index = index + 1
-    }
-    whole_count = 0
-    decimal_count = 0
-    index = 0
-    while index < call.arguments.count {
-        var argument = call.arguments[index]
-        var size = decimal_size_at(call.decimal_sizes, index)
-        if size > 0 and decimal_count < state.convention.decimal_argument_registers {
-            frames.read_into(encoder.rax, argument)
-            encoder.decimal_register_from(decimal_count, encoder.rax, size == 8)
-            decimal_count = decimal_count + 1
-        } else if size == 0 and whole_count < state.parameter_registers.count {
-            var register = state.parameter_registers[whole_count]
-            frames.read_into(register, argument)
-            whole_count = whole_count + 1
-        }
-        index = index + 1
-    }
-    return decimal_count
-}
-
 # ../../../documentation/architecture.md#the-linux-target
 func prepare_a_foreign_call(
     state: Generators.X64.EmitterState,
     call: LowIntermediaryRepresentation.Instructions.CallAt,
-    decimal_count: Integer,
 ) {
     if call.waits_outside {
         adopt_for_the_c_library(state)
     }
-    var encoder = state.encoder
-    encoder.move_small_immediate(encoder.rax, decimal_count)
 }
 
 # ../../../documentation/architecture.md#the-linux-target
@@ -167,11 +119,4 @@ func adopt_for_the_c_library(state: Generators.X64.EmitterState) {
     fixups.call_import("adopt_for_the_c_library")
     fixups.patch_here(adopted)
     fixups.patch_here(alone)
-}
-
-func decimal_size_at(sizes: List<Integer>, index: Integer): Integer {
-    if index < sizes.count {
-        return sizes[index]
-    }
-    return 0
 }
