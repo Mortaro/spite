@@ -461,7 +461,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   answers, so the check before proves nothing about this read: hold it once with 'var held = fighter.life' and narrow
   'held'". The read still tests what it finds, and halts where a setter of the class stored something else than the
   value assigned.
-- **Lives in**: `building/member_reads.spite` (`read_of`, `note_a_copy_read`), `path/getters.spite`, `writes.spite`
+- **Lives in**: `building/shape_reads.spite` (`read_of`, `note_a_copy_read`), `path/getters.spite`, `writes.spite`
   (`getters_on_the_path`, `attributes_of`), `proofs/narrowings_kept_across_calls`
   (asking `Path.Changes.changed_getter`) and `proofs/proven_checks/kept_copies.spite`
   (`may_answer_through_a_type`).

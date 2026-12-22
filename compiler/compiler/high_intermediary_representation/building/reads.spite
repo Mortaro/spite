@@ -511,7 +511,7 @@ func note_a_getter_read(value: Compiler.Value, path: String, narrowed_type: Mode
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
 func note_a_copy_read(internal_name: String) {
     note_a_copied_getter_read(internal_name)
-    MemberReads(context, values).note_a_copy_read(internal_name)
+    ShapeReads(context, values).note_a_copy_read(internal_name)
     var attributes = context.scope.copied_attributes[internal_name]
     fallback attributes.class == List<Compiler.Model.AttributeModel>
     var start = context.scope.copied_stamps[internal_name]
@@ -668,7 +668,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         }
         values.judge_a_private_member_of_a_type(target.value_type, member.name)
         var member_read = calls.shape_call(target, member.name, no_arguments)
-        return MemberReads(context, values).read_of(member, member_read)
+        return ShapeReads(context, values).read_of(member, member_read)
     }
     if target.value_type.kind == 'union' and member.name == "attributes" and walker_written {
         var walked_lists = WalkedLists(context, values)
@@ -682,7 +682,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         var none_written = List<Compiler.Expression>()
         values.judge_a_private_member_of_a_type(shaped.value_type, read_name)
         var union_read = calls.shape_call(shaped, read_name, none_written)
-        return MemberReads(context, values).read_of(member, union_read)
+        return ShapeReads(context, values).read_of(member, union_read)
     }
     if target.value_type.is_nullable {
         values.note_a_maybe_null("member", target, member.name, target.value_type)
