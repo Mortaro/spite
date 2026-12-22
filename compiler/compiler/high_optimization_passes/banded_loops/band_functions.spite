@@ -45,7 +45,7 @@ func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionMo
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var counted = count_call()
     declare(body, "length", counted)
-    var processors = intrinsic("_processor_count", integer)
+    var processors = intrinsic("_processor_count$made", integer)
     var no_values = List<Compiler.Value>()
     var own = this_value()
     var processor_count = HighIntermediaryRepresentation.Values.Call(processors, own, no_values, "", "")
@@ -70,7 +70,7 @@ func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionMo
     body.statements.append(checking)
     var claim_length = read("length")
     chunk_size(body, claim_length)
-    var room = intrinsic("_claim_room", integer)
+    var room = intrinsic("_claim_room$made", integer)
     var no_room_values = List<Compiler.Value>()
     var room_owner = this_value()
     var claimed_room = HighIntermediaryRepresentation.Values.Call(room, room_owner, no_room_values, "", "")
@@ -92,6 +92,8 @@ func made_split(range: Model.FunctionModel): Model.FunctionModel {
     parameter(made, "start")
     parameter(made, "end")
     parameter(made, "bands")
+    var split_key = made.key()
+    program.band_count_names[split_key] = "bands"
     parameter(made, "times")
     parameter(made, "claims")
     parameter(made, "per")
@@ -207,7 +209,7 @@ func raise_to(block: HighIntermediaryRepresentation.Statements.Block, name: Stri
 func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, range: Model.FunctionModel) {
     var first = claimed_start()
     declare(block, "chunk", first)
-    var log_room = intrinsic("_log_room", integer)
+    var log_room = intrinsic("_log_room$made", integer)
     var no_log_values = List<Compiler.Value>()
     var log_owner = this_value()
     var made_log = HighIntermediaryRepresentation.Values.Call(log_room, log_owner, no_log_values, "", "")
@@ -234,7 +236,7 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ra
 
 # ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func open_the_log(block: HighIntermediaryRepresentation.Statements.Block, log: Compiler.Value) {
-    var opening = intrinsic("_log_open", integer)
+    var opening = intrinsic("_log_open$made", integer)
     var asked = List<Compiler.Value>()
     asked.append(log)
     var own = this_value()
@@ -309,7 +311,7 @@ func close_the_log(
     asked.append(claims)
     asked.append(place)
     asked.append(count)
-    var closing = intrinsic("_log_close", integer)
+    var closing = intrinsic("_log_close$made", integer)
     var own = this_value()
     var closed = HighIntermediaryRepresentation.Values.Call(closing, own, asked, "", "")
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(closed, 0)
@@ -317,7 +319,7 @@ func close_the_log(
 }
 
 func replay_the_logs(block: HighIntermediaryRepresentation.Statements.Block, claims: Compiler.Value) {
-    var replaying = intrinsic("_log_replay", integer)
+    var replaying = intrinsic("_log_replay$made", integer)
     var asked = List<Compiler.Value>()
     asked.append(claims)
     var own = this_value()
@@ -327,7 +329,7 @@ func replay_the_logs(block: HighIntermediaryRepresentation.Statements.Block, cla
 }
 
 func claimed_start(): Compiler.Value {
-    var claiming = intrinsic("_claim_next", integer)
+    var claiming = intrinsic("_claim_next$made", integer)
     var asked = List<Compiler.Value>()
     var claims = read("claims")
     asked.append(claims)
@@ -378,7 +380,7 @@ func made_held_once(): Model.FunctionModel {
     declare(body, "index", first)
     var counted = count_call()
     declare(body, "length", counted)
-    var asking = intrinsic("_item_held_once", boolean)
+    var asking = intrinsic("_item_held_once$made", boolean)
     var asked = List<Compiler.Value>()
     var index = read("index")
     asked.append(index)
@@ -406,7 +408,8 @@ func made_held_once(): Model.FunctionModel {
 }
 
 func count_call(): HighIntermediaryRepresentation.Values.Call {
-    var counting = owner.function_named("count")
+    var library_members = Symbols.LibraryMembers()
+    var counting = owner.function_named(library_members.list_count)
     crash counting
     context.need(counting)
     var no_values = List<Compiler.Value>()

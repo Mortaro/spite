@@ -93,7 +93,7 @@ func placed_whole_number_value(
     var stands_for_a_decimal = value.class == HighIntermediaryRepresentation.Values.DecimalNumber
     var path = context.path()
     if not stands_for_a_decimal {
-        if context.current_function.is_a_walk_copy() {
+        if context.current_function.is_a_walk_copy {
             context.decimal_places.append("kept|{path}:{literal.line}:{literal.column}:")
         }
         return value
@@ -109,7 +109,7 @@ func placed_whole_number_value(
 # ../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func is_written_for_one_class(): Boolean {
     fallback not context.current_function.typed_copy
-    return context.current_class.bound_types.is_empty()
+    return context.current_class.bound_types.is_empty
 }
 
 func whole_number_value(written: String, expected: Model.Type?): Compiler.Value {
@@ -125,17 +125,17 @@ func whole_number_value(written: String, expected: Model.Type?): Compiler.Value 
 
 func plain_whole_number_value(written: String, expected: Model.Type?): Compiler.Value {
     var number: Long? = written
-    if not number and expected {
+    if number.class != Long and expected {
         var wanted_type = expected.present()
         var unsigned_bits = top_unsigned_bits(written, wanted_type)
-        if unsigned_bits {
+        if unsigned_bits.class == Long {
             return HighIntermediaryRepresentation.Values.WholeNumber(wanted_type, unsigned_bits, false)
         }
     }
     var too_large = Validators.HighIntermediaryRepresentation.LiteralTooLarge.Validator()
     var too_large_answer = too_large.check(context, written, number)
     context.tell(too_large_answer)
-    if not number {
+    if number.class != Long {
         return values.unbuilt()
     }
     var number_type = context.scalar_type("Integer")
@@ -167,8 +167,8 @@ func top_unsigned_bits(written: String, wanted: Model.Type): Long? {
     var widest = 8
     fallback not scalar.is_signed and not scalar.is_decimal and scalar.size == widest
     var unsigned: UnsignedLong? = written
-    fallback unsigned
-    return unsigned.bits_as_signed()
+    fallback unsigned.class == UnsignedLong
+    return unsigned.bits_as_signed
 }
 
 # ../../../../documentation/values_and_types.md#named-numbers
@@ -192,10 +192,18 @@ func decimal_value(written: String, expected: Model.Type?): Compiler.Value {
 }
 
 func decimal_type_for(expected: Model.Type?): Model.Type {
+    var decimal_type = context.scalar_type("Float")
+    var double_type = context.scalar_type("Double")
     if expected and expected.name == "Double" {
-        return context.scalar_type("Double")
+        return double_type
     }
-    return context.scalar_type("Float")
+    if expected and expected.kind == 'union' {
+        var united = expected.present()
+        if values.is_a_member_of(double_type, united) and not values.is_a_member_of(decimal_type, united) {
+            return double_type
+        }
+    }
+    return decimal_type
 }
 
 func boolean_value(number: Long): Compiler.Value {
@@ -247,7 +255,7 @@ func default_of_a_type(wanted: Model.Type): Compiler.Value? {
     var constructor = values.constructor_of(made)
     var arguments = List<Compiler.Value>()
     if constructor {
-        if not constructor.parameters.is_empty() {
+        if not constructor.parameters.is_empty {
             return HighIntermediaryRepresentation.Values.MakeObject(wanted, null, arguments, "", false)
         }
         context.need(constructor)
@@ -264,7 +272,7 @@ func default_of_a_shape(wanted: Model.Type): Compiler.Value? {
     var model = Model.ClassModel(key, shape.name, context.current_class.file, true)
     var defaults = List<Compiler.Value>()
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.is_an_attribute {
             crash member.answer
@@ -289,7 +297,7 @@ func default_of_a_shape(wanted: Model.Type): Compiler.Value? {
     context.pending.append(declared)
     var local = HighIntermediaryRepresentation.Values.LocalRead(object_type, name)
     var field_index = 0
-    while field_index < model.declared_attributes.count() {
+    while field_index < model.declared_attributes.count {
         var attribute = model.declared_attributes[field_index]
         var value = defaults[field_index]
         crash value
@@ -309,8 +317,8 @@ func symbol_value(
         return enum_value(name, expected)
     }
     var rule = Validators.HighIntermediaryRepresentation.SymbolLiteral.Validator()
-    var text_answer = rule.check_a_text(context, expected)
-    if text_answer.is_fixable() {
+    var text_answer = rule.check_a_text(context, literal, expected)
+    if text_answer.is_fixable {
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_symbol_for_text(context, literal)
         var text = context.text()
@@ -327,19 +335,19 @@ func enum_value(name: String, expected: Model.Type): Compiler.Value {
     var rule = Validators.HighIntermediaryRepresentation.UnknownEnumValue.Validator()
     var rule_answer = rule.check(context, name, made, place)
     context.tell(rule_answer)
-    if not place {
+    if place.class != Integer {
         return values.unbuilt()
     }
     var number = made.numbers[place]
-    crash number
+    crash number.class == Long
     var present = expected.present()
     return HighIntermediaryRepresentation.Values.WholeNumber(present, number, false)
 }
 
 func first_enum_value(enum_type: Model.Type): Compiler.Value {
     var made = values.enum_model_of(enum_type)
-    var first_name = made.values.first()
-    crash first_name
+    var first_name = made.values.first
+    crash first_name.class == String
     return enum_value(first_name, enum_type)
 }
 
@@ -353,21 +361,29 @@ func this_value(): Compiler.Value {
     return HighIntermediaryRepresentation.Values.ThisRead(own)
 }
 
+# ../../../documentation/architecture.md#a-join-is-read-from-its-shape
 func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Value {
     var joined: Compiler.Value? = null
+    var first = literal.pieces.first
+    var opens_with_a_hole = first.class == AbstractSyntaxTree.Shapes.Expressions.TextPiece and first.text.is_empty and first.hole
+    if opens_with_a_hole and literal.pieces.count > 1 {
+        need_text_constants()
+        var value_type = Model.Type('object', "String")
+        joined = HighIntermediaryRepresentation.Values.TextConstant("", value_type, false)
+    }
     var index = 0
-    while index < literal.pieces.count() {
+    while index < literal.pieces.count {
         var piece = literal.pieces[index]
-        if not piece.text.is_empty() or literal.pieces.count() == 1 {
+        if not piece.text.is_empty or literal.pieces.count == 1 {
             need_text_constants()
             var written = piece.value()
-            var is_written = literal.pieces.count() == 1 and not piece.hole and not literal.is_desugared
+            var is_written = literal.pieces.count == 1 and not piece.hole and not literal.is_desugared
             var value_type = Model.Type('object', "String")
             var constant = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, is_written)
             joined = joined_with(joined, constant)
         }
         if piece.hole {
-            var hole = hole_text_of(piece.hole)
+            var hole = hole_text_of(piece.hole, literal)
             joined = joined_with(joined, hole)
         }
         index = index + 1
@@ -377,6 +393,7 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Com
 }
 
 func need_text_constants() {
+    var library_members = Symbols.LibraryMembers()
     var path = List<String>()
     path.append("Spite")
     path.append("String")
@@ -384,7 +401,7 @@ func need_text_constants() {
     var string_type = context.resolver.types.class_type_in(path, no_arguments, context.current_class, context.line)
     var string_model = context.class_of(string_type)
     context.need_defaults(string_model.key)
-    var appending = string_model.function_named("_append_code")
+    var appending = string_model.function_named(library_members.string_append_code)
     crash appending
     context.need(appending)
     var rooms = RoomForms(context, values)
@@ -392,23 +409,69 @@ func need_text_constants() {
     context.need(making_room)
 }
 
-func hole_text_of(hole: Compiler.Expression): Compiler.Value {
+func hole_text_of(
+    hole: Compiler.Expression,
+    literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral,
+): Compiler.Value {
     var calls = Calls(context, values)
     var written_value = values.value_of(hole, null)
     var value = values.result_of_handle(written_value)
+    note_a_lone_hole(literal, value)
     var string_type = context.text()
     context.hole_is_text = value.value_type.is_the_same_as(string_type)
     if context.hole_is_text {
         return value
     }
-    if value.value_type.is_nullable {
+    if value.value_type.is_nullable or asks_for_no_text(value.value_type) {
         return shown_or_null(value)
     }
     if value.value_type.kind == 'enumeration' {
         return values.enum_text(value)
     }
+    var converted = converted_to_text(value)
+    if converted {
+        return converted
+    }
+    var names = Model.LanguageNames()
     var no_arguments = List<Compiler.Value>()
-    return calls.method_call(value, "to_string", no_arguments)
+    return calls.method_call(value, names.value_text, no_arguments)
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func asks_for_no_text(given: Model.Type): Boolean {
+    fallback given.kind == 'shape'
+    var shape = context.program.shape_keyed(given.name)
+    fallback shape
+    var names = Model.LanguageNames()
+    return not shape.member_named(names.value_text)
+}
+
+# ../../../../documentation/values_and_types.md#values-in-text
+func note_a_lone_hole(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, value: Compiler.Value) {
+    fallback literal.pieces.count == 1 and not literal.is_desugared
+    var may_be_missing = value.value_type.is_nullable or value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven'
+    var known = "present"
+    if may_be_missing {
+        known = "missing"
+    }
+    var path = context.path()
+    context.lone_holes.append("{known}|{path}:{literal.line}:{literal.column}")
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func converted_to_text(value: Compiler.Value): Compiler.Value? {
+    var text_model = context.program.class_named("String")
+    fallback text_model
+    var conversions = DefaultConversions(context, values)
+    fallback conversions.has_a_declared_conversion(text_model, value.value_type)
+    var conversion = conversions.declared_conversion_of(text_model, value.value_type)
+    fallback conversion and conversion.answer and not conversion.answer.is_nullable
+    context.need(conversion)
+    var text_type = context.text()
+    var receiver = values.unused_receiver_of(text_type)
+    var given = List<Compiler.Value>()
+    given.append(value)
+    return HighIntermediaryRepresentation.Values.Call(conversion, receiver, given, "", "")
 }
 
 # ../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
@@ -416,10 +479,11 @@ func shown_or_null(value: Compiler.Value): Compiler.Value {
     var calls = Calls(context, values)
     var fitting = Fitting(context, values)
     fitting.need_the_printable_shape()
-    var wanted = Model.Type('shape', fitting.printable)
+    var names = Model.LanguageNames()
+    var wanted = Model.Type('shape', names.printable)
     var shown = fitting.fitted(value, wanted)
     var no_arguments = List<Compiler.Value>()
-    return calls.shape_method_call(shown, "to_string", no_arguments)
+    return calls.shape_method_call(shown, names.value_text, no_arguments)
 }
 
 func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
@@ -430,33 +494,39 @@ func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
     if given.kind == 'enumeration' {
         return values.enum_text(value)
     }
+    if asks_for_no_text(given) {
+        return shown_or_null(value)
+    }
+    var names = Model.LanguageNames()
+    var no_arguments = List<Compiler.Value>()
+    if given.kind == 'shape' {
+        return calls.shape_method_call(value, names.value_text, no_arguments)
+    }
     var has_text = given.kind == 'scalar' or given.kind == 'object'
     fallback has_text
-    var model = context.class_of(given)
-    fallback model.function_named("to_string")
-    var no_arguments = List<Compiler.Value>()
-    return calls.method_call(value, "to_string", no_arguments)
+    return converted_to_text(value)
 }
 
 func joined_with(joined: Compiler.Value?, next: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     if not joined {
         return next
     }
     var arguments = List<Compiler.Value>()
     arguments.append(next)
-    var summed = calls.method_call(joined, "sum", arguments)
+    var summed = calls.method_call(joined, library_members.string_sum, arguments)
     if summed.class == HighIntermediaryRepresentation.Values.Call {
-        summed.is_a_join = true
         need_the_join_in_one_piece()
     }
     return summed
 }
 
 func need_the_join_in_one_piece() {
+    var library_members = Symbols.LibraryMembers()
     var string_type = context.text()
     var string_model = context.class_of(string_type)
-    var appending = string_model.function_named("_append_text")
+    var appending = string_model.function_named(library_members.string_append_text)
     crash appending
     context.need(appending)
     var rooms = RoomForms(context, values)

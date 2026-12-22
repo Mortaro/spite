@@ -1,25 +1,3 @@
-# ../../../../../documentation/values_and_types.md#enums
-func check_a_symbol(written: String, place: NameResolution.Place): Validators.Answer {
-    fallback written == "Symbol"
-    var text = "there is no type 'Symbol': a name in single quotes is an enum value literal, so declare an enum that lists the names and use it, and text is a String"
-    var function_name = place.function_name()
-    return mistake(place, function_name, text)
-}
-
-func check_a_removed_form(
-    written: String,
-    symbols: Symbols.SymbolTable,
-    namespace: String,
-    place: NameResolution.Place,
-): Validators.Answer {
-    fallback written == "Parallel" or written == "Concurrent"
-    fallback not symbols.find(written, namespace)
-    var function_name = place.function_name()
-    var class_name = place.class_name()
-    var removed = Validators.AbstractSyntaxTree.RemovedForms.Validator()
-    return removed.mistake_of(place.path, place.line, class_name, function_name, written)
-}
-
 # ../../../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 func check_another_systems_namespace(
     written: String,
@@ -29,7 +7,7 @@ func check_another_systems_namespace(
 ): Validators.Answer {
     fallback not found
     var named = another_systems_namespace(written, building)
-    fallback not named.is_empty()
+    fallback not named.is_empty
     var function_name = place.function_name()
     var text = another_systems_text(named, building)
     return mistake(place, function_name, text)
@@ -38,9 +16,9 @@ func check_another_systems_namespace(
 func another_systems_namespace(written: String, building: String): String {
     var systems = ["Windows", "Linux", "Mac"]
     var index = 0
-    while index < systems.count() {
+    while index < systems.count {
         var system = systems[index]
-        var lowered = system.lower_case()
+        var lowered = system.lower_case
         var is_named = written == system or written.starts_with("{system}.")
         if is_named and lowered != building {
             return system
@@ -51,7 +29,7 @@ func another_systems_namespace(written: String, building: String): String {
 }
 
 func another_systems_text(name: String, building: String): String {
-    var lowered = name.lower_case()
+    var lowered = name.lower_case
     return "'{name}' is the standard library's namespace for {name}, and this program is built for {building}, whose library has no '{name}': code that names '{name}.' builds only for {name}, with '--target-operating-system={lowered}'; for every system, reach it through a class of the standard library"
 }
 
@@ -77,7 +55,7 @@ func check_a_root_namesake(
 ): Validators.Answer {
     fallback not found
     var index = 0
-    while index < namesakes.count() {
+    while index < namesakes.count {
         var namesake = namesakes[index]
         if namesake.is_named_by(written) {
             return hidden_by_a_namesake(written, namesake, place)
@@ -93,9 +71,9 @@ func hidden_by_a_namesake(
     place: NameResolution.Place,
 ): Validators.Answer {
     var segments = namesake.written.split(".")
-    var last = segments.last()
-    crash last
-    var kept = segments.count() - 1
+    var last = segments.last
+    crash last.class == String
+    var kept = segments.count - 1
     segments.truncate(kept)
     var inside = segments.join(".")
     var text = "the class '{namesake.written}' ({namesake.path}) hides the class '{namesake.root}' ({namesake.root_path}): inside '{inside}' the name '{last}' would mean this class, so give one of them a clearer name; until then the folder reopens '{namesake.root}', a root named like it, and '{written}' names no class"
@@ -120,8 +98,8 @@ func check_a_naming(
     named: AbstractSyntaxTree.Shapes.Types.NamedType?,
     state: NameResolution.ResolutionState,
 ): Validators.Answer {
-    fallback named and not suggestion.is_empty()
-    fallback state.context.bound_types.is_empty()
+    fallback named and not suggestion.is_empty
+    fallback state.context.bound_types.is_empty
     var path = state.context.file.path
     var as_written = Symbols.FixesAsWritten(state.symbols)
     fallback as_written.may_fix_at(path, state.line)
@@ -138,13 +116,13 @@ func check_a_called_suggestion(
     called: Compiler.Expression?,
     state: NameResolution.ResolutionState,
 ): Validators.Answer {
-    fallback not found and not suggestion.is_empty()
+    fallback not found and not suggestion.is_empty
     var called_name = name_of_the_class(called)
     var segments = suggestion.split(".")
-    var last = segments.last()
-    fallback segments.count() >= 2 and last == called_name
+    var last = segments.last
+    fallback segments.count >= 2 and last == called_name
     fallback state.symbols.find(suggestion, state.context.file.namespace)
-    fallback state.context.bound_types.is_empty()
+    fallback state.context.bound_types.is_empty
     var path = state.context.file.path
     var as_written = Symbols.FixesAsWritten(state.symbols)
     fallback as_written.may_fix_at(path, state.line)
@@ -171,8 +149,36 @@ func check(
 ): Validators.Answer {
     fallback not found
     var text = "unknown type '{written}'"
-    if not suggestion.is_empty() {
+    if not suggestion.is_empty {
         text = "unknown type '{written}': did you mean '{suggestion}'?"
+    }
+    var function_name = place.function_name()
+    return mistake(place, function_name, text)
+}
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func check_a_function(
+    path: List<String>,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    place: NameResolution.Place,
+): Validators.Answer {
+    var written = path.join(".")
+    var owner_path = path.copy()
+    crash owner_path.remove_last().class == String
+    var owner = owner_path.join(".")
+    var simple_owner = owner_path.last
+    crash simple_owner.class == String
+    var names = List<String>()
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        names.append(parameter.name)
+        index = index + 1
+    }
+    var listed = names.join(", ")
+    var text = "'{written}' is the function '{function.name}({listed})' of '{owner}', not a type: only a preset is called on its class, and a preset takes no arguments"
+    if function.is_a_preset_of(simple_owner) {
+        text = "'{written}' is a preset of '{owner}', not a type: call it with no arguments, '{written}()'"
     }
     var function_name = place.function_name()
     return mistake(place, function_name, text)
@@ -183,7 +189,7 @@ func mistake(place: NameResolution.Place, function_name: String, text: String): 
     var problem = Diagnostics.Problem(place.path, place.line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     var answer = Validators.Answer()
     answer.mistakes.append(problem)
     return answer

@@ -50,7 +50,7 @@ func upgrade_request(version: String, key: String, extra: String): String {
 func connect_raw(request: String): Tcp.Client {
     var client = Tcp.Client()
     crash client.connect_locally(_port)
-    var bytes = request.to_buffer()
+    var bytes: Buffer = request
     crash client.write_buffer(bytes)
     return client
 }
@@ -64,7 +64,7 @@ func open(): WebSocket.Connection {
     crash connection
     var head = read_head(client)
     var status = head[0]
-    crash status
+    crash status.class == String
     keep_client(client)
     return connection
 }
@@ -74,7 +74,7 @@ func keep_client(client: Tcp.Client) {
 }
 
 func last_client(): Tcp.Client {
-    var client = clients.last()
+    var client = clients.last
     crash client
     return client
 }
@@ -84,9 +84,9 @@ func read_head(client: Tcp.Client): List<String> {
     var ended = false
     while not ended {
         var line = client.read_line()
-        crash line
-        var trimmed = line.trim()
-        if trimmed.is_empty() {
+        crash line.class == String
+        var trimmed = line.trimmed
+        if trimmed.is_empty {
             ended = true
         } else {
             lines.append(trimmed)
@@ -97,10 +97,10 @@ func read_head(client: Tcp.Client): List<String> {
 
 func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
     var received = Buffer()
-    while received.count() < wanted and not client.closed {
+    while received.filled_bytes < wanted and not client.closed {
         var more = client.read_as_buffer()
-        if more {
-            var more_count = more.count()
+        if more.class == Buffer {
+            var more_count = more.filled_bytes
             received.append_buffer(more, 0, more_count)
         }
     }
@@ -110,10 +110,10 @@ func read_bytes(client: Tcp.Client, wanted: Integer): Buffer {
 func listing(bytes: Buffer): String {
     var parts = List<String>()
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held
-        var shown = held.to_string()
+        crash held.class == Byte
+        var shown: String = held
         parts.append(shown)
         index = index + 1
     }
@@ -121,14 +121,14 @@ func listing(bytes: Buffer): String {
 }
 
 func frame(first: Integer, payload: String): Buffer {
-    var bytes = payload.to_buffer()
-    var size = bytes.count()
+    var bytes: Buffer = payload
+    var size = bytes.filled_bytes
     var made = Buffer()
     var opening: Byte? = first
-    crash opening
+    crash opening.class == Byte
     made.append(opening)
     var second: Byte? = size + 128
-    crash second
+    crash second.class == Byte
     made.append(second)
     var zero: Byte = 0
     made.append(zero)
@@ -153,11 +153,11 @@ func handshake() {
     var connection = sockets.accept(request)
     crash connection
     var head = read_head(client)
-    var count = head.count()
+    var count = head.count
     console.print("a request that asks to upgrade, in any case:", asks)
     console.print("the answer has", count, "lines")
     var index = 0
-    while index < head.count() {
+    while index < head.count {
         console.print(head[index])
         index = index + 1
     }
@@ -183,10 +183,10 @@ func refuse(label: String, request_text: String) {
     var accepted = connection
     var head = read_head(client)
     var status = head[0]
-    crash status
+    crash status.class == String
     var versions = List<String>()
     var index = 0
-    while index < head.count() {
+    while index < head.count {
         if head[index].starts_with("sec-websocket-version") {
             versions.append(head[index])
         }
@@ -231,8 +231,8 @@ func messages() {
     var hello = connection.receive()
     crash hello
     var text = hello.read_as_string()
-    crash text
-    var shown_301 = hello.is_text()
+    crash text.class == String
+    var shown_301 = hello.is_text
     console.print("a masked text frame is the message", text, shown_301)
     crash connection.send_string("echo")
     var short = read_bytes(client, 6)
@@ -242,14 +242,14 @@ func messages() {
     crash connection.send_buffer(medium)
     var medium_head = read_bytes(client, 4 + _medium_size)
     var medium_four = medium_head.read_buffer_at(0, 4)
-    crash medium_four
+    crash medium_four.class == Buffer
     var medium_head_text = listing(medium_four)
     console.print("a message of 300 bytes has its length in 16 bits:", medium_head_text)
     var large = filled(_large_size)
     crash connection.send_buffer(large)
     var large_frame = read_bytes(client, 10 + _large_size)
     var large_head = large_frame.read_buffer_at(0, 10)
-    crash large_head
+    crash large_head.class == Buffer
     var large_head_text = listing(large_head)
     console.print("a message of 70000 bytes has its length in 64 bits:", large_head_text)
     var made_107 = frame(1, "frag")
@@ -259,7 +259,7 @@ func messages() {
     var whole = connection.receive()
     crash whole
     var whole_text = whole.read_as_string()
-    crash whole_text
+    crash whole_text.class == String
     console.print("pieces are one message:", whole_text)
     var made_109 = frame(_final_binary, "bin")
     send(client, made_109)
@@ -268,7 +268,7 @@ func messages() {
     var binary_bytes = binary.read_as_buffer()
     var binary_text = listing(binary_bytes)
     var shown_1 = binary.read_as_string()
-    var shown_302 = binary.is_text()
+    var shown_302 = binary.is_text
     console.print("a binary message is not text:", shown_302, binary_text, shown_1)
 }
 
@@ -293,15 +293,15 @@ func pings_and_pongs() {
     var message = connection.receive()
     crash message
     var text = message.read_as_string()
-    crash text
+    crash text.class == String
     var pong_frame = read_bytes(client, 15)
     var pong_head = pong_frame.read_buffer_at(0, 2)
     var pong_body = pong_frame.read_buffer_at(2, 13)
-    crash pong_head
-    crash pong_body
+    crash pong_head.class == Buffer
+    crash pong_body.class == Buffer
     var pong_head_text = listing(pong_head)
     var pong_text = pong_body.read_as_string()
-    crash pong_text
+    crash pong_text.class == String
     console.print("the message after a ping:", text, "and the pong:", pong_head_text, pong_text)
     var made_112 = frame(_final_pong, "unasked")
     send(client, made_112)
@@ -309,14 +309,14 @@ func pings_and_pongs() {
     send(client, made_113)
     var next = connection.receive()
     crash next
-    crash connection.last_pong
+    crash connection.last_pong.class == Buffer
     var kept_text = connection.last_pong.read_as_string()
     console.print("a pong is kept in last_pong:", kept_text)
-    var question = "still there".to_buffer()
+    var question: Buffer = "still there"
     crash connection.send_ping(question)
     var ping_frame = read_bytes(client, 13)
     var ping_head = ping_frame.read_buffer_at(0, 2)
-    crash ping_head
+    crash ping_head.class == Buffer
     var ping_head_text = listing(ping_head)
     console.print("a ping goes out as", ping_head_text)
 }
@@ -345,9 +345,9 @@ func violate(label: String, bytes: Buffer) {
 func bytes_of(values: List<Integer>): Buffer {
     var made = Buffer()
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value: Byte? = values[index]
-        crash value
+        crash value.class == Byte
         made.append(value)
         index = index + 1
     }
@@ -375,7 +375,7 @@ func protocol_errors() {
     violate("a continuation with no message:", orphan)
     var started = frame(1, "start")
     var again = frame(_final_text, "again")
-    var again_size = again.count()
+    var again_size = again.filled_bytes
     started.append_buffer(again, 0, again_size)
     violate("a new message before the last ended:", started)
 }

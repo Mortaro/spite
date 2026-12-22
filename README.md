@@ -30,7 +30,7 @@ func Battle() {
     var monsters = [Monster("slime", 12), Monster("ghost", 0), Monster("troll", 30)]
     var standing = monsters.filter_alive().sum_health()
     console.print("health still standing:", standing)
-    var troll = monsters.last()
+    var troll = monsters.last
     crash troll
     show_name(troll)
     show_health(troll)
@@ -50,7 +50,7 @@ Nobody wrote `filter_alive` or `sum_health`. `List` has templates, `filter_<memb
 compiler writes the two this program calls for `Monster`, then fuses the chain into one loop with no list in between.
 `show_name` and `show_health` are the same idea turned on your own code: `show_attribute` takes a
 `AttributeDeclaration`, so naming an attribute in its place makes the compiler write a typed function for it,
-one for `name` and one for `health`. `monsters.last()` may find nothing, so it is a `Monster?`, and `crash troll`
+one for `name` and one for `health`. `monsters.last` may find nothing, so it is a `Monster?`, and `crash troll`
 says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is looked up while the program runs, and
 whatever it does not call is not in the executable ([collections.md](documentation/collections.md),
 [metaprogramming.md](documentation/metaprogramming.md)).
@@ -123,8 +123,7 @@ with a link to the next.
     the console, the program, sockets, and the floor the library is built on.
 17. [collections.md](documentation/collections.md): `List` and `Dictionary` as library code, member templates, chains that
     run as one loop, templates of your own.
-18. [json.md](documentation/json.md): `JsonWriter`/`JsonReader` and `BinaryWriter`/`BinaryReader`: any value to JSON text or
-    compact bytes and back.
+18. [json.md](documentation/json.md): `Json` and `Buffer`: any value converts to JSON or compact bytes and back.
 19. [time.md](documentation/time.md): instants, durations, the calendar, time zones as presentation, and ISO 8601 text.
 20. [game_maths.md](documentation/game_maths.md): vectors, matrices and quaternions for games: `Vector3`, `Matrix4`,
     `Quaternion`, boxes, frustums and rays, column-major, Vulkan clip space, and what each operation costs.

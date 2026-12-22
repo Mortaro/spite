@@ -91,9 +91,9 @@ func check_value_name(name: String, what: String) {
     fallback not waits_for_a_rename(name, what)
     var bare = name
     if bare.starts_with("_") {
-        var bare_length = bare.length()
+        var bare_length = bare.length
         var sliced_bare = bare.slice(1, bare_length)
-        crash sliced_bare
+        crash sliced_bare.class == String
         bare = sliced_bare
     }
     if not is_a_lowercase_name(bare) {
@@ -105,7 +105,7 @@ func check_value_name(name: String, what: String) {
             "the {what} '{name}' must be written in snake_case: lowercase words joined by one underscore each, with at most one '_' in front to make it private",
         )
     }
-    if bare.length() == 1 and not is_an_axis(bare) {
+    if bare.length == 1 and not is_an_axis(bare) {
         refuse("the {what} '{name}' is a single letter: give it a name that says what it holds")
     }
     check_abbreviations(name)
@@ -132,9 +132,9 @@ func waits_for_a_rename(name: String, what: String): Boolean {
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
     var spelled = waiting.new_names[index]
-    crash spelled
+    crash spelled.class == String
     var index_of_the_walk = 0
-    while index_of_the_walk < table.walks.count() {
+    while index_of_the_walk < table.walks.count {
         var walk = table.walks[index_of_the_walk]
         fallback not declares_an_attribute(walk, spelled)
         index_of_the_walk = index_of_the_walk + 1
@@ -146,7 +146,7 @@ func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answ
 
 func declares_an_attribute(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     var index = 0
-    while index < walk.attribute_declarations.count() {
+    while index < walk.attribute_declarations.count {
         var attribute = walk.attribute_declarations[index]
         if attribute.name == name {
             return true
@@ -155,7 +155,7 @@ func declares_an_attribute(walk: AbstractSyntaxTree.Walk, name: String): Boolean
     }
     var functions = walk.function_declarations
     index = 0
-    while index < functions.count() {
+    while index < functions.count {
         var function = functions[index]
         if function.name == name {
             return true
@@ -172,13 +172,13 @@ func respelled(name: String): String {
     var rest = name
     while rest.starts_with("_") {
         prefix = "_"
-        var rest_length = rest.length()
+        var rest_length = rest.length
         var cut = rest.slice(1, rest_length)
-        crash cut
+        crash cut.class == String
         rest = cut
     }
     var snake = spelling.snake_case_of(rest)
-    fallback not snake.is_empty()
+    fallback not snake.is_empty
     var joined = spelling.joined_once(snake)
     var full = spelling.spelled_out(joined)
     return "{prefix}{full}"
@@ -187,12 +187,12 @@ func respelled(name: String): String {
 func is_a_good_value_name(spelled: String): Boolean {
     var bare = spelled
     if bare.starts_with("_") {
-        var bare_length = bare.length()
+        var bare_length = bare.length
         var cut = bare.slice(1, bare_length)
-        crash cut
+        crash cut.class == String
         bare = cut
     }
-    fallback bare.length() > 1 and is_a_lowercase_name(bare)
+    fallback bare.length > 1 and is_a_lowercase_name(bare)
     return not bare.starts_with("_") and not bare.ends_with("_") and not bare.contains("__")
 }
 
@@ -208,22 +208,22 @@ func check_abbreviations(name: String) {
     var spelled = List<String>()
     var replaced = List<String>()
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         refuse_a_word_of_several_meanings(name, word)
         var full = abbreviations.full_word_of(word)
-        if full.is_empty() {
+        if full.is_empty {
             spelled.append(word)
         }
-        if not full.is_empty() {
+        if not full.is_empty {
             spelled.append(full)
             replaced.append("write '{full}' instead of '{word}'")
         }
         index = index + 1
     }
-    fallback not replaced.is_empty()
+    fallback not replaced.is_empty
     var fix = replaced[0]
-    if replaced.count() > 1 {
+    if replaced.count > 1 {
         var written = spelled_like(name, spelled)
         fix = "write '{written}' instead of '{name}'"
     }
@@ -233,9 +233,9 @@ func check_abbreviations(name: String) {
 # ../../../../../documentation/style.md#names
 func refuse_a_word_of_several_meanings(name: String, word: String) {
     var meanings = abbreviations.meanings_of(word)
-    fallback not meanings.is_empty()
+    fallback not meanings.is_empty
     var last = meanings.remove_last()
-    crash last
+    crash last.class == String
     var listed = meanings.join("', '")
     refuse(
         "'{name}' abbreviates '{word}', which could mean '{listed}' or '{last}': write the word you mean. Spite has no abbreviations outside its own keywords",
@@ -253,14 +253,14 @@ func spelled_like(name: String, spelled: List<String>): String {
     }
     var capitalised = List<String>()
     var index = 0
-    while index < spelled.count() {
+    while index < spelled.count {
         var word = spelled[index]
-        var word_length = word.length()
+        var word_length = word.length
         var head = word.slice(0, 1)
-        crash head
-        var upper_head = head.upper_case()
+        crash head.class == String
+        var upper_head = head.upper_case
         var rest = word.slice(1, word_length)
-        crash rest
+        crash rest.class == String
         capitalised.append("{upper_head}{rest}")
         index = index + 1
     }
@@ -272,20 +272,20 @@ func check_reflection_name(name: String, what: String) {
     var member = name
     var accessor = ""
     if name.starts_with("get_") or name.starts_with("set_") {
-        var name_length = name.length()
+        var name_length = name.length
         var sliced_member = name.slice(4, name_length)
-        crash sliced_member
+        crash sliced_member.class == String
         member = sliced_member
         var sliced_accessor = name.slice(0, 4)
-        crash sliced_accessor
+        crash sliced_accessor.class == String
         accessor = sliced_accessor
     }
     var meaning = reflection_meaning(member)
-    fallback not meaning.is_empty()
+    fallback not meaning.is_empty
     var names = Mapping.Names()
     var owner = names.snake_case_of(class_name)
     var suggestion = "{accessor}{owner}_{member}"
-    if accessor.is_empty() {
+    if accessor.is_empty {
         refuse(
             "the {what} '{name}' has a name reflection gives every object: {meaning}, and one of its own would hide it. Name it something else, like '{suggestion}'",
         )
@@ -299,13 +299,11 @@ func reflection_meaning(member: String): String {
     if member == "class" {
         return "'value.class' is its class"
     } else if member == "attributes" {
-        return "'value.attributes' lists its attributes, and JsonReader, JsonWriter and every attribute walk read through it"
+        return "'value.attributes' lists its attributes, and the JSON and byte conversions and every attribute walk read through it"
     } else if member == "functions" {
         return "'value.functions' lists its functions"
     } else if member == "instances" {
         return "'Monster.instances' lists every live instance of a class"
-    } else if member == "memory" {
-        return "'value.memory' says where the value lives"
     } else {
         return ""
     }
@@ -315,34 +313,34 @@ func words_of(name: String): List<String> {
     var words = List<String>()
     var current = ""
     var index = 0
-    while index < name.length() {
+    while index < name.length {
         var code = name.byte_at(index)
         var starts_a_word = code == underscore or is_an_upper_letter(code)
-        if starts_a_word and not current.is_empty() {
+        if starts_a_word and not current.is_empty {
             words.append(current)
             current = ""
         }
         if code != underscore {
             var letter_rune = name[index]
             crash letter_rune
-            var letter = letter_rune.to_string()
-            var lowered = letter.lower_case()
+            var letter: String = letter_rune
+            var lowered = letter.lower_case
             current = "{current}{lowered}"
         }
         index = index + 1
     }
-    if not current.is_empty() {
+    if not current.is_empty {
         words.append(current)
     }
     return words
 }
 
 func is_a_lowercase_name(name: String): Boolean {
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var first = name.byte_at(0)
     fallback is_a_lower_letter(first)
     var index = 1
-    while index < name.length() {
+    while index < name.length {
         var code = name.byte_at(index)
         var fits = is_a_lower_letter(code) or is_a_digit(code) or code == underscore
         fallback fits
@@ -352,11 +350,11 @@ func is_a_lowercase_name(name: String): Boolean {
 }
 
 func is_a_pascal_name(name: String): Boolean {
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var first = name.byte_at(0)
     fallback is_an_upper_letter(first)
     var index = 1
-    while index < name.length() {
+    while index < name.length {
         var code = name.byte_at(index)
         var fits = is_a_lower_letter(code) or is_an_upper_letter(code) or is_a_digit(code)
         fallback fits
@@ -384,7 +382,7 @@ func is_an_axis(name: String): Boolean {
 func refuse(text: String) {
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
-    if not function_name.is_empty() {
+    if not function_name.is_empty {
         problem.function_name = function_name
     }
     gathered.mistakes.append(problem)

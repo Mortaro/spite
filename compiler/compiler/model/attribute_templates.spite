@@ -1,0 +1,125 @@
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+
+var spread_names = List<String>()
+var patterns = List<String>()
+var library_patterns = List<String>()
+var spelled_prefixes = ["get_", "set_"]
+
+func note_the_templates_of(model: ClassModel, is_the_librarys: Boolean) {
+    var index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        if function.declaration {
+            note_a_template(function.declaration, is_the_librarys)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_template(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    is_the_librarys: Boolean,
+) {
+    var index = 0
+    while index < declaration.parameters.count {
+        var parameter = declaration.parameters[index]
+        if takes_a_declaration(parameter) {
+            note_a_pattern(declaration.name, parameter.name, is_the_librarys)
+        }
+        index = index + 1
+    }
+}
+
+func takes_a_declaration(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
+    fallback parameter.declared_type
+    return parameter.declared_type.path.last == "AttributeDeclaration"
+}
+
+func note_a_pattern(function_name: String, parameter_name: String, is_the_librarys: Boolean) {
+    var wrapped = "_{function_name}_"
+    var pattern = wrapped.replace("_{parameter_name}_", "_*_")
+    if pattern == wrapped {
+        pattern = wrapped.replace("_{parameter_name}s_", "_+_")
+    }
+    fallback pattern != wrapped
+    var end = pattern.length - 1
+    var bare = pattern.slice(1, end)
+    crash bare.class == String
+    if is_the_librarys {
+        if not library_patterns.contains(bare) {
+            library_patterns.append(bare)
+        }
+        return
+    }
+    if not patterns.contains(bare) {
+        patterns.append(bare)
+        spread_names.append("{function_name}s")
+    }
+}
+
+func names_a_spread(names: Dictionary<String, List<Integer>>): Boolean {
+    return spread_names.any(names.contains)
+}
+
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+func may_stand_for(attribute_name: String, names: Dictionary<String, List<Integer>>, counts_reads: Boolean): Boolean {
+    if any_names(patterns, attribute_name, names) {
+        return true
+    }
+    return counts_reads and any_names(library_patterns, attribute_name, names)
+}
+
+func any_names(asked: List<String>, attribute_name: String, names: Dictionary<String, List<Integer>>): Boolean {
+    var index = 0
+    while index < asked.count {
+        if is_named(asked[index], attribute_name, names) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_named(pattern: String, attribute_name: String, names: Dictionary<String, List<Integer>>): Boolean {
+    if pattern.contains("+") {
+        return is_named_in_the_plural(pattern, attribute_name, names)
+    }
+    var bound = pattern.replace("*", attribute_name)
+    if names.contains(bound) {
+        return true
+    }
+    var index = 0
+    while index < spelled_prefixes.count {
+        var prefix = spelled_prefixes[index]
+        if bound.starts_with(prefix) {
+            var start = prefix.length
+            var end = bound.length
+            var short = bound.slice(start, end)
+            crash short.class == String
+            return short != attribute_name and names.contains(short)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+func is_named_in_the_plural(
+    pattern: String,
+    attribute_name: String,
+    names: Dictionary<String, List<Integer>>,
+): Boolean {
+    var prefix = pattern.split("+").first
+    crash prefix.class == String
+    var place = prefix.length
+    var written = names.keys
+    var index = 0
+    while index < written.count {
+        var name = written[index]
+        if name.length > place and name.starts_with(prefix) and name.byte_at(place) == attribute_name.byte_at(0) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

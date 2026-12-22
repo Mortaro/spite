@@ -1,8 +1,6 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var library = Linux.Kernel()
 var _input_file = 0
-var _newline = 10
-var _carriage_return = 13
 var _interrupted = -4
 var _terminal_settings: Long = 21505
 
@@ -24,7 +22,7 @@ func read_line(): String? {
         }
     }
     fallback read_anything
-    var length = line.count()
+    var length = line.filled_bytes
     if _ends_with_byte(line, _newline) {
         length = length - 1
         line._take_written(length)
@@ -45,15 +43,6 @@ func is_a_terminal(stream: Stream): Boolean {
 
 func _turn_on_escape_codes(_stream: Console.Stream): Boolean {
     return true
-}
-
-func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
-    var count = bytes.count()
-    fallback count != 0
-    var last = bytes[count - 1]
-    crash last
-    var code: Integer = last
-    return code == wanted
 }
 
 func _write(stream: Integer, text: String, length: Integer) {

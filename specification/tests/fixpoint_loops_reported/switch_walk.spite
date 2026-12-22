@@ -23,9 +23,9 @@ func SwitchWalk() {
 
 func study(asked: String) {
     pending.append(asked)
-    while not pending.is_empty() {
+    while not pending.is_empty {
         var key = pending.remove_last()
-        crash key
+        crash key.class == String
         if not studied.contains(key) {
             studied.append(key)
             read_function(key)
@@ -40,14 +40,14 @@ func study(asked: String) {
 
 func read_function(key: String) {
     current_key = key
-    if not callees[key] {
+    if callees[key].class != List<String> {
         callees[key] = List<String>()
     }
-    if not written[key] {
+    if written[key].class != List<String> {
         written[key] = List<String>()
     }
     var body = bodies[key]
-    crash body
+    crash body.class == List<FixpointLoopsReported.SwitchWalk.Item>
     read_block(body)
 }
 
@@ -77,7 +77,7 @@ func look_a_call(call: CallNode) {
 
 func add_callee(key: String) {
     var called = callees[current_key]
-    crash called
+    crash called.class == List<String>
     if not called.contains(key) {
         called.append(key)
     }
@@ -88,13 +88,13 @@ func add_callee(key: String) {
 
 func callee_writes(key: String): Boolean {
     var found = written[key]
-    fallback found
+    fallback found.class == List<String>
     return found.contains("leaf")
 }
 
 func mark(slot: String) {
     var own = written[current_key]
-    crash own
+    crash own.class == List<String>
     if not own.contains(slot) {
         own.append(slot)
         changed = true
@@ -107,7 +107,7 @@ func count(): Integer {
     while index < studied.count() {
         var key = studied[index]
         var own = written[key]
-        if own {
+        if own.class == List<String> {
             total = total + own.count()
         }
         index = index + 1

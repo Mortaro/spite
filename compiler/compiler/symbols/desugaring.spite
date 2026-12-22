@@ -21,7 +21,7 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     parsing.taken_class = name_of_the_library_class("Taken", tree.namespace)
     var written = tree.declarations.copy()
     parsing.desugar(tree)
-    fallback written.count() != tree.declarations.count() and not tree.keeps_its_declared_layout()
+    fallback written.count != tree.declarations.count and not tree.keeps_its_declared_layout
     singletons.mark(tree)
     lift_the_generated_singletons(tree, written)
 }
@@ -46,7 +46,7 @@ func library_class_named(simple_name: String, namespace: String): String {
 # ../../../documentation/style.md#a-file-is-ordered
 func lift_the_generated_singletons(tree: AbstractSyntaxTree.Shapes.SourceFile, written: List<Compiler.Declaration>) {
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if is_a_generated_singleton(declaration, written) {
             tree.remove_declaration_at(index)
@@ -61,7 +61,7 @@ func is_a_generated_singleton(declaration: Compiler.Declaration, written: List<C
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
     fallback declaration.holds_a_singleton
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var held = written[index]
         fallback held !== declaration
         index = index + 1
@@ -71,14 +71,14 @@ func is_a_generated_singleton(declaration: Compiler.Declaration, written: List<C
 
 func place_of_the_singletons(tree: AbstractSyntaxTree.Shapes.SourceFile): Integer {
     var index = 0
-    while index < tree.declarations.count() {
+    while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if not stands_before_the_plain_attributes(declaration) {
             return index
         }
         index = index + 1
     }
-    return tree.declarations.count()
+    return tree.declarations.count
 }
 
 func stands_before_the_plain_attributes(declaration: Compiler.Declaration): Boolean {
@@ -92,7 +92,7 @@ func stands_before_the_plain_attributes(declaration: Compiler.Declaration): Bool
 func keeps_the_library_node(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
     var written = placing.written_node_name()
-    fallback not written.is_empty()
+    fallback not written.is_empty
     var is_the_node = names_the_library_node(written, tree.namespace)
     var answer = yes_or_no(is_the_node)
     asked.add("node\t{written}", answer)
@@ -113,7 +113,7 @@ func names_the_library_node(written: String, namespace: String): Boolean {
     fallback written == "TreeNode"
     var library = Mapping.LibraryFile()
     var searched = namespace
-    while not searched.is_empty() {
+    while not searched.is_empty {
         var own = symbols.map.written_class_named("{searched}.TreeNode")
         fallback not own or library.holds(own.path)
         searched = symbols.enclosing(searched)
@@ -130,7 +130,7 @@ func tags_taking_them(tree: AbstractSyntaxTree.Shapes.SourceFile, keeps_a_node: 
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
     var tags = placing.tags_holding_children()
     var index = 0
-    while index < tags.count() {
+    while index < tags.count {
         var tag = tags[index]
         if not taking.contains(tag) and is_asked_taking_children(tag, tree.namespace) {
             taking.append(tag)
@@ -179,7 +179,7 @@ func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.Source
     singletons.look_from(tree)
     var answers = List<String>()
     var index = 0
-    while index < questions.count() {
+    while index < questions.count {
         var question = questions[index]
         var answer = answer_now(question, tree.namespace, singletons)
         answers.append(answer)
@@ -190,7 +190,7 @@ func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.Source
 
 func answer_now(question: String, namespace: String, singletons: SingletonAttributes): String {
     var parts = question.split("\t")
-    crash parts.count() == 2
+    crash parts.count == 2
     var kind = parts[0]
     var about = parts[1]
     if kind == "singleton" {

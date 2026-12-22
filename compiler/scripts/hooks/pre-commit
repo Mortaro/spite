@@ -1,0 +1,36 @@
+#!/bin/bash
+# Code is written once for every system (D5058, mortaro/spite#969): scripts/one_copy_per_system.py fails when the two
+# x64 targets or the library's windows/ and linux/ write more code twice than they keep, and lowers what they keep
+# when a change moved some of it. A lowered count goes into this commit.
+
+top=$(git rev-parse --show-toplevel) || exit 1
+script=compiler/scripts/one_copy_per_system.py
+[ -f "$top/$script" ] || exit 0
+python=""
+for candidate in python3 python; do
+    if command -v "$candidate" > /dev/null && "$candidate" -c "" 2> /dev/null; then
+        python=$candidate
+        break
+    fi
+done
+if [ -z "$python" ]; then
+    echo "pre-commit: no python, so $script did not run" >&2
+    exit 0
+fi
+
+before=$(git -C "$top" hash-object "$script")
+"$python" "$top/$script" >&2 || {
+    cat >&2 <<'ERROR'
+
+  commit rejected: code is written for two systems
+
+  Move what both write to compiler/compiler/generators/x64 or the
+  library's common/, and leave only the system detail behind.
+
+ERROR
+    exit 1
+}
+if [ "$(git -C "$top" hash-object "$script")" != "$before" ]; then
+    git -C "$top" add -- "$script"
+fi
+exit 0

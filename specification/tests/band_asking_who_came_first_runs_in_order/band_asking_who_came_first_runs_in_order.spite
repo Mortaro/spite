@@ -1,0 +1,75 @@
+var console = Console()
+var build = Build()
+
+var numbering = Numbering()
+
+var _item_count = 40000
+var _group_count = 100
+
+func BandAskingWhoCameFirstRunsInOrder() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    numbering.number_the_first(items)
+    var numbered = count_the_right(items)
+    console.print("first numbers:", numbered)
+    numbering.mark_the_new(items)
+    var marked = count_the_new(items)
+    console.print("new ones, all in the first group of items:", marked)
+    numbering.count_the_asked(items)
+    var last = items.last
+    crash last
+    console.print("asked before the last:", last.shown)
+    numbering.measure(items)
+    console.print("measured:", last.shown)
+    print_report()
+}
+
+func count_the_right(items: List<Item>): Integer {
+    var right = 0
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var first = item.number % _group_count
+        if item.shown == "{first}" {
+            right = right + 1
+        }
+        index = index + 1
+    }
+    return right
+}
+
+func count_the_new(items: List<Item>): Integer {
+    var marked = 0
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.shown == "new" and item.number < _group_count {
+            marked = marked + 1
+        }
+        index = index + 1
+    }
+    return marked
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("/numbering.spite:") and line.contains("Item>` runs in order") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("loops run in order:", in_order)
+}

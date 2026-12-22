@@ -42,19 +42,12 @@ func take_the_sources(starting_symbols: Symbols.SymbolTable, starting_model: Mod
 
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
 func reads_the_sources_after(): Boolean {
-    var writing = command_line.plan.program_writing()
+    var writing = command_line.plan.program_writing
     if command_line.writes_high_ir or writing.reads_the_sources {
         return true
     }
-    var report_path = command_line.flags["optimization_report"]
-    if report_path and not report_path.is_empty() {
-        return true
-    }
-    var wanted = command_line.flags["final_classes"]
-    if wanted and not wanted.is_empty() {
-        return true
-    }
-    return false
+    var settings = command_line.environment
+    return not settings.optimization_report.is_empty or not settings.final_classes.is_empty
 }
 
 func let_go_of_the_sources() {
@@ -69,21 +62,30 @@ func run(
     low: LowIntermediaryRepresentation.LoweredProgram?,
     generator: Generator?,
 ) {
+    write_what_the_settings_ask(high, low)
+    fallback low and generator
+    var writing = command_line.plan.program_writing
+    writing.write(this, high, low, generator)
+}
+
+# ../../documentation/development_builds.md#how-a-start-runs
+func write_what_the_settings_ask(
+    high: HighIntermediaryRepresentation.HighProgram,
+    low: LowIntermediaryRepresentation.LoweredProgram?,
+) {
     if command_line.writes_high_ir {
         write_high_ir(high)
         write_the_generated()
     }
-    var report_path = command_line.flags["optimization_report"]
-    if report_path {
+    var report_path = command_line.environment.optimization_report
+    if not report_path.is_empty {
         write_the_optimization_report(high, low, report_path)
     }
     write_the_final_classes()
-    fallback low and generator
+    fallback low
     if command_line.writes_low_ir {
         write_low_ir(low)
     }
-    var writing = command_line.plan.program_writing()
-    writing.write(this, high, low, generator)
 }
 
 # ../../documentation/development_builds.md#how-a-start-runs
@@ -102,7 +104,7 @@ func write_the_started_program(
     low: LowIntermediaryRepresentation.LoweredProgram,
     generator: Generator,
 ) {
-    write_the_final_classes()
+    write_what_the_settings_ask(high, low)
     write_the_crash_map(high.crash_sites)
     write_the_executable(generator)
     write_the_class_names(low)
@@ -112,15 +114,14 @@ func write_the_started_program(
 func write_the_start_manifest(high: HighIntermediaryRepresentation.HighProgram, generator: Generator) {
     write_the_reload_host(high, generator.reload_host, generator.low, "reload_host")
     var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
-    kept_build.keep()
+    kept_build.keep(symbols)
 }
 
 func write_the_final_classes() {
-    var wanted = command_line.flags["final_classes"]
-    fallback wanted
-    fallback not wanted.is_empty()
+    var wanted = command_line.environment.final_classes
+    fallback not wanted.is_empty
     var writer = FinalClasses(wanted, symbols, program_model)
-    writer.desugars = command_line.flags["desugar"] == "true"
+    writer.desugars = command_line.environment.desugar
     writer.run()
 }
 
@@ -135,24 +136,26 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     var passed = List<String>()
     var path = command_line.executable_path()
     var runner = Process(path, passed)
-    if not serving.started_id.is_empty() {
+    if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
+    var restarts = Fixes.Restarts()
+    restarts.leave_out_of(runner)
     var answered = runner.run_attached()
     serving.stop()
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
     var runnable_answer = runnable.check(path, answered)
     runnable_answer.tell()
-    crash answered
+    crash answered.class == Integer
     program.exit(answered)
 }
 
 func write_the_crash_map(sites: List<String>) {
     var sorted = List<String>()
     var index = 0
-    while index < sites.count() {
+    while index < sites.count {
         var site = sites[index]
-        var place = sorted.count()
+        var place = sorted.count
         while place > 0 and comes_after(sorted, place - 1, site) {
             place = place - 1
         }
@@ -171,7 +174,7 @@ func write_the_crash_map(sites: List<String>) {
 
 func comes_after(sorted: List<String>, place: Integer, site: String): Boolean {
     var earlier = sorted[place]
-    crash earlier
+    crash earlier.class == String
     return site < earlier
 }
 
@@ -179,7 +182,7 @@ func hash_of(text: String): String {
     var high = 0
     var low = 0
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         var mixed_high = high * 31 + code
         high = mixed_high % _high_sum_modulus
@@ -200,7 +203,7 @@ func four_hexadecimal_digits(number: Integer): String {
     while place < 4 {
         var digit = rest % 16
         var character = digits.slice(digit, digit + 1)
-        crash character
+        crash character.class == String
         shown = "{character}{shown}"
         rest = rest / 16
         place = place + 1
@@ -228,11 +231,11 @@ func write_the_executable(generator: Generator) {
 func with_the_source(function_map: String): String {
     var digest = cache.sources.digest()
     var end = function_map.index_of("\n")
-    crash end
-    var length = function_map.length()
+    crash end.class == Integer
+    var length = function_map.length
     var heading = function_map.slice(0, end + 1)
     var rows = function_map.slice(end + 1, length)
-    crash heading and rows
+    crash heading.class == String and rows.class == String
     return "{heading}# source {digest}\n{rows}"
 }
 
@@ -242,9 +245,9 @@ func write_the_class_names(low: LowIntermediaryRepresentation.LoweredProgram) {
     var lines = List<String>()
     lines.append("# spite classes 1")
     var id = 1
-    while id < low.class_names_by_id.count() {
+    while id < low.class_names_by_id.count {
         var name = low.class_names_by_id[id]
-        if not name.is_empty() {
+        if not name.is_empty {
             lines.append("{id}\t{name}")
         }
         id = id + 1
@@ -256,7 +259,10 @@ func write_the_class_names(low: LowIntermediaryRepresentation.LoweredProgram) {
 }
 
 # ../../../documentation/repl.md#how-it-works
-func answer_unchanged() {
+func answer_unchanged(high: HighIntermediaryRepresentation.HighProgram) {
+    var wiring = command_line.plan.session()
+    var session = wiring.told(high)
+    session.each(say)
     console.print("unchanged")
 }
 
@@ -274,10 +280,8 @@ func write_the_reload(high: HighIntermediaryRepresentation.HighProgram, generato
 func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator: Generator): List<String> {
     var told = List<String>()
     crash program_model.reload_host
-    var address_text = command_line.flags["reload_at"]
-    crash address_text
-    var address: Long? = address_text
-    crash address
+    var address: Long? = command_line.environment.reload_at
+    crash address.class == Long
     var declared = declared_function_keys()
     generator.run_reload(program_model.reload_host, address, declared)
     var wiring = command_line.plan.session()
@@ -309,10 +313,10 @@ func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator:
 func declared_function_keys(): Dictionary<String, Boolean> {
     var keys = Dictionary<String, Boolean>()
     var index = 0
-    while index < program_model.order.count() {
+    while index < program_model.order.count {
         var model = program_model.order[index]
         var function_index = 0
-        while function_index < model.declared_functions.count() {
+        while function_index < model.declared_functions.count {
             var function = model.declared_functions[function_index]
             var key = function.key()
             keys[key] = true
@@ -332,6 +336,7 @@ func write_the_reload_host(
     crash host
     var facts = ReloadFacts()
     facts.built_digests = built_digests
+    facts.read_digests = symbols.read_digests.digests
     facts.add_the_classes(host, high)
     facts.add_the_files(host, program_model)
     facts.add_the_proofs(host, high)
@@ -347,16 +352,16 @@ func write_the_reload_host(
 func write_beside(executable: String, text: String, extension: String) {
     var stem = executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem
+        crash sliced_stem.class == String
         stem = sliced_stem
     }
     var path = "{stem}.{extension}"
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var written = file.write_buffer(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(path, written)
@@ -367,32 +372,37 @@ func write_beside(executable: String, text: String, extension: String) {
 func write_high_ir(high: HighIntermediaryRepresentation.HighProgram) {
     var texts = List<String>()
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         var printer = Printers.HighIntermediaryRepresentation.Printer(function)
         var text = printer.text()
         texts.append(text)
         index = index + 1
     }
+    if high.context {
+        var repeated = HighIntermediaryRepresentation.Building.RepeatedFills(high.context)
+        var fill_times = repeated.text()
+        texts.append(fill_times)
+    }
     var joined = texts.join("\n")
     write_text(joined, "high_ir.txt")
 }
 
 func write_the_generated() {
-    var paths = symbols.generated_texts.keys()
-    if not paths.is_empty() {
+    var paths = symbols.generated_texts.keys
+    if not paths.is_empty {
         var build_folder = command_line.build_folder()
         command_line.make_a_folder("{build_folder}/spite")
     }
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         var text = symbols.generated_texts[path]
-        crash text
+        crash text.class == String
         var file_path: Path? = path
         crash file_path
         var file = File(file_path)
-        var bytes = text.to_buffer()
+        var bytes: Buffer = text
         var written = file.write_buffer(bytes)
         var writable = Validators.CommandLine.WritableFile.Validator()
         var writing = CommandLine.Attempt(path, written)
@@ -405,7 +415,7 @@ func write_the_generated() {
 func write_low_ir(low: LowIntermediaryRepresentation.LoweredProgram) {
     var texts = List<String>()
     var index = 0
-    while index < low.lowered_functions.count() {
+    while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var printer = Printers.LowIntermediaryRepresentation.Printer(function)
         var text = printer.text()
@@ -422,7 +432,7 @@ func write_the_optimization_report(
     written_path: String,
 ) {
     var working_folder = program.working_directory()
-    crash working_folder
+    crash working_folder.class == String
     var paths = RelativePaths(working_folder)
     var printer = Printers.OptimizationReport.Printer(high, symbols, written_path, command_line.program_name, paths)
     if low {
@@ -433,7 +443,7 @@ func write_the_optimization_report(
     var file_path: Path? = written_path
     crash file_path
     var file = File(file_path)
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var written = file.write_buffer(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(written_path, written)
@@ -443,10 +453,10 @@ func write_the_optimization_report(
 
 func make_the_folders_of(path: String) {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     var folder = ""
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         if index == 0 {
             folder = segment
@@ -477,7 +487,7 @@ func write_text(text: String, extension: String) {
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var written = file.write_buffer(bytes)
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(path, written)

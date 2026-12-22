@@ -7,12 +7,36 @@ var _length = 0
 var _capacity = 0
 var _observer = Observer<ListChange<$element_type>>()
 
-func count(): Integer {
+func get_count(): Integer {
     return _length
 }
 
-func is_empty(): Boolean {
+func get_is_empty(): Boolean {
     return _length == 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+func List(from: Json): List<$element_type>? {
+    var held = from.value
+    fallback held.class == List<Json>
+    return _converted_items(held)
+}
+
+func _converted_items(items: List<Json>): List<$element_type>? {
+    var made = List<$element_type>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var converted: $element_type? = item
+        if $element_type == Null {
+            made.append(converted)
+        } else {
+            fallback converted.class == $element_type
+            made.append(converted)
+        }
+        index = index + 1
+    }
+    return made
 }
 
 func append(value: $element_type) {
@@ -78,7 +102,7 @@ func remove_at(index: Integer) {
 
 func remove(value: $element_type) {
     var found = index_of(value)
-    fallback found
+    fallback found.class == Integer
     remove_at(found)
 }
 
@@ -102,14 +126,14 @@ func remove_first(): $element_type? {
     return null
 }
 
-func first(): $element_type? {
+func get_first(): $element_type? {
     if _length > 0 {
         return _read_value(0)
     }
     return null
 }
 
-func last(): $element_type? {
+func get_last(): $element_type? {
     if _length > 0 {
         return _read_value(_length - 1)
     }
@@ -290,7 +314,7 @@ func find(test: Spite.Function<$element_type, Boolean>): $element_type? {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/collections.md#sum-adds-the-members-up
-func sum(): $element_type? {
+func get_sum(): $element_type? {
     fallback _length != 0
     var total = _read_value(0)
     var index = 1
@@ -342,22 +366,22 @@ func sort_by(measure: Spite.Function<$element_type, Number>): List<$element_type
                 if takes_left and right < end {
                     var left_index = order[left]
                     var right_index = order[right]
-                    crash left_index
-                    crash right_index
+                    crash left_index.class == Integer
+                    crash right_index.class == Integer
                     var left_key = keys[left_index]
                     var right_key = keys[right_index]
-                    crash left_key
-                    crash right_key
+                    crash left_key.class == Number
+                    crash right_key.class == Number
                     takes_left = not right_key < left_key
                 }
                 if takes_left {
                     var taken_left = order[left]
-                    crash taken_left
+                    crash taken_left.class == Integer
                     spare[place] = taken_left
                     left = left + 1
                 } else {
                     var taken_right = order[right]
-                    crash taken_right
+                    crash taken_right.class == Integer
                     spare[place] = taken_right
                     right = right + 1
                 }
@@ -374,7 +398,7 @@ func sort_by(measure: Spite.Function<$element_type, Number>): List<$element_type
     index = 0
     while index < _length {
         var at = order[index]
-        crash at
+        crash at.class == Integer
         var item = _read_value(at)
         sorted.append(item)
         index = index + 1
@@ -544,13 +568,9 @@ func find_index_by_member(member: Spite.AttributeDeclaration, value: member.clas
 }
 
 func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
-    var keys = List<member.class>()
     var order = List<Integer>()
     var index = 0
     while index < _length {
-        var item = _read_value(index)
-        var key = item.attributes[member].value
-        keys.append(key)
         order.append(index)
         index = index + 1
     }
@@ -575,22 +595,20 @@ func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
                 if takes_left and right < end {
                     var left_index = order[left]
                     var right_index = order[right]
-                    crash left_index
-                    crash right_index
-                    var left_key = keys[left_index]
-                    var right_key = keys[right_index]
-                    crash left_key
-                    crash right_key
+                    crash left_index.class == Integer
+                    crash right_index.class == Integer
+                    var left_key = _read_value(left_index).attributes[member].value
+                    var right_key = _read_value(right_index).attributes[member].value
                     takes_left = not right_key < left_key
                 }
                 if takes_left {
                     var taken_left = order[left]
-                    crash taken_left
+                    crash taken_left.class == Integer
                     spare[place] = taken_left
                     left = left + 1
                 } else {
                     var taken_right = order[right]
-                    crash taken_right
+                    crash taken_right.class == Integer
                     spare[place] = taken_right
                     right = right + 1
                 }
@@ -607,7 +625,7 @@ func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
     index = 0
     while index < _length {
         var at = order[index]
-        crash at
+        crash at.class == Integer
         var item = _read_value(at)
         sorted.append(item)
         index = index + 1
@@ -615,38 +633,37 @@ func sort_by_member(member: Spite.AttributeDeclaration): List<$element_type> {
     return sorted
 }
 
-func to_debug(): String {
-    var shown = List<String>()
-    var index = 0
-    while index < _length {
-        var held = _read_value(index)
-        var debugged = _debugged(held)
-        shown.append(debugged)
-        index = index + 1
-    }
-    var joined = shown.join(", ")
-    return "[{joined}]"
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#every-type-answers-to_json
-func to_json(): String {
-    var written = List<String>()
-    var index = 0
-    while index < _length {
-        var held = _read_value(index)
-        var held_json = _json_of(held)
-        written.append(held_json)
-        index = index + 1
-    }
-    var joined = written.join(",")
-    return "[{joined}]"
-}
-
 func _read_value(index: Integer): $element_type
 
 func _write_value(index: Integer, value: $element_type)
 
 func _forget_value(index: Integer)
+
+func _item_size(): Integer
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _takes_off_the_front(index: Integer): Boolean {
+    fallback index == 0 and _length > 1
+    _forget_value(0)
+    var size = _item_size()
+    _buffer._skip_bytes(size)
+    _length = _length - 1
+    _capacity = _capacity - 1
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _has_room_again(wanted: Integer): Boolean {
+    var size = _item_size()
+    var skipped = _buffer._start_over() / size
+    fallback skipped > 0
+    var held = _length
+    _capacity = _capacity + skipped
+    _move_values(skipped, 0, held)
+    _length = skipped + held
+    _shrink_to(held)
+    return wanted <= _capacity / 2
+}
 
 func _shrink_to(kept_count: Integer) {
     var index = kept_count
@@ -697,50 +714,18 @@ func _each_range_member(member: Spite.AttributeDeclaration, start: Integer, end:
     }
 }
 
-func _json_of(held: $element_type): String {
-    if $element_type == Null {
-        return _json_or_null(held)
-    }
-    return held.to_json()
-}
-
-func _json_or_null(held: $element_type): String {
-    if $element_type.value_type == Boolean {
-        return _flag_text(held)
-    } else if held {
-        return held.to_json()
-    }
-    return "null"
-}
-
-func _debugged(held: $element_type): String {
-    if $element_type == Null {
-        return _debugged_or_null(held)
-    }
-    return held.to_debug()
-}
-
-func _debugged_or_null(held: $element_type): String {
-    if $element_type.value_type == Boolean {
-        return _flag_text(held)
-    } else if held {
-        return held.to_debug()
-    }
-    return "null"
-}
-
 func _written(held: $element_type): String {
     if $element_type == Null {
         return _written_or_null(held)
     }
-    return held.to_string()
+    return held
 }
 
 func _written_or_null(held: $element_type): String {
     if $element_type.value_type == Boolean {
         return _flag_text(held)
-    } else if held {
-        return held.to_string()
+    } else if held.class == $element_type.value_type {
+        return held
     }
     return "null"
 }

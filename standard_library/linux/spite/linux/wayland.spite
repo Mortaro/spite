@@ -280,18 +280,14 @@ func destroy(proxy: Long) {
 
 func interface_named(name: String): Long {
     var found = interfaces[name]
-    fallback found
+    fallback found.class == Long
     return found
 }
 
 func arguments_room(count: Integer): Buffer {
     var size = count * _argument_size
     var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
+    room._take_zeroed(size)
     return room
 }
 
@@ -310,11 +306,11 @@ func text_at(address: Long): String {
     call.arguments["text"] = pointer
     var length: Long = call.call()
     var size: Integer? = length
-    crash size
+    crash size.class == Integer
     var bytes = bytes_at(address, size)
-    fallback bytes
+    fallback bytes.class == Buffer
     var text = bytes.read_string_at(0, size)
-    fallback text
+    fallback text.class == String
     return text
 }
 
@@ -338,7 +334,7 @@ func _marshal(proxy: Long, opcode: Integer, made_interface: Long, version: Integ
 
 func _find_the_interfaces() {
     var index = 0
-    while index < _core_interfaces.count() {
+    while index < _core_interfaces.count {
         var name = _core_interfaces[index]
         var found = _library.exports.find_by_name("{name}{_interface_suffix}")
         if found {

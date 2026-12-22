@@ -31,25 +31,84 @@ func check_the_texts(
     checked_path: String,
     written: AbstractSyntaxTree.Shapes.SourceFile,
     read_again: AbstractSyntaxTree.Shapes.SourceFile,
-) {
+): Validators.Answer {
+    var answer = Validators.Answer()
     var held = texts_of(written)
     replace_the_texts(written, held)
     var printed = texts_of(read_again)
     var lost = first_text_missing_from(held, printed)
     var gained = first_text_missing_from(printed, held)
-    var kept = not lost and not gained
-    fallback not kept
+    if lost.class != String and gained.class != String {
+        return answer
+    }
     var was = shown(lost)
     var now = shown(gained)
-    console.error("the formatter would change a text in {checked_path}: it reads {was} and would print {now}")
-    crash kept
+    refuse_the_fixes(
+        answer,
+        checked_path,
+        "the formatter would change a text: it reads {was} and would print {now}, so it is not written",
+    )
+    return answer
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_the_kept_code(
+    checked_path: String,
+    held: AbstractSyntaxTree.Walk.Conditions,
+    conditions: AbstractSyntaxTree.Walk.Conditions,
+    called_before: Integer,
+    called: Integer,
+    problems: List<Diagnostics.Problem>,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    if removes_code(problems) {
+        return answer
+    }
+    var made = shown_fixes(problems)
+    if not conditions.keeps(held) {
+        var left = conditions.shown()
+        var before = held.shown()
+        refuse_the_fixes(
+            answer,
+            checked_path,
+            "its fixes would leave {left} where it held {before}, so they are not written: {made}",
+        )
+    }
+    if called < called_before {
+        refuse_the_fixes(
+            answer,
+            checked_path,
+            "its fixes would leave {called} functions called where it called {called_before}, so they are not written: {made}",
+        )
+    }
+    return answer
+}
+
+func refuse_the_fixes(answer: Validators.Answer, checked_path: String, text: String) {
+    var problem = Diagnostics.Problem(checked_path, 0, text)
+    answer.mistakes.append(problem)
+}
+
+func shown_fixes(problems: List<Diagnostics.Problem>): String {
+    var lines = List<String>()
+    var index = 0
+    while index < problems.count {
+        var problem = problems[index]
+        lines.append("line {problem.line} {problem.text}")
+        index = index + 1
+    }
+    return lines.join("; ")
+}
+
+func removes_code(problems: List<Diagnostics.Problem>): Boolean {
+    return problems.any_removes_code()
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func replace_the_texts(written: AbstractSyntaxTree.Shapes.SourceFile, held: List<String>) {
     var walked = AbstractSyntaxTree.Walk(written)
     var index = 0
-    while index < walked.expressions.count() {
+    while index < walked.expressions.count {
         var found = walked.expressions[index]
         crash found.expression
         var replacement = replacements.replacement_of(found.expression)
@@ -71,7 +130,7 @@ func texts_inside(expression: Compiler.Expression): List<String> {
 }
 
 func shown(text: String?): String {
-    if text {
+    if text.class == String {
         return "'{text}'"
     }
     return "nothing"
@@ -81,7 +140,7 @@ func texts_of(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var walked = AbstractSyntaxTree.Walk(tree)
     var texts = List<String>()
     var index = 0
-    while index < walked.expressions.count() {
+    while index < walked.expressions.count {
         var found = walked.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
@@ -96,7 +155,7 @@ func texts_of(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
 func value_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String {
     var values = List<String>()
     var index = 0
-    while index < literal.pieces.count() {
+    while index < literal.pieces.count {
         var piece = literal.pieces[index]
         var value = piece.value()
         values.append(value)
@@ -111,10 +170,10 @@ func value_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Strin
 func first_text_missing_from(texts: List<String>, others: List<String>): String? {
     var left = others.copy()
     var index = 0
-    while index < texts.count() {
+    while index < texts.count {
         var text = texts[index]
         var at = left.index_of(text)
-        if not at {
+        if at.class != Integer {
             return text
         }
         left.remove_at(at)

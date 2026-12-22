@@ -7,6 +7,21 @@ var found = List<Diagnostics.Problem>()
 var class_name = ""
 var function_name = ""
 var line = 0
+var no_places = List<String>()
+var built = BuiltHoles(no_places)
+var table: Symbols.SymbolTable? = null
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func fixed_after_building(
+    walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    built_holes: BuiltHoles,
+    starting_table: Symbols.SymbolTable,
+): List<Diagnostics.Problem> {
+    built = built_holes
+    table = starting_table
+    return fixed(walk, starting_class_name)
+}
 
 # ../../../../../documentation/values_and_types.md#values-in-text
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
@@ -20,7 +35,9 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
 func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     function_name = statement_found.function_name
     crash statement_found.statement
+    fallback not walked.waits_inside(statement_found)
     line = statement_found.statement.line
+    var told_before = found.count
     switch statement_found.statement {
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: fix_an_assignment(statement_found.statement)
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: fix_a_declaration(statement_found.statement)
@@ -34,11 +51,13 @@ func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
         AbstractSyntaxTree.Shapes.Statements.Block: return
     }
+    fallback found.count > told_before
+    walked.mark_changed(statement_found)
 }
 
 func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
-    if answer.is_fixable() {
+    if answer.is_fixable and holds_a_present_value(statement.value) {
         crash statement.value
         write_the_value(statement.value)
         told(statement.value, "assigned the value directly", statement)
@@ -49,7 +68,7 @@ func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignmen
 
 func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
-    if answer.is_fixable() {
+    if answer.is_fixable and holds_a_present_value(statement.value) {
         crash statement.value
         declare_as_text(statement)
         write_the_value(statement.value)
@@ -60,7 +79,7 @@ func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableS
 
 func declare_as_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var untyped = rule.check_a_text_declaration(walked, function_name, statement)
-    fallback not untyped.is_fixable() and not statement.declared_type
+    fallback not untyped.is_fixable and not statement.declared_type
     var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var text_type = AbstractSyntaxTree.Shapes.Types.NamedType(["String"], no_arguments)
     statement.declared_type = text_type
@@ -68,7 +87,7 @@ func declare_as_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableSta
 
 func fix_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
-    if answer.is_fixable() {
+    if answer.is_fixable and holds_a_present_value(statement.value) {
         crash statement.value
         write_the_value(statement.value)
         told(statement.value, "returned the value directly", statement)
@@ -94,21 +113,15 @@ func read_expression(expression: Compiler.Expression?) {
 }
 
 func read_other(expression: Compiler.Expression?) {
-    var answer = rule.check_a_lone_hole(expression, walked.file.path)
-    if answer.is_fixable() {
-        crash expression
-        write_its_text(expression)
-        told(expression, "wrote its text", null)
-    }
     read_expression(expression)
 }
 
 func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var answer = rule.check_a_passed_hole(argument, walked.file.path)
-        if answer.is_fixable() {
+        if answer.is_fixable and holds_a_present_value(argument) {
             write_the_value(argument)
             told_in(argument, "passed the value directly", call)
         }
@@ -120,7 +133,7 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
 
 func read_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var answer = rule.check_a_passed_hole(indexed.index, walked.file.path)
-    if answer.is_fixable() {
+    if answer.is_fixable and holds_a_present_value(indexed.index) {
         crash indexed.index
         write_the_value(indexed.index)
         told_in(indexed.index, "looked it up by the value directly", indexed)
@@ -141,7 +154,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         link = binary_left_of(link)
     }
     read_expression(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var current = links[index]
         crash current
@@ -159,23 +172,26 @@ func binary_left_of(
 }
 
 func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var left_answer = rule.check_a_lone_hole(binary.left, walked.file.path)
-    if left_answer.is_fixable() {
-        crash binary.left
-        write_its_text(binary.left)
-        told(binary.left, "wrote its text", null)
-    }
     var right_answer = rule.check_a_lone_hole(binary.right, walked.file.path)
-    fallback right_answer.is_fixable()
+    fallback right_answer.is_fixable and holds_a_present_value(binary.right)
     crash binary.right
     var joined = rule.check_a_text_join(walked, function_name, binary.left)
-    if binary.operator == 'plus' and joined.is_fixable() {
+    if binary.operator == 'plus' and joined.is_fixable {
         write_the_value(binary.right)
         told_in(binary.right, "joined the value directly", binary)
-        return
     }
-    write_its_text(binary.right)
-    told(binary.right, "wrote its text", null)
+}
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func holds_a_present_value(literal: Compiler.Expression?): Boolean {
+    crash literal
+    var hole = hole_in(literal)
+    if table {
+        var as_written = Symbols.FixesAsWritten(table)
+        return built.is_built_present(walked.file.path, literal) and as_written.may_fix_at(walked.file.path, line)
+    }
+    var present = SurelyPresent()
+    return present.is_surely_present(walked, function_name, hole)
 }
 
 func hole_in(literal: Compiler.Expression): Compiler.Expression {
@@ -188,17 +204,6 @@ func hole_in(literal: Compiler.Expression): Compiler.Expression {
 func write_the_value(literal: Compiler.Expression) {
     var hole = hole_in(literal)
     replacements.add(literal, hole)
-}
-
-func write_its_text(literal: Compiler.Expression) {
-    var hole = hole_in(literal)
-    var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(hole, "to_string")
-    member.line = line
-    var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var no_arguments = List<Compiler.Expression>()
-    var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(member, no_generics, no_arguments)
-    call.line = line
-    replacements.add(literal, call)
 }
 
 func told(literal: Compiler.Expression, did: String, statement: Compiler.WrittenStatement?) {

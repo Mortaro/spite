@@ -62,7 +62,7 @@ func counts_a_step(): Boolean {
 
 func run_block(block: HighIntermediaryRepresentation.Statements.Block) {
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         fallback not failed and not frame.is_returning
         var statement = block.statements[index]
         run_statement(statement)
@@ -191,8 +191,6 @@ func evaluated(value: Compiler.Value?): Held {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return given_up()
         HighIntermediaryRepresentation.Values.NumberRoom: return number_room(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
-        HighIntermediaryRepresentation.Values.EnumText: return enum_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return enum_from_text(value)
         HighIntermediaryRepresentation.Values.Class.Object: return given_up()
         HighIntermediaryRepresentation.Values.Class.OfValue: return given_up()
         HighIntermediaryRepresentation.Values.Function.Fact: return given_up()
@@ -200,7 +198,7 @@ func evaluated(value: Compiler.Value?): Held {
 }
 
 func text_held(text: String): Held {
-    var size = text.length()
+    var size = text.length
     var buffer = HeldObject("Buffer")
     var index = 0
     while index < size {
@@ -209,8 +207,8 @@ func text_held(text: String): Held {
         index = index + 1
     }
     var count: Long = size
-    buffer.held_attributes["item_count"] = numbers.whole_held(count)
-    buffer.held_attributes["_capacity"] = numbers.whole_held(count)
+    buffer.held_attributes["filled_bytes"] = numbers.whole_held(count)
+    buffer.held_attributes["reserved_bytes"] = numbers.whole_held(count)
     var buffer_held = Held('object')
     buffer_held.object = buffer
     var made = HeldObject("String")
@@ -252,7 +250,7 @@ func attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead): 
 
 func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> {
     var known = default_chunks[class_key]
-    if known {
+    if known.class == Dictionary<String, List<Compiler.Statement>> {
         return known
     }
     var chunks = Dictionary<String, List<Compiler.Statement>>()
@@ -261,7 +259,7 @@ func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> 
     fallback defaults
     var pending = List<Compiler.Statement>()
     var index = 0
-    while index < defaults.body.statements.count() {
+    while index < defaults.body.statements.count {
         var statement = defaults.body.statements[index]
         pending.append(statement)
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
@@ -276,12 +274,12 @@ func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> 
 func attribute_default(object: HeldObject, name: String): Held {
     var chunks = chunks_of(object.class_key)
     var chunk = chunks[name]
-    if not chunk {
+    if chunk.class != List<Compiler.Statement> {
         return given_up()
     }
     var caller = frame
     frame = Frame(nothing)
-    var last = chunk.count() - 1
+    var last = chunk.count - 1
     var index = 0
     while index < last {
         var statement = chunk[index]
@@ -303,8 +301,9 @@ func evaluated_list(values: List<Compiler.Value>): List<Held> {
 }
 
 func a_fallback_noted(call: HighIntermediaryRepresentation.Values.Call): Held {
+    var library_members = Symbols.LibraryMembers()
     var arguments = evaluated_list(call.arguments)
-    if call.function.name != "failed" or arguments.count() != 2 {
+    if call.function.name != library_members.asserts_failed or arguments.count != 2 {
         return given_up()
     }
     var streams = arguments[1]
@@ -330,12 +329,21 @@ func evaluated_call(call: HighIntermediaryRepresentation.Values.Call): Held {
 }
 
 func function_called(function: Model.FunctionModel, receiver: Held, arguments: List<Held>): Held {
+    var library_members = Symbols.LibraryMembers()
+    var language_names = Model.LanguageNames()
     var reads_a_decimal = function.owner == "Double" or function.owner == "Float"
-    if reads_a_decimal and function.name == "_decimal_of" {
+    if reads_a_decimal and function.name == library_members.number_intrinsic_decimal_of {
         return decimal_read(function.owner, arguments)
+    }
+    if function.name == library_members.list_takes_off_the_front or function.name == library_members.list_has_room_again {
+        return numbers.whole_held(0)
     }
     var key = function.key()
     var found = built_functions[key]
+    var unguarded = built_functions["{function.owner}._equals_unguarded"]
+    if function.name == language_names.equals_name and unguarded {
+        found = unguarded
+    }
     if not found {
         var answer = intrinsics.answer_of(function, receiver, arguments)
         if answer {
@@ -349,9 +357,9 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
     var caller = frame
     frame = Frame(receiver)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
-        if index >= arguments.count() {
+        if index >= arguments.count {
             frame = caller
             return given_up()
         }
@@ -370,7 +378,7 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
 func made_object(made: HighIntermediaryRepresentation.Values.MakeObject): Held {
     var key = made.value_type.name
     var model = program.class_named(key)
-    if not model or not made.foreign_place.is_empty() or made.skips_the_defaults {
+    if not model or not made.foreign_place.is_empty or made.skips_the_defaults {
         return given_up()
     }
     if model.is_singleton {
@@ -402,10 +410,11 @@ func singleton_seen_from_outside(key: String): Held {
 }
 
 func does_work_when_dropped(model: Model.ClassModel): Boolean {
+    var language_names = Model.LanguageNames()
     if drops_with_work.contains(model.key) {
         return drops_with_work[model.key] == true
     }
-    var drop = model.function_named("drop")
+    var drop = model.function_named(language_names.drop_name)
     var does_work = true
     if not drop {
         does_work = false
@@ -429,7 +438,7 @@ func operated(operation: HighIntermediaryRepresentation.Values.MachineOperation)
         }
     }
     var held = first_held(lowest, is_counted)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -501,7 +510,7 @@ func negated(negation: HighIntermediaryRepresentation.Values.Negation): Held {
 
 # ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
 func decimal_read(type_name: String, arguments: List<Held>): Held {
-    if arguments.is_empty() {
+    if arguments.is_empty {
         return given_up()
     }
     var text = arguments[0]
@@ -573,7 +582,7 @@ func number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Held {
     var made = evaluated(room.made)
     var number = evaluated(room.number)
     var object = numbers.object_in(made)
-    if failed or not object or room.width > object.bytes.count() {
+    if failed or not object or room.width > object.bytes.count {
         return given_up()
     }
     var is_a_number = number.kind == 'whole' or number.kind == 'decimal'
@@ -605,41 +614,4 @@ func shape_called(called: HighIntermediaryRepresentation.Values.ShapeCall): Held
         return given_up()
     }
     return function_called(found.function, receiver, arguments)
-}
-
-func enum_text(asked: HighIntermediaryRepresentation.Values.EnumText): Held {
-    var number = evaluated(asked.number)
-    if failed or number.kind != 'whole' {
-        return given_up()
-    }
-    var index = 0
-    while index < asked.enumeration.numbers.count() {
-        if asked.enumeration.numbers[index] == number.whole {
-            var name = asked.enumeration.values[index]
-            if not name {
-                return given_up()
-            }
-            return text_held(name)
-        }
-        index = index + 1
-    }
-    return given_up()
-}
-
-func enum_from_text(asked: HighIntermediaryRepresentation.Values.EnumFromText): Held {
-    var text = evaluated(asked.text)
-    var object = numbers.object_in(text)
-    if failed or not object {
-        return given_up()
-    }
-    var written = intrinsics.text_of(object)
-    var place = asked.enumeration.values.index_of(written)
-    if not place {
-        return Held('absent')
-    }
-    var number = asked.enumeration.numbers[place]
-    if not number {
-        return given_up()
-    }
-    return numbers.whole_held(number)
 }

@@ -19,9 +19,9 @@ func TextsComparedByAddress() {
         note("second site")
         index = index + 1
     }
-    var seen_count = seen.count()
-    var first_count = counts.first()
-    var last_count = counts.last()
+    var seen_count = seen.count
+    var first_count = counts.first
+    var last_count = counts.last
     console.print("seen:", seen_count, "first:", first_count, "last:", last_count)
     kinds["a"] = "alpha"
     kinds["b"] = "beta"
@@ -49,7 +49,7 @@ func TextsComparedByAddress() {
     tally("blue")
     tally("red")
     tally("green")
-    var first_order = tallies.keys()
+    var first_order = tallies.keys
     var first_names = first_order.join(" ")
     var red_count = count_of("red")
     var blue_count = count_of("blue")
@@ -58,7 +58,7 @@ func TextsComparedByAddress() {
     console.print("tallies:", first_names, red_count, blue_count, has_blue, has_white)
     tallies.remove_at("blue")
     tally("blue")
-    var second_order = tallies.keys()
+    var second_order = tallies.keys
     var second_names = second_order.join(" ")
     console.print("after removing:", second_names)
     var shade = "re"
@@ -66,7 +66,8 @@ func TextsComparedByAddress() {
     measures[built_key] = 1.5
     measures["blue"] = 2.5
     var red_measure = measures["red"]
-    var shown_measures = measures.to_debug()
+    var shown_measures_description = Console.Description()
+    var shown_measures = shown_measures_description.of(measures)
     console.print("measures:", red_measure, shown_measures)
     var kept = positive(1)
     var dropped = positive(-1)
@@ -110,31 +111,31 @@ func is_kind(key: String, kind: String): Boolean {
 }
 
 func are_mixed_equal(): Boolean {
-    var left = mixed.first()
-    var right = mixed.last()
+    var left = mixed.first
+    var right = mixed.last
     return left == right
 }
 
 func compared_byte_by_byte(): String {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var text_path: Path? = low_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text
+    crash text.class == String
     var lines = text.split("\n")
     var compared = ""
     var function = ""
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             function = line
         } else if compares_bytes(line) {
-            var name = named(function)
-            if not name.is_empty() and not compared.contains(name) {
+            var name = named(function, line)
+            if not name.is_empty and not compared.contains(name) {
                 compared = "{compared} {name}"
             }
         }
@@ -148,7 +149,7 @@ func compares_bytes(line: String): Boolean {
     return compares_texts or line.contains("._text_hash(") or line.contains("._same_text(")
 }
 
-func named(heading: String): String {
+func named(heading: String, line: String): String {
     if heading.starts_with("function Dictionary_of_String_and_TextsComparedByAddress_Tally.") {
         return "tallies"
     }
@@ -160,9 +161,9 @@ func named(heading: String): String {
         return "Spite.Asserts.failed"
     }
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
-        if heading.starts_with("function TextsComparedByAddress.{name}:") {
+        if line.contains("\tTextsComparedByAddress\t{name}]") {
             return name
         }
         index = index + 1
@@ -171,11 +172,11 @@ func named(heading: String): String {
 }
 
 func note(site: String) {
-    var newest = seen.last()
+    var newest = seen.last
     if newest == site {
-        var at = counts.count() - 1
+        var at = counts.count - 1
         var count = counts[at]
-        crash count
+        crash count.class == Integer
         counts[at] = count + 1
         return
     }

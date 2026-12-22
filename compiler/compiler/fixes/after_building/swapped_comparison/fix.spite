@@ -1,4 +1,5 @@
 var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
 
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.SwappedComparison.Validator()
@@ -13,16 +14,18 @@ func fixed(
     values: HighIntermediaryRepresentation.Building.Values,
 ) {
     var answer = rule.check(context, binary, left_type, right_type, values)
-    fallback answer.is_fixable()
-    var tree = sites.tree_of(context)
+    fallback answer.is_fixable
+    var tree = sites.tree_of_a_value(context, binary)
     crash tree
-    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
+    sites.reach_the_value(context, binary)
+    var twin = replacements.twin_of(binary)
+    var turned_operators = HighIntermediaryRepresentation.Building.TurnedOperators()
     var printer = Printers.Spite.ExpressionPrinter(binary)
     var shown = printer.text()
-    var left = binary.left
-    binary.left = binary.right
-    binary.right = left
-    binary.operator = operators.turned_around(binary.operator)
+    turn_around(binary, turned_operators)
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        turn_around(twin, turned_operators)
+    }
     var turned_printer = Printers.Spite.ExpressionPrinter(binary)
     var turned = turned_printer.text()
     var shown_left = context.shown(left_type)
@@ -39,4 +42,14 @@ func fixed(
     problem.function_name = naming.shown_function_name(context.current_function)
     problem.is_fix = true
     writer.found_later(tree, problem)
+}
+
+func turn_around(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    turned_operators: HighIntermediaryRepresentation.Building.TurnedOperators,
+) {
+    var left = binary.left
+    binary.left = binary.right
+    binary.right = left
+    binary.operator = turned_operators.turned_around(binary.operator)
 }

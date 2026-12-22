@@ -186,15 +186,15 @@ var _fifteenth_word_offset = 112
 
 func hash(password: String): String? {
     var salt = random.random_buffer(16)
-    fallback salt
-    var secret = password.to_buffer()
+    fallback salt.class == Buffer
+    var secret: Buffer = password
     var tag = derive(secret, salt, 3, 65536, 1, 32)
     return _encoded(salt, tag, 3, 65536, 1)
 }
 
 func verify(password: String, encoded: String): Boolean? {
     var fields = encoded.split("$")
-    fallback fields.count() == 6
+    fallback fields.count == 6
     var empty_field = fields[0]
     var version_field = fields[2]
     var type_field = fields[1]
@@ -205,14 +205,14 @@ func verify(password: String, encoded: String): Boolean? {
     var variant = _type_named(type_field)
     fallback variant >= 0
     var costs = costs_field.split(",")
-    fallback costs.count() == 3
+    fallback costs.count == 3
     var memory_field = costs[0]
     var time_field = costs[1]
     var lanes_field = costs[2]
     var found_memory_cost = _cost(memory_field, "m=")
     var found_time_cost = _cost(time_field, "t=")
     var found_lanes = _cost(lanes_field, "p=")
-    fallback found_memory_cost and found_time_cost and found_lanes
+    fallback found_memory_cost.class == Integer and found_time_cost.class == Integer and found_lanes.class == Integer
     var memory_cost: Integer = found_memory_cost
     var time_cost: Integer = found_time_cost
     var lanes: Integer = found_lanes
@@ -221,11 +221,11 @@ func verify(password: String, encoded: String): Boolean? {
     fallback memory_cost >= 8 * lanes
     var salt = _unpadded(salt_field)
     var expected = _unpadded(tag_field)
-    fallback salt and expected
-    fallback expected.count() >= 4 and salt.count() >= 8
-    var secret = password.to_buffer()
+    fallback salt.class == Buffer and expected.class == Buffer
+    fallback expected.filled_bytes >= 4 and salt.filled_bytes >= 8
+    var secret: Buffer = password
     var nothing = Buffer(0)
-    var tag_length = expected.count()
+    var tag_length = expected.filled_bytes
     var tag = _derived(variant, secret, salt, nothing, nothing, time_cost, memory_cost, lanes, tag_length)
     return _same_bytes(tag, expected)
 }
@@ -256,11 +256,11 @@ func _type_named(name: String): Integer {
 
 func _cost(field: String, prefix: String): Integer? {
     fallback field.starts_with(prefix)
-    var field_length = field.length()
+    var field_length = field.length
     var digits = field.slice(2, field_length)
-    crash digits
+    crash digits.class == String
     var parsed: Long? = digits
-    fallback parsed
+    fallback parsed.class == Long
     fallback parsed >= 0 and parsed <= _largest_parsed_cost
     var plain: Long = parsed
     return plain
@@ -268,7 +268,7 @@ func _cost(field: String, prefix: String): Integer? {
 
 func _unpadded(text: String): Buffer? {
     var padded = text
-    while padded.length() % 4 != 0 {
+    while padded.length % 4 != 0 {
         padded = "{padded}="
     }
     return base64.decode(padded)
@@ -283,8 +283,8 @@ func _encoded(salt: Buffer, tag: Buffer, time_cost: Integer, memory_cost: Intege
 }
 
 func _same_bytes(left: Buffer, right: Buffer): Boolean {
-    var left_count = left.count()
-    var right_count = right.count()
+    var left_count = left.filled_bytes
+    var right_count = right.filled_bytes
     crash left_count == right_count
     var difference = 0
     var index = 0
@@ -322,14 +322,16 @@ func _derived(
     _append_counted(parameters, salt)
     _append_counted(parameters, secret)
     _append_counted(parameters, associated)
-    var seed = _zeroed(72)
-    var parameters_length = parameters.count()
+    var seed = Buffer(72)
+    seed._take_zeroed(72)
+    var parameters_length = parameters.filled_bytes
     _blake2b(parameters, 0, parameters_length, seed, 0, 64)
     var segment_length = memory_cost / (4 * lanes)
     var lane_length = segment_length * 4
     var block_count = lane_length * lanes
     var work_at = block_count * 1024
-    var memory = _zeroed(work_at + _work_area_bytes)
+    var memory = Buffer(work_at + _work_area_bytes)
+    memory._take_zeroed(work_at + _work_area_bytes)
     var lane = 0
     while lane < lanes {
         seed.write_integer_little_endian_at(68, lane)
@@ -375,45 +377,32 @@ func _derived(
         lane = lane + 1
     }
     var tag = Buffer(tag_length)
-    var tag_room = _zeroed(tag_length)
+    var tag_room = Buffer(tag_length)
+    tag_room._take_zeroed(tag_length)
     _long_hash(memory, work_at, 1024, tag_room, 0, tag_length)
     tag.append_buffer(tag_room, 0, tag_length)
     return tag
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var filled = 0
-    while filled + 8 <= size {
-        room.append_long_little_endian(0)
-        filled = filled + 8
-    }
-    while filled < size {
-        room.append(0)
-        filled = filled + 1
-    }
-    return room
-}
-
 func _byte_at(room: Buffer, at: Integer): Integer {
     var held = room[at]
-    crash held
+    crash held.class == Byte
     return held
 }
 
 func _long_at(room: Buffer, at: Integer): Long {
     var held = room.read_long_little_endian_at(at)
-    crash held
+    crash held.class == Long
     return held
 }
 
 func _unsigned_at(room: Buffer, at: Integer): UnsignedLong {
     var held = _long_at(room, at)
-    return held.bits_as_unsigned()
+    return held.bits_as_unsigned
 }
 
 func _put_unsigned(room: Buffer, at: Integer, value: UnsignedLong) {
-    var signed = value.bits_as_signed()
+    var signed = value.bits_as_signed
     room.write_long_little_endian_at(at, signed)
 }
 
@@ -421,14 +410,14 @@ func _copy(source: Buffer, source_at: Integer, target: Buffer, target_at: Intege
     var index = 0
     while index < count {
         var held = source[source_at + index]
-        crash held
+        crash held.class == Byte
         target[target_at + index] = held
         index = index + 1
     }
 }
 
 func _append_counted(bytes: Buffer, added: Buffer) {
-    var added_count = added.count()
+    var added_count = added.filled_bytes
     bytes.append_integer_little_endian(added_count)
     bytes.append_buffer(added, 0, added_count)
 }
@@ -497,14 +486,14 @@ func _fill_segment(
             random_value = _long_at(memory, previous * 1024)
         }
         var reference_lane = lane
-        var high = random_value.bits_as_unsigned()
+        var high = random_value.bits_as_unsigned
         if pass > 0 or slice > 0 {
             var upper = high.shifted_right(32)
             var wide_lanes: UnsignedLong? = lanes
-            crash wide_lanes
+            crash wide_lanes.class == UnsignedLong
             var picked = upper % wide_lanes
             var narrow_picked: Integer? = picked
-            crash narrow_picked
+            crash narrow_picked.class == Integer
             reference_lane = narrow_picked
         }
         var same_lane = reference_lane == lane
@@ -514,11 +503,11 @@ func _fill_segment(
         var squared = low * low
         squared = squared.shifted_right(32)
         var wide_area: UnsignedLong? = area
-        crash wide_area
+        crash wide_area.class == UnsignedLong
         var scaled = wide_area * squared
         scaled = scaled.shifted_right(32)
         var scaled_count: Integer? = scaled
-        crash scaled_count
+        crash scaled_count.class == Integer
         var relative = area - 1 - scaled_count
         var start: Long = 0
         if pass > 0 and slice < 3 {
@@ -686,7 +675,8 @@ func _long_hash(
     target_at: Integer,
     target_length: Integer,
 ) {
-    var prefixed = _zeroed(source_length + 4)
+    var prefixed = Buffer(source_length + 4)
+    prefixed._take_zeroed(source_length + 4)
     prefixed.write_integer_little_endian_at(0, target_length)
     _copy(source, source_at, prefixed, 4, source_length)
     var prefixed_length = source_length + 4
@@ -694,7 +684,8 @@ func _long_hash(
         _blake2b(prefixed, 0, prefixed_length, target, target_at, target_length)
         return
     }
-    var chain = _zeroed(128)
+    var chain = Buffer(128)
+    chain._take_zeroed(128)
     _blake2b(prefixed, 0, prefixed_length, chain, 0, 64)
     _copy(chain, 0, target, target_at, 32)
     var written = 32
@@ -716,12 +707,14 @@ func _blake2b(
     target_at: Integer,
     target_length: Integer,
 ) {
-    var state = _zeroed(64)
-    var block = _zeroed(128)
+    var state = Buffer(64)
+    state._take_zeroed(64)
+    var block = Buffer(128)
+    block._take_zeroed(128)
     var index = 0
     while index < 8 {
         var initial = _blake_initial[index]
-        crash initial
+        crash initial.class == Long
         state.write_long_little_endian_at(index * 8, initial)
         index = index + 1
     }
@@ -748,12 +741,13 @@ func _blake2b(
 }
 
 func _blake_compress(state: Buffer, block: Buffer, counter: Long, last: Boolean) {
-    var work = _zeroed(128)
+    var work = Buffer(128)
+    work._take_zeroed(128)
     _copy(state, 0, work, 0, 64)
     var index = 0
     while index < 8 {
         var initial = _blake_initial[index]
-        crash initial
+        crash initial.class == Long
         work.write_long_little_endian_at(64 + index * 8, initial)
         index = index + 1
     }
@@ -762,7 +756,7 @@ func _blake_compress(state: Buffer, block: Buffer, counter: Long, last: Boolean)
     work.write_long_little_endian_at(96, twelfth)
     if last {
         var fifteenth = _long_at(work, _fifteenth_word_offset)
-        fifteenth = fifteenth.bits_inverted()
+        fifteenth = fifteenth.bits_inverted
         work.write_long_little_endian_at(_fifteenth_word_offset, fifteenth)
     }
     var round = 0
@@ -801,7 +795,7 @@ func _blake_mix(
 ) {
     var x_index = _blake_order[order]
     var y_index = _blake_order[order + 1]
-    crash x_index and y_index
+    crash x_index.class == Integer and y_index.class == Integer
     var message_x = _unsigned_at(block, x_index * 8)
     var message_y = _unsigned_at(block, y_index * 8)
     var word_a = _unsigned_at(work, first * 8)

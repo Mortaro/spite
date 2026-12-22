@@ -9,7 +9,7 @@ var stray = ".spite/shared_cache/kept_by_someone_else"
 # ../../../compiler/documentation/cache.md
 func TheCacheFolderIsASetting() {
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     remove_the_folder(first)
     remove_the_folder(second)
     remove_the_folder(shared)
@@ -22,7 +22,7 @@ func TheCacheFolderIsASetting() {
     write_a_file("{second}/cached_second.spite", "var console = Console()\n\nfunc CachedSecond() \{\n    console.print(\"second\")\n}\n")
     write_a_file("{second}/.env", "CACHE_PATH=../shared_cache\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var no_flags = List<String>()
     checked(compiler, first, no_flags)
     var own = entries_in("{first}/.spite/cache")
@@ -43,13 +43,13 @@ func TheCacheFolderIsASetting() {
 }
 
 func checked(compiler: String, path: String, flags: List<String>) {
-    var arguments = ["--check"]
+    var arguments = ["--validate-unreached"]
     flags.each(arguments.append)
     var checking = Process(compiler, arguments)
     checking.working_directory = path
     checking.with_errors = true
     var code = checking.run()
-    crash code
+    crash code.class == Integer
 }
 
 func entries_in(path: String): Integer {
@@ -63,7 +63,7 @@ func files_in(path: String): List<File> {
     crash folder_path
     var holder = Directory(folder_path)
     var inside = holder.entries()
-    crash inside
+    crash inside.class == List<Entry>
     var index = 0
     while index < inside.count() {
         var entry = inside[index]

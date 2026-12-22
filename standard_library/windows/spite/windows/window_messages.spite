@@ -7,63 +7,10 @@ var queues = Dictionary<Long, List<Window.Event>>()
 var locked = Dictionary<Long, Boolean>()
 var _procedure: ForeignCallback? = null
 var _keys = Dictionary<Integer, Window.Key>()
+var _alphabet = "abcdefghijklmnopqrstuvwxyz"
 var _high_surrogate = 0
 var _message = Buffer(0)
 var _class_name = "SpiteWindow"
-var _letters: List<Window.Key> = [
-    'letter_a'
-    'letter_b'
-    'letter_c'
-    'letter_d'
-    'letter_e'
-    'letter_f'
-    'letter_g'
-    'letter_h'
-    'letter_i'
-    'letter_j'
-    'letter_k'
-    'letter_l'
-    'letter_m'
-    'letter_n'
-    'letter_o'
-    'letter_p'
-    'letter_q'
-    'letter_r'
-    'letter_s'
-    'letter_t'
-    'letter_u'
-    'letter_v'
-    'letter_w'
-    'letter_x'
-    'letter_y'
-    'letter_z'
-]
-var _digits: List<Window.Key> = [
-    'digit_0'
-    'digit_1'
-    'digit_2'
-    'digit_3'
-    'digit_4'
-    'digit_5'
-    'digit_6'
-    'digit_7'
-    'digit_8'
-    'digit_9'
-]
-var _function_keys: List<Window.Key> = [
-    'f1'
-    'f2'
-    'f3'
-    'f4'
-    'f5'
-    'f6'
-    'f7'
-    'f8'
-    'f9'
-    'f10'
-    'f11'
-    'f12'
-]
 var _message_size = 48
 var _top_at = 4
 var _right_at = 8
@@ -161,7 +108,8 @@ var _right_super_code = 92
 var _first_function_code = 112
 
 func WindowMessages() {
-    _message = _zeroed(_message_size)
+    _message = Buffer(_message_size)
+    _message._take_zeroed(_message_size)
     _note_the_keys()
     user.set_dpi_awareness(_per_monitor_aware)
     var handling = ForeignCallback(handle_message, 'no_context')
@@ -181,7 +129,8 @@ func WindowMessages() {
 
 func open(title: String, width: Integer, height: Integer): Long {
     var dpi = user.dpi_for_system()
-    var outer = _zeroed(_rectangle_size)
+    var outer = Buffer(_rectangle_size)
+    outer._take_zeroed(_rectangle_size)
     outer.write_integer_little_endian_at(_right_at, width)
     outer.write_integer_little_endian_at(_bottom_at, height)
     user.adjust_window_rectangle(outer, _overlapped_window, false, 0, dpi)
@@ -206,7 +155,7 @@ func open(title: String, width: Integer, height: Integer): Long {
     )
     crash window != 0
     var made = queues[0]
-    crash made
+    crash made.class == List<Window.Event>
     queues.remove_at(0)
     queues[window] = made
     locked[window] = false
@@ -239,7 +188,8 @@ func retitle(window: Long, title: String) {
 
 func resize(window: Long, width: Integer, height: Integer) {
     var dpi = user.dpi_for_window(window)
-    var outer = _zeroed(_rectangle_size)
+    var outer = Buffer(_rectangle_size)
+    outer._take_zeroed(_rectangle_size)
     outer.write_integer_little_endian_at(_right_at, width)
     outer.write_integer_little_endian_at(_bottom_at, height)
     user.adjust_window_rectangle(outer, _overlapped_window, false, 0, dpi)
@@ -251,7 +201,8 @@ func resize(window: Long, width: Integer, height: Integer) {
 }
 
 func client_size(window: Long): Buffer {
-    var inner = _zeroed(_rectangle_size)
+    var inner = Buffer(_rectangle_size)
+    inner._take_zeroed(_rectangle_size)
     user.client_rectangle(window, inner)
     return inner
 }
@@ -278,7 +229,7 @@ func wait() {
 func taken(window: Long): List<Window.Event> {
     var queue = queues[window]
     queues[window] = List<Window.Event>()
-    if queue {
+    if queue.class == List<Window.Event> {
         return queue
     }
     return List<Window.Event>()
@@ -286,8 +237,8 @@ func taken(window: Long): List<Window.Event> {
 
 func has_events(window: Long): Boolean {
     var queue = queues[window]
-    fallback queue
-    return not queue.is_empty()
+    fallback queue.class == List<Window.Event>
+    return not queue.is_empty
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#pointer-lock
@@ -295,7 +246,8 @@ func lock_pointer(window: Long) {
     var is_locked = locked[window]
     fallback is_locked == false
     locked[window] = true
-    var device = _zeroed(_raw_device_size)
+    var device = Buffer(_raw_device_size)
+    device._take_zeroed(_raw_device_size)
     device.write_unsigned_short_little_endian_at(0, _generic_desktop_page)
     device.write_unsigned_short_little_endian_at(_usage_at, _mouse_usage)
     device.write_long_little_endian_at(_target_at, window)
@@ -308,7 +260,8 @@ func unlock_pointer(window: Long) {
     var is_locked = locked[window]
     fallback is_locked == true
     locked[window] = false
-    var device = _zeroed(_raw_device_size)
+    var device = Buffer(_raw_device_size)
+    device._take_zeroed(_raw_device_size)
     device.write_unsigned_short_little_endian_at(0, _generic_desktop_page)
     device.write_unsigned_short_little_endian_at(_usage_at, _mouse_usage)
     device.write_integer_little_endian_at(_device_flags_at, _remove_the_device)
@@ -320,15 +273,17 @@ func unlock_pointer(window: Long) {
 
 func _clip_to(window: Long) {
     var inner = client_size(window)
-    var corner = _zeroed(_point_size)
+    var corner = Buffer(_point_size)
+    corner._take_zeroed(_point_size)
     user.client_to_screen(window, corner)
     var left = corner.read_integer_little_endian_at(0)
     var top = corner.read_integer_little_endian_at(_top_at)
-    crash left
-    crash top
+    crash left.class == Integer
+    crash top.class == Integer
     var width = _width_of(inner)
     var height = _height_of(inner)
-    var clipped = _zeroed(_rectangle_size)
+    var clipped = Buffer(_rectangle_size)
+    clipped._take_zeroed(_rectangle_size)
     clipped.write_integer_little_endian_at(0, left)
     var right = left + width
     var bottom = top + height
@@ -341,10 +296,10 @@ func _clip_to(window: Long) {
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
 func handle_message(window: Long, message: Integer, word: Long, long_word: Long): Long {
     var queue = queues[window]
-    if not queue {
+    if queue.class != List<Window.Event> {
         queue = queues[0]
     }
-    if not queue {
+    if queue.class != List<Window.Event> {
         return user.default_window_procedure(window, message, word, long_word)
     }
     if message == _close_message {
@@ -406,11 +361,11 @@ func _note_a_scale(window: Long, queue: List<Window.Event>, word: Long, long_wor
     var at: DynamicLibrary.CMemory = pointer
     at.size = _rectangle_size
     var rectangle: Buffer? = at
-    fallback rectangle
+    fallback rectangle.class == Buffer
     var left = rectangle.read_integer_little_endian_at(0)
     var top = rectangle.read_integer_little_endian_at(_top_at)
-    crash left
-    crash top
+    crash left.class == Integer
+    crash top.class == Integer
     var width = _width_of(rectangle)
     var height = _height_of(rectangle)
     var no_handle: Long = 0
@@ -493,7 +448,7 @@ func _note_a_key(queue: List<Window.Event>, message: Integer, word: Long, long_w
     }
     var event = Window.Event(kind)
     var code: Integer? = word
-    crash code
+    crash code.class == Integer
     var found = _keys[code]
     if found {
         event.key = found
@@ -507,7 +462,7 @@ func _note_a_key(queue: List<Window.Event>, message: Integer, word: Long, long_w
 
 func _note_a_character(queue: List<Window.Event>, word: Long) {
     var unit: Integer? = word
-    crash unit
+    crash unit.class == Integer
     if unit >= _high_surrogates and unit < _low_surrogates {
         _high_surrogate = unit
         return
@@ -523,22 +478,25 @@ func _note_a_character(queue: List<Window.Event>, word: Long) {
     fallback point >= _first_control_character and point != _delete_character
     var typed = Window.Event('text_typed')
     var rune = Rune(point)
-    typed.text = rune.to_string()
+    var text: String = rune
+    typed.text = text
     queue.append(typed)
 }
 
 func _note_raw_motion(window: Long, queue: List<Window.Event>, long_word: Long) {
     var is_locked = locked[window]
     fallback is_locked == true
-    var data = _zeroed(_raw_input_size)
-    var size = _zeroed(_size_bytes)
+    var data = Buffer(_raw_input_size)
+    data._take_zeroed(_raw_input_size)
+    var size = Buffer(_size_bytes)
+    size._take_zeroed(_size_bytes)
     size.write_integer_little_endian_at(0, _raw_input_size)
     var read = user.raw_input_data(long_word, _raw_input_command, data, size, _raw_header_size)
     fallback read > 0
     var moved_x = data.read_integer_little_endian_at(_raw_motion_x_at)
     var moved_y = data.read_integer_little_endian_at(_raw_motion_y_at)
-    crash moved_x
-    crash moved_y
+    crash moved_x.class == Integer
+    crash moved_y.class == Integer
     var moved = Window.Event('pointer_moved_by')
     var x_double: Double = moved_x
     var y_double: Double = moved_y
@@ -550,7 +508,7 @@ func _note_raw_motion(window: Long, queue: List<Window.Event>, long_word: Long) 
 func _low_of(value: Long): Integer {
     var low = value.bits_and(_low_word)
     var as_integer: Integer? = low
-    crash as_integer
+    crash as_integer.class == Integer
     return as_integer
 }
 
@@ -575,49 +533,35 @@ func _signed_high_of(value: Long): Integer {
 func _width_of(rectangle: Buffer): Integer {
     var left = rectangle.read_integer_little_endian_at(0)
     var right = rectangle.read_integer_little_endian_at(_right_at)
-    crash left
-    crash right
+    crash left.class == Integer
+    crash right.class == Integer
     return right - left
 }
 
 func _height_of(rectangle: Buffer): Integer {
     var top = rectangle.read_integer_little_endian_at(_top_at)
     var bottom = rectangle.read_integer_little_endian_at(_bottom_at)
-    crash top
-    crash bottom
+    crash top.class == Integer
+    crash bottom.class == Integer
     return bottom - top
-}
-
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
 }
 
 func _note_the_keys() {
     var index = 0
-    while index < _letters.count() {
-        var letter = _letters[index]
-        crash letter
-        _keys[_first_letter_code + index] = letter
+    while index < _alphabet.length {
+        var letter = _alphabet.slice(index, index + 1)
+        crash letter.class == String
+        _keys[_first_letter_code + index] = _key_named("letter_{letter}")
         index = index + 1
     }
     index = 0
-    while index < _digits.count() {
-        var digit = _digits[index]
-        crash digit
-        _keys[_first_digit_code + index] = digit
+    while index < 10 {
+        _keys[_first_digit_code + index] = _key_named("digit_{index}")
         index = index + 1
     }
     index = 0
-    while index < _function_keys.count() {
-        var function_key = _function_keys[index]
-        crash function_key
-        _keys[_first_function_code + index] = function_key
+    while index < 12 {
+        _keys[_first_function_code + index] = _key_named("f{index + 1}")
         index = index + 1
     }
     _keys[_backspace_code] = 'backspace'
@@ -641,4 +585,10 @@ func _note_the_keys() {
     _keys[_delete_code] = 'delete'
     _keys[_left_super_code] = 'super'
     _keys[_right_super_code] = 'super'
+}
+
+func _key_named(name: String): Window.Key {
+    var key: Window.Key? = name
+    crash key.class == Window.Key
+    return key
 }

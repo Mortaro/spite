@@ -5,12 +5,14 @@ var attribute = Model.AttributeModel("", "", no_type, null, false)
 var calls = List<Compiler.Value>()
 var call_lines = List<Integer>()
 var let_go_points = List<Integer>()
+var block_end_let_gos = Dictionary<Integer, Integer>()
 var start = 0
 var end = 0
 var loop_end = 0
 var loop_start = 0
 var proven_in_frame = 0
 var next_pass_start = 0
+var next_pass_end = 0
 var line = 0
 var path = ""
 var owner = ""
@@ -18,12 +20,16 @@ var function_name = ""
 var function_key = ""
 var copy_line = 0
 var is_a_new_check = false
+var is_in_the_programs_own_file = false
 var left_starts = List<Integer>()
 var left_ends = List<Integer>()
 var other_branch_starts = List<Integer>()
 var other_branch_ends = List<Integer>()
 var object: Compiler.Value? = null
 var path_value: Compiler.Value? = null
+var member_read: Values.ShapeCall? = null
+var maybe_item: Values.Call? = null
+var item_read: Compiler.Value? = null
 var narrowed_type: Model.Type? = null
 var writes: Dictionary<Integer, Compiler.Statement>? = null
 var watched_lists = List<String>()
@@ -40,9 +46,33 @@ func NarrowedRead(starting_shown: String, starting_attribute: Model.AttributeMod
     attribute = starting_attribute
 }
 
+func stands_for(value: Compiler.Value, held: Compiler.Value?) {
+    path_value = value
+    object = held
+}
+
+func asks(asked: Model.FunctionModel) {
+    getter = asked.key()
+    getter_name = asked.name
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func is_met_by_the_next_pass(index: Integer): Boolean {
+    return index >= end and index < next_pass_end
+}
+
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func lets_go_at(index: Integer): Boolean {
-    return let_go_points.contains(index)
+    return let_go_points.contains(index) or ends_a_block_at(index)
+}
+
+# ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func ends_a_block_at(index: Integer): Boolean {
+    var block_start = block_end_let_gos[index]
+    if block_start.class == Integer {
+        return start >= block_start
+    }
+    return false
 }
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -52,11 +82,10 @@ func is_left_behind(index: Integer): Boolean {
         return true
     }
     var stretch = 0
-    while stretch < left_starts.count() {
+    while stretch < left_starts.count {
         var first = left_starts[stretch]
         var last = left_ends[stretch]
-        crash first
-        crash last
+        crash last.class == Integer
         var holds_the_call = first <= index and index < last
         var holds_the_read = first <= end and end < last
         if holds_the_call and not holds_the_read {
@@ -75,11 +104,10 @@ func is_left_behind(index: Integer): Boolean {
 func is_on_another_branch(index: Integer): Boolean {
     fallback loop_end == end
     var branch = 0
-    while branch < other_branch_starts.count() {
+    while branch < other_branch_starts.count {
         var first = other_branch_starts[branch]
         var last = other_branch_ends[branch]
-        crash first
-        crash last
+        crash last.class == Integer
         if first <= index and index < last {
             return true
         }
@@ -91,9 +119,9 @@ func is_on_another_branch(index: Integer): Boolean {
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func lists_to_watch(): List<String> {
     var watched = List<String>()
-    var keeps_its_own = not own_list.is_empty() and not shared_lists.contains(own_list)
+    var keeps_its_own = not own_list.is_empty and not shared_lists.contains(own_list)
     var index = 0
-    while index < watched_lists.count() {
+    while index < watched_lists.count {
         var key = watched_lists[index]
         if not keeps_its_own or not key.starts_with("[-]*") {
             watched.append(key)
@@ -107,7 +135,7 @@ func lists_to_watch(): List<String> {
 func watch_the_shared_lists(watched: List<String>) {
     fallback list_type
     var index = 0
-    while index < shared_lists.count() {
+    while index < shared_lists.count {
         var name = shared_lists[index]
         var shared_type = shared_types[index]
         crash shared_type

@@ -15,15 +15,15 @@ func ASpiteFolderAtARepositorysTopIsRefused() {
         "var console = Console()\nvar environment = Environment()\n\nfunc Game() \{\n    console.print(environment.player)\n}\n",
     )
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
-    var arguments = ["--check", "--release"]
+    crash compiler.class == String
+    var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code
+    crash code.class == Integer
     var output = checking.read_errors_as_string()
-    crash output
+    crash output.class == String
     console.print("exit code", code)
     var refused = output.contains("'spite' inside the program's folder is a folder like any other")
     console.print("refused", refused)

@@ -16,11 +16,11 @@ func written_path_of(path: String): String {
     }
     var marker = "/standard_library/"
     var inside_start = normal.index_of(marker)
-    if inside_start and library.holds(normal) {
-        var start = inside_start + marker.length()
-        var normal_length = normal.length()
+    if inside_start.class == Integer and library.holds(normal) {
+        var start = inside_start + marker.length
+        var normal_length = normal.length
         var inside = normal.slice(start, normal_length)
-        crash inside
+        crash inside.class == String
         return "{standard_library.shown_root}{inside}"
     }
     return normal
@@ -30,7 +30,7 @@ func normalized(forward: String): String {
     var segments = forward.split("/")
     var kept = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         keep_a_segment(kept, segment, index)
         index = index + 1
@@ -43,10 +43,10 @@ func keep_a_segment(kept: List<String>, segment: String, index: Integer) {
         kept.append(segment)
         return
     }
-    fallback not segment.is_empty() and segment != "."
-    var last = kept.last()
-    if segment == ".." and kept.count() > 1 and last != ".." {
-        crash kept.remove_last()
+    fallback not segment.is_empty and segment != "."
+    var last = kept.last
+    if segment == ".." and kept.count > 1 and last != ".." {
+        crash kept.remove_last().class == String
         return
     }
     kept.append(segment)
@@ -58,10 +58,10 @@ func simple_name_of(shown: String): String {
     var word = ""
     var depth = 0
     var index = 0
-    while index < shown.length() {
+    while index < shown.length {
         var character_rune = shown[index]
         crash character_rune
-        var character = character_rune.to_string()
+        var character: String = character_rune
         var code = shown.byte_at(index)
         var is_a_letter = code >= 97 and code <= _lowercase_z_code or code >= 65 and code <= 90 or code >= 48 and code <= 57 or code == 95
         if is_a_letter {
@@ -81,7 +81,7 @@ func simple_name_of(shown: String): String {
             kept_text = "{kept_text}{word}{character}"
             word = ""
         }
-        index = index + character.length()
+        index = index + character.length
     }
     return "{kept_text}{word}"
 }
@@ -97,16 +97,16 @@ func dotted_name_of(model: Model.ClassModel): String? {
 
 func namespace_of(described: String): String {
     var parts = described.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     return parts.join(".")
 }
 
 func last_name_of(described: String): String {
     var parts = described.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var name = parts[last]
-    crash name
+    crash name.class == String
     return name
 }
 
@@ -116,16 +116,16 @@ func is_the_programs(path: String, map: Mapping.FolderMap): Boolean {
     var root = map.root_holding(path)
     fallback root
     var forward_path = path.replace("\\", "/")
-    var root_length = root.path.length()
-    var path_length = forward_path.length()
+    var root_length = root.path.length
+    var path_length = forward_path.length
     var inside = forward_path.slice(root_length, path_length)
-    crash inside
+    crash inside.class == String
     return not inside.contains("/.spite/")
 }
 
 func insert_in_order(keys: List<String>, key: String) {
     var place = 0
-    while place < keys.count() and keys[place] < key {
+    while place < keys.count and keys[place] < key {
         place = place + 1
     }
     keys.insert(place, key)
@@ -134,7 +134,7 @@ func insert_in_order(keys: List<String>, key: String) {
 func folder_of(path: String): String {
     var forward = path.replace("\\", "/")
     var parts = forward.split("/")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     return parts.join("/")
 }

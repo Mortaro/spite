@@ -1,3 +1,5 @@
+var replacements = Replacements()
+
 var lines = List<String>()
 var lays_out_a_file = false
 var splits_nested_choices = false
@@ -69,17 +71,12 @@ func print_type(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclarat
 }
 
 func print_type_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
-    var parameters = parameters_text(member.parameters)
     var answer = ""
     if member.result {
         var result = type_text(member.result)
         answer = ": {result}"
     }
-    if member.is_an_attribute {
-        lines.append("    {member.name}{answer}")
-        return
-    }
-    lines.append("    {member.name}({parameters}){answer}")
+    lines.append("    {member.name}{answer}")
 }
 
 func print_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
@@ -95,7 +92,11 @@ func print_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribu
     var prefix = "{head} = "
     var breaking = LineBreaking()
     breaking.breaks_long_lines = lays_out_a_file
-    breaking.add_value(prefix, declaration.value, "")
+    var value = declaration.value
+    if replacements.writes_what_was_written and declaration.written {
+        value = declaration.written
+    }
+    breaking.add_value(prefix, value, "")
     breaking.lines.each(add_a_line)
 }
 
@@ -124,11 +125,11 @@ func print_function(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
         return
     }
     var opening = "func {declaration.name}({parameters}){answer} \{"
-    if declaration.body.statements.is_empty() {
+    if declaration.body.statements.is_empty {
         lines.append("{opening} }")
         return
     }
-    if opening.length() > widest and not declaration.parameters.is_empty() {
+    if opening.length > widest and not declaration.parameters.is_empty {
         lines.append("func {declaration.name}(")
         add_the_parameters(declaration.parameters)
         lines.append("){answer} \{")
@@ -147,7 +148,7 @@ func print_function(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func add_the_parameters(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>) {
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         var alone = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
         alone.append(parameter)
@@ -171,7 +172,7 @@ func print_indented(line: String) {
 func parameters_text(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>): String {
     var written = List<String>()
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         crash parameter.declared_type
         var shown = type_text(parameter.declared_type)
@@ -179,7 +180,7 @@ func parameters_text(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Par
         if parameter.is_variadic {
             dots = "..."
         }
-        if parameter.name.is_empty() {
+        if parameter.name.is_empty {
             written.append(shown)
         } else {
             written.append("{dots}{parameter.name}: {shown}")

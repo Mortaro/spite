@@ -26,7 +26,8 @@ var depths = List<Integer>()
 var depth = 0
 var statement_line = 0
 var whole_numbers = ["Tiny", "Byte", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
-var growing = ["append", "prepend", "insert"]
+var library_members = Symbols.LibraryMembers()
+var growing: List<String> = [library_members.list_append, library_members.list_prepend, library_members.list_insert]
 var paths = Outputs.RelativePaths("")
 var report_folder: String
 var program_name: String
@@ -47,7 +48,7 @@ func Printer(
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     return segments.join("/")
 }
 
@@ -93,21 +94,22 @@ func take_the_drops(low: LowIntermediaryRepresentation.LoweredProgram) {
 }
 
 func add_a_drop_place(site: LowIntermediaryRepresentation.DropSite) {
-    fallback site.line > 0 and not site.owner.is_empty()
+    fallback site.line > 0 and not site.owner.is_empty
     var owner = high.model.class_named(site.owner)
     fallback owner
     var path = owner.file.path.replace("\\", "/")
-    fallback not path.is_empty() and is_the_programs(path, site.owner)
+    fallback not path.is_empty and is_the_programs(path, site.owner)
     drops.add(path, site.line, "{site.name} | {site.reason}")
 }
 
 func add_the_drop_places(written: List<String>) {
-    var counted = drops.texts.count()
+    drops.put_in_order()
+    var counted = drops.texts.count
     written.append("")
     written.append("## {drops.title} ({counted})")
     written.append("")
     if not is_lowered {
-        written.append("Only a build lowers the program, so `--check` lists no drop place.")
+        written.append("Only a build lowers the program, so `--validate-unreached` alone lists no drop place.")
         return
     }
     written.append(
@@ -117,12 +119,12 @@ func add_the_drop_places(written: List<String>) {
     written.append("| Place | What | Why |")
     written.append("|---|---|---|")
     var index = 0
-    while index < drops.texts.count() {
+    while index < drops.texts.count {
         var entry_text = drops.texts[index]
         var written_path = drops.paths[index]
         var line = drops.lines[index]
-        crash written_path
-        crash line
+        crash written_path.class == String
+        crash line.class == Integer
         var path = resolved(written_path)
         var link = paths.link(report_folder, path)
         written.append("| [{path}:{line}]({link}#L{line}) | {entry_text} |")
@@ -131,7 +133,8 @@ func add_the_drop_places(written: List<String>) {
 }
 
 func add_a_section(written: List<String>, section: Section) {
-    var counted = section.texts.count()
+    section.put_in_order()
+    var counted = section.texts.count
     written.append("")
     written.append("## {section.title} ({counted})")
     written.append("")
@@ -140,12 +143,12 @@ func add_a_section(written: List<String>, section: Section) {
         return
     }
     var index = 0
-    while index < section.texts.count() {
+    while index < section.texts.count {
         var entry_text = section.texts[index]
         var written_path = section.paths[index]
         var line = section.lines[index]
-        crash written_path
-        crash line
+        crash written_path.class == String
+        crash line.class == Integer
         var path = resolved(written_path)
         var link = paths.link(report_folder, path)
         written.append("- [{path}:{line}]({link}#L{line}): {entry_text}")
@@ -163,9 +166,9 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     depth = 0
     flatten(built.body)
     flat.each(read_the_lists_made)
-    fallback built.function.declaration and not built.function.is_synthetic and not current_path.is_empty()
+    fallback built.function.declaration and not built.function.is_synthetic and not current_path.is_empty
     var place = 0
-    while place < flat.count() {
+    while place < flat.count {
         var declared = flat[place]
         read_a_declaration(declared, place)
         read_the_arithmetic(declared)
@@ -176,7 +179,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func is_the_programs(path: String, owner: String): Boolean {
-    var is_the_compilers = owner.starts_with("Spite.Work_of_") or path.is_empty()
+    var is_the_compilers = owner.starts_with("Spite.Work_of_") or path.is_empty
     return not symbols.is_library_path(path) and not is_the_compilers
 }
 
@@ -184,11 +187,11 @@ func resolved(path: String): String {
     var segments = path.split("/")
     var kept = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
-        var climbs_back = segment == ".." and kept.count() > 0 and not ends_with_a_climb(kept)
+        var climbs_back = segment == ".." and kept.count > 0 and not ends_with_a_climb(kept)
         if climbs_back {
-            crash kept.remove_last()
+            crash kept.remove_last().class == String
         } else if segment != "." {
             kept.append(segment)
         }
@@ -198,8 +201,8 @@ func resolved(path: String): String {
 }
 
 func ends_with_a_climb(kept: List<String>): Boolean {
-    var last = kept.last()
-    crash last
+    var last = kept.last
+    crash last.class == String
     return last == ".."
 }
 
@@ -318,7 +321,7 @@ func left_link_of(
 
 func operands_of_a_chain(links: List<HighIntermediaryRepresentation.Values.MachineOperation>): List<Compiler.Value> {
     var found = List<Compiler.Value>()
-    var index = links.count() - 1
+    var index = links.count - 1
     var lowest = links[index]
     crash lowest
     add_present(found, lowest.left)
@@ -348,8 +351,6 @@ func inner_values_of(value: Compiler.Value): List<Compiler.Value> {
         HighIntermediaryRepresentation.Values.AttributeRead: add_present(found, value.object)
         HighIntermediaryRepresentation.Values.Function.Value: add_present(found, value.receiver)
         HighIntermediaryRepresentation.Values.NumberRoom: add_both(found, value.made, value.number)
-        HighIntermediaryRepresentation.Values.EnumText: add_present(found, value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: add_present(found, value.text)
         HighIntermediaryRepresentation.Values.WholeNumber: return found
         HighIntermediaryRepresentation.Values.DecimalNumber: return found
         HighIntermediaryRepresentation.Values.TextConstant: return found
@@ -386,7 +387,7 @@ func note_a_list_made(made: HighIntermediaryRepresentation.Values.MakeObject) {
 func is_known_earlier(list_key: String): Boolean {
     var earlier = list_places[list_key]
     var earlier_line = list_lines[list_key]
-    fallback earlier and earlier_line
+    fallback earlier.class == String and earlier_line.class == Integer
     if earlier == current_path {
         return earlier_line <= statement_line
     }
@@ -394,7 +395,7 @@ func is_known_earlier(list_key: String): Boolean {
 }
 
 func add_the_list_references() {
-    var keys = list_places.keys()
+    var keys = list_places.keys
     keys.each(add_a_list_reference)
 }
 
@@ -403,8 +404,8 @@ func add_a_list_reference(list_key: String) {
     var path = list_places[list_key]
     var line = list_lines[list_key]
     crash listed
-    crash path
-    crash line
+    crash path.class == String
+    crash line.class == Integer
     var element = listed.bound_types["$element_type"]
     crash element
     var held = high.model.class_named(element.name)
@@ -416,14 +417,15 @@ func add_a_list_reference(list_key: String) {
 }
 
 func why_it_is_a_reference(element: Model.Type, held: Model.ClassModel): String {
+    var language_names = Model.LanguageNames()
     if element.is_nullable {
         return "an item may be null, and only an item that is always there is laid inline"
     }
-    if held.function_named("drop") {
+    if held.function_named(language_names.drop_name) {
         return "'{held.shown}' has a drop(), which runs on the object itself"
     }
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var attribute = held.declared_attributes[index]
         if not is_inline(attribute.attribute_type) {
             var shown = shown_type(attribute.attribute_type)
@@ -442,7 +444,7 @@ func is_inline(held: Model.Type): Boolean {
 
 func holds_only_numbers(held: Model.ClassModel): Boolean {
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var attribute = held.declared_attributes[index]
         var kind = attribute.attribute_type.kind
         var is_plain = kind == 'scalar' or kind == 'enumeration'
@@ -466,8 +468,8 @@ func shown_type(of_type: Model.Type): String {
 
 func article_of(shown: String): String {
     var first_character = shown.slice(0, 1)
-    crash first_character
-    var first_letter = first_character.lower_case()
+    crash first_character.class == String
+    var first_letter = first_character.lower_case
     var vowels = ["a", "e", "i", "o", "u"]
     if vowels.contains(first_letter) {
         return "an"
@@ -513,13 +515,13 @@ func read_a_made_local(
     var is_a_list = made_key.starts_with("List_of_")
     var why = what_lets_it_go(declared.name, place, is_a_list)
     if is_a_list {
-        if why.is_empty() {
+        if why.is_empty {
             why = "the compiler makes every list on the heap"
         }
         heap_lists.add(current_path, declared.line, "`{shown_name}` is made on the heap: {why}")
         return
     }
-    fallback not why.is_empty()
+    fallback not why.is_empty
     heap_objects.add(current_path, declared.line, "`{shown_name}` (`{model.shown}`) is made on the heap: {why}")
 }
 
@@ -528,7 +530,8 @@ func read_a_copy(
     copied: HighIntermediaryRepresentation.Values.Call,
     place: Integer,
 ) {
-    fallback copied.function.name == "copy" and copied.arguments.is_empty()
+    var language_names = Model.LanguageNames()
+    fallback copied.function.name == language_names.copy_name and copied.arguments.is_empty
     var copied_type = copied.value_type
     var model = high.model.class_named(copied_type.name)
     fallback model and copied_type.kind == 'object'
@@ -540,7 +543,7 @@ func read_a_copy(
     } else {
         why = what_lets_it_go(declared.name, place, false)
     }
-    if why.is_empty() {
+    if why.is_empty {
         why = "the compiler makes every copy on the heap"
     }
     copies.add(current_path, declared.line, "`{written}` allocates a copy: {why}")
@@ -558,41 +561,41 @@ func written_name(declared: HighIntermediaryRepresentation.Statements.Declare): 
     if not written.starts_with("var ") {
         return declared.name
     }
-    var written_length = written.length()
+    var written_length = written.length
     var rest = written.slice(4, written_length)
-    crash rest
+    crash rest.class == String
     var pieces = rest.split(" ")
-    var named = pieces.first()
-    crash named
+    var named = pieces.first
+    crash named.class == String
     var before_type = named.split(":")
-    var bare = before_type.first()
-    crash bare
+    var bare = before_type.first
+    crash bare.class == String
     return bare
 }
 
 func source_line(path: String, line: Integer): String {
     var known = source_lines[path]
-    if not known {
+    if known.class != List<String> {
         var source_text = symbols.text_of_the_class(path)
         var unix_text = source_text.replace("\r\n", "\n").replace("\r", "\n")
         var split_lines = unix_text.split("\n")
         source_lines[path] = split_lines
         known = split_lines
     }
-    crash known
+    crash known.class == List<String>
     var found = known[line - 1]
-    fallback found
-    return found.trim()
+    fallback found.class == String
+    return found.trimmed
 }
 
 func what_lets_it_go(name: String, place: Integer, is_a_list: Boolean): String {
     var declared_depth = depths[place]
-    crash declared_depth
+    crash declared_depth.class == Integer
     var index = place + 1
-    while index < flat.count() {
+    while index < flat.count {
         var later = flat[index]
         var later_depth = depths[index]
-        crash later_depth
+        crash later_depth.class == Integer
         var later_line = line_of(later)
         if is_a_list and later_depth > declared_depth and grows(later, name) {
             return "line {later_line} appends to it in a loop, so how many items it holds is not known while compiling"
@@ -671,8 +674,6 @@ func escapes(value: Compiler.Value?, name: String): Boolean {
         HighIntermediaryRepresentation.Values.PresenceTest: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Conversion: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.NumberRoom: return any_inner_escapes(value, name)
-        HighIntermediaryRepresentation.Values.EnumText: return any_inner_escapes(value, name)
-        HighIntermediaryRepresentation.Values.EnumFromText: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Class.Object: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Class.OfValue: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Function.Fact: return any_inner_escapes(value, name)
@@ -682,7 +683,7 @@ func escapes(value: Compiler.Value?, name: String): Boolean {
 func any_inner_escapes(value: Compiler.Value, name: String): Boolean {
     var inner = inner_values_in_a_chain(value)
     var index = 0
-    while index < inner.count() {
+    while index < inner.count {
         var held = inner[index]
         if escapes(held, name) {
             return true
@@ -702,7 +703,7 @@ func escapes_from_a_call(receiver: Compiler.Value?, arguments: List<Compiler.Val
 
 func passes(arguments: List<Compiler.Value>, name: String): Boolean {
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         if is_kept(argument, name) {
             return true
@@ -796,9 +797,9 @@ func unstudied_reason(written: HighIntermediaryRepresentation.Values.WrittenOper
 }
 
 func is_a_number(written: String): Boolean {
-    fallback not written.is_empty()
+    fallback not written.is_empty
     var index = 0
-    while index < written.length() {
+    while index < written.length {
         var code = written.byte_at(index)
         var is_a_digit = code >= 48 and code <= 57
         var is_a_sign = index == 0 and code == 45
@@ -810,12 +811,12 @@ func is_a_number(written: String): Boolean {
 
 func add_the_held_waits() {
     var index = 0
-    while index < high.frame_hold_texts.count() {
+    while index < high.frame_hold_texts.count {
         var held_text = high.frame_hold_texts[index]
         var path = high.frame_hold_paths[index]
         var line = high.frame_hold_lines[index]
-        crash path
-        crash line
+        crash path.class == String
+        crash line.class == Integer
         var forward = path.replace("\\", "/")
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
@@ -827,12 +828,12 @@ func add_the_held_waits() {
 
 func add_the_kept_chains() {
     var index = 0
-    while index < high.unfused_chain_texts.count() {
+    while index < high.unfused_chain_texts.count {
         var kept_text = high.unfused_chain_texts[index]
         var path = high.unfused_chain_paths[index]
         var line = high.unfused_chain_lines[index]
-        crash path
-        crash line
+        crash path.class == String
+        crash line.class == Integer
         var forward = path.replace("\\", "/")
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
@@ -845,12 +846,12 @@ func add_the_kept_chains() {
 # ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
 func add_the_fresh_literals() {
     var index = 0
-    while index < high.fresh_literal_texts.count() {
+    while index < high.fresh_literal_texts.count {
         var fresh_text = high.fresh_literal_texts[index]
         var path = high.fresh_literal_paths[index]
         var line = high.fresh_literal_lines[index]
-        crash path
-        crash line
+        crash path.class == String
+        crash line.class == Integer
         var forward = path.replace("\\", "/")
         var shown = resolved(forward)
         literals.add(shown, line, fresh_text)
@@ -859,7 +860,7 @@ func add_the_fresh_literals() {
 }
 
 func read_the_literals(statement: Compiler.Statement) {
-    fallback high.fresh_literal_texts.is_empty()
+    fallback high.fresh_literal_texts.is_empty
     statement_line = line_of(statement)
     fallback statement_line > 0
     var found = values_of(statement)
@@ -875,7 +876,7 @@ func find_fresh_literals(value: Compiler.Value) {
 }
 
 func note_a_fresh_literal(literal: HighIntermediaryRepresentation.Values.TextConstant) {
-    fallback not literal.lives_in_data and not literal.fresh_reason.is_empty()
+    fallback not literal.lives_in_data and not literal.fresh_reason.is_empty
     var shown = shown_literal(literal.text)
     literals.add(current_path, statement_line, "`{shown}` is made on each evaluation: {literal.fresh_reason}")
 }
@@ -889,7 +890,7 @@ func read_the_lookups(statement: Compiler.Statement) {
 }
 
 func find_walked_lookups(value: Compiler.Value) {
-    if value.class == HighIntermediaryRepresentation.Values.Call and not value.walk_reason.is_empty() {
+    if value.class == HighIntermediaryRepresentation.Values.Call and not value.walk_reason.is_empty {
         note_a_walked_lookup(value)
     }
     var inner = inner_values_in_a_chain(value)
@@ -910,12 +911,12 @@ func shown_literal(literal_text: String): String {
 
 func add_the_ordered_loops() {
     var index = 0
-    while index < high.ordered_loop_texts.count() {
+    while index < high.ordered_loop_texts.count {
         var kept_text = high.ordered_loop_texts[index]
         var path = high.ordered_loop_paths[index]
         var line = high.ordered_loop_lines[index]
-        crash path
-        crash line
+        crash path.class == String
+        crash line.class == Integer
         var forward = path.replace("\\", "/")
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
@@ -931,7 +932,7 @@ func add_the_singleton_forms() {
     var waits = high.waits
     var reached = waits.singletons_reached()
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var class_key = reached[index]
         var model = high.model.class_named(class_key)
         crash model
@@ -947,6 +948,15 @@ func add_the_singleton_forms() {
 
 func form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): String {
     var form = lock_form_of(waits, class_key)
+    var holders = waits.holds_the_lock_over_bands(class_key)
+    var index = 0
+    while index < holders.count {
+        var holder = holders[index]
+        var name = holder.split(".").last
+        crash name.class == String
+        form = "{form}; the bands of a loop in `{name}` run under the lock it holds"
+        index = index + 1
+    }
     if waits.defers_calls_of(class_key) {
         return "{form}; a band writes down its calls that only change it and makes them in order after the join"
     }
@@ -971,12 +981,12 @@ func lock_form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String
 
 func add_the_fixpoint_loops() {
     var index = 0
-    while index < high.fixpoint_loop_texts.count() {
+    while index < high.fixpoint_loop_texts.count {
         var kept_text = high.fixpoint_loop_texts[index]
         var path = high.fixpoint_loop_paths[index]
         var line = high.fixpoint_loop_lines[index]
-        crash path
-        crash line
+        crash path.class == String
+        crash line.class == Integer
         var forward = path.replace("\\", "/")
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
@@ -989,12 +999,12 @@ func add_the_fixpoint_loops() {
 # ../../../documentation/optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes
 func add_the_setter_loops() {
     var index = 0
-    while index < high.setter_loop_texts.count() {
+    while index < high.setter_loop_texts.count {
         var kept_text = high.setter_loop_texts[index]
         var path = high.setter_loop_paths[index]
         var line = high.setter_loop_lines[index]
-        crash path
-        crash line
+        crash path.class == String
+        crash line.class == Integer
         var forward = path.replace("\\", "/")
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)

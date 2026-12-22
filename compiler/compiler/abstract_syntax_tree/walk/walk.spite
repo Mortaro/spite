@@ -8,6 +8,7 @@ var function_name = ""
 var line = 0
 var holder: AbstractSyntaxTree.Shapes.Statements.Block? = null
 var is_in_a_crash = false
+var statement_place = -1
 
 func Walk(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
@@ -50,25 +51,59 @@ func read_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
 func read_statement(statement: Compiler.WrittenStatement) {
     var found = Found.Statement(statement, function_name)
     found.holder = holder
+    found.place = statements.count
     statements.append(found)
+    var outer_place = statement_place
+    statement_place = found.place
     line = statement.line
     switch statement {
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: read_assignment(statement)
         AbstractSyntaxTree.Shapes.Statements.IfStatement: read_if(statement)
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: read_while(statement)
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: read_switch(statement)
-        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: read_assert(statement)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: read_fallback(statement)
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: read_crash(statement)
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: read_expression(statement.folder)
         AbstractSyntaxTree.Shapes.Statements.Block: read_block(statement)
-        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_expression(statement.value)
-        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_expression(statement.value)
-        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_expression(statement.value)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_with_tags(statement.value, statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_with_tags(statement.value, statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_with_tags(statement.value, statement.markup)
     }
-    found.expressions_after = expressions.count()
+    found.expressions_after = expressions.count
+    found.statements_after = statements.count
+    statement_place = outer_place
 }
 
-func read_assert(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement) {
+func read_with_tags(value: Compiler.Expression?, markup: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    read_expression(value)
+    read_element(markup)
+}
+
+# ../../../../documentation/markup.md#how-it-is-written
+func read_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    element.written_attributes.each(read_prop)
+    element.children.each(read_child)
+}
+
+func read_prop(prop: AbstractSyntaxTree.Shapes.Markup.Attribute) {
+    line = prop.line
+    read_expression(prop.value)
+}
+
+# ../../../../documentation/markup.md#how-it-is-written
+func read_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    line = child.line
+    read_element(child.element)
+    read_expression(child.expression)
+    fallback child.statement
+    var outer = holder
+    holder = null
+    read_statement(child.statement)
+    holder = outer
+}
+
+func read_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement) {
     read_expression(statement.condition)
 }
 
@@ -94,7 +129,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         read_block(current.then_branch)
         link = current.else_if()
         if link {
-            if opened.is_empty() {
+            if opened.is_empty {
                 outer = holder
             }
             var found = entered_link(current, link)
@@ -103,13 +138,14 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
             read_block(current.else_branch)
         }
     }
-    fallback not opened.is_empty()
-    var count = expressions.count()
-    var index = opened.count() - 1
+    fallback not opened.is_empty
+    var count = expressions.count
+    var index = opened.count - 1
     while index >= 0 {
         var found = opened[index]
         crash found
         found.expressions_after = count
+        found.statements_after = statements.count
         index = index - 1
     }
     holder = outer
@@ -125,7 +161,9 @@ func entered_link(
     holder = statement.else_branch
     var found = Found.Statement(inner, function_name)
     found.holder = holder
+    found.place = statements.count
     statements.append(found)
+    statement_place = found.place
     line = inner.line
     return found
 }
@@ -148,7 +186,8 @@ func read_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
 func read_expression(expression: Compiler.Expression?) {
     fallback expression
     var found = Found.Expression(expression, line, function_name)
-    found.place = expressions.count()
+    found.place = expressions.count
+    found.statement_place = statement_place
     expressions.append(found)
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.TextLiteral: expression.pieces.each(read_piece)
@@ -174,7 +213,7 @@ func read_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
 }
 
 func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    var place_of_the_callee = expressions.count()
+    var place_of_the_callee = expressions.count
     read_expression(call.callee)
     var callee = expressions[place_of_the_callee]
     if callee {
@@ -196,12 +235,13 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     while link {
         var current = link
         link = null
-        var place_of_the_left = expressions.count()
+        var place_of_the_left = expressions.count
         places_of_the_left.append(place_of_the_left)
         var left = current.left
         if left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
             var found = Found.Expression(left, line, function_name)
-            found.place = expressions.count()
+            found.place = expressions.count
+            found.statement_place = statement_place
             expressions.append(found)
             links.append(left)
             link = left
@@ -209,19 +249,19 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
             read_expression(left)
         }
     }
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var current = links[index]
         var place_of_the_left = places_of_the_left[index]
         crash current
-        crash place_of_the_left
+        crash place_of_the_left.class == Integer
         read_the_right(current, place_of_the_left)
         index = index - 1
     }
 }
 
 func read_the_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, place_of_the_left: Integer) {
-    var place_of_the_right = expressions.count()
+    var place_of_the_right = expressions.count
     read_expression(binary.right)
     fallback is_in_a_crash and is_a_comparison(binary.operator)
     if binary.left {
@@ -257,7 +297,7 @@ func function_named(name: String): AbstractSyntaxTree.Shapes.Declarations.Functi
 # ../../../documentation/proofs.md#a-write-to-an-object-only-this-function-holds-must-be-read
 func names(name: String): Boolean {
     var index = 0
-    while index < expressions.count() {
+    while index < expressions.count {
         var found = expressions[index]
         if is_the_name(found.expression, name) {
             return true
@@ -270,7 +310,7 @@ func names(name: String): Boolean {
 # ../../../documentation/proofs.md#a-write-to-an-object-only-this-function-holds-must-be-read
 func assigns(name: String): Boolean {
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var found = statements[index]
         if is_an_assignment_to(found.statement, name) {
             return true
@@ -292,4 +332,269 @@ func is_the_name(expression: Compiler.Expression?, name: String): Boolean {
         return expression.name == name
     }
     return false
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func waits(found: Found.Statement): Boolean {
+    var meets_a_replaced = meets_a_replaced_statement(found)
+    var holds_a_changed = holds_a_changed_statement(found)
+    var meets = meets_a_replaced or holds_a_changed
+    if meets {
+        file.rewrites.holds_a_waiting_fix = true
+    }
+    return meets
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func waits_at(found: Found.Expression): Boolean {
+    var holding = statement_at(found.statement_place)
+    fallback holding
+    return waits_inside(holding)
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func waits_inside(found: Found.Statement): Boolean {
+    var meets = lies_in_a_replaced_statement(found)
+    if meets {
+        file.rewrites.holds_a_waiting_fix = true
+    }
+    return meets
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func mark_replaced(found: Found.Statement, written: List<Compiler.WrittenStatement>) {
+    var replaced = file.rewrites.replaced
+    crash found.statement
+    replaced.append(found.statement)
+    written.each(replaced.append)
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func mark_changed(found: Found.Statement) {
+    crash found.statement
+    file.rewrites.changed.append(found.statement)
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func mark_changed_at(found: Found.Expression) {
+    var holding = statement_at(found.statement_place)
+    fallback holding
+    mark_changed(holding)
+}
+
+func statement_at(place: Integer): Found.Statement? {
+    fallback place >= 0 and place < statements.count
+    return statements[place]
+}
+
+func meets_a_replaced_statement(found: Found.Statement): Boolean {
+    var replaced = file.rewrites.replaced
+    var index = 0
+    while index < replaced.count {
+        var statement = replaced[index]
+        var place = place_of(statement)
+        var is_it = statement === found.statement
+        var is_around = lies_inside(found.place, place)
+        var is_inside = lies_inside(place, found.place)
+        if is_it or is_around or is_inside {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_a_changed_statement(found: Found.Statement): Boolean {
+    var changed = file.rewrites.changed
+    var index = 0
+    while index < changed.count {
+        var statement = changed[index]
+        var place = place_of(statement)
+        var is_it = statement === found.statement
+        var is_inside = lies_inside(place, found.place)
+        if is_it or is_inside {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func lies_in_a_replaced_statement(found: Found.Statement): Boolean {
+    var replaced = file.rewrites.replaced
+    var index = 0
+    while index < replaced.count {
+        var statement = replaced[index]
+        var place = place_of(statement)
+        var is_it = statement === found.statement
+        var is_around = lies_inside(found.place, place)
+        if is_it or is_around {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func lies_inside(place: Integer, outer_place: Integer): Boolean {
+    var outer = statement_at(outer_place)
+    fallback outer and place >= 0
+    return place > outer.place and place < outer.statements_after
+}
+
+func place_of(statement: Compiler.WrittenStatement): Integer {
+    var index = 0
+    while index < statements.count {
+        var found = statements[index]
+        if found.statement === statement {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func counted_conditions(): Conditions {
+    var counted = Conditions()
+    var index = 0
+    while index < expressions.count {
+        var found = expressions[index]
+        count_in_an_expression(counted, found.expression)
+        index = index + 1
+    }
+    index = 0
+    while index < statements.count {
+        var found = statements[index]
+        var statement = found.statement
+        var asked = conditions_of_a_statement(statement)
+        counted.others = counted.others + asked
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+            var cases = written_cases(statement)
+            counted.equalities = counted.equalities + cases
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func called_names(): List<String> {
+    var named = Dictionary<String, Boolean>()
+    var index = 0
+    while index < expressions.count {
+        var found = expressions[index]
+        if found.is_called {
+            var name = called_name(found.expression)
+            named[name] = true
+        }
+        index = index + 1
+    }
+    named.remove_at("")
+    return named.keys
+}
+
+func called_name(callee: Compiler.Expression?): String {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return callee.name
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return callee.name
+    }
+    return ""
+}
+
+func count_in_an_expression(counted: Conditions, expression: Compiler.Expression?) {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        count_in_a_binary(counted, expression)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        count_under_a_not(counted, expression)
+    }
+}
+
+func count_in_a_binary(counted: Conditions, binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    if is_a_comparison(binary.operator) {
+        count_a_comparison(counted, binary)
+        return
+    }
+    fallback binary.operator == 'and' or binary.operator == 'or'
+    var on_the_left = lone_condition(binary.left)
+    var on_the_right = lone_condition(binary.right)
+    counted.others = counted.others + on_the_left + on_the_right
+}
+
+func count_a_comparison(counted: Conditions, binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    if compares_for_equality(binary.operator) {
+        counted.equalities = counted.equalities + 1
+    } else {
+        counted.orders = counted.orders + 1
+    }
+}
+
+func compares_for_equality(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    var is_an_equal = operator == 'equal_equal' or operator == 'not_equal'
+    return is_an_equal or operator == 'equal_equal_equal' or operator == 'not_equal_equal'
+}
+
+func count_under_a_not(counted: Conditions, unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
+    fallback unary.operator == 'not'
+    var under = lone_condition(unary.operand)
+    counted.others = counted.others + under
+}
+
+func lone_condition(expression: Compiler.Expression?): Integer {
+    fallback expression
+    var counted = 1
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        counted = lone_binary(expression)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        counted = lone_unary(expression)
+    }
+    return counted
+}
+
+func lone_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Integer {
+    var operator = binary.operator
+    var is_counted_itself = is_a_comparison(operator) or operator == 'and' or operator == 'or'
+    fallback not is_counted_itself
+    return 1
+}
+
+func lone_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): Integer {
+    fallback unary.operator != 'not'
+    return 1
+}
+
+func conditions_of_a_statement(statement: Compiler.WrittenStatement?): Integer {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: return lone_condition(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return lone_condition(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return lone_condition(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return lone_condition(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return 0
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return 0
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return 0
+        AbstractSyntaxTree.Shapes.Statements.Block: return 0
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return 0
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return 0
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return 0
+        Null: return 0
+    }
+}
+
+func written_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): Integer {
+    var written = 0
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        var value = switch_case.value
+        var is_the_rest = value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and value.name == "_"
+        if not is_the_rest {
+            written = written + 1
+        }
+        index = index + 1
+    }
+    return written
 }

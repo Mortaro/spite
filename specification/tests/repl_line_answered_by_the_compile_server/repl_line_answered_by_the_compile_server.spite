@@ -4,7 +4,7 @@ var build = Build()
 
 # ../../../documentation/repl.md#how-it-works
 func ReplLineAnsweredByTheCompileServer() {
-    var outside = "{build.program}/../served_lines"
+    var outside = "{build.program}/served_lines"
     var child = "{outside}/lines"
     make_a_folder(outside)
     make_a_folder(child)
@@ -12,9 +12,9 @@ func ReplLineAnsweredByTheCompileServer() {
     remove_a_file("{child}/.spite/build/lines.compile_server.log")
     write_a_text("{outside}/typed.txt", "wait_for_the_server()\ncount + 1\ncount * 7\ntranslations()\n")
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var library = "{here}/../standard_library"
     var typed = "../typed.txt"
     if build.target_operating_system == "windows" {
@@ -27,10 +27,10 @@ func ReplLineAnsweredByTheCompileServer() {
     running.working_directory = child_path
     running.with_errors = true
     var code = running.run()
-    crash code
+    crash code.class == Integer
     stop_the_compile_server("{child}/.spite/build")
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     var prompts_apart = printed.replace("spite> ", "\n")
     var lines = prompts_apart.split("\n")
     lines.each(print_a_line)
@@ -42,14 +42,14 @@ func stop_the_compile_server(folder: String) {
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told
-    var parts = told.trim().split(" ")
-    fallback parts.count() == 2
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
     var id = parts[1]
     write_a_text("{folder}/lines.compile_server_stop_{id}", id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
@@ -57,8 +57,8 @@ func stop_the_compile_server(folder: String) {
 }
 
 func print_a_line(line: String) {
-    var trimmed = line.trim()
-    fallback not trimmed.is_empty()
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty
     console.print(trimmed)
 }
 
@@ -67,7 +67,7 @@ func copy_a_text(name: String, to: String) {
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text
+    crash text.class == String
     var to_path: Path? = to
     crash to_path
     var to_file = File(to_path)

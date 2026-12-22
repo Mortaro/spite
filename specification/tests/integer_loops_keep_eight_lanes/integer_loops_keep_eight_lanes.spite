@@ -1,0 +1,288 @@
+var console = Console()
+var program = Program()
+
+var values = List<Integer>()
+var answers = List<Integer>()
+var bounds = List<Integer>()
+var limits = Limits()
+var lanes_of = Dictionary<String, String>()
+var eight = [
+    "hold_under"
+    "hold_product"
+    "hold_local"
+    "hold_attribute"
+    "hold_item"
+    "hold_answer"
+    "hold_narrowed"
+    "hold_minimum"
+    "hold_count"
+    "hold_two"
+    "hold_change"
+    "hold_small"
+    "compared_with"
+]
+var four = ["summed_past", "compared_with_a_long"]
+var checked: Long = 0
+
+var _stride_between_checks = 97
+var _item_count = 4096
+var _start = 1500
+var _first_bound = 900
+var _small = 200
+var _pass_count = 400
+var _stride = 300
+var _far: Long = 30000000000
+
+func IntegerLoopsKeepEightLanes() {
+    var index = 0
+    while index < _item_count {
+        values.append(index * 7)
+        answers.append(0)
+        bounds.append(index + _first_bound)
+        index = index + 1
+    }
+    var pass = 0
+    while pass < _pass_count {
+        hold_sum(_start + pass)
+        hold_product(_start * pass)
+        hold_local(pass)
+        hold_attribute()
+        hold_item(pass)
+        hold_answer(pass)
+        hold_narrowed(_far + pass)
+        hold_minimum(pass, _start)
+        hold_count()
+        hold_two(_start + pass, pass - _start)
+        hold_change(pass)
+        compared_with(_start + pass)
+        summed_past(_start + pass)
+        hold_small(_small)
+        count_a_pass()
+        compared_with_a_long(_far + pass)
+        count_a_pass()
+        pass = pass + 1
+    }
+    console.print(checked)
+    show_the_lanes()
+}
+
+func count_a_pass() {
+    var index = 0
+    while index < answers.count {
+        var answer = answers[index]
+        checked = checked + answer
+        index = index + _stride_between_checks
+    }
+}
+
+func compared_with_a_long(bound: Long) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        var chosen = 3
+        if bound > value {
+            chosen = 5
+        }
+        answers[index] = chosen
+        index = index + 1
+    }
+}
+
+func show_the_lanes() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            var words = line.split(":")
+            var named = words[0]
+            crash named.class == String
+            function = named.replace("function IntegerLoopsKeepEightLanes.", "")
+        }
+        if line.contains("vector loop of 8 lanes") {
+            lanes_of[function] = "8"
+        }
+        if line.contains("vector loop of 4 lanes") {
+            lanes_of[function] = "4"
+        }
+        index = index + 1
+    }
+    console.print("every number is an integer:")
+    eight.each(show_the_lanes_of)
+    console.print("a long total, and a long from outside:")
+    four.each(show_the_lanes_of)
+}
+
+func show_the_lanes_of(function: String) {
+    var lanes = lanes_of[function]
+    if lanes.class != String {
+        console.print("    {function}: no vector loop")
+        return
+    }
+    console.print("    {function} {lanes}")
+}
+
+func hold_sum(bound: Integer) {
+    hold_under(bound)
+}
+
+func hold_product(bound: Integer) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.maximum(bound)
+        index = index + 1
+    }
+}
+
+func hold_under(bound: Integer) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_local(pass: Integer) {
+    var bound = pass * _stride + _start
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_attribute() {
+    var bound = limits.most
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_item(pass: Integer) {
+    var bound = bounds[pass]
+    crash bound.class == Integer
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_answer(pass: Integer) {
+    var bound = limits.most_after(pass)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_narrowed(far: Long) {
+    var near = far / 10000000
+    var bound: Integer? = near
+    crash bound.class == Integer
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_minimum(pass: Integer, other: Integer) {
+    var bound = pass.maximum(other)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_count() {
+    var bound = bounds.count
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func hold_two(most: Integer, least: Integer) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(most).maximum(least)
+        index = index + 1
+    }
+}
+
+func hold_change(pass: Integer) {
+    var bound = _start
+    var step = 0
+    while step < pass {
+        bound = bound + step
+        step = step + 1
+    }
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}
+
+func compared_with(bound: Integer) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        var chosen = 3
+        if value > bound {
+            chosen = 5
+        }
+        answers[index] = chosen
+        index = index + 1
+    }
+}
+
+func summed_past(bound: Integer) {
+    var total: Long = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        var held = value.minimum(bound)
+        total = total + held
+        index = index + 1
+    }
+    var shown: Integer? = total
+    crash shown.class == Integer
+    answers[0] = shown
+}
+
+func hold_small(small: Byte) {
+    var bound: Integer = small
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        answers[index] = value.minimum(bound)
+        index = index + 1
+    }
+}

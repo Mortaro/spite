@@ -16,13 +16,13 @@ func TreeReading(bytes: Buffer, path: String) {
 func entry(): FileEntry {
     var tree = file()
     var tokens = List<AbstractSyntaxTree.Tokens.Token>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_token = token()
         tokens.append(next_token)
         left = left - 1
     }
-    crash reading.is_at_the_end()
+    crash reading.is_at_the_end
     return FileEntry(tree, tokens)
 }
 
@@ -30,7 +30,7 @@ func entry(): FileEntry {
 func desugared_entry(): DesugaredEntry {
     var tree = file()
     var held_rows = reading.texts()
-    crash reading.is_at_the_end()
+    crash reading.is_at_the_end
     return DesugaredEntry(tree, held_rows)
 }
 
@@ -47,7 +47,7 @@ func token(): AbstractSyntaxTree.Tokens.Token {
 }
 
 func token_kind(): AbstractSyntaxTree.Tokens.Token.Kind {
-    var place = reading.count()
+    var place = reading.count
     var kind = kinds[place]
     crash kind
     return kind
@@ -55,7 +55,7 @@ func token_kind(): AbstractSyntaxTree.Tokens.Token.Kind {
 
 func file(): AbstractSyntaxTree.Shapes.SourceFile {
     var declarations = List<Compiler.Declaration>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_declaration = declaration()
         declarations.append(next_declaration)
@@ -78,15 +78,16 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     var live_writes = reading.texts()
     var live_writes_lines = reading.numbers()
     var live_keys = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
-    left = reading.count()
+    left = reading.count
     while left > 0 {
         var next_binary = kept_binary()
         live_keys.append(next_binary)
         left = left - 1
     }
     var live_key_tags = reading.texts()
+    var live_given = reading.texts()
     var live_passed = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
-    left = reading.count()
+    left = reading.count
     while left > 0 {
         var next_attribute = kept_attribute()
         live_passed.append(next_attribute)
@@ -117,6 +118,7 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     read.live_writes_lines = live_writes_lines
     read.live_keys = live_keys
     read.live_key_tags = live_key_tags
+    read.live_given = live_given
     read.live_passed = live_passed
     read.live_passed_tags = live_passed_tags
     read.passed_unfollowed = passed_unfollowed
@@ -126,7 +128,7 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
 
 func comment_list(): List<AbstractSyntaxTree.Shapes.Comment> {
     var comments = List<AbstractSyntaxTree.Shapes.Comment>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var line = reading.number()
         var text = reading.text()
@@ -138,7 +140,7 @@ func comment_list(): List<AbstractSyntaxTree.Shapes.Comment> {
 }
 
 func declaration(): Compiler.Declaration {
-    var tag = reading.count()
+    var tag = reading.count
     if tag == 0 {
         var declared = AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration()
         declared.line = reading.number()
@@ -177,7 +179,7 @@ func enum_declaration(): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration 
     var end_line = reading.number()
     var name = reading.text()
     var values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var value_name = reading.text()
         var number = optional_expression()
@@ -195,7 +197,7 @@ func union_declaration(): AbstractSyntaxTree.Shapes.Declarations.UnionDeclaratio
     var line = reading.number()
     var end_line = reading.number()
     var member_types = List<AbstractSyntaxTree.Shapes.Types.NamedType>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_named_type = named_type()
         member_types.append(next_named_type)
@@ -216,7 +218,7 @@ func type_declaration(): AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration 
     var end_line = reading.number()
     var name = reading.text()
     var members = List<AbstractSyntaxTree.Shapes.Types.TypeMember>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_type_member = type_member()
         members.append(next_type_member)
@@ -229,13 +231,9 @@ func type_declaration(): AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration 
 }
 
 func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
-    var is_an_attribute = reading.flag()
     var name = reading.text()
-    var parameters = parameter_list()
     var result = optional_type()
-    var read = AbstractSyntaxTree.Shapes.Types.TypeMember(name, parameters, result)
-    read.is_an_attribute = is_an_attribute
-    return read
+    return AbstractSyntaxTree.Shapes.Types.TypeMember(name, result)
 }
 
 func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
@@ -245,7 +243,9 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     var name = reading.text()
     var declared_type = optional_type()
     var value = optional_expression()
+    var written = optional_expression()
     var read = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, declared_type, value)
+    read.written = written
     read.line = line
     read.path = path
     read.holds_a_singleton = holds_a_singleton
@@ -255,7 +255,7 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
 
 # ../../../documentation/cache.md#the-desugared-entry
 func kept_attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-    var place = reading.count()
+    var place = reading.count
     if place == 0 {
         return attribute()
     }
@@ -283,7 +283,7 @@ func function(): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
 
 func parameter_list(): List<AbstractSyntaxTree.Shapes.Declarations.Parameter> {
     var parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var name = reading.text()
         var declared_type = optional_type()
@@ -323,7 +323,7 @@ func unnamed_type(): AbstractSyntaxTree.Shapes.Types.NamedType {
 
 func generic_arguments(): List<AbstractSyntaxTree.Shapes.Types.GenericArgument> {
     var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var type_reference = optional_type()
         var is_type = reading.flag()
@@ -347,7 +347,7 @@ func block(): AbstractSyntaxTree.Shapes.Statements.Block {
     var is_an_else_if = reading.flag()
     var is_a_brace = reading.flag()
     var statements = List<Compiler.WrittenStatement>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_statement = statement()
         statements.append(next_statement)
@@ -367,7 +367,7 @@ func unwritten_block(): AbstractSyntaxTree.Shapes.Statements.Block {
 }
 
 func statement(): Compiler.WrittenStatement {
-    var tag = reading.count()
+    var tag = reading.count
     if tag == 0 {
         return expression_statement()
     }
@@ -488,7 +488,7 @@ func switch_statement(): AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
     var line = reading.number()
     var value = optional_expression()
     var cases = List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_switch_case = switch_case()
         cases.append(next_switch_case)
@@ -560,14 +560,14 @@ func optional_element(): AbstractSyntaxTree.Shapes.Markup.Element? {
 func element(): AbstractSyntaxTree.Shapes.Markup.Element {
     var line = reading.number()
     var written_attributes = List<AbstractSyntaxTree.Shapes.Markup.Attribute>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_markup_attribute = markup_attribute()
         written_attributes.append(next_markup_attribute)
         left = left - 1
     }
     var children = List<AbstractSyntaxTree.Shapes.Markup.Child>()
-    left = reading.count()
+    left = reading.count
     while left > 0 {
         var next_child = child()
         children.append(next_child)
@@ -597,7 +597,7 @@ func child(): AbstractSyntaxTree.Shapes.Markup.Child {
     var held_element = optional_element()
     var held_expression = optional_expression()
     var held_statement = optional_statement()
-    var place = reading.count()
+    var place = reading.count
     var kind = child_kinds[place]
     crash kind
     var read = AbstractSyntaxTree.Shapes.Markup.Child(kind)
@@ -614,7 +614,7 @@ func unwritten_expression(): Compiler.Expression {
 }
 
 func expression(): Compiler.Expression {
-    var tag = reading.count()
+    var tag = reading.count
     if tag == 0 {
         return identifier()
     }
@@ -656,7 +656,7 @@ func optional_expression(): Compiler.Expression? {
 
 func expression_list(): List<Compiler.Expression> {
     var expressions = List<Compiler.Expression>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var next_expression = expression()
         expressions.append(next_expression)
@@ -700,7 +700,7 @@ func text_literal(): AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
     var line = reading.number()
     var column = reading.number()
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
-    var left = reading.count()
+    var left = reading.count
     while left > 0 {
         var text = reading.text()
         var hole = optional_expression()
@@ -787,7 +787,7 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
 
 # ../../../documentation/cache.md#the-desugared-entry
 func kept_binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-    var place = reading.count()
+    var place = reading.count
     if place == 0 {
         return binary()
     }

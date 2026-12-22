@@ -2,8 +2,8 @@ var console = Console()
 var program = Program()
 
 var folder = ".spite/fixed_program"
-var warm_store = ".spite/warm_store"
-var cold_store = ".spite/cold_store"
+var warm_store = ".spite/kept_fix_warm_store"
+var cold_store = ".spite/kept_fix_cold_store"
 var hero_path = ".spite/fixed_program/hero.spite"
 var main_path = ".spite/fixed_program/fixed_program.spite"
 var main_text = "var console = Console()\n\nvar greeting = \"hi\"\n\nfunc FixedProgram() \{\n    var hero = Hero()\n    console.print(greeting, hero.name)\n}\n"
@@ -11,7 +11,7 @@ var main_text = "var console = Console()\n\nvar greeting = \"hi\"\n\nfunc FixedP
 # ../../../compiler/documentation/cache.md#the-fixed-entry
 func AKeptFixHearsAClassBecomeASingleton() {
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     remove_the_folder(warm_store)
     remove_the_folder(cold_store)
     remove_the_folder(folder)
@@ -20,7 +20,7 @@ func AKeptFixHearsAClassBecomeASingleton() {
     write_a_file(main_path, main_text)
     write_a_file(hero_path, "var name = \"hero\"\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var first = checked(compiler, "{here}/{warm_store}")
     var again = checked(compiler, "{here}/{warm_store}")
     var again_main = read_a_file(main_path)
@@ -36,15 +36,15 @@ func AKeptFixHearsAClassBecomeASingleton() {
 }
 
 func checked(compiler: String, store_path: String): String {
-    var arguments = ["--check", "--release"]
+    var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
     checking.with_errors = true
     checking.environment_variables["CACHE_PATH"] = store_path
     var code = checking.run()
-    crash code
+    crash code.class == Integer
     var output = checking.read_output_as_string()
-    crash output
+    crash output.class == String
     return "{code}:{output}"
 }
 
@@ -53,7 +53,7 @@ func read_a_file(path: String): String {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    crash text
+    crash text.class == String
     return text
 }
 

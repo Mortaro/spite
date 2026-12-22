@@ -1,0 +1,60 @@
+singleton
+
+type FixedFiles {
+    fixes: Function<String, Boolean>
+}
+
+var later_problems = List<Problem>()
+var later_trees = Dictionary<String, Tree>()
+var fixed_files: FixedFiles = WholeProgram()
+
+func fill(count: Integer) {
+    var index = 0
+    while index < count {
+        var path = "a\\file{index % 97}.spite"
+        var problem = Problem(path)
+        later_problems.append(problem)
+        var tree = Tree(path)
+        later_trees[path] = tree
+        index = index + 1
+    }
+}
+
+func leave_out_what_changed(paths: List<String>) {
+    fixed_files = ChangedFiles(paths)
+}
+
+func run(): Integer {
+    fallback not later_problems.is_empty
+    leave_out_the_running_files()
+    var trees = later_trees.values
+    var named = 0
+    if trees.first {
+        named = trees.first.path.length
+    }
+    return later_problems.count + later_trees.count + named
+}
+
+func leave_out_the_running_files() {
+    var kept = List<Problem>()
+    var index = 0
+    while index < later_problems.count {
+        var problem = later_problems[index]
+        var path = problem.file_path.replace("\\", "/")
+        if fixed_files.fixes(path) {
+            kept.append(problem)
+        }
+        index = index + 1
+    }
+    later_problems = kept
+    var paths = later_trees.keys
+    index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var written = path.replace("\\", "/")
+        if not fixed_files.fixes(written) {
+            later_trees.remove_at(path)
+        }
+        index = index + 1
+    }
+}

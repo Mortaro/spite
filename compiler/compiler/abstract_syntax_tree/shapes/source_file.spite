@@ -17,10 +17,12 @@ var live_writes = List<String>()
 var live_writes_lines = List<Integer>()
 var live_keys = List<Expressions.BinaryExpression>()
 var live_key_tags = List<String>()
+var live_given = List<String>()
 var live_passed = List<Declarations.AttributeDeclaration>()
 var live_passed_tags = List<String>()
 var passed_unfollowed = List<String>()
 var passed_unfollowed_lines = List<Integer>()
+var rewrites = AbstractSyntaxTree.Walk.Rewrites()
 var path: String
 var namespace: String
 
@@ -31,7 +33,7 @@ func SourceFile(starting_path: String, starting_namespace: String) {
 
 # ../../../documentation/hot_reload.md#the-manifest
 func written_paths(): List<String> {
-    if not merged_paths.is_empty() {
+    if not merged_paths.is_empty {
         return merged_paths
     }
     var paths = List<String>()
@@ -40,7 +42,7 @@ func written_paths(): List<String> {
 }
 
 func declarations_count(): Integer {
-    return declarations.count()
+    return declarations.count
 }
 
 # ../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
@@ -48,9 +50,8 @@ func remove_declaration_at(place: Integer) {
     declarations.remove_at(place)
     var shifted = List<Integer>()
     var index = 0
-    while index < blank_before.count() {
+    while index < blank_before.count {
         var kept = blank_before[index]
-        crash kept
         if kept < place {
             shifted.append(kept)
         }
@@ -62,10 +63,25 @@ func remove_declaration_at(place: Integer) {
     blank_before = shifted
 }
 
+# ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func declares_an_index(): Boolean {
+    var language_names = Model.LanguageNames()
+    var called_by_an_index = [language_names.get_at_name, language_names.set_at_name]
+    var index = 0
+    while index < declarations.count {
+        var declaration = declarations[index]
+        if declaration.class == Declarations.FunctionDeclaration and called_by_an_index.contains(declaration.name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func class_name(): String {
     var segments = namespace.split(".")
-    var last = segments.last()
-    crash last
+    var last = segments.last
+    crash last.class == String
     return last
 }
 
@@ -92,7 +108,7 @@ func is_written(declaration: Compiler.Declaration): Boolean {
 
 # ../../../../documentation/style.md#a-file-is-ordered
 func rank_of_attribute(attribute: Declarations.AttributeDeclaration): Integer {
-    if keeps_its_declared_layout() {
+    if keeps_its_declared_layout {
         return 7
     }
     var group = group_of_attribute(attribute)
@@ -129,14 +145,14 @@ func group_of_attribute(attribute: Declarations.AttributeDeclaration): Integer {
 }
 
 # ../../../../documentation/classes_and_files.md#a-class-of-a-fixed-layout-keeps-its-order
-func keeps_its_declared_layout(): Boolean {
+func get_keeps_its_declared_layout(): Boolean {
     return namespace == "Buffer" or namespace == "ForeignCallback" or namespace.starts_with("Spite.")
 }
 
 # ../../../../documentation/style.md#a-file-is-ordered
 func take_the_singleton_marks(marked: SourceFile) {
     var index = 0
-    while index < declarations.count() {
+    while index < declarations.count {
         var declaration = declarations[index]
         if declaration.class == Declarations.AttributeDeclaration {
             declaration.holds_a_singleton = marked.holds_a_singleton_named(declaration.name)
@@ -148,7 +164,7 @@ func take_the_singleton_marks(marked: SourceFile) {
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func forget_the_singleton_marks() {
     var index = 0
-    while index < declarations.count() {
+    while index < declarations.count {
         var declaration = declarations[index]
         if declaration.class == Declarations.AttributeDeclaration {
             declaration.holds_a_singleton = false
@@ -159,7 +175,7 @@ func forget_the_singleton_marks() {
 
 func holds_a_singleton_named(name: String): Boolean {
     var index = 0
-    while index < declarations.count() {
+    while index < declarations.count {
         var declaration = declarations[index]
         if declaration.class == Declarations.AttributeDeclaration and declaration.name == name {
             return declaration.holds_a_singleton

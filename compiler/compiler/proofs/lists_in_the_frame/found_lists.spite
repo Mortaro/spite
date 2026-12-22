@@ -23,20 +23,20 @@ func found(high: HighIntermediaryRepresentation.HighFunction): Dictionary<String
     declared = List<String>()
     find_in_a_block(high.body)
     var kept = Dictionary<String, Integer>()
-    if counts.is_empty() {
+    if counts.is_empty {
         return kept
     }
     walk_a_block(high.body)
-    var names = counts.keys()
+    var names = counts.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         keep_if_whole(kept, name)
         index = index + 1
     }
-    var alias_names = aliases.keys()
+    var alias_names = aliases.keys
     var alias_index = 0
-    while alias_index < alias_names.count() {
+    while alias_index < alias_names.count {
         var alias = alias_names[alias_index]
         keep_an_alias(kept, alias)
         alias_index = alias_index + 1
@@ -46,18 +46,18 @@ func found(high: HighIntermediaryRepresentation.HighFunction): Dictionary<String
 
 func keep_if_whole(kept: Dictionary<String, Integer>, name: String) {
     var count = counts[name]
-    crash count
+    crash count.class == Integer
     var filled = appended[name]
-    fallback filled and filled == count
+    fallback filled.class == Integer and filled == count
     fallback not left_out.contains(name)
     kept[name] = count
 }
 
 func keep_an_alias(kept: Dictionary<String, Integer>, alias: String) {
     var made = aliases[alias]
-    crash made
+    crash made.class == String
     var count = kept[made]
-    fallback count
+    fallback count.class == Integer
     if left_out.contains(alias) {
         kept.remove_at(made)
         return
@@ -68,7 +68,7 @@ func keep_an_alias(kept: Dictionary<String, Integer>, alias: String) {
 func find_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         find_in_a_statement(statement)
         note_a_literal(block.statements, index)
@@ -110,12 +110,12 @@ func note_a_literal(statements: List<Compiler.Statement>, at: Integer) {
     fallback statement.hides == "" and not statement.declared_type.is_nullable
     var made = statement.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback made.arguments.is_empty()
+    fallback made.arguments.is_empty
     var size = item_size_of(statement.declared_type)
     fallback size > 0
     var count = 0
     var index = at + 1
-    while index < statements.count() and appends_to(statements[index], statement.name) {
+    while index < statements.count and appends_to(statements[index], statement.name) {
         count = count + 1
         index = index + 1
     }
@@ -144,8 +144,9 @@ func appends_to(statement: Compiler.Statement?, name: String): Boolean {
 }
 
 func is_an_append_to(value: Compiler.Value?, name: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        fallback value.function.name == "append" and value.arguments.count() == 1
+        fallback value.function.name == library_members.list_append and value.arguments.count == 1
         fallback is_the_library_list(value.function)
         return reads_the_name(value.receiver, name)
     }
@@ -259,7 +260,7 @@ func walk_a_declare(declare: HighIntermediaryRepresentation.Statements.Declare) 
 
 func is_the_alias(declare: HighIntermediaryRepresentation.Statements.Declare): Boolean {
     var made = aliases[declare.name]
-    if made {
+    if made.class == String {
         return reads_the_name(declare.value, made)
     }
     return false
@@ -282,10 +283,10 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
     var value = evaluated.value
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var filled = listed_receiver(value.receiver)
-        if not filled.is_empty() and counts.contains(filled) and is_an_append_to(value, filled) {
+        if not filled.is_empty and counts.contains(filled) and is_an_append_to(value, filled) {
             var before = appended[filled]
             var now = 1
-            if before {
+            if before.class == Integer {
                 now = before + 1
             }
             appended[filled] = now
@@ -340,8 +341,6 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: walk_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: walk_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: walk_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: walk_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_a_function_value_call(value)
@@ -372,7 +371,7 @@ func walk_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.Ma
         next = walk_a_value_left_link_of(lowest)
     }
     walk_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -396,9 +395,10 @@ func walk_a_local(read: HighIntermediaryRepresentation.Values.LocalRead) {
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     var listed = listed_receiver(call.receiver)
-    var is_a_count = call.function.name == "count" and call.arguments.is_empty()
-    fallback listed.is_empty() or not is_a_count or not is_the_library_list(call.function)
+    var is_a_count = call.function.name == library_members.list_count and call.arguments.is_empty
+    fallback listed.is_empty or not is_a_count or not is_the_library_list(call.function)
     walk_a_value(call.receiver)
     call.arguments.each(walk_a_present)
 }
@@ -412,10 +412,11 @@ func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 }
 
 func walk_a_tested(tested: Compiler.Value?) {
+    var language_names = Model.LanguageNames()
     if tested.class == HighIntermediaryRepresentation.Values.Call {
         var listed = listed_receiver(tested.receiver)
-        var is_a_get = tested.function.name == "get_at" and tested.arguments.count() == 1
-        if not listed.is_empty() and is_a_get and is_the_library_list(tested.function) {
+        var is_a_get = tested.function.name == language_names.get_at_name and tested.arguments.count == 1
+        if not listed.is_empty and is_a_get and is_the_library_list(tested.function) {
             tested.arguments.each(walk_a_present)
             return
         }

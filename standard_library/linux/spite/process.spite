@@ -2,8 +2,6 @@
 var _system = Linux.Kernel()
 var _shell = "/bin/sh"
 var _environment_file = "/proc/self/environ"
-var _chunk_size = 65536
-var _pause_milliseconds = 10
 var _close_on_exec = 524288
 var _readable = 1
 var _no_hang = 1
@@ -20,22 +18,18 @@ var _milliseconds_per_second: Long = 1000
 var _nanoseconds_per_millisecond: Long = 1000000
 
 func run_attached(): Integer? {
-    if _has_volumes() {
-        fallback _runs_on_the_disk()
-    }
+    fallback _runs_on_the_disk()
     var command_text = _command_line()
     var child = _started(command_text, -1, -1, false)
     fallback child > 0
     var status = _status_when_ended(child)
-    fallback status
+    fallback status.class == Integer
     return _exit_code_of(status)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
 func start(): Boolean {
-    if _has_volumes() {
-        fallback _runs_on_the_disk()
-    }
+    fallback _runs_on_the_disk()
     var command_text = _command_line()
     var alone = "{command_text} > /dev/null 2>&1 < /dev/null"
     var child = _started(alone, -1, -1, true)
@@ -44,14 +38,14 @@ func start(): Boolean {
 
 func _run_child(line: String): Integer? {
     var output_ends = _pipe_ends()
-    fallback output_ends
+    fallback output_ends.class == Buffer
     var output_reading = _end_at(output_ends, 0)
     var output_writing = _end_at(output_ends, 4)
     var errors_reading = -1
     var errors_writing = -1
     if keeps_errors_apart {
         var errors_ends = _pipe_ends()
-        if not errors_ends {
+        if errors_ends.class != Buffer {
             _system.close(output_reading)
             _system.close(output_writing)
             return null
@@ -85,7 +79,7 @@ func _run_child(line: String): Integer? {
 
 func _started(line: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
     var block = _command_block(line)
-    if not block {
+    if block.class != Buffer {
         return -1
     }
     var child = _system.fork()
@@ -108,7 +102,7 @@ func _become_the_child(block: Buffer, output_writing: Integer, errors_writing: I
     }
     var arguments = block.read_long_little_endian_at(0)
     var environment = block.read_long_little_endian_at(8)
-    crash arguments and environment
+    crash arguments.class == Long and environment.class == Long
     _system.become(_shell, arguments, environment)
     _system.exit(_could_not_start)
 }
@@ -118,14 +112,14 @@ func _command_block(line: String): Buffer? {
     texts.append("sh")
     texts.append("-c")
     texts.append(line)
-    var argument_count = texts.count()
+    var argument_count = texts.count
     _add_environment_texts(texts)
-    var pointer_bytes = (texts.count() + 2) * 8 + 16
+    var pointer_bytes = (texts.count + 2) * 8 + 16
     var size = pointer_bytes
     var index = 0
-    while index < texts.count() {
+    while index < texts.count {
         var text = texts[index]
-        size = size + text.length() + 1
+        size = size + text.length + 1
         index = index + 1
     }
     var wanted: Long = size
@@ -136,7 +130,7 @@ func _command_block(line: String): Buffer? {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = size
     var block: Buffer? = memory
-    crash block
+    crash block.class == Buffer
     var arguments_at: Long = 16
     var environment_at: Long = argument_count * 8 + 24
     block.write_long_little_endian_at(0, address + arguments_at)
@@ -144,15 +138,15 @@ func _command_block(line: String): Buffer? {
     var pointer_at = 16
     var text_at = pointer_bytes
     index = 0
-    while index < texts.count() {
+    while index < texts.count {
         if index == argument_count {
             pointer_at = pointer_at + 8
         }
         var text = texts[index]
         var text_at_long: Long = text_at
         block.write_long_little_endian_at(pointer_at, address + text_at_long)
-        var bytes = text.to_buffer()
-        var length = bytes.count()
+        var bytes: Buffer = text
+        var length = bytes.filled_bytes
         block.write_buffer_at(text_at, bytes, 0, length)
         text_at = text_at + length + 1
         pointer_at = pointer_at + 8
@@ -163,8 +157,8 @@ func _command_block(line: String): Buffer? {
 
 func _unmap(block: Buffer) {
     var address = block.read_long_little_endian_at(0)
-    crash address
-    var size: Long = block.count()
+    crash address.class == Long
+    var size: Long = block.filled_bytes
     var mapped_start = address - 16
     _system.give_back_memory(mapped_start, size)
 }
@@ -184,7 +178,7 @@ func _add_environment_texts(texts: List<String>) {
             reading = false
         } else {
             var counted: Integer? = got
-            crash counted
+            crash counted.class == Integer
             room._take_written(counted)
             whole.append_buffer(room, 0, counted)
         }
@@ -192,12 +186,12 @@ func _add_environment_texts(texts: List<String>) {
     _system.close(file)
     var text_start = 0
     var index = 0
-    while index < whole.count() {
+    while index < whole.filled_bytes {
         var byte = whole[index]
-        crash byte
+        crash byte.class == Byte
         if byte == 0 {
             var text = whole.read_string_at(text_start, index - text_start)
-            if text {
+            if text.class == String {
                 texts.append(text)
             }
             text_start = index + 1
@@ -245,28 +239,21 @@ func _read_until_finished(child: Integer, output_reading: Integer, errors_readin
         }
     }
     var status = _status_when_ended_in_time(child, started)
-    if not status {
+    if status.class != Integer {
         return _stopped(child, output_bytes, errors_bytes, errors_reading)
     }
-    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading >= 0)
     return _exit_code_of(status)
 }
 
 func _stopped(child: Integer, output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Integer): Integer? {
     _system.stop_process(-child, _kill_signal)
     _system.stop_process(child, _kill_signal)
-    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading >= 0)
     _was_stopped = true
     var ended = _status_when_ended(child)
-    fallback not ended
+    fallback ended.class != Integer
     return null
-}
-
-func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Integer) {
-    _output = output_bytes
-    if errors_reading >= 0 {
-        _errors = errors_bytes
-    }
 }
 
 func _add_waiting(waiting: Buffer, file: Integer) {
@@ -276,7 +263,7 @@ func _add_waiting(waiting: Buffer, file: Integer) {
 
 func _has_news(waiting: Buffer, place: Integer): Boolean {
     var news = waiting.read_unsigned_short_little_endian_at(place + 6)
-    crash news
+    crash news.class == UnsignedShort
     return news != 0
 }
 
@@ -289,14 +276,15 @@ func _read_what_waits(file: Integer, into: Buffer): Boolean {
     }
     fallback got > 0
     var counted: Integer? = got
-    crash counted
+    crash counted.class == Integer
     room._take_written(counted)
     into.append_buffer(room, 0, counted)
     return true
 }
 
 func _status_when_ended(child: Integer): Integer? {
-    var status = _zeroed(4)
+    var status = Buffer(4)
+    status._take_zeroed(4)
     var nothing: Long = 0
     var ended = _system.wait_for(child, status, 0, nothing)
     while ended == _interrupted {
@@ -304,7 +292,7 @@ func _status_when_ended(child: Integer): Integer? {
     }
     fallback ended == child
     var read = status.read_integer_little_endian_at(0)
-    crash read
+    crash read.class == Integer
     return read
 }
 
@@ -312,7 +300,8 @@ func _status_when_ended_in_time(child: Integer, started: Long): Integer? {
     if not time_limit {
         return _status_when_ended(child)
     }
-    var status = _zeroed(4)
+    var status = Buffer(4)
+    status._take_zeroed(4)
     var nothing: Long = 0
     var no_files = Buffer(8)
     var no_count: Long = 0
@@ -320,7 +309,7 @@ func _status_when_ended_in_time(child: Integer, started: Long): Integer? {
         var ended = _system.wait_for(child, status, _no_hang, nothing)
         if ended == child {
             var read = status.read_integer_little_endian_at(0)
-            crash read
+            crash read.class == Integer
             return read
         }
         fallback ended == 0 or ended == _interrupted
@@ -338,25 +327,20 @@ func _exit_code_of(status: Integer): Integer {
     return code.bits_and(_exit_code_bits)
 }
 
-func _is_past_the_limit(started: Long): Boolean {
-    fallback time_limit
-    var now = _milliseconds_now()
-    var limit = time_limit.total('milliseconds')
-    return now - started >= limit
-}
-
 func _milliseconds_now(): Long {
-    var time = _zeroed(16)
+    var time = Buffer(16)
+    time._take_zeroed(16)
     var asked = _system.clock_time(_monotonic_clock, time)
     crash asked == 0
     var seconds = time.read_long_little_endian_at(0)
     var nanoseconds = time.read_long_little_endian_at(8)
-    crash seconds and nanoseconds
+    crash seconds.class == Long and nanoseconds.class == Long
     return seconds * _milliseconds_per_second + nanoseconds / _nanoseconds_per_millisecond
 }
 
 func _pipe_ends(): Buffer? {
-    var ends = _zeroed(8)
+    var ends = Buffer(8)
+    ends._take_zeroed(8)
     var made = _system.pipe(ends, _close_on_exec)
     fallback made == 0
     return ends
@@ -364,18 +348,8 @@ func _pipe_ends(): Buffer? {
 
 func _end_at(ends: Buffer, at: Integer): Integer {
     var end = ends.read_integer_little_endian_at(at)
-    crash end
+    crash end.class == Integer
     return end
-}
-
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
 }
 
 func _system_spelling(path: String): String {
@@ -397,25 +371,15 @@ func _set_variable(name: String, value: String): String {
 }
 
 func _quoted_argument(argument: String): String {
-    if not argument.is_empty() and not _needs_quotes(argument) {
+    if not argument.is_empty and not _needs_quotes(argument) {
         return argument
     }
     return _quoted_text(argument)
 }
 
-func _needs_quotes(text: String): Boolean {
-    var index = 0
+func _needs_quotes_for(character: String): Boolean {
     var plain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_=+./:,@%"
-    while index < text.length() {
-        var character_rune = text[index]
-        crash character_rune
-        var character = character_rune.to_string()
-        if not plain.contains(character) {
-            return true
-        }
-        index = index + character.length()
-    }
-    return false
+    return not plain.contains(character)
 }
 
 func _quoted_text(text: String): String {

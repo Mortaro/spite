@@ -9,16 +9,16 @@ func AnEntryFileThatCannotBeReadIsNamed() {
     remove_a_file("{folder}/unread_entry.spite.moved")
     write_a_file("{folder}/unread_entry.spite", "func UnreadEntry() \{\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
-    var arguments = ["--check", "--release"]
+    crash compiler.class == String
+    var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
     checking.keeps_errors_apart = true
     checking.environment_variables["SPITE_MOVE_BEFORE_READING"] = "unread_entry.spite"
     var checked_code = checking.run()
-    crash checked_code
+    crash checked_code.class == Integer
     var errors = checking.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var named = errors.contains("the entry file '") and errors.contains("unread_entry.spite' was listed in its folder but could not be read")
     var stopped = errors.contains("the program stopped")
     console.print("refused", checked_code != 0, "named", named, "stopped", stopped)

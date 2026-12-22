@@ -28,17 +28,17 @@ func Effects(starting_bodies: Dictionary<String, HighIntermediaryRepresentation.
 func is_a_setter_with_calls(function: Model.FunctionModel): Boolean {
     var key = function.key()
     var built = bodies[key]
-    fallback built and function.parameters.count() == 1
+    fallback built and function.parameters.count == 1
     var parameter = function.parameters[0]
     var statements = built.body.statements
-    fallback statements.count() >= 2
+    fallback statements.count >= 2
     var first = statements[0]
     fallback first.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback first.object and first.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback first.value and first.value.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback first.value.name == parameter.name
     var index = 1
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         fallback is_a_call_on_this(statement)
         index = index + 1
@@ -51,7 +51,7 @@ func is_a_call_on_this(statement: Compiler.Statement?): Boolean {
     fallback not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var call = statement.value
-    fallback call.arguments.is_empty()
+    fallback call.arguments.is_empty
     return call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
 }
 
@@ -71,7 +71,7 @@ func calls_of(setter: Model.FunctionModel): List<HighIntermediaryRepresentation.
     crash built
     var calls = List<HighIntermediaryRepresentation.Values.Call>()
     var index = 1
-    while index < built.body.statements.count() {
+    while index < built.body.statements.count {
         var statement = built.body.statements[index]
         crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
         crash statement.value
@@ -91,7 +91,7 @@ func stored_name(setter: Model.FunctionModel): String {
 func is_silent(setter: Model.FunctionModel): Boolean {
     var calls = calls_of(setter)
     var index = 0
-    while index < calls.count() {
+    while index < calls.count {
         var call = calls[index]
         fallback is_a_silent_function(call.function)
         index = index + 1
@@ -103,11 +103,11 @@ func written_by(setter: Model.FunctionModel): List<String> {
     var found = List<String>()
     var calls = calls_of(setter)
     var index = 0
-    while index < calls.count() {
+    while index < calls.count {
         var call = calls[index]
         var key = call.function.key()
         var written = writes_of[key]
-        crash written
+        crash written.class == List<String>
         written.each(found.append)
         index = index + 1
     }
@@ -119,11 +119,11 @@ func read_by(setter: Model.FunctionModel): List<String> {
     var found = List<String>()
     var calls = calls_of(setter)
     var index = 0
-    while index < calls.count() {
+    while index < calls.count {
         var call = calls[index]
         var key = call.function.key()
         var read = reads_of[key]
-        crash read
+        crash read.class == List<String>
         add_all_but(found, read, stored)
         index = index + 1
     }
@@ -132,7 +132,7 @@ func read_by(setter: Model.FunctionModel): List<String> {
 
 func add_all_but(found: List<String>, added: List<String>, left_out: String) {
     var index = 0
-    while index < added.count() {
+    while index < added.count {
         var item = added[index]
         if item != left_out {
             found.append(item)
@@ -144,7 +144,7 @@ func add_all_but(found: List<String>, added: List<String>, left_out: String) {
 func stored_attributes(setters: List<HighIntermediaryRepresentation.Values.Call>): List<String> {
     var stored = List<String>()
     var index = 0
-    while index < setters.count() {
+    while index < setters.count {
         var call = setters[index]
         var name = stored_name(call.function)
         stored.append(name)
@@ -160,7 +160,7 @@ func is_a_silent_function(function: Model.FunctionModel): Boolean {
         return true
     }
     var refused = refusals[key]
-    if refused {
+    if refused.class == String {
         why = refused
         return false
     }
@@ -194,7 +194,7 @@ func is_a_silent_function(function: Model.FunctionModel): Boolean {
 
 func is_a_silent_block(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback is_a_silent_statement(statement)
         index = index + 1
@@ -218,7 +218,7 @@ func is_a_silent_statement(statement: Compiler.Statement): Boolean {
 
 func is_a_presence_return(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
     why = "a branch other than a return when something is missing"
-    fallback not branch.else_branch and branch.then_branch.statements.count() == 1
+    fallback not branch.else_branch and branch.then_branch.statements.count == 1
     var only = branch.then_branch.statements[0]
     fallback only.class == HighIntermediaryRepresentation.Statements.Return and not only.value
     fallback branch.condition and branch.condition.class == HighIntermediaryRepresentation.Values.Negation
@@ -288,8 +288,6 @@ func is_a_silent_value(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -346,7 +344,7 @@ func add_the_calls(
     }
     var calls = calls_of(write.function)
     var index = 0
-    while index < calls.count() {
+    while index < calls.count {
         var call = calls[index]
         var key = call.function.key()
         var named = "{holder} {key}"

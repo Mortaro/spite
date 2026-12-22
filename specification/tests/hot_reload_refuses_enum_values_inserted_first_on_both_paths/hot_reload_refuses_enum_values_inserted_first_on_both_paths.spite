@@ -4,7 +4,7 @@ var build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func HotReloadRefusesEnumValuesInsertedFirstOnBothPaths() {
-    var outside = "{build.program}/../enum_values_on_both_paths"
+    var outside = "{build.program}/enum_values_on_both_paths"
     var child = "{outside}/gauges"
     make_a_folder(outside)
     make_a_folder(child)
@@ -15,34 +15,34 @@ func HotReloadRefusesEnumValuesInsertedFirstOnBothPaths() {
     copy_a_text("body_changed.txt", "{child}/body_changed.txt")
     copy_a_text("function_added.txt", "{child}/function_added.txt")
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.keeps_errors_apart = true
     var code = running.run()
-    crash code
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     var lines = printed.split("\n")
     lines.each(print_a_line)
     var errors = running.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var error_lines = errors.split("\n")
     error_lines.each(print_a_refusal)
     console.print("exit {code}")
 }
 
 func print_a_line(line: String) {
-    var trimmed = line.trim()
-    fallback not trimmed.is_empty() and not trimmed.contains("note:") and not trimmed.starts_with("spite: repl listening on")
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.contains("note:") and not trimmed.starts_with("spite: repl listening on")
     console.print(trimmed)
 }
 
 func print_a_refusal(line: String) {
-    var trimmed = line.trim()
+    var trimmed = line.trimmed
     fallback trimmed.contains("refused")
     console.print(trimmed)
 }
@@ -52,7 +52,7 @@ func copy_a_text(name: String, to: String) {
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text
+    crash text.class == String
     var to_path: Path? = to
     crash to_path
     var to_file = File(to_path)

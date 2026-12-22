@@ -25,7 +25,7 @@ func watch_for_changes(target: Target): Boolean {
 func changes(): List<String> {
     _collect()
     var changed = List<String>()
-    if not pending.is_empty() and _is_quiet() {
+    if not pending.is_empty and _is_quiet() {
         changed = pending
         pending = List<String>()
     }
@@ -35,13 +35,13 @@ func changes(): List<String> {
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#watch-files-and-folders
 func settled_changes(): List<String> {
     _collect()
-    while not pending.is_empty() and not _is_quiet() {
+    while not pending.is_empty and not _is_quiet() {
         var waiting: Duration? = _quiet_left()
         _wait_for_event(waiting)
         _collect()
     }
     var changed = List<String>()
-    if not pending.is_empty() {
+    if not pending.is_empty {
         changed = pending
         pending = List<String>()
     }
@@ -50,9 +50,9 @@ func settled_changes(): List<String> {
 
 func wait_for_changes() {
     _collect()
-    while pending.is_empty() or not _is_quiet() {
+    while pending.is_empty or not _is_quiet() {
         var waiting: Duration? = null
-        if not pending.is_empty() {
+        if not pending.is_empty {
             waiting = _quiet_left()
         }
         _wait_for_event(waiting)
@@ -77,6 +77,36 @@ func _note(path: String) {
         pending.append(path)
     }
 }
+
+func _watch_file(file_path: Path): Boolean {
+    var path = file_path.written
+    var cut = path.length
+    var found = false
+    while cut > 0 and not found {
+        found = _separates_folders_at(path, cut - 1)
+        if not found {
+            cut = cut - 1
+        }
+    }
+    var path_length = path.length
+    var name = path.slice(cut, path_length)
+    crash name.class == String
+    var folder = "."
+    if cut > 1 {
+        var sliced_folder = path.slice(0, cut - 1)
+        crash sliced_folder.class == String
+        folder = sliced_folder
+    } else if cut == 1 {
+        var sliced_folder = path.slice(0, 1)
+        crash sliced_folder.class == String
+        folder = sliced_folder
+    }
+    return _watch_named(folder, path, name)
+}
+
+func _separates_folders_at(path: String, at: Integer): Boolean
+
+func _watch_named(folder: String, path: String, name: String): Boolean
 
 func _joined(folder: String, name: String): String {
     if folder.ends_with("/") {

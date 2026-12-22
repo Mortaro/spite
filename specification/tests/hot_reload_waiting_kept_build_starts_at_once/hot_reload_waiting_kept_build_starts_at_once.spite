@@ -1,0 +1,198 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var compiler = ""
+var library = ""
+var _pause_milliseconds = 250
+var _most_pauses = 240
+var outside: String
+var child: String
+var built: String
+
+# ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func HotReloadWaitingKeptBuildStartsAtOnce() {
+    outside = "{build.program}/kept_waits"
+    child = "{outside}/greeter"
+    built = "{child}/.spite/build"
+    make_a_folder(outside)
+    make_a_folder(child)
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    write_a_text("{outside}/typed.txt", "greet(1)\n")
+    var here = program.working_directory()
+    crash here.class == String
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    library = "{here}/../standard_library"
+    remove_a_file("{built}/{executable_name()}")
+    remove_a_file("{built}/greeter.build_key")
+    remove_a_file("{built}/greeter.build_host")
+    remove_a_file("{built}/greeter.build_kept")
+    remove_a_file("{built}/greeter.compile_server")
+    remove_a_file("{built}/greeter.compile_server.log")
+    run_once("first run")
+    var host_text = read_a_text("{built}/greeter.build_host")
+    var host_lines = host_text.replace("\r", "").split("\n")
+    var leaves_them = host_lines.any(is_a_waiting_line)
+    console.print("the kept build leaves functions to their first calls: {leaves_them}")
+    var first_port = server_port()
+    var first_gone = stops_listening(first_port)
+    console.print("no compile server listens after the first run: {first_gone}")
+    run_once("second run")
+    var waited_for_a_compile = logged("compiled by the server")
+    var no_wait = not waited_for_a_compile
+    console.print("no line waited for a full compile: {no_wait}")
+    var second_port = server_port()
+    var second_gone = stops_listening(second_port)
+    console.print("no compile server listens after the second run: {second_gone}")
+}
+
+func is_a_waiting_line(line: String): Boolean {
+    return line.starts_with("waiting\t")
+}
+
+func executable_name(): String {
+    if build.target_operating_system == "windows" {
+        return "greeter.exe"
+    }
+    return "greeter"
+}
+
+func run_once(step: String) {
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process("{compiler} --repl --standard-library-path={library} <{typed}", no_arguments)
+    var child_path: Path? = child
+    crash child_path
+    running.working_directory = child_path
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var greeted = printed.contains("greeted")
+    if step == "second run" {
+        var said_it_waits = printed.contains("the compile server is still reading the program")
+        console.print("the typed line said it waits for the server: {said_it_waits}")
+    }
+    var said = read_a_text("{built}/greeter.build_kept").trimmed
+    var forward = said.replace("\\", "/")
+    var hidden = with_folders_hidden(forward)
+    console.print("{step} greeted: {greeted}")
+    console.print("{step} kept: {hidden}")
+}
+
+func server_told(): List<String> {
+    var port_path: Path? = "{built}/greeter.compile_server"
+    crash port_path
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    return parts
+}
+
+func server_port(): Integer {
+    var parts = server_told()
+    var port_text = parts.first
+    fallback port_text.class == String
+    var port: Integer? = port_text
+    fallback port.class == Integer
+    return port
+}
+
+func stops_listening(port: Integer): Boolean {
+    if port == 0 {
+        return true
+    }
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while waited < _most_pauses {
+        var socket = Tcp.Client()
+        if not socket.connect_locally(port) {
+            return true
+        }
+        socket.close()
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    return false
+}
+
+func logged(text: String): Boolean {
+    var log_path: Path? = "{built}/greeter.compile_server.log"
+    crash log_path
+    var log = File(log_path)
+    fallback log.exists()
+    var logged_text = log.read_as_string()
+    fallback logged_text.class == String
+    return logged_text.contains(text)
+}
+
+func with_folders_hidden(text: String): String {
+    var words = text.split(" ")
+    var hidden = words.map(with_its_folder_hidden)
+    return hidden.join(" ")
+}
+
+func with_its_folder_hidden(word: String): String {
+    if not is_absolute(word) {
+        return word
+    }
+    var parts = word.split("/")
+    var name = parts.last
+    crash name.class == String
+    return "<folder>/{name}"
+}
+
+func is_absolute(word: String): Boolean {
+    if word.starts_with("/") {
+        return true
+    }
+    var drive = word.index_of(":/")
+    fallback drive.class == Integer
+    return drive == 1
+}
+
+func copy_a_text(name: String, to: String) {
+    var text = read_a_text("{build.program}/{name}")
+    write_a_text(to, text)
+}
+
+func read_a_text(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}

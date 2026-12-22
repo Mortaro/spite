@@ -8,7 +8,6 @@ var _received = 0
 var _waiting = Buffer(0)
 var _has_credentials = false
 var _has_context = false
-var _session_up = false
 var _as_server = false
 var _header_size = 0
 var _trailer_size = 0
@@ -98,7 +97,7 @@ func _start_client(host_name: String, trusted: List<Tls.Certificate>): String {
         return _failed_handshake_refusal(host_name, "the system's TLS did not start ({code})")
     }
     var wide_name = host_name._to_wide()
-    var wide_count = wide_name.count()
+    var wide_count = wide_name.filled_bytes
     if wide_count > _incoming_at - _host_name_at {
         return _failed_handshake_refusal(host_name, "the name is too long")
     }
@@ -136,7 +135,7 @@ func _receive_plain(): Buffer? {
         if status == 0 {
             var plain = _decrypted_data()
             _keep_extra_after_decrypting()
-            if plain.count() > 0 {
+            if plain.filled_bytes > 0 {
                 return plain
             }
         } else if status == _incomplete_message {
@@ -154,7 +153,7 @@ func _receive_plain(): Buffer? {
 
 func _send_plain(bytes: Buffer): Boolean {
     fallback _session_up
-    var count = bytes.count()
+    var count = bytes.filled_bytes
     var offset = 0
     while offset < count {
         var chunk = count - offset
@@ -207,7 +206,7 @@ func _view(address: Long, size: Integer): Buffer {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = size
     var bytes: Buffer? = memory
-    crash bytes
+    crash bytes.class == Buffer
     return bytes
 }
 
@@ -414,12 +413,12 @@ func _send_token(): Boolean {
 func _receive_more(): Boolean {
     var room = _incoming_size - _received
     fallback room > 0
-    if _waiting.is_empty() {
+    if _waiting.is_empty {
         var arrived = _transport.read_as_buffer()
-        fallback arrived
+        fallback arrived.class == Buffer
         _waiting = arrived
     }
-    var waiting_count = _waiting.count()
+    var waiting_count = _waiting.filled_bytes
     var taken = waiting_count
     if taken > room {
         taken = room
@@ -568,7 +567,7 @@ func _refusal_for(certificate: Long, host_name: String, trusted: List<Tls.Certif
     var encoded_address = context.read_long_little_endian_at(8)
     var encoded_size = context.read_integer_little_endian_at(16)
     var store = context.read_long_little_endian_at(32)
-    crash encoded_address and encoded_size and store
+    crash encoded_address.class == Long and encoded_size.class == Integer and store.class == Long
     var leaf = _bytes_at(encoded_address, encoded_size)
     var trusted_by_the_client = _is_trusted(leaf, trusted)
     var error = _chain_error(certificate, store, trusted_by_the_client)
@@ -588,7 +587,7 @@ func _refusal_for(certificate: Long, host_name: String, trusted: List<Tls.Certif
 
 func _is_trusted(leaf: Buffer, trusted: List<Tls.Certificate>): Boolean {
     var index = 0
-    while index < trusted.count() {
+    while index < trusted.count {
         var certificate = trusted[index]
         if certificate._leaf() == leaf {
             return true
@@ -681,13 +680,13 @@ func _set_description(at: Integer, count: Integer, buffers_at: Integer) {
 
 func _integer_at(at: Integer): Integer {
     var read = _memory.read_integer_little_endian_at(at)
-    crash read
+    crash read.class == Integer
     return read
 }
 
 func _long_at(at: Integer): Long {
     var read = _memory.read_long_little_endian_at(at)
-    crash read
+    crash read.class == Long
     return read
 }
 
@@ -702,9 +701,9 @@ func _hex_of(status: Integer): String {
     while places < 8 {
         var digit_long = value % 16
         var digit: Integer? = digit_long
-        crash digit
+        crash digit.class == Integer
         var character = digits.slice(digit, digit + 1)
-        crash character
+        crash character.class == String
         text = "{character}{text}"
         value = value / 16
         places = places + 1

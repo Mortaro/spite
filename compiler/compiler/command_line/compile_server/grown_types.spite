@@ -12,14 +12,14 @@ func count_the_fillers(holding: HighIntermediaryRepresentation.HighProgram) {
     filler_counts = Dictionary<String, Integer>()
     dispatchers = List<HighIntermediaryRepresentation.HighFunction>()
     crash high.context
-    var keys = high.context.program.shape_fillers.keys()
+    var keys = high.context.program.shape_fillers.keys
     keys.each(count_the_fillers_of)
 }
 
 func count_the_fillers_of(key: String) {
     crash high.context
     var fillers = high.context.program.fillers_of(key)
-    filler_counts[key] = fillers.count()
+    filler_counts[key] = fillers.count
 }
 
 # ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
@@ -27,33 +27,33 @@ func dispatches_again(rebuilt: List<HighIntermediaryRepresentation.HighFunction>
     mismatch = "the new code hands a class to a type that never held it, and that type has attributes laid out for the classes it held"
     crash high.context
     var grown = List<String>()
-    var keys = high.context.program.shape_fillers.keys()
+    var keys = high.context.program.shape_fillers.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var fillers = high.context.program.fillers_of(key)
         var counted = filler_counts[key]
         var before = 0
-        if counted {
+        if counted.class == Integer {
             before = counted
         }
-        if fillers.count() > before {
+        if fillers.count > before {
             var shape = high.context.program.shape_keyed(key)
-            fallback shape and not has_an_attribute_member(shape)
+            fallback shape and not has_an_attribute_member(shape) and shape.writings.is_empty
             grown.append(key)
         }
         index = index + 1
     }
     var rebuilt_now = List<String>()
     var rebuilt_index = 0
-    while rebuilt_index < rebuilt.count() {
+    while rebuilt_index < rebuilt.count {
         var made = rebuilt[rebuilt_index]
         var made_key = made.function.key()
         rebuilt_now.append(made_key)
         rebuilt_index = rebuilt_index + 1
     }
     var built_index = 0
-    while built_index < high.built_functions.count() {
+    while built_index < high.built_functions.count {
         var built = high.built_functions[built_index]
         var built_key = built.function.key()
         if not rebuilt_now.contains(built_key) and asks_a_grown_shape(built, grown) {
@@ -67,7 +67,7 @@ func dispatches_again(rebuilt: List<HighIntermediaryRepresentation.HighFunction>
 
 func has_an_attribute_member(shape: Model.ShapeModel): Boolean {
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.is_an_attribute {
             return true
@@ -82,7 +82,7 @@ func asks_a_grown_shape(built: HighIntermediaryRepresentation.HighFunction, grow
     var walk = Proofs.FixpointLoops.ValueWalk()
     var values = walk.values_in(built.body)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.ShapeCall and grown.contains(value.shape.key) {
             return true

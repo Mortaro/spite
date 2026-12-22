@@ -31,9 +31,9 @@ func tokens_of(): List<AbstractSyntaxTree.Tokens.Token> {
 
 func read_all_tokens() {
     skip_a_byte_order_mark()
-    while not at_end() {
+    while not at_end {
         skip_layout()
-        if not at_end() {
+        if not at_end {
             read_token()
         }
     }
@@ -47,7 +47,7 @@ func skip_a_byte_order_mark() {
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func starts_with_a_byte_order_mark(text: String): Boolean {
-    fallback text.length() >= 3
+    fallback text.length >= 3
     var is_first = text.byte_at(0) == _byte_order_mark_first
     return is_first and text.byte_at(1) == _byte_order_mark_second and text.byte_at(2) == _byte_order_mark_third
 }
@@ -59,7 +59,7 @@ func skip_layout() {
 }
 
 func layout_here(): Boolean {
-    fallback not at_end()
+    fallback not at_end
     var code = code_here()
     return is_space(code) or code == 35
 }
@@ -76,12 +76,12 @@ func skip_one_layout() {
 func skip_comment() {
     var start = line
     var start_position = position + 1
-    while not at_end() and not a_line_ends_here() {
+    while not at_end and not a_line_ends_here() {
         step()
     }
     var written = source.slice(start_position, position)
-    crash written
-    var trimmed = written.trim()
+    crash written.class == String
+    var trimmed = written.trimmed
     var comment = AbstractSyntaxTree.Shapes.Comment(start, trimmed)
     comments.append(comment)
 }
@@ -150,9 +150,8 @@ func read_anything_else(code: Integer) {
 }
 
 func follows_a_dot(): Boolean {
-    var last = found.last()
-    fallback last
-    return last.kind == 'dot'
+    fallback found.last
+    return found.last.kind == 'dot'
 }
 
 func read_name() {
@@ -195,7 +194,7 @@ func read_number() {
         word = "{word}.{fraction}"
     }
     var exponent = exponent_here()
-    var exponent_length = exponent.length()
+    var exponent_length = exponent.length
     move_to(position + exponent_length)
     word = "{word}{exponent}"
     var value = word.replace("_", "")
@@ -223,7 +222,7 @@ func exponent_here(): String {
     var length = exponent_length_here()
     fallback length > 0
     var exponent = source.slice(position, position + length)
-    crash exponent
+    crash exponent.class == String
     return exponent
 }
 
@@ -291,7 +290,7 @@ func read_text() {
     var column_here = column
     var content = ""
     step()
-    while not at_end() {
+    while not at_end {
         var code = code_here()
         if ends_a_line(code) {
             keep_unread('text', content, "", start, column_here)
@@ -306,7 +305,7 @@ func read_text() {
             var end = end_of_hole()
             if end < 0 {
                 keep_unread('hole', content, "", line, column_here)
-                var length = source.length()
+                var length = source.length
                 move_to(length)
                 return
             }
@@ -337,14 +336,14 @@ func escape_ends_the_line(): Boolean {
 
 func read_escape_pair(content: String): String {
     var pair = source.slice(position, position + 2)
-    crash pair
+    crash pair.class == String
     move_to(position + 2)
     return "{content}{pair}"
 }
 
 func read_hole_text(content: String, end: Integer): String {
     var raw = source.slice(position, end + 1)
-    crash raw
+    crash raw.class == String
     move_to(end + 1)
     return "{content}{raw}"
 }
@@ -352,15 +351,15 @@ func read_hole_text(content: String, end: Integer): String {
 func read_one_letter(content: String): String {
     var letter_rune = source[position]
     crash letter_rune
-    var letter = letter_rune.to_string()
-    var after = position + letter.length()
+    var letter: String = letter_rune
+    var after = position + letter.length
     move_to(after)
     return "{content}{letter}"
 }
 
 func move_to(where: Integer) {
     var keep_going = position < where
-    while keep_going and not at_end() {
+    while keep_going and not at_end {
         step()
         keep_going = position < where
     }
@@ -369,7 +368,7 @@ func move_to(where: Integer) {
 func end_of_hole(): Integer {
     var depth = 0
     var index = position
-    while index < source.length() {
+    while index < source.length {
         var code = source.byte_at(index)
         if code == 34 {
             index = past_inner_text(source, index)
@@ -396,7 +395,7 @@ func brace_of(code: Integer): Integer {
 
 func past_inner_text(content: String, start: Integer): Integer {
     var index = start + 1
-    while index < content.length() {
+    while index < content.length {
         var code = content.byte_at(index)
         if code == 92 {
             index = index + 2
@@ -408,13 +407,13 @@ func past_inner_text(content: String, start: Integer): Integer {
             index = index + 1
         }
     }
-    return content.length()
+    return content.length
 }
 
 func past_inner_hole(content: String, start: Integer): Integer {
     var depth = 0
     var index = start
-    while index < content.length() {
+    while index < content.length {
         var code = content.byte_at(index)
         if code == 34 {
             index = past_inner_text(content, index)
@@ -426,7 +425,7 @@ func past_inner_hole(content: String, start: Integer): Integer {
             }
         }
     }
-    return content.length()
+    return content.length
 }
 
 func read_dot() {
@@ -474,10 +473,9 @@ func read_less() {
 func opens_markup(): Boolean {
     var next_code = code_after(1)
     fallback starts_a_name(next_code)
-    var before = found.last()
-    fallback before
-    var kind = before.kind
-    var starts_a_statement = before.line < line
+    fallback found.last
+    var kind = found.last.kind
+    var starts_a_statement = found.last.line < line
     var follows_a_place = kind == 'keyword_return' or kind == 'equals' or kind == 'open_parenthesis' or kind == 'comma'
     var opens_a_case = kind == 'colon'
     return starts_a_statement or follows_a_place or opens_a_case
@@ -507,7 +505,7 @@ func read_markup_tag() {
     var reading = true
     while reading {
         skip_layout()
-        reading = not at_end() and not ends_a_tag(depth)
+        reading = not at_end and not ends_a_tag(depth)
         if reading {
             depth = depth_after_code(depth)
             read_token()
@@ -539,7 +537,7 @@ func read_markup_children() {
 }
 
 func read_one_markup_child(): Boolean {
-    fallback not at_end()
+    fallback not at_end
     var code = code_here()
     var next_code = code_after(1)
     if code == 60 and next_code == 47 {
@@ -565,7 +563,7 @@ func starts_a_child_statement(): Boolean {
     var index = position
     var crossed_a_line = false
     var blank = true
-    while blank and index < source.length() {
+    while blank and index < source.length {
         var code = source.byte_at(index)
         if code == line_break {
             crossed_a_line = true
@@ -575,17 +573,16 @@ func starts_a_child_statement(): Boolean {
             index = index + 1
         }
     }
-    var before = found.last()
-    crash before
-    var starts_its_line = crossed_a_line or before.line < line
+    crash found.last
+    var starts_its_line = crossed_a_line or found.last.line < line
     fallback starts_its_line
     return word_at(index, "if ") or word_at(index, "while ") or word_at(index, "switch ") or word_at(index, "var ")
 }
 
 func word_at(start: Integer, word: String): Boolean {
-    fallback start + word.length() <= source.length()
+    fallback start + word.length <= source.length
     var index = 0
-    while index < word.length() {
+    while index < word.length {
         fallback source.byte_at(start + index) == word.byte_at(index)
         index = index + 1
     }
@@ -600,7 +597,7 @@ func read_a_child_statement() {
     var reading = true
     while reading {
         skip_layout()
-        reading = not at_end() and (first or not ends_a_child_statement(depth))
+        reading = not at_end and (first or not ends_a_child_statement(depth))
         if reading {
             depth = depth_after_code(depth)
             read_token()
@@ -611,9 +608,8 @@ func read_a_child_statement() {
 
 func ends_a_child_statement(depth: Integer): Boolean {
     fallback depth == 0
-    var last = found.last()
-    crash last
-    var on_a_new_line = last.line < line
+    crash found.last
+    var on_a_new_line = found.last.line < line
     return on_a_new_line and not word_at(position, "else")
 }
 
@@ -625,7 +621,7 @@ func a_markup_comment_starts_at(start: Integer): Boolean {
     }
     fallback code_at(index) == 35
     var after = index + 1
-    fallback after >= source.length() or is_blank_at(after)
+    fallback after >= source.length or is_blank_at(after)
     var reading = after
     var code = code_at(reading)
     while code >= 0 and not ends_a_line(code) {
@@ -637,7 +633,7 @@ func a_markup_comment_starts_at(start: Integer): Boolean {
 }
 
 func code_at(at: Integer): Integer {
-    if at < 0 or at >= source.length() {
+    if at < 0 or at >= source.length {
         return -1
     }
     return source.byte_at(at)
@@ -653,7 +649,7 @@ func is_blank(code: Integer): Boolean {
 }
 
 func skip_a_markup_comment() {
-    while not at_end() and code_here() != 35 {
+    while not at_end and code_here() != 35 {
         step()
     }
     skip_comment()
@@ -670,9 +666,9 @@ func read_markup_closing() {
 func read_markup_hole() {
     simple('open_brace')
     var depth = 1
-    while depth > 0 and not at_end() {
+    while depth > 0 and not at_end {
         skip_layout()
-        if not at_end() {
+        if not at_end {
             depth = depth_after_code(depth)
             read_token()
         }
@@ -683,16 +679,16 @@ func read_markup_text() {
     var start = line
     var column_here = column
     var content = ""
-    while not at_end() and not ends_markup_text() {
-        var so_far = content.trim()
-        if so_far.is_empty() {
+    while not at_end and not ends_markup_text() {
+        var so_far = content.trimmed
+        if so_far.is_empty {
             start = line
             column_here = column
         }
         content = read_one_letter(content)
     }
-    var written = content.trim()
-    fallback not written.is_empty()
+    var written = content.trimmed
+    fallback not written.is_empty
     record('text_literal', content, content, start, column_here)
     mark_the_last_token()
 }
@@ -703,9 +699,8 @@ func markup_run(kind: AbstractSyntaxTree.Tokens.Token.Kind, count: Integer) {
 }
 
 func mark_the_last_token() {
-    var last = found.last()
-    crash last
-    last.is_markup = true
+    crash found.last
+    found.last.is_markup = true
 }
 
 func ends_markup_text(): Boolean {
@@ -768,9 +763,9 @@ func keep_a_mark() {
     var column_here = column
     var written_rune = source[position]
     crash written_rune
-    var written = written_rune.to_string()
+    var written: String = written_rune
     var following = ""
-    var after = position + written.length()
+    var after = position + written.length
     var next = source[after]
     if next {
         following = next
@@ -801,12 +796,12 @@ func record(
     found.append(token)
 }
 
-func at_end(): Boolean {
-    return position >= source.length()
+func get_at_end(): Boolean {
+    return position >= source.length
 }
 
 func code_here(): Integer {
-    if at_end() {
+    if at_end {
         return -1
     }
     return source.byte_at(position)
@@ -814,7 +809,7 @@ func code_here(): Integer {
 
 func code_after(offset: Integer): Integer {
     var at = position + offset
-    if at < 0 or at >= source.length() {
+    if at < 0 or at >= source.length {
         return -1
     }
     return source.byte_at(at)
@@ -907,7 +902,6 @@ func learn_keywords() {
     keywords["while"] = 'keyword_while'
     keywords["switch"] = 'keyword_switch'
     keywords["fallback"] = 'keyword_fallback'
-    keywords["assert"] = 'keyword_fallback'
     keywords["crash"] = 'keyword_crash'
     keywords["load"] = 'keyword_load'
     keywords["preload"] = 'keyword_preload'

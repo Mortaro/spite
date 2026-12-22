@@ -3,7 +3,8 @@
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var quiet = HighIntermediaryRepresentation.QuietValues(program)
-var told_functions = ["notify", "unsubscribe"]
+var library_members = Symbols.LibraryMembers()
+var told_functions: List<String> = [library_members.observer_notify, library_members.observer_unsubscribe]
 var copying_functions = ["copy", "deep_copy"]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = [
     'present'
@@ -35,7 +36,7 @@ func leave_out_of(
     program = high
     high.unsubscribed_observers = high.observers_nothing_subscribes_to()
     high.model.left_out_classes.each(high.unsubscribed_observers.append)
-    fallback not high.unsubscribed_observers.is_empty()
+    fallback not high.unsubscribed_observers.is_empty
     quiet = HighIntermediaryRepresentation.QuietValues(high)
     functions.each(leave_out_of_a_function)
     var classes = ObserverClasses(high)
@@ -48,7 +49,7 @@ func kept_functions(
 ): List<HighIntermediaryRepresentation.HighFunction> {
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var index = 0
-    while index < functions.count() {
+    while index < functions.count {
         var built = functions[index]
         if not program.model.left_out_classes.contains(built.function.owner) {
             kept.append(built)
@@ -59,6 +60,11 @@ func kept_functions(
 }
 
 func leave_out_of_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    var function_key = function.function.key()
+    if program.unsubscribed_observers.contains(function_key) {
+        function.body.statements = List<Compiler.Statement>()
+        return
+    }
     left_out = 0
     names_left_unread = List<String>()
     leave_out_of_a_block(function.body)
@@ -75,7 +81,7 @@ func leave_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block
     fallback block
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if is_a_told_change(statement) or is_a_copied_observer(statement) {
             left_out = left_out + 1
@@ -117,10 +123,19 @@ func is_a_told_change(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback told_functions.contains(statement.value.function.name)
-    fallback program.unsubscribed_observers.contains(statement.value.function.owner)
+    fallback tells_nobody(statement.value.function)
     fallback is_none_or_effect_free(statement.value.receiver)
     return are_effect_free(statement.value.arguments)
+}
+
+# ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func tells_nobody(function: Model.FunctionModel): Boolean {
+    var key = function.key()
+    if program.unsubscribed_observers.contains(key) {
+        return true
+    }
+    fallback told_functions.contains(function.name)
+    return program.unsubscribed_observers.contains(function.owner)
 }
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
@@ -128,7 +143,8 @@ func is_a_copied_observer(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     fallback copying_functions.contains(statement.value.function.name)
-    fallback program.unsubscribed_observers.contains(statement.value.function.owner)
+    var classes = ObserverClasses(program)
+    fallback classes.is_never_told(statement.attribute)
     fallback is_none_or_effect_free(statement.object) and is_none_or_effect_free(statement.value.receiver)
     return are_effect_free(statement.value.arguments)
 }
@@ -176,8 +192,6 @@ func is_effect_free(value: Compiler.Value): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -199,7 +213,7 @@ func is_a_quiet_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
 }
 
 func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "_read_value" and not call.function.has_a_body()
+    fallback call.function.name == library_members.list_read_value and not call.function.has_a_body()
     fallback is_none_or_effect_free(call.receiver)
     return are_effect_free(call.arguments)
 }
@@ -214,7 +228,7 @@ func count_the_reads(block: HighIntermediaryRepresentation.Statements.Block?) {
 func count_the_assignments(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign {
             count_a_read(statement.name)
@@ -253,7 +267,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func count_a_read(name: String) {
     var count = read_counts[name]
-    if count {
+    if count.class == Integer {
         read_counts[name] = count + 1
     } else {
         read_counts[name] = 1
@@ -265,7 +279,7 @@ func leave_out_unread_declarations(block: HighIntermediaryRepresentation.Stateme
     var changed = false
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if is_an_unread_declaration(statement) {
             changed = true

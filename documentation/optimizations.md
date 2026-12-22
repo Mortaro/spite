@@ -61,7 +61,13 @@ false, a branch it guards goes with what only that branch calls, and a call thro
 `type`, never reaches that class's functions. So a class made only under a build flag (`if build.network_server {
 ... }`) leaves none of its code in the build where the flag is false, bindings over `Class.instances` included.
 
-A function nobody calls, outside a generic class, is compiled and checked by `--check`, so a mistake in it is
+A function of which a build setting leaves nothing (`fallback build.server` first in it, in a build with
+`--server=false`) is gone from a release build with every call of it: its name, its file and its line are not in the
+executable, nor are those of a class only such functions use. Nobody who takes the executable apart learns it was there.
+A function that did something before the setting is asked keeps its name, and so does a class your program finds by
+walking `Class.instances`.
+
+A function nobody calls, outside a generic class, is compiled and checked by `--validate-unreached`, so a mistake in it is
 reported there; another build leaves it out, and nothing it would make (a class, a copy function, a shape filler)
 reaches the executable either ([compiler.md](compiler.md#every-function-is-checked)). A `--hot-reload`, `--repl` or
 `--repl-port` build compiles one when a reload or a REPL line first calls it
@@ -85,6 +91,15 @@ type, so every `notify` and `unsubscribe` on one is left out, with the value mad
 subscribes to is a plain list: the same code, the same layout and the same
 `--debug-memory` counts ([collections.md](collections.md#a-list-tells-its-changes)). It is decided per observer type: one
 `subscribe` on any `List<Integer>` keeps the telling in every `List<Integer>`. An inspectable build keeps every observer.
+
+### A move in a tree nobody hears walks nothing
+
+A piece of markup that reads a lookup, `node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
+moving it or taking it out tells the pieces listening above the place and inside the moved branch. Each node knows how many
+nodes of its branch are listened to, so a branch of 20,000 objects nobody listens to is never searched: the move
+looks only at the nodes above the two places. When no reached code listens to a tree of that type, the telling and the counts
+are left out as well. They stay when the program replaces a function of `TreeNode`, and in an inspectable build, where a
+later save can add such a piece.
 
 ### An observer finds an equal subscriber by its hash
 
@@ -172,15 +187,8 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 ```
 
 `points_for` makes no dictionary and hashes nothing. It does not apply to a key or a value that is not a literal, to
-any other mention of the local (a key in a variable, a write, `count()`, passing it), to a dictionary held in an
+any other mention of the local (a key in a variable, a write, `count`, passing it), to a dictionary held in an
 attribute, or in an inspectable build, which keeps the dictionary a reader can inspect.
-
-### A serializer's keys are folded into its code
-
-A `JsonWriter` or `JsonReader` given a `keys` map written out where it is set holds no lookup at run time: each
-attribute's copy of the write and read functions uses the text the map gives it, or the attribute's own name for one
-the map leaves out. Every map set on the same serializer class must be the same, set before the serializer is
-compiled and never changed through an index; otherwise the program does not compile.
 
 ### A parameter every call passes the same constant is that constant
 
@@ -211,7 +219,15 @@ calls `greet("loud")` runs `shout`. What you can observe: a smaller executable a
 When the compiler replaces a call (a [fused chain](#a-chain-of-filter_-steps-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
-code the program can run. A constructor, `drop`, `to_string` and `to_debug` are always kept.
+code the program can run. A constructor and `drop` are always compiled.
+
+### A function written into every one of its callers is not in the executable
+
+A small function is written into the code that calls it. When no call of it is left, and nothing holds it as a value,
+a callback or the start of a thread, the function itself is left out of the executable. A build that holds the program
+for a reload (`--hot-reload`, `--development`, the REPL) keeps it, since a save or a line may call it. What you can
+observe: a smaller executable, by half for a program that prints one line. A crash in such code still names the
+function you wrote, with its file and line; the `.functions` file beside the executable has no line for it.
 
 ### Functions whose machine code is the same are one
 
@@ -309,7 +325,7 @@ names[at] = held
 ```spite
 func step() {
     var index = 0
-    while index < particles.count() {
+    while index < particles.count {
         var particle = particles[index]
         particle.left = particle.left + particle.speed
         particles[index] = particle
@@ -426,8 +442,8 @@ compiler runs work on another thread, or that makes a `ForeignCallback`, which C
 even then only for the classes another thread can count. The compiler finds every class whose objects code on another
 thread can name, hold or reach ([no other thread counts a class](proofs.md#no-other-thread-counts-a-class)), and every
 count of any other class stays plain, in the whole program. A count whose class is not known while compiling (a union, a shape, a
-function value) stays atomic in a program with threads, and a program that makes a `ForeignCallback` counts every
-class atomically.
+function value) stays atomic in a program with threads, and so does every class the function of a
+`ForeignCallback` can count, a window's own callback included; the program's other classes stay plain.
 
 A loop over a list's positions that runs in bands counts plainly the classes only its passes make: a `Worker` and
 the scratch lists each pass makes and drops are seen by no other band, so they never need a locked count, while
@@ -497,7 +513,7 @@ func largest_remainder(round: Integer): Integer {
     var weights = [4, 3, 2, 1]
     var biggest = 0
     var index = 0
-    while index < remainders.count() {
+    while index < remainders.count {
         crash weights[index]
         var weighted = remainders[index] * weights[index]
         if weighted > biggest {
@@ -509,7 +525,7 @@ func largest_remainder(round: Integer): Integer {
 }
 ```
 
-It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count()` or
+It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count` or
 `list[index]`. A list passed to a call, answered, kept in an attribute, appended to or held by a function that
 waits is made as usual, and so is a list of objects or texts. An index outside the list still stops the program with
 the same report.
@@ -542,14 +558,14 @@ order and loads no pointer.
 
 The compiler reads the whole program and holds a list this way when the element class has no `drop()`, is not held by
 a back reference, holds only numbers, `Boolean`s, enums or objects it holds inside it, and every use of the list is
-`append` of a freshly made object, `count()`, a read for an attribute or a call of the class, or a template over its
+`append` of a freshly made object, `count`, a read for an attribute or a call of the class, or a template over its
 attributes.
 
 ```spite
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
-    while position < points.count() {
+    while position < points.count {
         var point = points[position]
         total = total + point.across + point.down
         position = position + 1
@@ -633,18 +649,19 @@ declared attribute, because it lists the declaration, not the slots.
 ### `String`'s words cost a text nothing
 
 `String`'s irregular and uncountable words are attributes a program changes by reopening `String`. Every text is a
-`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 32
+`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 24
 bytes whether the program inflects words or not. A program that writes one of them, or whose reopened default is more
 than literals, is refused, because every text would then carry the tables and making the tables makes texts.
 
 ### Short text lives inside the `String`
 
 A text is a `String`, a `Buffer` and the bytes. Every text is one allocation: the three sit together in one block. A
-written text, a join and a first append get room for 47 bytes or for the whole text if that is longer, so a short
-text never needs a block of its own for its bytes. When the bytes outgrow the room they move to storage of their own,
-and the room inside is not used again. Freeing the `String` frees the block.
+text whose length is known where it is made (a written text, a join, a slice, a text read out of a `Buffer`) gets the
+room its bytes need, rounded up to 8 bytes; a text built piece by piece starts with room for 47 bytes. When the bytes
+outgrow the room they move to storage of their own, and the room inside is not used again. Freeing the `String` frees
+the block.
 
-A text whose bytes fit that room (47 bytes) and that never leaves the function making it (it is read, compared,
+A text of at most 47 bytes that never leaves the function making it (it is read, compared,
 looked up or handed to calls that keep nothing of it, never stored, answered or handed out) is not allocated at all:
 its block is room in the function's frame, so `"id{digit}"` made in a loop and only measured costs nothing. A join
 whose length is known only when it runs takes the frame's room when it fits and the heap when it does not.
@@ -690,7 +707,7 @@ The executable keeps what the running program never writes (the place and call t
 words of every crash and stop, decimal constants, the unwind tables) in a read-only section. Windows charges a
 writable section to the program's memory in full when it starts; a read-only one is read from the file only when
 touched and shared by every copy of the program running, so a program that never crashes never pays for its crash
-words. A hot-reload build keeps one writable section, since a reload writes into it.
+words. A hot-reload build does the same, and keeps writable only what a reload may write.
 
 ### Each text a crash report reads is written once
 
@@ -841,7 +858,7 @@ searches have read 16 times as many items as it holds (and it holds at least 16)
 the same time however long the list is, and a list searched only a few times never pays for an index. `if not seen.contains(name) {
 seen.append(name) }` is the plain way to write a set: write it, not a `Dictionary` kept beside the list.
 
-The items stay in their order, so `list[index]`, `count()` and `each` read them as usual, and an item appended
+The items stay in their order, so `list[index]`, `count` and `each` read them as usual, and an item appended
 twice is found at its first place. The compiler follows the list through names, parameters, answers, attributes
 and the lists and dictionaries that hold it, and keeps no index when any of them writes it otherwise (`list[index]
 = `, `insert`, `prepend`, `remove_*`, `clear`, `reverse`, `swap`, `truncate`), hands it to a foreign function, a
@@ -864,14 +881,15 @@ What you can notice is time and memory: the index is a `Dictionary` the list hol
 
 A `List` that the program only appends to, takes from the front with `remove_first`, counts (`count`, `is_empty`),
 peeks at (`first`, `list[index]`) and clears keeps where its first item is instead of moving every later item down
-at each `remove_first`, so `while not waiting.is_empty() { var next = waiting.remove_first() ... }` takes the same
+at each `remove_first`, so `while not waiting.is_empty { var next = waiting.remove_first() ... }` takes the same
 time per item however long the queue is. Write the queue that way: no index of your own beside the list. The room
 in front is given back once the queue empties, or once it is at least half the list. Any other use of the list
 anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it to a function value, holding it in
 another list, a thread reaching it) keeps it a plain list, which answers the same, only slower.
 
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
-the plain list took minutes.
+the plain list took minutes. A development build proves nothing about the whole program, so there every list takes from
+its front this way, whatever else is done with it.
 
 ### A list used as a priority queue is kept as a heap
 
@@ -883,7 +901,7 @@ scan for the first item with the smallest key, and remove it:
 func cheapest(open: List<Step>): Step {
     var chosen = 0
     var index = 1
-    while index < open.count() {
+    while index < open.count {
         var step = open[index]
         var held = open[chosen]
         crash held
@@ -924,13 +942,13 @@ and per write:
 
 ```gdscript
 func cheapest(): Integer {
-    var nodes = open.keys()
+    var nodes = open.keys
     var best = nodes[0]
     crash best
     var best_cost = open[best]
     crash best_cost
     var index = 1
-    while index < nodes.count() {
+    while index < nodes.count {
         var node = nodes[index]
         var cost = open[node]
         crash cost
@@ -947,8 +965,8 @@ func cheapest(): Integer {
 
 Each take answers the key the scan answers: the entry written first of equal values (the last, for `<=`), or the
 smaller key when the comparison says so (`cost < best_cost or cost == best_cost and node < best`), and `nan` as for
-a list. Writing a node again keeps its place in `keys()`, as a plain dictionary does. Reading, writing, `contains`,
-`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys()` outside the take, `values()`, `each` and a copy
+a list. Writing a node again keeps its place in `keys`, as a plain dictionary does. Reading, writing, `contains`,
+`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys` outside the take, `values`, `each` and a copy
 keep it a plain dictionary. What you can notice is time and memory: beside its entries the dictionary keeps each entry's order and
 slot; the same 400 by 400 navigation search takes 13 ms with such a dictionary, where the plain scan took about
 210 ms and a heap written by hand 11 ms.
@@ -966,9 +984,9 @@ own. What you can observe: one allocation for the whole join.
 ### A number joined into text is written in place
 
 Inside a join, an `Integer` or a `Long` piece is written as digits straight into the text being joined: the compiler
-counts the digits before the text is made, so no text is made for the number. The digits are the ones `to_string()`
-writes. It does not apply to a number that is the whole text (`"{index}"`) or a program that replaces
-`Integer.to_string()`.
+counts the digits before the text is made, so no text is made for the number. The digits are the ones its text,
+`String(from:)`, writes. It does not apply to a number that is the whole text (`var shown: String = index`) or a program that replaces
+`String(from: Integer)`.
 
 ### Text appended to itself grows in place
 
@@ -1035,7 +1053,7 @@ values of a dictionary, so a site recorded in a list and compared with the next 
 var seen = List<String>()
 
 func noted(site: String): Boolean {
-    var last = seen.last()
+    var last = seen.last
     if last == site {
         return false
     }
@@ -1052,11 +1070,11 @@ the program's data. What you can observe: the time; the answer is the same.
 
 ### Bytes are copied in one block
 
-The library's text and bytes functions (`slice`, `sum`, `replace`, `split`, `trim`, `upper_case`, `to_buffer`,
+The library's text and bytes functions (`slice`, `sum`, `replace`, `split`, `trim`, `upper_case`, `Buffer(from: text)`,
 `Buffer.append_buffer` and the rest) copy runs of bytes as one block copy, not a call per byte: the library writes
 the plain loop that reads and writes a byte per pass, and the compiler makes it one copy. `equals`,
 `starts_with`, `contains`, `index_of`, `split` and `replace` compare eight bytes at a time and look for a match only
-where the first byte matches. A number's `to_string()` counts its digits, makes room once and writes them from the
+where the first byte matches. A number's text, `String(from:)`, counts its digits, makes room once and writes them from the
 last.
 
 ### A number read from bytes is one load
@@ -1068,8 +1086,8 @@ bounds and answers `null` outside them.
 ### A number's own value is its register
 
 A number is read through the bytes of its room, and the room is made only when its bytes are needed. A read of the
-number's own width at offset 0 is the number itself: no `Buffer` is made, so `index.to_string()`, `var read: Long? = count`
-and every other function of the numbers cost no allocation. `to_buffer()`, and a read at another offset or width,
+number's own width at offset 0 is the number itself: no `Buffer` is made, so `var shown: String = index`, `var read: Long? = count`
+and every other function of the numbers cost no allocation. `Buffer(from: count)`, and a read at another offset or width,
 still copies the bytes into a `Buffer`.
 
 ### A dictionary hashes a key once, cheaply
@@ -1082,8 +1100,8 @@ table moves each slot by the bits it keeps, so no key is hashed again, and an em
 A `String` key is hashed by its bytes eight at a time. A key that is not text (a whole number, a `Boolean`, an
 enum, an object) is hashed from its bits by one multiply, with no text made for it; an object is hashed by its
 identity, and a `Float` or `Double` is hashed after `0.0` and `-0.0` become one key and every not-a-number becomes
-one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys()`, `values()`
-and `to_debug()` answering in insertion order as always. A read written twice (`if counts[word] { total = total +
+one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys`, `values`
+and `console.debug` answering in insertion order as always. A read written twice (`if counts[word] { total = total +
 counts[word] }`) still looks the key up twice.
 
 ### A dictionary whose keys are only ever literals hashes their addresses
@@ -1092,7 +1110,7 @@ When every key any dictionary of one `Dictionary<String, V>` of the program is e
 (through names, parameters, attributes, list items and dictionary values, as for the comparison above), that
 dictionary type hashes a key by its address with one multiply and compares two keys by their addresses, instead
 of walking their bytes. One key from anywhere else (a join, a text read from a file) keeps the whole type hashing
-bytes. The order is the order the keys were first set, as always, so `keys()`, `values()`, `each` and `to_debug()`
+bytes. The order is the order the keys were first set, as always, so `keys`, `values`, `each` and `console.debug`
 answer the same. What you can observe: the time.
 
 ## Arithmetic and checks
@@ -1108,7 +1126,7 @@ one machine instruction. The proof is a range for each operand
 
 - a literal is its own range; a local or parameter of a whole-number type of at most four bytes has its type's range
   until a `var` or an assignment gives it its value's; a `Long` has no range until one is given to it;
-- `count()` of a list or a dictionary, and `length()` of a `String`, run from 0 to 2147483647;
+- `count` of a list or a dictionary, and `length` of a `String`, run from 0 to 2147483647;
   `%`, `/`, `minimum`, `maximum`, `clamp`, `to_long` and `to_integer` are bound by their operands;
 - a comparison narrows the local it compares inside a `while` or an `if` whose condition says so, on each side of an
   `and`, after a `fallback` or a `crash` of it, and after an `if` that leaves;
@@ -1122,7 +1140,7 @@ one machine instruction. The proof is a range for each operand
 func total(values: List<Integer>): Long {
     var sum: Long = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         sum = sum + values[index]
         index = index + 1
     }
@@ -1176,10 +1194,10 @@ product by 1, and a sum, difference, or, exclusive or or shift by 0, are the oth
 
 ### A proven read tests only its bounds
 
-`values[index]` where a bound proves the read (`while index < values.count()`) is written in place for a list whose
+`values[index]` where a bound proves the read (`while index < values.count`) is written in place for a list whose
 items are not nullable: one unsigned comparison of the index with the list's length, which halts the same way when
-the index is below 0 or the list changed, and one load of the item. `count()` of a list, and
-`length()` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
+the index is below 0 or the list changed, and one load of the item. `count` of a list, and
+`length` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
 and so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
 nothing but time; the message of a read outside its list is the same.
 
@@ -1195,7 +1213,7 @@ index once.
 func add_up(values: List<Float>): Float {
     var total = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
@@ -1219,7 +1237,7 @@ func shares(amounts: List<Integer>, parts: Integer): Long {
     crash parts > 0
     var total: Long = 0
     var index = 0
-    while index < amounts.count() {
+    while index < amounts.count {
         var amount = amounts[index]
         total = total + amount / parts + amount % parts
         index = index + 1
@@ -1282,11 +1300,11 @@ compiler has proven cannot overflow is one instruction.
 
 ### The maths functions are Spite code
 
-`sine()`, `cosine()`, `tangent()` (a `Double`'s and an angle's), the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
+`sine`, `cosine`, `tangent` (a `Double`'s and an angle's), the arc functions, `power`, `exponential`, the logarithms, `floor`, `ceiling`,
 `truncate`, `round` and `remainder` on `Float` and `Double` are Spite code in the standard library, the same on every
 system, so a Windows and a Linux build answer the same bits; `%` on decimals calls `remainder`, the exact remainder.
 They are ordinary calls: the compiler inlines them where it pays and works them out while compiling when their
-operands are known. `square_root()` is one instruction. No executable imports the C runtime for its maths.
+operands are known. `square_root` is one instruction. No executable imports the C runtime for its maths.
 
 ## Functions and loops
 
@@ -1330,7 +1348,7 @@ function is such a narrowing, the check, its report and its cold path are left o
 ```spite
 var masked = value.bits_and(15)
 var maybe: Tiny? = masked
-crash maybe
+crash maybe.class == Tiny
 ```
 
 is the narrowing alone. It is proven each time the program is compiled, for each copy of a generic class. What you
@@ -1435,7 +1453,7 @@ func register(step: Step) {
 func run(number: Integer): Integer {
     var current = number
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         var step = steps[index]
         current = step.applied(current)
         index = index + 1
@@ -1480,7 +1498,7 @@ early on a value only the run knows is still unrolled, each copy keeping that te
 func match_into(entity: Integer, found: List<Integer>): Boolean {
     var index = 0
     var all = true
-    while all and index < headers.count() {
+    while all and index < headers.count {
         crash headers[index]
         var place = entity % headers[index]
         found[index] = place
@@ -1538,7 +1556,7 @@ remain.
 ```spite
 func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     var index = 0
-    while index < from.count() {
+    while index < from.count {
         into[index] = from[index] * 1.5 + offset
         index = index + 1
     }
@@ -1648,7 +1666,7 @@ one reported may be another than the first in the list's order. Not in an inspec
 ```spite
 func reshape(shapes: List<Shape>) {
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var shape = shapes[index]
         var worker = Worker(shape)
         shapes[index] = worker.transformed()
@@ -1657,7 +1675,7 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-A `while` that steps a counter by one to a list's `count()`, takes the item at that position first and steps the
+A `while` that steps a counter by one to a list's `count`, takes the item at that position first and steps the
 counter last runs in bands when every pass writes only its item, what it reaches through the item, and what it made,
 and writes back only its own slot. It may read anything no pass writes, and call functions through function values it
 passes down (`seen.each(note)`); a pass that takes a `fallback` runs in order. The body moves into a function of its own that each band runs
@@ -1698,7 +1716,9 @@ positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the funct
 writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
 a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
 call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
-function is a value kept in a `var`, the walk runs in order as written.
+function is a value kept in a `var`, the walk runs in order as written. The compiler knows a map by its loop, not
+its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
+appends the given function's answer, the list returned) runs in bands the same way.
 
 **What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
 its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`
@@ -1719,7 +1739,7 @@ What you can observe: the time and the same output.
 
 ```spite
 func settle() {
-    var corner = corners.first()
+    var corner = corners.first
     fallback corner
     journal.note("settled")
     total = total + corner.weight
@@ -1762,7 +1782,7 @@ func length_of(name: String): Integer {
     crash file_path
     var text = File(file_path).read_as_string()
     crash text
-    var length = text.length()
+    var length = text.length
     known[name] = length
     return length
 }
@@ -1787,7 +1807,7 @@ What you can observe: the time and the same output. Not in `--hot-reload`, `--re
 func gather(items: List<Item>) {
     var texts = List<String>()
     var index = 0
-    while index < items.count() {
+    while index < items.count {
         var item = items[index]
         item.weigh()
         texts.append("{item.number}:{item.sum}")
@@ -1810,6 +1830,46 @@ starts, it runs as one band if one of those places holds the very list it append
 or appended to by a function the pass calls, still keeps the loop in order.
 
 What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
+
+### A loop in a locked singleton runs in bands under its lock
+
+```spite
+singleton
+
+var names = List<String>()
+var chooser = Chooser("")
+
+func keep_the_chosen(): Integer {
+    var kept = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if chooser.takes(name) {
+            kept.append(name)
+        }
+        index = index + 1
+    }
+    return kept.count
+}
+```
+
+When a singleton takes its lock, `keep_the_chosen` holds it for its whole call, and its loop still runs in bands:
+the bands work for the call that holds the lock, so they read `names` and `chooser` (numbers, texts, lists and
+objects alike, themselves or in the functions they call on them) without taking it again, and
+every other thread waits for the call as before. When a band would take a lock that may be held while the loop
+runs, such as by calling another function of the same singleton or, in another class, by reading an attribute that
+changes, or when a pass changes the singleton, the loop runs
+in order on the thread that started it: a band on another thread could wait for a lock that thread holds. A lock may
+be held while the loop runs when some function that takes it reaches the loop, through any calls, other locks'
+functions and callbacks included. A lock none of whose functions reaches the loop, such as the one a failing
+`fallback` or check reports under, or the console's, keeps the bands: a band waits for it at most while another
+thread finishes such a call, which never waits for the band.
+[proofs.md](proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs) states the rule.
+
+What you can observe: the time and the same output. `--optimization-report` names a loop run in order for this
+under "Loops run in order", and the singleton's line under "Singletons other threads reach" names each function
+whose loop runs its bands under the lock it holds: ``the bands of a loop in `keep_the_chosen` run under the lock it
+holds``.
 
 ### Calls in a row that only compute a number run at once
 
@@ -1866,7 +1926,7 @@ several times does not run its conversions one after another.
 func scaled_sum(values: List<Float>, shift: Float): Float {
     var total = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + (values[index] + shift) * 1.5 + 0.25
         index = index + 1
     }
@@ -1914,18 +1974,18 @@ answered the same way.
 
 ```spite
 func label(count: Integer): String {
-    var plural = "cactus".pluralize()
+    var plural = "cactus".plural
     return "{count} {plural}"
 }
 
 func turn(point: Point) {
-    var turned_across = point.across * Radians(0.5).cosine() - point.down * Radians(0.5).sine()
+    var turned_across = point.across * Radians(0.5).cosine - point.down * Radians(0.5).sine
     point.across = turned_across
 }
 ```
 
-`"cactus".pluralize()` is the text `cacti` made in three allocations, with none of the inflection tables built or
-searched; `Radians(0.5).cosine()` and `Radians(0.5).sine()` are constants.
+`"cactus".plural` is the text `cacti` made in three allocations, with none of the inflection tables built or
+searched; `Radians(0.5).cosine` and `Radians(0.5).sine` are constants.
 
 It does not apply when the call, or anything it calls, reads or writes a singleton or any memory the block did not
 make, calls the system or a library, starts or joins a thread, waits, would halt, or runs past a budget of
@@ -1955,7 +2015,7 @@ func Checkout() {
 func price(amount: Integer): Integer {
     var total = amount
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         if steps[index] == 'discount' {
             total = total - total / 10
         }

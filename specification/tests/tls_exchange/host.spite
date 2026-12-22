@@ -15,17 +15,17 @@ func serve() {
     var peer = server.accept()
     crash peer
     var line = peer.read_line()
-    crash line
+    crash line.class == String
     crash peer.write_line("hello {line}")
     var bytes = Buffer()
-    while bytes.count() < _bulk_size and not peer.closed {
+    while bytes.filled_bytes < _bulk_size and not peer.closed {
         var more = peer.read_as_buffer()
-        if more {
-            var more_count = more.count()
+        if more.class == Buffer {
+            var more_count = more.filled_bytes
             bytes.append_buffer(more, 0, more_count)
         }
     }
-    var counted = bytes.count()
+    var counted = bytes.filled_bytes
     var ordered = in_order(bytes)
     crash peer.write_line("the server got {counted} bytes, in order: {ordered}")
     crash peer.write_string("€ and more")
@@ -37,9 +37,9 @@ func serve() {
 
 func in_order(bytes: Buffer): Boolean {
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte
+        crash byte.class == Byte
         var value: Integer = byte
         fallback value == index % _pattern_length
         index = index + 1

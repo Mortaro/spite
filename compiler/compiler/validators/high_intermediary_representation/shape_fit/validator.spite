@@ -6,8 +6,8 @@ func check_an_enum_member(
     values: HighIntermediaryRepresentation.Building.Values,
 ): Validators.Answer {
     var is_a_copy = values.is_a_copy_name(member)
-    var answered_by_a_value = ["to_string", "to_debug", "to_json"]
-    fallback not answered_by_a_value.contains(member) and not is_a_copy
+    var names = Model.LanguageNames()
+    fallback member != names.value_text and not is_a_copy
     return no_function(context, shown, shape, member)
 }
 
@@ -79,6 +79,32 @@ func check_an_assigned_attribute_type(
         shown,
         shape,
         "this program assigns '{member}' through the type, which can store {written_shown} there, but attribute '{member}' is {found_shown}",
+    )
+}
+
+# ../../../../documentation/proofs.md#a-value-written-through-a-type-fits-the-attribute
+func check_an_assigned_setter_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    shape: String,
+    member: String,
+    setter: Model.FunctionModel,
+    written: Model.Type,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
+): Validators.Answer {
+    var parameter = setter.parameters[0]
+    crash parameter
+    var found = parameter.parameter_type
+    var takes_what_is_written = fitting.fits_the_needed_type(written, found)
+    var takes_null = found.is_nullable or not written.is_nullable
+    fallback not takes_what_is_written or not takes_null
+    var found_shown = shown_with_an_article(context, found)
+    var written_shown = shown_with_an_article(context, written)
+    return mistyped(
+        context,
+        shown,
+        shape,
+        "this program assigns '{member}' through the type, which can hand over {written_shown}, but '{setter.name}' takes {found_shown}",
     )
 }
 
@@ -213,7 +239,7 @@ func shown_with_an_article(context: HighIntermediaryRepresentation.Building.Cont
     }
     var name = context.shown(of_type)
     var first_letter = name.slice(0, 1)
-    crash first_letter
+    crash first_letter.class == String
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first_letter) {
         return "an {name}"
@@ -227,6 +253,12 @@ func no_function(
     shape: String,
     member: String,
 ): Validators.Answer {
+    var names = Model.LanguageNames()
+    if member == names.value_text {
+        var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+        var missing = rules.missing_text("a value", shown)
+        return mistake(context, "'{shown}' does not fit type '{shape}': {missing}")
+    }
     return mistake(context, "'{shown}' does not fit type '{shape}': it has no function '{member}'")
 }
 

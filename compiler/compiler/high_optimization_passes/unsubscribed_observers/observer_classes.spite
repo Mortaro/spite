@@ -24,7 +24,7 @@ func leave_out_the_unread() {
 
 func note_the_touched_attributes() {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var built = program.built_functions[index]
         var rewriting = HighOptimizationPasses.Rewriting(this)
         rewriting.rewrite_block(built.body)
@@ -40,7 +40,7 @@ func note_the_touched_attributes() {
 func note_the_writes(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
             note_an_attribute(statement.attribute)
@@ -86,7 +86,7 @@ func leave_out_unread_observer_attributes(model: Model.ClassModel) {
     var kept = List<Model.AttributeModel>()
     var left_out = List<String>()
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if holds_an_untouched_observer(attribute) {
             left_out.append(attribute.name)
@@ -96,13 +96,13 @@ func leave_out_unread_observer_attributes(model: Model.ClassModel) {
         }
         index = index + 1
     }
-    fallback not left_out.is_empty()
+    fallback not left_out.is_empty
     model.declared_attributes = kept
     var defaults = defaults_by_class[model.key]
     fallback defaults
     var kept_defaults = List<Compiler.Statement>()
     var statement_index = 0
-    while statement_index < defaults.body.statements.count() {
+    while statement_index < defaults.body.statements.count {
         var statement = defaults.body.statements[statement_index]
         if not writes_one_of(statement, left_out) {
             kept_defaults.append(statement)
@@ -119,10 +119,22 @@ func writes_one_of(statement: Compiler.Statement, names: List<String>): Boolean 
 }
 
 func holds_an_untouched_observer(attribute: Model.AttributeModel): Boolean {
-    var held = attribute.attribute_type
-    fallback held.kind == 'object' and program.unsubscribed_observers.contains(held.name)
+    fallback is_never_told(attribute)
     var key = "{attribute.owner}.{attribute.name}"
     return not touched_attributes.contains(key)
+}
+
+# ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func is_never_told(attribute: Model.AttributeModel): Boolean {
+    if attribute.holds_its_watchers() {
+        var watch_names = Model.WatchNames()
+        var telling_key = watch_names.telling_key(attribute.owner)
+        if program.unsubscribed_observers.contains(telling_key) {
+            return true
+        }
+    }
+    var held = attribute.attribute_type
+    return held.kind == 'object' and program.unsubscribed_observers.contains(held.name)
 }
 
 func note_a_candidate(observer_key: String) {
@@ -145,7 +157,7 @@ func keep_the_mentioned_candidates() {
         note_the_mentions()
         changed = false
         var index = 0
-        while index < candidates.count() {
+        while index < candidates.count {
             var candidate = candidates[index]
             if mentioned.contains(candidate) and not kept_candidates.contains(candidate) {
                 kept_candidates.append(candidate)
@@ -162,7 +174,7 @@ func is_left_out(class_key: String): Boolean {
 
 func note_the_mentions() {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var built = program.built_functions[index]
         if not is_left_out(built.function.owner) {
             note_the_mentions_of(built)
@@ -170,7 +182,7 @@ func note_the_mentions() {
         index = index + 1
     }
     var class_index = 0
-    while class_index < program.model.order.count() {
+    while class_index < program.model.order.count {
         var model = program.model.order[class_index]
         if not is_left_out(model.key) {
             note_the_attribute_types(model)
@@ -184,7 +196,7 @@ func note_the_mentions_of(built: HighIntermediaryRepresentation.HighFunction) {
     var rewriting = HighOptimizationPasses.Rewriting(mentions)
     var read = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < built.body.statements.count() {
+    while index < built.body.statements.count {
         var statement = built.body.statements[index]
         if not writes_an_absent_attribute(statement) {
             read.statements.append(statement)
@@ -193,7 +205,7 @@ func note_the_mentions_of(built: HighIntermediaryRepresentation.HighFunction) {
     }
     rewriting.rewrite_block(read)
     var parameter_index = 0
-    while parameter_index < built.function.parameters.count() {
+    while parameter_index < built.function.parameters.count {
         var parameter = built.function.parameters[parameter_index]
         note_a_type(parameter.parameter_type)
         parameter_index = parameter_index + 1
@@ -211,7 +223,7 @@ func writes_an_absent_attribute(statement: Compiler.Statement): Boolean {
 
 func note_the_attribute_types(model: Model.ClassModel) {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var key = "{attribute.owner}.{attribute.name}"
         if not program.absent_attributes.contains(key) {
@@ -236,7 +248,7 @@ func note_a_type(noted: Model.Type) {
 func leave_out_the_candidates() {
     var kept_functions = List<HighIntermediaryRepresentation.HighFunction>()
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var built = program.built_functions[index]
         if not is_left_out(built.function.owner) {
             kept_functions.append(built)
@@ -246,7 +258,7 @@ func leave_out_the_candidates() {
     program.built_functions = kept_functions
     var kept_classes = List<Model.ClassModel>()
     var class_index = 0
-    while class_index < program.model.order.count() {
+    while class_index < program.model.order.count {
         var model = program.model.order[class_index]
         var is_noted = program.model.left_out_classes.contains(model.key)
         if is_left_out(model.key) and not is_noted {

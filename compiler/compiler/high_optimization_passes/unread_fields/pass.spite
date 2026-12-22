@@ -29,11 +29,11 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized()
     crash high.context
     program = high
-    var shapes = high.model.shapes.values()
+    var shapes = high.model.shapes.values
     shapes.each(note_a_shape)
     high.built_functions.each(note_a_function)
     described_by_the_compiler.each(leave_out_what_is_unread)
-    fallback not unread.is_empty()
+    fallback not unread.is_empty
     quiet_values = HighIntermediaryRepresentation.QuietValues(high)
     high.built_functions.each(take_out_the_writes)
     high.built_functions.each(take_out_the_parameters)
@@ -81,7 +81,7 @@ func note_the_arguments(constructor: Model.FunctionModel, arguments: List<Compil
     fallback described_by_the_compiler.contains(constructor.owner)
     var key = constructor.key()
     var known = made_with[key]
-    if known {
+    if known.class == List<List<Compiler.Value>> {
         known.append(arguments)
     } else {
         var first = List<List<Compiler.Value>>()
@@ -94,7 +94,7 @@ func leave_out_what_is_unread(class_key: String) {
     var model = program.model.class_named(class_key)
     fallback model
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         leave_out_when_unread(attribute)
         index = index + 1
@@ -118,7 +118,7 @@ func take_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block?
     block.statements.each(take_out_of_a_statement)
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_unread(statement.attribute) {
             keep_what_the_write_does(statement, kept)
@@ -191,7 +191,7 @@ func take_out_the_parameters(function: HighIntermediaryRepresentation.HighFuncti
     rewriting_a_constructor = false
     var declared = function.function
     var sites = made_with[declared.key()]
-    var index = declared.parameters.count() - 1
+    var index = declared.parameters.count - 1
     while index >= 0 {
         var parameter = declared.parameters[index]
         crash parameter
@@ -203,11 +203,11 @@ func take_out_the_parameters(function: HighIntermediaryRepresentation.HighFuncti
 }
 
 func every_site_is_quiet(sites: List<List<Compiler.Value>>?, position: Integer): Boolean {
-    if not sites {
+    if sites.class != List<List<Compiler.Value>> {
         return true
     }
     var index = 0
-    while index < sites.count() {
+    while index < sites.count {
         var arguments = sites[index]
         var argument = arguments[position]
         crash argument
@@ -218,13 +218,13 @@ func every_site_is_quiet(sites: List<List<Compiler.Value>>?, position: Integer):
 }
 
 func take_out_a_parameter(declared: Model.FunctionModel, sites: List<List<Compiler.Value>>?, position: Integer) {
-    var taken = declared.parameters.count()
+    var taken = declared.parameters.count
     declared.parameters.remove_at(position)
-    fallback sites
+    fallback sites.class == List<List<Compiler.Value>>
     var index = 0
-    while index < sites.count() {
+    while index < sites.count {
         var arguments = sites[index]
-        if arguments.count() == taken {
+        if arguments.count == taken {
             arguments.remove_at(position)
         }
         index = index + 1
@@ -252,8 +252,6 @@ func is_quiet(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.ForeignCall: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Class.Membership: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
         HighIntermediaryRepresentation.Values.MachineOperation: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.Negation: return false
@@ -262,7 +260,7 @@ func is_quiet(value: Compiler.Value?): Boolean {
 }
 
 func is_a_quiet_making(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
-    fallback made.arguments.is_empty()
+    fallback made.arguments.is_empty
     var no_bound = Dictionary<String, Long>()
     return quiet_values.is_quiet(made, no_bound)
 }

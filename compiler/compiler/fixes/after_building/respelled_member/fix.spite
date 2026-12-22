@@ -1,4 +1,5 @@
 var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
 
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
@@ -11,12 +12,17 @@ func fixed(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
     var answer = rule.check_a_spelling(context, owner, callee)
-    fallback answer.is_fixable()
-    var tree = sites.tree_of(context)
+    fallback answer.is_fixable
+    var tree = sites.tree_of_a_value(context, callee)
     crash tree
+    sites.reach_the_value(context, callee)
+    var twin = replacements.twin_of(callee)
     var old = callee.name
     var spelled = rule.spelled_member(owner.shown, old)
     callee.name = spelled
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        twin.name = spelled
+    }
     var path = context.path()
     var problem = Diagnostics.Problem(
         path,

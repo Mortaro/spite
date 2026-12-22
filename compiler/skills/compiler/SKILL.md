@@ -14,7 +14,8 @@ where to look in the code.
 
 - **One path.** Anything that is only a shorter way to write something becomes plain Spite when it is desugared, and every
   later stage sees the plain form. Never teach a later stage about a surface form (D5050).
-- **Desugaring never writes a file** (D5054). The file on disk keeps the short form, and errors speak about what was written.
+- **Desugaring never writes a file** (D5054). The file on disk keeps the short form (a node the compiler
+  replaces keeps the author's one in `written`, and `Fixes.text_to_save` prints that), and errors speak about what was written.
 - **A validator finds a mistake and writes its words.** It is handed content (tokens, a tree, facts), decides from that
   content, and never reads files or applies fixes. No caller decides a mistake and hands a validator the words.
 - **A fixer rewrites.** It is told the fix can be done and assumes the problem is there.

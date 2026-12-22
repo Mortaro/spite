@@ -4,7 +4,7 @@ var build = Build()
 
 var root = ".spite/a_program_in_temp_loads_a_folder_through_a_junction"
 var kit_text = "var label = \"kit\"\n\nfunc show(): String \{\n    return label\n}\n"
-var app_text = "var console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first()\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count()\n    var folder_count = folders.count()\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
+var app_text = "var console = Console()\nvar kit = Kit()\n\nfunc App() \{\n    load \"../kit\"\n    var shown = kit.show()\n    var files = Kit.source_files\n    var first = files.first\n    crash first\n    var folders = Kit.source_directories\n    var file_count = files.count\n    var folder_count = folders.count\n    console.print(shown, file_count, first.file_name, folder_count)\n}\n"
 
 func AProgramInTempLoadsAFolderThroughAJunction() {
     var far = "{temporary()}/spite_spec_junction_app"
@@ -15,7 +15,7 @@ func AProgramInTempLoadsAFolderThroughAJunction() {
     make_directories("{far}/app")
     write_file("{root}/kit/kit.spite", kit_text)
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var forward_here = here.replace("\\", "/")
     link("{far}/kit", "{forward_here}/{root}/kit")
     write_file("{far}/app/app.spite", app_text)
@@ -29,7 +29,7 @@ func AProgramInTempLoadsAFolderThroughAJunction() {
 func temporary(): String {
     if build.target_operating_system == "windows" {
         var windows_temporary = program.environment("TEMP")
-        crash windows_temporary
+        crash windows_temporary.class == String
         return windows_temporary.replace("\\", "/")
     }
     return "/tmp"
@@ -40,11 +40,11 @@ func link(path: String, target: String) {
         var windows_path = path.replace("/", "\\")
         var windows_target = target.replace("/", "\\")
         var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])
-        crash junction.run()
+        crash junction.run().class == Integer
         return
     }
     var symbolic_link = Process("ln", ["-s", target, path])
-    crash symbolic_link.run()
+    crash symbolic_link.run().class == Integer
 }
 
 func remove_link(path: String) {
@@ -61,14 +61,14 @@ func remove_link(path: String) {
 
 func compile(folder: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var refused = errors.contains("error:")
     console.print("compile exit", code)
     console.print("refused:", refused)
@@ -83,10 +83,10 @@ func run_app(folder: String) {
     var process = Process(app, no_arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output
-    var trimmed = output.trim()
+    crash output.class == String
+    var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }
 
@@ -102,11 +102,11 @@ func make_directories(path: String) {
     var parts = path.split("/")
     var made = List<String>()
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         made.append(part)
         var joined = made.join("/")
-        if not joined.is_empty() {
+        if not joined.is_empty {
             make_directory(joined)
         }
         index = index + 1

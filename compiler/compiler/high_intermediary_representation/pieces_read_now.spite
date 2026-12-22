@@ -14,7 +14,7 @@ func knows(owner: String): Boolean {
 # ../../documentation/hot_reload.md#a-proof-follows-what-the-pieces-read-now
 func pieces_reading(owner: String, name: String): List<String> {
     var found = pieces["{owner}:{name}"]
-    if found {
+    if found.class == List<String> {
         return found
     }
     return List<String>()
@@ -25,7 +25,7 @@ func read_a_dispatch(built: HighFunction) {
     var owner = built.function.owner
     owners.append(owner)
     var index = 0
-    while index < built.body.statements.count() {
+    while index < built.body.statements.count {
         var statement = built.body.statements[index]
         read_a_piece(owner, statement)
         index = index + 1
@@ -36,13 +36,12 @@ func read_a_piece(owner: String, statement: Compiler.Statement) {
     fallback statement.class == Statements.If
     fallback statement.condition and statement.condition.class == Values.MachineOperation
     fallback statement.condition.right and statement.condition.right.class == Values.WholeNumber
-    var returned = statement.then_branch.statements.first()
-    fallback returned and returned.class == Statements.Return
+    fallback statement.then_branch.statements.first and statement.then_branch.statements.first.class == Statements.Return
     var names = List<String>()
-    texts_in(returned.value, names)
+    texts_in(statement.then_branch.statements.first.value, names)
     var piece = "{owner}._live_{statement.condition.right.number}"
     var place = 0
-    while place < names.count() {
+    while place < names.count {
         var name = names[place]
         add_a_reader(owner, name, piece)
         place = place + 1
@@ -62,7 +61,7 @@ func texts_in(value: Compiler.Value?, names: List<String>) {
     }
     fallback value.class == Values.Call
     var index = 0
-    while index < value.arguments.count() {
+    while index < value.arguments.count {
         var argument = value.arguments[index]
         texts_in(argument, names)
         index = index + 1
@@ -76,6 +75,6 @@ func add_a_reader(owner: String, name: String, piece: String) {
         pieces[key] = none_yet
     }
     var readers = pieces[key]
-    crash readers
+    crash readers.class == List<String>
     readers.append(piece)
 }

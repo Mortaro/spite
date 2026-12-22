@@ -1,0 +1,46 @@
+var console = Console()
+var build = Build()
+
+var _word_count = 20000
+
+func BandPassesWriteATableOfTexts() {
+    var words = List<Word>()
+    var index = 0
+    while index < _word_count {
+        var word = Word("word {index}")
+        words.append(word)
+        index = index + 1
+    }
+    var glossary = Glossary()
+    glossary.fill_all(words)
+    var total = 0
+    index = 0
+    while index < words.count {
+        var word = words[index]
+        var shown = word.forms["plural"]
+        crash shown.class == String
+        total = total + shown.length + word.forms.count
+        index = index + 1
+    }
+    console.print("total:", total)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var file = File(report_path)
+    var report = file.read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("/glossary.spite:") and line.contains("a loop over the positions") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("glossary loops run in order:", in_order)
+}

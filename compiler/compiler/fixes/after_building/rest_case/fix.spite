@@ -10,23 +10,25 @@ func fixed(
     rule: Validators.HighIntermediaryRepresentation.RestCase.Validator,
     refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, refused)
-    if not answer.is_fixable() {
+    var answer = rule.check_a_rewrite(context, statement.line, refused)
+    if not answer.is_fixable {
         context.tell_and_go_on(refused)
         return
     }
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_statement(context, context.block_statements, statement.line)
     crash tree
+    var written_switch = sites.statement_as_written(context, statement)
+    crash written_switch.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
     var kept = List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>()
-    var last = statement.cases.count() - 1
+    var last = written_switch.cases.count - 1
     var index = 0
     while index < last {
-        var held = statement.cases[index]
+        var held = written_switch.cases[index]
         kept.append(held)
         index = index + 1
     }
-    crash statement.value
-    var named_only = AbstractSyntaxTree.Shapes.Statements.SwitchStatement(statement.value, kept)
+    crash written_switch.value
+    var named_only = AbstractSyntaxTree.Shapes.Statements.SwitchStatement(written_switch.value, kept)
     named_only.line = statement.line
     var written = List<Compiler.WrittenStatement>()
     written.append(named_only)

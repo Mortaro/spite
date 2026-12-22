@@ -1,3 +1,5 @@
+var settings = Environment()
+
 var model = Model.ProgramModel()
 var built_functions = List<HighFunction>()
 var checked_functions = List<HighFunction>()
@@ -22,6 +24,7 @@ var frame_hold_texts = List<String>()
 var unfused_chain_paths = List<String>()
 var unfused_chain_lines = List<Integer>()
 var unfused_chain_texts = List<String>()
+var keys_keeping_a_chain = List<String>()
 var fresh_literal_paths = List<String>()
 var fresh_literal_lines = List<Integer>()
 var fresh_literal_texts = List<String>()
@@ -36,6 +39,8 @@ var setter_loop_lines = List<Integer>()
 var setter_loop_texts = List<String>()
 var fixpoint_worklists = List<FixpointWorklist>()
 var band_fresh_classes = Dictionary<String, List<String>>()
+var band_count_names = Dictionary<String, String>()
+var banded_walks = Dictionary<String, Integer>()
 var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
 var deferred_functions = List<Model.FunctionModel>()
@@ -47,6 +52,8 @@ var memo_made_singletons = Dictionary<String, List<String>>()
 var list_makings = Dictionary<String, Values.MakeObject>()
 var list_makings_found = false
 var absent_attributes = List<String>()
+var attributes_through_shapes = List<String>()
+var late_attributes = List<String>()
 var unsubscribed_observers = List<String>()
 var shared_members = List<String>()
 var quiet_singletons = List<String>()
@@ -60,6 +67,8 @@ var crash_sites = List<String>()
 var preloads = Symbols.Preloads()
 var setup_list_walks = List<SetupListWalk>()
 var replaced_functions = List<Model.FunctionModel>()
+var replaced_library_classes = List<String>()
+var collections = ["List", "Dictionary", "Observer", "Buffer"]
 var literal_dictionaries = List<LiteralDictionary>()
 var context: Building.Context? = null
 var layout: Layout? = null
@@ -88,6 +97,11 @@ func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
 }
 
+# ../../documentation/proofs.md#no-other-thread-counts-a-class
+func another_thread_counts(class_key: String): Boolean {
+    return counts_every_class_atomically or thread_counted_classes.contains(class_key)
+}
+
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
 func with_only_its_crash_sites(): HighProgram {
     var no_model = Model.ProgramModel()
@@ -96,14 +110,18 @@ func with_only_its_crash_sites(): HighProgram {
     return kept
 }
 
+# ../../documentation/proofs.md#a-program-that-replaces-a-function-of-a-list-keeps-its-own
+func collections_are_the_librarys(): Boolean {
+    return not replaced_library_classes.any(collections.contains)
+}
+
 # ../../../documentation/compiler.md#read-what-was-not-optimised
 func is_optimized(): Boolean {
     crash context
-    if context.build_flags["check"] != "true" {
+    if not settings.validate_unreached or settings.build {
         return true
     }
-    var report_path = context.build_flags["optimization_report"]
-    return report_path and not report_path.is_empty()
+    return not settings.optimization_report.is_empty
 }
 
 func is_an_ordinary_class(class_key: String): Boolean {
@@ -117,7 +135,7 @@ func is_an_ordinary_class(class_key: String): Boolean {
 func keep_a_deferred(function: Model.FunctionModel) {
     var key = function.key()
     var index = 0
-    while index < deferred_functions.count() {
+    while index < deferred_functions.count {
         var known = deferred_functions[index]
         fallback known.key() != key
         index = index + 1
@@ -132,7 +150,7 @@ func keep_a_band_ending(block: Statements.Block) {
 
 func is_deferred(key: String): Boolean {
     var index = 0
-    while index < deferred_functions.count() {
+    while index < deferred_functions.count {
         var known = deferred_functions[index]
         if known.key() == key {
             return true
@@ -145,5 +163,8 @@ func is_deferred(key: String): Boolean {
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func observers_nothing_subscribes_to(): List<String> {
     var untold = UntoldObservers()
-    return untold.of(built_functions, model)
+    if replaced_library_classes.contains("TreeNode") {
+        return untold.of(built_functions, model)
+    }
+    return untold.with_the_unheard_moves(built_functions, model)
 }

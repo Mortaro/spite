@@ -29,7 +29,7 @@ func check(
     start_over()
     var block = context.block_statements
     var index = context.block_index
-    fallback index < block.count()
+    fallback index < block.count
     var held = block[index]
     fallback held === statement
     var after_index = index + 1
@@ -40,9 +40,9 @@ func check(
             fallback not continues_a_run(statement, block[index - 1])
         }
         read_a_run(block, index)
-        after_index = index + links.count()
+        after_index = index + links.count
     }
-    fallback links.count() >= shortest_chain
+    fallback links.count >= shortest_chain
     first_line = statement.line
     read_the_values(context)
     judge_the_rewrite(block, after_index)
@@ -83,7 +83,7 @@ func continues_a_run(
 func read_a_run(block: List<Compiler.WrittenStatement>, index: Integer) {
     var at = index
     var going = true
-    while going and at < block.count() {
+    while going and at < block.count {
         var held = block[at]
         going = extends_the_run(held)
         at = at + 1
@@ -94,8 +94,8 @@ func extends_the_run(held: Compiler.WrittenStatement?): Boolean {
     if held.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         fallback not held.else_branch
         fallback reads_as_a_link(held)
-        fallback links.is_empty() or link_subject == subject
-        if not links.is_empty() {
+        fallback links.is_empty or link_subject == subject
+        if not links.is_empty {
             removed_lines.append(held.line)
         }
         add_the_link(held)
@@ -107,7 +107,7 @@ func extends_the_run(held: Compiler.WrittenStatement?): Boolean {
 func read_an_else_if_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var current: AbstractSyntaxTree.Shapes.Statements.IfStatement? = first
     while current {
-        var joins = reads_as_a_link(current) and (links.is_empty() or link_subject == subject)
+        var joins = reads_as_a_link(current) and (links.is_empty or link_subject == subject)
         if not joins {
             links.clear()
             return
@@ -136,7 +136,7 @@ func next_link(
 }
 
 func add_the_link(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
-    if links.is_empty() {
+    if links.is_empty {
         subject = link_subject
         subject_expression = link_subject_expression
     }
@@ -144,10 +144,10 @@ func add_the_link(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     crash link_answer
     var answer_text = statement_text(link_answer)
     var index = 0
-    while index < link_constants.count() {
+    while index < link_constants.count {
         var constant = link_constants[index]
         var value = link_values[index]
-        crash constant and value
+        crash value
         case_values.append(value)
         case_answers.append(link_answer)
         case_lines.append(statement.line)
@@ -165,12 +165,12 @@ func reads_as_a_link(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement
     link_answer = null
     is_a_link = true
     crash statement.then_branch
-    fallback statement.then_branch.statements.count() == 1
+    fallback statement.then_branch.statements.count == 1
     var only = statement.then_branch.statements[0]
     if only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
         link_answer = only
         read_comparisons(statement.condition)
-        return is_a_link and not link_constants.is_empty()
+        return is_a_link and not link_constants.is_empty
     }
     return false
 }
@@ -202,7 +202,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
 func read_comparison(left: Compiler.Expression, right: Compiler.Expression) {
     var subject_printer = Printers.Spite.ExpressionPrinter(left)
     var written_subject = subject_printer.text()
-    if link_subject.is_empty() {
+    if link_subject.is_empty {
         link_subject = written_subject
         link_subject_expression = left
     }
@@ -248,9 +248,9 @@ func read_the_values(context: HighIntermediaryRepresentation.Building.Context) {
     fallback subject_type
     fallback subject_type.kind == 'enumeration' and not subject_type.is_nullable
     var parts = subject_type.name.split(".")
-    var simple = parts.last()
-    crash simple
-    var last = parts.count() - 1
+    var simple = parts.last
+    crash simple.class == String
+    var last = parts.count - 1
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = context.program.class_named(owner_key)
@@ -275,7 +275,7 @@ func type_of_the_written(
 
 func type_of_a_name(context: HighIntermediaryRepresentation.Building.Context, name: String): Model.Type? {
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name {
+    if internal_name.class == String {
         return context.scope.type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)
@@ -298,17 +298,17 @@ func type_of_a_member(
 }
 
 func judge_the_rewrite(block: List<Compiler.WrittenStatement>, after_index: Integer) {
-    fallback not values.is_empty()
+    fallback not values.is_empty
     fallback names_only_its_values()
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if not named.contains("'{value}'") {
             missing.append(value)
         }
         index = index + 1
     }
-    if missing.is_empty() {
+    if missing.is_empty {
         judge_a_whole_cover(block, after_index)
     } else {
         judge_a_fall_through(block, after_index)
@@ -317,7 +317,7 @@ func judge_the_rewrite(block: List<Compiler.WrittenStatement>, after_index: Inte
 
 func names_only_its_values(): Boolean {
     var index = 0
-    while index < named.count() {
+    while index < named.count {
         var name = named[index]
         fallback is_a_value(name)
         fallback times_named(name) == 1
@@ -328,7 +328,7 @@ func names_only_its_values(): Boolean {
 
 func is_a_value(name: String): Boolean {
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if name == "'{value}'" {
             return true
@@ -341,7 +341,7 @@ func is_a_value(name: String): Boolean {
 func times_named(name: String): Integer {
     var times = 0
     var index = 0
-    while index < named.count() {
+    while index < named.count {
         if named[index] == name {
             times = times + 1
         }
@@ -352,12 +352,12 @@ func times_named(name: String): Integer {
 
 func judge_a_whole_cover(block: List<Compiler.WrittenStatement>, after_index: Integer) {
     if else_block {
-        fallback else_block.statements.count() == 1
+        fallback else_block.statements.count == 1
         var only = else_block.statements[0]
         fallback leaves(only)
     }
-    if after_index < block.count() {
-        fallback after_index == block.count() - 1
+    if after_index < block.count {
+        fallback after_index == block.count - 1
         var after = block[after_index]
         fallback leaves(after)
         removed_lines.append(after.line)
@@ -367,14 +367,14 @@ func judge_a_whole_cover(block: List<Compiler.WrittenStatement>, after_index: In
 
 func judge_a_fall_through(block: List<Compiler.WrittenStatement>, after_index: Integer) {
     if else_block {
-        fallback else_block.statements.count() == 1
+        fallback else_block.statements.count == 1
         var only = else_block.statements[0]
         fallback is_one_line(only)
         fall_through = only
         is_rewritable = true
         return
     }
-    fallback after_index == block.count() - 1
+    fallback after_index == block.count - 1
     var after = block[after_index]
     crash after
     fallback is_one_line(after)
@@ -403,10 +403,10 @@ func is_one_line(statement: Compiler.WrittenStatement?): Boolean {
 func refusal(context: HighIntermediaryRepresentation.Building.Context): Validators.Answer {
     var cases = case_texts.join("  ")
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    var told = "these {links.count()} 'if's each compare '{subject}' with one of its enum values and return, which is what a 'switch' says: write 'switch {subject} \{ {cases} ... }', naming every value"
-    if not missing.is_empty() {
+    var told = "these {links.count} 'if's each compare '{subject}' with one of its enum values and return, which is what a 'switch' says: write 'switch {subject} \{ {cases} ... }', naming every value"
+    if not missing.is_empty {
         var left_out = shown_missing()
-        told = "these {links.count()} 'if's each compare '{subject}' with one of its enum values and return, which is what a 'switch' says: write 'switch {subject} \{ {cases} ... }' and choose what {left_out} do"
+        told = "these {links.count} 'if's each compare '{subject}' with one of its enum values and return, which is what a 'switch' says: write 'switch {subject} \{ {cases} ... }' and choose what {left_out} do"
     }
     return rules.mistake_at(context, first_line, told)
 }
@@ -414,7 +414,7 @@ func refusal(context: HighIntermediaryRepresentation.Building.Context): Validato
 func quoted(names: List<String>): List<String> {
     var shown = List<String>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         shown.append("'{name}'")
         index = index + 1
@@ -432,7 +432,7 @@ func check_a_rewrite(
     context: HighIntermediaryRepresentation.Building.Context,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake() and is_rewritable
+    fallback refused.is_a_mistake and is_rewritable
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of(context)
     fallback not sites.is_fixed_already(context, first_line)

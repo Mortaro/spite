@@ -10,7 +10,7 @@ func fixed(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
     var answer = rule.check_a_decided_condition(context, site)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     var statement = rule.statement_at_the_site(site)
     crash statement
     if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
@@ -30,10 +30,11 @@ func replace_by_what_it_runs(
     holds: Boolean,
     said: String,
 ) {
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_statement(context, site.block, site.line)
     crash tree
-    var did = what_it_did(holds, statement)
-    var kept = sites.kept_statements(holds, statement)
+    var written = sites.statement_as_written(context, statement)
+    var did = what_it_did(holds, written)
+    var kept = sites.kept_statements(holds, written)
     var problem = problem_at(context, site.line, "{said}; {did}")
     var nothing = List<Compiler.WrittenStatement>()
     writer.replaced_later(tree, site.block, site.line, nothing, kept, problem)
@@ -58,7 +59,7 @@ func fix_a_fallback(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_statement(context, site.block, site.line)
     crash tree
     crash context.current_function.declaration
     var answering = List<Compiler.WrittenStatement>()
@@ -96,7 +97,7 @@ func known(site: HighIntermediaryRepresentation.Building.CheckSite): String {
         answer = "true"
     }
     var said = "'{site.keyword} {site.written}' was decided while compiling and was always {answer} here"
-    if site.source {
+    if site.source.class == String {
         return "{said}, since {site.source}"
     }
     return said

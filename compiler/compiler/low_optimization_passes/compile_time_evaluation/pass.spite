@@ -40,7 +40,7 @@ func register_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
 func find_the_impure() {
     var callees = Dictionary<String, List<String>>()
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var lowered = program.lowered_functions[index]
         var called = List<String>()
         if lowered.is_resumable or touches_the_world(lowered, called) {
@@ -53,10 +53,10 @@ func find_the_impure() {
     while changed {
         changed = false
         index = 0
-        while index < program.lowered_functions.count() {
+        while index < program.lowered_functions.count {
             var lowered = program.lowered_functions[index]
             var called = callees[lowered.key]
-            crash called
+            crash called.class == List<String>
             if never_pure[lowered.key] != true and calls_the_impure(called) {
                 never_pure[lowered.key] = true
                 changed = true
@@ -68,7 +68,7 @@ func find_the_impure() {
 
 func calls_the_impure(called: List<String>): Boolean {
     var index = 0
-    while index < called.count() {
+    while index < called.count {
         var key = called[index]
         if never_pure[key] == true or not machine.known_functions.contains(key) {
             return true
@@ -80,10 +80,10 @@ func calls_the_impure(called: List<String>): Boolean {
 
 func touches_the_world(lowered: LowIntermediaryRepresentation.LowFunction, called: List<String>): Boolean {
     var block_index = 0
-    while block_index < lowered.blocks.count() {
+    while block_index < lowered.blocks.count {
         var block = lowered.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
                 note_a_callee(instruction.function, called)
@@ -148,8 +148,9 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
 }
 
 func is_constant_data(label: Integer): Boolean {
-    fallback label >= 0 and label < machine.read_only.count()
-    if machine.program.constant_text_buffers[label] {
+    fallback label >= 0 and label < machine.read_only.count
+    var text_buffer = machine.program.constant_text_buffers[label]
+    if text_buffer.class == Integer {
         return true
     }
     return machine.read_only[label] == true
@@ -159,19 +160,19 @@ func evaluate_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
     fallback not lowered.is_resumable and remaining_steps > 0
     function = lowered
     var total = machine.register_totals[lowered.key]
-    crash total
+    crash total.class == Integer
     next_register = total
     note_the_seeds(total)
     seed_the_frame(total)
     count_the_entries()
     followed = List<Boolean>()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         followed.append(false)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() and remaining_steps > 0 {
+    while block_index < function.blocks.count and remaining_steps > 0 {
         var block = function.blocks[block_index]
         if followed[block_index] != true {
             followed[block_index] = true
@@ -188,15 +189,15 @@ func evaluate_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
 func count_the_entries() {
     entries = List<Integer>()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         entries.append(0)
         block_index = block_index + 1
     }
-    if not entries.is_empty() {
+    if not entries.is_empty {
         entries[0] = 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(count_the_targets)
         block_index = block_index + 1
@@ -251,7 +252,7 @@ func count_both_entries(branch: LowIntermediaryRepresentation.Instructions.Branc
 }
 
 func count_an_entry(target: Integer) {
-    if target >= 0 and target < entries.count() {
+    if target >= 0 and target < entries.count {
         var count = entries[target]
         entries[target] = count + 1
     }
@@ -269,7 +270,7 @@ func follow_the_straight_line(start: LowIntermediaryRepresentation.LowBlock) {
 }
 
 func only_successor(block: LowIntermediaryRepresentation.LowBlock): Integer {
-    var last = block.instructions.last()
+    var last = block.instructions.last
     if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         return entered_only_from_here(last.block)
     }
@@ -296,9 +297,9 @@ func decided_successor(
         return entered_only_from_here(taken)
     }
     var jumped = LowIntermediaryRepresentation.Instructions.Jump(taken)
-    var count = block.instructions.count()
+    var count = block.instructions.count
     block.instructions[count - 1] = jumped
-    if skipped >= 0 and skipped < entries.count() {
+    if skipped >= 0 and skipped < entries.count {
         var left = entries[skipped]
         entries[skipped] = left - 1
     }
@@ -306,7 +307,7 @@ func decided_successor(
 }
 
 func entered_only_from_here(target: Integer): Integer {
-    if target < 0 or target >= entries.count() or followed[target] == true {
+    if target < 0 or target >= entries.count or followed[target] == true {
         return -1
     }
     if entries[target] != 1 {
@@ -327,10 +328,10 @@ func note_the_seeds(total: Integer) {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             note_a_seed(instruction, definitions)
             index = index + 1
@@ -340,7 +341,7 @@ func note_the_seeds(total: Integer) {
     index = 0
     while index < total {
         var count = definitions[index]
-        crash count
+        crash count.class == Integer
         if count != 1 or index < function.parameter_count {
             seeded[index] = false
         }
@@ -351,10 +352,10 @@ func note_the_seeds(total: Integer) {
 func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definitions[register]
-        crash count
+        crash count.class == Integer
         definitions[register] = count + 1
         index = index + 1
     }
@@ -367,10 +368,10 @@ func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) 
 func seed_the_frame(total: Integer) {
     frame = LowOptimizationPasses.Frame(total)
     var index = 0
-    while index < seeded.count() {
+    while index < seeded.count {
         if seeded[index] == true {
             var value = seed_values[index]
-            crash value
+            crash value.class == Long
             frame.set(index, value, -1)
         }
         index = index + 1
@@ -381,7 +382,7 @@ func seed_the_frame(total: Integer) {
 func evaluate_the_block(block: LowIntermediaryRepresentation.LowBlock) {
     machine.reset()
     var total = machine.register_totals[function.key]
-    crash total
+    crash total.class == Integer
     frame.back_to_the_start(total)
     evaluate_the_instructions(block)
 }
@@ -389,7 +390,7 @@ func evaluate_the_block(block: LowIntermediaryRepresentation.LowBlock) {
 func evaluate_the_instructions(block: LowIntermediaryRepresentation.LowBlock) {
     kept = List<Compiler.Instruction>()
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         machine.is_checked = checks.is_checked_at(block.instructions, index)
         evaluate_the_instruction(instruction)
@@ -474,8 +475,7 @@ func is_simulated(instruction: Compiler.Instruction): Boolean {
 
 # ../../../documentation/architecture.md#a-checked-operation-is-two-instructions
 func keep_a_check(check: Compiler.Instruction) {
-    var checked = kept.last()
-    if checked and checked.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+    if kept.last and kept.last.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         kept.append(check)
     }
 }
@@ -483,13 +483,13 @@ func keep_a_check(check: Compiler.Instruction) {
 func give_up(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var register = operands.uses[index]
         poison_the_register(register)
         index = index + 1
     }
     index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var defined = operands.defines[index]
         frame.forget(defined)
         index = index + 1
@@ -557,11 +557,11 @@ func memo_key_of(call: LowIntermediaryRepresentation.Instructions.Call): String 
     var pieces = List<String>()
     pieces.append(call.function)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         fallback frame.tag_of(argument) == -1
         var value = frame.value_of(argument)
-        var written = value.to_string()
+        var written: String = value
         pieces.append(written)
         index = index + 1
     }
@@ -570,7 +570,7 @@ func memo_key_of(call: LowIntermediaryRepresentation.Instructions.Call): String 
 
 func evaluate_the_call(call: LowIntermediaryRepresentation.Instructions.Call) {
     var memo_key = memo_key_of(call)
-    var memoised = not memo_key.is_empty()
+    var memoised = not memo_key.is_empty
     if memoised and failed_calls.contains(memo_key) {
         give_up(call)
         return
@@ -632,30 +632,30 @@ func materialized(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
     fallback presence_tag == -1
     var reached = List<Integer>()
     fallback not machine.is_object(answer_tag) or reached_from(answer_tag, reached)
-    fallback holds_every_new_object(reached) and reached.count() <= most_answer_objects
+    fallback holds_every_new_object(reached) and reached.count <= most_answer_objects
     var bytes = 0
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var object = reached[index]
         var room = machine.sizes[object]
-        crash room
+        crash room.class == Integer
         bytes = bytes + room
         index = index + 1
     }
     fallback bytes <= most_answer_bytes
     var registers = List<Integer>()
     index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var object = reached[index]
         var made = made_or_addressed(object)
         registers.append(made)
         index = index + 1
     }
     index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var object = reached[index]
         var made = registers[index]
-        crash made
+        crash made.class == Integer
         var label = machine.untouched_text_label(object)
         if label < 0 {
             fill_the_object(object, made, reached, registers)
@@ -673,13 +673,13 @@ func materialized(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
 func reached_from(start: Integer, reached: List<Integer>): Boolean {
     reached.append(start)
     var index = 0
-    while index < reached.count() {
+    while index < reached.count {
         var object = reached[index]
         fallback object >= machine.watermark and machine.is_live(object)
         var held_tags = machine.word_tags[object]
-        crash held_tags
+        crash held_tags.class == List<Integer>
         var slot = 0
-        while slot < held_tags.count() {
+        while slot < held_tags.count {
             var tag = held_tags[slot]
             if machine.is_object(tag) and not reached.contains(tag) {
                 reached.append(tag)
@@ -716,7 +716,7 @@ func made_or_addressed(object: Integer): Integer {
 
 func allocation_of(object: Integer): Integer {
     var room = machine.sizes[object]
-    crash room
+    crash room.class == Integer
     var size_register = new_register()
     var size_made = LowIntermediaryRepresentation.Instructions.Constant(size_register, room)
     emit(size_made)
@@ -730,7 +730,7 @@ func allocation_of(object: Integer): Integer {
 
 func fill_the_object(object: Integer, made: Integer, reached: List<Integer>, registers: List<Integer>) {
     var room = machine.sizes[object]
-    crash room
+    crash room.class == Integer
     var slot = 0
     while slot * 8 < room {
         var word = machine.word_of(object, slot)
@@ -739,10 +739,39 @@ func fill_the_object(object: Integer, made: Integer, reached: List<Integer>, reg
             var pointer = pointer_register(tag, word, reached, registers)
             var stored = LowIntermediaryRepresentation.Instructions.Store(made, slot * 8, pointer, 'bits_64', "", false)
             emit(stored)
+        } else if slot == 0 and starts_with_its_class(object) {
+            store_the_class_word(made, word)
         } else if word != 0 {
             store_the_number(made, slot * 8, word, room - slot * 8)
         }
         slot = slot + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func starts_with_its_class(object: Integer): Boolean {
+    var class_id = machine.class_id_of(object)
+    return class_id > 0 and machine.program.tags_classes and machine.program.has_a_class_word(class_id)
+}
+
+# ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func store_the_class_word(made: Integer, word: Long) {
+    var class_number = word.bits_and(_low_16_bits_mask)
+    store_a_piece(made, 0, class_number, 'bits_16')
+    var shifted = word.shifted_right(16)
+    var mark = shifted.bits_and(_byte_mask)
+    if mark != 0 {
+        store_a_piece(made, 2, mark, 'bits_8')
+    }
+    var after_the_mark = word.shifted_right(24)
+    var last = after_the_mark.bits_and(_byte_mask)
+    if last != 0 {
+        store_a_piece(made, 3, last, 'bits_8')
+    }
+    var half = word.shifted_right(32)
+    var rest = half.bits_and(_low_32_bits_mask)
+    if rest != 0 {
+        store_a_piece(made, 4, rest, 'bits_32')
     }
 }
 
@@ -813,9 +842,9 @@ func pointer_register(tag: Integer, offset: Long, reached: List<Integer>, regist
 func base_register(tag: Integer, reached: List<Integer>, registers: List<Integer>): Integer {
     if machine.is_object(tag) {
         var position = reached.index_of(tag)
-        crash position
+        crash position.class == Integer
         var register = registers[position]
-        crash register
+        crash register.class == Integer
         return register
     }
     var made = new_register()
@@ -827,7 +856,7 @@ func base_register(tag: Integer, reached: List<Integer>, registers: List<Integer
     }
     var index = machine.function_of(tag)
     var name = machine.function_names[index]
-    crash name
+    crash name.class == String
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(made, name)
     emit(found)
     return made

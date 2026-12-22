@@ -3,7 +3,7 @@ var program = Program()
 var build = Build()
 
 var root = ".spite/a_programs_literals_are_proven_the_same_in_any_folder"
-var heavy = "var _length = 0\nvar _rounds = 250000\n\nfunc Heavy(from: String): Heavy? \{\n    var made = Heavy()\n    var index = 0\n    while index < _rounds \{\n        made._length = made._length + from.length()\n        index = index + 1\n    }\n    return made\n}\n"
+var heavy = "var _length = 0\nvar _rounds = 250000\n\nfunc Heavy(from: String): Heavy? \{\n    var made = Heavy()\n    var index = 0\n    while index < _rounds \{\n        made._length = made._length + from.length\n        index = index + 1\n    }\n    return made\n}\n"
 
 func AProgramsLiteralsAreProvenTheSameInAnyFolder() {
     reset()
@@ -18,7 +18,7 @@ func AProgramsLiteralsAreProvenTheSameInAnyFolder() {
 func answer_in(folder: String): String {
     make_directories(folder)
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var absolute = "{here}/{folder}/twin.spite"
     var own_path = absolute.replace("\\", "/")
     write_twin(folder, own_path)
@@ -41,12 +41,12 @@ func write_twin(folder: String, own_path: String) {
     }
     lines.append("    var paths = List<Path?>()")
     lines.append("    paths.append(\"{own_path}\")")
-    lines.append("    var made_count = made.count()")
-    lines.append("    var path_count = paths.count()")
+    lines.append("    var made_count = made.count")
+    lines.append("    var path_count = paths.count")
     lines.append("    var files = Twin.source_files")
-    lines.append("    var first = files.first()")
+    lines.append("    var first = files.first")
     lines.append("    crash first")
-    lines.append("    var file_count = files.count()")
+    lines.append("    var file_count = files.count")
     lines.append("    console.print(made_count, path_count, file_count, first.file_name)")
     lines.append("}")
     lines.append("")
@@ -56,14 +56,14 @@ func write_twin(folder: String, own_path: String) {
 
 func compile(folder: String): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var refused = errors.contains("error:")
     return "compile exit {code}, refused {refused}"
 }
@@ -77,12 +77,12 @@ func run_twin(folder: String): String {
     var process = Process(twin, no_arguments)
     process.working_directory = "{folder}/.spite/build"
     var code = process.run()
-    if not code {
+    if code.class != Integer {
         return "nothing"
     }
     var output = process.read_output_as_string()
-    crash output
-    var trimmed = output.trim()
+    crash output.class == String
+    var trimmed = output.trimmed
     return trimmed
 }
 
@@ -100,7 +100,7 @@ func make_directories(path: String) {
     var parts = path.split("/")
     var made = List<String>()
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         made.append(part)
         var joined = made.join("/")

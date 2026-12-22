@@ -1,0 +1,76 @@
+union Either {
+    InUnion
+    OtherUnion
+}
+
+type Titled {
+    title: String
+}
+
+var console = Console()
+
+func AttributesReadOnlyByWrittenCodeAreKept() {
+    write_into_json()
+    write_into_bytes()
+    compare()
+    walk()
+}
+
+func write_into_json() {
+    var in_union = InUnion("union")
+    write_a_union(in_union)
+    var other_union = OtherUnion(2)
+    write_a_union(other_union)
+    var in_list = [InList("list")]
+    var list_json: Json = in_list
+    console.print(list_json.text)
+    var in_dictionary = Dictionary<String, InDictionary>()
+    in_dictionary["held"] = InDictionary("dictionary")
+    var dictionary_json: Json = in_dictionary
+    console.print(dictionary_json.text)
+    var nested = Nested("nested")
+    var nesting = Nesting(nested)
+    var nesting_json: Json = nesting
+    console.print(nesting_json.text)
+}
+
+func write_a_union(either: Either) {
+    var json: Json = either
+    console.print(json.text)
+}
+
+func write_into_bytes() {
+    var in_bytes = [InBytes("bytes")]
+    var bytes: Buffer = in_bytes
+    console.print(bytes.filled_bytes)
+}
+
+func compare() {
+    var contained = [Contained("one")]
+    var same_contained = Contained("one")
+    var is_contained = contained.contains(same_contained)
+    console.print(is_contained)
+    var first = [Compared("list")]
+    var second = [Compared("list")]
+    console.print(first == second)
+    var deep = DeepCopied("deep")
+    var deeper = deep.deep_copy()
+    console.print(deeper == deep)
+}
+
+func walk() {
+    var debugged = [Debugged("debugged")]
+    console.debug(debugged)
+    var unsorted = [Sorted("b"), Sorted("a")]
+    var ordered = unsorted.sort_by_title()
+    console.print(ordered.count)
+    var mapped = [Mapped("mapped")]
+    var titles = mapped.map_titles()
+    console.print(titles)
+    var named = Named("through a type")
+    print_title(named)
+}
+
+func print_title(titled: Titled) {
+    console.print(titled.title)
+}

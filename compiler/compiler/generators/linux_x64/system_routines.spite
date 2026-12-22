@@ -1,6 +1,6 @@
 # ../../../documentation/architecture.md#the-targets
 
-var state = EmitterState()
+var state = Generators.X64.EmitterState()
 var encoder = Generators.X64.Encoder()
 var start_stack_label = -1
 var command_line_label = -1
@@ -68,10 +68,21 @@ var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
 var heap_state_label = -1
+var carries_every_routine = false
+var routine_names = List<String>()
+var routine_offsets = Dictionary<String, Integer>()
+var adopted_blocks_label = -1
+var unhandled_fault_label = -1
+var c_thread_maker_label = -1
+var c_thread_releaser_label = -1
 
 var _no_such_thread = "FD"
 var _thread_block_size = "00 20 00 00"
-var _thread_mapping_size = "00 30 04 04"
+var _beside_a_threads_stack = 274_432
+var _block_after_the_stack = 266_240
+var _record_after_the_stack = 4_064
+var _guard_page = 4096
+var _room_under_the_first_stack = 134_217_728
 var _signal_stack_size = "00 00 04 00"
 var _jump_if_below = 130
 var _jump_if_above_or_equal = 131
@@ -87,7 +98,6 @@ var _store_decimal_register = "7F"
 var _load_decimal_register = "6F"
 var _keeping = "51 52 56 57 41 50 41 51 41 52 41 53"
 var _giving_back = "41 5B 41 5A 41 59 41 58 5F 5E 5A 59 C3"
-var _first_thread_stack_limit = "B8 00 00 00 04"
 var _map_anonymous_pages_of_a_block = "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
@@ -97,7 +107,7 @@ var _largest_pooled_block = "00 00 04 00"
 var _heap_chunk_size = "00 00 40 00"
 var _heap_state_size = 160
 
-func SystemRoutines(starting_state: EmitterState) {
+func SystemRoutines(starting_state: Generators.X64.EmitterState) {
     state = starting_state
     encoder = starting_state.encoder
 }
@@ -110,7 +120,7 @@ func emit_the_start(entry: String): Integer {
     code("31 ED")
     at_label("48 89 25", start_stack_label)
     code("48 83 E4 F0")
-    raise_the_first_threads_stack_limit()
+    give_the_first_thread_its_stack()
     code(
         "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
     )
@@ -129,10 +139,35 @@ func emit_the_start(entry: String): Integer {
     return start
 }
 
+# ../../../documentation/architecture.md#a-thread-reserves-the-stack-its-frames-need
+func give_the_first_thread_its_stack() {
+    var reserved = state.value_allocation.reserved_stack
+    if reserved < _room_under_the_first_stack {
+        raise_the_first_threads_stack_limit()
+        return
+    }
+    with_a_size("31 FF BE", reserved + _guard_page)
+    code("BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05")
+    code(_is_a_failed_call)
+    var no_region = encoder.jump_if(_jump_if_above)
+    code("48 89 C7 BE 00 10 00 00 31 D2 B8 0A 00 00 00 0F 05")
+    with_a_size("48 8D A7", reserved + _guard_page)
+    land(no_region)
+}
+
+func with_a_size(text: String, size: Integer) {
+    code(text)
+    encoder.dword(size)
+}
+
+func thread_mapping_size(): Integer {
+    return state.value_allocation.reserved_stack + _beside_a_threads_stack
+}
+
 # ../../../documentation/architecture.md#the-linux-target
 func raise_the_first_threads_stack_limit() {
     code("48 83 EC 10 BF 03 00 00 00 48 89 E6 B8 61 00 00 00 0F 05")
-    code(_first_thread_stack_limit)
+    with_a_size("B8", state.value_allocation.reserved_stack)
     code("48 3B 44 24 08 48 0F 47 44 24 08 48 3B 04 24 48 0F 42 04 24 48 89 04 24")
     code("BF 03 00 00 00 48 89 E6 B8 A0 00 00 00 0F 05 48 83 C4 10")
 }
@@ -140,7 +175,7 @@ func raise_the_first_threads_stack_limit() {
 func emit_the_routines() {
     var names = List<String>()
     var index = 0
-    while index < state.import_fixups.count() {
+    while index < state.import_fixups.count {
         var fixup = state.import_fixups[index]
         if not names.contains(fixup.target) {
             names.append(fixup.target)
@@ -148,17 +183,17 @@ func emit_the_routines() {
         index = index + 1
     }
     index = 0
-    while index < state.library_imports.count() {
+    while index < state.library_imports.count {
         var library_name = state.library_imports[index]
         if not names.contains(library_name) {
             names.append(library_name)
         }
         index = index + 1
     }
-    if state.carries_every_routine {
+    if carries_every_routine {
         var every = every_routine()
         index = 0
-        while index < every.count() {
+        while index < every.count {
             var routine = every[index]
             if not names.contains(routine) {
                 names.append(routine)
@@ -166,7 +201,7 @@ func emit_the_routines() {
             index = index + 1
         }
     }
-    state.routine_names = names
+    routine_names = names
     if names.contains("GetProcAddress") or names.contains("LoadLibraryA") {
         emit_the_carried_functions()
     }
@@ -176,7 +211,7 @@ func emit_the_routines() {
 # ../../../documentation/architecture.md#the-linux-target
 func every_routine(): List<String> {
     var bodies = simple_bodies()
-    var every = bodies.keys()
+    var every = bodies.keys
     var written = written_routines()
     written.each(every.append)
     return every
@@ -184,7 +219,7 @@ func every_routine(): List<String> {
 
 # ../../../documentation/architecture.md#the-targets
 func emit_the_carried_functions() {
-    var library_bytes = "kernel".to_buffer()
+    var library_bytes: Buffer = "kernel"
     library_bytes.append(0)
     c_library_label = text_label(library_bytes)
     var bodies = Dictionary<String, String>()
@@ -193,24 +228,24 @@ func emit_the_carried_functions() {
     bodies["strlen"] = "31 C0 80 3C 07 00 74 05 48 FF C0 EB F5 C3"
     bodies["exit"] = "B8 E7 00 00 00 0F 05"
     bodies["_exit"] = "B8 E7 00 00 00 0F 05"
-    var system_calls = system_call_numbers.keys()
+    var system_calls = system_call_numbers.keys
     var call_index = 0
-    while call_index < system_calls.count() {
+    while call_index < system_calls.count {
         var call_name = system_calls[call_index]
         var number = system_call_numbers[call_name]
-        crash call_name and number
+        crash number.class == Integer
         bodies[call_name] = system_call_body(number)
         carried_names.append(call_name)
         call_index = call_index + 1
     }
     var index = 0
-    while index < carried_names.count() {
+    while index < carried_names.count {
         var name = carried_names[index]
         encoder.align_to(16)
         var carried_at = encoder.position()
         carried_offsets.append(carried_at)
         emit_a_carried_body(name, bodies)
-        var name_bytes = name.to_buffer()
+        var name_bytes: Buffer = name
         name_bytes.append(0)
         var label = text_label(name_bytes)
         carried_name_labels.append(label)
@@ -241,7 +276,7 @@ func hexadecimal_byte(value: Integer): String {
     var digits = "0123456789ABCDEF"
     var high_digit = digits.slice(value / 16, value / 16 + 1)
     var low_digit = digits.slice(value % 16, value % 16 + 1)
-    crash high_digit and low_digit
+    crash high_digit.class == String and low_digit.class == String
     return "{high_digit}{low_digit}"
 }
 
@@ -251,7 +286,7 @@ func emit_a_carried_body(name: String, bodies: Dictionary<String, String>) {
         return
     }
     var body = bodies[name]
-    crash body
+    crash body.class == String
     code(body)
 }
 
@@ -273,11 +308,11 @@ func emit_the_function_finding() {
     var in_a_shared_object = encoder.jump_if(_jump_if_not_equal)
     var found_jumps = List<Integer>()
     var index = 0
-    while index < carried_names.count() {
+    while index < carried_names.count {
         var label = carried_name_labels[index]
         var offset = carried_offsets[index]
-        crash label
-        crash offset
+        crash label.class == Integer
+        crash offset.class == Integer
         at_label("48 8D 3D", label)
         code("48 89 D6")
         call_at(comparing_routine)
@@ -327,7 +362,7 @@ func call_at(routine: Integer) {
 
 func text_label(bytes: Buffer): Integer {
     state.program.data.append(bytes)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
@@ -335,7 +370,7 @@ func text_label(bytes: Buffer): Integer {
 # ../../../documentation/architecture.md#the-linux-target
 func carried(): List<String> {
     var every = ["write", "isatty", "strlen", "exit", "_exit", "c_thread_makers"]
-    var system_calls = system_call_numbers.keys()
+    var system_calls = system_call_numbers.keys
     system_calls.each(every.append)
     return every
 }
@@ -343,7 +378,7 @@ func carried(): List<String> {
 # ../../../documentation/architecture.md#the-linux-target
 func answers(name: String): Boolean {
     var simple = simple_body(name)
-    if simple {
+    if simple.class == String {
         return true
     }
     var written = written_routines()
@@ -384,14 +419,9 @@ func written_routines(): List<String> {
     ]
 }
 
-# ../../../documentation/optimizations.md#the-stack-guard-is-a-call-of-the-system
-func routine_name(_family: String, name: String, _decimal_size: Integer): String {
-    return name
-}
-
 func emit_a_routine(name: String) {
     encoder.align_to(16)
-    state.routine_offsets[name] = encoder.position()
+    routine_offsets[name] = encoder.position()
     code(_keeping)
     emit_the_body(name)
     code(_giving_back)
@@ -399,7 +429,7 @@ func emit_a_routine(name: String) {
 
 func emit_the_body(name: String) {
     var simple = simple_body(name)
-    if simple {
+    if simple.class == String {
         code(simple)
     } else if name == "LoadLibraryA" {
         emit_the_library_opening()
@@ -448,7 +478,9 @@ func emit_the_threads_body(name: String) {
         code("48 8D B9 00 1F 00 00 8B 17 85 D2 74 0E 31 F6 45 31 D2 B8 CA 00 00 00 0F 05 EB EC 31 C0")
     } else if name == "CloseHandle" or name == "let_the_thread_go" {
         code("48 81 F9 00 00 01 00 72 1D 8B 81 00 1F 00 00 85 C0 75 13")
-        code("48 8B B9 08 1F 00 00 BE {_thread_mapping_size} B8 0B 00 00 00 0F 05 {_answer_one}")
+        var mapped = thread_mapping_size()
+        with_a_size("48 8B B9 08 1F 00 00 BE", mapped)
+        code("B8 0B 00 00 00 0F 05 {_answer_one}")
     } else if name == "lock" {
         code("48 89 CF BA 01 00 00 00 31 C0 F0 0F B1 17 74 21")
         code("B8 02 00 00 00 87 07 85 C0 74 16 BE 80 00 00 00 BA 02 00 00 00 45 31 D2 B8 CA 00 00 00 0F 05 EB DF 31 C0")
@@ -494,6 +526,7 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["SetEvent"] = _answer_one
     bodies["CreateEventA"] = _answer_one
     bodies["SetThreadStackGuarantee"] = _answer_one
+    bodies["RtlInstallFunctionTableCallback"] = _answer_one
     bodies["rearm_the_guard"] = _answer_one
     bodies["GetLastError"] = _answer_zero
     bodies["SetLastError"] = _answer_zero
@@ -506,17 +539,28 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
     bodies["GetModuleHandleA"] = "48 B8 00 00 40 00 00 00 00 00"
+    bodies["GetModuleHandleExA"] = "48 8D 82 00 00 C0 FF 48 C1 E8 1F 75 0E 49 C7 00 00 00 40 00 {_answer_one} EB 02 {_answer_zero}"
+    bodies["GetModuleFileNameA"] = "48 B8 6C 66 2F 65 78 65 00 00 50 48 B8 2F 70 72 6F 63 2F 73 65 50 48 89 E7 48 89 D6 44 89 C2 B8 59 00 00 00 0F 05 48 83 C4 10 48 85 C0 79 02 {_answer_zero}"
+    bodies["CreateFileA"] = "48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 79 04 48 83 C8 FF"
+    bodies["GetFileSize"] = "48 89 CF 31 F6 BA 02 00 00 00 B8 08 00 00 00 0F 05"
+    bodies["CreateFileMappingA"] = "48 89 C8"
+    bodies["MapViewOfFile"] = "48 8B 74 24 68 49 89 C8 31 FF BA 01 00 00 00 41 BA 02 00 00 00 45 31 C9 B8 09 00 00 00 0F 05 48 3D 00 F0 FF FF 76 02 {_answer_zero}"
     return bodies
 }
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_thread_start() {
-    code("41 50 41 51 31 FF BE {_thread_mapping_size} BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9")
+    var reserved = state.value_allocation.reserved_stack
+    var mapped = thread_mapping_size()
+    with_a_size("41 50 41 51 31 FF BE", mapped)
+    code("BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9")
     code("B8 09 00 00 00 0F 05 41 59 41 58")
     code(_is_a_failed_call)
     var no_region = encoder.jump_if(_jump_if_above)
     code("48 89 C7 BE 00 10 00 00 31 D2 B8 0A 00 00 00 0F 05")
-    code("48 8D B7 E0 0F 00 04 4C 89 06 4C 89 4E 08 4C 8D 8F 00 10 04 04 4D 89 09 49 89 B9 08 1F 00 00")
+    with_a_size("48 8D B7", reserved + _record_after_the_stack)
+    with_a_size("4C 89 06 4C 89 4E 08 4C 8D 8F", reserved + _block_after_the_stack)
+    code("4D 89 09 49 89 B9 08 1F 00 00")
     code("49 8D 91 00 1F 00 00 49 89 D2 45 31 C0 BF 00 0F 3D 00 B8 38 00 00 00 0F 05 48 85 C0")
     var child = encoder.jump_if(_jump_if_equal)
     var refused = encoder.jump_if(_jump_if_negative)
@@ -530,7 +574,8 @@ func emit_the_thread_start() {
     emit_the_c_block_release()
     code("89 DF B8 3C 00 00 00 0F 05")
     land(refused)
-    code("49 8B B9 08 1F 00 00 BE {_thread_mapping_size} B8 0B 00 00 00 0F 05")
+    with_a_size("49 8B B9 08 1F 00 00 BE", mapped)
+    code("B8 0B 00 00 00 0F 05")
     land(no_region)
     code(_answer_zero)
     land(started)
@@ -623,11 +668,11 @@ func emit_the_adopted_block_kept() {
 }
 
 func adopted_blocks(): Integer {
-    if state.adopted_blocks_label < 0 {
-        state.adopted_blocks_label = zeroed_label(8)
-        state.program.name_state(state.adopted_blocks_label, "c_thread.adopted")
+    if adopted_blocks_label < 0 {
+        adopted_blocks_label = zeroed_label(8)
+        state.program.name_state(adopted_blocks_label, "c_thread.adopted")
     }
-    return state.adopted_blocks_label
+    return adopted_blocks_label
 }
 
 # ../../../documentation/architecture.md#the-linux-target
@@ -649,11 +694,11 @@ func emit_the_filter_keeping() {
 }
 
 func unhandled_fault(): Integer {
-    if state.unhandled_fault_label < 0 {
-        state.unhandled_fault_label = zeroed_label(8)
-        state.program.name_state(state.unhandled_fault_label, "fault.unhandled")
+    if unhandled_fault_label < 0 {
+        unhandled_fault_label = zeroed_label(8)
+        state.program.name_state(unhandled_fault_label, "fault.unhandled")
     }
-    return state.unhandled_fault_label
+    return unhandled_fault_label
 }
 
 func decimal_registers(opcode: String) {
@@ -681,20 +726,20 @@ func emit_the_c_thread_makers() {
 
 func c_thread_maker(): Integer {
     c_thread_labels()
-    return state.c_thread_maker_label
+    return c_thread_maker_label
 }
 
 func c_thread_releaser(): Integer {
     c_thread_labels()
-    return state.c_thread_releaser_label
+    return c_thread_releaser_label
 }
 
 func c_thread_labels() {
-    fallback state.c_thread_maker_label < 0
-    state.c_thread_maker_label = zeroed_label(8)
-    state.program.name_state(state.c_thread_maker_label, "c_thread.maker")
-    state.c_thread_releaser_label = zeroed_label(8)
-    state.program.name_state(state.c_thread_releaser_label, "c_thread.releaser")
+    fallback c_thread_maker_label < 0
+    c_thread_maker_label = zeroed_label(8)
+    state.program.name_state(c_thread_maker_label, "c_thread.maker")
+    c_thread_releaser_label = zeroed_label(8)
+    state.program.name_state(c_thread_releaser_label, "c_thread.releaser")
 }
 
 # ../../../documentation/architecture.md#the-linux-target
@@ -722,7 +767,7 @@ func emit_the_fault_listening() {
     code("48 89 44 24 10 48 C7 44 24 18 00 00 00 00")
     var signals = ["0B", "07", "08", "04"]
     var index = 0
-    while index < signals.count() {
+    while index < signals.count {
         var signal = signals[index]
         code("BF {signal} 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05")
         index = index + 1
@@ -1047,7 +1092,7 @@ func emit_the_unwinding() {
 # ../../../documentation/architecture.md#the-linux-target
 func resumable_table(): Integer {
     var room = Buffer()
-    var count = state.resumable_starts.count()
+    var count = state.resumable_starts.count
     append_a_dword(room, count)
     append_a_dword(room, 0)
     var index = 0
@@ -1055,14 +1100,14 @@ func resumable_table(): Integer {
         var start = state.resumable_starts[index]
         var end = state.resumable_ends[index]
         var outgoing = state.resumable_rooms[index]
-        crash start and end and outgoing
+        crash start.class == Integer and end.class == Integer and outgoing.class == Integer
         append_a_dword(room, start)
         append_a_dword(room, end)
         append_a_dword(room, outgoing)
         index = index + 1
     }
     state.program.data.append(room)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
@@ -1072,7 +1117,7 @@ func append_a_dword(room: Buffer, value: Integer) {
     var index = 0
     while index < 4 {
         var low: Byte? = rest % 256
-        crash low
+        crash low.class == Byte
         room.append(low)
         rest = rest / 256
         index = index + 1
@@ -1109,12 +1154,12 @@ func write_the_backslashes(copying: Integer) {
 
 func write_and_leave(text: String) {
     var message = "spite: {text}\n"
-    var bytes = message.to_buffer()
+    var bytes: Buffer = message
     state.program.data.append(bytes)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     at_label("48 8D 35", label)
-    var length = bytes.count()
+    var length = bytes.filled_bytes
     code("BA")
     encoder.dword(length)
     code("BF 02 00 00 00 B8 01 00 00 00 0F 05 BF 01 00 00 00 B8 E7 00 00 00 0F 05")
@@ -1123,19 +1168,19 @@ func write_and_leave(text: String) {
 func constant_label(text: String): Integer {
     var room = Buffer()
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)
         var high = digit_of(high_code)
         var low = digit_of(low_code)
         var value: Byte? = high * 16 + low
-        crash value
+        crash value.class == Byte
         room.append(value)
         index = index + 3
     }
     state.program.data.append(room)
-    var label = state.program.data.count() - 1
+    var label = state.program.data.count - 1
     state.program.constant_labels[label] = true
     return label
 }
@@ -1148,12 +1193,12 @@ func zeroed_label(size: Integer): Integer {
         index = index + 1
     }
     state.program.data.append(room)
-    return state.program.data.count() - 1
+    return state.program.data.count - 1
 }
 
 func code(text: String) {
     var index = 0
-    var count = text.length()
+    var count = text.length
     while index + 1 < count {
         var high_code = text.byte_at(index)
         var low_code = text.byte_at(index + 1)

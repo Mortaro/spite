@@ -1,0 +1,55 @@
+# ../../../documentation/hot_reload.md#the-manifest
+
+var no_program = LowIntermediaryRepresentation.LoweredProgram()
+var no_shape = Direct()
+var no_allocation = Allocation.Registers()
+var no_keeping = PlainBlocks()
+var no_convention = CallingConvention()
+var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
+var no_code = Buffer()
+var spans = FunctionSpans(emitter, no_code)
+
+func ReloadHostWriting(starting_spans: FunctionSpans) {
+    spans = starting_spans
+    emitter = starting_spans.emitter
+}
+
+# ../../../documentation/architecture.md#the-targets
+func written(writer: ExecutableLayout): Model.ReloadHost {
+    var host = Model.ReloadHost()
+    host.text_base = writer.layout.code_address(0)
+    host.routines = spans.routines_digest
+    var index = 0
+    while index < spans.keys.count {
+        var key = spans.keys[index]
+        var start = spans.starts[index]
+        crash start.class == Integer
+        var stub = writer.layout.code_address(start)
+        var label = emitter.state.call_shape.slot_labels[key]
+        crash label.class == Integer
+        var slot = writer.layout.label_address(label)
+        var digest = spans.digests[key]
+        crash digest.class == String
+        var owner = spans.owner_of(key)
+        host.add_a_function(key, stub, slot, digest, owner)
+        index = index + 1
+    }
+    add_the_states(host, writer)
+    writer.add_the_imports(host)
+    return host
+}
+
+func add_the_states(host: Model.ReloadHost, writer: ExecutableLayout) {
+    var labels = emitter.state.program.state_names.keys
+    var index = 0
+    while index < labels.count {
+        var label = labels[index]
+        var name = emitter.state.program.state_names[label]
+        crash name.class == String
+        if not name.is_empty {
+            var address = writer.layout.label_address(label)
+            host.add_a_state(name, address)
+        }
+        index = index + 1
+    }
+}

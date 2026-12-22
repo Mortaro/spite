@@ -18,7 +18,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 # ../../../documentation/optimizations.md#short-text-lives-inside-its-string
 func plain_text_room(high: HighIntermediaryRepresentation.HighProgram): Integer {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.key() == "String._attribute_defaults" {
             return room_of_the_defaults(function)
@@ -29,21 +29,22 @@ func plain_text_room(high: HighIntermediaryRepresentation.HighProgram): Integer 
 }
 
 func room_of_the_defaults(function: HighIntermediaryRepresentation.HighFunction): Integer {
+    var library_members = Symbols.LibraryMembers()
     var statements = function.body.statements
-    if statements.count() != 2 {
+    if statements.count != 2 {
         return -1
     }
     var room = -1
     var length_is_zero = false
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
             var name = statement.attribute.name
-            if name == "_buffer" {
+            if name == library_members.buffer {
                 room = buffer_room_of(statement.value)
             }
-            if name == "_length" {
+            if name == library_members.length {
                 length_is_zero = is_zero(statement.value)
             }
         }
@@ -66,7 +67,7 @@ func buffer_room_of(value: Compiler.Value?): Integer {
 }
 
 func room_made(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
-    if made.value_type.name != "Buffer" or made.arguments.count() != 1 or not made.constructor {
+    if made.value_type.name != "Buffer" or made.arguments.count != 1 or not made.constructor {
         return -1
     }
     var constructor = made.constructor
@@ -93,7 +94,7 @@ func small_number(number: Long): Integer {
         return -1
     }
     var fitted: Integer? = number
-    crash fitted
+    crash fitted.class == Integer
     return fitted
 }
 

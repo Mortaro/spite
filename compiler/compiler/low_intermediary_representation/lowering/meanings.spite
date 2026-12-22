@@ -34,6 +34,16 @@ func is_signed(of_type: Model.Type): Boolean {
     return scalar.is_signed and not scalar.is_decimal
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func fits_an_integer(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable and not is_a_decimal(of_type)
+    var width = width_of(of_type)
+    if width == 'bits_32' {
+        return is_signed(of_type)
+    }
+    return width != 'bits_64'
+}
+
 func is_a_decimal(of_type: Model.Type): Boolean {
     fallback of_type.kind == 'scalar'
     var scalar = scalars.of(of_type.name)
@@ -77,21 +87,22 @@ func item_size_of(element: Model.Type): Integer {
 }
 
 func operator_of(name: String): LowIntermediaryRepresentation.Instructions.Arithmetic.Operator? {
-    if name == "_bits_and" {
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.number_intrinsic_bits_and {
         return 'bits_and'
-    } else if name == "_bits_or" {
+    } else if name == library_members.number_intrinsic_bits_or {
         return 'bits_or'
-    } else if name == "_bits_xor" or name == "_bits_not" {
+    } else if name == library_members.number_intrinsic_bits_xor or name == library_members.number_intrinsic_bits_not {
         return 'bits_xor'
-    } else if name == "_shifted_left" {
+    } else if name == library_members.number_intrinsic_shifted_left {
         return 'shift_left'
-    } else if name == "_shifted_right" {
+    } else if name == library_members.number_shifted_right_unchecked {
         return 'shift_right'
-    } else if name == "_wrapping_sum" {
+    } else if name == library_members.number_intrinsic_wrapping_sum {
         return 'add'
-    } else if name == "_wrapping_subtract" {
+    } else if name == library_members.number_intrinsic_wrapping_subtract {
         return 'subtract'
-    } else if name == "_wrapping_multiply" {
+    } else if name == library_members.number_intrinsic_wrapping_multiply {
         return 'multiply'
     } else if is_read_as_the_other_sign(name) {
         return 'bits_or'
@@ -100,11 +111,13 @@ func operator_of(name: String): LowIntermediaryRepresentation.Instructions.Arith
 }
 
 func is_read_as_the_other_sign(name: String): Boolean {
-    return name == "_bits_as_unsigned" or name == "_bits_as_signed"
+    var library_members = Symbols.LibraryMembers()
+    return name == library_members.number_intrinsic_bits_as_unsigned or name == library_members.number_intrinsic_bits_as_signed
 }
 
 func right_operand(name: String): Operand {
-    if name == "_bits_not" {
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.number_intrinsic_bits_not {
         return 'every_bit'
     }
     if is_read_as_the_other_sign(name) {
@@ -131,11 +144,13 @@ func number_operation(
 }
 
 func hands_on_the_receiver(name: String): Boolean {
-    return name == "_bits" or name == "_bits_as_float" or name == "_bits_as_double"
+    var library_members = Symbols.LibraryMembers()
+    return name == library_members.number_intrinsic_bits or name == library_members.number_intrinsic_bits_as_float or name == library_members.number_intrinsic_bits_as_double
 }
 
 func hands_on_the_argument(name: String): Boolean {
-    return name == "_key_bits"
+    var library_members = Symbols.LibraryMembers()
+    return name == library_members.dictionary_key_bits
 }
 
 func is_a_buffer_access(call: HighIntermediaryRepresentation.Values.Call, verb: String): Boolean {
@@ -167,15 +182,15 @@ func store_of(call: HighIntermediaryRepresentation.Values.Call): LowIntermediary
 
 func text_numbers(text: String): Dictionary<String, Integer> {
     var held = Dictionary<String, Integer>()
-    held["_length"] = text.length()
+    held["_length"] = text.length
     return held
 }
 
 func text_buffer_numbers(text: String): Dictionary<String, Integer> {
-    var length = text.length()
+    var length = text.length
     var held = Dictionary<String, Integer>()
-    held["_capacity"] = length
-    held["item_count"] = length
+    held["reserved_bytes"] = length
+    held["filled_bytes"] = length
     return held
 }
 
@@ -200,6 +215,6 @@ func range_bounds(given: Model.Type, wanted: Model.Type): List<RangeBound> {
 
 func whole_bound_of(bound: String): Long {
     var read: Long? = bound
-    crash read
+    crash read.class == Long
     return read
 }

@@ -1,0 +1,40 @@
+var console = Console()
+var program = Program()
+
+var _item_count = 4000
+
+func APassIsWeighedThroughWhatItAssigns() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    items.each_settle()
+    var total = items.sum_total()
+    console.print("settled:", total)
+    var functions = _high_ir().split("\nfunction ")
+    var is_banded = functions.any(_runs_the_bands)
+    console.print("runs in bands:", is_banded)
+}
+
+func _runs_the_bands(written: String): Boolean {
+    var name = written.split("(").first
+    crash name.class == String
+    return name.ends_with("_each_range_settle$bands")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

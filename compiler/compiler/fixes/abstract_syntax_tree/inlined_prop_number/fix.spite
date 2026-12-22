@@ -9,17 +9,17 @@ func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List
     var found = List<Diagnostics.Problem>()
     var candidates = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             candidates.append(declaration)
         }
         index = index + 1
     }
-    fallback not candidates.is_empty()
+    fallback not candidates.is_empty
     var walk = AbstractSyntaxTree.Walk(file)
     index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
         fix_when_fixable(candidate, file, walk, found, class_name)
         index = index + 1
@@ -42,7 +42,7 @@ func fix_when_fixable(
     walk.expressions.each(count_a_plain_mention)
     file.declarations.each(count_in_a_declaration)
     var answer = rule.check(attribute, whole_reads, other_mentions)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     var prop = read_at
     crash prop
     crash attribute.value
@@ -50,11 +50,11 @@ func fix_when_fixable(
     var number = printer.text()
     prop.value = attribute.value
     var place = 0
-    while place < file.declarations.count() {
+    while place < file.declarations.count {
         var declared = file.declarations[place]
         if declared === attribute {
             file.declarations.remove_at(place)
-            place = file.declarations.count()
+            place = file.declarations.count
         }
         place = place + 1
     }

@@ -16,6 +16,7 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
 func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = statement_found.statement
     if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+        fallback statement_found.holder and not walked.waits(statement_found)
         fix_a_switch(statement_found, statement)
     }
 }
@@ -26,23 +27,18 @@ func fix_a_switch(
 ) {
     var path = walked.file.path
     var repeated = rule.check_a_repeated_case(statement, path)
-    while repeated.is_fixable() {
+    while repeated.is_fixable {
         remove_a_repeated_case(statement_found, statement)
         repeated = rule.check_a_repeated_case(statement, path)
     }
     var question = rule.check_a_question(statement, path)
-    if question.is_fixable() {
+    if question.is_fixable {
         write_the_question(statement_found, statement)
         return
     }
     var early = rule.check_an_early_if(statement, path)
-    if early.is_fixable() {
+    if early.is_fixable {
         write_an_early_if(statement_found, statement)
-        return
-    }
-    var exception = rule.check_an_exception(statement, path)
-    if exception.is_fixable() {
-        write_an_if_and_else(statement_found, statement)
     }
 }
 
@@ -55,11 +51,14 @@ func remove_a_repeated_case(
     crash repeated
     var name = printed(repeated.value)
     statement.cases.remove_at(index)
+    var nothing_written = List<Compiler.WrittenStatement>()
+    walked.mark_replaced(statement_found, nothing_written)
     tell(
         statement_found,
         statement.line,
         "this switch had two cases for {name} that did the same thing; removed the second",
     )
+    told_a_removal()
 }
 
 func write_the_question(
@@ -104,11 +103,11 @@ func write_an_early_if(
     )
 }
 
-func write_an_if_and_else(
-    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
+func if_and_else_of(
     statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
-) {
-    var path = walked.file.path
+    path: String,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement {
     var exception_index = rule.exception_case_index(statement, path)
     var shared_index = rule.shared_index(statement, path)
     var exception = statement.cases[exception_index]
@@ -120,16 +119,7 @@ func write_an_if_and_else(
     var else_branch = block_of(shared.body)
     var chosen = AbstractSyntaxTree.Shapes.Statements.IfStatement(compared, then_branch, else_branch)
     chosen.line = statement.line
-    var written = List<Compiler.WrittenStatement>()
-    written.append(chosen)
-    replace(statement_found, statement, written)
-    var shown = printed(compared)
-    var name = printed(exception.value)
-    tell(
-        statement_found,
-        statement.line,
-        "every case of this switch but '{name}' did the same thing; wrote 'if {shown}' with the shared case in its 'else'",
-    )
+    return chosen
 }
 
 func case_other_than(
@@ -187,9 +177,10 @@ func replace(
     written: List<Compiler.WrittenStatement>,
 ) {
     crash statement_found.holder
+    walked.mark_replaced(statement_found, written)
     var statements = statement_found.holder.statements
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var held = statements[index]
         var is_the_switch = held.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement and held.line == statement.line
         if is_the_switch {
@@ -202,7 +193,7 @@ func replace(
 }
 
 func insert_at(statements: List<Compiler.WrittenStatement>, at: Integer, written: List<Compiler.WrittenStatement>) {
-    var index = written.count() - 1
+    var index = written.count - 1
     while index >= 0 {
         var statement = written[index]
         crash statement
@@ -215,6 +206,11 @@ func printed(expression: Compiler.Expression?): String {
     crash expression
     var printer = Printers.Spite.ExpressionPrinter(expression)
     return printer.text()
+}
+
+func told_a_removal() {
+    crash found.last
+    found.last.removes_code = true
 }
 
 func tell(statement_found: AbstractSyntaxTree.Walk.Found.Statement, line: Integer, text: String) {

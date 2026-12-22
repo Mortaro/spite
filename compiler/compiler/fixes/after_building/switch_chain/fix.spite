@@ -10,7 +10,7 @@ func fixed(
     refused: Validators.Answer,
 ) {
     var answer = rule.check_a_rewrite(context, refused)
-    if not answer.is_fixable() {
+    if not answer.is_fixable {
         context.tell_and_go_on(refused)
         return
     }
@@ -18,19 +18,19 @@ func fixed(
     crash tree
     var cases = List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>()
     var index = 0
-    while index < rule.case_values.count() {
+    while index < rule.case_values.count {
         var value = rule.case_values[index]
         var answered = rule.case_answers[index]
         var line = rule.case_lines[index]
-        crash value and answered and line
+        crash value and answered and line.class == Integer
         var named = case_of(value, answered, line)
         cases.append(named)
         index = index + 1
     }
     index = 0
-    while index < rule.missing.count() {
+    while index < rule.missing.count {
         var name = rule.missing[index]
-        crash name and rule.fall_through
+        crash rule.fall_through
         var left_out = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('symbol_literal', name)
         left_out.line = rule.first_line
         var gathered = case_of(left_out, rule.fall_through, rule.first_line)
@@ -44,8 +44,8 @@ func fixed(
     written.append(chosen)
     var none_moved = List<Compiler.WrittenStatement>()
     var path = context.path()
-    var said = "these {rule.links.count()} 'if's each compared '{rule.subject}' with one of its enum values and returned; wrote 'switch {rule.subject}' with a case for each value"
-    if not rule.missing.is_empty() {
+    var said = "these {rule.links.count} 'if's each compared '{rule.subject}' with one of its enum values and returned; wrote 'switch {rule.subject}' with a case for each value"
+    if not rule.missing.is_empty {
         var left_out_names = rule.shown_missing()
         said = "{said}, what followed them being the case of {left_out_names}"
     }
@@ -56,9 +56,8 @@ func fixed(
     var block = context.block_statements
     writer.replaced_later(tree, block, rule.first_line, written, none_moved, problem)
     index = 0
-    while index < rule.removed_lines.count() {
+    while index < rule.removed_lines.count {
         var removed = rule.removed_lines[index]
-        crash removed
         writer.removed_with_the_last_fix(block, removed)
         index = index + 1
     }

@@ -9,9 +9,34 @@ func check(
     var before = context.block_statements[index - 1]
     if before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         var carried = carried_value_of(built, before.line)
-        return check_a_pair(context, before, returned, carried)
+        var answer = check_a_pair(context, before, returned, carried)
+        if answer.is_a_mistake {
+            return answer
+        }
     }
-    return Validators.Answer()
+    return check_a_held_tag(context, returned)
+}
+
+# ../../../../../documentation/markup.md#a-local-that-only-returns-its-tag
+func check_a_held_tag(
+    context: HighIntermediaryRepresentation.Building.Context,
+    returned: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
+): Validators.Answer {
+    var value = returned.value
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    var held = sites.tag_held_before(context, returned.line, value.name)
+    fallback held
+    fallback context.current_function.declaration
+    fallback context.current_function.declaration.result
+    var types = Printers.Spite.TypePrinter(context.current_function.declaration.result)
+    var result = types.text()
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake_at(
+        context,
+        held.line,
+        "'{held.name}' is declared only to be returned on the next line: write its tag after 'return', since 'return' already makes the value the function's {result}",
+    )
 }
 
 func check_a_pair(
@@ -53,15 +78,16 @@ func check_a_rewrite(
     context: HighIntermediaryRepresentation.Building.Context,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     var tree = sites.tree_as_written(context)
     fallback tree
     var returned = context.block_statements[context.block_index]
     crash returned
     var block = sites.block_as_written(context, tree, returned.line)
-    fallback block
-    fallback sites.fixes_the_built_tree(context) or sites.returns_a_plain_local(block, returned.line)
+    fallback block.class == List<Compiler.WrittenStatement>
+    var is_plain = sites.returns_a_plain_local(block, returned.line)
+    fallback sites.fixes_the_built_tree(context) or is_plain or sites.returns_a_held_tag(block, returned.line)
     var fixable = Validators.Answer()
     fixable.fix = "return the value itself"
     return fixable
@@ -88,7 +114,7 @@ func converts_only_on_its_own_line(carried: Compiler.Value?): Boolean {
 }
 
 func carried_value_of(built: List<Compiler.Statement>, line: Integer): Compiler.Value? {
-    var index = built.count() - 1
+    var index = built.count - 1
     while index >= 0 {
         var statement = built[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.line == line {

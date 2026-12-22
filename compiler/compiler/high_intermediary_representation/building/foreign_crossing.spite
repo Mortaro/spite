@@ -19,7 +19,7 @@ func check_an_argument(value: Compiler.Value) {
         var signature = crossing.signature_or_empty()
         var names = List<String>()
         var index = 0
-        while index < signature.parameters.count() {
+        while index < signature.parameters.count {
             var position = index + 1
             names.append("argument {position}")
             index = index + 1
@@ -39,7 +39,7 @@ func c_class_of(crossing: Model.Type?): Model.ClassModel? {
     fallback crossing.name.starts_with("DynamicLibrary.")
     fallback context.has_a_class(crossing)
     var model = context.class_of(crossing)
-    fallback not model.declared_attributes.is_empty()
+    fallback not model.declared_attributes.is_empty
     var held = attribute_of(model)
     var held_type = held.attribute_type
     if held_type.kind == 'shape' {
@@ -59,7 +59,7 @@ func crosses_by_value(given: Compiler.Value): Boolean {
 }
 
 func attribute_of(model: Model.ClassModel): Model.AttributeModel {
-    var held = model.held_by_c()
+    var held = model.held_by_c
     crash held
     return held
 }
@@ -111,14 +111,21 @@ func passed_name(value: Compiler.Value): String {
 
 func handover_place(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     var literals = Literals(values.context, values)
-    var count = call.arguments.count()
+    var count = call.arguments.count
     var foreign_answer = foreign.check_two_arguments(context, count)
     foreign_answer.tell()
+    if foreign_answer.is_a_mistake {
+        values.go_on_past_a_mistake()
+        return ""
+    }
     var written_place = call.arguments[1]
     var place = literals.symbol_text_of(written_place)
     foreign_answer = foreign.check_a_written_place(context, place)
     foreign_answer.tell()
-    crash place
+    if place.class != String {
+        values.go_on_past_a_mistake()
+        return ""
+    }
     var written_function = call.arguments[0]
     crash written_function
     var value = values.value_of(written_function, null)
@@ -198,7 +205,7 @@ func check_the_reach_of(
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_block(declaration.body)
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         check_a_reached_name(owner, handed, reached, found.expression, written, followed)
         index = index + 1
@@ -229,7 +236,7 @@ func follow_a_called_function(
     fallback name != handed.name and not followed.contains(name)
     followed.append(name)
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var called = owner.declared_functions[index]
         if called.name == name {
             check_the_reach_of(owner, handed, called, written, followed)

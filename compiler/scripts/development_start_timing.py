@@ -32,6 +32,7 @@ import psutil
 compiler, folder, change, lines_text = sys.argv[1], os.path.abspath(sys.argv[2]), sys.argv[3], sys.argv[4]
 change_parts = change.split('\t') if change else []
 flags = sys.argv[sys.argv.index('--') + 1:]
+only_validates = '--validate-unreached' in flags and '--build' not in flags
 typed_lines = [line for line in lines_text.split('\n') if line.strip()]
 timeout = float(os.environ.get('TIMEOUT', '900'))
 settle = float(os.environ.get('SETTLE', '10'))
@@ -206,9 +207,9 @@ def one_run(number):
             if text.strip():
                 first_line = now
                 first_line_text = text.strip().split('\n')[0].strip()[:120]
-            elif compiler_end is not None and not program_alive and (program_at is not None or 'check' in ' '.join(flags)):
+            elif compiler_end is not None and not program_alive and (program_at is not None or only_validates):
                 first_line = now
-                first_line_text = '(nothing printed: the program or the check ended)'
+                first_line_text = '(nothing printed: the program or the validation ended)'
             elif port is not None and program_alive and listens(port):
                 first_line = now
                 first_line_text = '(nothing printed: the program listens for typed lines)'
@@ -223,9 +224,9 @@ def one_run(number):
             answered_at = time.time() - started
         if answered_at is not None and time.time() - started >= answered_at + settle:
             break
-        if answered_at is not None and compiler_end is not None and not program_alive and 'check' in ' '.join(flags):
+        if answered_at is not None and compiler_end is not None and not program_alive and only_validates:
             break
-        if compiler_end is not None and program_at is None and first_line is None and 'check' not in ' '.join(flags):
+        if compiler_end is not None and program_at is None and first_line is None and not only_validates:
             stopped = 'the compiler ended (exit {}) before the program ran'.format(run.returncode)
             break
         if now > timeout:
@@ -295,7 +296,7 @@ try:
             seconds(result['compiler_end'])))
         print('  peak private: compiler {:.0f} MB, server {:.0f} MB, program {:.0f} MB'.format(
             peaks['compiler'] / megabyte, peaks['server'] / megabyte, peaks['program'] / megabyte))
-        if 'check' not in ' '.join(flags):
+        if not only_validates:
             print('  the run ended {:.1f} s after its program was closed'.format(result['ended_after']))
         for line, took, answer in result['lines']:
             print('  typed {!r}: answered in {:.2f} s: {}'.format(line, took, answer))

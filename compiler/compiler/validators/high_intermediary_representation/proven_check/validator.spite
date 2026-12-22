@@ -1,3 +1,5 @@
+var replacements = Printers.Spite.Replacements()
+
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var whole_number_names = [
@@ -26,7 +28,7 @@ func check(
         return check_an_answered_class_test(context, site)
     }
     var known = check_a_known_if(context, site)
-    if not known.is_a_mistake() {
+    if not known.is_a_mistake {
         return known
     }
     return check_a_removal(context, site)
@@ -37,7 +39,7 @@ func check_a_removal(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_statement(context, site.block, site.line)
     if tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
@@ -52,7 +54,7 @@ func check_a_removal(
 func is_removable(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
     var naming_their_proof = ["proven check", "proven read", "repeated check", "proven divisor"]
     if naming_their_proof.contains(site.kind) {
-        fallback site.check
+        fallback site.check.class == String
         return true
     }
     return site.kind == "proven value" or site.kind == "always holds" or site.kind == "plain value"
@@ -61,7 +63,7 @@ func is_removable(site: HighIntermediaryRepresentation.Building.CheckSite): Bool
 func holds_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
     var statements = written_checks(site)
     var index = 0
-    while index < site.block.count() {
+    while index < site.block.count {
         var statement = site.block[index]
         if statement.line == site.line and is_one_of(statement, statements) {
             return true
@@ -79,7 +81,7 @@ func is_one_of(statement: Compiler.WrittenStatement, statements: List<String>): 
 
 func written_checks(site: HighIntermediaryRepresentation.Building.CheckSite): List<String> {
     var statements = List<String>()
-    if site.keyword.is_empty() {
+    if site.keyword.is_empty {
         statements.append("crash {site.written}")
         statements.append("fallback {site.written}")
     } else {
@@ -95,7 +97,7 @@ func check_a_known_if(
 ): Validators.Answer {
     var why = what_narrowed_it(site)
     var statement = if_at_the_site(site)
-    if why and statement {
+    if why.class == String and statement {
         crash statement.condition
         var printer = Printers.Spite.ExpressionPrinter(statement.condition)
         var condition = printer.text()
@@ -112,17 +114,85 @@ func check_an_answered_class_test(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
-    var statement = if_at_the_site(site)
+    var statement = if_asking_only_the_test(site)
     if statement {
-        crash statement.condition
-        crash site.source
-        var printer = Printers.Spite.ExpressionPrinter(statement.condition)
-        var condition = printer.text()
-        if condition == site.whole_test {
-            var shown = context.shown(site.checked_type)
-            var holds = shown == site.source
-            return answer_for_the_replaced_if(context, site, statement, holds)
+        return answer_for_the_replaced_if(context, site, statement, site.holds)
+    }
+    if holds_a_narrowed_test(context, site) {
+        return answer_for_a_narrowed_test(context, site)
+    }
+    return check_a_test_used_as_a_value(context, site)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func if_asking_only_the_test(
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
+    var statement = if_at_the_site(site)
+    fallback statement
+    crash statement.condition
+    var printer = Printers.Spite.ExpressionPrinter(statement.condition)
+    var condition = printer.text()
+    fallback condition == site.whole_test
+    return statement
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_test_used_as_a_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Validators.Answer {
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    if not answered.part {
+        return mistake_of(context, site)
+    }
+    if replacements.twin_of(answered.part) {
+        return Validators.Answer()
+    }
+    var tree = sites.tree_of_a_value(context, answered.part)
+    if tree and sites.is_fixed_already(context, site.line) {
+        return Validators.Answer()
+    }
+    if tree and answered.can_be_written() {
+        var writable = Validators.Answer()
+        writable.fix = "write what the test answers"
+        return writable
+    }
+    return mistake_of(context, site)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func holds_a_narrowed_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Boolean {
+    crash site.source.class == String
+    var shown = context.shown(site.checked_type)
+    fallback shown == site.source and site.check.class == String
+    var held = ["crash {site.whole_test}", "fallback {site.whole_test}"]
+    var index = 0
+    while index < site.block.count {
+        var statement = site.block[index]
+        if statement.line == site.line and is_one_of(statement, held) {
+            return true
         }
+        index = index + 1
+    }
+    return false
+}
+
+func answer_for_a_narrowed_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Validators.Answer {
+    var tree = sites.tree_of(context)
+    if tree and sites.is_fixed_already(context, site.line) {
+        return Validators.Answer()
+    }
+    if tree {
+        var removable = Validators.Answer()
+        removable.fix = "remove the check"
+        return removable
     }
     return mistake_of(context, site)
 }
@@ -133,7 +203,7 @@ func answer_for_the_replaced_if(
     statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
     holds: Boolean,
 ): Validators.Answer {
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_statement(context, site.block, site.line)
     if tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
@@ -162,7 +232,7 @@ func if_at_the_site(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): AbstractSyntaxTree.Shapes.Statements.IfStatement? {
     var index = 0
-    while index < site.block.count() {
+    while index < site.block.count {
         var statement = site.block[index]
         if statement.line == site.line and statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
             return statement
@@ -178,7 +248,7 @@ func check_a_decided_condition(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
     var is_replaced = site.keyword == "if" or (site.keyword == "while" or site.keyword == "fallback") and not site.holds
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_statement(context, site.block, site.line)
     if is_replaced and tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
@@ -194,7 +264,7 @@ func check_a_decided_condition(
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func statement_at_the_site(site: HighIntermediaryRepresentation.Building.CheckSite): Compiler.WrittenStatement? {
     var index = 0
-    while index < site.block.count() {
+    while index < site.block.count {
         var statement = site.block[index]
         if statement.line == site.line {
             return statement
@@ -239,7 +309,7 @@ func is_a_line_of_the_body(
 ): Boolean {
     crash function.body
     var index = 0
-    while index < function.body.statements.count() {
+    while index < function.body.statements.count {
         var statement = function.body.statements[index]
         if statement.line == line {
             return true
@@ -265,8 +335,8 @@ func default_value(result: Compiler.Type): Compiler.Expression? {
     if result.is_nullable {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
     }
-    var last = result.path.last()
-    crash last
+    var last = result.path.last
+    crash last.class == String
     if whole_number_names.contains(last) {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
     }
@@ -281,7 +351,7 @@ func check_a_copy(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_copy(context, site)
     if tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
@@ -301,14 +371,14 @@ func copy_at_the_site(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): AbstractSyntaxTree.Walk.Found.Statement? {
-    crash site.source
+    crash site.source.class == String
     crash context.current_function.declaration
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
     holder.declarations.append(context.current_function.declaration)
     var walk = AbstractSyntaxTree.Walk(holder)
     fallback declared_once(walk, site.written)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.line == site.line {
@@ -322,7 +392,7 @@ func copy_at_the_site(
 func declared_once(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     var declared = 0
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
@@ -338,7 +408,7 @@ func mistake_of(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
     var text = words_of(context, site)
-    fallback text
+    fallback text.class == String
     return every_rule.mistake(context, text)
 }
 
@@ -347,11 +417,11 @@ func words_of(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): String? {
     if site.kind == "proven check" {
-        crash site.check
+        crash site.check.class == String
         return "'{site.written}' is already narrowed by {site.check}: remove this check"
     }
     if site.kind == "proven read" {
-        crash site.check
+        crash site.check.class == String
         return "'{site.written}' is already proven by {site.check}, so this '{site.keyword}' proves nothing: remove it"
     }
     if site.kind == "plain value" {
@@ -363,15 +433,15 @@ func words_of(
         return "'{site.written}' is already narrowed by the proof that every value it can hold is present: remove this check"
     }
     if site.kind == "copy" {
-        crash site.source
+        crash site.source.class == String
         return "'{site.written}' only copies '{site.source}' so it can be narrowed: narrow '{site.source}' itself ('fallback {site.source}') and use it directly"
     }
     if site.kind == "repeated check" {
-        crash site.check
+        crash site.check.class == String
         return "'{site.written}' was already checked on line {site.check}, and nothing between could change it: remove this check"
     }
     if site.kind == "proven divisor" {
-        crash site.check
+        crash site.check.class == String
         return "'{site.written}' is already proven by {site.check}: remove this check"
     }
     if site.kind == "always holds" {
@@ -393,14 +463,77 @@ func words_of_an_answered_class_test(
 ): String {
     var shown = context.shown(site.checked_type)
     var article = every_rule.article_of(shown)
-    if site.check {
-        return "'{site.written}' is already {article} {shown}, narrowed by {site.check}: remove this test"
+    var advice = advice_for_an_answered_test(site)
+    if site.check.class == String {
+        return "'{site.written}' is already {article} {shown}, narrowed by {site.check}: {advice}"
     }
-    crash site.source
+    crash site.source.class == String
     if shown == site.source {
-        return "'{site.written}' is {article} {shown} here, so this test is decided while compiling: remove it"
+        return "'{site.written}' is {article} {shown} here, so this test is decided while compiling: {advice}"
     }
-    return "'{site.written}' is {article} {shown} here, so it is never {site.source} and this test is decided while compiling: remove it"
+    return "'{site.written}' is {article} {shown} here, so it is never {site.source} and this test is decided while compiling: {advice}"
+}
+
+# ../../../../../documentation/failure.md#nothing-fails-silently
+func advice_for_an_answered_test(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    var part = answered.written_part()
+    var answer = answered.written_answer()
+    if answered.can_be_written() {
+        return "write '{answer}' in place of '{part}'"
+    }
+    var asking = answered.statement_asking()
+    if not answered.is_in_the_tree() {
+        asking = statement_at_the_site(site)
+        if joins_its_condition(answered, asking) {
+            return "it is always {answer}, so take this test out of the condition"
+        }
+    }
+    var known = "it is always {answer}"
+    if not answered.is_the_test_alone() {
+        known = "'{part}' is always {answer}"
+    }
+    if asking {
+        var doing = what_to_do_with(asking, answered.holds)
+        if not doing.is_empty {
+            return "{known}, so {doing}"
+        }
+    }
+    return "write '{answer}' in place of '{part}', and read '{site.written}' on a line before it if that read changes something"
+}
+
+func joins_its_condition(
+    answered: HighIntermediaryRepresentation.Building.AnsweredTest,
+    asking: Compiler.WrittenStatement?,
+): Boolean {
+    var condition = answered.condition_of(asking)
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return true
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return condition.operator == 'and' or condition.operator == 'or'
+}
+
+func what_to_do_with(asking: Compiler.WrittenStatement, holds: Boolean): String {
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement and holds {
+        return "loop 'while' what ends the loop, such as a 'running' local it sets to false"
+    }
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        if holds {
+            return "remove this 'crash'"
+        }
+        return "the program always stops here: remove this 'crash', or test what can hold"
+    }
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement and holds {
+        return "remove this 'fallback'"
+    }
+    if asking.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        if holds {
+            return "keep the code it runs without the 'if'"
+        }
+        return "remove the 'if' with the code it runs, and keep its 'else'"
+    }
+    return ""
 }
 
 # ../../../../../documentation/failure.md#nothing-fails-silently
@@ -410,7 +543,7 @@ func words_of_a_decided_condition(site: HighIntermediaryRepresentation.Building.
     if site.holds {
         known = "'{keyword} {site.written}' is decided while compiling and is always true here"
     }
-    if site.source {
+    if site.source.class == String {
         known = "{known}, since {site.source}"
     }
     if keyword == "if" and site.holds {

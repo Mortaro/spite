@@ -1,17 +1,21 @@
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 # ../../../documentation/architecture.md#the-allocator-keeps-its-blocks-plainly-or-walkably
+# ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+# ../../../documentation/architecture.md#the-targets
 
 type CallShape {
     function_alignment: Integer
-    has_read_only_data: Boolean
+    shares_equal_constants: Boolean
     slot_labels: Dictionary<String, Integer>
     body_offsets: Dictionary<String, Integer>
     start_a_function: Function<String, Encoder, LowIntermediaryRepresentation.LoweredProgram, List<Fixup>, Nothing>
     note_a_routine_call: Function<Integer, Integer, List<Fixup>, Nothing>
+    read_only_labels: Function<LowIntermediaryRepresentation.LoweredProgram, List<Integer>>
 }
 
 type ValueAllocation {
     allocated: Function<LowIntermediaryRepresentation.LowFunction, CallingConvention, Allocation>
+    reserved_stack: Integer
 }
 
 type BlockKeeping {
@@ -31,4 +35,40 @@ type BlockKeeping {
     keep_the_tag_when_moving: Function<RoutineCode, Nothing>
     lock_the_large_blocks: Function<RoutineCode, Nothing>
     list_the_moved_large_block: Function<RoutineCode, Nothing>
+}
+
+type CrashRescuing {
+    emit_before_the_stop: Function<EmitterState, Nothing>
+    emit_after_the_stop: Function<EmitterState, Nothing>
+    arms_the_rescue: Function<EmitterState, LowIntermediaryRepresentation.LowFunction, Boolean>
+    exit_after_a_crash: Function<EmitterState, Nothing>
+}
+
+type ExecutableLayout {
+    layout: DataLayout
+    written: Function<Buffer>
+    add_the_imports: Function<Model.ReloadHost, Nothing>
+}
+
+type Target {
+    convention_table: Function<CallingConvention>
+    refuse_what_it_cannot: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
+    system_for: Function<EmitterState, SystemEmitting>
+    writer_of: Function<Emitter, Buffer, ExecutableLayout>
+}
+
+type SystemEmitting {
+    fault_unblocking: List<Integer>
+    imports_share_one_table: Boolean
+    unwinds_by_tables: Boolean
+    reload_library_of: Function<Boolean, String>
+    emit_the_start: Function<EmitterState, Nothing>
+    emit_the_system_routines: Function<EmitterState, Nothing>
+    start_a_function: Function<EmitterState, String, Nothing>
+    entry_offset: Function<EmitterState, Integer>
+    unwind_tables_of: Function<UnwindTables, Integer, Integer, Integer, Buffer>
+    primitive_name: Function<String, String>
+    routine_name: Function<String, String, Integer, String>
+    imports_from_the_system: Function<EmitterState, LowIntermediaryRepresentation.Instructions.ForeignAddress, Boolean>
+    prepare_a_foreign_call: Function<EmitterState, LowIntermediaryRepresentation.Instructions.CallAt, Nothing>
 }

@@ -36,6 +36,10 @@ func lowered(
     start(key)
     state.drop_owner = high.function.owner
     state.function.is_resumable = state.resumable_mode
+    if high.function.answer {
+        var meanings = Meanings()
+        state.function.answers_an_integer = meanings.fits_an_integer(high.function.answer)
+    }
     var runs_in_bands = state.copies_for_the_bands
     state.counts_alone = high.runs_alone and not state.resumable_mode and not state.skips_the_lock and not runs_in_bands
     state.function.counts_alone = state.counts_alone
@@ -53,6 +57,9 @@ func lowered(
         placed = high.placed_as
     }
     place_the_function(placed, high.function.owner)
+    if high.shows_no_place {
+        state.function.place = ""
+    }
     state.resume_blocks = List<Integer>()
     var dispatch = state.current
     var this_register = new_register()
@@ -77,7 +84,7 @@ func lowered(
         singletons.halt_once_let_go(owner_key, high.function.name)
     }
     var guarded = state.waits and not high.function.is_a_constructor() and not state.skips_the_lock
-    if guarded and is_locked_here() {
+    if guarded and is_locked_here() and not runs_under_its_starters_lock() {
         state.locked_class = owner_key
         if reads_first_here() {
             singletons.read_first(this_register)
@@ -158,6 +165,13 @@ func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
         owner_shown = owner_model.shown
     }
     var written_name = model.written_name()
+    if state.generated_declaration {
+        written_name = generated_lines.reported_at(state.generated_path, written_name)
+    }
+    if written_name.is_empty {
+        state.function.place = ""
+        return
+    }
     state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{written_name}"
 }
 
@@ -170,7 +184,7 @@ func dispatch_the_resumes(dispatch: Integer, body: Integer) {
     var loaded = LowIntermediaryRepresentation.Instructions.Load(resumed, frame, 0, 'bits_64', true, "", false)
     emit(loaded)
     var index = 0
-    while index < state.resume_blocks.count() {
+    while index < state.resume_blocks.count {
         var target = state.resume_blocks[index]
         var number = constant(index + 1)
         var matches = new_register()
@@ -190,7 +204,7 @@ func resume_point(): Integer {
     jump_to(block)
     switch_to(block)
     state.resume_blocks.append(block)
-    return state.resume_blocks.count()
+    return state.resume_blocks.count
 }
 
 func suspend_unless(holds: Integer, point: Integer) {
@@ -217,7 +231,7 @@ func suspend_at(point: Integer) {
 
 func blocks(key: String): Boolean {
     fallback state.waits
-    return state.waits.helps_blocking_calls() and state.waits.blocks(key)
+    return state.waits.helps_blocking_calls and state.waits.blocks(key)
 }
 
 # ../../../../documentation/repl.md#remote---repl-port
@@ -234,6 +248,12 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
 func is_locked_here(): Boolean {
     fallback state.waits
     return state.waits.is_locked(state.function.key)
+}
+
+# ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func runs_under_its_starters_lock(): Boolean {
+    fallback state.waits
+    return state.waits.runs_under_its_starters_lock(state.function.key)
 }
 
 # ../../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
@@ -278,17 +298,27 @@ func take_parameter(parameter: Model.ParameterModel) {
     var value = new_register()
     state.locals[parameter.name] = value
     state.register_names[value] = parameter.name
+    note_an_integer_parameter(value, parameter.parameter_type)
     if travels_as_two_words(parameter.parameter_type) {
         var presence = new_register()
         state.local_presences[parameter.name] = presence
     }
 }
 
+func note_an_integer_parameter(register: Integer, of_type: Model.Type) {
+    var meanings = Meanings()
+    while state.function.integer_parameters.count < register {
+        state.function.integer_parameters.append(false)
+    }
+    var fits = meanings.fits_an_integer(of_type)
+    state.function.integer_parameters.append(fits)
+}
+
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func hold_the_parameters(model: Model.FunctionModel) {
     var key = model.key()
     var index = 0
-    while index < model.parameters.count() {
+    while index < model.parameters.count {
         var parameter = model.parameters[index]
         if takes_the_argument(key, index) {
             hold_a_taken_parameter(parameter)
@@ -312,7 +342,7 @@ func hands_the_argument(callee: String, index: Integer): Boolean {
 func hold_a_taken_parameter(parameter: Model.ParameterModel) {
     var counting = Counting(state)
     var register = state.locals[parameter.name]
-    crash register
+    crash register.class == Integer
     counting.hold(register)
 }
 
@@ -320,9 +350,9 @@ func note_the_fresh_attributes(model: Model.FunctionModel) {
     state.fresh_attributes = List<String>()
     fallback not state.resumable_mode and model.is_a_constructor()
     var found = state.fresh_by_constructor[model.key()]
-    fallback found
+    fallback found.class == List<String>
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var name = found[index]
         state.fresh_attributes.append(name)
         index = index + 1
@@ -334,7 +364,7 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     fallback is_a_pointer(parameter.parameter_type)
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
-    crash register
+    crash register.class == Integer
     if not state.resumable_mode {
         counting.retain_counted(register, parameter.parameter_type)
     }
@@ -342,7 +372,7 @@ func hold_a_parameter(parameter: Model.ParameterModel) {
     counting.hold(register)
 }
 
-func width_of_a_presence(): LowIntermediaryRepresentation.Instructions.Load.Width {
+func get_width_of_a_presence(): LowIntermediaryRepresentation.Instructions.Load.Width {
     if state.layout.packs {
         return 'bits_8'
     }
@@ -367,7 +397,7 @@ func reserve_registers(count: Integer) {
 func new_block(): Integer {
     var made = LowIntermediaryRepresentation.LowBlock()
     state.function.blocks.append(made)
-    return state.function.blocks.count() - 1
+    return state.function.blocks.count - 1
 }
 
 func switch_to(block: Integer) {
@@ -457,7 +487,7 @@ func constant(number: Long): Integer {
 }
 
 func text_label(text: String): Integer {
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var label = state.data_label(bytes)
     state.mark_a_constant(label)
     return label
@@ -509,8 +539,6 @@ func lower_value(value: Compiler.Value?): Lowered {
         HighIntermediaryRepresentation.Values.Conversion: return conversions.lower_conversion(value)
         HighIntermediaryRepresentation.Values.NumberRoom: return values.lower_number_room(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return conversions.lower_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: return conversions.lower_enum_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return conversions.lower_enum_from_text(value)
         HighIntermediaryRepresentation.Values.Class.Object: return values.lower_class_object(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: return values.lower_class_of_value(value)
         HighIntermediaryRepresentation.Values.Function.Value: return calls.lower_function_value(value)

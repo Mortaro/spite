@@ -4,7 +4,7 @@ func check(
     wanted: Model.Type,
     converted: Compiler.Value?,
 ): Validators.Answer {
-    fallback not converted
+    fallback not converted and not is_refused_where_it_is_written(context, wanted)
     var shown_given = context.shown(given)
     var shown_wanted = context.shown(wanted)
     return mismatched(context, shown_given, shown_wanted)
@@ -29,10 +29,13 @@ func check_a_conversion(
     wanted: Model.Type,
     fitting: HighIntermediaryRepresentation.Building.Fitting,
 ): Validators.Answer {
-    fallback fitting.can_be_converted(given, wanted)
+    fallback fitting.can_be_converted(given, wanted) and not is_refused_where_it_is_written(context, wanted)
     var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
     var shown_given = context.shown(given)
     var shown_wanted = context.shown(wanted)
+    if shown_given.starts_with("\{") {
+        return mismatched(context, shown_given, shown_wanted)
+    }
     var given_article = every_rule.article_of(shown_given)
     var wanted_article = every_rule.article_of(shown_wanted)
     var described_names = HighIntermediaryRepresentation.Building.DescribedNames()
@@ -41,6 +44,22 @@ func check_a_conversion(
         context,
         "{given_article} {shown_given} cannot be used where {wanted_article} {shown_wanted} is needed: a value is cast to the class a place wants through that class's conversion, and {shown_wanted} declares no '{made}(from: {shown_given})'",
     )
+}
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func is_refused_where_it_is_written(context: HighIntermediaryRepresentation.Building.Context, wanted: Model.Type): Boolean {
+    var made = context.program.class_named(wanted.name)
+    fallback made
+    var index = 0
+    while index < made.declared_functions.count {
+        var function = made.declared_functions[index]
+        var only = function.parameters.first
+        if function.is_a_constructor() and function.parameters.count == 1 and only and only.name == "from" {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func mismatched(

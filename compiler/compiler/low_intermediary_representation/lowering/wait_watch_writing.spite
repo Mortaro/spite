@@ -1,0 +1,271 @@
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+
+var _entries = 256
+var _entry_size = 48
+var _thread = 0
+var _kind = 8
+var _target = 16
+var _epoch = 24
+var _signature = 32
+var _seen = 40
+var _waits_for_a_lock = 1
+var _waits_for_work = 2
+var _owner = 40
+var _done = 8
+var _runner = 32
+var _longest_chain = 64
+var _times_seen_to_stop = 4
+var _largest_thread: Long = 4294967296
+
+func WaitWatchWriting(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func write_the_watch() {
+    fallback not machine.is_written("_waits_lock")
+    var label = machine.zeroed_label(_entries * _entry_size)
+    lowering.state.program.name_state(label, "waits")
+    write_own_entry(label)
+    write_entry_of(label)
+    write_lock()
+    write_work()
+    write_left()
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func write_own_entry(label: Integer) {
+    machine.begin("_waits_own_entry", 0)
+    var table = machine.data_at(label)
+    var me = machine.thread_now()
+    var found = machine.variable(0)
+    var index = machine.variable(0)
+    var top = machine.loop_top()
+    var below = machine.compared_to('less', index, _entries)
+    var unfound = machine.is_zero(found)
+    var looking = machine.both(below, unfound)
+    var done = machine.loop_while(looking)
+    var size = machine.constant_of(_entry_size)
+    var offset = machine.product_of(index, size)
+    var at = machine.sum_of(table, offset)
+    var free = machine.constant_of(0)
+    var before = machine.writing.new_register()
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        at,
+        _thread,
+        free,
+        me,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(claimed)
+    var was_free = machine.is_zero(before)
+    var was_mine = machine.compared('equal', before, me)
+    var ours = machine.either(was_free, was_mine)
+    var taking = machine.opened_when(ours)
+    machine.copied(found, at)
+    machine.closed(taking)
+    machine.step_by(index, 1)
+    machine.loop_back(top, done)
+    machine.answered(found)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func write_entry_of(label: Integer) {
+    machine.begin("_waits_entry_of", 1)
+    var table = machine.data_at(label)
+    var found = machine.variable(0)
+    var index = machine.variable(0)
+    var going = machine.variable(1)
+    var top = machine.loop_top()
+    var below = machine.compared_to('less', index, _entries)
+    var still = machine.both(below, going)
+    var done = machine.loop_while(still)
+    var size = machine.constant_of(_entry_size)
+    var offset = machine.product_of(index, size)
+    var at = machine.sum_of(table, offset)
+    var owner = machine.loaded(at, _thread)
+    var stop = machine.constant_of(0)
+    var unclaimed = machine.is_zero(owner)
+    var ending = machine.opened_when(unclaimed)
+    machine.copied(going, stop)
+    machine.closed(ending)
+    var asked = machine.compared('equal', owner, 0)
+    var is_it = machine.both(asked, going)
+    var taking = machine.opened_when(is_it)
+    machine.copied(found, at)
+    machine.copied(going, stop)
+    machine.closed(taking)
+    machine.step_by(index, 1)
+    machine.loop_back(top, done)
+    machine.answered(found)
+    machine.finish()
+}
+
+func entry_of(thread: Integer): Integer {
+    var asked = machine.one_listed(thread)
+    return machine.called("_waits_entry_of", asked)
+}
+
+func own_entry(): Integer {
+    var nothing = machine.none_listed()
+    return machine.called("_waits_own_entry", nothing)
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func note_the_wait(entry: Integer, kind: Long, target: Integer) {
+    machine.stored(entry, _target, target)
+    var epoch = machine.loaded(entry, _epoch)
+    var next = machine.plus_number(epoch, 1)
+    machine.stored(entry, _epoch, next)
+    machine.stored_number(entry, _signature, 0)
+    machine.stored_number(entry, _seen, 0)
+    machine.stored_number(entry, _kind, kind)
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func write_lock() {
+    machine.begin("_waits_lock", 1)
+    var slot = 0
+    var entry = own_entry()
+    var unclaimed = machine.is_zero(entry)
+    var nowhere = machine.opened_when(unclaimed)
+    var not_stuck = machine.constant_of(0)
+    machine.answered(not_stuck)
+    machine.closed(nowhere)
+    var kind = machine.loaded(entry, _kind)
+    var target = machine.loaded(entry, _target)
+    var same_kind = machine.compared_to('equal', kind, _waits_for_a_lock)
+    var same_slot = machine.compared('equal', target, slot)
+    var same = machine.both(same_kind, same_slot)
+    var fresh = machine.opened_unless(same)
+    note_the_wait(entry, _waits_for_a_lock, slot)
+    machine.closed(fresh)
+    var me = machine.loaded(entry, _thread)
+    var own_epoch = machine.loaded(entry, _epoch)
+    var signature = machine.kept(own_epoch)
+    var first_owner = machine.loaded(slot, _owner)
+    var thread = machine.kept(first_owner)
+    var steps = machine.variable(0)
+    var circle = machine.variable(0)
+    var going = machine.variable(1)
+    var top = machine.loop_top()
+    var walked = machine.loop_while(going)
+    walk_one_step(thread, me, steps, circle, going, signature)
+    machine.loop_back(top, walked)
+    answer_the_circle(entry, circle, signature)
+    machine.finish()
+}
+
+func walk_one_step(thread: Integer, me: Integer, steps: Integer, circle: Integer, going: Integer, signature: Integer) {
+    var stop = machine.constant_of(0)
+    var yes = machine.constant_of(1)
+    var free = machine.is_zero(thread)
+    var freed = machine.opened_when(free)
+    machine.copied(going, stop)
+    machine.closed(freed)
+    var mine = machine.compared('equal', thread, me)
+    var far = machine.compared_to('greater_or_equal', steps, _longest_chain)
+    var back = machine.either(mine, far)
+    var came_back = machine.both(back, going)
+    var circling = machine.opened_when(came_back)
+    machine.copied(circle, yes)
+    machine.copied(going, stop)
+    machine.closed(circling)
+    var walking = machine.opened_when(going)
+    var other = entry_of(thread)
+    var kind = machine.variable(0)
+    var known = machine.compared_to('not_equal', other, 0)
+    var reading = machine.opened_when(known)
+    var read_kind = machine.loaded(other, _kind)
+    machine.copied(kind, read_kind)
+    machine.closed(reading)
+    var idle = machine.is_zero(kind)
+    var running = machine.opened_when(idle)
+    machine.copied(going, stop)
+    machine.closed(running)
+    var waits = machine.opened_unless(idle)
+    var epoch = machine.loaded(other, _epoch)
+    var thirty_one = machine.constant_of(31)
+    var mixed = machine.product_of(signature, thirty_one)
+    var with_epoch = machine.sum_of(mixed, epoch)
+    var with_thread = machine.sum_of(with_epoch, thread)
+    machine.copied(signature, with_thread)
+    var target = machine.loaded(other, _target)
+    var on_a_lock = machine.compared_to('equal', kind, _waits_for_a_lock)
+    var locking = machine.opened_when(on_a_lock)
+    var holder = machine.loaded(target, _owner)
+    machine.copied(thread, holder)
+    machine.closed(locking)
+    var on_work = machine.compared_to('equal', kind, _waits_for_work)
+    var working = machine.opened_when(on_work)
+    follow_the_work(target, thread, going)
+    machine.closed(working)
+    machine.closed(waits)
+    machine.step_by(steps, 1)
+    machine.closed(walking)
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func follow_the_work(block: Integer, thread: Integer, going: Integer) {
+    var stop = machine.constant_of(0)
+    var done = machine.loaded(block, _done)
+    var finished = machine.compared_to('not_equal', done, 0)
+    var ending = machine.opened_when(finished)
+    machine.copied(going, stop)
+    machine.closed(ending)
+    var runner = machine.loaded(block, _runner)
+    var queued = machine.compared_to('greater_or_equal', runner, _largest_thread)
+    var waiting = machine.opened_when(queued)
+    machine.copied(going, stop)
+    machine.closed(waiting)
+    machine.copied(thread, runner)
+}
+
+func answer_the_circle(entry: Integer, circle: Integer, signature: Integer) {
+    var found = machine.compared_to('not_equal', circle, 0)
+    var apart = machine.opened_unless(found)
+    machine.stored_number(entry, _seen, 0)
+    var no = machine.constant_of(0)
+    machine.answered(no)
+    machine.closed(apart)
+    var last = machine.loaded(entry, _signature)
+    var again = machine.compared('equal', last, signature)
+    var seen = machine.loaded(entry, _seen)
+    var counted = machine.variable(1)
+    var repeated = machine.opened_when(again)
+    var more = machine.plus_number(seen, 1)
+    machine.copied(counted, more)
+    machine.closed(repeated)
+    machine.stored(entry, _signature, signature)
+    machine.stored(entry, _seen, counted)
+    var stuck = machine.compared_to('greater_or_equal', counted, _times_seen_to_stop)
+    machine.answered(stuck)
+}
+
+func write_work() {
+    machine.begin("_waits_work", 1)
+    var entry = own_entry()
+    var some = machine.compared_to('not_equal', entry, 0)
+    var noting = machine.opened_when(some)
+    note_the_wait(entry, _waits_for_work, 0)
+    machine.closed(noting)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_left() {
+    machine.begin("_waits_left", 0)
+    var entry = own_entry()
+    var some = machine.compared_to('not_equal', entry, 0)
+    var clearing = machine.opened_when(some)
+    machine.stored_number(entry, _kind, 0)
+    machine.closed(clearing)
+    machine.answered_nothing()
+    machine.finish()
+}

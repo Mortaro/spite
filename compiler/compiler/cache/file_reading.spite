@@ -6,19 +6,19 @@ var generated_lines = Diagnostics.GeneratedLines()
 
 var desugared_key = ""
 
-var _version = 2
-var _desugared_version = 1
+var _version = 5
+var _desugared_version = 5
 
 # ../../documentation/cache.md#units
-func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTree.Shapes.SourceFile {
-    var digest = cache.file_digests.digest_of(parsing.path, parsing.text, is_on_disk)
+func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile {
+    var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
     cache.sources.note(parsing.path, parsing.namespace, digest)
     if not cache.is_on() {
         return parsing.run()
     }
     var key = key_of_the_digest(parsing, digest)
     var kept = cache.entry(key)
-    if kept {
+    if kept.class == Buffer {
         var reading = FileEntry.TreeReading(kept, parsing.path)
         var entry = reading.entry()
         parsing.tokens = entry.tokens
@@ -27,7 +27,7 @@ func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTr
     }
     var raised = gathering.raised
     var tree = parsing.run()
-    if gathering.raised == raised and parsing.token_fixes.is_empty() {
+    if gathering.raised == raised and parsing.token_fixes.is_empty {
         var bytes = bytes_of(parsing, tree)
         cache.keep(key, bytes)
     }
@@ -37,7 +37,7 @@ func tree_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): AbstractSyntaxTr
 # ../../documentation/cache.md#the-file-entry
 func keep_the_read_back(read_back: Fixes.ReadBack) {
     var parsing = read_back.parsing
-    var digest = cache.file_digests.digest_of(parsing.path, parsing.text, false)
+    var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
     cache.sources.note(parsing.path, parsing.namespace, digest)
     fallback cache.is_on() and read_back.is_clean
     var key = key_of_the_digest(parsing, digest)
@@ -52,8 +52,8 @@ func bytes_of(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.Sourc
 }
 
 # ../../documentation/cache.md#keys
-func key_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean): String {
-    var digest = cache.file_digests.digest_of(parsing.path, parsing.text, is_on_disk)
+func key_of(parsing: AbstractSyntaxTree): String {
+    var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
     return key_of_the_digest(parsing, digest)
 }
 
@@ -72,7 +72,6 @@ func key_of_the_digest(parsing: AbstractSyntaxTree, digest: String): String {
 func desugared(
     parsing: AbstractSyntaxTree,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
-    is_on_disk: Boolean,
     symbols: Symbols.SymbolTable,
 ): AbstractSyntaxTree.Shapes.SourceFile {
     var desugaring = Symbols.Desugaring(symbols)
@@ -81,13 +80,13 @@ func desugared(
         desugaring.run(parsing, tree)
         return tree
     }
-    var early_key = desugared_key_of(parsing, is_on_disk, desugaring)
+    var early_key = desugared_key_of(parsing, desugaring)
     var record = cache.record_of(early_key)
     if record {
         var answers = desugaring.answers_now(record.questions, tree)
         var answered_key = answered_key_of(early_key, record.questions, answers)
         var kept = cache.entry(answered_key)
-        if kept {
+        if kept.class == Buffer {
             var reading = FileEntry.TreeReading(kept, parsing.path)
             var entry = reading.desugared_entry()
             generated_lines.hold_the_rows(parsing.path, entry.held_rows)
@@ -98,7 +97,7 @@ func desugared(
     }
     var raised = gathering.raised
     var rows_before = generated_lines.rows_of(parsing.path)
-    var held_before = rows_before.count()
+    var held_before = rows_before.count
     desugaring.run(parsing, tree)
     if gathering.raised == raised {
         var rows = generated_lines.rows_of(parsing.path)
@@ -117,8 +116,8 @@ func desugared(
 }
 
 # ../../documentation/cache.md#the-desugared-entry
-func desugared_key_of(parsing: AbstractSyntaxTree, is_on_disk: Boolean, desugaring: Symbols.Desugaring): String {
-    var read_key = key_of(parsing, is_on_disk)
+func desugared_key_of(parsing: AbstractSyntaxTree, desugaring: Symbols.Desugaring): String {
+    var read_key = key_of(parsing)
     var key = Key("desugared", _desugared_version)
     key.add(read_key)
     var live = desugaring.symbols.plan.live_settings()
@@ -138,7 +137,7 @@ func answered_key_of(early_key: String, questions: List<String>, answers: List<S
 func rows_after(rows: List<String>, start: Integer): List<String> {
     var after = List<String>()
     var index = start
-    while index < rows.count() {
+    while index < rows.count {
         var row = rows[index]
         after.append(row)
         index = index + 1

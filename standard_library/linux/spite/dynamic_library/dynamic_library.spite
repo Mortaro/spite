@@ -57,9 +57,9 @@ func _open_library(path: String): Long {
         return _kernel_handle
     }
     var located = _located(path)
-    fallback located
+    fallback located.class == String
     var bytes = _whole_file(located)
-    fallback bytes
+    fallback bytes.class == Buffer
     if _needs_the_c_library(bytes) {
         return _system_linker.open(located)
     }
@@ -73,13 +73,13 @@ func _exports_of(table: Long): List<DynamicLibrary.Export> {
     var count = header.read_integer_little_endian_at(0)
     var image = header.read_long_little_endian_at(8)
     var image_size = header.read_long_little_endian_at(16)
-    crash count and image and image_size
+    crash count.class == Integer and image.class == Long and image_size.class == Long
     var entries = _bytes_at(table + _table_header, count * _table_entry)
     var index = 0
     while index < count {
         var name_at = entries.read_long_little_endian_at(index * _table_entry)
         var address = entries.read_long_little_endian_at(index * _table_entry + 8)
-        crash name_at and address
+        crash name_at.class == Long and address.class == Long
         var name = _text_at(name_at, image + image_size)
         var export = DynamicLibrary.Export(name, address)
         found.append(export)
@@ -95,7 +95,7 @@ func _close_library(library_handle: Long) {
     var image = header.read_long_little_endian_at(8)
     var image_size = header.read_long_little_endian_at(16)
     var table_size = header.read_long_little_endian_at(24)
-    crash image and image_size and table_size
+    crash image.class == Long and image_size.class == Long and table_size.class == Long
     _unmapped(image, image_size)
     _unmapped(library_handle, table_size)
 }
@@ -109,7 +109,7 @@ func _located(path: String): String? {
     }
     var folders = ["/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu", "/lib64", "/usr/lib64", "/lib", "/usr/lib"]
     var index = 0
-    while index < folders.count() {
+    while index < folders.count {
         var folder = folders[index]
         var in_folder = "{folder}/{path}"
         if _exists(in_folder) {
@@ -125,7 +125,7 @@ func _exists(path: String): Boolean {
     fallback file_path
     var file = File(file_path)
     var size = file.byte_count()
-    fallback size
+    fallback size.class == Long
     return true
 }
 
@@ -174,7 +174,7 @@ func _whole_file(path: String): Buffer? {
         reading_call.arguments["size"] = chunk_size
         var got: Long = reading_call.call()
         var counted: Integer? = got
-        if counted and counted > 0 {
+        if counted.class == Integer and counted > 0 {
             room._take_written(counted)
             whole.append_buffer(room, 0, counted)
         } else {
@@ -193,7 +193,7 @@ func _loaded(bytes: Buffer): Long {
     var headers_at = bytes.read_integer_little_endian_at(32)
     var header_size = bytes.read_unsigned_short_little_endian_at(54)
     var header_count = bytes.read_unsigned_short_little_endian_at(56)
-    crash headers_at and header_size and header_count
+    crash headers_at.class == Integer and header_size.class == UnsignedShort and header_count.class == UnsignedShort
     var lowest = -1
     var highest = 0
     var dynamic_at = -1
@@ -203,7 +203,7 @@ func _loaded(bytes: Buffer): Long {
         var kind = bytes.read_integer_little_endian_at(at)
         var place = bytes.read_integer_little_endian_at(at + 16)
         var memory_size = bytes.read_integer_little_endian_at(at + 40)
-        crash kind and place and memory_size
+        crash kind.class == Integer and place.class == Integer and memory_size.class == Integer
         fallback kind != _thread_local_segment
         if kind == _loaded_segment {
             if lowest < 0 or place < lowest {
@@ -237,11 +237,11 @@ func _loaded(bytes: Buffer): Long {
 }
 
 func _is_a_shared_object(bytes: Buffer): Boolean {
-    fallback bytes.count() >= 64
+    fallback bytes.filled_bytes >= 64
     var magic = bytes.read_integer_little_endian_at(0)
     var kind = bytes.read_unsigned_short_little_endian_at(16)
     var machine = bytes.read_unsigned_short_little_endian_at(18)
-    crash magic and kind and machine
+    crash magic.class == Integer and kind.class == UnsignedShort and machine.class == UnsignedShort
     return magic == _elf_magic and _shared_object == kind and _x86_64 == machine
 }
 
@@ -251,7 +251,7 @@ func _needs_the_c_library(bytes: Buffer): Boolean {
     var headers_at = bytes.read_integer_little_endian_at(32)
     var header_size = bytes.read_unsigned_short_little_endian_at(54)
     var header_count = bytes.read_unsigned_short_little_endian_at(56)
-    crash headers_at and header_size and header_count
+    crash headers_at.class == Integer and header_size.class == UnsignedShort and header_count.class == UnsignedShort
     var dynamic_at = -1
     var dynamic_size = 0
     var index = 0
@@ -260,7 +260,7 @@ func _needs_the_c_library(bytes: Buffer): Boolean {
         var kind = bytes.read_integer_little_endian_at(at)
         var file_place = bytes.read_integer_little_endian_at(at + 8)
         var file_size = bytes.read_integer_little_endian_at(at + 32)
-        crash kind and file_place and file_size
+        crash kind.class == Integer and file_place.class == Integer and file_size.class == Integer
         if kind == _dynamic_segment {
             dynamic_at = file_place
             dynamic_size = file_size
@@ -274,7 +274,7 @@ func _needs_the_c_library(bytes: Buffer): Boolean {
     while at < dynamic_at + dynamic_size {
         var tag = bytes.read_long_little_endian_at(at)
         var value = bytes.read_long_little_endian_at(at + 8)
-        crash tag and value
+        crash tag.class == Long and value.class == Long
         if tag == _strings {
             names = value
         } else if tag == _needed or tag == _own_name {
@@ -285,9 +285,9 @@ func _needs_the_c_library(bytes: Buffer): Boolean {
     var names_at = _file_place(bytes, names)
     fallback names_at >= 0
     index = 0
-    while index < wanted.count() {
+    while index < wanted.count {
         var name_at = wanted[index]
-        crash name_at
+        crash name_at.class == Long
         var name_place = names_at + _whole(name_at)
         var name = _text_in(bytes, name_place)
         if name == _c_library_name or name.starts_with(_linker_name_start) {
@@ -302,7 +302,7 @@ func _file_place(bytes: Buffer, address: Long): Integer {
     var headers_at = bytes.read_integer_little_endian_at(32)
     var header_size = bytes.read_unsigned_short_little_endian_at(54)
     var header_count = bytes.read_unsigned_short_little_endian_at(56)
-    crash headers_at and header_size and header_count
+    crash headers_at.class == Integer and header_size.class == UnsignedShort and header_count.class == UnsignedShort
     var index = 0
     while index < header_count {
         var at = headers_at + index * header_size
@@ -310,7 +310,7 @@ func _file_place(bytes: Buffer, address: Long): Integer {
         var file_place = bytes.read_integer_little_endian_at(at + 8)
         var place = bytes.read_long_little_endian_at(at + 16)
         var file_size = bytes.read_long_little_endian_at(at + 32)
-        crash kind and file_place and place and file_size
+        crash kind.class == Integer and file_place.class == Integer and place.class == Long and file_size.class == Long
         if kind == _loaded_segment and address >= place and address < place + file_size {
             return file_place + _whole(address - place)
         }
@@ -323,7 +323,7 @@ func _copy_the_segments(bytes: Buffer, bias: Long) {
     var headers_at = bytes.read_integer_little_endian_at(32)
     var header_size = bytes.read_unsigned_short_little_endian_at(54)
     var header_count = bytes.read_unsigned_short_little_endian_at(56)
-    crash headers_at and header_size and header_count
+    crash headers_at.class == Integer and header_size.class == UnsignedShort and header_count.class == UnsignedShort
     var index = 0
     while index < header_count {
         var at = headers_at + index * header_size
@@ -331,7 +331,7 @@ func _copy_the_segments(bytes: Buffer, bias: Long) {
         var file_place = bytes.read_integer_little_endian_at(at + 8)
         var place = bytes.read_integer_little_endian_at(at + 16)
         var file_size = bytes.read_integer_little_endian_at(at + 32)
-        crash kind and file_place and place and file_size
+        crash kind.class == Integer and file_place.class == Integer and place.class == Integer and file_size.class == Integer
         if kind == _loaded_segment and file_size > 0 {
             var segment = _bytes_at(bias + place, file_size)
             segment.write_buffer_at(0, bytes, file_place, file_size)
@@ -350,13 +350,13 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
         var entry = _bytes_at(at, _dynamic_entry_size)
         var read_tag = entry.read_long_little_endian_at(0)
         var value = entry.read_long_little_endian_at(8)
-        crash read_tag and value
+        crash read_tag.class == Long and value.class == Long
         tag = read_tag
         if tag == _needed {
             needed.append(value)
         } else if tag > 0 and tag < 64 {
             var small_tag = entry.read_integer_little_endian_at(0)
-            crash small_tag
+            crash small_tag.class == Integer
             entries[small_tag] = value
         }
         at = at + _dynamic_entry_size
@@ -366,11 +366,11 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
     var strings = entries[_strings]
     var strings_size = entries[_strings_size]
     var symbols = entries[_symbols]
-    fallback strings and strings_size and symbols
+    fallback strings.class == Long and strings_size.class == Long and symbols.class == Long
     var string_count = _whole(strings_size)
     var names = _bytes_at(bias + strings, string_count)
     var dependencies = _dependencies(needed, names)
-    fallback dependencies.count() == needed.count()
+    fallback dependencies.count == needed.count
     var symbol_count = _symbol_count(bytes, bias, entries)
     fallback symbol_count > 0
     var symbol_table = _bytes_at(bias + symbols, symbol_count * _symbol_size)
@@ -386,9 +386,9 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
 func _dependencies(needed: List<Long>, names: Buffer): List<Long> {
     var opened = List<Long>()
     var index = 0
-    while index < needed.count() {
+    while index < needed.count {
         var name_at = needed[index]
-        crash name_at
+        crash name_at.class == Long
         var name_place = _whole(name_at)
         var name = _text_in(names, name_place)
         var dependency = _open_library(name)
@@ -405,24 +405,24 @@ func _symbol_count(bytes: Buffer, bias: Long, entries: Dictionary<Integer, Long>
     var sections_at = bytes.read_integer_little_endian_at(40)
     var section_size = bytes.read_unsigned_short_little_endian_at(58)
     var section_count = bytes.read_unsigned_short_little_endian_at(60)
-    crash sections_at and section_size and section_count
+    crash sections_at.class == Integer and section_size.class == UnsignedShort and section_count.class == UnsignedShort
     var index = 0
     while index < section_count and sections_at > 0 {
         var at = sections_at + index * section_size
         var kind = bytes.read_integer_little_endian_at(at + 4)
         var size = bytes.read_integer_little_endian_at(at + 32)
         var entry_size = bytes.read_integer_little_endian_at(at + 56)
-        crash kind and size and entry_size
+        crash kind.class == Integer and size.class == Integer and entry_size.class == Integer
         if kind == _dynamic_symbols_section and entry_size > 0 {
             return size / entry_size
         }
         index = index + 1
     }
     var hashes = entries[_symbol_hashes]
-    fallback hashes
+    fallback hashes.class == Long
     var counts = _bytes_at(bias + hashes, 8)
     var chain_count = counts.read_integer_little_endian_at(4)
-    crash chain_count
+    crash chain_count.class == Integer
     return chain_count
 }
 
@@ -446,20 +446,20 @@ func _relocated(
         var kind = relocations.read_integer_little_endian_at(at + 8)
         var symbol = relocations.read_integer_little_endian_at(at + 12)
         var addend = relocations.read_long_little_endian_at(at + 16)
-        crash offset and kind and symbol and addend
+        crash offset.class == Long and kind.class == Integer and symbol.class == Integer and addend.class == Long
         var value: Long? = null
         if kind == _relative_address {
             value = bias + addend
         } else if kind == _whole_address {
             var found = _address_of(symbol, bias, symbol_table, names, dependencies)
-            if found {
+            if found.class == Long {
                 value = found + addend
             }
         } else if kind == _global_entry or kind == _procedure_entry {
             value = _address_of(symbol, bias, symbol_table, names, dependencies)
         }
         if kind != _no_relocation {
-            fallback value
+            fallback value.class == Long
             var cell = _bytes_at(bias + offset, 8)
             cell.write_long_little_endian_at(0, value)
         }
@@ -474,18 +474,18 @@ func _address_of(symbol: Integer, bias: Long, symbol_table: Buffer, names: Buffe
     var kinds = symbol_table.read_unsigned_short_little_endian_at(at + 4)
     var section = symbol_table.read_unsigned_short_little_endian_at(at + 6)
     var value = symbol_table.read_long_little_endian_at(at + 8)
-    crash name and kinds and section and value
+    crash name.class == Integer and kinds.class == UnsignedShort and section.class == UnsignedShort and value.class == Long
     if section != 0 {
         return bias + value
     }
     var wanted = _text_in(names, name)
     var index = 0
-    while index < dependencies.count() {
+    while index < dependencies.count {
         var dependency = dependencies[index]
-        crash dependency
+        crash dependency.class == Long
         var exports = _exports_of(dependency)
         var export_index = 0
-        while export_index < exports.count() {
+        while export_index < exports.count {
             var export = exports[export_index]
             if export.name == wanted {
                 return export.address
@@ -515,7 +515,7 @@ func _table_of(symbol_table: Buffer, symbol_count: Integer, bias: Long, names_at
         var kinds = symbol_table.read_unsigned_short_little_endian_at(at + 4)
         var section = symbol_table.read_unsigned_short_little_endian_at(at + 6)
         var value = symbol_table.read_long_little_endian_at(at + 8)
-        crash name and kinds and section and value
+        crash name.class == Integer and kinds.class == UnsignedShort and section.class == UnsignedShort and value.class == Long
         var binding = kinds % 256 / 16
         var kind = kinds % 16
         var is_shared = _global_binding == binding or _weak_binding == binding
@@ -536,19 +536,19 @@ func _table_of(symbol_table: Buffer, symbol_count: Integer, bias: Long, names_at
 
 func _whole(value: Long): Integer {
     var whole: Integer? = value
-    crash whole
+    crash whole.class == Integer
     return whole
 }
 
 func _text_in(bytes: Buffer, at: Integer): String {
     var end = at
     var byte = bytes[end]
-    while byte and byte != 0 {
+    while byte.class == Byte and byte != 0 {
         end = end + 1
         byte = bytes[end]
     }
     var text = bytes.read_string_at(at, end - at)
-    crash text
+    crash text.class == String
     return text
 }
 
@@ -603,14 +603,4 @@ func _unmapped(address: Long, size: Long) {
     call.arguments["address"] = address
     call.arguments["size"] = size
     call.call()
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#memory-c-hands-out
-func _bytes_at(address: Long, size: Integer): Buffer {
-    var pointer: DynamicLibrary.CPointer = address
-    var memory: DynamicLibrary.CMemory = pointer
-    memory.size = size
-    var bytes: Buffer? = memory
-    crash bytes
-    return bytes
 }

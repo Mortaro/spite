@@ -10,17 +10,19 @@ var walked_key = ""
 var walked_is_open = true
 var walked_parameters = Dictionary<String, Integer>()
 var assigned_names = Dictionary<String, Boolean>()
-var lowered_attribute_names = [
-    "_buffer"
-    "_capacity"
-    "_is_foreign"
-    "_length"
-    "_values"
-    "item_count"
-    "address"
-    "context"
-    "_function"
-    "_cell"
+var library_members = Symbols.LibraryMembers()
+var lowered_attribute_names: List<String> = [
+    library_members.buffer
+    library_members.list_capacity
+    library_members.buffer_is_foreign
+    library_members.length
+    library_members.dictionary_held_values
+    library_members.buffer_filled_bytes
+    library_members.buffer_reserved_bytes
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
 ]
 var roots = Roots()
 
@@ -43,13 +45,13 @@ func is_open(function: Model.FunctionModel): Boolean {
 func parameters_of(function: Model.FunctionModel): List<ValueSet> {
     var key = function.key()
     var found = parameters[key]
-    if found {
+    if found.class == List<ValueSet> {
         return found
     }
     var made = List<ValueSet>()
     var open = is_open(function)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var set = ValueSet()
         if open {
             set.make_any()
@@ -104,7 +106,7 @@ func attribute_set(attribute: Model.AttributeModel): ValueSet {
 func note_a_reader(attribute: Model.AttributeModel) {
     var key = attribute_key(attribute)
     var found = readers[key]
-    if found {
+    if found.class == List<String> {
         if not found.contains(walked_key) {
             found.append(walked_key)
         }
@@ -124,7 +126,7 @@ func start_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     assigned_names = Dictionary<String, Boolean>()
     note_the_assigned(built.body)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if not assigned_names.contains(parameter.name) {
             walked_parameters[parameter.name] = index
@@ -166,12 +168,12 @@ func note_the_assigned_in_an_if(branch: HighIntermediaryRepresentation.Statement
 func local_set(name: String): ValueSet {
     var set = ValueSet()
     var position = walked_parameters[name]
-    if walked_is_open or not position {
+    if walked_is_open or position.class != Integer {
         set.make_any()
         return set
     }
     var function_sets = parameters[walked_key]
-    if not function_sets {
+    if function_sets.class != List<ValueSet> {
         set.make_any()
         return set
     }

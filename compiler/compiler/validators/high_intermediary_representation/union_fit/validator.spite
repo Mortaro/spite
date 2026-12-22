@@ -5,12 +5,12 @@ func check_the_members(
     wanted: Model.Type,
     missing: List<String>,
 ): Validators.Answer {
-    fallback not missing.is_empty()
+    fallback not missing.is_empty
     var shown_given = context.shown(given)
     var shown_wanted = context.shown(wanted)
     var listed = missing.join("', '")
     var member_word = "is a member"
-    if missing.count() > 1 {
+    if missing.count > 1 {
         member_word = "are members"
     }
     return mistake(
@@ -38,6 +38,56 @@ func check_a_union_inside(
         context,
         "a {shown_given} cannot be used where a {shown_wanted} is needed: {shown_inside} has fewer members than {shown_wanted_inside}, and the receiver could put in it a member {shown_inside} lacks: declare {shown_inside} with the same members as {shown_wanted_inside}, or make a {shown_wanted}",
     )
+}
+
+# ../../../../../documentation/values_and_types.md#a-literal-becomes-the-member-it-fits
+func check_a_literal(
+    context: HighIntermediaryRepresentation.Building.Context,
+    wanted: Model.Type,
+    members: List<Model.Type>,
+    likely: List<Model.Type>,
+    taking: List<Model.Type>,
+): Validators.Answer {
+    var shown_wanted = context.shown(wanted)
+    var fault = "fits no member of"
+    var named = members
+    var meant = likely
+    if not taking.is_empty {
+        fault = "fits more than one member of"
+        named = taking
+        meant = taking
+    }
+    var listed = shown_members(context, named)
+    var example = first_shown(context, meant, named)
+    return mistake(
+        context,
+        "this literal {fault} {shown_wanted} ({listed}): write the one you mean first, 'var value: {example} = ...', and give 'value' here",
+    )
+}
+
+func shown_members(context: HighIntermediaryRepresentation.Building.Context, members: List<Model.Type>): String {
+    var shown = List<String>()
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        var shown_member = context.shown(member)
+        shown.append(shown_member)
+        index = index + 1
+    }
+    return shown.join(", ")
+}
+
+func first_shown(
+    context: HighIntermediaryRepresentation.Building.Context,
+    meant: List<Model.Type>,
+    members: List<Model.Type>,
+): String {
+    var first = meant.first
+    if not first {
+        first = members.first
+    }
+    crash first
+    return context.shown(first)
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {

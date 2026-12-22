@@ -8,3 +8,70 @@ func check(
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(context, "'{name}' is a preset of the class {owner}, not of a value: write '{owner}.{name}()'")
 }
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func check_without_brackets(
+    context: HighIntermediaryRepresentation.Building.Context,
+    owner: String,
+    name: String,
+): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(
+        context,
+        "'{owner}.{name}' is a preset of '{owner}', so it is called: write '{owner}.{name}()'",
+    )
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_rewrite(
+    context: HighIntermediaryRepresentation.Building.Context,
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    refused: Validators.Answer,
+): Validators.Answer {
+    fallback refused.is_a_mistake
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.tree_of_a_value(context, member)
+    fallback is_a_plain_path(member.target)
+    var fixable = Validators.Answer()
+    fixable.fix = "call the preset on its class"
+    var calls = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
+    var call = calls.called_in(context, member.name)
+    if lacks_its_brackets(member, calls.found_calls) {
+        return fixable
+    }
+    fallback call or calls.found_calls.is_empty
+    if call {
+        crash call.callee
+        var callee_printer = Printers.Spite.ExpressionPrinter(call.callee)
+        var member_printer = Printers.Spite.ExpressionPrinter(member)
+        var callee_text = callee_printer.text()
+        var member_text = member_printer.text()
+        fallback call.arguments.is_empty and callee_text == member_text
+    }
+    return fixable
+}
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func lacks_its_brackets(
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    calls: List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>,
+): Boolean {
+    fallback member.is_a_class_name
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        fallback call.callee !== member
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_plain_path(expression: Compiler.Expression?): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return expression.generic_arguments.is_empty
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return is_a_plain_path(expression.target)
+    }
+    return false
+}

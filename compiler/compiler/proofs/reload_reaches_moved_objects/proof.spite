@@ -3,39 +3,38 @@
 var rules = Validators.CommandLine.HotReload.Validator()
 
 func check(high: HighIntermediaryRepresentation.HighProgram) {
-    var host = high.model.reload_host
-    crash host
+    crash high.model.reload_host
     crash high.layout
     var layout = high.layout
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
-        var running = host.layouts[model.key]
-        if running {
+        var running = high.model.reload_host.layouts[model.key]
+        if running.class == String {
             var now = layout.described(model)
             var reload_answer = rules.check_a_layout(model, running, now)
             reload_answer.tell()
         }
-        judge_the_enums(host, model)
+        judge_the_enums(high.model.reload_host, model)
         index = index + 1
     }
-    judge_the_literals(high, host)
+    judge_the_literals(high, high.model.reload_host)
 }
 
 func judge_the_literals(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {
-    var running_keys = host.class_ids.keys()
+    var running_keys = host.class_ids.keys
     var running = literal_counts(running_keys)
     var now_keys = List<String>()
     var index = 0
-    while index < high.model.order.count() {
+    while index < high.model.order.count {
         var model = high.model.order[index]
         now_keys.append(model.key)
         index = index + 1
     }
     var now = literal_counts(now_keys)
-    var layouts = now.keys()
+    var layouts = now.keys
     index = 0
-    while index < layouts.count() {
+    while index < layouts.count {
         var layout = layouts[index]
         var before = running[layout]
         var after = now[layout]
@@ -48,15 +47,15 @@ func judge_the_literals(high: HighIntermediaryRepresentation.HighProgram, host: 
 func literal_counts(keys: List<String>): Dictionary<String, Integer> {
     var counts = Dictionary<String, Integer>()
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if key.starts_with("Literal_") {
             var parts = key.split("_")
             var layout = parts[1]
-            crash layout
+            crash layout.class == String
             var seen = counts[layout]
             var count = 1
-            if seen {
+            if seen.class == Integer {
                 count = seen + 1
             }
             counts[layout] = count
@@ -68,11 +67,11 @@ func literal_counts(keys: List<String>): Dictionary<String, Integer> {
 
 func judge_the_enums(host: Model.ReloadHost, model: Model.ClassModel) {
     var index = 0
-    while index < model.enums.count() {
+    while index < model.enums.count {
         var enumeration = model.enums[index]
         var key = "{model.key}.{enumeration.name}"
         var running = host.enums[key]
-        if running {
+        if running.class == String {
             var now = enumeration.described()
             var reload_answer = rules.check_enum_values(model, enumeration.name, running, now)
             reload_answer.tell()

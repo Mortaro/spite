@@ -13,8 +13,6 @@ var _standard_output = -11
 var _standard_error = -12
 var _virtual_terminal_processing = 4
 var _character_device = 2
-var _newline = 10
-var _carriage_return = 13
 var _end_of_a_text_file = 26
 
 func read_line(): String? {
@@ -22,7 +20,7 @@ func read_line(): String? {
     var read_anything = false
     var ended = false
     while not ended {
-        if _waiting_at < _waiting.count() {
+        if _waiting_at < _waiting.filled_bytes {
             read_anything = true
             ended = _take_through_the_newline(line)
         } else {
@@ -30,7 +28,7 @@ func read_line(): String? {
         }
     }
     fallback read_anything
-    var length = line.count()
+    var length = line.filled_bytes
     if _ends_with_byte(line, _newline) {
         length = length - 1
         line.truncate(length)
@@ -53,18 +51,9 @@ func is_a_terminal(stream: Stream): Boolean {
     return file_kind == _character_device
 }
 
-func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
-    var count = bytes.count()
-    fallback count != 0
-    var last = bytes[count - 1]
-    crash last
-    var code: Integer = last
-    return code == wanted
-}
-
 func _take_through_the_newline(line: Buffer): Boolean {
     var start = _waiting_at
-    var end = _waiting.count()
+    var end = _waiting.filled_bytes
     var index = start
     var found = false
     while index < end and not found {
@@ -93,7 +82,7 @@ func _read_more(): Boolean {
         var kept = _before_the_end_mark(room, count)
         room.truncate(kept)
     }
-    fallback not room.is_empty()
+    fallback not room.is_empty
     _waiting = room
     _waiting_at = 0
     return true
@@ -148,7 +137,7 @@ func _escape_codes_turned_on(kind: Integer): Boolean {
     fallback asked != 0
     held._take_written(4)
     var mode = held.read_integer_little_endian_at(0)
-    fallback mode
+    fallback mode.class == Integer
     var wanted = mode.bits_or(_virtual_terminal_processing)
     var set = _set_console_mode(handle, wanted)
     return set != 0

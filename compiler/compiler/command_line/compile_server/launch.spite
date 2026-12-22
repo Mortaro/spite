@@ -7,11 +7,11 @@ var clock = Clock()
 
 var command_line = CommandLine()
 var started_id = ""
-var wrote_the_start = false
 
-var _quiet_seconds = 300
 var _start_pause_milliseconds = 50
-var _program_patience = 150
+var _program_patience = 25
+var _writing_patience = 600
+var _writing_pause = 200
 
 func Launch(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -20,7 +20,6 @@ func Launch(starting_command_line: CommandLine) {
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func start() {
     fallback command_line.plan.swaps and command_line.runs_the_program()
-    fallback not takes_a_resting_server()
     stop_a_listening_server()
     start_the_batch(false)
 }
@@ -31,9 +30,13 @@ func starts_through_a_server(): Boolean {
     var ready_path = command_line.beside_the_executable("development_start")
     var ended_path = command_line.beside_the_executable("development_start_ended")
     var said_path = command_line.beside_the_executable("development_start_said")
+    var fixed_path = command_line.beside_the_executable("development_start_fixed")
+    var kept_path = command_line.beside_the_executable("development_start_kept")
+    remove_a_file(kept_path)
     remove_a_file(ready_path)
     remove_a_file(ended_path)
     remove_a_file(said_path)
+    remove_a_file(fixed_path)
     start_the_batch(true)
     var pause = Duration(_start_pause_milliseconds, 'milliseconds')
     var waits = not is_a_file(ready_path) and not is_a_file(ended_path)
@@ -43,11 +46,17 @@ func starts_through_a_server(): Boolean {
     }
     if is_a_file(ready_path) {
         var said = text_of(said_path)
-        if not said.is_empty() {
+        if not said.is_empty {
             console.error(said)
         }
-        wrote_the_start = true
         return true
+    }
+    if is_a_file(fixed_path) {
+        var fixes_said = text_of(said_path)
+        if not fixes_said.is_empty {
+            console.error(fixes_said)
+        }
+        remove_a_file(fixed_path)
     }
     var stop_path = stop_path_of(started_id)
     write_a_file(stop_path, started_id)
@@ -61,7 +70,7 @@ func start_the_batch(writes_the_start: Boolean) {
     var id: String = since
     started_id = id
     var compiler = program.executable_path()
-    crash compiler
+    crash compiler.class == String
     var compiler_path = compiler.replace("\\", "/")
     var executable = command_line.executable_path().replace("\\", "/")
     var folder = command_line.program_folder.replace("\\", "/")
@@ -86,7 +95,7 @@ func start_the_batch(writes_the_start: Boolean) {
     lines.append("")
     var batch = command_line.beside_the_executable("compile_server.cmd")
     var windows_executable = executable.replace("/", "\\")
-    write_the_watcher(id, windows_executable, stop_file, true, writes_the_start)
+    write_the_watcher(id, windows_executable, stop_file, writes_the_start)
     var batch_text = lines.join("\r\n")
     write_a_file(batch, batch_text)
     var windows_batch = batch.replace("/", "\\")
@@ -106,8 +115,8 @@ func text_of(path: String): String {
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
-    return text.trim()
+    fallback text.class == String
+    return text.trimmed
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -127,27 +136,35 @@ func start_hidden(file: String, arguments: String) {
         command
     ]
     var starting = Process("cmd.exe", passed)
+    var restarts = Fixes.Restarts()
+    starting.environment_variables[restarts.request_name] = ""
     var started = starting.run_attached()
-    crash started
+    crash started.class == Integer
 }
 
 func arguments_text(): String {
+    return arguments_for(false)
+}
+
+func arguments_for(a_start: Boolean): String {
     var words = List<String>()
-    var names = command_line.flags.keys()
+    var handed = handed_flags(a_start)
     var index = 0
-    while index < names.count() {
-        var name = names[index]
-        var value = command_line.flags[name]
-        crash value
-        var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
-        if not is_left_out {
+    while index < handed.count {
+        var pair = handed[index]
+        var equals = pair.index_of("=")
+        if equals.class == Integer {
+            var name = pair.slice(0, equals)
+            var length = pair.length
+            var value = pair.slice(equals + 1, length)
+            crash name.class == String
+            crash value.class == String
             var flag = name.replace("_", "-")
-            if value == "true" {
-                words.append("--{flag}")
-            } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}=\"{forward}\"")
-            }
+            var forward = value.replace("\\", "/")
+            words.append("--{flag}=\"{forward}\"")
+        } else {
+            var bare = pair.replace("_", "-")
+            words.append("--{bare}")
         }
         index = index + 1
     }
@@ -155,9 +172,33 @@ func arguments_text(): String {
     return words.join(" ")
 }
 
+# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func handed_flags(a_start: Boolean): List<String> {
+    var handed = environment.handed_settings()
+    if a_start {
+        handed = environment.start_settings()
+    }
+    var names = command_line.build_values.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = command_line.build_values[name]
+        crash value.class == String
+        if name != "program" {
+            if value == "true" {
+                handed.append(name)
+            } else {
+                handed.append("{name}={value}")
+            }
+        }
+        index = index + 1
+    }
+    return handed
+}
+
 # ../../../documentation/development_builds.md#how-a-start-runs
 func arguments_of_the_run(): String {
-    var arguments = arguments_text()
+    var arguments = arguments_for(true)
     var words = arguments.split(" ")
     var kept = words.filter(is_not_the_build_flag)
     return kept.join(" ")
@@ -170,124 +211,49 @@ func is_not_the_build_flag(word: String): Boolean {
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = List<String>()
-    var names = command_line.flags.keys()
+    var handed = handed_flags(false)
     var index = 0
-    while index < names.count() {
-        var name = names[index]
-        var value = command_line.flags[name]
-        crash value
-        var is_left_out = name == "program" or environment.is_left_out_of_a_reload(name)
-        if not is_left_out {
-            var flag = name.replace("_", "-")
-            if value == "true" {
-                words.append("--{flag}")
-            } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}={forward}")
-            }
+    while index < handed.count {
+        var pair = handed[index]
+        var flag = pair.replace("_", "-")
+        var equals = pair.index_of("=")
+        if equals.class == Integer {
+            var name = pair.slice(0, equals)
+            var length = pair.length
+            var value = pair.slice(equals + 1, length)
+            crash name.class == String
+            crash value.class == String
+            var named = name.replace("_", "-")
+            var forward = value.replace("\\", "/")
+            flag = "{named}={forward}"
         }
+        words.append("--{flag}")
         index = index + 1
     }
     words.append("--build")
     return words
 }
 
-# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func stop() {
-    if not started_id.is_empty() {
-        if wrote_the_start {
-            tell_the_server_it_ended()
-            return
-        }
-        fallback not rests_after_its_program()
+    if not started_id.is_empty {
         var stop_path = stop_path_of(started_id)
         write_a_file(stop_path, started_id)
     }
     stop_a_listening_server()
 }
 
-# ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
-func takes_a_resting_server(): Boolean {
-    var told = port_text()
-    var parts = told.split(" ")
-    fallback parts.count() == 2
-    var id = parts[1]
-    var kept_build = KeptBuild(command_line)
-    var mark = kept_build.mark()
-    var answer = asked_the_server("take {mark} id={id}")
-    fallback answer == "taken"
-    started_id = id
-    var executable = command_line.executable_path().replace("\\", "/")
-    var windows_executable = executable.replace("/", "\\")
-    var stop_file = stop_path_of(id).replace("/", "\\")
-    write_the_watcher(id, windows_executable, stop_file, true, false)
-    return true
-}
-
-# ../../../documentation/development_builds.md#how-a-start-runs
-func tell_the_server_it_ended() {
-    var asked_path = command_line.beside_the_executable("compile_server_asks")
-    write_a_file(asked_path, "ended")
-    var told = port_text()
-    var parts = told.split(" ")
-    fallback parts.count() == 2 and parts[1] == started_id
-    var port_part = parts[0]
-    var port: Integer? = port_part
-    fallback port
-    var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("ended id={started_id}") {
-        socket.close()
-    }
-}
-
-# ../../../documentation/development_builds.md#how-a-start-runs
-func wait_for_a_busy_server() {
-    var told = port_text()
-    var parts = told.split(" ")
-    fallback parts.count() == 2
-    var id = parts[1]
-    var answer = asked_the_server("settled id={id}")
-    fallback answer == "settled"
-}
-
-# ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
-func rests_after_its_program(): Boolean {
-    var asked_path = command_line.beside_the_executable("compile_server_asks")
-    write_a_file(asked_path, "ended")
-    var answer = asked_the_server("ended id={started_id}")
-    return answer.starts_with("resting ")
-}
-
-# ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
-func asked_the_server(line: String): String {
-    var told = port_text()
-    var parts = told.split(" ")
-    fallback parts.count() == 2
-    var port_part = parts[0]
-    var port: Integer? = port_part
-    fallback port
-    var socket = Tcp.Client()
-    fallback socket.connect_locally(port)
-    var answer: String? = null
-    if socket.write_line(line) {
-        answer = socket.read_line()
-    }
-    socket.close()
-    fallback answer
-    return answer.trim()
-}
-
 func stop_a_listening_server() {
     var told = port_text()
-    fallback not told.is_empty()
+    fallback not told.is_empty
     var parts = told.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var port_part = parts[0]
     var id = parts[1]
     var stop_path = stop_path_of(id)
     write_a_file(stop_path, id)
     var port: Integer? = port_part
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()
@@ -302,8 +268,8 @@ func port_text(): String {
     var file = File(path)
     fallback file.exists()
     var text = file.read_as_string()
-    fallback text
-    return text.trim()
+    fallback text.class == String
+    return text.trimmed
 }
 
 func is_stopped(id: String): Boolean {
@@ -352,31 +318,6 @@ func remove_a_file(path: String) {
     fallback file.remove()
 }
 
-# ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
-func write_the_asking(lines: List<String>, id: String) {
-    var port_file = command_line.beside_the_executable("compile_server").replace("/", "\\")
-    var asks_file = command_line.beside_the_executable("compile_server_asks").replace("/", "\\")
-    lines.append("$portFile = '{port_file}'")
-    lines.append("$asksFile = '{asks_file}'")
-    lines.append("function Ask-Server([string]$line) \{")
-    lines.append("    try \{")
-    lines.append("        $told = (Get-Content -Raw -Path $portFile -ErrorAction Stop).Trim() -split ' '")
-    lines.append("        if ($told.Count -ne 2 -or $told[1] -ne '{id}') \{ return '' \}")
-    lines.append("        $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', [int]$told[0])")
-    lines.append("        $stream = $client.GetStream()")
-    lines.append("        $writer = New-Object System.IO.StreamWriter($stream)")
-    lines.append("        $writer.NewLine = [string][char]10")
-    lines.append("        $writer.WriteLine($line)")
-    lines.append("        $writer.Flush()")
-    lines.append("        $reader = New-Object System.IO.StreamReader($stream)")
-    lines.append("        $answer = $reader.ReadLine()")
-    lines.append("        $client.Close()")
-    lines.append("        if ($answer) \{ return $answer.Trim() \}")
-    lines.append("    \} catch \{ \}")
-    lines.append("    return ''")
-    lines.append("\}")
-}
-
 # ../../../documentation/development_builds.md#how-a-start-runs
 func write_the_wait_for_the_start(lines: List<String>) {
     var ready = command_line.beside_the_executable("development_start").replace("/", "\\")
@@ -387,14 +328,50 @@ func write_the_wait_for_the_start(lines: List<String>) {
     lines.append("if (-not (Test-Path '{ready}')) \{ exit \}")
 }
 
-# ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
-func write_the_rest(lines: List<String>, id: String) {
-    lines.append("Set-Content -Path $asksFile -Value 'ended'")
-    lines.append("$answer = Ask-Server 'ended id={id}'")
-    lines.append("if ($answer -like 'resting *') \{")
-    lines.append("    Start-Sleep -Seconds {_quiet_seconds}")
-    lines.append("    $answer = Ask-Server ('quiet ' + $answer.Substring(8) + ' id={id}')")
-    lines.append("    if ($answer -ne 'ending') \{ exit \}")
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func waited_for_the_last_start(): Long {
+    var started = clock.now()
+    var pause = Duration(_writing_pause, 'milliseconds')
+    var tries = 0
+    while tries < _writing_patience and still_writes_the_start() {
+        program.sleep(pause)
+        tries = tries + 1
+    }
+    fallback tries != 0
+    var waited = clock.now() - started
+    return waited.total('milliseconds')
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func still_writes_the_start(): Boolean {
+    var ready_path = command_line.beside_the_executable("development_start")
+    var kept_path = command_line.beside_the_executable("development_start_kept")
+    var ended_path = command_line.beside_the_executable("development_start_ended")
+    fallback not is_a_file(kept_path) and not is_a_file(ended_path)
+    var ready = text_of(ready_path)
+    var parts = ready.split(" ")
+    fallback parts.count == 2
+    var port_part = parts[1]
+    var port: Integer? = port_part
+    fallback port.class == Integer
+    var probe = Tcp.Server()
+    if probe.listen_locally(port) {
+        probe.close()
+        return false
+    }
+    return true
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func write_the_wait_for_the_kept_build(lines: List<String>) {
+    var kept = command_line.beside_the_executable("development_start_kept").replace("/", "\\")
+    var ended = command_line.beside_the_executable("development_start_ended").replace("/", "\\")
+    lines.append("$waited = 0")
+    lines.append(
+        "while (-not (Test-Path '{kept}') -and -not (Test-Path '{ended}') -and $waited -lt {_writing_patience}) \{",
+    )
+    lines.append("    Start-Sleep -Milliseconds 200")
+    lines.append("    $waited = $waited + 1")
     lines.append("\}")
 }
 
@@ -412,28 +389,19 @@ func watch_the_program_for(id: String) {
     var known = ""
     if watcher.exists() {
         var text = watcher.read_as_string()
-        if text {
+        if text.class == String {
             known = text
         }
     }
     fallback not known.contains("'{id}'")
     var executable = command_line.executable_path().replace("/", "\\")
     var stop_file = stop_path_of(id).replace("/", "\\")
-    write_the_watcher(id, executable, stop_file, false, false)
+    write_the_watcher(id, executable, stop_file, false)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-func write_the_watcher(
-    id: String,
-    executable: String,
-    stop_file: String,
-    rests: Boolean,
-    waits_for_the_start: Boolean,
-) {
+func write_the_watcher(id: String, executable: String, stop_file: String, waits_for_the_start: Boolean) {
     var lines = List<String>()
-    if rests {
-        write_the_asking(lines, id)
-    }
     lines.append("$program = '{executable}'")
     lines.append("$name = [System.IO.Path]::GetFileNameWithoutExtension($program)")
     if waits_for_the_start {
@@ -449,13 +417,18 @@ func write_the_watcher(
     lines.append(
         "Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object \{ $_.Path -eq $program \} | Wait-Process",
     )
-    if rests {
-        write_the_rest(lines, id)
+    if waits_for_the_start {
+        write_the_wait_for_the_kept_build(lines)
     }
     lines.append("Set-Content -Path '{stop_file}' -Value '{id}'")
+    var batch = command_line.beside_the_executable("compile_server.cmd").replace("/", "\\")
+    lines.append("$batch = '{batch}'")
+    lines.append(
+        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -and $_.CommandLine.Contains($batch) \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue \}",
+    )
     lines.append("$server = 'compile-server=' + '{id}'")
     lines.append(
-        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -match $server \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force \}",
+        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -match $server \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue \}",
     )
     lines.append("")
     var watcher = command_line.beside_the_executable("compile_server_watch.ps1")

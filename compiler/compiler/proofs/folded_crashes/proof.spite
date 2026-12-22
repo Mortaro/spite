@@ -16,10 +16,10 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     high.built_functions.each(check_a_function)
-    fallback not found_functions.is_empty()
+    fallback not found_functions.is_empty
     var reach = Reach(high, this)
     var index = 0
-    while index < found_functions.count() {
+    while index < found_functions.count {
         var function = found_functions[index]
         check_a_found_crash(function, reach, index)
         index = index + 1
@@ -29,8 +29,8 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
 func check_a_found_crash(function: HighIntermediaryRepresentation.HighFunction, reach: Reach, index: Integer) {
     var line = found_lines[index]
     var text = found_texts[index]
-    crash line
-    crash text
+    crash line.class == Integer
+    crash text.class == String
     var owner = context.program.class_named(function.function.owner)
     crash owner
     context.current_class = owner
@@ -57,7 +57,7 @@ func check_a_block(
 ) {
     fallback block
     var index = 0
-    while index < block.statements.count() and not has_left {
+    while index < block.statements.count and not has_left {
         var statement = block.statements[index]
         check_a_statement(statement, function)
         index = index + 1
@@ -108,7 +108,7 @@ func check_an_if(
         link = null
         reasons = List<String>()
         var decided = decided_of_a_branch(current)
-        if not current.crashes_unless.is_empty() {
+        if not current.crashes_unless.is_empty {
             check_a_crash(current, decided, function)
         } else if decided == 1 {
             check_a_block(current.then_branch, function)
@@ -189,8 +189,6 @@ func decided_value(value: Compiler.Value): Integer {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return -1
         HighIntermediaryRepresentation.Values.NumberRoom: return -1
         HighIntermediaryRepresentation.Values.ShapeCall: return -1
-        HighIntermediaryRepresentation.Values.EnumText: return -1
-        HighIntermediaryRepresentation.Values.EnumFromText: return -1
         HighIntermediaryRepresentation.Values.Class.Object: return -1
         HighIntermediaryRepresentation.Values.Class.OfValue: return -1
     }
@@ -209,7 +207,7 @@ func decided_fact(fact: HighIntermediaryRepresentation.Values.Function.Fact): In
     if not fact.is_answered {
         return -1
     }
-    if not fact.found_place.is_empty() and not reasons.contains(fact.found_place) {
+    if not fact.found_place.is_empty and not reasons.contains(fact.found_place) {
         reasons.append(fact.found_place)
     }
     if fact.answer {
@@ -229,7 +227,7 @@ func decided_negation(negation: HighIntermediaryRepresentation.Values.Negation):
 func decided_presence(test: HighIntermediaryRepresentation.Values.PresenceTest): Integer {
     var tested = test.tested
     fallback tested.class != HighIntermediaryRepresentation.Values.NullConstant
-    if tested.class == HighIntermediaryRepresentation.Values.Call and not tested.missing_key.is_empty() {
+    if tested.class == HighIntermediaryRepresentation.Values.Call and not tested.missing_key.is_empty {
         add_a_reason(tested.missing_key)
         return 0
     }
@@ -255,7 +253,7 @@ func decided_operation(operation: HighIntermediaryRepresentation.Values.MachineO
         next = decided_left_link_of(lowest)
     }
     var decided = decided_of(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
