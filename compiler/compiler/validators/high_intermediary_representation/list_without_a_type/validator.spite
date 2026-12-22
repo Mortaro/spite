@@ -1,9 +1,42 @@
 func check_the_first(
     context: HighIntermediaryRepresentation.Building.Context,
     first: Compiler.Expression?,
+    wanted: Model.Type?,
+    taken: Model.Type?,
 ): Validators.Answer {
     fallback not first
-    return refused(context)
+    if not wanted {
+        return refused(context)
+    }
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown = context.shown(wanted)
+    var article = rules.article_of(shown)
+    if taken {
+        var shown_list = context.shown(taken)
+        return rules.mistake(
+            context,
+            "this empty list has no first item to tell its type, so it cannot become {article} {shown}: name the list first, 'var items = {shown_list}()', and give 'items' here",
+        )
+    }
+    if wanted.kind == 'shape' {
+        return rules.mistake(
+            context,
+            "this empty list has no first item to tell its type, so whether it fits {article} {shown} is not known",
+        )
+    }
+    return rules.mistake(context, "a list cannot be used where {article} {shown} is needed")
+}
+
+func check_the_entry(
+    context: HighIntermediaryRepresentation.Building.Context,
+    value: Model.Type,
+): Validators.Answer {
+    fallback value.kind == 'nothing'
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(
+        context,
+        "the first value of this dictionary is a call that answers nothing, so there is nothing to keep",
+    )
 }
 
 func check_the_element(

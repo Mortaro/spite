@@ -1486,8 +1486,9 @@ fit and the error names the attribute.
 Where the place an object literal goes wants a class, the literal is an object of that class: `var point: Point =
 { x: 1, y: 2 }` makes a `Point` with its constructor, which takes no arguments, then sets each field as
 `point.x = 1` would, through its setter when the class has one. The same holds for an argument and an answer. A
-field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`, and so is a class
-whose constructor takes arguments.
+field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`. A class whose
+constructor takes arguments is not filled this way: the literal is an object of its own and is converted when the class
+has a conversion, as `Buffer` does, and otherwise the error names the call to write.
 
 ```gdscript title=object_literal_takes_the_class/point.spite
 var x = 0
