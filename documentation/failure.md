@@ -1257,6 +1257,21 @@ Markup's own lines are written after the end of the file; a crash, a frame, a `.
 for, never one past its end. The place is only what a report shows: the compiler optimises such a function as it did
 before it had one, so two of them with the same code are still one function, named by the place of the one kept.
 
+### A report leaves out what only a development build calls
+
+A development build may differ from a release build in speed, never in what it says, so a report never lists a
+function that only `--hot-reload` or `--repl` adds: the ones that pass a written attribute on to the pieces that read
+it, keep a tag's object for the next reload, or answer a reload. The part of a constructor that such a build keeps
+apart, to run it again when the tags change, is named as the constructor it was written in, at its own line. Both
+builds write this for a tag whose constructor crashes:
+
+```
+spite: the program stopped at a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:5 in ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box.Box, site da737e48 (size=0)
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/box.spite:5	ACrashMakingATagInADevelopmentBuildNamesItsPlace.Box	Box
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/slot.spite:5	ACrashMakingATagInADevelopmentBuildNamesItsPlace.Slot	Slot
+spite.frame	a_crash_making_a_tag_in_a_development_build_names_its_place/a_crash_making_a_tag_in_a_development_build_names_its_place.spite:4	ACrashMakingATagInADevelopmentBuildNamesItsPlace	ACrashMakingATagInADevelopmentBuildNamesItsPlace
+```
+
 ### A crash names the same file on every machine
 
 The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a native fault and of the `.crashes` map
