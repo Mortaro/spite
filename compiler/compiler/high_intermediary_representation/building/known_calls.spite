@@ -351,13 +351,19 @@ func fill_named(
     var argument_name = values.key_name_of(index.index)
     var rule_answer = rule.check_an_argument_name(context, argument_name, call_name)
     context.tell(rule_answer)
-    crash argument_name
+    if not argument_name {
+        values.go_on_past_a_mistake()
+        return HighIntermediaryRepresentation.Statements.Block(0)
+    }
     var wrappings = Wrappings(context, values)
     var signature = wrappings.signature_of(declared)
     var parameter = parameter_named(signature, argument_name)
     rule_answer = rule.check_a_parameter(context, parameter, call_name, argument_name, signature.name)
     context.tell(rule_answer)
-    crash parameter
+    if not parameter {
+        values.go_on_past_a_mistake()
+        return HighIntermediaryRepresentation.Statements.Block(0)
+    }
     var replaced = wrappings.replaced_argument(statement, call_name, parameter)
     if replaced {
         return replaced
