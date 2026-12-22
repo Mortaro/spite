@@ -27,7 +27,8 @@ func keep(map: Mapping.FolderMap) {
 func keep_the_generated(name: String) {
     var launch = Launch(command_line)
     var kept_path = command_line.beside_the_executable("build_{name}")
-    var text = text_at(generated_path(name))
+    var path = generated_path(name)
+    var text = text_at(path)
     if text.is_empty() {
         launch.remove_a_file(kept_path)
         return
@@ -40,7 +41,8 @@ func put_back_the_generated(name: String) {
     var text = text_beside("build_{name}")
     fallback not text.is_empty()
     var launch = Launch(command_line)
-    launch.write_a_file(generated_path(name), text)
+    var path = generated_path(name)
+    launch.write_a_file(path, text)
 }
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
@@ -54,7 +56,8 @@ func keep_the_folders(map: Mapping.FolderMap) {
     }
     var listed = listing_of(roots)
     roots.append(listed)
-    write_beside("build_folders", roots.join("\n"))
+    var listing = roots.join("\n")
+    write_beside("build_folders", listing)
 }
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
@@ -162,7 +165,8 @@ func starts_the_kept_build(): Boolean {
     write_beside("build_kept", "started the kept build")
     write_beside("reload_host", manifest)
     var launch = Launch(command_line)
-    launch.remove_a_file(command_line.beside_the_executable("reload_session"))
+    var session_path = command_line.beside_the_executable("reload_session")
+    launch.remove_a_file(session_path)
     _generated.each(put_back_the_generated)
     return true
 }
