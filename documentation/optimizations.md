@@ -670,6 +670,18 @@ It does not apply to a program whose `String` keeps an attribute other than its 
 or `Buffer` has a `drop()`: it then makes the `String` and its `Buffer` apart. What you can observe: one allocation
 per text that leaves its function, none for a short one that does not, and the time.
 
+### A number in a union is two words, not an object
+
+A union with a number, `Boolean`, `Rune` or enum among its members (`union Amount { Integer Float }`, `Json.Value`)
+holds such a value as two words: the value itself and which class it is. Putting `7` into an `Amount`, handing it to
+a function, answering it, testing its class and reading it back allocate nothing; an object in the same union is its
+pointer, with no class word beside it. `amount == 7` tests the class and then compares with `Integer`'s own `equals`.
+
+It does not apply yet where the union value is stored: an attribute, a list item, a dictionary value or the value a
+`Json` holds keeps an 8-byte place, so the number is put into a small object of its own there, as before. A union
+handed to a `type` (`console.print`, `Printable`) is one too. What you can observe: one allocation fewer for each
+number that only passes through registers, and the time.
+
 ### Small blocks come from the program's own free lists
 
 An object, a list's storage, a text and a task frame of up to 1016 bytes come from the program's own free lists, not

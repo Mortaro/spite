@@ -44,6 +44,27 @@ func note_built(function: HighIntermediaryRepresentation.HighFunction) {
     built.append(key)
 }
 
+# ../../../documentation/development_builds.md#a-number-is-never-counted
+func stop_unless_it_is_counted(object: Integer, zero: Integer) {
+    var count = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(count, object, 8, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var counted = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(counted, 'greater', count, zero, true)
+    lowering.emit(compared)
+    var stopping = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(counted, after, stopping)
+    lowering.emit(test)
+    lowering.switch_to(stopping)
+    var label = lowering.text_label(
+        "spite: a value let go as an object holds no count, so it is a number the compiler took for a pointer: a fault of the compiler\n",
+    )
+    var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
+    lowering.emit(stopped)
+    lowering.switch_to(after)
+}
+
 func lower_the_release() {
     var keys = layout.class_ids.keys
     links.study(keys)
@@ -63,6 +84,9 @@ func lower_the_release() {
     var test = LowIntermediaryRepresentation.Instructions.Branch(missing, done, counting)
     lowering.emit(test)
     lowering.switch_to(counting)
+    if program.settings.checks_counted_pointers {
+        stop_unless_it_is_counted(object, zero)
+    }
     var lowered_count = lowering.new_register()
     if program.uses_threads {
         var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(lowered_count, object, 8, -1)
@@ -350,7 +374,7 @@ func lower_a_reflected_let_go(slot_key: String) {
 }
 
 func clear_an_attribute(attribute: Model.AttributeModel, object: Integer) {
-    fallback lowering.is_a_pointer(attribute.attribute_type) and not layout.is_embedded(attribute)
+    fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute) and not layout.is_back(attribute)
     fallback layout.has_a_slot(attribute)
     var offset = layout.offset_of(attribute)
@@ -810,7 +834,7 @@ func call_the_drop(dropping: Model.FunctionModel, object: Integer) {
 }
 
 func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
-    fallback lowering.is_a_pointer(attribute.attribute_type) and not layout.is_embedded(attribute)
+    fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute)
     fallback layout.has_a_slot(attribute)
     var offset = layout.offset_of(attribute)
@@ -1266,7 +1290,7 @@ func free_onto_pending(key: String, object: Integer) {
 }
 
 func leave_an_attribute_pending(attribute: Model.AttributeModel, object: Integer) {
-    fallback lowering.is_a_pointer(attribute.attribute_type) and not layout.is_embedded(attribute)
+    fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute)
     fallback layout.has_a_slot(attribute)
     fallback not goes_at_once(attribute)

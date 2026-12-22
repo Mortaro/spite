@@ -64,7 +64,8 @@ func lower_local(read: HighIntermediaryRepresentation.Values.LocalRead): Lowered
     var register = state.locals[read.name]
     crash register.class == Integer
     var presence = state.local_presences[read.name]
-    if presence.class == Integer and read.value_type.is_nullable {
+    var two_words = read.value_type.is_nullable or lowering.carries_its_class(read.value_type)
+    if presence.class == Integer and two_words {
         return Lowered(register, presence)
     }
     return lowering.single(register)
@@ -108,7 +109,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if state.layout.is_back(read.attribute) and not read.value_type.is_nullable {
         conversions.stop_if_gone(loaded, "{read.attribute.owner}.{read.attribute.name}")
     }
-    var is_a_temporary = lowering.is_a_pointer(read.object.value_type) and object.owned
+    var is_a_temporary = lowering.may_point(read.object.value_type) and object.owned
     if state.gathers_for_the_statement and is_a_temporary {
         state.statement_releases.append(object.value)
     } else {
@@ -565,6 +566,21 @@ func operated(
     if lowering.is_a_decimal(operand_type) {
         return decimal_operation(operation, operand_type, left.value, right.value, target)
     }
+    var compares_a_class = left.holds_a_class or right.holds_a_class
+    if compares_a_class and (operation.operator == 'equal' or operation.operator == 'not_equal') {
+        var two_words = TwoWordValues(state)
+        var same = two_words.same_words(left, right)
+        crash operation.right
+        counting.discard(left, operand_type)
+        counting.discard(right, operation.right.value_type)
+        if operation.operator == 'equal' {
+            return lowering.single(same)
+        }
+        var zero = lowering.constant(0)
+        var differs = LowIntermediaryRepresentation.Instructions.Compare(target, 'equal', same, zero, true)
+        lowering.emit(differs)
+        return lowering.single(target)
+    }
     if comparison {
         var is_signed = lowering.is_signed(operand_type)
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
@@ -747,6 +763,9 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     if lowering.is_held_in_place(test.tested.value_type) {
         return class_test_in_place(test, tested)
     }
+    if tested.holds_a_class {
+        return class_test_of_two_words(test, tested)
+    }
     var target = lowering.new_register()
     var zero = lowering.constant(0)
     var present = lowering.new_register()
@@ -791,6 +810,33 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     return lowering.single(target)
 }
 
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func class_test_of_two_words(test: HighIntermediaryRepresentation.Values.Class.Membership, tested: Lowered): Lowered {
+    var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    var class_id = two_words.class_of(tested)
+    var target = lowering.new_register()
+    if test.member.kind == 'shape' {
+        var fillers = state.layout.program.fillers_of(test.member.name)
+        test_the_classes(fillers, class_id, target)
+    } else if test.member.kind == 'union' {
+        var members = members_of_the_union(test.member)
+        test_the_classes(members, class_id, target)
+    } else {
+        var wanted = state.layout.class_id_of(test.member.name)
+        var wanted_register = lowering.constant(wanted)
+        var compared = LowIntermediaryRepresentation.Instructions.Compare(
+            target,
+            'equal',
+            class_id,
+            wanted_register,
+            true,
+        )
+        lowering.emit(compared)
+    }
+    return lowering.single(target)
+}
+
 # ../../../../documentation/values_and_types.md#numbers-are-classes
 func class_test_in_place(test: HighIntermediaryRepresentation.Values.Class.Membership, tested: Lowered): Lowered {
     var lowering = FunctionLowering(state)
@@ -811,6 +857,10 @@ func class_test_in_place(test: HighIntermediaryRepresentation.Values.Class.Membe
 
 func presence_of_a_lowered(tested: Lowered): Lowered {
     var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    if tested.holds_a_class {
+        return lowering.single(two_words.is_present(tested))
+    }
     if tested.presence >= 0 {
         return lowering.single(tested.presence)
     }
@@ -1037,8 +1087,15 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
     var described = lowering.lower_value(made.described)
     var target = lowering.new_register()
     var class_id = lowering.new_register()
-    var loaded = state.program.class_word_read(class_id, described.value)
-    lowering.emit(loaded)
+    if described.holds_a_class {
+        var two_words = TwoWordValues(state)
+        var carried_class = two_words.class_of(described)
+        var copied_class = LowIntermediaryRepresentation.Instructions.Copy(class_id, carried_class)
+        lowering.emit(copied_class)
+    } else {
+        var loaded = state.program.class_word_read(class_id, described.value)
+        lowering.emit(loaded)
+    }
     var after = lowering.new_block()
     var index = 0
     while index < made.candidates.count {

@@ -51,6 +51,11 @@ where to look in the code.
   whatever was built before it.
 - **A node the desugar makes** is marked `is_desugared` and never placed in the file's tree.
 - **An instruction does one job.** A run-time halt is a `Check` or a `Stop` of its own.
+- **A union that holds a number is two words** in the lowering: the value and its class, 0 for a pointer
+  ([a number in a union](../../documentation/low_representation.md#a-number-in-a-union-is-two-words)). Never take its word 0
+  for a pointer: `is_a_pointer` stops on such a type. In registers, count through `Counting` (it asks
+  `TwoWordValues.pointer_test`) and read the class with `TwoWordValues.class_of`; for a place in memory, ask `may_point` and
+  store `TwoWordValues.for_a_place`.
 
 ## Changing what the cache keeps
 

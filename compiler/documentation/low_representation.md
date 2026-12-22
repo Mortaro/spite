@@ -48,10 +48,34 @@ So the result does not depend on the order in which functions were lowered.
 
 ## A value of two words
 
-A few values are two registers wide: today a number or enum that may be null, which is the value and whether there is one.
-It is always the same pair. A parameter takes two registers, a call answers in two, a `return` gives two, and in memory it is
-16 bytes with the second word behind the first. Every pass treats the pair as two plain registers, so none has to know
-what it is. `lowering/two_word_values.spite` is the only place that loads and stores one.
+A few values are two registers wide: a number or enum that may be null, which is the value and whether there is one,
+and a union that holds a number (below), which is the value and its class. `FunctionLowering.travels_as_two_words` is
+the only place that decides which types do, and `Meanings.second_word_of` says what the second word means. A parameter
+takes two registers, a call answers in two, a `return` gives two, and in memory it is 16 bytes with the second word
+behind the first. Every pass treats the pair as two plain registers, so none has to know what it is.
+`lowering/two_word_values.spite` is the only place that loads and stores one.
+
+## A number in a union is two words
+
+A union with a number, `Boolean`, `Rune` or enum member carries its class: word 0 is the number's bits or the object's
+pointer, word 1 the number's class id, or 0 when word 0 is a pointer. Both 0 is null. A `String` in such a union is
+always its pointer, so a short text kept inside its value is made a heap text there. A union with a walked name
+among its members, and a `type`, stay one word.
+
+- `Lowered.holds_a_class` marks such a value. `TwoWordValues.in_its_form` gives every value of such a type its two
+  words as `lower_value` answers it: a value with a second word keeps it, a single word is a pointer read from a place.
+- `TwoWordValues.pointer_test` is the only test of whether word 0 is counted. `Counting` asks it through
+  `state.class_words`, the class word of each register holding word 0, so every retain and release of such a value is
+  skipped for a number. A `Float` or `Double` goes in and out through a word of the frame, so its register stays a
+  decimal one and word 0 an integer one.
+- `TwoWordValues.class_of` answers word 1, or the class word of the object when word 1 is 0; `.class`, a class test, a
+  `switch` and a call through the union read it there.
+- `FunctionLowering.is_a_pointer` stops the compiler on such a type, so a place that would use word 0 as a pointer
+  cannot be missed. A place in memory asks `may_point` instead: attributes, list items and dictionary values still
+  hold one word, so `TwoWordValues.for_a_place` makes the number its small object where it is stored, and a read from there
+  is a pointer.
+- A development build stops a release whose object holds no count, which is what a number taken for a pointer would
+  be ([development builds](development_builds.md#a-number-is-never-counted)).
 
 ## The passes after it
 

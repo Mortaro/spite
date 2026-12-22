@@ -72,14 +72,14 @@ func frame_result(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if lowering.travels_as_two_words(call.value_type) {
         var two_words = TwoWordValues(lowering.state)
         var both = two_words.loaded(frame.value, 16, "")
-        both.owned = lowering.is_a_pointer(call.value_type)
+        both.owned = lowering.may_point(call.value_type)
         return both
     }
     var value = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(value, frame.value, 16, 'bits_64', true, "", false)
     lowering.emit(loaded)
     var made = Lowered(value, -1)
-    made.owned = lowering.is_a_pointer(call.value_type)
+    made.owned = lowering.may_point(call.value_type)
     return made
 }
 
@@ -1419,7 +1419,9 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         return write_into_columns(call)
     }
     var written = call.arguments[1]
-    var value = lowering_counting.lower_a_kept_value(written)
+    var two_words = TwoWordValues(lowering.state)
+    crash written
+    var value = two_words.for_a_place(lowering_counting.lower_a_kept_value(written), written.value_type)
     var address = item_address(call, element)
     var width = lowering.width_of(element)
     var stride = lowering.state.layout.inline_stride_of(call.function.owner)
@@ -1427,11 +1429,11 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         write_in_place(address, value, stride)
         return lowering.single(-1)
     }
-    if lowering.is_a_pointer(element) and writes_past_the_end(call) {
+    if lowering.may_point(element) and writes_past_the_end(call) {
         write_into_an_empty_slot(address, value)
         return lowering.single(-1)
     }
-    if lowering.is_a_pointer(element) {
+    if lowering.may_point(element) {
         write_a_pointer(address, value)
         return lowering.single(-1)
     }
@@ -1522,7 +1524,7 @@ func forget_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var lowering_counting = Counting(lowering.state)
     var element = element_type_of(call)
     var stride = lowering.state.layout.inline_stride_of(call.function.owner)
-    if stride > 0 or not lowering.is_a_pointer(element) {
+    if stride > 0 or not lowering.may_point(element) {
         return lowering.single(-1)
     }
     var address = item_address(call, element)
