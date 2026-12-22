@@ -538,6 +538,10 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
     if owner.starts_with("Dictionary_of_") {
         return place_of_a_dictionary_call(call, receiver)
     }
+    if keeps_a_part(call.function) {
+        call.arguments.each(note_a_kept_part)
+        return ""
+    }
     hand_to(call.function, call.arguments)
     var key = call.function.key()
     fallback is_held_in_a_collection(call.value_type)
@@ -546,6 +550,17 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
     }
     taint("{key} answers")
     return fresh_tainted(call.value_type)
+}
+
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func keeps_a_part(function: Model.FunctionModel): Boolean {
+    return function.name == "_part_keep" and not function.has_a_body()
+}
+
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func note_a_kept_part(value: Compiler.Value) {
+    var place = place_of(value)
+    note_a_copy(place)
 }
 
 func is_walked(function: Model.FunctionModel): Boolean {

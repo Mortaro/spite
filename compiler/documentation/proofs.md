@@ -2607,7 +2607,13 @@ refuses nothing (D1781).
   every study of it, only as a list the pass made (made in the pass, or read from an attribute of something the pass
   made into which the pass stored only lists it made), and the function holding it runs at once only in such bands,
   outside a starter's region: no other band, and no other thread, reaches a list a pass made, so the count and the
-  index its searches write are the band's own (D2290). Everything else that runs at once still counts: overlapped
+  index its searches write are the band's own (D2290). The `append` of a loop that
+  [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
+  appends to a list its band made, handing that list to the chunks' table only keeps it until the join, and the
+  appends after the join stand in the function around the loop, which counts them when it runs at once itself. So a
+  loop that gathers in bands takes the index from no list of its family (such a family is never a
+  [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another order). Everything
+  else that runs at once still counts: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
   band reaches only through a block that ends the program, which its proof does not study.
 - **Buys**: [a list used as a set keeps a hash index](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index): it
@@ -2628,7 +2634,8 @@ refuses nothing (D1781).
   through a `type` two classes fill is searched as fast as one handed straight to a class),
   tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
   the same after the truncate), tests/set_searched_in_bands (a set every band searches
-  keeps its plain `contains` and answers the same every run), tests/set_private_to_a_band (a set each pass of a
+  keeps its plain `contains` and answers the same every run), tests/set_filtered_in_bands_keeps_its_index (a set
+  another function filters in bands keeps its index), tests/set_private_to_a_band (a set each pass of a
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
   before the loop and searched by every band keeps its plain `contains`).
 
