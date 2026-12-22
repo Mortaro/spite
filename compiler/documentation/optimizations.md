@@ -2245,6 +2245,52 @@ func describe(): String {
 If nothing writes `name`, `attack` or `loot`, a monster holds only `health`: `attack` reads as the constant 9,
 `name` is built where `describe()` reads it, and `loot.count()` counts an empty list made in place.
 
+## A list of constant numbers nothing changes is one list in the program's data
+
+```spite
+var length_bases: List<Integer> = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31]
+
+func base_of(code: Integer): Integer {
+    return entry(length_bases, code)
+}
+
+func entry(table: List<Integer>, at: Integer): Integer {
+    var found = table[at]
+    crash found
+    return found
+}
+```
+
+Every object of this class used to make its own `length_bases`: a list, its room and 16 numbers, the same in every
+one of them. Nothing writes the attribute and nothing changes the list, so it is one list written into the
+executable's data, laid out like [a text literal](#a-text-literal-is-made-once-in-the-programs-data) (the list, its
+`Buffer` and the numbers, with counts that never reach zero), and the attribute has no slot: each read is that
+address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
+
+**When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
+`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers), that nothing writes outside its default,
+read only through the holder itself (`this`), where every read of it in the program is
+
+- the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
+  `contains`, `index_of`; or
+- handed to a parameter that its function only reads that way, or hands on only to such parameters (followed
+  through the whole program until nothing changes), and never assigns or declares again.
+
+The pass `high_optimization_passes/untouched_attributes` decides it with `ConstantLists`, records the list as the
+attribute's folded value (`HighProgram.folded_attributes`, a `MakeObject` that `lives_in_data`), and the lowering
+writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
+
+**When it does not apply:** the object gets its own list as before when anything could change or keep the list or
+tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
+function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
+that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
+through reflection; a `copy()` or a conversion that reads the attribute; a write by a reader filling the object
+(`Json`, `BinaryReader`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
+or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
+
+**What a program can observe:** fewer allocations and less memory under `--debug-memory`, `live_allocations()` and
+`live_bytes()`; nothing else, since no code can change or compare the list.
+
 ## Dense, aligned slots
 
 Each class's remaining attributes are packed by size, 8 bytes first (references, enums, `Long`, `Double`), then

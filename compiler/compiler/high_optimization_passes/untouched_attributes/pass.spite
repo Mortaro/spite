@@ -21,6 +21,7 @@ var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kin
     'to_decimal'
 ]
 var shrinks_every_class: Boolean
+var constant_lists: ConstantLists? = null
 
 # ../../../documentation/optimizations.md#untouched-attributes-have-no-slot
 func Pass(starting_shrinks_every_class: Boolean) {
@@ -43,6 +44,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         return
     }
     uses.judge_the_receivers()
+    constant_lists = ConstantLists(high)
     program.packs_layouts = true
     context.program.order.each(shrink_a_class)
     program.shared_members = uses.shared
@@ -124,6 +126,9 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
         return true
     }
     fallback not uses.through_shapes.contains(key) and not uses.unplain.contains(key)
+    if is_one_list_in_the_data(attribute, span) {
+        return true
+    }
     var is_held_by_one = model.is_singleton or model.key == context.program.entry
     if not is_held_by_one and holds_a_quiet_singleton(span) {
         rebuild(model, attribute, span)
@@ -137,6 +142,17 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
     var may_change = uses.spoiled.contains(key) and not is_a_text(attribute.attribute_type)
     fallback not may_change and not uses.looped.contains(key) and not is_one_object
     rebuild(model, attribute, span)
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-data
+func is_one_list_in_the_data(attribute: Model.AttributeModel, span: List<Compiler.Statement>): Boolean {
+    fallback constant_lists
+    var shared = constant_lists.shared_list_of(attribute, span)
+    fallback shared
+    var key = uses.key_of(attribute)
+    program.absent_attributes.append(key)
+    program.folded_attributes[key] = shared
     return true
 }
 
