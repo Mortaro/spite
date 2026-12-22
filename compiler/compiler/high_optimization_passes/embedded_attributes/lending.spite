@@ -1,0 +1,52 @@
+var on_the_receiver = -1
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var known = Dictionary<String, Boolean>()
+var visiting = List<String>()
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var high: HighIntermediaryRepresentation.HighProgram
+
+func Lending(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    high = starting_high
+    bodies = starting_bodies
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
+func keeps_nothing(key: String, place: Integer): Boolean {
+    var asked = "{key}#{place}"
+    if known.contains(asked) {
+        return known[asked] == true
+    }
+    var body = bodies[key]
+    fallback body and not visiting.contains(asked) and not waits(key)
+    visiting.append(asked)
+    var answer = false
+    if place == on_the_receiver {
+        var of_this = PartsOfThis(body.function.owner, this)
+        answer = of_this.uses_only_parts(body.body)
+    } else {
+        answer = keeps_nothing_of_the_parameter(body, place)
+    }
+    crash visiting.remove_last()
+    known[asked] = answer
+    return answer
+}
+
+func has_a_body(key: String): Boolean {
+    return bodies.contains(key)
+}
+
+func waits(key: String): Boolean {
+    fallback high.waits
+    return high.waits.is_resumable(key)
+}
+
+func keeps_nothing_of_the_parameter(function: HighIntermediaryRepresentation.HighFunction, place: Integer): Boolean {
+    fallback place < function.function.parameters.count()
+    var parameter = function.function.parameters[place]
+    fallback parameter and not parameter.is_variadic and parameter.parameter_type.kind == 'object'
+    var parts = PartsOfAName(this)
+    return parts.are_all_uses(function.body.statements, 0, parameter.name, parameter.parameter_type.name)
+}

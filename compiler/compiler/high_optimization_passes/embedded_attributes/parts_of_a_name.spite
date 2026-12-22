@@ -1,0 +1,214 @@
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var is_handed_on = false
+var name = ""
+var held = ""
+var lending: Lending
+
+func PartsOfAName(starting_lending: Lending) {
+    lending = starting_lending
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func are_all_uses(
+    statements: List<Compiler.Statement>,
+    from: Integer,
+    asked_name: String,
+    asked_held: String,
+): Boolean {
+    var all = uses.in_statements_from(statements, from, asked_name)
+    if all == 0 {
+        return true
+    }
+    fallback all < uses.many
+    return counted_from(statements, from, asked_name, asked_held) == all
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func counted_from(
+    statements: List<Compiler.Statement>,
+    from: Integer,
+    asked_name: String,
+    asked_held: String,
+): Integer {
+    name = asked_name
+    held = asked_held
+    var counted = 0
+    var index = from
+    while index < statements.count() {
+        var statement = statements[index]
+        counted = counted + in_statement(statement)
+        index = index + 1
+    }
+    return counted
+}
+
+func in_statement(statement: Compiler.Statement): Integer {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return in_a_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return in_both(statement.object, statement.value)
+        HighIntermediaryRepresentation.Statements.If: return in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: return in_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: return in_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Stop: return in_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return in_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: return in_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: return in_both(statement.value, statement.waited)
+        HighIntermediaryRepresentation.Statements.Return: return in_value(statement.value)
+    }
+}
+
+func in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop): Integer {
+    var in_the_shown = in_values(stop.shown)
+    var in_the_then = in_value(stop.then)
+    return in_the_shown + in_the_then
+}
+
+func in_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Integer {
+    var in_the_written = in_value(written.value)
+    var on_the_object = in_an_object(written.object, written.attribute.owner)
+    return in_the_written + on_the_object
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Integer {
+    var counted = 0
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        counted = counted + in_both(current.condition, current.decided_condition)
+        counted = counted + in_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            counted = counted + in_a_block(current.else_branch)
+        }
+    }
+    return counted
+}
+
+func in_a_block(block: HighIntermediaryRepresentation.Statements.Block?): Integer {
+    fallback block
+    var counted = 0
+    var index = 0
+    while index < block.statements.count() {
+        var statement = block.statements[index]
+        counted = counted + in_statement(statement)
+        index = index + 1
+    }
+    return counted
+}
+
+func in_a_while(loop: HighIntermediaryRepresentation.Statements.While): Integer {
+    var in_the_condition = in_value(loop.condition)
+    var in_the_body = in_a_block(loop.body)
+    return in_the_condition + in_the_body
+}
+
+func in_an_object(object: Compiler.Value?, part_owner: String): Integer {
+    if part_owner == held and uses.is_the_local(object, name) {
+        return 1
+    }
+    return in_value(object)
+}
+
+func in_both(left: Compiler.Value?, right: Compiler.Value?): Integer {
+    var on_the_left = in_value(left)
+    var on_the_right = in_value(right)
+    return on_the_left + on_the_right
+}
+
+func in_value(value: Compiler.Value?): Integer {
+    fallback value
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: return in_an_object(value.object, value.attribute.owner)
+        HighIntermediaryRepresentation.Values.Call: return in_a_call(value)
+        HighIntermediaryRepresentation.Values.MakeObject: return in_a_making(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: return in_a_chain(value)
+        HighIntermediaryRepresentation.Values.Negation: return in_value(value.negated)
+        HighIntermediaryRepresentation.Values.Conversion: return in_value(value.converted)
+        HighIntermediaryRepresentation.Values.ForeignCall: return in_values(value.arguments)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return in_values(value.arguments)
+        HighIntermediaryRepresentation.Values.ShapeCall: return in_values(value.arguments)
+        HighIntermediaryRepresentation.Values.EnumText: return in_value(value.number)
+        HighIntermediaryRepresentation.Values.WholeNumber: return 0
+        HighIntermediaryRepresentation.Values.DecimalNumber: return 0
+        HighIntermediaryRepresentation.Values.TextConstant: return 0
+        HighIntermediaryRepresentation.Values.NullConstant: return 0
+        HighIntermediaryRepresentation.Values.LocalRead: return 0
+        HighIntermediaryRepresentation.Values.ThisRead: return 0
+        HighIntermediaryRepresentation.Values.Class.Membership: return 0
+        HighIntermediaryRepresentation.Values.PresenceTest: return 0
+        HighIntermediaryRepresentation.Values.Function.Value: return 0
+        HighIntermediaryRepresentation.Values.NumberRoom: return 0
+        HighIntermediaryRepresentation.Values.EnumFromText: return 0
+        HighIntermediaryRepresentation.Values.Class.Object: return 0
+        HighIntermediaryRepresentation.Values.Class.OfValue: return 0
+        HighIntermediaryRepresentation.Values.Function.Fact: return 0
+    }
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Integer {
+    var links = [operation]
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    var total = in_value(lowest.left)
+    var index = links.count() - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        total = total + in_value(link.right)
+        index = index - 1
+    }
+    return total
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}
+
+func in_a_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    var key = call.function.key()
+    var on_the_receiver = in_the_handed(call.receiver, key, lending.on_the_receiver)
+    var in_the_arguments = in_the_arguments_of(call.arguments, key)
+    return on_the_receiver + in_the_arguments
+}
+
+func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
+    if made.constructor {
+        var key = made.constructor.key()
+        return in_the_arguments_of(made.arguments, key)
+    }
+    return in_values(made.arguments)
+}
+
+func in_the_arguments_of(arguments: List<Compiler.Value>, key: String): Integer {
+    var counted = 0
+    var index = 0
+    while index < arguments.count() {
+        var argument = arguments[index]
+        counted = counted + in_the_handed(argument, key, index)
+        index = index + 1
+    }
+    return counted
+}
+
+func in_the_handed(value: Compiler.Value?, key: String, place: Integer): Integer {
+    if uses.is_the_local(value, name) and lending.keeps_nothing(key, place) {
+        is_handed_on = true
+        return 1
+    }
+    return in_value(value)
+}
+
+func in_values(values: List<Compiler.Value>): Integer {
+    return values.sum_by(in_value)
+}

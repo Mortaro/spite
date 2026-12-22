@@ -1,0 +1,80 @@
+var console = Console()
+
+var movers = List<Mover>()
+
+var _mover_count = 5
+var _step_count = 4
+
+func ValuesLiveInsideTheirOnlyHolder() {
+    var index = 0
+    while index < _mover_count {
+        var speed: Float = index
+        var velocity = Point(speed, 1.0, -speed)
+        var mover = Mover("mover {index}", velocity)
+        movers.append(mover)
+        index = index + 1
+    }
+    var step = 0
+    while step < _step_count {
+        movers.each(move)
+        step = step + 1
+    }
+    show("stepped")
+    movers.each(slow)
+    show("slowed")
+    change_one_and_its_copy()
+    name_the_parts()
+    drop_all_but_a_name()
+}
+
+func move(mover: Mover) {
+    mover.step()
+}
+
+func slow(mover: Mover) {
+    mover.slow_down()
+}
+
+func show(title: String) {
+    console.print(title)
+    movers.each(show_one)
+}
+
+func show_one(mover: Mover) {
+    console.print("    {mover.shown()}")
+}
+
+func change_one_and_its_copy() {
+    var first = movers[1]
+    crash first
+    var twin = first.copy()
+    console.print("equal before: {first == twin}")
+    twin.position.x = 100.0
+    first.jump_to(2.0)
+    console.print("equal after: {first == twin}")
+    show_one(first)
+    show_one(twin)
+    twin.reset()
+    show_one(twin)
+}
+
+func name_the_parts() {
+    var first = movers[2]
+    var second = movers[3]
+    crash first
+    crash second
+    var place = first.position
+    var speed = second.velocity
+    place.x = place.x + 1.0
+    var along = place.dot(speed)
+    console.print("along: {along}, first is at {first.position.shown()}")
+    console.print("between: {first.position.dot(second.position)}")
+}
+
+func drop_all_but_a_name() {
+    var last = movers.remove_last()
+    crash last
+    movers.clear()
+    var place = last.position
+    console.print("left: {last.name} at {place.shown()}")
+}

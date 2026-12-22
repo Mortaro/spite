@@ -93,7 +93,7 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     if not borrowed {
         counting.kept(value, declare.declared_type)
     }
-    if borrowed and declare.value {
+    if declare.value and (borrowed or names_a_room(declare.value)) {
         state.borrowed_sources.append(declare.value)
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
@@ -116,6 +116,14 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     if declare.hides != "" {
         let_go_of_the_hidden(declare.hides)
     }
+}
+
+# ../../../documentation/optimizations.md#what-a-held-object-may-be-handed-to
+func names_a_room(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return state.layout.is_embedded(value.attribute)
+    }
+    return false
 }
 
 # ../../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
