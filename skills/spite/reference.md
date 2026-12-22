@@ -301,7 +301,7 @@ func is_alive(): Boolean {
   (`message` not `msg`, `index` not `idx`, `value` not `val`). An enum, union or type named in the wrong case (`enum job_kind`) is renamed `JobKind` in its file. A local or parameter with one right spelling is renamed in the file (`fixed: 'msg' abbreviated, ...; renamed it 'message'`, `myValue` to `my_value`); the rest are errors: `the variable 'n' is a single letter`,
   `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temperature': write the word you mean`. The language's own
   type names follow the rule: `Integer`, `Boolean`, never `Int`, `Bool`. File and folder names are snake_case too: one of the program's own with one right spelling is renamed on the disk with every `load` naming it (`fixed: the folder 'BadFolder' was not named in snake_case, ...; renamed it 'bad_folder'`, `ToolHelper.spite` to `tool_helper.spite`); capitals in a row are one word, so `HTTPHelper.spite` becomes `http_helper.spite` and `x_y_plot.spite` (class `XYPlot`) becomes `xy_plot.spite`, and `XYPlot` written names the class of `xy_plot.spite` (`XyPlot`); a taken new name (compared without case), a library or pinned file, or a `load` that only runs through the folder stays the error. The program's own folder is never renamed, nor its entry file named after it; `x_y.spite` beside `xy.spite` is refused, since both name `Xy`.
-- A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's attribute under any name. An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`equals`, `drop`) are allowed.
+- A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's stored attribute under any name (`lefts.count`; a getter that works its answer out, `name.upper_case`, is not one). An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`equals`, `drop`) are allowed.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`). Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
@@ -522,7 +522,7 @@ its read is the error everywhere.
   entries, `{"cactus": "cacti", "foot": "feet"}` or `{1: 1, 2: 4}` (keyed `String` or `Integer` unless declared);
   a key written twice is an error, and an empty one is `{}` where its type is declared
   (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary shows as text when its items do (`[1, 2]`, `{ada: 36}`), in
-  `console.print`, a hole and a `String` place; `list.join(", ")` leaves the brackets out, and `console.debug(list)` shows any list. All write a null item of a `List<T?>` (or a null value of a
+  `console.print`, a hole and a `String` place; `list.join(", ")` leaves the brackets out, and `console.debug(list)` shows any list, text items quoted (`["Bo"]`). All write a null item of a `List<T?>` (or a null value of a
   `Dictionary<K, V?>`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
   `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
@@ -752,7 +752,9 @@ its read is the error everywhere.
   shows its class's text in a hole, `console.print` or a `String` place (a class without one is refused there), and
   a `type` or constraint that wants "has a text" is `Console.Printable`.
   `console.debug(driver)` is library code over reflection, compiled per class it is given,
-  showing a text quoted, a value with a `String(from:)` as its text, and any other object as `Holder { mounted: 0 }`.
+  showing a text quoted, a list item by item and a dictionary (any value with `keys` and `values`, `Console.Description.Keyed`)
+  entry by entry with text quoted inside (`["Bo"]`, `{"gold": 2}`), another value with a `String(from:)` as its text, and any
+  other object as `Holder { mounted: 0 }`.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
   no type of every class; `Class.instances` lists the classes of the program. For any object write the `type` of what the code uses: every value (numbers, enums, function values)

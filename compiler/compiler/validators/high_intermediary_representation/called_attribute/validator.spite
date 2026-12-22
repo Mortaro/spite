@@ -59,11 +59,16 @@ func reads_a_value(owner: Model.ClassModel, read_name: String): Boolean {
     var getter = owner.function_named(getter_name)
     if getter {
         fallback getter.answer
-        return getter.parameters.is_empty and getter.answer.kind != 'function'
+        return getter.parameters.is_empty and not is_called(getter.answer)
     }
     var attribute = owner.attribute_named(read_name)
     fallback attribute
-    return attribute.attribute_type.kind != 'function'
+    return not is_called(attribute.attribute_type)
+}
+
+# ../../../../../documentation/reflection.md#a-call-built-before-it-runs
+func is_called(held: Model.Type): Boolean {
+    return held.kind == 'function' or held.kind == 'object' and held.name == "Spite.Class"
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

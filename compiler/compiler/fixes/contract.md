@@ -34,5 +34,5 @@ A fix changes the representation it is given and answers a `fixed:` problem for 
 A reading fix asks its walk whether it waits (`waits`, `waits_at`, `waits_inside`) before it changes a statement or
 an expression, and marks what it changed (`mark_replaced` with the statements it wrote, `mark_changed`), so no fix of
 the pass rewrites what another one already rewrote. A later change says whether it was made (`was_made`: its line was still in its block), and `run` tells only the problems of the changes made, so a fix whose statement another fix moved away waits for the next compile.
-Its rule's validator decides whether the fix can be done, and the fix acts on that answer (`is_fixable()`) and only rewrites (D2005): no function here answers a `Boolean`, and what a fix needs to rewrite it asks its rule. `compiler_rules_are_validators` refuses a fixer that decides.
+Its rule's validator decides whether the fix can be done, and the fix acts on that answer (`answer.is_fixable`) and only rewrites (D2005): no function here answers a `Boolean`, and what a fix needs to rewrite it asks its rule. `compiler_rules_are_validators` refuses a fixer that decides.
 The step that asked the rule tells what it answers a mistake (`answer.tell()`, or `Context.tell` after building), right after asking, as it does for every rule; neither a rule nor a fix stops the compile.

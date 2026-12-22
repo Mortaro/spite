@@ -226,7 +226,36 @@ func function_of(operator: AbstractSyntaxTree.Tokens.Token.Kind): String {
 func tests_without_a_call(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares
-    return is_null(binary.left) or is_null(binary.right) or reads_a_class(binary.left) or reads_a_class(binary.right)
+    if is_null(binary.left) or is_null(binary.right) or reads_a_class(binary.left) or reads_a_class(binary.right) {
+        return true
+    }
+    return compares_without_a_function(binary.left)
+}
+
+# ../../../documentation/compiler.md#see-the-classes-desugared
+func compares_without_a_function(stored: Compiler.Expression?): Boolean {
+    var held = attribute_in_the_storage(stored)
+    fallback held
+    var held_type = held.attribute_type
+    if held_type.kind == 'object' {
+        var held_class = program_model.class_named(held_type.name)
+        fallback held_class
+        return held_class.is_singleton
+    }
+    var holds_one_of_several = held_type.kind == 'union' or held_type.kind == 'shape'
+    return holds_one_of_several or held_type.kind == 'enumeration' or held_type.kind == 'function'
+}
+
+# ../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors
+func attribute_in_the_storage(stored: Compiler.Expression?): Model.AttributeModel? {
+    fallback stored
+    fallback stored.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and stored.name == "value"
+    fallback stored.target
+    fallback stored.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and reaches_the_storage(stored.target)
+    fallback stored.target.index
+    fallback stored.target.index.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and stored.target.index.pieces.count == 1
+    fallback stored.target.index.pieces.first
+    return model.attribute_named(stored.target.index.pieces.first.text)
 }
 
 func is_null(expression: Compiler.Expression?): Boolean {

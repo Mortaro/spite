@@ -1437,11 +1437,12 @@ latest at the next drop point.
 ## Counts are atomic only in a program with threads
 
 Taking and letting go of a count is a plain addition and subtraction on the object's count, unless the program can
-run code on another thread: one that starts a `Parallel` (a banded loop included) or makes a
+run code on another thread: one that makes work (a `Parallel`, a banded loop or a `Concurrent`) or makes a
 `ForeignCallback`, which C may call from a thread of its own. Only such a program takes a count with a locked
 addition (`lock inc`) and lets one go with a locked subtraction; the allocator's own lists take their lock only there
-too. The lowering marks the program as one that uses threads where it writes a thread's start or a callback, and the
-generator and the passes that write counts (`released_in_place`, the free functions) read that mark.
+too. Whether threads can enter is asked once, before anything is lowered
+([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)), and the
+generator and the passes that write counts (`released_in_place`, the free functions) read that answer.
 
 ```
 func Counts() {
@@ -1452,8 +1453,25 @@ func Counts() {
 ```
 
 Nothing here starts a thread, so the text's count is taken and let go with plain arithmetic. What a user can
-observe: the time. A program that makes a `Concurrent` and no `Parallel` runs its tasks on its own thread and counts
-plainly.
+observe: the time. A program that makes a `Concurrent` and no `Parallel` counts atomically too: it makes work, so a
+call of its that waits may be helped onto a thread of the pool.
+
+## Whether threads can enter is asked before lowering
+
+A program's functions are lowered each alone, in parallel, before they are joined, so a mark one function's lowering
+left (a callback it writes, a thread it starts) would reach the others only after they were written. The answer is
+therefore asked of the built program before any function is lowered: threads can enter when it makes work (started
+work or a banded loop, `HighProgram.makes_work`) or reaches a `ForeignCallback` (`Waits.has_callbacks`), and a
+hot reload keeps the running program's answer (`threads_like_the_running`). `Lowering.answer_whether_threads_enter`
+gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
+it before it is answered stops the compiler, and lowering a thread's start or a callback where the answer is no stops
+it too (`FunctionLoweringState.note_it_uses_threads`), so a missed way in is a compiler crash, never a plain count
+on two threads. Every halt the compiler writes and every crash report enter the crash gate by that answer
+([The first crash stops every thread](#the-first-crash-stops-every-thread)), the lock-ring report of a program whose
+threads come only from a callback included.
+
+**What a program can observe:** nothing; a program whose threads came only from a callback reports one crash
+instead of possibly two.
 
 ## Plain counts where no other thread counts a class
 
@@ -6430,7 +6448,9 @@ is eight bytes of state named `crash.gate` and the compiler-written function `_c
 to the calling thread's identity, returns when it won or already holds it, and otherwise sleeps for good. Every way
 a program halts enters it first: the shared stop routine, a stop with values, a library that cannot be opened, a
 halt the compiler writes (`MachineWriting.halted`), and `Spite.Fault.crashed`, the first line of every crash report,
-before any of the report is written. A program with no thread writes no gate and pays nothing.
+before any of the report is written, in every program threads can enter
+([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)). A
+program with no thread writes no gate and pays nothing.
 
 ## A singleton the entry class makes is never tested again
 

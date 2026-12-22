@@ -418,6 +418,8 @@ func took_the_typed_line(): Boolean {
     mismatch = "the line does not compile"
     var tree = parsed_a_text(typed_path, typed_text, kept_tree, owner)
     fallback tree
+    var members = Symbols.WrittenMembers()
+    members.remove_the_written(tree)
     mismatch = "the typed functions changed"
     fallback shape_of(kept_tree) == shape_of(tree)
     fallback pairs_a_tree(owner, typed_path, tree)
@@ -1227,9 +1229,9 @@ func lowered_alone(
     var lowering = LowIntermediaryRepresentation(high)
     lowering.counts_like_the_running = whole_counts_memory
     lowering.counts_in_states_like_the_running = whole_counts_in_states
+    lowering.threads_like_the_running = whole_uses_threads
     var low = lowering.run()
     high.built_functions = everything
-    low.uses_threads = whole_uses_threads
     low.uses_the_pool = whole_uses_the_pool
     low.watches_waits = whole_watches_waits
     low.gates_crashes = whole_gates_crashes
@@ -1524,13 +1526,17 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+# ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var members = Symbols.WrittenMembers()
     var lines = List<String>()
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
-        var line = shape_line(declaration)
-        lines.append(line)
+        if not members.is_a_written_member(declaration) {
+            var line = shape_line(declaration)
+            lines.append(line)
+        }
         index = index + 1
     }
     return lines.join("\n")

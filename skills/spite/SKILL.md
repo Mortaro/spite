@@ -472,7 +472,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
   only `null` needs `var base: Thing = ...`.
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
-  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
+  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
   is held by `json.value = text`, D5280), and chained lookups
   `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
   `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.
@@ -480,7 +480,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
   classes), and a value held through a `type` of attributes as those attributes (read back as the `type`'s object). Not
-  a union, a function value, or a `type` asking for a function; the reader makes a class with constructor arguments
+  a union, a function value, or a `type` asking for a function or for `class`; the reader makes a class with constructor arguments
   only when its constructor just stores each parameter in a public attribute (`Vector3<Float>`, `Color`). An attribute holding another object crosses as a copy; to name
   an object the other end has, give it a number and write that. What to send, when and to whom is the program's.
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
@@ -490,7 +490,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
-  item by item (`[Parcel { weight: 3 }, null]`), so a collection class of your own shows its items by having both. `Class.instances` lists the program's classes. The language's own
+  item by item (`[Parcel { weight: 3 }, null]`) and one with `keys` and `values` (both listed in the same order) entry by
+  entry (`{"gold": 2}`), text quoted inside them too, so a collection class of your own shows its items by having them. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
   'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. Only
