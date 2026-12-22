@@ -458,7 +458,7 @@ switch mood {
 
 becomes `<Row title={row_title} shade={row_shade} />`, `get_row_shade` answers `switch mood { 'calm': return 1
 'busy': return 2 'quiet': return 3 }`, one case per line, and the message says `the cases made the same 'Row'`.
-When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#switch-over-a-union)
+When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value)
 asks for (`if mood == 'busy' { return _busy_title }`, then `return _rest_title`), and a case answering what `_:`
 answers is left to `_:`.
 

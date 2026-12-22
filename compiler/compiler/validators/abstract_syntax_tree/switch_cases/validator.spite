@@ -42,7 +42,6 @@ func check_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatemen
     check_repeated_bodies(statement)
     check_a_single_case(statement)
     check_the_rest_case(statement)
-    check_one_exception(statement)
 }
 
 # ../../../../../documentation/values_and_types.md#unions
@@ -62,41 +61,6 @@ func leaves_the_rest_to_the_types(statement: AbstractSyntaxTree.Shapes.Statement
     crash statement.cases.last
     var name = printed_expression(statement.cases.last.value)
     return name == "_" and case_names.count >= 2 and not rest_is_not_last
-}
-
-func check_one_exception(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
-    fallback not rest_seen and case_bodies.count >= 3
-    var exception_index = -1
-    var shared = ""
-    var index = 0
-    while index < case_bodies.count {
-        var body = case_bodies[index]
-        var times = times_of(body)
-        if times == 1 and exception_index < 0 {
-            exception_index = index
-        } else if times == 1 {
-            return
-        } else if not shared.is_empty and body != shared {
-            return
-        } else {
-            shared = body
-        }
-        index = index + 1
-    }
-    fallback exception_index >= 0 and not shared.is_empty
-    fallback not reads_the_subject(shared)
-    var exception = case_names[exception_index]
-    var exception_body = case_bodies[exception_index]
-    crash exception.class == String and exception_body.class == String
-    var compared = "{subject} == {exception}"
-    var first = exception.slice(0, 1)
-    if first.class == String and first != first.lower_case {
-        compared = "{subject}.class == {exception}"
-    }
-    refuse(
-        statement.line,
-        "every case of this switch but '{exception}' does the same thing: write 'if {compared} \{ {exception_body} } else \{ {shared} }'",
-    )
 }
 
 func times_of(body: String): Integer {
@@ -340,7 +304,7 @@ func check_an_early_if(
     return fixable
 }
 
-# ../../../../../documentation/control_flow.md#switch-over-a-union
+# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
 func check_an_exception(
     statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
     file_path: String,
@@ -352,6 +316,24 @@ func check_an_exception(
     var fixable = Validators.Answer()
     fixable.fix = "an 'if' on the one exception, and every other case in its 'else'"
     return fixable
+}
+
+# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
+func exception_text(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement, file_path: String): String {
+    read_the_cases(statement, file_path)
+    var exception_index = exception_of_the_cases()
+    var shared_at = shared_index(statement, file_path)
+    var exception = case_names[exception_index]
+    var exception_body = case_bodies[exception_index]
+    var shared = case_bodies[shared_at]
+    crash exception.class == String and exception_body.class == String and shared.class == String
+    var compared = "{subject} == {exception}"
+    var first = exception.slice(0, 1)
+    if first.class == String and first != first.lower_case {
+        compared = "{subject}.class == {exception}"
+    }
+    var shown = quoted(exception)
+    return "every case of this switch but {shown} does the same thing, and the cases name every value: write 'if {compared} \{ {exception_body} } else \{ {shared} }'"
 }
 
 # ../../../../../documentation/control_flow.md#switch-over-a-union

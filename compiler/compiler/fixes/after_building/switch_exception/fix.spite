@@ -1,0 +1,48 @@
+var writer = Fixes()
+
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+var cases = Fixes.AbstractSyntaxTree.SwitchCases.Fix()
+var switch_rule = Validators.AbstractSyntaxTree.SwitchCases.Validator()
+
+# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
+func fixed(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    rule: Validators.HighIntermediaryRepresentation.SwitchException.Validator,
+    refused: Validators.Answer,
+) {
+    var answer = rule.check_a_rewrite(context, statement.line, refused)
+    if not answer.is_fixable {
+        context.tell_and_go_on(refused)
+        return
+    }
+    var tree = sites.tree_of_a_statement(context, context.block_statements, statement.line)
+    crash tree
+    var written_switch = sites.statement_as_written(context, statement)
+    crash written_switch.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
+    var path = context.path()
+    var chosen = cases.if_and_else_of(written_switch, path)
+    var written = List<Compiler.WrittenStatement>()
+    written.append(chosen)
+    var none_moved = List<Compiler.WrittenStatement>()
+    crash chosen.condition
+    var printer = Printers.Spite.ExpressionPrinter(chosen.condition)
+    var shown = printer.text()
+    var exception_index = switch_rule.exception_case_index(written_switch, path)
+    var exception = written_switch.cases[exception_index]
+    crash exception and exception.value
+    var name_printer = Printers.Spite.ExpressionPrinter(exception.value)
+    var name = name_printer.text()
+    var quoted = switch_rule.quoted(name)
+    var problem = Diagnostics.Problem(
+        path,
+        statement.line,
+        "every case of this switch but {quoted} did the same thing, and the cases named every value; wrote 'if {shown}' with the shared case in its 'else'",
+    )
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    problem.removes_code = true
+    writer.replaced_later(tree, context.block_statements, statement.line, written, none_moved, problem)
+}

@@ -1,0 +1,33 @@
+var cases = Validators.AbstractSyntaxTree.SwitchCases.Validator()
+var rests = Validators.HighIntermediaryRepresentation.RestCase.Validator()
+
+# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    every: List<String>,
+    written: List<String>,
+): Validators.Answer {
+    var path = context.path()
+    var exception = cases.check_an_exception(statement, path)
+    fallback exception.is_fixable
+    fallback rests.names_every_one(every, written)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var text = cases.exception_text(statement, path)
+    return rules.mistake_at(context, statement.line, text)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_rewrite(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    refused: Validators.Answer,
+): Validators.Answer {
+    fallback refused.is_a_mistake
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.tree_of_a_statement(context, context.block_statements, line)
+    fallback not sites.is_fixed_already(context, line)
+    var fixable = Validators.Answer()
+    fixable.fix = "an 'if' on the one exception, and every other case in its 'else'"
+    return fixable
+}
