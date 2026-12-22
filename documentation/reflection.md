@@ -1247,8 +1247,57 @@ A call into another class adds what that function reads and writes, on whatever 
 `name` and `health` of `Character` through `character.describe()`, and `hit` writes `health` and `log` through
 `character.hurt(1)` (and `character`, the attribute it called a changing function on). Through a `type`, a call
 reaches every class that fills it, and a function handed to a call (`items.each(describe)`) counts as called there.
-The standard library's own attributes are never listed, and a call through a function value kept in an attribute
-or a list is not followed.
+The standard library's own attributes are never listed.
+
+A function value kept in an attribute, a list or a variable is followed too: calling it reads and writes what every
+function that can be in it reads and writes, whichever object it was put there for. `press` below writes `rung`,
+because `ring` is all that `on_press` ever holds. Calling a function value reads the attribute that holds it and
+doesn't write it. Where the compiler can't see which functions can be in it (one that C code answers, for example),
+every function with the same parameters and answer that the program uses as a value counts: the lists may then hold
+too much, never too little. A function that calls its own parameter doesn't list what that does: it counts for
+whoever hands the function over.
+
+```gdscript title=stored_functions/doorbell.spite
+var rung = 0
+var volume = 5
+var on_press: Function<Nothing> = ring
+
+func press() {
+    on_press()
+}
+
+func ring() {
+    rung = rung + volume
+}
+```
+```gdscript title=stored_functions/stored_functions.spite entry
+var console = Console()
+
+func StoredFunctions() {
+    var press = Doorbell.functions["press"]
+    crash press
+    press.reads.each(describe_read)
+    press.writes.each(describe_write)
+    var bell = Doorbell()
+    bell.press()
+    console.print(bell.rung)
+}
+
+func describe_read(attribute: AttributeDeclaration) {
+    console.print("reads", attribute.name)
+}
+
+func describe_write(attribute: AttributeDeclaration) {
+    console.print("writes", attribute.name)
+}
+```
+```output
+reads rung
+reads volume
+reads on_press
+writes rung
+5
+```
 
 ```gdscript title=reads_across/character.spite
 var name = "Hero"
@@ -1326,7 +1375,9 @@ make the answer stale, do not, and asking them at run time halts.
 calls it, each a `List<FunctionDeclaration>`: direct calls only, one entry per function however many times it
 is called, those of its own class first in declaration order, then those of every other class by name. A constructor
 written in the code counts (`Movement()` calls `Movement.Movement` when it declares one), and so does a function handed
-to a call (`items.each(describe)` calls `describe`). Only the program's and its packages' own functions are listed,
+to a call (`items.each(describe)` calls `describe`). Calling a function value kept in an attribute, a list or a
+variable calls every function that can be in it, found as for
+[`.reads` and `.writes`](#what-a-function-reads-and-writes). Only the program's and its packages' own functions are listed,
 never the standard library's or what the compiler writes; a function the compiler copies per argument type is
 listed once, as written. A declaration in either list is the function itself, so asking it `.calls` again halts:
 start again from its class's `.functions`.

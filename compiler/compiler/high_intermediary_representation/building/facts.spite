@@ -40,6 +40,7 @@ var follows_attributes = false
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
 var attribute_reaches = Dictionary<String, List<String>>()
+var stored_functions = StoredFunctions()
 
 func Facts(
     starting_program: Model.ProgramModel,
@@ -52,6 +53,7 @@ func Facts(
     excluded = starting_excluded
     var untold = HighIntermediaryRepresentation.UntoldObservers()
     untold_observers = untold.of(built, program)
+    stored_functions.follow(program, built)
     var index = 0
     while index < built.count {
         var high = built[index]
@@ -721,15 +723,19 @@ func callee_stores(function: Model.FunctionModel, key: String): List<String> {
     return found
 }
 
+func study_later(key: String) {
+    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
+        pending.append(key)
+    }
+}
+
 func add_callee(key: String) {
     var called = studied_callees[current_key]
     crash called.class == List<String>
     if not called.contains(key) {
         called.append(key)
     }
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
-        pending.append(key)
-    }
+    study_later(key)
     fallback not starting
     var waited = waits_callees[current_key]
     crash waited.class == List<String>
@@ -1062,9 +1068,95 @@ func look_present(value: Compiler.Value) {
     note_a_move(value)
     look(value)
     if follows_attributes and value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        var handed = value.function.key()
-        add_a_reached_key(handed)
+        follow_a_taken_function(value)
     }
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func follow_the_stored_ones(handed: List<Compiler.Value>, callee: String) {
+    fallback follows_attributes
+    var index = 0
+    while index < handed.count {
+        var value = handed[index]
+        if is_a_stored_function(value) and stored_functions.may_be_called_by(callee, index) {
+            follow_a_stored_function(value)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_stored_function(value: Compiler.Value): Boolean {
+    fallback value.value_type.kind == 'function'
+    fallback value.class != HighIntermediaryRepresentation.Values.Function.Value
+    var own_parameter = parameter_called(value)
+    return own_parameter.is_empty
+}
+
+func follow_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function.Value) {
+    var key = taken.function.key()
+    add_a_reached_key(key)
+    if may_change(key, "this") {
+        var reached = roots(taken.receiver)
+        mark_the_attributes(reached)
+    }
+    if may_change(key, "h:this") {
+        var held = contents_of(taken.receiver)
+        mark_the_attributes(held)
+    }
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func follow_a_stored_function(value: Compiler.Value) {
+    var targets = stored_functions.reached_by(value, current_key)
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        add_a_reached_key(target)
+        var takers = stored_functions.takers_of(target)
+        takers.each(study_later)
+        mark_what_it_was_taken_from(target, "this")
+        mark_what_it_was_taken_from(target, "h:this")
+        index = index + 1
+    }
+}
+
+func mark_what_it_was_taken_from(key: String, slot: String) {
+    fallback may_change(key, slot)
+    var held = stored_functions.attributes_it_was_taken_from("{slot}|{key}")
+    mark(held)
+}
+
+func may_change(key: String, slot: String): Boolean {
+    var body = bodies[key]
+    if not body {
+        return true
+    }
+    return callee_writes(body.function, slot)
+}
+
+func mark_the_attributes(slots: List<String>) {
+    var attributes = slots.filter(is_an_attribute_slot)
+    mark(attributes)
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func note_what_it_was_taken_from(key: String, receiver: Compiler.Value?) {
+    fallback follows_attributes
+    var reached = roots(receiver)
+    var held = contents_of(receiver)
+    note_the_attributes("this|{key}", reached)
+    note_the_attributes("h:this|{key}", held)
+}
+
+func note_the_attributes(noted_as: String, slots: List<String>) {
+    var attributes = slots.filter(is_an_attribute_slot)
+    if stored_functions.note_what_it_was_taken_from(noted_as, attributes) {
+        changed = true
+    }
+}
+
+func is_an_attribute_slot(slot: String): Boolean {
+    return slot.starts_with("o:")
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
@@ -1074,9 +1166,7 @@ func add_a_reached_key(key: String) {
     if not called.contains(key) {
         called.append(key)
     }
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
-        pending.append(key)
-    }
+    study_later(key)
 }
 
 func note_a_local(name: String) {
@@ -1132,6 +1222,7 @@ func look_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     look(call.receiver)
     call.arguments.each(look_present)
     var key = call.function.key()
+    follow_the_stored_ones(call.arguments, key)
     fallback not untold_observers.contains(key)
     note_a_cleared_holder(call)
     var touches_a_file = library_names.file_reads.contains(key) or library_names.file_writes.contains(key)
@@ -1272,15 +1363,61 @@ func map_a_value_handed_on(
         if not through.is_empty {
             note_a_write_through_a_value(through, place, mapped)
         } else if handed_function_writes(handed, place) {
-            mark(mapped)
+            var changes_attributes = may_change_what_it_is_handed(handed, place)
+            mark_what_a_value_is_handed(mapped, changes_attributes)
         }
         place = place + 1
     }
 }
 
+func mark_what_a_value_is_handed(slots: List<String>, changes_attributes: Boolean) {
+    var seen_by_the_caller = slots.filter(is_seen_by_the_caller)
+    mark(seen_by_the_caller)
+    if changes_attributes {
+        mark_the_attributes(slots)
+    }
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func may_change_what_it_is_handed(value: Compiler.Value, place: Integer): Boolean {
+    if not follows_attributes {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        return is_handed_what_can_change(value.function, place)
+    }
+    var targets = stored_functions.reached_by(value, current_key)
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        if changes_its_argument(target, place) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes_its_argument(key: String, place: Integer): Boolean {
+    var body = bodies[key]
+    if not body {
+        return true
+    }
+    var parameter = body.function.parameters[place]
+    fallback parameter
+    fallback is_handed_what_can_change(body.function, place)
+    return function_writes_at(body.function, place) or callee_writes(body.function, "h:{parameter.name}")
+}
+
+func is_handed_what_can_change(function: Model.FunctionModel, place: Integer): Boolean {
+    var parameter = function.parameters[place]
+    fallback parameter
+    return parameter.parameter_type.kind != 'function'
+}
+
 func handed_function_writes(handed: Compiler.Value, place: Integer): Boolean {
     if handed.class == HighIntermediaryRepresentation.Values.Function.Value {
-        return taken_function_writes(handed, place)
+        return function_writes_at(handed.function, place)
     }
     if handed.class == HighIntermediaryRepresentation.Values.Conversion {
         return converted_function_writes(handed.converted, place)
@@ -1293,14 +1430,14 @@ func converted_function_writes(converted: Compiler.Value?, place: Integer): Bool
     return handed_function_writes(converted, place)
 }
 
-func taken_function_writes(taken: HighIntermediaryRepresentation.Values.Function.Value, place: Integer): Boolean {
-    var parameter = taken.function.parameters[place]
+func function_writes_at(function: Model.FunctionModel, place: Integer): Boolean {
+    var parameter = function.parameters[place]
     fallback parameter
-    if callee_writes(taken.function, "p:{parameter.name}") {
+    if callee_writes(function, "p:{parameter.name}") {
         return true
     }
-    var taken_key = taken.function.key()
-    var through = slots_written_through_values(taken_key)
+    var key = function.key()
+    var through = slots_written_through_values(key)
     return through.contains("p:{parameter.name}")
 }
 
@@ -1322,7 +1459,8 @@ func slots_in_the_caller(
             var reached_inside = contents_of(receiver)
             aliases.add_all(found, reached_inside)
         }
-        if slot.starts_with("s:") and not found.contains(slot) {
+        var is_everyones = slot.starts_with("s:") or is_an_attribute_slot(slot)
+        if is_everyones and not found.contains(slot) {
             found.append(slot)
         }
         if slot.starts_with("p:") {
@@ -1371,6 +1509,7 @@ func argument_named(function: Model.FunctionModel, arguments: List<Compiler.Valu
 func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function.Value) {
     look(taken.receiver)
     var key = taken.function.key()
+    note_what_it_was_taken_from(key, taken.receiver)
     var counted = taken.function.parameters.count
     var through = "$value:{counted}"
     var listed = waits_callees[through]
@@ -1383,15 +1522,15 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
         listed.append(key)
         waits_learned = waits_learned + 1
     }
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
-        pending.append(key)
-    }
+    study_later(key)
 }
 
 func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
     look(call.called)
     call.arguments.each(look_present)
+    follow_the_stored_ones(call.arguments, "")
     var called = call.called
+    crash called
     if called.class == HighIntermediaryRepresentation.Values.Function.Value {
         look_a_known_value_call(called, call.arguments)
         return
@@ -1409,12 +1548,16 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
     var reached = mentions(called)
     mark(reached)
     var through = parameter_called(called)
+    if follows_attributes and through.is_empty {
+        follow_a_stored_function(called)
+    }
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var passed = mentions(argument)
         if through.is_empty {
-            mark(passed)
+            var changes_attributes = may_change_what_it_is_handed(called, index)
+            mark_what_a_value_is_handed(passed, changes_attributes)
         } else {
             note_a_write_through_a_value(through, index, passed)
         }
@@ -1503,6 +1646,7 @@ func look_a_known_value_call(
 func look_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     look(call.receiver)
     call.arguments.each(look_present)
+    follow_the_stored_ones(call.arguments, "")
     var fillers = program.fillers_of(call.shape.key)
     var dispatched = 0
     var filler_index = 0
@@ -1555,10 +1699,14 @@ func look_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var class_key = made.value_type.name
     var defaults = "{class_key}._attribute_defaults"
     add_callee(defaults)
-    fallback made.constructor
+    if not made.constructor {
+        follow_the_stored_ones(made.arguments, "")
+        return
+    }
     var constructor: Model.FunctionModel = made.constructor
     var key = constructor.key()
     add_callee(key)
+    follow_the_stored_ones(made.arguments, key)
     map_the_writes(constructor, null, made.arguments)
 }
 
@@ -1597,6 +1745,19 @@ func is_a_singleton(of_type: Model.Type): Boolean {
 }
 
 func roots(value: Compiler.Value?): List<String> {
+    var found = roots_as_written(value)
+    return without_what_holds_a_function(value, found)
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func without_what_holds_a_function(value: Compiler.Value?, slots: List<String>): List<String> {
+    if value and value.value_type.kind == 'function' {
+        return slots.filter(is_seen_by_the_caller)
+    }
+    return slots
+}
+
+func roots_as_written(value: Compiler.Value?): List<String> {
     var found = List<String>()
     if not value {
         return found
@@ -1712,6 +1873,11 @@ func roots_of_a_call(receiver: Compiler.Value?, arguments: List<Compiler.Value>)
 }
 
 func mentions(value: Compiler.Value?): List<String> {
+    var found = mentions_as_written(value)
+    return without_what_holds_a_function(value, found)
+}
+
+func mentions_as_written(value: Compiler.Value?): List<String> {
     var found = List<String>()
     if not value {
         return found
@@ -1871,7 +2037,7 @@ func contents_of(value: Compiler.Value?): List<String> {
         }
         index = index + 1
     }
-    return found
+    return without_what_holds_a_function(value, found)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-writes-a-parameter

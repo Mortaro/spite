@@ -1690,7 +1690,13 @@ every build.
   and the same of every function it reaches: calls on any object, a function value whose function is known at the
   call, a function it hands to a call as an argument (`items.each(describe)` reaches `describe`), constructors, and
   through a `type` every class that fills it (its getter or setter, or the attribute itself). A call that changes the object it is called on writes the attribute it was called on
-  (`outfit.items.append(x)` writes `Outfit.items`). The standard library's own attributes are left out
+  (`outfit.items.append(x)` writes `Outfit.items`), and so does handing that function to a call
+  (`steps.each(trail.append)` writes `trail`). A function value kept in an attribute, a list or a local reaches every
+  function that [flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it) where it is called, and
+  where it is handed to a function that
+  [may call it](#a-function-value-handed-to-a-call-is-called-only-where-the-call-calls-it); it writes the attributes
+  it was taken from when that function changes its object. Calling it is no write of the attribute that holds it, and
+  an attribute handed to it is written only when one of those functions changes that parameter. The standard library's own attributes are left out
   ([reflection.md](../../documentation/reflection.md#what-a-function-reads-and-writes)).
 - **Buys**: a render's read set names what it reads of other objects (`character.health` through
   `character.describe()`), with nothing written in the program.
@@ -1703,21 +1709,27 @@ every build.
   for at most 32 of its attributes and rebuilt only when they change, so neither a class's fill nor any function the
   compiler writes for it grows with how far the functions reach. The proof answers every fact on the finished program
   and halts the compiler if an attribute it finds was not among those built.
-- **Missing**: a call through a function value kept in an attribute, a list or a local the study cannot name is not
-  followed (the builder's facts keep their own reach, D2634, not D2632's); the function that hands such a value
-  on is followed only where it hands it to a call.
-- **Falls back**: the facts answer on the finished program; a function the study cannot build reaches nothing.
-- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`), `building/wrappers.spite`
+  A stored function value is followed by the one flow over what is built so far (`building/stored_functions.spite`
+  keeps it, made at the first stored value a study meets, so a program without one pays nothing); the functions that
+  took such a value on an attribute's object are studied too, since only there is it known which attribute that was.
+- **Missing**: a function value taken from two attributes (`trail.append` and `names.append`, both kept somewhere)
+  writes both wherever either is called. A function that calls its own parameter doesn't list what that does: the
+  caller that hands it over does.
+- **Falls back**: where the flow can't follow a value, every function taken as a value with its signature counts
+  (D5303): the lists may then hold too much, never too little. The facts answer on the finished program; a function the study cannot build reaches nothing.
+- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`, `follow_a_stored_function`),
+  `building/stored_functions.spite`, `building/wrappers.spite`
   (`add_the_reach`, `settle_the_reaches`), the proof `proofs/compile_time_facts` (`check_the_candidates`).
-- **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes.
+- **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes,
+  tests/a_functions_reads_and_writes_follow_stored_functions.
 
 ### Who calls whom
 
 - **Status**: built (mortaro/spite#443).
 - **Rule**: `.calls` of a function holds every function of the program or its packages that its own code calls
   directly, and `.called_by` every such function whose own code calls it: calls on any object, constructors, a
-  function value whose function is known at the call, a function handed to a call as an argument, and through a
-  `type` each class that fills it. A typed copy counts as the function as written, and the standard library's
+  function value whose function is known at the call, every function that flows into a stored one, a function handed
+  to a call as an argument, and through a `type` each class that fills it. A typed copy counts as the function as written, and the standard library's
   functions and those the compiler writes are left out
   ([reflection.md](../../documentation/reflection.md#who-calls-whom)).
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) lists each function's direct callees; a

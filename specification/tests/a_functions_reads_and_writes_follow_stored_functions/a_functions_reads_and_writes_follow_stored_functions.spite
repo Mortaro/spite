@@ -1,0 +1,75 @@
+var console = Console()
+
+func AFunctionsReadsAndWritesFollowStoredFunctions() {
+    tell_about_the_doorbell()
+    tell_about_the_board()
+    tell_about_the_collector()
+    tell_about_what_a_collector_hands_over()
+    var bell = Doorbell()
+    bell.press()
+    console.print("rung", bell.rung)
+    var board = Board()
+    board.check()
+    board.check_each()
+    board.rest()
+    console.print(board.rounds, "rounds,", board.names.count, "names,", board.quiet, "rest")
+    var collector = Collector()
+    collector.collect()
+    collector.collect_through_what_it_keeps()
+    collector.keep_one()
+    collector.tell_the_length()
+    console.print("longest", collector.longest)
+    collector.start_over()
+    console.print("left", collector.trail.count)
+}
+
+func tell_about_the_doorbell() {
+    var press = Doorbell.functions["press"]
+    crash press
+    tell("press", press.reads, press.writes)
+    var ring = Doorbell.functions["ring"]
+    crash ring
+    var called = press.calls.map_names()
+    var callers = ring.called_by.map_names()
+    var called_text = called.join(", ")
+    var callers_text = callers.join(", ")
+    console.print("press calls {called_text}; ring is called by {callers_text}")
+}
+
+func tell_about_the_board() {
+    var check = Board.functions["check"]
+    crash check
+    tell("check", check.reads, check.writes)
+    var check_each = Board.functions["check_each"]
+    crash check_each
+    tell("check_each", check_each.reads, check_each.writes)
+}
+
+func tell_about_the_collector() {
+    var collect = Collector.functions["collect"]
+    crash collect
+    tell("collect", collect.reads, collect.writes)
+    var through = Collector.functions["collect_through_what_it_keeps"]
+    crash through
+    tell("collect_through_what_it_keeps", through.reads, through.writes)
+    var keep_one = Collector.functions["keep_one"]
+    crash keep_one
+    tell("keep_one", keep_one.reads, keep_one.writes)
+}
+
+func tell_about_what_a_collector_hands_over() {
+    var tell_the_length = Collector.functions["tell_the_length"]
+    crash tell_the_length
+    tell("tell_the_length", tell_the_length.reads, tell_the_length.writes)
+    var start_over = Collector.functions["start_over"]
+    crash start_over
+    tell("start_over", start_over.reads, start_over.writes)
+}
+
+func tell(name: String, reads: List<AttributeDeclaration>, writes: List<AttributeDeclaration>) {
+    var read = reads.map_names()
+    var written = writes.map_names()
+    var read_text = read.join(", ")
+    var written_text = written.join(", ")
+    console.print("{name} reads {read_text}; writes {written_text}")
+}
