@@ -1,5 +1,7 @@
 var state = FunctionLoweringState()
 
+var _spins_between_checks = 65536
+
 func Singletons(starting_state: FunctionLoweringState) {
     state = starting_state
 }
@@ -287,12 +289,49 @@ func lock_a_singleton(class_key: String) {
     var owner_test = LowIntermediaryRepresentation.Instructions.Branch(mine, taken, unowned)
     lowering.emit(owner_test)
     lowering.switch_to(unowned)
+    var no_spins = lowering.constant(0)
+    var spins = lowering.new_register()
+    var counting = LowIntermediaryRepresentation.Instructions.Copy(spins, no_spins)
+    lowering.emit(counting)
     if state.waits and state.waits.skips_locks_while_idle {
         claim_while_idle(slot, thread, trying, taken)
     } else {
         lowering.jump_to(trying)
     }
     lowering.switch_to(trying)
+    try_to_claim(slot, thread, taken, again)
+    lowering.switch_to(again)
+    var no_wait = lowering.constant(0)
+    var pause_arguments = List<Integer>()
+    pause_arguments.append(no_wait)
+    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    lowering.emit(paused)
+    watch_the_wait(class_key, slot, spins)
+    var retrying = lowering.new_block()
+    var left = lowering.new_block()
+    lowering.jump_to(retrying)
+    lowering.switch_to(retrying)
+    try_to_claim(slot, thread, left, again)
+    lowering.switch_to(left)
+    leave_the_watched_wait(spins)
+    lowering.jump_to(taken)
+    lowering.switch_to(taken)
+    if state.waits and state.waits.shares_the_lock(class_key) {
+        wait_for_the_readers(slot)
+    }
+    var depth = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var one = lowering.constant(1)
+    var deeper = lowering.new_register()
+    var added = LowIntermediaryRepresentation.Instructions.Arithmetic(deeper, 'add', depth, one, 'bits_64', true, false)
+    lowering.emit(added)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 48, deeper, 'bits_64', "", false)
+    lowering.emit(stored)
+}
+
+func try_to_claim(slot: Integer, thread: Integer, won_block: Integer, lost_block: Integer) {
+    var lowering = FunctionLowering(state)
     var free = lowering.constant(0)
     var before = lowering.new_register()
     var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
@@ -308,28 +347,88 @@ func lock_a_singleton(class_key: String) {
     var won = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(won, 'equal', before, free, true)
     lowering.emit(compared)
-    var won_test = LowIntermediaryRepresentation.Instructions.Branch(won, taken, again)
+    var won_test = LowIntermediaryRepresentation.Instructions.Branch(won, won_block, lost_block)
     lowering.emit(won_test)
-    lowering.switch_to(again)
-    var no_wait = lowering.constant(0)
-    var pause_arguments = List<Integer>()
-    pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
-    lowering.emit(paused)
-    lowering.jump_to(trying)
-    lowering.switch_to(taken)
-    if state.waits and state.waits.shares_the_lock(class_key) {
-        wait_for_the_readers(slot)
-    }
-    var depth = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
-    lowering.emit(loaded)
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func watch_the_wait(class_key: String, slot: Integer, spins: Integer) {
+    var lowering = FunctionLowering(state)
+    state.note_it_watches_waits()
     var one = lowering.constant(1)
-    var deeper = lowering.new_register()
-    var added = LowIntermediaryRepresentation.Instructions.Arithmetic(deeper, 'add', depth, one, 'bits_64', true, false)
-    lowering.emit(added)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 48, deeper, 'bits_64', "", false)
-    lowering.emit(stored)
+    var counted = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        spins,
+        'add',
+        spins,
+        one,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(counted)
+    var mask = lowering.constant(_spins_between_checks - 1)
+    var place = lowering.new_register()
+    var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        place,
+        'bits_and',
+        spins,
+        mask,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(masked)
+    var zero = lowering.constant(0)
+    var due = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(due, 'equal', place, zero, true)
+    lowering.emit(compared)
+    var checking = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(due, checking, after)
+    lowering.emit(test)
+    lowering.switch_to(checking)
+    var asked = List<Integer>()
+    asked.append(slot)
+    var stuck = lowering.new_register()
+    var checked = LowIntermediaryRepresentation.Instructions.Call(stuck, "_waits_lock", asked, -1, false)
+    lowering.emit(checked)
+    var stopping = lowering.new_block()
+    var stuck_test = LowIntermediaryRepresentation.Instructions.Branch(stuck, stopping, after)
+    lowering.emit(stuck_test)
+    lowering.switch_to(stopping)
+    var machine = MachineWriting(lowering)
+    var shown = shown_class(class_key)
+    machine.halted(
+        "spite: the program stopped: this thread waits forever for the lock of `{shown}`: the thread holding it waits, itself or through other threads, for this one\n",
+    )
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func leave_the_watched_wait(spins: Integer) {
+    var lowering = FunctionLowering(state)
+    var least = lowering.constant(_spins_between_checks)
+    var watched = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(watched, 'greater_or_equal', spins, least, true)
+    lowering.emit(compared)
+    var leaving = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(watched, leaving, after)
+    lowering.emit(test)
+    lowering.switch_to(leaving)
+    var nothing = List<Integer>()
+    var left = LowIntermediaryRepresentation.Instructions.Call(-1, "_waits_left", nothing, -1, false)
+    lowering.emit(left)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func shown_class(class_key: String): String {
+    var found = state.layout.program.class_named(class_key)
+    if found {
+        return found.shown
+    }
+    return class_key
 }
 
 func claim_while_idle(slot: Integer, thread: Integer, trying: Integer, taken: Integer) {

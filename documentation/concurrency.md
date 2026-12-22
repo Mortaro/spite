@@ -130,6 +130,15 @@ printed and nothing else runs. When two pieces of work would both crash, either 
 and exactly one is. The report ends with one frame line marked `started`, naming the line where the program wrote
 the call that ran apart.
 
+### Threads that wait for each other forever stop the program
+
+A program whose threads wait for each other in a circle, such as a thread that holds a singleton while it waits for
+work whose thread waits for that singleton, ends with a crash report instead of hanging: the waiting thread prints
+`spite: the program stopped: this thread waits forever for the lock of `Keeper`: the thread holding it waits,
+itself or through other threads, for this one` and its frames, and the program exits with status 1. A wait that
+ends, however long, is never taken for one: the program stops only when the same circle stood still for four
+checks in a row ([proofs.md](../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program)).
+
 ### No lock to write
 
 Work the compiler runs at once never shares anything one of them writes, so it needs no lock, and there is no

@@ -3323,6 +3323,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/singleton_function_values, tests/steady_singleton_reads
   (output only).
 
+### Threads that wait for each other forever stop the program
+
+- **Status**: built (#1130) for circles that hold at least one singleton's lock: a thread waits for a lock whose
+  holder waits for another lock or for work that a thread of the circle runs. A circle of joins alone is not watched.
+- **Proves**: a program whose threads can never go on ends with a crash report instead of hanging, and a wait that
+  does end is never taken for one.
+- **Rule**: every wait is written down when it starts: a thread that has spun for a lock 65,536 times notes the
+  lock, a thread that sleeps at a join notes the work, each with a new number for that wait, and a worker writes its
+  thread into the work it takes (one store per piece of work, the only cost a program that never waits pays). At each
+  further 65,536 spins the spinning thread follows its lock's holder, what that thread waits for, and so on; when the
+  chain comes back to a thread it has met, it keeps the chain's numbers. The same chain met four checks in a row
+  stops the program: no thread on it moved in between, since any that left its wait and came back has a new number,
+  and one that left it has no wait noted. A chain that reaches a free lock, finished work, work not yet taken or a
+  thread that is running ends the check, so a long wait that ends is never a circle.
+- **Falls back**: past 256 threads that ever waited, a thread notes nothing and is not watched.
+- **Lives in**: `low_intermediary_representation/lowering/wait_watch_writing.spite` (`_waits_lock`,
+  `_waits_work`, `_waits_left`), `singletons.spite` (`watch_the_wait`), `pool_writing.spite` (the worker's note,
+  the join).
+- **Checked by**: tests/threads_that_wait_for_each_other_stop.
+
 ### Reading functions share the lock
 
 - **Status**: partly built (D988): only for a counted loop that holds the lock.
