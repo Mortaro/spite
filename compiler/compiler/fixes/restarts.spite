@@ -1,0 +1,89 @@
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+
+var program = Program()
+var environment = Environment()
+var gathering = Diagnostics.Gathering()
+var clock = Clock()
+
+var restarts_name = "SPITE_FIX_RESTARTS"
+var request_name = "SPITE_RESTART_REQUEST"
+
+var _answer_after_asking = 1
+
+func start_over() {
+    if is_run_by_a_compiler() and is_asked_for() {
+        program.exit(_answer_after_asking)
+    }
+    run_the_compiles()
+}
+
+func so_far(): Integer {
+    var written = program.environment(restarts_name)
+    fallback written
+    fallback not written.is_empty()
+    var counted: Integer? = written
+    crash counted
+    return counted
+}
+
+func leave_out_of(starting: Process) {
+    fallback so_far() > 0
+    starting.environment_variables[request_name] = ""
+    starting.environment_variables[restarts_name] = ""
+}
+
+func is_run_by_a_compiler(): Boolean {
+    var path = program.environment(request_name)
+    fallback path
+    return not path.is_empty()
+}
+
+func is_asked_for(): Boolean {
+    var path = program.environment(request_name)
+    crash path
+    var file_path: Path? = path
+    fallback file_path
+    var holder = Directory(file_path.parent)
+    fallback holder.exists() or holder.create()
+    var file = File(file_path)
+    return file.write_string("again")
+}
+
+func run_the_compiles() {
+    var since = clock.now().since_1970.total('milliseconds')
+    var request_path = "{gathering.program_folder}/.spite/restart_{since}.txt"
+    var restarts = so_far()
+    var answered = 0
+    var goes_on = true
+    while goes_on {
+        restarts = restarts + 1
+        answered = answer_of_a_compile(restarts, request_path)
+        goes_on = took_a_request(request_path)
+    }
+    program.exit(answered)
+}
+
+func took_a_request(request_path: String): Boolean {
+    var file_path: Path? = request_path
+    crash file_path
+    var file = File(file_path)
+    return file.exists() and file.remove()
+}
+
+func answer_of_a_compile(restarts: Integer, request_path: String): Integer {
+    var path = program.executable_path()
+    crash path
+    var given = environment.given_flags()
+    var compiling = Process(path, given)
+    compiling.environment_variables[restarts_name] = restarts.to_string()
+    compiling.environment_variables[request_name] = request_path
+    var rounds = Diagnostics.Rounds()
+    rounds.forget()
+    compiling.environment_variables[rounds.round_name] = rounds.first_round.to_string()
+    var answered = compiling.run_attached()
+    var runnable = Validators.CommandLine.RunnableProgram.Validator()
+    var runnable_answer = runnable.check(path, answered)
+    runnable_answer.tell()
+    crash answered
+    return answered
+}

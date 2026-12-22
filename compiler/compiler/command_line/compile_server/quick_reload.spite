@@ -2,6 +2,7 @@
 
 var clock = Clock()
 var gathering = Diagnostics.Gathering()
+var fixes = Fixes()
 
 var command_line = CommandLine()
 var outputs = Outputs(command_line)
@@ -613,6 +614,9 @@ func fresh_model(): Model.ProgramModel? {
     var map = mapping.run()
     var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
     var symbols = symbol_stage.run()
+    if symbol_stage.starts_over {
+        fixes.start_over()
+    }
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,

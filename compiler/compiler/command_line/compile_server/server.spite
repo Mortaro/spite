@@ -164,6 +164,9 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     gathering.map = map
     var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
     var symbols = symbol_stage.run()
+    if symbol_stage.starts_over {
+        fixes.start_over()
+    }
     quick.keep_the_trees(symbols)
     var resolution = NameResolution(
         symbols,
@@ -182,6 +185,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     var proofs = command_line.plan.proofs()
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
+    gathering.tell_what_was_found()
     quick.keep(built)
     gathering.goes_on = true
     var proven = proofs.run(built)

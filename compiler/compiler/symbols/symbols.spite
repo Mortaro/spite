@@ -9,6 +9,7 @@ type ProgramReading {
 var gathering = Diagnostics.Gathering()
 
 var map = Mapping.FolderMap()
+var starts_over = false
 var program_folder: String
 var build_flags: Dictionary<String, String>
 var plan: BuildPlan
@@ -50,12 +51,20 @@ func run(): SymbolTable {
     mentions.note_every_file()
     symbols.read_the_settings()
     var fixing = Fixes.Symbols.EveryFix()
-    fixing.fixed_while_reading(symbols)
-    gathering.tell_if_reading_broke()
-    fixing.fixed(symbols)
+    starts_over = fixing.fixed_while_reading(symbols)
+    if not starts_over {
+        gathering.tell_if_reading_broke()
+        starts_over = fixing.fixed(symbols)
+    }
+    if starts_over {
+        return symbols
+    }
     symbols.read_the_packages()
     symbols.merge_the_reopenings()
-    fixing.fixed_with_the_packages(symbols)
+    starts_over = fixing.fixed_with_the_packages(symbols)
+    if starts_over {
+        return symbols
+    }
     var watches = LiveWatches(symbols)
     watches.run()
     var mapping_rules = Validators.Mapping.EveryRule()

@@ -180,6 +180,11 @@ func Compiler() {
     }
     var outputs = Outputs(command_line)
     var high = optimized(command_line, outputs)
+    if not high {
+        outputs.let_go_of_the_sources()
+        fixes.start_over()
+        return
+    }
     if high.reload_is_unchanged {
         outputs.answer_unchanged()
         return
@@ -221,7 +226,7 @@ func made_generator(command_line: CommandLine, low: LowIntermediaryRepresentatio
 }
 
 # ../documentation/architecture.md#the-order
-func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram {
+func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram? {
     gathering.start(command_line.program_folder)
     progress.showing.reached("reading the program")
     var mapping = Mapping(command_line.program_folder)
@@ -229,6 +234,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     gathering.map = map
     var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
     var symbols = symbol_stage.run()
+    fallback not symbol_stage.starts_over
     cache.keep_the_file_digests()
     progress.showing.reached("resolving names")
     var resolution = NameResolution(
@@ -250,15 +256,20 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     var proofs = plan.proofs()
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
+    if gathering.has_found_something() {
+        fallback not gathering.starts_over_after_the_fixes()
+        gathering.tell_what_was_found()
+    }
     progress.showing.reached("proving")
     gathering.goes_on = true
     var proven = proofs.run(built)
     gathering.goes_on = false
-    gathering.tell_what_was_found()
     if model.reload_host {
+        gathering.tell_what_was_found()
         fixes.leave_the_running_files(proven.reload_changed_files)
     }
-    fixes.run()
+    fallback not gathering.starts_over_after_the_fixes()
+    gathering.tell_what_was_found()
     if proven.reload_is_unchanged {
         return proven
     }
