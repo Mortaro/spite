@@ -114,12 +114,21 @@ func is_moved(statement: Compiler.Statement): Boolean {
 }
 
 # ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
-func keep_the_singletons_made_first(kept: List<Compiler.Statement>, moved: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+func keep_the_singletons_made_first(
+    kept: List<Compiler.Statement>,
+    moved: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+) {
     var index = 0
     while index < singletons_made_first.count {
         var first_use = singletons_made_first[index]
         var no_arguments = List<Compiler.Value>()
-        var made = HighIntermediaryRepresentation.Values.MakeObject(first_use.value_type, first_use.constructor, no_arguments, "", false)
+        var made = HighIntermediaryRepresentation.Values.MakeObject(
+            first_use.value_type,
+            first_use.constructor,
+            no_arguments,
+            "",
+            false,
+        )
         var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(made, moved.line)
         kept.append(evaluated)
         index = index + 1

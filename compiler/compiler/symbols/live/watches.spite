@@ -470,12 +470,11 @@ func given_for(
         }
     }
     var written = bare(found_type)
-    var where = found_in
-    fallback not written.is_empty and where
-    fallback is_answered_by_a_function(written, where, asked)
+    fallback not written.is_empty and found_in
+    fallback is_answered_by_a_function(written, found_in, asked)
     var printer = Printers.Spite.ExpressionPrinter(reached)
     var shown = printer.text()
-    var given = holds.give(shown, "", written, where)
+    var given = holds.give(shown, "", written, found_in)
     return "{given}{steps}"
 }
 
@@ -490,9 +489,8 @@ func given_for_the_items(
     var value = generated.parsed_expression(root, generated.next_line)
     type_of(value, reader)
     var written = bare(found_type)
-    var where = found_in
-    fallback where and is_a_container(written) and holds.asks_the_items(written, where, member)
-    return holds.give(root, "", written, where)
+    fallback found_in and is_a_container(written) and holds.asks_the_items(written, found_in, member)
+    return holds.give(root, "", written, found_in)
 }
 
 # ../../../../documentation/markup.md#what-another-objects-function-reads
@@ -700,10 +698,9 @@ func watch_a_root(
 func is_answered_by_a_node(value: Compiler.Expression, reader: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     type_of(value.target, reader)
-    var where = found_in
-    fallback where
+    fallback found_in
     var outer = bare(found_type)
-    return is_a_node(outer, where)
+    return is_a_node(outer, found_in)
 }
 
 # ../../../../documentation/markup.md#an-object-held-as-a-type
@@ -775,16 +772,15 @@ func follow_a_local(
     holds.start_typing()
     holds.type_a_value(reader, function, value)
     var written = bare(holds.found_type)
-    var where = holds.found_in
     var read = members_of(root, roots, members)
-    if written.is_empty or not where {
+    if written.is_empty or not holds.found_in {
         if not Texts(this).asks_only_a_text(read) {
             tell(reader, name, "")
         }
         return
     }
     fallback not values.contains(written)
-    var given = holds.give(name, place, written, where)
+    var given = holds.give(name, place, written, holds.found_in)
     give_what_is_read(given, read, roots, members)
 }
 

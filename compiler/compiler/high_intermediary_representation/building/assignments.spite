@@ -446,11 +446,10 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    var loop_base = state.context.loop_bases.last
-    if loop_base.class == Integer {
+    if state.context.loop_bases.last.class == Integer {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
-        site.is_narrowed_outside = frame >= 0 and frame < loop_base
+        site.is_narrowed_outside = frame >= 0 and frame < state.context.loop_bases.last
     }
     site.is_read_in_the_loop = state.context.loop_reads.contains(path)
     crash statement.target
@@ -461,10 +460,9 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    var loop_base = state.context.loop_bases.last
-    fallback loop_base.class == Integer
+    fallback state.context.loop_bases.last.class == Integer
     var frame = state.context.scope.frame_of(path)
-    fallback frame >= 0 and frame < loop_base
+    fallback frame >= 0 and frame < state.context.loop_bases.last
     fallback state.context.loop_reads.contains(path)
     crash statement.target
     var printer = Printers.Spite.ExpressionPrinter(statement.target)

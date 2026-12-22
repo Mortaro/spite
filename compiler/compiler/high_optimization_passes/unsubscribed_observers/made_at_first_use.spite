@@ -50,9 +50,8 @@ func has_a_slot_to_leave_empty(attribute: Model.AttributeModel): Boolean {
     var key = key_of(attribute)
     fallback not program.attributes_through_shapes.contains(key) and not program.absent_attributes.contains(key)
     fallback not program.rebuilt_attributes.contains(key) and not program.folded_attributes.contains(key)
-    var layout = program.layout
-    if layout {
-        fallback not layout.is_back(attribute) and not layout.is_embedded(attribute)
+    if program.layout {
+        fallback not program.layout.is_back(attribute) and not program.layout.is_embedded(attribute)
     }
     return true
 }
@@ -298,13 +297,11 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
 func made_by_the_test(branch: HighIntermediaryRepresentation.Statements.If): String? {
-    var tested = branch.condition
-    fallback tested and tested.class == HighIntermediaryRepresentation.Values.PresenceTest
-    var read = tested.tested
-    fallback read and read.class == HighIntermediaryRepresentation.Values.AttributeRead
-    fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    fallback is_made_at_first_use(read.attribute)
-    return key_of(read.attribute)
+    fallback branch.condition and branch.condition.class == HighIntermediaryRepresentation.Values.PresenceTest
+    fallback branch.condition.tested and branch.condition.tested.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback branch.condition.tested.object and branch.condition.tested.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback is_made_at_first_use(branch.condition.tested.attribute)
+    return key_of(branch.condition.tested.attribute)
 }
 
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
