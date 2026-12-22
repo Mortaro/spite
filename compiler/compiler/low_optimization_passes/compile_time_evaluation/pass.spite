@@ -739,10 +739,39 @@ func fill_the_object(object: Integer, made: Integer, reached: List<Integer>, reg
             var pointer = pointer_register(tag, word, reached, registers)
             var stored = LowIntermediaryRepresentation.Instructions.Store(made, slot * 8, pointer, 'bits_64', "", false)
             emit(stored)
+        } else if slot == 0 and starts_with_its_class(object) {
+            store_the_class_word(made, word)
         } else if word != 0 {
             store_the_number(made, slot * 8, word, room - slot * 8)
         }
         slot = slot + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func starts_with_its_class(object: Integer): Boolean {
+    var class_id = machine.class_id_of(object)
+    return class_id > 0 and machine.program.tags_classes and machine.program.has_a_class_word(class_id)
+}
+
+# ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func store_the_class_word(made: Integer, word: Long) {
+    var class_number = word.bits_and(_low_16_bits_mask)
+    store_a_piece(made, 0, class_number, 'bits_16')
+    var shifted = word.shifted_right(16)
+    var mark = shifted.bits_and(_byte_mask)
+    if mark != 0 {
+        store_a_piece(made, 2, mark, 'bits_8')
+    }
+    var after_the_mark = word.shifted_right(24)
+    var last = after_the_mark.bits_and(_byte_mask)
+    if last != 0 {
+        store_a_piece(made, 3, last, 'bits_8')
+    }
+    var half = word.shifted_right(32)
+    var rest = half.bits_and(_low_32_bits_mask)
+    if rest != 0 {
+        store_a_piece(made, 4, rest, 'bits_32')
     }
 }
 

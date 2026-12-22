@@ -633,7 +633,7 @@ declared attribute, because it lists the declaration, not the slots.
 ### `String`'s words cost a text nothing
 
 `String`'s irregular and uncountable words are attributes a program changes by reopening `String`. Every text is a
-`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 32
+`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 24
 bytes whether the program inflects words or not. A program that writes one of them, or whose reopened default is more
 than literals, is refused, because every text would then carry the tables and making the tables makes texts.
 

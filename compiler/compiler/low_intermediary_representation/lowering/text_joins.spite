@@ -215,7 +215,7 @@ func fresh_text(): Integer {
     return text_of(length)
 }
 
-# ../../../OPTIMIZATIONS.md#a-text-takes-the-room-its-bytes-need
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
 func text_of(length: Integer): Integer {
     var word = lowering.constant(8)
     var words = lowering.constant(-8)
@@ -224,7 +224,7 @@ func text_of(length: Integer): Integer {
     return whole_text(room)
 }
 
-# ../../../OPTIMIZATIONS.md#a-text-takes-the-room-its-bytes-need
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
 func filled_text(count: Compiler.Value): Integer {
     var length = lowering.new_register()
     var asked = room_asked(count)
@@ -255,21 +255,21 @@ func room_asked(count: Compiler.Value): Integer {
     return lowered.value
 }
 
-# ../../../OPTIMIZATIONS.md#a-text-takes-the-room-its-bytes-need
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
 func first_fill_of(declare: HighIntermediaryRepresentation.Statements.Declare): Compiler.Value? {
     var layout = lowering.state.layout
     fallback layout.plain_text_room >= 0 and layout.holds_texts_whole()
     var made = declare.value
     fallback made and made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback made.value_type.name == "String" and not made.constructor and made.arguments.is_empty
-    fallback not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
+    fallback made.value_type.name == "String" and not made.constructor and made.arguments.is_empty()
+    fallback not made.skips_the_defaults and made.trimmed_defaults_key.is_empty()
     var statements = lowering.state.block_statements
     var next = lowering.state.statement_index + 1
-    fallback next < statements.count
+    fallback next < statements.count()
     var filling = statements[next]
     fallback filling.class == HighIntermediaryRepresentation.Statements.Evaluate
     var call = filling.value
-    fallback call and call.class == HighIntermediaryRepresentation.Values.Call and call.arguments.count == 3
+    fallback call and call.class == HighIntermediaryRepresentation.Values.Call and call.arguments.count() == 3
     fallback is_the_librarys(call, "String._append_part") or is_the_librarys(call, "String._append_bytes")
     var receiver = call.receiver
     fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -385,7 +385,7 @@ func header(object: Integer, class_key: String) {
     if lowering.state.layout.has_a_class_word(class_key) {
         var class_id = lowering.state.layout.class_id_of(class_key)
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var stored_id = lowering.state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)

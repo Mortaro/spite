@@ -144,7 +144,8 @@ func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var count = header_counts[root]
     crash count
     header_counts[root] = count + 1
-    var known = stored.width == 'bits_64' and not stored.is_swapped and defined_once(stored.source)
+    var width = program.class_word_width()
+    var known = stored.width == width and not stored.is_swapped and defined_once(stored.source)
     if known and constant_known[stored.source] == true {
         var value = constant_values[stored.source]
         crash value
@@ -230,7 +231,7 @@ func known_header(instruction: Compiler.Instruction): Compiler.Instruction? {
 
 func known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compiler.Instruction? {
     var root = root_of(loaded.address)
-    fallback root >= 0 and loaded.offset == 0 and loaded.width == 'bits_64' and not loaded.is_swapped
+    fallback root >= 0 and loaded.offset == 0 and loaded.width == program.class_word_width() and not loaded.is_swapped
     fallback header_known[root] == true and header_counts[root] == 1
     var value = header_values[root]
     crash value

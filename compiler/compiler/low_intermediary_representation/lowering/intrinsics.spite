@@ -198,7 +198,7 @@ func bound_to_a_freed_object(call: HighIntermediaryRepresentation.Values.Call): 
     }
     var function = argument(call, 0)
     var class_id = lowering.new_register()
-    var loaded_id = LowIntermediaryRepresentation.Instructions.Load(class_id, function, 0, 'bits_64', true, "", false)
+    var loaded_id = lowering.state.program.class_word_read(class_id, function)
     lowering.emit(loaded_id)
     var held_id = lowering.state.layout.class_id_of("Spite.FunctionValueHoldingItsOwnerBack")
     var held_id_register = lowering.constant(held_id)
@@ -1021,7 +1021,7 @@ func move_out_of_the_buffer(buffer: Integer, size: Integer, with_an_end: Integer
     lowering.jump_to(done)
 }
 
-# ../../../OPTIMIZATIONS.md#a-text-takes-the-room-its-bytes-need
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
 func leave_the_room_of_a_text(buffer: Integer, leaving: Integer) {
     var layout = lowering.state.layout
     fallback layout.holds_texts_whole()
