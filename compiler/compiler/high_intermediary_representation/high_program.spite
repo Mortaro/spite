@@ -66,6 +66,7 @@ var setup_list_walks = List<SetupListWalk>()
 var replaced_functions = List<Model.FunctionModel>()
 var replaced_library_classes = List<String>()
 var collections = ["List", "Dictionary", "Observer", "Buffer"]
+var run_by_a_move = ["TreeNode", "List", "Observer", "Buffer"]
 var literal_dictionaries = List<LiteralDictionary>()
 var context: Building.Context? = null
 var layout: Layout? = null
@@ -155,5 +156,8 @@ func is_deferred(key: String): Boolean {
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func observers_nothing_subscribes_to(): List<String> {
     var untold = UntoldObservers()
-    return untold.of(built_functions, model)
+    if replaced_library_classes.any(run_by_a_move.contains) {
+        return untold.of(built_functions, model)
+    }
+    return untold.with_the_unheard_moves(built_functions, model)
 }
