@@ -639,7 +639,9 @@ The reflection builder (`high_intermediary_representation/building/reflection.sp
 `writing` (constants, locals and calls a fill writes), `class_objects` (the objects of classes, enums,
 unions and types), `declarations` (the objects describing one declaration), `wrappers` (the wrappers of a described
 function), `member_lists` (a class's attribute and function lists), `fills` (the fill of each reflection object) and
-`making` (the constructor of every reflected class). A caller names the concern: `reflection.class_objects.class_object`,
+`making` (the constructor of every reflected class). Beside them, `fill_reads` keeps what one fill read and
+`repeated_fills` answers which fills would read something else by now
+([A fill is made again only when what it read changed](#a-fill-is-made-again-only-when-what-it-read-changed)). A caller names the concern: `reflection.class_objects.class_object`,
 `resolver.types.type_in`.
 
 The statements builder (`high_intermediary_representation/building/statements.spite`) keeps its fields in
@@ -656,6 +658,26 @@ on an `or` of class tests of one path once per class, each copy narrowed to its 
 builds the `crash`, the guard's failure, and the site and identity a crash is recorded under; `reports` writes the
 program that prints a crash's report and the parts of the failed condition it shows. A caller outside names the entry:
 `statements.function_body_of`.
+
+### A fill is made again only when what it read changed
+
+Reflection's objects are filled once no function waits (`Builder.fill_the_reflection`), and a fill may ask for functions
+nothing else reached. Building those can change what an earlier fill said: a new function reads `source_line`, so every
+fill that writes lines needs them now, or it makes a `Medal`, so `Medal.call_declarations` has one more.
+
+- **What a fill read** is kept beside it (`building/fill_reads.spite`): each setting of `building/features.spite` it
+  asked and the answer it got, how many written calls of its class it listed, how many classes the program had if it
+  listed the copies of a template, and which classes its attributes hold.
+- **What is made again**: `building/repeated_fills.spite` compares that record with the program of now, and only a
+  fill that would read another answer is made again. A fill that asked for reads and writes, for calls or for wrappers
+  is made again when any of those changed. A fill whose class gained a function is made again as well.
+- **What may read more**: a question a fill asks about something that can still change goes into its record. A record
+  that forgets one keeps an old answer in the program.
+- **How to see it**: `--high-ir` ends with one line per fill and how many times it was made
+  (`filled Spite.Class:Medal: 2`).
+
+Before, any such change made every fill again. In a profile of Slop's physics check (133 s), the first round of fills took
+31 s and the second 34 s.
 
 ### The waiting functions are built in the order they were asked for
 
