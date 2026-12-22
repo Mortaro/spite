@@ -5,6 +5,7 @@ var name = ""
 var function_name = ""
 var line = 0
 var found_problems = List<Diagnostics.Problem>()
+var walked = AbstractSyntaxTree.Walk(file)
 
 # ../../../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors
 func fixed(
@@ -30,14 +31,17 @@ func fix_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     name = answer.fix
     function_name = function.name
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    holder.rewrites = file.rewrites
     holder.declarations.append(function)
-    var walk = AbstractSyntaxTree.Walk(holder)
-    walk.statements.each(fix_a_statement)
+    walked = AbstractSyntaxTree.Walk(holder)
+    walked.statements.each(fix_a_statement)
 }
 
 func fix_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash found.statement
+    fallback not walked.waits(found)
     line = found.statement.line
+    var told_before = found_problems.count
     switch found.statement {
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: fix_an_assignment(found.statement)
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: fix_a_variable(found.statement)
@@ -51,6 +55,9 @@ func fix_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
         AbstractSyntaxTree.Shapes.Statements.Block: return
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
     }
+    fallback found_problems.count > told_before
+    var nothing_written = List<Compiler.WrittenStatement>()
+    walked.mark_replaced(found, nothing_written)
 }
 
 func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {

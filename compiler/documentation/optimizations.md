@@ -6800,6 +6800,15 @@ whole numbers that cannot overflow, a comparison, or a conversion of a whole num
 and writes memory only at `counter * size` past a place the loop does not change, `size` being the width of what is
 read; and no value it computes is read after the loop, except the counter and the sums of the next section.
 
+A comparison or a picked value runs eight at a time only where both of its numbers fit in 32 bits. A `Long` that comes
+from outside the loop, or a constant past an `Integer`, takes 64 bits, so that loop runs four at a time. An outside
+number declared `Integer` (or anything narrower) always counts as 32 bits, a parameter and the answer of a call too: the
+low representation keeps what was declared, and a sum handed to an `Integer` parameter counts as an `Integer` there,
+since the check before the call stops one that passes it. A comparison written between two `Integer`s, and a pick that
+the loop only stores in 32 bits or less or compares as an `Integer`, need only the low 32 bits of an outside number. A
+`Long` counts as 32 bits where every value the program can give it is known to fit. A total declared `Long` is added in
+64 bits, so a loop that keeps one runs four at a time, whatever it adds.
+
 **What runs at run time, and why:** a few tests each time the loop is entered, before any vector instruction. The
 first takes the smallest of the bounds and halt tests, so the vector loop runs only passes that cannot halt, and goes
 straight on to the loop as written when fewer than one group of passes is left (a list of six items costs four
@@ -6989,12 +6998,16 @@ type, anywhere in the program, stored (and zero). A list filled from bytes, or w
 cannot follow, proves nothing, and neither does a decimal a call answers.
 
 The facts are found by rounds over the program, each function spread until its own facts stop changing, until a
-round changes nothing (#425). They end, with no round limit: a fact only grows (from nothing, to a range, to
-unknown), and a range that grows moves each end it widens out to the ladder `0, ±1, ±3, ±7, ..., ±(2^k - 1)`, or
+round changes nothing (#425). They end: a fact only grows (from nothing, to a range, to
+unknown), so a register that holds a 32-bit number is narrowed to that range only while its fact is empty or still
+lies within it, never once it is unknown or wider, and a range that grows moves each end it widens out to the ladder `0, ±1, ±3, ±7, ..., ±(2^k - 1)`, or
 lowers its exponent. An end moves out at most 61 times between two lowerings (a known range stays below `2^60`
 multiples, so the magnitude of an end stays below `2^60`), the exponent lowers at most 60 times (each lowering at least doubles the largest multiple), and
 there are finitely many registers, parameters and list types. A counter (`index = index + 1`) so reaches the whole
 32-bit range in about 33 changes, and a register only 32-bit arithmetic writes holds that range at most.
+A round limit stands behind that proof, since a compiler never hangs: past 200 rounds over the program, or 1000
+rounds spreading one function until it settles, far beyond what the ladder lets a real program take, every fact
+that still changes is forgotten (unknown proves nothing), and the next rounds end.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
 decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's

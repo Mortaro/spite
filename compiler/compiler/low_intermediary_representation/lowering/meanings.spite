@@ -34,6 +34,16 @@ func is_signed(of_type: Model.Type): Boolean {
     return scalar.is_signed and not scalar.is_decimal
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func fits_an_integer(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable and not is_a_decimal(of_type)
+    var width = width_of(of_type)
+    if width == 'bits_32' {
+        return is_signed(of_type)
+    }
+    return width != 'bits_64'
+}
+
 func is_a_decimal(of_type: Model.Type): Boolean {
     fallback of_type.kind == 'scalar'
     var scalar = scalars.of(of_type.name)
