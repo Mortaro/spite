@@ -17,6 +17,7 @@ var raised = 0
 var told_places = List<String>()
 var failed_checks = List<String>()
 var running_check = ""
+var builds_on = false
 var goes_on = false
 var failure_telling: FailureTelling = ToldAtTheEnd()
 var answers_a_question = false
@@ -71,6 +72,23 @@ func add_a_gathered(problem: Problem) {
 
 func start_a_check(check: String) {
     running_check = check
+    builds_on = false
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func start_a_building_check(check: String) {
+    running_check = check
+    builds_on = true
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func stops_the_running_check(): Boolean {
+    return builds_on and failed_checks.contains(running_check)
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func goes_on_past_a_mistake(): Boolean {
+    return goes_on or stops_the_running_check()
 }
 
 func has_failed(check: String): Boolean {
@@ -119,6 +137,7 @@ func note_a_reload(changed: List<String>, running: List<String>) {
 
 func tell() {
     goes_on = false
+    builds_on = false
     running_check = ""
     var reload_rules = Validators.CommandLine.HotReload.Validator()
     var reload_answer = reload_rules.check_the_unchanged_files(problems, reload_changed, reload_running, program_folder)
