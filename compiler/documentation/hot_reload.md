@@ -763,6 +763,17 @@ reads again too (`QuickReload.lower_the_defaults_read_again`), or there would be
 save that only changed a body then ran on objects whose slots still held nothing, a fault for an object
 (mortaro/spite#1181) and a silent 0 for a number.
 
+## A brace that reads more is compiled in full
+
+A class whose writes a brace hears tells them from its setters, and each write in the program tells beside its store
+([markup.md](../../documentation/markup.md#another-objects-attribute)). When a save makes a brace read an attribute its
+class does not tell yet, or makes a function a brace reads through (`hero.total`, answered by `Hero.get_total`) read
+something else, functions outside the changed file change too, so the compile server answers `full`
+(`HeardClasses`, which compares what the fresh classes tell, and what each followed function reads
+(`SymbolTable.live_followed`), with the kept ones). A changed list of what a file's pieces read, or of what one of its
+followed functions reads, never takes the path that parses that file alone. The `String(from:)` of an object a brace
+shows as text is such a function: once a brace hears one, a save of a program's `spite/string.spite` is answered `full`.
+
 ## A reload keeps making what the running program makes
 
 An attribute the running program makes and a save stops reading stays made: a reload leaves out only a default the

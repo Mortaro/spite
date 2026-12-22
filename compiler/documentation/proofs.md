@@ -232,7 +232,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `fallback items[0].class == String` reads `items[0]` again rather than through the earlier proof
   (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
-  A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_shrink` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
+  A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_moved_item` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
   A call counts from where it runs in its statement: every call, a getter's included, is logged as it is built (`Context.log_a_call_as_it_is_built`, from `Values.value_of`), so `cleared(alias) + rack.item.number`, a comparison, a text hole, a list item, an index after the list, or an argument of a call on an earlier call's answer is refused like a read on the next line, while a read before the call in the same statement keeps its proof. A getter on a later side of a condition counts like a call (`WrittenGetters`).
   A call or a write in a `then` does not reach a read in its `else` (`NarrowedRead.is_on_another_branch`), unless the read was proven before a loop around both.
@@ -272,6 +272,77 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/narrowed_past_a_write_to_an_earlier_attribute,
   conformance/narrowed_past_a_write_to_an_object_handed_on, tests/narrowed_past_filling_a_new_object.
 
+### An item that may have moved is proven again
+
+- **Status**: built (mortaro/spite#1203, D5361).
+- **Rule**: a narrowed path that goes through `list[index]` or `dictionary[key]` rests on the same item standing there,
+  which is less than the place being there. Each item read on the way of a `NarrowedRead` (`ItemPlaces.gather`: an
+  attribute's object, a getter's or a type member's receiver, a copy's `path_value`) watches its list by the keys a
+  `[]` proof watches, marked `[~]` instead of `[-]`. `Assignments.note_a_moved_item` writes the `[~]` keys for every
+  function that may put another item in a place (`ShrunkLists.moving`: `insert`, `prepend`, `reverse`, `set_at`, and all
+  of `shrinking`), and the `[-]` keys only for those that shrink, so `items[0]` stays proven after an `insert` and
+  `append` writes neither. A list function reached as a value (`var turn = items.reverse`) or through a member of a
+  `type` names no list, so it writes the keys of any list of its class, for both marks (`note_a_list_function`); a
+  local whose function was taken counts as handed on (`HandedLists`).
+  The proof of `items[0]` itself asks the `[~]` keys only where the list's items may be `null` (`NarrowedRead.maybe_item`):
+  there the check proved the item and not only the place. An item's place read through another item (`rows[0][1]`)
+  asks for the items before it (`ItemPlaces.gather`). Where the read of the item is already refused for a shrink on
+  that line, what is below it is not told again (`is_told_of_a_step`). Not asked in the library's own files, nor in a file the
+  compiler wrote, like the `[]` proofs.
+  A getter that reads an item reads the pseudo attribute `$items` of the list's class (`ShrunkLists.items`), which every
+  `_write_value` that is not an append and every `_forget_value` writes: `squad.leader.life`, where `get_leader()`
+  answers `members[0]`, is refused after `squad.members.reverse()`. This is per class of list, as `_length` is.
+- **Buys**: `items[index].life` checked and read with only an `append` between, in a loop too, needs no second check.
+- **Falls back**: refused, "'friends[0].life' was proven before line 9, where 'reverse(...)' may put another item in
+  'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line"; in a
+  loop, at the call, "... inside this loop may put another item in 'friends[0]', which undoes what was proven about ...".
+  A copy of what stands below an item stays where the item may move (`PathChanges.moved_item`), and a
+  second check after the move is no repeat.
+- **Lives in**: `high_intermediary_representation/item_places.spite`, `assignments.spite`, `building/shrunk_lists.spite`,
+  the pass `proofs/narrowings_kept_across_calls` (asking `PathChanges.moved_item`), `proofs/proven_checks/kept_copies.spite`.
+- **Checked by**: conformance/a_moved_item_is_proven_again,
+  conformance/a_getter_reading_an_item_is_asked_again_after_a_move,
+  conformance/an_item_whose_list_may_hold_null_is_proven_again,
+  conformance/a_list_emptied_through_a_function_value_undoes_its_proof, tests/what_leaves_an_item_in_its_place_keeps_its_proof.
+
+### Everything a path is read through may undo its proof
+
+- **Status**: built (mortaro/spite#1204, D5362).
+- **Rule**: a narrowed path is as good as every value it is read through. `PathParts.of` answers the values one value is
+  read through, for each kind of value there is (its `switch` names all of them, so a new kind does not compile until it
+  says so): an attribute's object, a call's receiver and its arguments, the two sides of an operation. Everything that
+  follows a path goes through it: the writes (`Writes.writes_the_way_there`), the attributes a call may assign
+  (`Writes.attributes_of`), the getters (`PathGetters.gather`) and the items (`ItemPlaces.gather`). So the `cursor` and
+  the `index` of `friends[cursor.index].life` count as `hero` and `friend` do in `hero.friend.life`, and what stands
+  before a getter counts beside what the getter reads.
+  A write to the path's own place is seen while building (`Scope.forget`, which takes the paths whose index names what was
+  written too), but a loop reads the path again on its next pass: a path proven before the loop
+  (`NarrowedRead.next_pass_end`) is undone by any write of it in the loop, a local's included (`LoggedWrites` logs
+  those), unless the body proves it again behind the write. The path's last step given a value of another class
+  than the proven one is told by the builder, as a `null` is (`takes_the_proof_back`).
+  A class's own `get_at`, and one behind a `type`, is a getter (`PathGetters.is_an_item_reader`,
+  `NarrowedRead.item_read`), whose own effect refuses the second read too. Of a library class's (`Json`, `Vector3`) only
+  its own attributes and the items it reads count, and its own effect doesn't. `String` and `Buffer` are left out: the
+  one never changes, and an item of the other halts with words where it is read. `grid[0] = friend` stores what
+  `grid[0]` answers, so it keeps that proof.
+  One class answers whether what a call or a write there does may change what the path answers: `PathChanges.change_at`,
+  which asks the list, the items on the way, the getters, the written steps and the called assignments in that order
+  and answers a `PathChange` saying which it was. The refusal and the copy fixer both ask it, so neither has a rule of
+  its own for a kind of step. A path is not told of what a step of it was told on that line (`is_told_of_a_step`), and
+  a second check of a path that ends in a getter is judged like one that ends in an attribute.
+- **Buys**: no proof rests on where a cursor stood, and a write of anything else undoes nothing.
+- **Falls back**: refused, "'friends[cursor.index]' was proven before line 9, where 'advance(...)' may assign 'index'
+  again, ...", once per step and not again for what is below it; in a loop, at the write, "this write
+  inside this loop may change 'index', which undoes what was proven about 'friends[index]' before the loop, ...".
+- **Lives in**: `high_intermediary_representation/path_parts.spite`, `path_changes.spite`, `writes.spite`,
+  `path_getters.spite`, `item_places.spite`, `building/scope.spite` (`reads_in_an_index`), the pass `proofs/narrowings_kept_across_calls`,
+  `proofs/proven_checks/kept_copies.spite`.
+- **Checked by**: conformance/what_an_index_is_read_from_undoes_a_proof,
+  conformance/started_work_that_moves_an_index_undoes_a_proof, conformance/an_own_item_reader_is_asked_like_a_getter,
+  conformance/an_item_reader_that_changes_its_answer_proves_nothing,
+  conformance/an_object_before_a_getter_undoes_its_proof, conformance/a_loop_that_replaces_what_was_proven_before_it,
+  tests/what_a_path_is_not_read_through_keeps_its_proof.
+
 ### A getter narrows while it only reads
 
 - **Status**: built (mortaro/spite#370).
@@ -280,7 +351,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   may change what it answers, so a read of it after the check is refused. One that only reads keeps the proof
   until a call or a write between the check and the read may assign an attribute it reads, followed as in
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change). `if`, `while`, `crash`, `fallback`
-  and `switch` agree, since all narrow the same path.
+  and `switch` agree, since all narrow the same path. Every getter on the path is asked, wherever it stands
+  (`hero.best.life`, where `get_best()` may answer another friend the second time), once: a step the path narrowed by
+  itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
+  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360).
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
@@ -290,14 +364,48 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (a write: "this write"; in a loop, at the change, "... inside this loop may assign 'store', which 'get_plain'
   reads, ..."). A read the proof could not see change still tests what the getter answers, and halts, "'thing.plain'
   was proven present, but reading it again answered nothing, since what it reads changed after the check".
-- **Lives in**: `reads.spite` (`note_a_getter_read`), the pass `proofs/narrowings_kept_across_calls`
-  (`check_a_getter_read`), `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
+- **Lives in**: `reads.spite` (`note_a_getter_read`, `note_a_narrowed_read`), `path_getters.spite`, the pass
+  `proofs/narrowings_kept_across_calls` (asking `PathChanges.changed_getter`),
+  `proofs/proven_checks/kept_copies.spite`, `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
   `low_intermediary_representation/lowering/conversions.spite` (`missing_words_of`).
-- **Checked by**: tests/getter_that_only_reads_keeps_narrowing, tests/copy_of_a_getter_with_an_effect_is_kept;
+- **Checked by**: tests/getter_that_only_reads_keeps_narrowing, tests/copy_of_a_getter_with_an_effect_is_kept,
+  tests/a_getter_that_only_reads_in_the_middle_of_a_path, tests/a_copy_of_a_path_with_a_changing_getter_is_kept;
+  conformance/a_getter_with_an_effect_in_the_middle_of_a_path,
+  conformance/a_getter_with_an_effect_before_one_that_only_reads,
+  conformance/a_getter_with_an_effect_in_the_middle_of_a_switch,
+  conformance/a_getter_with_an_effect_in_the_middle_of_a_class_test,
+  conformance/a_path_that_begins_with_a_getter_with_an_effect,
   conformance/getter_with_an_effect_after_if, conformance/getter_with_an_effect_after_while,
   conformance/getter_with_an_effect_after_crash, conformance/getter_with_an_effect_after_fallback,
   conformance/getter_with_an_effect_after_switch, conformance/getter_read_after_a_call_that_changes_it,
   conformance/getter_read_after_a_write_that_changes_it.
+
+### A member read through a `type` narrows where every class stores it
+
+- **Status**: built (mortaro/spite#1201, D5329).
+- **Rule**: `fighter.life`, with `fighter` held as a `type` or a union, narrows as it does on a class: under `if`,
+  `while`, `crash`, `fallback`, `switch` and a class test, until a call or a write between the check and the read may
+  assign `life` in any class given to the `type`. A class that answers the member with a getter is asked what
+  [A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads) asks, so a getter that may change its
+  answer refuses the second read. A copy (`var life = fighter.life`) is one made to narrow only where every class
+  stores the member: where one answers it with a getter, two reads may differ, so the copy keeps a value and stays. The
+  classes a call hands to a function's own copy per class count too, though the `type` itself never holds them.
+- **How**: the classes are known only once the program is built, so the builder narrows the path and records a
+  `NarrowedRead` with its `member_read`, and both proofs ask `Writes.getters_on_the_path`: the one that refuses a read
+  and the one that lets the fixer rename a copy. So no fix writes a narrowing the build refuses.
+- **Buys**: a `T?` behind a `type` is read with no second name, like any other.
+- **Falls back**: refused, "'fighter.life' calls 'Ghost.get_life' again here, and 'Ghost.get_life' may change what it
+  answers, so the check before proves nothing about this read: hold it once with 'var held = fighter.life' and narrow
+  'held'". The read still tests what it finds, and halts where a setter of the class stored something else than the
+  value assigned.
+- **Lives in**: `building/member_reads.spite` (`read_of`, `note_a_copy_read`), `path_getters.spite`, `writes.spite`
+  (`getters_on_the_path`, `attributes_of`), `proofs/narrowings_kept_across_calls`
+  (asking `PathChanges.changed_getter`) and `proofs/proven_checks/kept_copies.spite`
+  (`may_answer_through_a_type`).
+- **Checked by**: tests/a_member_behind_a_type_is_narrowed, tests/a_member_behind_a_type_is_asked_its_class,
+  tests/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; conformance/a_copy_of_a_member_behind_a_type,
+  conformance/a_getter_with_an_effect_behind_a_type, conformance/a_write_undoes_what_was_proven_behind_a_type,
+  conformance/a_loop_that_empties_a_member_behind_a_type.
 
 ### A call through a function value reaches what flows into it
 
@@ -597,7 +705,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
-  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other.
+  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`PathChanges.changed_getter`), and one through a getter that only reads is a copy like any other.
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`).
   A generic class is built once for each type it is given, and the fix changes the one text they all share, so it is made there only when every built copy of the function noted the same copy (`kept_copies.spite`: `is_noted_in_every_copy`; `FixableSite.tree_of_a_copy`): in a copy where the local cannot be `null` nothing was asked about what may change between.

@@ -111,7 +111,7 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_a_key_slot {
+        if not attribute.is_a_key_slot and not attribute.holds_its_watchers() {
             var equal = attribute_equal(own, other, attribute)
             answer = both(answer, equal)
         }
@@ -244,8 +244,10 @@ func add_the_attributes(model: Model.ClassModel, waiting: List<Model.Type>) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var held = attribute.attribute_type.present()
-        waiting.append(held)
+        if not attribute.holds_its_watchers() {
+            var held = attribute.attribute_type.present()
+            waiting.append(held)
+        }
         index = index + 1
     }
     var bound = model.bound_types.values

@@ -197,7 +197,7 @@ func insert_child(child: $tree_type, index: Integer) {
     placed.remove_from_parent()
     placed._parent = this
     _children.insert(index, child)
-    placed._tell_the_move()
+    placed._tell_the_move(this)
 }
 
 func remove_from_parent() {
@@ -207,8 +207,7 @@ func remove_from_parent() {
     crash place.class == Integer
     above._children.remove_at(place)
     _parent = null
-    above._tell_up()
-    _tell_down()
+    _tell_the_move(above)
 }
 
 func remove_children(start: Integer, count: Integer) {
@@ -243,28 +242,73 @@ func _unwatch_changes(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
     _watchers.unsubscribe(heard)
 }
 
-func _tell_the_move() {
-    if _parent {
-        _parent._tell_up()
+func _tell_the_move(above: TreeNode<$tree_type>) {
+    fallback above._is_watched_above() or _is_watched_below()
+    var watched = List<TreeNode<$tree_type>>()
+    var higher: TreeNode<$tree_type>? = above
+    while higher {
+        higher._join_when_watched(watched)
+        higher = higher._parent
     }
-    _tell_down()
+    _join_the_watched_below(watched)
+    var present = List<Integer>()
+    var index = 0
+    while index < watched.count {
+        var starting = watched[index]
+        crash starting
+        var count = starting._start_telling()
+        present.append(count)
+        index = index + 1
+    }
+    index = 0
+    while index < watched.count {
+        var told = watched[index]
+        var count = present[index]
+        crash told
+        crash count.class == Integer
+        told._tell_the_first(count)
+        index = index + 1
+    }
+    watched.each(_finish_telling_of)
 }
 
-func _tell_up() {
-    var told: TreeNode<$tree_type>? = this
-    while told {
-        told._tell()
-        told = told._parent
+func _is_watched_above(): Boolean {
+    var higher: TreeNode<$tree_type>? = this
+    while higher {
+        if higher._watchers {
+            return true
+        }
+        higher = higher._parent
     }
+    return false
 }
 
-func _tell_down() {
+func _is_watched_below(): Boolean {
     var waiting = List<TreeNode<$tree_type>>()
     waiting.append(this)
     while not waiting.is_empty {
         var next_node = waiting.remove_last()
         crash next_node
-        next_node._tell()
+        if next_node._watchers {
+            return true
+        }
+        var index = 0
+        while index < next_node._children.count {
+            var child = next_node._children[index]
+            waiting.append(child.node)
+            index = index + 1
+        }
+    }
+    return false
+}
+
+func _join_the_watched_below(watched: List<TreeNode<$tree_type>>) {
+    var waiting = List<TreeNode<$tree_type>>()
+    waiting.append(this)
+    while not waiting.is_empty {
+        var next_node = waiting.remove_last()
+        crash next_node
+        next_node._join_when_watched(watched)
         var index = 0
         while index < next_node._children.count {
             var child = next_node._children[index]
@@ -274,9 +318,24 @@ func _tell_down() {
     }
 }
 
-func _tell() {
+func _join_when_watched(watched: List<TreeNode<$tree_type>>) {
     fallback _watchers
-    _watchers.notify(this)
+    watched.append(this)
+}
+
+func _start_telling(): Integer {
+    fallback _watchers
+    return _watchers._start_telling()
+}
+
+func _tell_the_first(present: Integer) {
+    fallback _watchers
+    _watchers._tell_the_first(this, present)
+}
+
+func _finish_telling_of(told: TreeNode<$tree_type>) {
+    fallback told._watchers
+    told._watchers._finish_telling()
 }
 
 func _is_above(other: TreeNode<$tree_type>): Boolean {

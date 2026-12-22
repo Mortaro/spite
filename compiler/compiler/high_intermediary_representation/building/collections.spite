@@ -1193,49 +1193,57 @@ func proven_by_its_path(
     var path = printer.text()
     var narrowed_type = context.scope.narrowed_type_of(path)
     if narrowed_type and path != context.rechecked_path {
-        note_an_item_read(read, path)
+        note_an_item_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
     }
     return read
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func note_an_item_read(value: Compiler.Value, path: String) {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call
+func note_an_item_read(value: Compiler.Value, path: String, narrowed_type: Model.Type) {
+    fallback context.is_in_the_programs_own_file()
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        var read = item_read_since_its_check(value, path, narrowed_type)
+        context.narrowed_reads.append(read)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_called_item_read(value, path, narrowed_type)
+    }
+}
+
+func note_a_called_item_read(
+    call: HighIntermediaryRepresentation.Values.Call,
+    path: String,
+    narrowed_type: Model.Type,
+) {
     var shrunk = ShrunkLists()
-    fallback shrunk.holds_items(value.function.owner)
-    var library = Mapping.LibraryFile()
-    var file_path = context.path()
-    fallback not library.holds(file_path)
-    var generated_text = context.resolver.state.symbols.generated_texts[file_path]
-    fallback generated_text.class != String
+    var getters = HighIntermediaryRepresentation.PathGetters(context.program)
+    if getters.is_an_item_reader(call.function) {
+        var own_read = item_read_since_its_check(call, path, narrowed_type)
+        context.narrowed_reads.append(own_read)
+        return
+    }
+    fallback shrunk.holds_items(call.function.owner)
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty
+    var read = item_read_since_its_check(call, path, narrowed_type)
+    read.watched_lists = shrunk.keys_watching(call)
+    watch_the_shared_lists(read, call)
+    context.narrowed_reads.append(read)
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func item_read_since_its_check(
+    value: Compiler.Value,
+    path: String,
+    narrowed_type: Model.Type,
+): HighIntermediaryRepresentation.NarrowedRead {
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = HighIntermediaryRepresentation.NarrowedRead(path, no_attribute)
-    read.watched_lists = shrunk.keys_watching(value)
-    watch_the_shared_lists(read, value)
-    read.calls = context.logged_calls
-    read.function_key = context.current_function.key()
-    read.call_lines = context.logged_lines
-    read.let_go_points = context.let_go_points
-    read.writes = context.logged_writes
-    read.left_starts = context.left_starts
-    read.left_ends = context.left_ends
-    read.other_branch_starts = context.other_branch_starts.copy()
-    read.other_branch_ends = context.other_branch_ends.copy()
-    read.start = start
-    read.proven_in_frame = context.scope.frame_of(path)
-    read.end = end
-    read.loop_end = end
-    read.line = context.line
-    read.path = file_path
-    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
-    read.owner = every_rule.plain_class_name(context.current_class.shown)
-    read.function_name = every_rule.shown_function_name(context.current_function)
-    context.narrowed_reads.append(read)
+    var read = KeptReads(context).read_since_its_check(path, no_attribute, narrowed_type)
+    read.item_read = value
+    return read
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -1249,13 +1257,24 @@ func watch_the_shared_lists(
     if place.class == HighIntermediaryRepresentation.Values.LocalRead {
         read.own_list = place.name
     }
-    if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        read.object = place
-        read.attribute = place.attribute
+    if holds_values_that_may_be_null(call.function.owner) {
+        read.maybe_item = call
     }
     read.list_type = place.value_type.present()
     read.shared_lists = context.shared_lists
     read.shared_types = context.shared_types
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func holds_values_that_may_be_null(class_key: String): Boolean {
+    var owner = context.program.class_named(class_key)
+    fallback owner
+    var item_type = owner.bound_types["$element_type"]
+    if not item_type {
+        item_type = owner.bound_types["$value_type"]
+    }
+    fallback item_type
+    return item_type.is_nullable
 }
 
 func is_a_reflection_list(owner: Model.ClassModel): Boolean {

@@ -271,6 +271,10 @@ A list proof watches everything that may be the same list: a shrink through a lo
 `alias.clear()`) or through a parameter, a call or a write that may give the attribute another list
 (`shelf.renew()` assigning `items`), and a count kept in a `var` before such a call all undo it. A list the function
 made itself, or a `copy()`, is its own until it is stored or passed.
+What was proven below an item (`items[0].life`) is gone too when another item may stand there: after `insert`, `prepend`, `reverse` or a
+write into the list, while `append` keeps it ([an item that may have moved](proofs.md#an-item-that-may-have-moved-is-proven-again)).
+The same holds for whatever an index, a key or a getter is read from: moving `cursor.index` on undoes `items[cursor.index]`
+([everything a path is read through](proofs.md#everything-a-path-is-read-through-may-undo-its-proof)).
 
 ```gdscript title=call_undoes_proof_error/monster.spite
 var name = "goblin"

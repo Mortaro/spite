@@ -34,6 +34,10 @@ accepted or refused whatever the optimisation settings.
   [Narrowing](#narrowing-a-t), [an `if` that leaves](#an-if-that-leaves-proves-the-rest).
 - **A call between your check and your read**: the proof survives unless the call may assign what you read or
   shrink a list you read. [A call keeps a proof](#a-call-keeps-a-proof-it-cannot-change).
+- **A list changing between `items[0].life` and its next read**: `append` keeps the proof, `insert` or `reverse` does not.
+  [An item that may have moved](#an-item-that-may-have-moved-is-proven-again).
+- **An index, a key or an object on the way changing between a check and its read**: the proof is gone.
+  [Everything a path is read through](#everything-a-path-is-read-through-may-undo-its-proof).
 - **Reading `list[index]`**: a bound (`index < list.count`), a count (`list.count >= 3`), a count kept in a
   `var`, or `not list.is_empty` proves it. [Proven reads](#a-proven-count-or-bound-proves-a-read).
 - **Reading numbers from bytes**: one bound covers a header (`crash body + 13 <= bytes.filled_bytes`).
@@ -118,8 +122,8 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 - **Rule**: assigning a narrowed path, or anything it reads through (an index name included), undoes every proof
   beneath it: after `target = Monster()`, `target.weapon` is unproven again. A store through a setter undoes its
   path, and `list[i] = value` undoes what was proven below the items. Assigning a value that cannot be null keeps the
-  path's own narrowing. Inside a `while`, assigning a value that may be null to a path narrowed before the loop and
-  read in it is an error. An assignment in a block that always leaves undoes nothing below that block, and no next
+  path's own narrowing. Inside a `while`, assigning a value that may be null, or one of another class than the proven
+  one, to a path narrowed before the loop and read in it is an error. An assignment in a block that always leaves undoes nothing below that block, and no next
   pass reads it.
 - **Buys**: a narrowed read has no run-time test.
 - **Falls back**: after the assignment a read is refused until it is proven again. In a loop the error says:
@@ -175,6 +179,37 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line`.
   Prove it again after the call.
 
+### An item that may have moved is proven again
+
+- **Proves**: `items[0].life` is what the check saw, while the same item stands at `items[0]`.
+- **Rule**: what was proven through an item is gone once another item may stand in its place: after `insert`, `prepend`,
+  `reverse`, `items[1] = other` and everything that shrinks the list, called here, in a function called here, through
+  another name for the same list or through a function value. That `items[0]` is there stays proven where the list
+  cannot have become shorter. A dictionary's values follow the same rule. `append` moves nothing, so it keeps every
+  proof, in a loop too.
+- **Buys**: a loop that reads `items[index].life` and appends elsewhere, or to the same list, checks once.
+- **Falls back**: refused: `'friends[0].life' was proven before line 9, where 'reverse(...)' may put another item in
+  'friends[0]', so this read would use an item nobody checked: prove 'friends[0].life' again after that line`. Hold the
+  item (`var friend = friends[0]`) when you want the one you checked, wherever it stands now. In a list whose items may
+  be `null` (`List<Friend?>`) the same holds for `friends[0]` itself, and a getter that reads an item of a list is
+  asked again after any list of that class was reordered or written into.
+
+### Everything a path is read through may undo its proof
+
+- **Proves**: every step the path takes is the one the check took.
+- **Rule**: `friends[cursor.index].life` is read through `friends`, `cursor`, `index`, the item and `life`, and a write
+  that may change any of them undoes the proof: an attribute an index or a key is read from, an object before a getter
+  (`hero.friend` in `hero.friend.alive`), a list. It counts however it is reached: through another name for the same
+  object, in a function called here, through a function value, through a `type`, in work the compiler started. In a loop
+  the next pass counts, so moving `index` on, giving `friend` another object or `pet` a value of another class undoes
+  what was proven before the loop.
+- **Buys**: a write of anything else keeps every proof: `cursor.steps = 3` leaves `friends[cursor.index].life` proven,
+  and a loop that proves `friends[index].life` inside and then moves `index` on checks once a pass.
+- **Falls back**: refused: `'friends[cursor.index]' was proven before line 9, where 'advance(...)' may assign 'index'
+  again, so this read would use what the call left there, unproven: prove 'friends[cursor.index]' again after that
+  line`, and in a loop `this write inside this loop may change 'index', which undoes what was proven about
+  'friends[index].life' before the loop, and the next pass would read it unproven: prove it inside the loop instead`.
+
 ### A getter narrows while it only reads
 
 - **Proves**: a path read through a getter (`thing.reading`, which runs `get_reading()`) answers the same on its
@@ -182,7 +217,10 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 - **Rule**: such a path narrows like an attribute, and every read runs the getter again. A getter that reaches a
   write of any attribute, or a foreign call, may change what it answers, so reading it again after its check is
   refused, under `if`, `while`, `crash`, `fallback` and `switch` alike. One that only reads keeps the proof until a
-  call or a write between the check and the read may assign an attribute it reads.
+  call or a write between the check and the read may assign an attribute it reads. Every getter on the path counts,
+  the ones in the middle too: `hero.best.life` is refused on its second read when `get_best()` may write anything.
+  A class's own `get_at` is such a getter: `grid[0]` is proven while `get_at` only reads, and until something it reads
+  may change. `grid[0] = friend` keeps the proof of `grid[0]`.
 - **Buys**: a getter that only reads needs no `var`; one with an effect is never trusted on a second answer.
 - **Falls back**: refused: `'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
   answers, so the check before proves nothing about this read: hold it once with 'var held = thing.reading' and
@@ -190,6 +228,16 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   'get_plain' reads, so this read would call it again unproven: prove 'thing.plain' again after that line`. A read
   whose getter still answers nothing halts: `spite: 'thing.plain' was proven present, but reading it again answered
   nothing, since what it reads changed after the check, at ...`.
+
+### A member read through a `type` narrows where every class stores it
+
+- **Proves**: `fighter.life` answers the same on its second read, with `fighter` held as a `type` or a union.
+- **Rule**: it narrows as on a class, until a call or a write may assign `life` in any class given to the `type`. Where
+  one of those classes answers `life` with a getter, the getter's rule above applies to the second read, and a copy
+  (`var life = fighter.life`) is always allowed, since two reads may differ.
+- **Buys**: a `T?` behind a `type` needs no `var`.
+- **Falls back**: refused, naming the class and its getter: `'fighter.life' calls 'Ghost.get_life' again here, ...: hold
+  it once with 'var held = fighter.life' and narrow 'held'`.
 
 ### Proving what is proven is an error
 
@@ -224,7 +272,7 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 
 - **Proves**: one name per value.
 - **Rule**: a `var` that holds a bare name or path of a `T?`, is never assigned again, whose source is not assigned
-  in the function, and that is then narrowed, is rewritten: the compiler narrows the source itself and prints a `fixed:` line. A local read past a call that may write its source keeps a value and is left alone, and a call handed anything on the source's path (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`) counts as one that may, in every program that loads the file; a call handed only the local, or only `this` (an own `clean()`), is followed as usual. A local holding a call's answer (`var held = thing.pop().held`), or a getter's that may write something (`var reading = thing.reading`), is left alone too, since naming the source again calls again. A snapshot taken before its
+  in the function, and that is then narrowed, is rewritten: the compiler narrows the source itself and prints a `fixed:` line. A local read past a call that may write its source keeps a value and is left alone, and a call handed anything on the source's path (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`) counts as one that may, in every program that loads the file; a call handed only the local, or only `this` (an own `clean()`), is followed as usual. A local holding a call's answer (`var held = thing.pop().held`), or a getter's that may write something (`var reading = thing.reading`), or a member of a `type` that one of its classes answers with a getter, is left alone too, since naming the source again calls again. A snapshot taken before its
   source changes is allowed.
 - **Falls back**: narrow the original name.
 

@@ -227,6 +227,11 @@ func getter_read(getter: Model.FunctionModel, target: Compiler.Value, path: Stri
     var no_arguments = List<Compiler.Expression>()
     var read = calls.called(getter, target, no_arguments)
     var narrowed_type = context.scope.narrowed_type_of(path)
+    if narrowed_type and path == context.rechecked_path {
+        note_a_getter_read(read, path, narrowed_type)
+        note_the_kept_read()
+        return read
+    }
     if narrowed_type {
         note_a_getter_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
@@ -440,6 +445,7 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
         return value
     }
     if narrowed_type and narrowed_type.kind == 'shape' and holds_one_class(value.value_type) {
+        note_a_read_of_one_class(value, path)
         return held_as_its_class(value)
     }
     if narrowed_type {
@@ -460,6 +466,14 @@ func holds_one_class(value_type: Model.Type): Boolean {
     return present.kind == 'object' or present.kind == 'scalar' or present.kind == 'enumeration'
 }
 
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func note_a_read_of_one_class(value: Compiler.Value, path: String) {
+    fallback value.value_type.is_nullable
+    var present = value.value_type.present()
+    note_a_loop_read(path)
+    note_a_narrowed_read(value, path, present)
+}
+
 # ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
 func held_as_its_class(value: Compiler.Value): Compiler.Value {
     if not value.value_type.is_nullable {
@@ -474,6 +488,10 @@ func note_a_rechecked_read(value: Compiler.Value, path: String, narrowed_type: M
     var reads_before = context.narrowed_reads.count
     note_a_narrowed_read(value, path, narrowed_type)
     fallback context.narrowed_reads.count > reads_before
+    note_the_kept_read()
+}
+
+func note_the_kept_read() {
     crash context.narrowed_reads.last
     context.narrowed_reads.last.is_a_new_check = true
     fallback context.rechecked_site
@@ -485,10 +503,12 @@ func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Mo
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
-    fallback start < end or not context.loop_bases.is_empty
-    var read = read_since_its_check(path, value.attribute, narrowed_type)
-    read.object = value.object
-    read.path_value = value
+    var getters = HighIntermediaryRepresentation.PathGetters(context.program)
+    getters.asks_the_item_readers = context.is_in_the_programs_own_file()
+    getters.gather(value.object)
+    fallback start < end or not context.loop_bases.is_empty or getters.runs_one
+    var read = KeptReads(context).read_since_its_check(path, value.attribute, narrowed_type)
+    read.stands_for(value, value.object)
     context.narrowed_reads.append(read)
 }
 
@@ -497,46 +517,16 @@ func note_a_getter_read(value: Compiler.Value, path: String, narrowed_type: Mode
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = read_since_its_check(path, no_attribute, narrowed_type)
-    read.getter = value.function.key()
-    read.getter_name = value.function.name
-    read.object = value.receiver
-    read.path_value = value
+    var read = KeptReads(context).read_since_its_check(path, no_attribute, narrowed_type)
+    read.asks(value.function)
+    read.stands_for(value, value.receiver)
     context.narrowed_reads.append(read)
-}
-
-func read_since_its_check(
-    path: String,
-    attribute: Model.AttributeModel,
-    narrowed_type: Model.Type,
-): HighIntermediaryRepresentation.NarrowedRead {
-    var read = HighIntermediaryRepresentation.NarrowedRead(path, attribute)
-    read.calls = context.logged_calls
-    read.function_key = context.current_function.key()
-    read.call_lines = context.logged_lines
-    read.let_go_points = context.let_go_points
-    read.writes = context.logged_writes
-    read.left_starts = context.left_starts
-    read.left_ends = context.left_ends
-    read.other_branch_starts = context.other_branch_starts.copy()
-    read.other_branch_ends = context.other_branch_ends.copy()
-    read.start = context.scope.stamp_of(path)
-    read.proven_in_frame = context.scope.frame_of(path)
-    read.end = context.logged_calls.count
-    read.loop_end = read.end
-    read.loop_start = context.innermost_loop_start
-    read.narrowed_type = narrowed_type
-    read.line = context.line
-    read.path = context.path()
-    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
-    read.owner = every_rule.plain_class_name(context.current_class.shown)
-    read.function_name = every_rule.shown_function_name(context.current_function)
-    return read
 }
 
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
 func note_a_copy_read(internal_name: String) {
     note_a_copied_getter_read(internal_name)
+    MemberReads(context, values).note_a_copy_read(internal_name)
     var attributes = context.scope.copied_attributes[internal_name]
     fallback attributes.class == List<Compiler.Model.AttributeModel>
     var start = context.scope.copied_stamps[internal_name]
@@ -546,7 +536,7 @@ func note_a_copy_read(internal_name: String) {
     var index = 0
     while index < attributes.count {
         var attribute = attributes[index]
-        var read = copy_read_of(internal_name, attribute)
+        var read = KeptReads(context).copy_read_of(internal_name, attribute)
         context.narrowed_reads.append(read)
         index = index + 1
     }
@@ -558,41 +548,14 @@ func note_a_copied_getter_read(internal_name: String) {
     fallback getter.class == String and not getter.is_empty
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = copy_read_of(internal_name, no_attribute)
+    var read = KeptReads(context).copy_read_of(internal_name, no_attribute)
     read.getter = getter
     context.narrowed_reads.append(read)
 }
 
-func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighIntermediaryRepresentation.NarrowedRead {
-    var start = context.scope.copied_stamps[internal_name]
-    crash start.class == Integer
-    var line = context.scope.copied_lines[internal_name]
-    crash line.class == Integer
-    var frame = context.scope.copied_frames[internal_name]
-    crash frame.class == Integer
-    var read = HighIntermediaryRepresentation.NarrowedRead(internal_name, attribute)
-    read.calls = context.logged_calls
-    read.function_key = context.current_function.key()
-    read.call_lines = context.logged_lines
-    read.let_go_points = context.let_go_points
-    read.writes = context.logged_writes
-    read.left_starts = context.left_starts
-    read.left_ends = context.left_ends
-    read.other_branch_starts = context.other_branch_starts.copy()
-    read.other_branch_ends = context.other_branch_ends.copy()
-    read.start = start
-    read.proven_in_frame = frame
-    read.end = context.logged_calls.count
-    read.loop_end = read.end
-    read.loop_start = context.innermost_loop_start
-    read.path = context.path()
-    read.copy_line = line
-    read.path_value = context.scope.copied_values[internal_name]
-    return read
-}
-
 func note_a_loop_read(path: String) {
-    fallback not context.loop_bases.is_empty
+    fallback context.loop_bases.last.class == Integer
+    fallback context.scope.frame_of(path) < context.loop_bases.last
     fallback not context.loop_reads.contains(path)
     context.loop_reads.append(path)
 }
@@ -719,7 +682,8 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
             return shape_function
         }
         values.judge_a_private_member_of_a_type(target.value_type, member.name)
-        return calls.shape_call(target, member.name, no_arguments)
+        var member_read = calls.shape_call(target, member.name, no_arguments)
+        return MemberReads(context, values).read_of(member, member_read)
     }
     if target.value_type.kind == 'union' and member.name == "attributes" and walker_written {
         var walked_lists = WalkedLists(context, values)
@@ -732,7 +696,8 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         var shaped = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', target, "")
         var none_written = List<Compiler.Expression>()
         values.judge_a_private_member_of_a_type(shaped.value_type, read_name)
-        return calls.shape_call(shaped, read_name, none_written)
+        var union_read = calls.shape_call(shaped, read_name, none_written)
+        return MemberReads(context, values).read_of(member, union_read)
     }
     if target.value_type.is_nullable {
         values.note_a_maybe_null("member", target, member.name, target.value_type)

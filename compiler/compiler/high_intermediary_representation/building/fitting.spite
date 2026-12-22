@@ -766,11 +766,16 @@ func need_the_type_walks(filler: Model.ClassModel, shape: Model.ShapeModel) {
     var walks = context.type_walks[shape.key]
     fallback walks.class == List<Compiler.Model.FunctionModel>
     var walking = WalkedLists(context, values)
+    var watched = WatchedWrites(context, values)
     var index = 0
     while index < walks.count {
         var walk = walks[index]
-        var function = walking.type_walk_of(filler, walk.name)
-        context.need(function)
+        if watched.names.is_hidden(walk.name) {
+            watched.need_the_hearing(filler, shape.key, walk.name)
+        } else {
+            var function = walking.type_walk_of(filler, walk.name)
+            context.need(function)
+        }
         index = index + 1
     }
 }

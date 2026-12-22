@@ -688,7 +688,9 @@ attributes of every component made a function per tag per walk for it: a game wi
 finished its first hot-reload build (mortaro/spite#857).
 
 The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
-`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
+`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is. A class whose
+writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `_jsx_writes` nor the
+functions that go with it, nor a setter the compiler wrote to tell them.
 
 ### `Spite.Class`
 

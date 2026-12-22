@@ -323,11 +323,53 @@ func forget_below(frame: Dictionary<String, Model.Type>, path: String) {
     while path_index < paths.count {
         var known = paths[path_index]
         var is_below = known.starts_with("{path}.") or known.starts_with("{path}[")
-        if is_below {
+        if is_below or reads_in_an_index(known, path) {
             frame.remove_at(known)
         }
         path_index = path_index + 1
     }
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func reads_in_an_index(known: String, path: String): Boolean {
+    fallback not path.is_empty and known.contains("[") and known.contains(path)
+    var opening = known.index_of("[")
+    fallback opening.class == Integer
+    var inside = known.slice(opening, known.length)
+    crash inside.class == String
+    var pieces = inside.split(path)
+    var index = 1
+    while index < pieces.count {
+        var before = pieces[index - 1]
+        var after = pieces[index]
+        crash before.class == String
+        if ends_a_word(before) and starts_a_word(after) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func ends_a_word(before: String): Boolean {
+    if before.is_empty {
+        return true
+    }
+    var last = before.byte_at(before.length - 1)
+    return not is_a_word_byte(last) and last != 46
+}
+
+func starts_a_word(after: String): Boolean {
+    if after.is_empty {
+        return true
+    }
+    var first = after.byte_at(0)
+    return not is_a_word_byte(first)
+}
+
+func is_a_word_byte(code: Integer): Boolean {
+    var is_a_letter = code >= 97 and code <= _lowercase_z_code or code >= 65 and code <= 90
+    return is_a_letter or code >= 48 and code <= 57 or code == 95
 }
 
 func forget_reads_of(listed: String) {
@@ -438,8 +480,7 @@ func mentions(path: String, name: String): Boolean {
     var index = 0
     while index < path.length {
         var code = path.byte_at(index)
-        var is_a_letter = code >= 97 and code <= _lowercase_z_code or code >= 65 and code <= 90 or code >= 48 and code <= 57 or code == 95
-        if is_a_letter {
+        if is_a_word_byte(code) {
             var letter = path[index]
             crash letter
             word = "{word}{letter}"

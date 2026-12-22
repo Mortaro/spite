@@ -31,6 +31,7 @@ var copied_fits = List<String>()
 var type_walks = Dictionary<String, List<Model.FunctionModel>>()
 var type_walkers = Dictionary<String, Model.FunctionModel>()
 var type_walk_holders = Dictionary<String, Model.ClassModel>()
+var hearing_readers = Dictionary<String, String>()
 var declaration_walk_places = Dictionary<String, Integer>()
 var declaration_walk_parameters = Dictionary<String, List<Model.ParameterModel>>()
 var shape_link_classes = Dictionary<String, Model.ClassModel>()
@@ -62,6 +63,7 @@ var undone_paths = List<String>()
 var undone_lines = List<Integer>()
 var undone_texts = List<String>()
 var undone_depths = List<Integer>()
+var undone_types = List<Model.Type>()
 var logged_calls = List<Compiler.Value>()
 var logged_lines = List<Integer>()
 var let_go_points = List<Integer>()
@@ -622,6 +624,15 @@ func function_shown(of_type: Model.Type): String {
 func get_builds_one_of_many_copies(): Boolean {
     var is_generic = not current_class.bound_types.is_empty
     return current_function.is_walked or current_function.is_made_for_what_it_is_handed or is_generic
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func is_in_the_programs_own_file(): Boolean {
+    var library = Mapping.LibraryFile()
+    var file_path = path()
+    fallback not library.holds(file_path)
+    var generated_text = resolver.state.symbols.generated_texts[file_path]
+    return generated_text.class != String
 }
 
 func path(): String {
