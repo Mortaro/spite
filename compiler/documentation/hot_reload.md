@@ -888,9 +888,15 @@ stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server
 build come right after it, while the program runs, and the server writes `<program>.development_start_kept` once
 they are on disk. A program that ends sooner (a short one ends in a second) has the watcher wait for that file, for
 as long as the start's own compiler runs (until `development_start_ended`) and two minutes at most, so even a short
-run leaves a kept build; the server only finishes writing, it answers nothing more. A run ended before that leaves only what it finished; the next run starts
-the kept build when it is whole on disk and builds again otherwise (`tests/hot_reload_says_why_it_built_again` runs a
-program that ends at once).
+run leaves a kept build; the server only finishes writing, it answers nothing more. The server writes its port into
+`<program>.development_start`, and a run that finds that start still writing (neither `development_start_kept` nor
+`development_start_ended` yet, and the port still held) waits for it before it judges the kept build, at most as long
+as the watcher does, so a run started right after a short one starts the kept build as a later run would. A writer
+that is gone (its port free) is not waited for. The `build_kept` line says how long the run waited, when it did
+(`started the kept build (after waiting 840 ms for the last start to write it)`). A run ended before the start was
+written leaves only what it finished; the next run starts the kept build when it is whole on disk and builds again
+otherwise (`tests/hot_reload_says_why_it_built_again` runs a program that ends at once;
+`tests/hot_reload_kept_build_written_by_a_killed_server` kills the server while it writes).
 `tests/hot_reload_server_ends_with_a_killed_run` kills the program and its run and counts what is left.
 
 ## The checks run after the swap

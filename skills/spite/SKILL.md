@@ -72,6 +72,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Another run of the program started meanwhile never takes the code that crashed. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   A run started while the last start is still writing its kept build waits for it and says how long.
    Its compile server ends with the program; after a restart a new one reads the program while it runs, and a typed
    line sent before it listens waits for it and says so.
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
