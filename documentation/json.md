@@ -309,7 +309,8 @@ reads it through the first conversion the class declares: it reads from the `Jso
 then converts it, and a `Json` holding another kind, or a conversion that answers `null`, makes it `null`. The value
 can be any the compiler reads from a `Json`: a class with `func Level(from: Integer): Level?` converts from a JSON
 number, one with `func Version(from: String): Version?` from a JSON text. A class made without arguments converts
-this way too when its first conversion takes a number, a `Boolean`, a text, a list or a dictionary. A class with
+this way too when its first conversion takes a number, a `Boolean`, a text, a list or a dictionary; when it takes a
+union, its attributes are filled. A class with
 several conversions converts through the first one it declares, so a JSON text where that one takes a number is
 `null` even when a later conversion takes text. Only a conversion written in the class counts: the ones the compiler
 writes, such as reading the class from bytes, never decide how it reads from a `Json`.
@@ -416,6 +417,10 @@ What has no JSON form is refused at the line that converts, naming the attribute
 read 'Owner': 'Owner.pet' is the union Pet, and JSON does not say which member a value is`). The compiler looks
 everywhere the conversion goes (through a `T?`, a list's elements, a dictionary's values and every attribute of every
 class it reaches) and names the attribute that holds the trouble, `Owner.pet`.
+
+An attribute typed `Json.Value` is refused at the attribute, with the line that reads it in the message: a `Json` is
+read whole, so type the attribute `Json`. A `Json` attribute of a class that crosses as bytes is refused there too,
+since a `Json` has no binary form: hold its `text`, a `String`.
 
 **Private attributes are left out** by both formats: an attribute whose name starts with `_` is the class's own
 business ([style.md](style.md)), so it is neither written nor read and keeps its default. It is how a class chooses
@@ -717,6 +722,7 @@ object a number of its own and writes the number.
 | `T?` | `null`, or what `T` becomes | 1 byte, `0` for empty or `1` followed by what `T` becomes |
 | a union | what the member it holds becomes; refused for reading | refused |
 | a `type` of attributes | refused | the attributes the `type` asks for, in its order ([above](#a-type-crosses-as-its-attributes)) |
+| `Json` | what it holds | refused: hold its `text` |
 | `Buffer` | | its byte count as a count, then its bytes |
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
