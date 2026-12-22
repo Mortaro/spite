@@ -120,6 +120,13 @@ an inspectable build that swaps nothing). A development run says on its error ou
 (`spite: repl listening on 127.0.0.1:41000 ...`); the runner leaves that line out of what it compares, since the port
 is whichever was free. A test that runs the compiler itself gives `--release` too where it means the optimised build.
 
+### An output that changes from run to run
+
+`...` in `expected_output.txt` or `expected_errors.txt` stands for any text on its line. The line
+`allocations: A frees: A`, written with the letter, is any `--debug-memory` line whose two numbers are the same: for a
+program whose loops run in bands, which makes a few objects per band and so more of them on a machine with more
+processors. Any other number a machine's processors change is left out of what the program prints.
+
 ### A test that compiles a program
 
 A test that runs the compiler itself takes it from the `SPITE_COMPILER` environment variable, which the runner sets to
