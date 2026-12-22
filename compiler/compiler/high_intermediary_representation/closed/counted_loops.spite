@@ -1,0 +1,132 @@
+# ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
+
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
+
+var _counter = ""
+var _counts_up = false
+var _only_steps = true
+var _assigned = List<String>()
+
+func ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    return is_counted(loop.condition, loop.body)
+}
+
+func is_counted(condition: Compiler.Value?, body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    if condition.operator == 'and' {
+        return is_counted(condition.left, body) or is_counted(condition.right, body)
+    }
+    var counts_up = condition.operator == 'less' or condition.operator == 'less_or_equal'
+    var counts_down = condition.operator == 'greater' or condition.operator == 'greater_or_equal'
+    fallback counts_up or counts_down
+    fallback condition.left and not meanings.is_a_decimal(condition.left.value_type)
+    _counter = counter_of(condition.left)
+    fallback _counter != ""
+    _counts_up = counts_up
+    _only_steps = true
+    _assigned = List<String>()
+    look_through(body)
+    return _only_steps and body.statements.any(is_a_step) and is_steady(condition.right)
+}
+
+func counter_of(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'widen' {
+        return counter_of(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback value.operator == 'add' or value.operator == 'subtract'
+    fallback value.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return counter_of(value.left)
+}
+
+func look_through(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at)
+}
+
+func look_at(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Assign: note_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.If: look_through_the_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: look_through(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: look_through(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_through(current.then_branch)
+        link = current.else_if()
+        if not link {
+            look_through(current.else_branch)
+        }
+    }
+}
+
+func note_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    _assigned.append(assigned.name)
+    if assigned.name == _counter and not is_a_step(assigned) {
+        _only_steps = false
+    }
+}
+
+func is_a_step(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    fallback statement.name == _counter
+    var stepped = statement.value
+    fallback stepped.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback stepped.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback stepped.left.name == _counter
+    fallback stepped.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    if stepped.operator == 'add' {
+        return goes_the_way(stepped.right.number)
+    }
+    fallback stepped.operator == 'subtract'
+    return goes_the_way(0 - stepped.right.number)
+}
+
+func goes_the_way(amount: Long): Boolean {
+    if _counts_up {
+        return amount > 0
+    }
+    return amount < 0
+}
+
+func is_steady(bound: Compiler.Value?): Boolean {
+    if not bound {
+        return true
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not _assigned.contains(bound.name)
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_steady(bound.object)
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_steady(bound.converted)
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return is_steady(bound.left) and is_steady(bound.right)
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.Call {
+        return is_steady(bound.receiver) and bound.arguments.all(is_a_steady_argument)
+    }
+    var is_this = bound.class == HighIntermediaryRepresentation.Values.ThisRead
+    return is_this or bound.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func is_a_steady_argument(argument: Compiler.Value): Boolean {
+    return is_steady(argument)
+}

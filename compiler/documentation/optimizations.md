@@ -194,7 +194,8 @@ singleton, calls it, or uses it only on one side of an `if`.
   ([classes_and_files.md](../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), so none
   reads an attribute before its default is written;
 - a singleton is written, called or passed on anywhere in the making, which is a change the rest of the program can
-  see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either;
+  see; output, a foreign call, a wait, a loop, arithmetic and a check the constants do not decide are not quiet either
+  (the [run below](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) follows more of these);
 - the constructor returns first or names `this` before it assigns the attribute.
 
 **What a program can observe:** fewer allocations. A default left out is not made, so nothing it would have made
@@ -283,9 +284,32 @@ intrinsic that code meets by what the lowering makes of it, written once in
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
 bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
 
-**When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a
-condition it does not know, a write or a call on an object it did not make, a write into a text constant, a `crash` or
-a stop it reaches, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
+**A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
+nothing, so a making may decide by it:
+
+```spite
+var settings = Settings()
+
+var is_quick = false
+var steps = 0
+
+func Plan() {
+    is_quick = settings.asks_again and settings.system != "linux"
+    if settings.port > 10 {
+        steps = 2
+    }
+}
+```
+
+At a condition the run does not know it follows every way the program could take, so `Plan()` is quiet whichever way
+that is, and a helper whose defaults make a `Context` that holds a `Plan` makes neither. A function called on a
+singleton, or on anything else the run did not make, is followed too: reading is quiet, and its first write gives the
+run up. A loop with a condition the run does not know is followed when it counts to its end: its condition compares a
+whole number with something the loop leaves alone, and every turn adds a constant to that number.
+
+**When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a loop
+that does not count to its end, a write on an object it did not make, a write into a text constant, a `crash` or
+a stop it may reach, a singleton first used on only some of the ways, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
 foreign call, the system, a wait, a function value's bits), a function value called, a class with a `drop()`, a
 singleton called or made with arguments, more than 100000 steps or 48 calls deep. A singleton the making
 uses first keeps that first use, as above. A `fallback` the run takes is followed (its quiet record of the

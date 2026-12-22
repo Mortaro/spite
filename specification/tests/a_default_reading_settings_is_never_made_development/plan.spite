@@ -1,0 +1,48 @@
+enum Kind {
+    'plain'
+    'quick'
+    'served'
+}
+
+var settings = Settings()
+
+var kind: Kind = 'plain'
+var is_quick = false
+var is_served = false
+var develops_here = false
+var steps = 0
+
+func Plan() {
+    decide()
+}
+
+func decide() {
+    is_served = settings.asks_again or has_a_port()
+    develops_here = settings.system != "linux"
+    is_quick = is_served and develops_here
+    if settings.asks_again {
+        steps = steps + 1
+    } else if settings.port > 10 {
+        steps = 2
+    }
+    var index = 0
+    while index < settings.limit {
+        steps = index
+        index = index + 1
+    }
+    kind = kind_of_it()
+}
+
+func has_a_port(): Boolean {
+    return settings.port != 0
+}
+
+func kind_of_it(): Kind {
+    if is_served and is_quick {
+        return 'quick'
+    }
+    if is_served {
+        return 'served'
+    }
+    return 'plain'
+}

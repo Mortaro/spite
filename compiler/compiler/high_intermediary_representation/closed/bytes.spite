@@ -5,22 +5,23 @@ var widest = 1
 var numbers = LowIntermediaryRepresentation.Numbers()
 
 func write(at: Integer, cell: Cell) {
-    clear(at, cell.size)
+    _make_room(at, cell.size)
     cells[at] = cell
     if cell.size > widest {
         widest = cell.size
     }
 }
 
-func clear(at: Integer, size: Integer) {
-    var start = at - widest + 1
-    while start < at + size {
-        var held = cells[start]
-        if held and start + held.size > at {
-            cells.remove_at(start)
-        }
-        start = start + 1
-    }
+func holds_the_same(at: Integer, cell: Cell): Boolean {
+    var held = cell_at(at, cell.size)
+    fallback held and held.number_size == cell.number_size and held.value.kind == cell.value.kind
+    return held.value.kind != 'object' and held.value.number == cell.value.number
+}
+
+func clear(at: Integer, size: Integer): Boolean {
+    var before = cells.count()
+    _make_room(at, size)
+    return cells.count() < before
 }
 
 func cell_at(at: Integer, size: Integer): Cell? {
@@ -63,7 +64,8 @@ func little_bytes(at: Integer, size: Integer): Long? {
     return little
 }
 
-func resized(room: Integer) {
+func resized(room: Integer): Boolean {
+    var before = cells.count()
     var starts = cells.keys()
     var index = 0
     while index < starts.count() {
@@ -73,5 +75,17 @@ func resized(room: Integer) {
             cells.remove_at(start)
         }
         index = index + 1
+    }
+    return cells.count() < before
+}
+
+func _make_room(at: Integer, size: Integer) {
+    var start = at - widest + 1
+    while start < at + size {
+        var held = cells[start]
+        if held and start + held.size > at {
+            cells.remove_at(start)
+        }
+        start = start + 1
     }
 }

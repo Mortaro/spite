@@ -1402,8 +1402,22 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   library's list code only scales its byte counts by that size (its capacity grows to the larger of twice itself and
   what is wanted, both counted in that size), so every positive size takes the same path. A taken `fallback`'s record
   (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, and the trail a crash report prints loses
-  that making's lines. It gives up at a condition it does not know, a write or call on anything it did not make, a
-  write into a text constant, a `crash` or stop reached, a conversion that may halt, arithmetic outside the `Integer`
+  that making's lines. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
+  same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
+  leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
+  the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have
+  returned, the same holds for every object until the function ends (its own locals are read only by the way that goes
+  on), and the function answers a value only when every `return` gives the same. The right side of an `and` or an `or`
+  whose left side is unknown is a branch as well. **A loop with a condition it does not know** must end by itself
+  (`closed/counted_loops.spite`): one side of the condition is a whole-number local, or it plus a constant, every
+  assignment to that local in the loop adds a constant towards the bound, one of them in the body's own block so each
+  turn makes it, and the bound reads no local the loop assigns and nothing on an object, or in a buffer, that the
+  loop writes. A counter past its type's room halts the program, and gives the run up unless its sum is proven to
+  fit. Its body is followed again until no value changes, which ends since a value only ever goes from known to
+  unknown. **A function called on what the run did not make** is followed with an unknown `this`: a read answers
+  unknown and changes nothing, a write gives up. The run gives up at a write on anything it did not make, a
+  write into a text constant, a `crash` or stop it may reach, any other loop with an unknown condition, a singleton
+  first used in only some branches, a conversion that may halt, arithmetic outside the `Integer`
   and `Long` room it works in (a division only of known non-negative numbers), an intrinsic `Meanings` does not state
   (foreign calls, waits, the system, a function value's bits), a function value called, a class with a `drop()`, a
   singleton made with arguments, 100000 steps or 48 calls deep. A run that reaches its end wrote only objects it made,
@@ -1417,7 +1431,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   and `low_intermediary_representation/numbers.spite`; asked by `quiet_values.spite` for the defaults `replaced_defaults` drops, when a making is not
   quiet by [the rules above](#a-quiet-value-changes-nothing-handed-in-and-never-halts).
 - **Checked by**: tests/default_replaced_runs_on_what_it_makes, tests/default_replaced_runs_through_a_shape_call, tests/default_replaced_runs_through_its_own_buffer,
-  tests/default_kept_runs_into_a_crash.
+  tests/default_kept_runs_into_a_crash, tests/a_default_reading_settings_is_never_made,
+  tests/a_default_reading_settings_is_never_made_development, tests/default_kept_decides_by_a_setting.
 
 ### The one class a `type` admits
 
