@@ -269,8 +269,9 @@ On a value whose class declares neither `get_at` nor `set_at`, the compiler rewr
 over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
 `troll.attributes[attribute].value`, with a `fixed:` line, inside a text's `{}` hole too. It reads the class off the
 declaration of the parameter, `var` or attribute that is indexed; where that names none, as in a generic class over
-`$value_type`, the error names the read: "its body reads 'troll[attribute]', which is 'troll.get_at(attribute)' on the
-value itself".
+`$value_type`, the error names what to write: "read it as 'troll.attributes[attribute].value'", or, where the body reads
+the walked class another way, "indexing a 'Troll' needs it to define 'get_at(index)': the attribute 'attribute' stands
+for is written 'troll.attributes[attribute].value'".
 
 An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
