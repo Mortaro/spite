@@ -35,7 +35,8 @@ func with_links_where_missing(condition: Compiler.Expression): Compiler.Expressi
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
         return denied_with_its_links(condition)
     }
-    return linked_member(target_of_a_path(condition), condition)
+    var links = target_of_a_path(condition)
+    return linked_member(links, condition)
 }
 
 func binary_with_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
@@ -46,23 +47,26 @@ func binary_with_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         return sides_with_their_links(binary)
     }
     if proves_its_links(binary) {
-        return linked_member(links_of_a_class_test(binary), binary)
+        var links = links_of_a_class_test(binary)
+        return linked_member(links, binary)
     }
     return binary
 }
 
 # ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
 func sides_with_their_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
-    crash binary.left and binary.right
-    var left = with_links_where_missing(binary.left)
+    var given_left = binary.left
     var right = binary.right
+    crash given_left
+    crash right
+    var left = with_links_where_missing(given_left)
     var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, right)
     made.line = binary.line
     made.column = binary.column
     if asks_behind_a_link(right) {
         made.right = right_with_its_links(made)
     }
-    if made.left === binary.left and made.right === binary.right {
+    if made.left === given_left and made.right === right {
         return binary
     }
     made.written = binary
@@ -88,9 +92,10 @@ func denied_with_its_links(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExp
     if unary.written {
         return unary
     }
-    crash unary.operand
-    var operand = with_links_where_missing(unary.operand)
-    if operand === unary.operand {
+    var given = unary.operand
+    crash given
+    var operand = with_links_where_missing(given)
+    if operand === given {
         return unary
     }
     var made = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression(unary.operator, operand)
@@ -117,9 +122,11 @@ func asks_behind_a_link(condition: Compiler.Expression?): Boolean {
         if condition.operator == 'and' or condition.operator == 'or' {
             return a_side_asks_behind_a_link(condition)
         }
-        return may_be_a_link(links_of_a_class_test(condition))
+        var tested = links_of_a_class_test(condition)
+        return may_be_a_link(tested)
     }
-    return may_be_a_link(target_of_a_path(condition))
+    var links = target_of_a_path(condition)
+    return may_be_a_link(links)
 }
 
 # ../../../documentation/proofs.md#a-chain-of-or-reads-each-left-side-once
