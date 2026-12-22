@@ -27,6 +27,16 @@ var _catch_magic_offset = 96
 var _address_offset = 16
 var _detail_offset = 32
 var _accessed_offset = 40
+var _chain_offset = 8192
+var _committed_pages = 12288
+var _read_and_written = 4
+var _read_alone: Long = 2147483648
+var _shared_with_readers = 1
+var _an_existing_file = 3
+var _a_mapping_read_alone = 2
+var _a_view_read_alone = 4
+var _found_without_holding = 6
+var _errors = -12
 
 func FaultReportWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -36,7 +46,6 @@ func FaultReportWriting(starting_lowering: FunctionLowering) {
 # ../../../../documentation/failure.md#what-a-native-fault-reports
 func write_the_report() {
     machine.begin("_report_the_fault", 2)
-    mark_the_report()
     var given = 0
     var context = 1
     var record = original_record(given)
@@ -53,14 +62,6 @@ func write_the_report() {
     machine.called_for_nothing("Spite.Fault.report", arguments)
     machine.answered_nothing()
     machine.finish()
-}
-
-# ../../../documentation/optimizations.md#a-fault-at-exit-makes-a-destroyed-singleton-again
-func mark_the_report() {
-    var singletons = Singletons(lowering.state)
-    var label = singletons.fault_report_label()
-    var flag = machine.data_at(label)
-    machine.stored_number(flag, 0, 1)
 }
 
 # ../../../../documentation/failure.md#a-c-exception-through-a-spite-frame
@@ -91,8 +92,8 @@ func callers_of(context: Integer): Integer {
 
 # ../../../documentation/architecture.md#the-unwind-tables
 func callers_here(): Integer {
-    var chain_size = _most_frames * _caller_record_size
-    var chain = machine.allocated(chain_size)
+    var room = report_room()
+    var chain = machine.plus_number(room, _chain_offset)
     var walked = captured_context()
     return walked_callers(walked, chain, _most_frames)
 }
@@ -286,4 +287,79 @@ func narrow_loaded(
     var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, width, false, "", false)
     machine.writing.emit(made)
     return target
+}
+
+# ../../../../documentation/failure.md#a-report-needs-no-memory
+func set_the_report_room_aside() {
+    var anywhere = machine.constant_of(0)
+    var size = machine.constant_of(_chain_offset + _most_frames * _caller_record_size)
+    var kind = machine.constant_of(_committed_pages)
+    var asking = machine.three_listed(anywhere, size, kind)
+    var protection = machine.constant_of(_read_and_written)
+    asking.append(protection)
+    var room = machine.imported("VirtualAlloc", asking)
+    var held = machine.data_at(machine.program.report_room)
+    machine.stored(held, 0, room)
+}
+
+func report_room(): Integer {
+    var held = machine.data_at(machine.program.report_room)
+    return machine.loaded(held, 0)
+}
+
+func image_start(): Integer {
+    var nobody = machine.constant_of(0)
+    var asking = machine.one_listed(nobody)
+    return machine.imported("GetModuleHandleA", asking)
+}
+
+func write_the_errors(at: Integer, length: Integer) {
+    var which = machine.constant_of(_errors)
+    var asked = machine.one_listed(which)
+    var errors = machine.imported("GetStdHandle", asked)
+    var nothing = machine.constant_of(0)
+    var counted = machine.room(8)
+    var arguments = machine.three_listed(errors, at, length)
+    arguments.append(counted)
+    arguments.append(nothing)
+    machine.call_imported("WriteFile", arguments)
+}
+
+func module_path(module: Integer, path: Integer, size: Integer): Integer {
+    var arguments = machine.three_listed(module, path, size)
+    return machine.imported("GetModuleFileNameA", arguments)
+}
+
+func find_the_module(address: Integer, module_at: Integer) {
+    var flags = machine.constant_of(_found_without_holding)
+    var arguments = machine.three_listed(flags, address, module_at)
+    machine.call_imported("GetModuleHandleExA", arguments)
+}
+
+# ../../../../documentation/failure.md#a-report-needs-no-memory
+func mapped_file(path: Integer, size_at: Integer): Integer {
+    var nothing = machine.constant_of(0)
+    var access = machine.constant_of(_read_alone)
+    var sharing = machine.constant_of(_shared_with_readers)
+    var opening = machine.three_listed(path, access, sharing)
+    var existing = machine.constant_of(_an_existing_file)
+    opening.append(nothing)
+    opening.append(existing)
+    opening.append(nothing)
+    opening.append(nothing)
+    var file = machine.imported("CreateFileA", opening)
+    var measuring = machine.two_listed(file, nothing)
+    var size = machine.imported("GetFileSize", measuring)
+    machine.stored(size_at, 0, size)
+    var protection = machine.constant_of(_a_mapping_read_alone)
+    var mapping_arguments = machine.three_listed(file, nothing, protection)
+    mapping_arguments.append(nothing)
+    mapping_arguments.append(nothing)
+    mapping_arguments.append(nothing)
+    var mapping = machine.imported("CreateFileMappingA", mapping_arguments)
+    var view = machine.constant_of(_a_view_read_alone)
+    var viewing = machine.three_listed(mapping, view, nothing)
+    viewing.append(nothing)
+    viewing.append(size)
+    return machine.imported("MapViewOfFile", viewing)
 }

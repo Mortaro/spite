@@ -1322,9 +1322,17 @@ Read it left to right:
   the file lists each of them, and a frame in their shared code names every one, never only the kept one:
   `spite.function<TAB>SecondFixups$defaults or FirstFixups$defaults (they share this code)`.
 
-What the program printed is flushed after the report, and the program ends with a failure status. A fault at any
-point of the exit is reported too: in a `drop()` the last collection at exit runs, after `Console` was destroyed,
-the report makes `Console` again to print.
+The program ends with a failure status. A fault at any point of the exit is reported too, also in a `drop()` that runs
+after `Console` was let go.
+
+### A report needs no memory
+
+A crash often comes from the very thing a report would lean on: a foreign library wrote over the program's memory, or
+there is none left. So a report asks for nothing. The program sets a small room aside when it starts, the report is
+written there and handed to the system from there, and the `.functions` file is mapped and read where it is. A heap that
+is damaged, a machine that is out of memory and a stack that is full all give the same lines as any other fault. When
+the report itself faults, because what it reads is damaged too, what it has written so far is printed and the program
+ends.
 
 ### A fault a foreign library catches itself
 
@@ -1371,7 +1379,8 @@ system's code for it.
   installed.
 - **The fault handler is in every program and costs nothing until a fault.** It is about 3.7 KB of machine code, and
   a table of every function the program kept (its start address and name, 32 bytes and the name each; 73
-  functions, about 4 KB, in `examples/hello`). Installing it is five system calls when the program starts (two of
+  functions, about 4 KB, in `examples/hello`). Installing it is six system calls when the program starts (one sets the
+  report's room aside, two of
   them take the thread slots for the foreign-call site), and one more when a thread starts. Each foreign call sets
   its site and library in those slots before it goes in and puts back the ones it found after, eight calls that
   never enter the system (two of them keep the thread's last error)

@@ -1773,20 +1773,6 @@ writes `spite: --debug-memory: the singleton Spite.Session has 2 count(s) at exi
 one` beside the allocation balance. It is how mortaro/spite#691's holder was found: a reload had handed the
 running program's function values to a class it added.
 
-## A fault at exit makes a destroyed singleton again
-
-A fault report (`Spite.Fault.report`) uses the ordinary `Console()` singleton, and a fault can come at any point of
-the exit, also after `Console`'s turn (a `drop()` the last collection runs, mortaro/spite#690). So the fault handler
-marks that a report is running (`_reporting_a_fault`, `fault_report_writing.spite`), and while it is, a singleton's
-maker that finds the singleton destroyed makes it again instead of stopping with "a drop() at exit used the
-singleton ... after it was destroyed" (`make_again_for_a_fault_report`, `singletons.spite`). The report then prints,
-and the program ends with its fault code; nothing runs after it that could need the remade singleton to go.
-
-**When it does not apply:** outside a fault report a destroyed singleton still stops the program with its words.
-
-**What a user can observe:** the `spite.fault` line of a fault in a late `drop()`, where before there was only the
-words about `Console`.
-
 ## A block written after its free stops a memory-counting build
 
 In a build that counts memory (`--debug-memory`, a prompt or a release program that reads its live allocations) every
