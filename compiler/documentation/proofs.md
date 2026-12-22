@@ -346,6 +346,27 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
   conformance/a_drop_that_empties_a_proven_list_undoes_its_proof.
 
+### A crash's report changes no proof
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: the report a failed `crash` builds runs only on the way out of the program: it prints and stops, so no
+  read after the call that reached it ever runs. What that report calls and writes (`Spite.Fault`'s own state, the
+  lists its frames walk appends to) is left out of what a call may assign, for drops and ordinary calls alike, in
+  every build, so a program proves the same for Windows and Linux, plain and swapping builds. The `crash`'s
+  condition and the values its report shows are worked out before the test and return, so they still count.
+  The REPL goes on after a crashed line, but it reaches the line through a function value whose `Spite.Session`
+  line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
+  never counted the new code at all.
+- **Buys**: a call to a function that holds a `crash` no longer undoes every proof of every list through what its
+  report appends: `segments.first` holds across `check_the_count(segments.count)`.
+- **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
+  `crash` text, or one that does not end in a stop.
+- **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
+  `assignments.spite` (`read_an_if`) and by `proofs/calls_that_never_end/call_walk.spite` (`walk_an_if`, while it
+  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)).
+- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash,
+  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
+
 ### A drop whose objects stay where they are made runs only there
 
 - **Status**: built (mortaro/spite#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -1383,7 +1404,10 @@ what they call, so it runs in every build.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value or a `type` may be such a call when the program has one. Functions whose certain calls lead back to
+a function value or a `type` may be such a call when the program has one. The report of a failed `crash` in a function
+it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
+call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
+Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
 are walked, and only the program's own functions are told of. It runs in every build.
 
