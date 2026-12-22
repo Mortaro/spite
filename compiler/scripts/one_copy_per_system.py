@@ -24,10 +24,8 @@ nearly = 0.6
 here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Each pair, with the most shared lines it may keep:
 # - the generators keep the executable writers' empty defaults and constructor, which name no system;
-# - the library keeps what moving would make public or new (a public name needs Mortaro's yes, D1859): Window's
-#   getters, File's and Directory's exists, HotReload's two entries, LockedFile, Tls.Certificate.drop, the key tables of
-#   Windows.WindowMessages and Linux.WaylandKeys and the `_zeroed` buffers; and the lines a system writes the same
-#   around a different call (a C function declared alike, a loop over a C list).
+# - the library keeps the lines a system writes the same around a different call: Console.read_line's ending, the
+#   receive loops of Tcp and Tls, a C function declared alike in two system libraries, a loop over a C list.
 pairs = [
     ("compiler/compiler/generators/windows_x64", "compiler/compiler/generators/linux_x64", 15),
     ("standard_library/windows", "standard_library/linux", 92),
