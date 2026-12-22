@@ -1181,7 +1181,8 @@ its read is the error everywhere.
   `Tag(from: String)` compared with `"cost"`) the refusal names the fixes: `'"cost" == tag'`, or comparing its text
   (`var tag_text: String = tag`, then `tag_text == "cost"`). `a[x]` calls `get_at(x)`, which must answer a `T?` (`func get_at(index: Integer): Integer?`, `null` when
   nothing is there); a plain `T` is an error. A read through your own class is narrowed by what you write (`crash
-  shelf[0]`): a loop over `shelf.count` proves nothing about it. The operator is the only way to call its function:
+  shelf[0]`): a loop over `shelf.count` proves nothing about it. A value of a `type` that names `get_at`/`set_at`
+  (`get_at: Function<Integer, String?>`), or of a union whose classes all have it, is indexed the same way. The operator is the only way to call its function:
   `a.sum(b)` is an error saying `write 'a + b'`, and `person.get_age()` / `person.set_age(3)` say to write
   `person.age` / `person.age = 3`; inside the class a bare `set_turns(3)` or `_set_open(true)` is refused the same
   way, except in a constructor, in the other accessor of that attribute, or where a local named `turns` hides it. Only a function passed as a value (`run_callback(point.get_x)`) is written by name.

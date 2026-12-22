@@ -665,6 +665,11 @@ func assign_an_index(
     var object = state.values.value_of(target.target, null)
     var folded_keys = Folded.Keys(state.context, state.values)
     folded_keys.check_a_change(object)
+    var kind = object.value_type.kind
+    if kind == 'shape' or kind == 'union' {
+        assign_an_item_through_a_type(statement, target, object)
+        return
+    }
     var owner = state.values.present_class_of(object)
     var attribute_replaced = Validators.HighIntermediaryRepresentation.AttributeReplaced.Validator()
     var attribute_replaced_answer = attribute_replaced.check(state.context, target, owner)
@@ -696,6 +701,50 @@ func assign_an_index(
     arguments.append(position)
     arguments.append(assigned)
     var call = HighIntermediaryRepresentation.Values.Call(function, object, arguments, "", "")
+    var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
+    statements.add(made)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func assign_an_item_through_a_type(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    object: Compiler.Value,
+) {
+    var fitting = Fitting(state.values.context, state.values)
+    var statements = Statements(state)
+    var collections = Collections(state.values.context, state.values)
+    var typed = collections.value_of_a_type(object, "set_at")
+    crash typed
+    var shape = state.context.program.shape_keyed(typed.value_type.name)
+    crash shape
+    var member = shape.member_named("set_at")
+    var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
+    var not_indexed_answer = not_indexed.check_a_write_through_a_type(state.context, member, object.value_type)
+    state.context.tell(not_indexed_answer)
+    if not member {
+        state.values.go_on_past_a_mistake()
+        return
+    }
+    var index_parameter = member.parameters[0]
+    var value_parameter = member.parameters[1]
+    crash index_parameter
+    crash value_parameter
+    var position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
+    var value = fitting.fitted_value_of(statement.value, value_parameter.parameter_type)
+    statements.forget_the_stored_items(target, value)
+    if needs_the_value_first(statement, typed) or needs_the_value_first(statement, position) {
+        value = held_value(statement, value)
+        var object_again = state.values.value_of(target.target, null)
+        typed = collections.value_of_a_type(object_again, "set_at")
+        crash typed
+        position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
+    }
+    var arguments = [
+        position
+        value
+    ]
+    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, typed, arguments)
     var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
     statements.add(made)
 }
