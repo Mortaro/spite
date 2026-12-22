@@ -1436,10 +1436,13 @@ function as written ([functions_and_operators.md](functions_and_operators.md#a-f
 
 ### A literal becomes the member it fits
 
-Where a union is wanted, a literal in brackets or braces is the member it fits, in every place a value is given: a
-`var`, an argument, an answer, an attribute's default, an item of a list. A list literal is the union's one list and a
-dictionary literal its one dictionary, whose items are cast to what it holds; of more than one, it is the member of
-the literal's own type. An object literal is the one member made without arguments that has each attribute it names.
+A literal in brackets or braces becomes the only member it fits; where more than one fits, the one of exactly its
+own type; else it is an error naming the members and the line to write. So it is in every place a value is given: a
+`var`, an argument, an answer, an attribute's default, an item of a list. A list literal fits a list that holds its
+items and a dictionary literal a dictionary that holds its entries. An object literal fits a class made without
+arguments that has each attribute it names, each holding the value written: of a `Rock` and a `Label` whose `weight`
+is an `Integer` and a `String`, `{weight: "heavy"}` is a `Label`. An empty `[]` fits every list, and `{}` every
+dictionary and every class made without arguments, so each is refused where the union has more than one.
 
 ```gdscript title=union_literals/rock.spite
 var weight = 3
@@ -1455,6 +1458,7 @@ var console = Console()
 func UnionLiterals() {
     show([1, 2])
     show({weight: 4})
+    show([])
 }
 
 func show(content: Content) {
@@ -1467,15 +1471,15 @@ func show(content: Content) {
 ```output
 a list of 2
 a rock of 4
+a list of 0
 ```
 
-The compiler never picks for you. A literal that fits no member is refused naming the members, an object literal
-whose attributes more than one member has names those, and an empty `[]` or `{}`, which holds nothing to tell, names
-the members it could be. Each says what to write, a value of the member's own type first:
+`[1, 2]` where a union holds a `List<Long>` and a `List<Double>` fits both, and its own type, `List<Integer>`, is
+neither:
 
 ```diagnostic
-'[]' holds nothing to tell which member of UnionLiterals.Content it becomes (List<Integer>): write the one you mean
-first, 'var value: List<Integer> = []', and give 'value' here
+this literal fits more than one member of UnionLiterals.Numbers (List<Long>, List<Double>): write the one you mean
+first, 'var value: List<Long> = ...', and give 'value' here
 ```
 
 ## Inline types and duck typing
