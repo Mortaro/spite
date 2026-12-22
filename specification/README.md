@@ -178,7 +178,8 @@ A compile prints each error as soon as it is found, so the order may follow what
 (`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the lines
 at those places and itself, since what counts is the errors left.
 A file that lists only `fixed:`, `formatted` and `note:` lines belongs to a program that builds, and it lists every one
-of them, so a new note is a difference too.
+of them, so a new note is a difference too. Such a program is compiled once more as the fixes left it: that compile
+changes nothing and refuses nothing, and may tell its notes again.
 
 ## The format
 

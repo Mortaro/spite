@@ -1324,7 +1324,8 @@ func check_formatted_once(folder: String, copy: String, flags: String) {
     var compiled = again.run()
     var output = printed_by(again)
     var moved = in_the_folder(output, copy, folder)
-    var printed = cleaned(moved)
+    var told = cleaned(moved)
+    var printed = without_notes(told)
     if compiled != 0 or not printed.is_empty {
         fail(folder, "compiling the formatted program again did not pass silently: {printed}")
         return
@@ -1382,6 +1383,20 @@ func only_formatting(wanted: String): Boolean {
         index = index + 1
     }
     return true
+}
+
+func without_notes(printed: String): String {
+    var lines = printed.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.contains(": note: ") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
 }
 
 func without_formatting(errors: String): String {
