@@ -6551,10 +6551,10 @@ func group() {
 }
 ```
 
-A `clear()` of a list of lists followed by a counted loop (the counter a whole number, or declared just before the
-loop from a literal, counted by one up to a literal) whose body only makes a new empty list of the item class and
-appends it is one call, `List._renew_lists(wanted)` (`high_intermediary_representation/building/loops.spite`;
-the compiler writes the function itself in `building/held_once_forms.spite`, never the library, D1735): every item only this list holds is emptied in place and kept, its storage with
+A `clear()` of a list of lists followed by a counted loop (the counter an `Integer` counted by one up to a literal, a
+local or an attribute) whose body only makes a new empty list of the item class and
+appends it is one call, `List._renew_lists(wanted)` (the high pass `high_optimization_passes/renewed_lists`, which
+writes the function itself, never the library, D1735): every item only this list holds is emptied in place and kept, its storage with
 it, in the slot the loop would have filled with a new list; an item held anywhere else is replaced by a new list,
 and the items past `wanted` are let go. The loop then appends nothing more than it would have, and its counter
 ends at the bound. The next fill appends into lists that already have the room they grew to, so no list is made,
@@ -6563,10 +6563,13 @@ run leaves the list cleared, as written.
 
 **When it does not apply:** anything else between the `clear()` and the loop (but a `var` of a literal), a loop
 that does more than make and append, a list made with arguments or of another class than the items, a list of a
-union or a shape. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
+union or a shape, and a list or items whose class something [subscribes
+to](#an-observer-nothing-subscribes-to-is-never-told), since every change is told, and, when the list, the counter or the
+bound is an attribute, items that may run a `drop()`, which could write it. Not in `--hot-reload`, `--repl` or
+`--development` builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
 is let go at the same moment as before (the items of each emptied list in order, then the items past `wanted`), so
 every `drop()` runs in the same order; nothing else holds an item that is kept, so nothing can tell it from a new
-one. Measured on `a_list_of_lists_filled_again_keeps_each_lists_room`.
+one. Tested by `a_list_of_lists_filled_again_keeps_each_lists_room` and `a_list_of_lists_filled_again_tells_its_subscriber`.
 
 ## An object let go before anything reads it is never made
 

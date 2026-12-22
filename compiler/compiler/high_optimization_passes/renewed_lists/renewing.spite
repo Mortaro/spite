@@ -1,0 +1,125 @@
+# ../../../documentation/optimizations.md#a-list-of-lists-cleared-and-filled-with-new-lists-keeps-their-room
+
+var context: HighIntermediaryRepresentation.Building.Context
+var values: HighIntermediaryRepresentation.Building.Values
+
+func Renewing(
+    starting_context: HighIntermediaryRepresentation.Building.Context,
+    starting_values: HighIntermediaryRepresentation.Building.Values,
+) {
+    context = starting_context
+    values = starting_values
+}
+
+func renew_lists_of(listing: Model.ClassModel): Model.FunctionModel {
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context, values)
+    var collections = HighIntermediaryRepresentation.Building.Collections(context, values)
+    var name = "_renew_lists"
+    var known = listing.function_named(name)
+    if known {
+        return known
+    }
+    var element_type = listing.bound_types["$element_type"]
+    crash element_type
+    var item_model = context.class_of(element_type)
+    var integer = context.scalar_type("Integer")
+    var boolean = context.boolean()
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        name,
+        listing.key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    var wanted_parameter = Model.ParameterModel("wanted", integer, false)
+    made.parameters.append(wanted_parameter)
+    listing.declared_functions.append(made)
+    var asking = forms.intrinsic(listing, "_item_held_once", boolean)
+    var reader = forms.needed(listing, "_read_value")
+    var writer = forms.needed(listing, "_write_value")
+    var shrinker = forms.needed(listing, "_shrink_to")
+    var appending = forms.needed(listing, "append")
+    var clearing = forms.needed(item_model, "clear")
+    var length = listing.attribute_named("_length")
+    crash length
+    var own_type = listing.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    var index_declared = HighIntermediaryRepresentation.Statements.Declare("index", integer, start, 0, "")
+    body.statements.append(index_declared)
+    var index = HighIntermediaryRepresentation.Values.LocalRead(integer, "index")
+    var wanted = HighIntermediaryRepresentation.Values.LocalRead(integer, "wanted")
+    var held_count = HighIntermediaryRepresentation.Values.AttributeRead(own, length)
+    var inside = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', index, held_count, null)
+    var short_of = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', index, wanted, null)
+    var reusing = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', inside, short_of, null)
+    var reuse_body = HighIntermediaryRepresentation.Statements.Block(0)
+    var asked_at = List<Compiler.Value>()
+    asked_at.append(index)
+    var held = HighIntermediaryRepresentation.Values.Call(asking, own, asked_at, "", "")
+    var positions = List<Compiler.Value>()
+    positions.append(index)
+    var kept_block = HighIntermediaryRepresentation.Statements.Block(0)
+    var item = HighIntermediaryRepresentation.Values.Call(reader, own, positions, "", "")
+    var kept_declared = HighIntermediaryRepresentation.Statements.Declare("kept", element_type, item, 0, "")
+    kept_block.statements.append(kept_declared)
+    var kept = HighIntermediaryRepresentation.Values.LocalRead(element_type, "kept")
+    var no_values = List<Compiler.Value>()
+    var cleared = HighIntermediaryRepresentation.Values.Call(clearing, kept, no_values, "", "")
+    var clearing_kept = HighIntermediaryRepresentation.Statements.Evaluate(cleared, 0)
+    kept_block.statements.append(clearing_kept)
+    var fresh_block = HighIntermediaryRepresentation.Statements.Block(0)
+    var fresh = collections.made_list(element_type)
+    var fresh_declared = HighIntermediaryRepresentation.Statements.Declare("fresh", element_type, fresh, 0, "")
+    fresh_block.statements.append(fresh_declared)
+    var fresh_read = HighIntermediaryRepresentation.Values.LocalRead(element_type, "fresh")
+    var written = List<Compiler.Value>()
+    written.append(index)
+    written.append(fresh_read)
+    var writing = HighIntermediaryRepresentation.Values.Call(writer, own, written, "", "")
+    var writing_fresh = HighIntermediaryRepresentation.Statements.Evaluate(writing, 0)
+    fresh_block.statements.append(writing_fresh)
+    var choosing = HighIntermediaryRepresentation.Statements.If(held, kept_block, fresh_block, 0, "")
+    reuse_body.statements.append(choosing)
+    step(reuse_body, index, integer)
+    var reuse_loop = HighIntermediaryRepresentation.Statements.While(reusing, reuse_body, 0)
+    body.statements.append(reuse_loop)
+    var shrunk_to = List<Compiler.Value>()
+    shrunk_to.append(index)
+    var shrinking = HighIntermediaryRepresentation.Values.Call(shrinker, own, shrunk_to, "", "")
+    var shrinking_rest = HighIntermediaryRepresentation.Statements.Evaluate(shrinking, 0)
+    body.statements.append(shrinking_rest)
+    var adding = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', index, wanted, null)
+    var add_body = HighIntermediaryRepresentation.Statements.Block(0)
+    var making = collections.made_list(element_type)
+    var made_declared = HighIntermediaryRepresentation.Statements.Declare("made", element_type, making, 0, "")
+    add_body.statements.append(made_declared)
+    var made_read = HighIntermediaryRepresentation.Values.LocalRead(element_type, "made")
+    var appended_values = List<Compiler.Value>()
+    appended_values.append(made_read)
+    var appended = HighIntermediaryRepresentation.Values.Call(appending, own, appended_values, "", "")
+    var appending_made = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
+    add_body.statements.append(appending_made)
+    step(add_body, index, integer)
+    var add_loop = HighIntermediaryRepresentation.Statements.While(adding, add_body, 0)
+    body.statements.append(add_loop)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
+
+func step(block: HighIntermediaryRepresentation.Statements.Block, index: Compiler.Value, integer: Model.Type) {
+    var one = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)
+    var stepped = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'add', index, one, null)
+    var assigned = HighIntermediaryRepresentation.Statements.Assign("index", stepped, 0)
+    block.statements.append(assigned)
+}

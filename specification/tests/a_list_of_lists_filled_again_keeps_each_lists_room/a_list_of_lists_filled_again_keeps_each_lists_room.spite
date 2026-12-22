@@ -1,0 +1,77 @@
+var console = Console()
+var program = Program()
+
+var buckets = List<List<Integer>>()
+
+var _bucket_count = 4
+
+func AListOfListsFilledAgainKeepsEachListsRoom() {
+    _group(10)
+    var held = buckets[1]
+    crash held.class == List<Integer>
+    _show("first")
+    _group(20)
+    _show("second")
+    console.print("held since the first:", held)
+    _empty_from(_bucket_count)
+    console.print("a loop that does not run leaves", buckets.count, "buckets")
+    var functions = _high_ir().split("\nfunction ")
+    var is_renewed = functions.any(_renews_the_lists)
+    console.print("the lists are renewed in place:", is_renewed)
+}
+
+func _group(from: Integer) {
+    buckets.clear()
+    var made = 0
+    while made < _bucket_count {
+        var bucket = List<Integer>()
+        buckets.append(bucket)
+        made = made + 1
+    }
+    var value = from
+    while value < from + 6 {
+        var chosen = buckets[value % _bucket_count]
+        crash chosen.class == List<Integer>
+        chosen.append(value)
+        value = value + 1
+    }
+}
+
+func _empty_from(start: Integer) {
+    var made = start
+    buckets.clear()
+    while made < _bucket_count {
+        var bucket = List<Integer>()
+        buckets.append(bucket)
+        made = made + 1
+    }
+}
+
+func _show(round: String) {
+    var index = 0
+    while index < buckets.count {
+        var bucket = buckets[index]
+        console.print(round, index, bucket)
+        index = index + 1
+    }
+}
+
+func _renews_the_lists(written: String): Boolean {
+    var name = written.split("(").first
+    crash name.class == String
+    return name.ends_with("._renew_lists")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
