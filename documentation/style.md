@@ -518,7 +518,8 @@ func Game() {
 ```
 
 The path is resolved from the folder of the file the comment is in, as `load` resolves its folder, and the compiler
-checks that the file exists and has that heading, so a link cannot rot silently. A heading is found the way GitHub
+checks that the file exists and has that heading, so a link cannot rot silently. A file or page the compiler moves takes its links along
+([classes_and_files.md](classes_and_files.md#what-a-moved-file-names-follows-it)). A heading is found the way GitHub
 makes its anchor: lowercase, punctuation dropped, spaces turned into hyphens (`What's new in "version" 2?` is
 `whats-new-in-version-2`), and a heading repeated in the file takes `-1`, `-2` and so on after the first, so the
 second `## Details` is `#details-1`; a `#` line inside a fenced code block is not a heading. Prose in a comment, `//` and `/* */` are errors, and each one asks
