@@ -560,7 +560,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **How**: inside a `while`, only a proof made inside that loop makes a check redundant (the frame of the scope the
   path was narrowed in is compared with the loop's), since an assignment later in the loop would leave the next
   pass unproven. A narrowed local tested again is the presence test its attribute would be
-  (`Operators.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
+  (`ConditionTests.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
   is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
   `fallback` is one that asks a compile-time question (a call such as `has_function`, or a `Build` field); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
