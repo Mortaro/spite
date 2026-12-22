@@ -3,6 +3,11 @@
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var taken = List<String>()
+var swaps = false
+
+func Proof(starting_swaps: Boolean) {
+    swaps = starting_swaps
+}
 
 func check(checked: HighIntermediaryRepresentation.HighProgram) {
     fallback checked.is_optimized()
@@ -11,6 +16,7 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     var waits = checked.waits
     taken = waits.taken_as_values
     checked.counts_every_class_atomically = true
+    fallback not swaps
     crash waits.reach
     var reach = ThreadReach(checked, taken, waits.reach)
     if waits.has_callbacks {

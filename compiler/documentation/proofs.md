@@ -3041,7 +3041,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   shape fillers); a block that only ends the program counts every class it names.
 - **Buys**: [plain counts](optimizations.md#plain-counts-where-no-other-thread-counts-a-class) for every other
   class whose objects' class is known where they are counted.
-- **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it.
+- **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it, and
+  everywhere [in a build that swaps code](hot_reload.md#a-build-that-swaps-code-counts-with-a-lock).
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
