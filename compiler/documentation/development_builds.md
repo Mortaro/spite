@@ -212,16 +212,21 @@ A `--hot-reload` (or `--repl`) run on Windows that is not `--build` starts throu
 (`BuildPlan.starts_through_the_server`). The run writes `compile_server.cmd`, whose first line runs the compiler
 with `--writes-the-start`, its error stream into `<name>.development_start_said`, and waits:
 
-1. The server builds the program and proves it as the run would have, writes its fixes and tells them as the run
-   would, and goes on with the same build, since a fix never changes what the program means (D4660), lowers every
-   function, and works out what is written whole (below).
+1. The server builds the program and proves it as the run would have, lowers every function, and works out what is
+   written whole (below). A server that wrote a fix ends there instead (it writes `<name>.development_start_fixed`
+   and the batch file writes `<name>.development_start_ended`): the run prints the fixes the server told and builds
+   the program itself, which reads the fixed files again before it builds, as a `--check` or a `--build` does after
+   a fix (D1833, mortaro/spite#1153). So what runs is what is on disk: a build that went on with the tree from
+   before its fix ran code nobody could read, and a fix that wrote refused code passed plain starts while `--check`
+   refused it. A fix that never settles ends after the same restarts as any compile's
+   (`tests/a_start_runs_the_fixed_file`).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
    maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
    once (D4662).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
    every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`
-   and the kept build, with each source's digest as it was built (a file the start fixed, the text its fixes wrote,
-   so a late change notice of that write is answered `unchanged`), so a save made while it digests is a change like any other; then it answers what was asked
+   and the kept build, with each source's digest taken from the bytes the build read (`SymbolTable.read_digests`),
+   so a save made while it builds or digests is a change like any other; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
    waits for the server, as it waits for any answer. When the program ends, the server ends with it and writes
    nothing (D5239, [hot_reload.md](hot_reload.md#a-compile-server-ends-with-its-program)); the next run of the same
