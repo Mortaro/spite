@@ -52,7 +52,11 @@ declared in monster.spite: true
 
 `Monster` read as a value is its `Class`. `.attributes` and `.functions` are dictionaries keyed by the member's
 name, so `each` walks them and `[]` with a name answers the member or `null`. Every member of a reflection object is read as an
-attribute, with no `()`, and none of them can be assigned. A list member template works on them like on any list,
+attribute, with no `()`, and none of them can be assigned. `.functions` lists the functions the class writes and,
+after them, the ones the compiler writes for every class: a getter and a setter for each attribute the class does not
+write one for ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)),
+`equals`, `copy` and `deep_copy`, so a walk over a class's functions meets those too. Only what a call reaches is
+built, so a class whose `copy` nobody calls carries none. A list member template works on them like on any list,
 so the names of every attribute are one call:
 
 ```gdscript
