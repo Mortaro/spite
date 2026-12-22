@@ -828,8 +828,7 @@ checks go on to the rest:
   once it builds. An error from an earlier stage never echoes as a false one in a later stage.
 
 Each error is printed as soon as it is certain, in the order the compile finds it, and the list is complete: there is
-no cut-off, in the program's files or in loaded packages. A function that does not type-check costs no more than
-building it once. Fixes the compiler made on the way are printed when it writes them, a `note:` once per check, and
+no cut-off, in the program's files or in loaded packages. Fixes the compiler made on the way are printed when it writes them, a `note:` once per check, and
 the exit code is 1. Errors are read by agents more than by people, so each line says what it must and no more
 (D5236).
 
@@ -853,12 +852,11 @@ the second compile no longer finds are named once, in one line of places, `void:
 are not counted. Places are always the path from where the compiler runs, never a bare file name that two files
 share.
 
-### A check shows its rounds on a terminal
+### A check runs in one process
 
-Each file that cannot be read costs one more pass over the program, so a `--check` with many such files can take a
-while. When the error stream is a terminal (`Console.is_a_terminal('error')`), the check keeps one line on it that it
-rewrites at each pass, `spite --check: round 3, 2 failing places found so far`, and clears it before each error it
-prints. Redirected to a file or a pipe, nothing of it is written, so the errors read the same either way.
+A file that does not read and a function that does not type-check cost nothing more than reading or building them
+once: the check leaves each out and goes on in the same process, so the first error shows as soon as it is found
+and nothing is redrawn on the terminal.
 
 ---
 

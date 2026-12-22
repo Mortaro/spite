@@ -1127,26 +1127,25 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 |---|---|---|
 | a rule of `validators/abstract_syntax_tree` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (mortaro/spite#805) |
 | a rule that asks for another shape of a statement the builder builds the same either way (a `while` that is a template walk, an `if` chain that is a switch, a rest case, a returned local, a call on the same instance) when its fix cannot be written (a file holding markup) | `Context.tell_and_go_on` gathers it like a proof and the building goes on (mortaro/spite#812) | the statement builds the same, so nothing is left half way; a round each cost a whole compile, which on a program of 7,000 files was 5 to 20 minutes per such line |
-| building a function or a class's defaults | the check is marked failed and its problem kept as a round kept it (`Rounds.go_on_in_this_compile`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (mortaro/spite#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used; the list is the one the rounds told |
-| reading a file (its lexer and parser) | a new round: `Diagnostics.Rounds` runs the compiler again, and that run skips the failed check | a read cannot be left half way, and nothing in the language unwinds it. A fresh run has no half-read tree, so it cannot echo |
+| building a function or a class's defaults | the check is marked failed (`Failure.stop_every`, `Gathering.a_failed_check`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (mortaro/spite#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used |
+| reading a file (its lexer and parser) | the same: the check `reading <path>` is marked failed, the rest of that file's mistakes are dropped (a syntax mistake after a spelling one), and `SymbolTable.read_one_class` leaves the file's tree out, as if the file were not there; the other files are still read | the lexer and parser always read a file to its end (an `Unreadable` token, an `Unfit` piece), so a read is never left half way; leaving the tree out is what a fresh compile that skipped the file did |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
 
-The first run drives the rounds, so at most two compilers are in memory: each later round writes what it found to
-`.spite/failed_checks.txt` (`Diagnostics.Ledger`) and answers `goes_on_answer`, and the last one tells everything.
-A round costs one compile up to the next failure, the same as fixing that error and compiling again. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure skips every copy of it, later in the compile or in later rounds (each class filling a generic one, each template or walk copy): those copies would fail on the same line, and a round each told nothing new while the check waited on them (#591). The reading
-rounds stop after `most_rounds` of them; a building failure costs no round and has no limit. A fix written in a round
-restarts the compile from nothing, since the lines it found may have moved.
+A check runs in one process from the first file read to the last error told: there are no rounds and no child
+compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
+skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
+copies would fail on the same line (#591). A fix restarts the compile from nothing, since the lines it found may have
+moved.
 
 ### A check shows each mistake as it is found
 
 `Gathering.add` prints each problem it keeps at once (`show`), unless the compile server, a walk that gathers (`goes_on`, whose problems a speculative build may take back) or a question asked of the
 compiler gathers them (`streams`), and notes its printed line in `.spite/shown_lines.txt` (`Diagnostics.ShownLines`).
-The first process of a compile empties that file; a later one (a reading round, or the compile a fix restarts) reads
-it and prints no line twice. A mistake whose words were printed already is printed as one short line (`line_to_print`: the
+The first process of a compile empties that file; the compile a fix restarts reads it and prints no line twice. A mistake whose words were printed already is printed as one short line (`line_to_print`: the
 place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
 `print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
 errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
-found; the set and the words are those the rounds told (D5233, D5236).
+found; the set and the words are those the rounds of compiles told before (D5233, D5236).
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs

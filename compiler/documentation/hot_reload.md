@@ -509,8 +509,8 @@ how fast the machine is (mortaro/spite#993, D5236).
 
 ## A failing answer never ends or restarts the server
 
-A compile stops at its first mistake outside a check, runs itself again for a fix it wrote (D1833) and runs a round per
-failing check (`Diagnostics.Rounds`); each of those starts the same command line again. In the server that command
+A compile stops at its first mistake outside a check and runs itself again for a fix it wrote (D1833), which starts the
+same command line again (before mortaro/spite#977 a failing check started one more round of it too). In the server that command
 line is the server's own, so a second server would start and the first would wait on it forever with the program's
 question unanswered (mortaro/spite#805). The server therefore never does either: it goes on after a fix like any
 build that swaps code (`Fixes.go_on_after_a_fix`), a failure while it builds the program ends it as a plain mistake

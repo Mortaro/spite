@@ -37,8 +37,6 @@ func start(starting_folder: String) {
     program_folder = starting_folder
     shown_lines = ShownLines(starting_folder)
     shown_lines.start()
-    var rounds = Rounds()
-    rounds.read_what_earlier_rounds_found()
 }
 
 func add(problem: Problem) {
@@ -76,8 +74,6 @@ func print_once(problem: Problem) {
     var full = printed_line_of(problem)
     fallback not shown_lines.has_shown(full)
     var line = line_to_print(problem, full)
-    var rounds = Rounds()
-    rounds.clear_a_running_progress()
     console.error(line)
     shown_lines.note(full)
 }
@@ -164,9 +160,11 @@ func a_failed_check(check: String) {
 func start_reading(path: String) {
     goes_on = false
     running_check = ""
+    builds_on = false
     var must_be_read = path == entry_path or path.contains("/.spite/")
     if not must_be_read {
         running_check = reading_check_of(path)
+        builds_on = true
     }
 }
 
@@ -202,8 +200,6 @@ func tell() {
     var reload_answer = reload_rules.check_the_unchanged_files(problems, reload_changed, reload_running, program_folder)
     reload_answer.mistakes.each(problems.append)
     reload_running = List<String>()
-    var rounds = Rounds()
-    rounds.clear_a_running_progress()
     fixes.run()
     if streams() {
         tell_what_is_left()
@@ -214,7 +210,6 @@ func tell() {
         var text = printer.text()
         console.error(text)
     }
-    rounds.forget()
     program.exit(1)
 }
 
