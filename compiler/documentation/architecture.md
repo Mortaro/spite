@@ -722,8 +722,11 @@ nothing outside the root finds it by accident. `Json.Note` written elsewhere rea
 (`FolderMap.reached_last`), after the library's own.
 
 No author sees the key: a class's shown name leaves the outer part out (`FolderMap.written_name_of`), and so do the
-diagnostics printer, the optimisation report and the texts a program halts with (`RootKeys.shown`). Code that asks for the
-class around a root asks `SymbolTable.outer_class_of` or `DescribedNames.namespace_of`, which answer none.
+diagnostics printer, the optimisation report, the texts a program halts with, the `.functions` map a crash report reads its
+names from, the lines a reload answers and the compile server's log (`RootKeys.shown`). A text an author wrote is never
+changed. Code that asks for the class around a root asks `SymbolTable.outer_class_of` or `DescribedNames.namespace_of`,
+which answer none. The code a session writes stands among the library's classes, where `Json` is the library's, so it names a
+root's class by its key (`Context.written_in_the_library`).
 
 ## The library's members are named by reflection
 
