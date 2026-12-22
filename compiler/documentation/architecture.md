@@ -294,7 +294,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
    trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
-   preset that names no `this` is called on.
+   preset that names no `this` is called on. Right after it, `buffer_rooms` marks the `Buffer` makings that keep the
+   room inside them (`MakeObject.keeps_its_room`: a local a later line appends to, an attribute's default every
+   constructor appends to on its own lines); every other `Buffer(0)`, and every `Buffer(n)` with `n` over 47, is made
+   without it ([optimizations.md](optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes)).
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
