@@ -35,16 +35,6 @@ func _watch_named(folder: String, path: String, name: String): Boolean {
     return _open_watch(folder, path, lower_name)
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
-}
-
 func _open_watch(folder: String, root: String, file_name: String): Boolean {
     var no_value: Long = 0
     var wide_folder = folder._long_path()._to_wide()
@@ -58,7 +48,8 @@ func _open_watch(folder: String, root: String, file_name: String): Boolean {
         no_value,
     )
     fallback handle != -1
-    var overlap = _zeroed(32)
+    var overlap = Buffer(32)
+    overlap._take_zeroed(32)
     var event = _create_event(no_value, 1, 0, no_value)
     overlap.write_long_little_endian_at(24, event)
     var buffer = Buffer(65536)
@@ -98,7 +89,8 @@ func _request(watching: Integer): Boolean {
 }
 
 func _collect() {
-    var transferred = _zeroed(8)
+    var transferred = Buffer(8)
+    transferred._take_zeroed(8)
     var watching = 0
     while watching < handles.count {
         _collect_from(watching, transferred)
@@ -220,7 +212,8 @@ func _close_watch(watching: Integer) {
     crash event.class == Long
     fallback handle != -1
     _cancel_input_output(handle, overlap)
-    var transferred = _zeroed(8)
+    var transferred = Buffer(8)
+    transferred._take_zeroed(8)
     _finish_overlapped(handle, overlap, transferred, 1)
     _close_handle(handle)
     _close_handle(event)

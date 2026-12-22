@@ -482,16 +482,6 @@ func _lost() {
     _close_code = _abnormal_closure_code
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var filled = 0
-    while filled < size {
-        room.append(0)
-        filled = filled + 1
-    }
-    return room
-}
-
 func _word_in(room: Buffer, at: Integer): UnsignedInteger {
     var held = room.read_unsigned_integer_big_endian_at(at)
     crash held.class == UnsignedInteger
@@ -501,7 +491,8 @@ func _word_in(room: Buffer, at: Integer): UnsignedInteger {
 func _sha1(source: Buffer): Buffer {
     var length = source.filled_bytes
     var padded = (length + 8) / 64 * 64 + 64
-    var block = _zeroed(padded)
+    var block = Buffer(padded)
+    block._take_zeroed(padded)
     var copied = 0
     while copied < length {
         var held = _byte_of(source, copied)
@@ -514,7 +505,8 @@ func _sha1(source: Buffer): Buffer {
     var bits: Long = length
     bits = bits * 8
     block.write_long_big_endian_at(padded - 8, bits)
-    var state = _zeroed(20)
+    var state = Buffer(20)
+    state._take_zeroed(20)
     var initial_a = _sha1_initial_a
     var initial_b = _sha1_initial_b
     var initial_c = _sha1_initial_c
@@ -525,7 +517,8 @@ func _sha1(source: Buffer): Buffer {
     state.write_unsigned_integer_big_endian_at(8, initial_c)
     state.write_unsigned_integer_big_endian_at(12, initial_d)
     state.write_unsigned_integer_big_endian_at(16, initial_e)
-    var schedule = _zeroed(_sha1_schedule_bytes)
+    var schedule = Buffer(_sha1_schedule_bytes)
+    schedule._take_zeroed(_sha1_schedule_bytes)
     var offset = 0
     while offset < padded {
         _sha1_compress(state, block, offset, schedule)

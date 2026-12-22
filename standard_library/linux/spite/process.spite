@@ -283,7 +283,8 @@ func _read_what_waits(file: Integer, into: Buffer): Boolean {
 }
 
 func _status_when_ended(child: Integer): Integer? {
-    var status = _zeroed(4)
+    var status = Buffer(4)
+    status._take_zeroed(4)
     var nothing: Long = 0
     var ended = _system.wait_for(child, status, 0, nothing)
     while ended == _interrupted {
@@ -299,7 +300,8 @@ func _status_when_ended_in_time(child: Integer, started: Long): Integer? {
     if not time_limit {
         return _status_when_ended(child)
     }
-    var status = _zeroed(4)
+    var status = Buffer(4)
+    status._take_zeroed(4)
     var nothing: Long = 0
     var no_files = Buffer(8)
     var no_count: Long = 0
@@ -326,7 +328,8 @@ func _exit_code_of(status: Integer): Integer {
 }
 
 func _milliseconds_now(): Long {
-    var time = _zeroed(16)
+    var time = Buffer(16)
+    time._take_zeroed(16)
     var asked = _system.clock_time(_monotonic_clock, time)
     crash asked == 0
     var seconds = time.read_long_little_endian_at(0)
@@ -336,7 +339,8 @@ func _milliseconds_now(): Long {
 }
 
 func _pipe_ends(): Buffer? {
-    var ends = _zeroed(8)
+    var ends = Buffer(8)
+    ends._take_zeroed(8)
     var made = _system.pipe(ends, _close_on_exec)
     fallback made == 0
     return ends

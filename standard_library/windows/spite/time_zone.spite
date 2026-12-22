@@ -53,16 +53,6 @@ func _status_value(): Integer {
     return held
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
-}
-
 func _opened_calendar(): Long {
     var length = _identifier.length
     var characters = Buffer(length * 2 + 2)
@@ -75,8 +65,10 @@ func _opened_calendar(): Long {
         characters.append_unsigned_short_little_endian(unit)
         index = index + 1
     }
-    var is_system = _zeroed(4)
-    var canonical = _zeroed(512)
+    var is_system = Buffer(4)
+    is_system._take_zeroed(4)
+    var canonical = Buffer(512)
+    canonical._take_zeroed(512)
     _clear_status()
     _canonical_time_zone_identifier(characters, length, canonical, 256, is_system, _status)
     var canonical_status = _status_value()
@@ -94,7 +86,8 @@ func _opened_calendar(): Long {
 }
 
 func _default_identifier(): String? {
-    var characters = _zeroed(512)
+    var characters = Buffer(512)
+    characters._take_zeroed(512)
     _clear_status()
     var length = _default_time_zone(characters, 256, _status)
     var status = _status_value()

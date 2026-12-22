@@ -108,7 +108,8 @@ var _right_super_code = 92
 var _first_function_code = 112
 
 func WindowMessages() {
-    _message = _zeroed(_message_size)
+    _message = Buffer(_message_size)
+    _message._take_zeroed(_message_size)
     _note_the_keys()
     user.set_dpi_awareness(_per_monitor_aware)
     var handling = ForeignCallback(handle_message, 'no_context')
@@ -128,7 +129,8 @@ func WindowMessages() {
 
 func open(title: String, width: Integer, height: Integer): Long {
     var dpi = user.dpi_for_system()
-    var outer = _zeroed(_rectangle_size)
+    var outer = Buffer(_rectangle_size)
+    outer._take_zeroed(_rectangle_size)
     outer.write_integer_little_endian_at(_right_at, width)
     outer.write_integer_little_endian_at(_bottom_at, height)
     user.adjust_window_rectangle(outer, _overlapped_window, false, 0, dpi)
@@ -186,7 +188,8 @@ func retitle(window: Long, title: String) {
 
 func resize(window: Long, width: Integer, height: Integer) {
     var dpi = user.dpi_for_window(window)
-    var outer = _zeroed(_rectangle_size)
+    var outer = Buffer(_rectangle_size)
+    outer._take_zeroed(_rectangle_size)
     outer.write_integer_little_endian_at(_right_at, width)
     outer.write_integer_little_endian_at(_bottom_at, height)
     user.adjust_window_rectangle(outer, _overlapped_window, false, 0, dpi)
@@ -198,7 +201,8 @@ func resize(window: Long, width: Integer, height: Integer) {
 }
 
 func client_size(window: Long): Buffer {
-    var inner = _zeroed(_rectangle_size)
+    var inner = Buffer(_rectangle_size)
+    inner._take_zeroed(_rectangle_size)
     user.client_rectangle(window, inner)
     return inner
 }
@@ -242,7 +246,8 @@ func lock_pointer(window: Long) {
     var is_locked = locked[window]
     fallback is_locked == false
     locked[window] = true
-    var device = _zeroed(_raw_device_size)
+    var device = Buffer(_raw_device_size)
+    device._take_zeroed(_raw_device_size)
     device.write_unsigned_short_little_endian_at(0, _generic_desktop_page)
     device.write_unsigned_short_little_endian_at(_usage_at, _mouse_usage)
     device.write_long_little_endian_at(_target_at, window)
@@ -255,7 +260,8 @@ func unlock_pointer(window: Long) {
     var is_locked = locked[window]
     fallback is_locked == true
     locked[window] = false
-    var device = _zeroed(_raw_device_size)
+    var device = Buffer(_raw_device_size)
+    device._take_zeroed(_raw_device_size)
     device.write_unsigned_short_little_endian_at(0, _generic_desktop_page)
     device.write_unsigned_short_little_endian_at(_usage_at, _mouse_usage)
     device.write_integer_little_endian_at(_device_flags_at, _remove_the_device)
@@ -267,7 +273,8 @@ func unlock_pointer(window: Long) {
 
 func _clip_to(window: Long) {
     var inner = client_size(window)
-    var corner = _zeroed(_point_size)
+    var corner = Buffer(_point_size)
+    corner._take_zeroed(_point_size)
     user.client_to_screen(window, corner)
     var left = corner.read_integer_little_endian_at(0)
     var top = corner.read_integer_little_endian_at(_top_at)
@@ -275,7 +282,8 @@ func _clip_to(window: Long) {
     crash top.class == Integer
     var width = _width_of(inner)
     var height = _height_of(inner)
-    var clipped = _zeroed(_rectangle_size)
+    var clipped = Buffer(_rectangle_size)
+    clipped._take_zeroed(_rectangle_size)
     clipped.write_integer_little_endian_at(0, left)
     var right = left + width
     var bottom = top + height
@@ -478,8 +486,10 @@ func _note_a_character(queue: List<Window.Event>, word: Long) {
 func _note_raw_motion(window: Long, queue: List<Window.Event>, long_word: Long) {
     var is_locked = locked[window]
     fallback is_locked == true
-    var data = _zeroed(_raw_input_size)
-    var size = _zeroed(_size_bytes)
+    var data = Buffer(_raw_input_size)
+    data._take_zeroed(_raw_input_size)
+    var size = Buffer(_size_bytes)
+    size._take_zeroed(_size_bytes)
     size.write_integer_little_endian_at(0, _raw_input_size)
     var read = user.raw_input_data(long_word, _raw_input_command, data, size, _raw_header_size)
     fallback read > 0
@@ -534,16 +544,6 @@ func _height_of(rectangle: Buffer): Integer {
     crash top.class == Integer
     crash bottom.class == Integer
     return bottom - top
-}
-
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
 }
 
 func _note_the_keys() {
