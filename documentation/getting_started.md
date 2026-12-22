@@ -7,6 +7,17 @@ yet, [install it first](#install-the-compiler).
 
 A program is a folder, and its entry file is the file named after the folder. Make `hello_world/hello_world.spite`:
 
+```gdscript title=hello_world/hello_world.spite entry
+var console = Console()
+
+func HelloWorld() {
+    console.print("Hello, Spite!")
+}
+```
+```output
+Hello, Spite!
+```
+
 and run it from its folder:
 
 ```bash

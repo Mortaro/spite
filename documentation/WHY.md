@@ -357,7 +357,7 @@ self-contained shared object with Spite's own loader. Hot reload and the REPL wo
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
 that writes the executable itself. [getting_started.md](getting_started.md)
 
-**Can it call C, and can C call it?** Yes and yes: `DynamicLibrary` opens a library and each exported function it uses is declared once in its `functions`, with
+**Can it call C, and can C call it?** Yes and yes: `DynamicLibrary` opens a library and each function you use is declared once in its `declarations`, with
 no binding file, and `ForeignCallback` hands C a Spite function to call back. The same goes for C++, Rust, Zig and
 Go libraries, through the C ABI they export. [foreign_libraries.md](foreign_libraries.md)
 
