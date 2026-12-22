@@ -62,9 +62,21 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
 
 # ../../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func answers_by_a_template(context: Context, owner: Model.ClassModel, name: String): Boolean {
-    var values = HighIntermediaryRepresentation.Building.Values(context)
-    var templates = HighIntermediaryRepresentation.Building.Templates(context, values)
+    fallback holds_a_member_template(owner)
+    var templates = context.templates_for_getters()
     return templates.is_answered_by_a_getter(owner, name)
+}
+
+func holds_a_member_template(owner: Model.ClassModel): Boolean {
+    var index = 0
+    while index < owner.declared_functions.count {
+        var function = owner.declared_functions[index]
+        if function.is_a_member_template() {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func either_index_reads_a_getter(
