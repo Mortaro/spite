@@ -335,6 +335,9 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   A function whose body a pass writes itself through a building form goes to the context's `synthetic_functions`, like
   one the builder writes. `synthetics_in_the_program` counts those the program has, so `build_the_needed` adds each
   one since then exactly once, whether it was made before that call or during it.
+  In a build that holds the program for a reload, it leaves no observer out of what it builds: the whole-program
+  pass that leaves out the observers nothing subscribes to does not run there either, so the attributes of a class
+  stay the same in the running program and in every line or reload built for it, whatever the pass happened to build.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes: the sites and narrowed reads the building records for the new functions are dropped,
@@ -430,7 +433,11 @@ the classes that fit it (`Fitting.fill_with_the_fitting`, a link ending `>fittin
 later, as inside a copy per argument type built after the test, is tested and read as well (#712).
 A value's text is a function the compiler writes on every class with a conversion to `String` (`TextBridges`), named
 `value_text$made` (`Model.LanguageNames.value_text`), a name no program can write, so `to_string` and `to_debug` are
-ordinary names. A hole or a `String` place on a value held as a `type` whose members do not ask for that text, and on
+ordinary names. A collection has a text only when what it holds has one, so `TextBridges.bridge` gives the held classes
+theirs first: which of the two the program makes first changes nothing. The function is listed at once and its body is
+built when something asks for it (`Context.unbuilt_texts`), so only the program's own context may list one: `Builder.build`
+and a quick reload call `bridge_every_class`, and a `Builder` a high pass makes to continue from the program does not.
+A hole or a `String` place on a value held as a `type` whose members do not ask for that text, and on
 every `T?`, passes the value into the compiler's own `type Printable`, keyed `Printable` (`Literals.shown_or_null`),
 which only a class with that function fills, so null shows `null` and nothing stands in for a missing one. The
 library's `Console.Printable` is written with no members, and `Reading.ask_for_a_text` gives it the one no source can

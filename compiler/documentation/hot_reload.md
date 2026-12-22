@@ -264,7 +264,7 @@ many wait and which was the last. It prints this only on a terminal, so what a f
 
 The server keeps the errors that it told last (`ToldErrors`), by their place and their words. An answer names the changed files, then the places of told errors that are gone
 (`void:`), then the new errors in full, and last how many are left and where the old ones are. Whoever reads it needs nothing from before
-([what it looks like](../../documentation/repl.md#which-errors-still-count)).
+([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted.
 
 ### A run starts from the kept build
 

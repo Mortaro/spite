@@ -302,6 +302,9 @@ NearestClassWins
 Spite.Color
 ```
 
+What the compiler writes itself always means the library's class. In a class of yours named `Boolean`, a comparison still answers the library's, so an `equals` there is declared
+`func equals(other: Boolean): Spite.Boolean`.
+
 ## The `Spite` class is reserved
 
 You can add functions to the library's classes, the ones for [reflection](reflection.md) included:
