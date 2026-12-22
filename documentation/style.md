@@ -166,7 +166,8 @@ Anything with exactly one fix is treated like the order of a file: the compiler 
 `fixed:` line for it on the error output, `<path>:<line>: fixed: <what was wrong>; <what it did> (in
 <Class>.<function>)`, the line being the one the mistake was on, so you read what changed. A `fixed:` line is only
 printed for a change that was made: two fixes in one statement (a last `if` that becomes `fallback` and a dead check
-inside it) are both made, and a fix whose statement another fix took away waits for the next compile. While a file
+inside it) are both made, and a fix whose statement another fix took away waits for the next compile. One call takes
+one fix: `debt.get_negated()` is written `-debt`, the operator, and not also read as the getter of `negated`. While a file
 is read, a fix never applies to a piece another fix already rewrote in that pass: a statement another fix replaced,
 one around it or one inside it, or a statement whose expression another fix rewrote, waits, and the compiler fixes
 the file again on the text it wrote, in the same compile, until no fix waits. Two `if`s that only return, one
