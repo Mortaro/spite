@@ -166,10 +166,11 @@ func new_list(list_type: Model.Type): Compiler.Value {
 }
 
 func append_to(list: Compiler.Value, value: Compiler.Value) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var arguments = List<Compiler.Value>()
     arguments.append(value)
-    var appended = calls.method_call(list, "append", arguments)
+    var appended = calls.method_call(list, library_members.list_append, arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, context.line)
     context.pending.append(evaluated)
 }
@@ -236,10 +237,11 @@ func dictionary_value(
 }
 
 func is_filled_by_entries(wanted: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$key_type"] and model.bound_types["$value_type"]
-    if model.function_named("set_at") {
+    if model.function_named(language_names.set_at_name) {
         return true
     }
     return false
@@ -339,6 +341,7 @@ func store_an_entry(
     key_type: Model.Type,
     value_type: Model.Type,
 ) {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
     var key = fitting.fitted_value_of(pair.key, key_type)
@@ -346,7 +349,7 @@ func store_an_entry(
     var arguments = List<Compiler.Value>()
     arguments.append(key)
     arguments.append(value)
-    var stored = calls.method_call(temporary, "set_at", arguments)
+    var stored = calls.method_call(temporary, language_names.set_at_name, arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(stored, context.line)
     context.pending.append(evaluated)
 }
@@ -544,10 +547,11 @@ func field_of(
 
 # ../../../../documentation/collections.md#a-literal-converts-like-any-value
 func is_filled_by_items(wanted: Model.Type): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$element_type"]
-    if model.function_named("append") {
+    if model.function_named(library_members.list_append) {
         return true
     }
     return false
@@ -843,6 +847,7 @@ func check_a_library_holder(library: Compiler.Value) {
 }
 
 func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, values)
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -902,7 +907,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
         var found = HighIntermediaryRepresentation.Values.Call(finder, target, finder_arguments, "", "")
         return proven_by_its_path(found, index)
     }
-    var function = owner.function_named("get_at")
+    var function = owner.function_named(language_names.get_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check(context, function, target.value_type, index)
     context.tell(not_indexed_answer)
@@ -951,11 +956,12 @@ func item_through_a_type(
     index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     target: Compiler.Value,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var typed = value_of_a_type(target, "get_at")
     fallback typed
     var shape = context.program.shape_keyed(typed.value_type.name)
     crash shape
-    var member = shape.member_named("get_at")
+    var member = shape.member_named(language_names.get_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_type(context, member, target.value_type)
     context.tell(not_indexed_answer)

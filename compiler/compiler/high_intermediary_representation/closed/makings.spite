@@ -355,6 +355,7 @@ func narrowed(conversion: HighIntermediaryRepresentation.Values.Conversion, inne
 }
 
 func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
+    var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     if not made_model {
@@ -363,7 +364,7 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     if made_model.is_singleton {
         return a_singleton_used(made)
     }
-    var drops = made_model.function_named("drop")
+    var drops = made_model.function_named(language_names.drop_name)
     if drops or class_key == "ForeignCallback" {
         return failed()
     }
@@ -403,6 +404,7 @@ func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): V
 }
 
 func called(call: HighIntermediaryRepresentation.Values.Call): Value {
+    var library_members = Symbols.LibraryMembers()
     if not call.receiver {
         return failed()
     }
@@ -412,7 +414,7 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
         return unknown()
     }
     var key = call.function.key()
-    if key == "Spite.Asserts.failed" and is_kept_quiet(arguments) {
+    if key == "Spite.Asserts.{library_members.asserts_failed}" and is_kept_quiet(arguments) {
         return unknown()
     }
     if not call.function.has_a_body() {

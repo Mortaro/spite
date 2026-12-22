@@ -6,7 +6,8 @@ The classes of the program, read a class at a time as names ask for them.
 - `reached_files.spite` and `every_file.spite`: the `ProgramReading` the plan chose: the files the program reaches, or every file ([architecture.md](../../documentation/architecture.md#the-plan-chooses-which-files-are-read)).
 - `mention_reading.spite`: a class read whose mentions still wait to be read (`documentation/architecture.md#mentioned-classes-are-read-from-a-stack`).
 - `build_condition.spite`: which build conditions hold.
-- `library_names.spite` and `machinery_names.spite`: the library functions and classes the compiler knows by name.
+- `library_members.spite`: each library member the compiler builds on, named once through reflection, or as a text where reflection cannot reach it ([architecture](../../documentation/architecture.md#the-librarys-members-are-named-by-reflection)).
+- `library_names.spite` and `machinery_names.spite`: the library functions that wait, the members the loaded library is checked for, and the classes the compiler writes itself.
 - `preloads.spite`, `preloaded_volume.spite` and `volume_table.spite`: the volumes the program's `preload` lines make, and their files as the sorted table the lowering lays out.
 - `desugaring.spite`: hands a class just read to its desugar, with the tags whose class declares `set_children` (their children are made where a brace places them, mortaro/spite#707), after marking the attributes that hold a singleton.
 - `file_questions.spite`: what the file rules and the fixes may ask other classes and the file's place, each question recorded with its answer for the checked and fixed entries ([../cache/contract.md](../cache/contract.md#the-checked-entry)).

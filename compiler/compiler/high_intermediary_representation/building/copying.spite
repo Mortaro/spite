@@ -90,6 +90,7 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
 }
 
 func text_copy_of(model: Model.ClassModel, name: String): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var own_type = model.type_of_an_instance()
     var is_synthetic = true
@@ -116,7 +117,7 @@ func text_copy_of(model: Model.ClassModel, name: String): Model.FunctionModel {
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var appended_text = List<Compiler.Value>()
     appended_text.append(own)
-    var appended = calls.method_call(copied, "_append_text", appended_text)
+    var appended = calls.method_call(copied, library_members.string_append_text, appended_text)
     var appending = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
     var answered = HighIntermediaryRepresentation.Statements.Return(copied, 0)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -203,6 +204,7 @@ func bind_to_the_copy(
 }
 
 func deep_copy_call(value: Compiler.Value): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var calls = Calls(values.context, values)
     var no_arguments = List<Compiler.Value>()
     var held = value.value_type
@@ -213,7 +215,7 @@ func deep_copy_call(value: Compiler.Value): Compiler.Value {
             return calls.method_call(value, shared.name, no_arguments)
         }
     }
-    return calls.method_call(value, "deep_copy", no_arguments)
+    return calls.method_call(value, language_names.deep_copy_name, no_arguments)
 }
 
 func deep_copied(value: Compiler.Value): Compiler.Value {
@@ -295,7 +297,8 @@ func classes_reached_from(held: Model.Type): List<String> {
 }
 
 func copied_keys_of(model: Model.ClassModel): List<String> {
-    var declared = model.function_named("deep_copy")
+    var language_names = Model.LanguageNames()
+    var declared = model.function_named(language_names.deep_copy_name)
     if not copies_itself(declared) {
         return held_class_keys(model)
     }
@@ -455,6 +458,7 @@ func table_copy_of(model: Model.ClassModel): Model.FunctionModel {
 }
 
 func copy_through_one_table(model: Model.ClassModel, name: String): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var own_type = model.type_of_an_instance()
     var is_synthetic = true
@@ -487,7 +491,7 @@ func copy_through_one_table(model: Model.ClassModel, name: String): Model.Functi
     var inside = calls.method_call(own, "_deep_copy_in", passed)
     var declared_copy = HighIntermediaryRepresentation.Statements.Declare("copied", own_type, inside, 0, "")
     body.statements.append(declared_copy)
-    var settled = calls.method_call(table, "settle", no_arguments)
+    var settled = calls.method_call(table, library_members.copy_table_settle, no_arguments)
     var settling = HighIntermediaryRepresentation.Statements.Evaluate(settled, 0)
     body.statements.append(settling)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
@@ -499,6 +503,7 @@ func copy_through_one_table(model: Model.ClassModel, name: String): Model.Functi
 }
 
 func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
+    var language_names = Model.LanguageNames()
     var own_type = model.type_of_an_instance()
     var table_model = copy_table()
     var table_type = table_model.type_of_an_instance()
@@ -519,7 +524,7 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
     )
     var parameter = Model.ParameterModel("table", table_type, false)
     made.parameters.append(parameter)
-    var declared = model.function_named("deep_copy")
+    var declared = model.function_named(language_names.deep_copy_name)
     model.declared_functions.append(made)
     var outer = statements
     statements = List<Compiler.Statement>()
@@ -543,11 +548,12 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape
 func copy_a_list_through_the_table(model: Model.ClassModel, own_type: Model.Type, table_type: Model.Type) {
-    var reader = model.function_named("_read_value")
+    var library_members = Symbols.LibraryMembers()
+    var reader = model.function_named(library_members.list_read_value)
     crash reader
-    var appending = model.function_named("append")
+    var appending = model.function_named(library_members.list_append)
     crash appending
-    var length = model.attribute_named("_length")
+    var length = model.attribute_named(library_members.length)
     crash length
     context.need(reader)
     context.need(appending)
@@ -623,6 +629,7 @@ func held_copied_in(value: Compiler.Value, table: Compiler.Value): Compiler.Valu
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape
 func copy_a_dictionary_through_the_table(model: Model.ClassModel, own_type: Model.Type, table_type: Model.Type) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     context.need_defaults(model.key)
     var table = HighIntermediaryRepresentation.Values.LocalRead(table_type, "table")
@@ -640,10 +647,10 @@ func copy_a_dictionary_through_the_table(model: Model.ClassModel, own_type: Mode
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var held = attribute.attribute_type
         var assigned_value: Compiler.Value = read
-        if attribute.name == "_values" {
+        if attribute.name == library_members.dictionary_held_values {
             assigned_value = copy_in_call(read, table)
         } else if needs_its_own(held) {
-            assigned_value = calls.method_call(read, "copy", no_arguments)
+            assigned_value = calls.method_call(read, library_members.list_copy, no_arguments)
         }
         var assigned = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, assigned_value, 0)
         statements.append(assigned)
@@ -655,12 +662,13 @@ func copy_a_dictionary_through_the_table(model: Model.ClassModel, own_type: Mode
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape
 func copy_itself_once(own_type: Model.Type, table_type: Model.Type) {
+    var language_names = Model.LanguageNames()
     var calls = Calls(values.context, values)
     var table = HighIntermediaryRepresentation.Values.LocalRead(table_type, "table")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     answer_a_copy_already_made(own_type, table)
     var no_arguments = List<Compiler.Value>()
-    var own_copy = calls.method_call(own, "deep_copy", no_arguments)
+    var own_copy = calls.method_call(own, language_names.deep_copy_name, no_arguments)
     var declared = HighIntermediaryRepresentation.Statements.Declare("copied", own_type, own_copy, 0, "")
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
@@ -721,13 +729,14 @@ func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape
 func answer_a_copy_already_made(own_type: Model.Type, table: Compiler.Value) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var long_type = context.scalar_type("Long")
     var own_address = HighIntermediaryRepresentation.Values.Conversion(long_type, 'address', own, "")
     var looking = List<Compiler.Value>()
     looking.append(own_address)
-    var looked = calls.method_call(table, "copy_at", looking)
+    var looked = calls.method_call(table, library_members.copy_table_copy_at, looking)
     var found_declared = HighIntermediaryRepresentation.Statements.Declare("found", looked.value_type, looked, 0, "")
     statements.append(found_declared)
     var found = HighIntermediaryRepresentation.Values.LocalRead(looked.value_type, "found")
@@ -742,6 +751,7 @@ func answer_a_copy_already_made(own_type: Model.Type, table: Compiler.Value) {
 }
 
 func remember_the_copy(own_type: Model.Type, copied: Compiler.Value, table: Compiler.Value) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var long_type = context.scalar_type("Long")
@@ -750,7 +760,7 @@ func remember_the_copy(own_type: Model.Type, copied: Compiler.Value, table: Comp
     var remembering = List<Compiler.Value>()
     remembering.append(remembered_address)
     remembering.append(copied_address)
-    var remembered = calls.method_call(table, "remember", remembering)
+    var remembered = calls.method_call(table, library_members.copy_table_remember, remembering)
     var noted = HighIntermediaryRepresentation.Statements.Evaluate(remembered, 0)
     statements.append(noted)
 }
@@ -768,6 +778,7 @@ func points_back(model: Model.ClassModel): Boolean {
 }
 
 func settle_later(model: Model.ClassModel, table_type: Model.Type, copied: Compiler.Value, table: Compiler.Value) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var settling = settling_of(model, table_type)
     var parameter_types = List<Model.Type>()
@@ -778,7 +789,7 @@ func settle_later(model: Model.ClassModel, table_type: Model.Type, copied: Compi
     var settled = HighIntermediaryRepresentation.Values.Function.Value(function_type, settling, copied)
     var passed = List<Compiler.Value>()
     passed.append(settled)
-    var later = calls.method_call(table, "later", passed)
+    var later = calls.method_call(table, library_members.copy_table_later, passed)
     var noted = HighIntermediaryRepresentation.Statements.Evaluate(later, 0)
     statements.append(noted)
 }
@@ -827,6 +838,7 @@ func settle_a_back_reference(
     own_type: Model.Type,
     table_type: Model.Type,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var table = HighIntermediaryRepresentation.Values.LocalRead(table_type, "table")
@@ -843,7 +855,7 @@ func settle_a_back_reference(
     var address = HighIntermediaryRepresentation.Values.Conversion(long_type, 'address', present, "")
     var looking = List<Compiler.Value>()
     looking.append(address)
-    var looked = calls.method_call(table, "copy_at", looking)
+    var looked = calls.method_call(table, library_members.copy_table_copy_at, looking)
     var declared_found = HighIntermediaryRepresentation.Statements.Declare(found_name, looked.value_type, looked, 0, "")
     var found = HighIntermediaryRepresentation.Values.LocalRead(looked.value_type, found_name)
     var found_present = HighIntermediaryRepresentation.Values.Conversion(long_type, 'present', found, "")

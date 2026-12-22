@@ -6,7 +6,8 @@ var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
-var machinery_names = ["_buffer", "_length", "filled_bytes", "handle", "address", "context", "_function", "_cell"]
+var library_members = Symbols.LibraryMembers()
+var machinery_names = [library_members.buffer, library_members.length, library_members.buffer_filled_bytes, library_members.dynamic_library_handle, library_members.foreign_callback_address, library_members.foreign_callback_context, library_members.foreign_callback_function, library_members.foreign_callback_cell]
 var temporary_count = 0
 var build_defaults_read = 0
 var spread_into: Model.FunctionModel? = null
@@ -378,16 +379,17 @@ func constants_of(number: Model.ClassModel): String {
 }
 
 func has_its_own_class(target: Compiler.Value): Boolean {
+    var language_names = Model.LanguageNames()
     if target.value_type.kind == 'union' and not target.value_type.is_nullable {
         return every_member_reads_its_class(target.value_type)
     }
     fallback context.has_a_class(target.value_type)
     fallback not came_in_for_a_type(target.value_type)
     var owner = context.class_of(target.value_type)
-    if owner.attribute_named("class") {
+    if owner.attribute_named(language_names.class_member) {
         return true
     }
-    if owner.function_named("get_class") {
+    if owner.function_named(language_names.class_getter) {
         return true
     }
     return false
@@ -411,7 +413,7 @@ func need_the_scheduler(handle_type: Model.Type) {
     fallback found
     var fault = context.resolver.monomorphiser.class_model_named("Spite.Fault")
     crash fault
-    var walking = fault.function_named("frames")
+    var walking = fault.function_named(library_members.fault_frames)
     crash walking
     context.need(walking)
 }
@@ -546,14 +548,15 @@ func constructor_of(made: Model.ClassModel): Model.FunctionModel? {
 }
 
 func made_copy(owner: Model.ClassModel, name: String, argument_count: Integer): Model.FunctionModel? {
+    var language_names = Model.LanguageNames()
     if name == "_deep_copy_in" {
         return made_copy_in(owner, argument_count)
     }
-    var asks_a_copy = name == "copy" or name == "deep_copy"
+    var asks_a_copy = name == language_names.copy_name or name == language_names.deep_copy_name
     fallback asks_a_copy and argument_count == 0 and not owner.is_singleton
     judge_a_copied_registration(owner, name)
     var copying = Copying(context, this)
-    var made = copying.copy_of(owner, name == "deep_copy")
+    var made = copying.copy_of(owner, name == language_names.deep_copy_name)
     made.name = name
     return made
 }
@@ -815,7 +818,8 @@ func union_copy_shape(union_type: Model.Type, united: Model.UnionModel, key: Str
 }
 
 func is_a_copy_name(name: String): Boolean {
-    return name == "copy" or name == "deep_copy" or name == "_deep_copy_in"
+    var language_names = Model.LanguageNames()
+    return name == language_names.copy_name or name == language_names.deep_copy_name or name == "_deep_copy_in"
 }
 
 func need_a_copy(filler: Model.Type, name: String, shape: Model.ShapeModel) {
@@ -1125,6 +1129,7 @@ func stands_for_a_type(present: Model.Type, given: Model.Type, wanted: Model.Typ
 }
 
 func every_member_reads_its_class(union_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, this)
     var united = fitting.union_model_of(union_type)
     var index = 0
@@ -1132,7 +1137,7 @@ func every_member_reads_its_class(union_type: Model.Type): Boolean {
         var held = united.members[index]
         fallback context.has_a_class(held)
         var model = context.class_of(held)
-        fallback model.attribute_named("class") or model.function_named("get_class")
+        fallback model.attribute_named(language_names.class_member) or model.function_named(language_names.class_getter)
         index = index + 1
     }
     return true

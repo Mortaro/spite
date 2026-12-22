@@ -455,6 +455,7 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     read_a_shape_call(call.receiver, call.arguments)
     var called_key = call.function.key()
     add_once(reaches, reading_key, called_key)
@@ -464,11 +465,11 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback reads_a_node(call.receiver)
     var holder = holder_of_a_node(call.receiver)
     fallback call.function.declaration and is_the_node_class(call.function.owner)
-    if call.function.declaration.name == "remove_from_parent" {
+    if call.function.declaration.name == library_members.tree_node_remove_from_parent {
         note_a_removal(holder)
         return
     }
-    var places = call.function.declaration.name == "append_child" or call.function.declaration.name == "insert_child"
+    var places = call.function.declaration.name == library_members.tree_node_append_child or call.function.declaration.name == library_members.tree_node_insert_child
     if places and call.places_what_was_passed {
         note_a_brace(holder, call.may_drop_what_was_passed)
         return
@@ -482,7 +483,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         note_a_placement(call, holder, call.function.declaration.name)
         return
     }
-    fallback call.function.declaration.name == "find_first_parent"
+    fallback call.function.declaration.name == library_members.tree_node_find_first_parent
     fallback call.function.answer and call.function.answer.kind == 'object'
     lookups.append(call)
     lookup_holders.append(holder)
@@ -690,6 +691,7 @@ func reader_name(): String {
 }
 
 func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: String, function_name: String) {
+    var library_members = Symbols.LibraryMembers()
     var child = call.arguments[0]
     crash child
     var placed = class_key_of(child)
@@ -698,7 +700,7 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
         return
     }
     fallback not placed.is_empty
-    if function_name == "insert_child" and not may_leave.contains(placed) {
+    if function_name == library_members.tree_node_insert_child and not may_leave.contains(placed) {
         may_leave.append(placed)
     }
     if placements[placed].class != List<Placement> {
@@ -830,8 +832,9 @@ func note_a_hand_over(call: HighIntermediaryRepresentation.Values.Call, argument
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
 func note_a_gathering(call: HighIntermediaryRepresentation.Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     fallback in_a_maker and call.is_written_by_the_compiler and not reads_a_node(call.receiver)
-    fallback call.function.declaration and call.function.declaration.name == "append"
+    fallback call.function.declaration and call.function.declaration.name == library_members.list_append
     if call.places_what_was_passed {
         note_a_forwarder()
         return

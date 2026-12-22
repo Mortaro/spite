@@ -624,6 +624,38 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
 
+## The library's members are named by reflection
+
+The compiler names a library member it builds on (`List`'s `append`, `Buffer`'s `filled_bytes`) once, in
+`symbols/library_members.spite`, and everywhere else reads it from there (`library_members.list_append`). Each name
+there is reflection on the class that has it (`List<Integer>.functions["append"].name`), so a library rename breaks
+the compiler's own build instead of its output (mortaro/spite#970), and the name is known while compiling, so reading
+it costs nothing (mortaro/spite#1226). A generic class is asked through any copy: `List<Integer>` and `List<String>`
+list the same members, as the copies are made from one declaration, so the table names one copy and nothing else does.
+A function is asked with a `crash` first, since its lookup answers a `FunctionDeclaration?`.
+
+What reflection cannot reach stays a plain text in the same file, each with the reason beside it: the fields of a
+class that stores its values itself (`List`, `String`, `Dictionary` describe no attributes, mortaro/spite#1224), the
+members of a class internal to the library (`Spite.Fault`, `Spite.Asserts`, `Spite.Settings`, `Spite.CopyTable`, which
+no code outside the library may name), `Spite.Function`'s fields, and walk members, which a class does not list. A
+name every class may answer (`drop`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
+not to one class, and is a constant of `Model.LanguageNames`. A member the compiler writes itself
+(`_deep_copy_in`, `_function_list`) is named where it is written. Each text of the table, an internal intrinsic of
+`Spite.Fault` or `Spite.Settings` too, also stands in `Symbols.LibraryNames.relied_on`, so a library without it is
+refused at every compile.
+
+Only names that are no library member stay texts elsewhere: class names, command-line flags, the system's own
+routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, the markup's `parent` and `children`,
+and the members the language gives a function value, a walk or a stored attribute rather than a library class
+(`instance`, `value`, `declaration`, `map_names`).
+
+### A getter's written name
+
+A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
+call is resolved, is the getter's written name: `library_members.written(library_members.list_count)` answers `count`,
+through `Model.AccessorNames.read_by`, the rule the language reads getters with. A name that is no getter is written
+as it is declared, so `library_members.list_each` is compared as it is.
+
 ## The resolver and the reflection builder
 
 A class too large for one file keeps its fields in one state object, and each concern is a class beside it that takes

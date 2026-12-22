@@ -92,7 +92,8 @@ func owner_class_of(model: Model.ClassModel): Compiler.Value {
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
 func is_written_or_given(declared: Model.FunctionModel): Boolean {
-    fallback not declared.is_synthetic or declared.name == "equals"
+    var language_names = Model.LanguageNames()
+    fallback not declared.is_synthetic or declared.name == language_names.equals_name
     return is_listed(declared)
 }
 
@@ -165,9 +166,10 @@ func answer_of(declared: Model.FunctionModel): Compiler.Value {
 
 # ../../../../documentation/reflection.md#spitefunctiondeclaration
 func answer_type(): Model.Type {
+    var library_members = Symbols.LibraryMembers()
     var declaration_type = writing.reflection_type("Spite.FunctionDeclaration")
     var declaration_model = state.context.class_of(declaration_type)
-    var getter = declaration_model.function_named("get_returns")
+    var getter = declaration_model.function_named(library_members.declaration_returns)
     crash getter
     crash getter.answer
     return getter.answer

@@ -524,17 +524,18 @@ func passed_form(
     name: String,
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
-    var is_a_map = name == "map" or name == "map_with_index"
+    var library_members = Symbols.LibraryMembers()
+    var is_a_map = name == library_members.list_map or name == library_members.list_map_with_index
     var walks = owner.file.namespace == "List" or owner.file.namespace == "Range"
     if is_a_map and walks {
         var mapped_forms = PassedForms(context, values)
         return mapped_forms.mapped_call(receiver, owner, name, written)
     }
-    var is_a_form = name == "count" or name == "sum_by"
+    var is_a_form = name == library_members.written(library_members.list_count) or name == library_members.list_sum_by
     fallback is_a_form and written.count == 1
-    if name == "count" {
+    if name == library_members.written(library_members.list_count) {
         fallback owner.bound_types["$element_type"] or owner.file.namespace == "Range"
-        var counting = owner.function_named("count_where")
+        var counting = owner.function_named(library_members.count_where)
         crash counting
         return called(counting, receiver, written)
     }
@@ -543,11 +544,12 @@ func passed_form(
 
 # ../../../../documentation/collections.md#passing-a-function-for-each-element
 func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Compiler.Expression?): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var listed = receiver
     var listing = owner
     var is_a_dictionary = owner.key.starts_with("Dictionary_of_")
     if is_a_dictionary {
-        var held = owner.attribute_named("_values")
+        var held = owner.attribute_named(library_members.dictionary_held_values)
         crash held
         listed = HighIntermediaryRepresentation.Values.AttributeRead(receiver, held)
         listing = context.class_of(held.attribute_type)
@@ -812,6 +814,8 @@ func member_call(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var collections = Collections(context, values)
     var walked_lists = WalkedLists(context, values)
     var templates = Templates(context, values)
@@ -821,7 +825,7 @@ func member_call(
     if known_run {
         return known_run
     }
-    if callee.name == "append" {
+    if callee.name == library_members.list_append {
         var wrappings = Wrappings(context, values)
         var wrapper_added = wrappings.added_by(call, callee)
         if wrapper_added {
@@ -892,7 +896,7 @@ func member_call(
     if made_default {
         return made_default
     }
-    if callee.name == "count" and call.arguments.is_empty {
+    if callee.name == library_members.written(library_members.list_count) and call.arguments.is_empty {
         var folded_count = questions.folded_function_count(callee.target)
         if folded_count {
             return folded_count
@@ -1006,7 +1010,7 @@ func member_call(
     if not function and callee.name == "is_same_instance" {
         return same_instance(receiver, callee, call)
     }
-    if not function and callee.name == "equals" {
+    if not function and callee.name == language_names.equals_name {
         function = given_equals(owner)
     }
     var binding = context.current_function.binding_or_empty
@@ -1027,7 +1031,7 @@ func member_call(
             function = filled_function
         }
     }
-    if function and callee.name == "deep_copy" and call.arguments.is_empty {
+    if function and callee.name == language_names.deep_copy_name and call.arguments.is_empty {
         var sharing = Copying(context, values)
         var shared = sharing.shared_table_copy_of(owner)
         if shared {
@@ -1423,7 +1427,8 @@ func described_parameter_of(expression: Compiler.Expression?, function: Model.Fu
 }
 
 func described_target_of(target: Compiler.Expression?, member_name: String, function: Model.FunctionModel): String {
-    var asks = member_name == "name" or member_name == "arguments"
+    var library_members = Symbols.LibraryMembers()
+    var asks = member_name == library_members.written(library_members.declaration_get_name) or member_name == library_members.written(library_members.declaration_get_arguments)
     fallback asks
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return function_parameter_named(target.name, function)
@@ -1459,7 +1464,8 @@ func schema_of(function: Model.FunctionModel): Compiler.Value? {
 
 # ../../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
 func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value, arguments: List<Compiler.Value>) {
-    fallback function.name == "append" or function.name == "insert"
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.list_append or function.name == library_members.list_insert
     fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and receiver.object
     fallback context.program.stores_its_own_held_back(receiver.attribute)
     var comparers = FunctionComparers(context, values)
@@ -1476,14 +1482,15 @@ func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value,
 
 # ../../../documentation/proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back
 func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.Value>): Compiler.Value? {
-    var is_asked = function.name == "_held_back" or function.name == "_hash_of"
+    var library_members = Symbols.LibraryMembers()
+    var is_asked = function.name == library_members.observer_held_back or function.name == library_members.observer_hash_of
     fallback is_asked and not function.has_a_body() and arguments.count == 1
     var owner = context.program.class_named(function.owner)
     var library = Mapping.LibraryFile()
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
     var comparers = FunctionComparers(context, values)
     var given = arguments[0]
-    if function.name == "_held_back" {
+    if function.name == library_members.observer_held_back {
         return comparers.held_form_of(given)
     }
     return comparers.hash_of(given)
@@ -1491,7 +1498,8 @@ func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.
 
 # ../../../../documentation/programs.md#preloaded-files
 func volumes_preloaded(function: Model.FunctionModel): Compiler.Value? {
-    fallback function.name == "_has_volumes" and not function.has_a_body()
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.file_has_volumes and not function.has_a_body()
     var symbols = context.resolver.state.symbols
     var preloads = 0
     if symbols.preloads.holds_a_volume {

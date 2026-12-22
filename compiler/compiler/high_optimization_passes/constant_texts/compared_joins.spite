@@ -39,6 +39,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func compared_in_place(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var operation = compared_by(call)
     if operation.is_empty or not call.receiver {
         return call
@@ -51,7 +52,7 @@ func compared_in_place(call: HighIntermediaryRepresentation.Values.Call): Compil
     if is_a_whole_join(compared) {
         return in_place(operation, call.receiver, compared, null)
     }
-    var is_the_receiver_joined = operation == "equals" and is_a_whole_join(call.receiver)
+    var is_the_receiver_joined = operation == language_names.equals_name and is_a_whole_join(call.receiver)
     if is_the_receiver_joined and reads_in_place(compared) {
         return in_place(operation, compared, call.receiver, null)
     }
@@ -103,9 +104,10 @@ func is_a_whole_join(value: Compiler.Value): Boolean {
 }
 
 func is_a_join(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback call.is_a_join and call.arguments.count == 1 and call.receiver
     var key = call.function.key()
-    fallback key == "String.sum"
+    fallback key == "String.{library_members.string_sum}"
     return is_the_librarys(call.function)
 }
 

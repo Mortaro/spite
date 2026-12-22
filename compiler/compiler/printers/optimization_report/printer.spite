@@ -26,7 +26,8 @@ var depths = List<Integer>()
 var depth = 0
 var statement_line = 0
 var whole_numbers = ["Tiny", "Byte", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
-var growing = ["append", "prepend", "insert"]
+var library_members = Symbols.LibraryMembers()
+var growing = [library_members.list_append, library_members.list_prepend, library_members.list_insert]
 var paths = Outputs.RelativePaths("")
 var report_folder: String
 var program_name: String
@@ -418,10 +419,11 @@ func add_a_list_reference(list_key: String) {
 }
 
 func why_it_is_a_reference(element: Model.Type, held: Model.ClassModel): String {
+    var language_names = Model.LanguageNames()
     if element.is_nullable {
         return "an item may be null, and only an item that is always there is laid inline"
     }
-    if held.function_named("drop") {
+    if held.function_named(language_names.drop_name) {
         return "'{held.shown}' has a drop(), which runs on the object itself"
     }
     var index = 0
@@ -530,7 +532,8 @@ func read_a_copy(
     copied: HighIntermediaryRepresentation.Values.Call,
     place: Integer,
 ) {
-    fallback copied.function.name == "copy" and copied.arguments.is_empty
+    var language_names = Model.LanguageNames()
+    fallback copied.function.name == language_names.copy_name and copied.arguments.is_empty
     var copied_type = copied.value_type
     var model = high.model.class_named(copied_type.name)
     fallback model and copied_type.kind == 'object'

@@ -134,7 +134,8 @@ func only_reads_or_copies(function: HighFunction): Boolean {
     fallback model.declaration
     var written = Symbols.WrittenMembers()
     fallback written.is_a_written_member(model.declaration)
-    var names = ["equals", "copy", "deep_copy"]
+    var language_names = Model.LanguageNames()
+    var names = [language_names.equals_name, language_names.copy_name, language_names.deep_copy_name]
     return names.contains(model.name)
 }
 
@@ -541,17 +542,19 @@ func walk_an_argument(
 }
 
 func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback argument.class == Values.Function.Value
     var parts = key.split(".")
     var name = parts.last
     crash name.class == String
-    return name == "subscribe" or name == "unsubscribe"
+    return name == library_members.subscribe or name == library_members.unsubscribe
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func note_a_subscription(call: Values.Call, receiver: String) {
+    var library_members = Symbols.LibraryMembers()
     var name = call.function.name
-    fallback name == "subscribe" or name == "unsubscribe"
+    fallback name == library_members.subscribe or name == library_members.unsubscribe
     var argument = call.arguments[0]
     fallback argument and argument.class == Values.Function.Value
     walk_and_escape(argument.receiver)
@@ -932,13 +935,21 @@ func tells_in_an_if(branch: Statements.If, owner: String): Boolean {
 }
 
 func tells_in(value: Compiler.Value?, owner: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback value and value.class == Values.Call
     if value.function.owner == owner {
         var key = value.function.key()
         return may_tell(key)
     }
     fallback value.receiver
-    return value.receiver.class == Values.AttributeRead and value.function.name == "notify"
+    fallback value.receiver.class == Values.AttributeRead and value.function.name == library_members.observer_notify
+    return is_a_library_observer(value.function.owner)
+}
+
+func is_a_library_observer(key: String): Boolean {
+    var observer = model.class_named(key)
+    fallback observer and library.holds(observer.file.path)
+    return observer.shown.starts_with("Observer<")
 }
 
 func escape(place: String) {

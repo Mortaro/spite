@@ -64,6 +64,7 @@ func append_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func appended_in_place(statement: Compiler.Statement): List<Compiler.Statement> {
+    var library_members = Symbols.LibraryMembers()
     var made = List<Compiler.Statement>()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
     fallback statement.value
@@ -88,7 +89,7 @@ func appended_in_place(statement: Compiler.Statement): List<Compiler.Statement> 
     var no_arguments = List<Compiler.Value>()
     var ready = HighIntermediaryRepresentation.Values.Call(ready_to_grow, held, no_arguments, "", "")
     var readied = HighIntermediaryRepresentation.Statements.Assign(statement.name, ready, statement.line)
-    var appending = forms.needed(text_model, "_append_text")
+    var appending = forms.needed(text_model, library_members.string_append_text)
     var receiver = HighIntermediaryRepresentation.Values.LocalRead(text_type, statement.name)
     var arguments = List<Compiler.Value>()
     var joined = joined_in_one(pieces)
@@ -125,7 +126,8 @@ func sum_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call?
 }
 
 func is_a_sum(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.key() == "String.sum" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.key() == "String.{library_members.string_sum}" and call.arguments.count == 1
     fallback call.function.declaration
     return library.holds(call.function.declaration.path)
 }

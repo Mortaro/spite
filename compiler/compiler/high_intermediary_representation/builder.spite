@@ -92,7 +92,8 @@ func build(): HighProgram {
 
 # ../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
 func check_the_fingerprints() {
-    var read_while_running = context.queued.contains("Spite.Class.get_fingerprint") or context.queued.contains("Spite.FunctionDeclaration.get_fingerprint")
+    var library_members = Symbols.LibraryMembers()
+    var read_while_running = context.queued.contains("Spite.Class.{library_members.class_fingerprint}") or context.queued.contains("Spite.FunctionDeclaration.{library_members.class_fingerprint}")
     fallback context.fingerprints_asked or read_while_running
     var values = Building.Values(context)
     var reflection = Building.Reflection(context, values)
@@ -432,32 +433,34 @@ func reflection_filled_again(known: String): HighFunction? {
 }
 
 func need_the_fault_report() {
+    var library_members = Symbols.LibraryMembers()
     var found = context.resolver.state.symbols.find("Spite.Fault", "")
     fallback found
     var fault = context.resolver.monomorphiser.class_model_named("Spite.Fault")
     fallback fault
-    var report = fault.function_named("report")
+    var report = fault.function_named(library_members.fault_report)
     fallback report
     context.need(report)
     fallback context.plan.needs_the_fault_frames
-    var walking = fault.function_named("frames")
+    var walking = fault.function_named(library_members.fault_frames)
     fallback walking
     context.need(walking)
 }
 
 # ../../../documentation/programs.md#run-time-settings-environment
 func need_the_settings_check() {
+    var library_members = Symbols.LibraryMembers()
     var environment = context.resolver.monomorphiser.class_model_named("Environment")
     fallback environment
     var program_class = context.resolver.monomorphiser.class_model_named("Program")
     fallback program_class
-    fallback program_class.function_named("_arguments")
+    fallback program_class.function_named(library_members.program_arguments)
     var found = context.resolver.state.symbols.find("Spite.Settings", "")
     fallback found
     var settings = context.resolver.monomorphiser.class_model_named("Spite.Settings")
     fallback settings
     context.need_defaults(settings.key)
-    var check = settings.function_named("check")
+    var check = settings.function_named(library_members.settings_check)
     fallback check
     context.need(check)
     program.settings_check = check
@@ -716,6 +719,7 @@ func build_the_waiting_defaults() {
 }
 
 func build_function(function: Model.FunctionModel) {
+    var language_names = Model.LanguageNames()
     var owner = context.program.class_named(function.owner)
     crash owner
     start(owner, function)
@@ -749,7 +753,7 @@ func build_function(function: Model.FunctionModel) {
         context.resolver.reading.bind_a_type(function.bound_type_name, function.bound_type)
     }
     var body = statements.function_body_of(declaration.body)
-    if function.name == "equals" and function.parameters.count == 1 {
+    if function.name == language_names.equals_name and function.parameters.count == 1 {
         var equality_values = Building.Values(context)
         var equality = Building.Equality(context, equality_values)
         body = equality.guarded(owner, function, body)

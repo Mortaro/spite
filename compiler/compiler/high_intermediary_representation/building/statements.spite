@@ -924,46 +924,6 @@ func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Express
     state.context.counted_starts[name] = state.context.logged_calls.count
 }
 
-# ../../../../documentation/reflection.md#a-call-built-before-it-runs
-func stop_a_refilled_argument(
-    target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
-    object: Compiler.Value,
-    position: Compiler.Value,
-    line: Integer,
-) {
-    fallback object.class == HighIntermediaryRepresentation.Values.Call
-    fallback object.function.name == "get_arguments" and object.function.owner == "Spite.Call"
-    fallback position.class == HighIntermediaryRepresentation.Values.TextConstant
-    var owner = state.values.present_class_of(object)
-    var containing = owner.function_named("contains")
-    crash containing
-    state.context.need(containing)
-    var asked = List<Compiler.Value>()
-    asked.append(position)
-    var arguments = HighIntermediaryRepresentation.Values.Call(
-        object.function,
-        object.receiver,
-        object.arguments,
-        "",
-        "",
-    )
-    var filled = HighIntermediaryRepresentation.Values.Call(containing, arguments, asked, "", "")
-    crash target.target
-    var call_name = "call"
-    var written = target.target
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        crash written.target
-        var printer = Printers.Spite.ExpressionPrinter(written.target)
-        call_name = printer.text()
-    }
-    var message = "spite: '{call_name}.arguments[\"{position.text}\"]' is already set: a call fills each argument once, before '{call_name}.call()' runs it"
-    var stopped = HighIntermediaryRepresentation.Statements.Stop(message, line)
-    var stopping = HighIntermediaryRepresentation.Statements.Block(0)
-    stopping.statements.append(stopped)
-    var branch = HighIntermediaryRepresentation.Statements.If(filled, stopping, null, 0, "")
-    add(branch)
-}
-
 func hand_the_evaluation_to_its_rules(
     statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement,
     value: Compiler.Value,
@@ -1716,6 +1676,7 @@ func read_an_empty_question(asked: Compiler.Expression) {
 }
 
 func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
     fallback not holds_a_call(callee.target)
@@ -1723,7 +1684,7 @@ func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberEx
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not loops.holds_maybes(owner)
@@ -1746,6 +1707,7 @@ func read_a_counted_member(
     counted: Compiler.Expression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
     fallback not holds_a_call(callee.target)
@@ -1769,7 +1731,7 @@ func read_a_counted_member(
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not loops.holds_maybes(owner)
