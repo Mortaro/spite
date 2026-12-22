@@ -1,5 +1,7 @@
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 # ../../../documentation/architecture.md#the-allocator-keeps-its-blocks-plainly-or-walkably
+# ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+# ../../../documentation/architecture.md#the-targets
 
 type CallShape {
     function_alignment: Integer
@@ -31,4 +33,31 @@ type BlockKeeping {
     keep_the_tag_when_moving: Function<RoutineCode, Nothing>
     lock_the_large_blocks: Function<RoutineCode, Nothing>
     list_the_moved_large_block: Function<RoutineCode, Nothing>
+}
+
+type CrashRescuing {
+    emit_before_the_stop: Function<EmitterState, Nothing>
+    emit_after_the_stop: Function<EmitterState, Nothing>
+    arms_the_rescue: Function<EmitterState, LowIntermediaryRepresentation.LowFunction, Boolean>
+    exit_after_a_crash: Function<EmitterState, Nothing>
+}
+
+type ExecutableLayout {
+    layout: DataLayout
+    add_the_imports: Function<Model.ReloadHost, Nothing>
+}
+
+type SystemEmitting {
+    fault_unblocking: List<Integer>
+    imports_share_one_table: Boolean
+    reload_library_of: Function<Boolean, String>
+    emit_the_start: Function<EmitterState, Nothing>
+    emit_the_system_routines: Function<EmitterState, Nothing>
+    start_a_function: Function<EmitterState, String, Nothing>
+    entry_offset: Function<EmitterState, Integer>
+    primitive_name: Function<String, String>
+    routine_name: Function<String, String, Integer, String>
+    imports_from_the_system: Function<EmitterState, LowIntermediaryRepresentation.Instructions.ForeignAddress, Boolean>
+    pass_foreign_arguments: Function<EmitterState, LowIntermediaryRepresentation.Instructions.CallAt, Integer>
+    prepare_a_foreign_call: Function<EmitterState, LowIntermediaryRepresentation.Instructions.CallAt, Integer, Nothing>
 }

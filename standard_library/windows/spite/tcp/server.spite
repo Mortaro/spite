@@ -2,7 +2,6 @@ var sockets = Windows.Ws2()
 var nonblocking = false
 var _winsock_version_2_2 = 514
 var _nonblocking_io_control = -2147195266
-var _system_address_size = 28
 
 func _start_sockets() {
     var information = Buffer(512)
@@ -30,25 +29,14 @@ func _listen_for_clients(): Boolean {
 
 func _accept_handle(): Long {
     var peer = _address_room()
-    var length_slot = Buffer(4)
-    length_slot.append_integer_little_endian(_system_address_size)
+    var length_slot = _length_slot()
     var accepted = _accept(handle, peer, length_slot)
     _accepted_from = peer
     return accepted
 }
 
-func _use_blocking_calls() {
-    if nonblocking {
-        _switch_blocking(handle, false)
-        nonblocking = false
-    }
-}
-
-func _use_nonblocking_calls() {
-    if not nonblocking {
-        _switch_blocking(handle, true)
-        nonblocking = true
-    }
+func _switch_own_blocking(enabled: Boolean) {
+    _switch_blocking(handle, enabled)
 }
 
 func _switch_blocking(socket: Long, enabled: Boolean) {
@@ -64,24 +52,13 @@ func _switch_blocking(socket: Long, enabled: Boolean) {
 func _accept_handle_now(): Long {
     _use_nonblocking_calls()
     var peer = _address_room()
-    var length_slot = Buffer(4)
-    length_slot.append_integer_little_endian(_system_address_size)
+    var length_slot = _length_slot()
     var accepted = _accept(handle, peer, length_slot)
     if accepted != -1 {
         _switch_blocking(accepted, false)
     }
     _accepted_from = peer
     return accepted
-}
-
-func _address_room(): Buffer {
-    var room = Buffer(_system_address_size)
-    var index = 0
-    while index < _system_address_size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
 }
 
 func _close_handle() {
@@ -106,21 +83,10 @@ func _first_readable(handles: List<Long>, patience: Duration): Integer {
         index = index + 1
     }
     var ready = _poll(watched, count, milliseconds)
-    var found = -1
     if ready < 0 {
-        found = -2
+        return -2
     }
-    index = 0
-    while ready > 0 and found < 0 and index < count {
-        var returned = watched.read_unsigned_short_little_endian_at(index * 16 + 10)
-        crash returned.class == UnsignedShort
-        var returned_integer: Integer? = returned
-        if returned_integer != 0 {
-            found = index
-        }
-        index = index + 1
-    }
-    return found
+    return _first_returned(watched, ready, count, 16, 10)
 }
 
 func _socket_startup(version: Integer, information: Buffer) {

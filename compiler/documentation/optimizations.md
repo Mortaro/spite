@@ -1165,7 +1165,7 @@ gives its memory back. One release goes last, after the memory is given back: th
 list its last item. A text or a buffer runs no `drop()` and no back reference reads one, so one declared after the
 last link is let go before it. When that last release brings the count to zero, the free function's last step is
 the call that frees the next object, and the generator writes that call as a jump, its own frame already gone
-(`generators/windows_x64/instructions/call.spite`). Freeing a chain of a million links, a list whose last item holds
+(`generators/x64/instructions/call.spite`). Freeing a chain of a million links, a list whose last item holds
 the next list, or a union value that wraps the next one takes the stack of one free, where it took one frame per link
 and overflowed the stack.
 
@@ -1527,7 +1527,7 @@ so the gain is the lock: about twenty cycles a count on Mortaro's machine.
 
 Every object, list storage, text and task frame used to be one `HeapAlloc` and one `HeapFree` (about 60 ns each on
 Mortaro's machine). The generator now writes its own allocator into every program that allocates
-(`generators/windows_x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
+(`generators/x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
 apart from 16 bytes up, and comes from that class's free list; a class whose list is empty carves blocks from a
 64 KiB chunk taken from the system (`VirtualAlloc`), and a freed block goes back on its class's list. Larger blocks
 are the system heap's, as before. Each block carries 8 bytes in front of it, its tag: its size class and whether it is
@@ -2490,9 +2490,9 @@ median of the 85). A label nothing writes cannot tell it shares its bytes; a
 write into one stops the program with an access violation, as before.
 
 The layout is `generators/windows_x64/portable_executable.spite` (`shared_text_of`), the tables are
-`generators/windows_x64/places.spite` with `place_entries.spite` and `shared_texts.spite`. A Linux build does the same
-in `generators/linux_x64/executable_and_linkable_format.spite` and its own copies of those three files, since
-`Fault`'s readers in the library's common/ read both systems' tables.
+`generators/x64/places.spite` with `place_entries.spite` and `shared_texts.spite`, which both targets share. A Linux
+build lays them out in `generators/linux_x64/executable_and_linkable_format.spite`, since `Fault`'s readers in the
+library's common/ read both systems' tables.
 
 ## A reported call's answer is let go after its check
 
@@ -4376,11 +4376,11 @@ can observe: nothing but the time.
 
 A declared call through a `DynamicLibrary` whose file is a library every Windows system has (`kernel32.dll`,
 `ntdll.dll`, `user32.dll`, `gdi32.dll`, `advapi32.dll`, `bcrypt.dll`, `crypt32.dll`, `ncrypt.dll`, `secur32.dll`,
-`ws2_32.dll`, `ucrtbase.dll`; the list is `_system_libraries` in `low_intermediary_representation/lowering/calls.spite`)
+`ws2_32.dll`, `ucrtbase.dll`; the list is `system_libraries` in `generators/windows_x64/system_names.spite`)
 reads the function's address from the executable's import table, filled by Windows when the program starts, instead
 of asking `GetProcAddress` at the call's first run and keeping the answer in a slot (mortaro/spite#893). The
 `Windows.*` singletons of the standard library (D4802) are all such calls, so `Windows.Kernel32().close_handle(h)`
-costs what a call of the C library costs. The generator (`generators/windows_x64/instructions/foreign_address.spite`)
+costs what a call of the C library costs. The generator (`generators/x64/instructions/foreign_address.spite`, with `windows_x64/windows_emitting.spite` for a system library's import)
 gives every library its own import descriptor (`portable_executable.spite`: `laid_out_the_imports`), and folds
 `kernel32.dll` and `ucrtbase.dll` into the two it already has.
 

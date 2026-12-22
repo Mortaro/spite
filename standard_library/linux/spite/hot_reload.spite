@@ -1,8 +1,6 @@
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
 var _system = Linux.Kernel()
 var _room_start: Long = 1073741824
-var _room_size: Long = 1006632960
-var _page = 65536
 var _no_access = 0
 var _readable_writable_runnable = 7
 var _private_and_anonymous = 34
@@ -28,23 +26,10 @@ func reserve_the_room(): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
 func swap_in(path: String, address: Long): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
-    var bytes = file.read_as_buffer()
-    if bytes.class != Buffer {
-        return "the new code '{path}' cannot be read"
-    }
-    var loaded_at = bytes.read_long_little_endian_at(0)
-    var size = bytes.read_integer_little_endian_at(8)
-    var slot_count = bytes.read_integer_little_endian_at(12)
-    crash loaded_at.class == Long
-    crash size.class == Integer
-    crash slot_count.class == Integer
-    var end = address + size
-    if loaded_at != address or end > room_end {
-        return "the new code '{path}' was compiled for another place than the room kept for it"
-    }
+    return _swapped_in(path, address)
+}
+
+func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String {
     var mapped_size: Long = size
     var flags = _private_and_anonymous + _fixed
     var made_runnable = _system.map_memory(address, mapped_size, _readable_writable_runnable, flags, _no_file, _no_offset)
@@ -53,29 +38,10 @@ func swap_in(path: String, address: Long): String {
     }
     var placed = _memory_at(address, size)
     placed.write_buffer_at(0, bytes, 16, size)
-    var imports_at = 16 + size + 16 * slot_count
-    var resolved = _imports_answered(bytes, imports_at)
-    if not resolved.is_empty {
-        return resolved
-    }
-    _put_back_slots = List<Long>()
-    _put_back_values = List<Long>()
-    var pair = 0
-    while pair < slot_count {
-        var at = 16 + size + 16 * pair
-        var slot = bytes.read_long_little_endian_at(at)
-        var value = bytes.read_long_little_endian_at(at + 8)
-        crash slot.class == Long
-        crash value.class == Long
-        var running = _read_long(slot)
-        _put_back_slots.append(slot)
-        _put_back_values.append(running)
-        _write_a_slot(slot, value)
-        pair = pair + 1
-    }
-    var rounded = (size + _page - 1) / _page * _page
-    next_address = address + rounded
     return ""
+}
+
+func _settle_the_new_code(_address: Long, _size: Integer) {
 }
 
 func _write_a_slot(slot: Long, value: Long) {
