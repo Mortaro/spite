@@ -43,6 +43,7 @@ var started_count = 0
 var _refused_mark = "refused for Linux:"
 var _ran_mark = "exit code"
 var _listening_mark = "spite: repl listening on 127.0.0.1:"
+var _waiting_mark = "spite: the compile server is still reading the program"
 
 func Runner() {
     load "../spite"
@@ -1499,7 +1500,7 @@ func cleaned(text: String): String {
 
 # ../README.md#which-build-a-test-is
 func without_the_listening_line(text: String): String {
-    if not text.contains(_listening_mark) {
+    if not text.contains(_listening_mark) and not text.contains(_waiting_mark) {
         return text
     }
     var lines = text.split("\n")
@@ -1507,7 +1508,7 @@ func without_the_listening_line(text: String): String {
     var index = 0
     while index < lines.count() {
         var line = lines[index]
-        if not line.starts_with(_listening_mark) {
+        if not line.starts_with(_listening_mark) and not line.starts_with(_waiting_mark) {
             kept.append(line)
         }
         index = index + 1
