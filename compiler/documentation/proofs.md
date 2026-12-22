@@ -3449,7 +3449,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   constructor that keeps one. Whether a function keeps a parameter (or its receiver) is settled over every function
   the drop reaches, with no round limit: a store into an attribute or through a `type`, `List._write_value`, or a
   call that keeps it keeps it; a store into its own receiver keeps it there, which keeps it for good unless that
-  receiver is an object the drop made. The words name what keeps it and `copy()`: "'drop' can't keep 'this':
+  receiver is an object the drop made: a local that is given only objects made there, never one from elsewhere
+  too. The words name what keeps it and `copy()`: "'drop' can't keep 'this':
   'keep' keeps it, but the object is freed when 'drop' returns; keep a copy instead, 'copy()', ...".
 - **Falls back**: what the proof cannot see is not refused: a call through a function value or a `type` member, a
   C function, and a path that reaches `this` through what the object already holds (`partner.partner`, a list it
@@ -3458,7 +3459,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `validators/high_intermediary_representation/kept_this_in_drop`.
 - **Checked by**: conformance/drop_keeps_this_in_a_list, conformance/drop_keeps_this_in_an_attribute,
   conformance/drop_keeps_this_through_a_call, conformance/drop_keeps_a_function_value_bound_to_this,
-  conformance/drop_keeps_a_list_holding_this; tests/drop_keeps_a_copy_of_this.
+  conformance/drop_keeps_a_list_holding_this,
+  conformance/drop_keeps_this_in_a_name_made_first; tests/drop_keeps_a_copy_of_this.
 
 ### Singletons that make each other in a circle are an error
 
