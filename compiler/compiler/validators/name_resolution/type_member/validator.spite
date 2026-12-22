@@ -5,7 +5,7 @@ func check_a_question(
     line: Integer,
     shown: String,
 ): Validators.Answer {
-    fallback question != "argument_class" or asked.count() != 2
+    fallback question != "argument_class" or asked.count != 2
     var problem = Diagnostics.Problem(
         path,
         line,
@@ -64,15 +64,15 @@ func mistake(
 ): Validators.Answer {
     var opening = asking_class.index_of("<")
     var class_name = asking_class
-    if opening {
+    if opening.class == Integer {
         var sliced_class_name = asking_class.slice(0, opening)
-        crash sliced_class_name
+        crash sliced_class_name.class == String
         class_name = sliced_class_name
     }
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     var answer = Validators.Answer()
     answer.mistakes.append(problem)
     return answer
@@ -110,7 +110,7 @@ func check(
     fallback not member
     var article = "a"
     var first = type_name.slice(0, 1)
-    crash first
+    crash first.class == String
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first) {
         article = "an"

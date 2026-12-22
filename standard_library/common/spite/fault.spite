@@ -3,81 +3,211 @@ var _stack_overflow: Long = 3221225725
 var _illegal_instruction: Long = 3221225501
 var _heap_corruption: Long = 3221226356
 var _integer_division_by_zero: Long = 3221225620
-var _first_leading_byte = 192
 var _low_half: Long = 4294967295
+var _first_leading_byte = 192
+var _code_start: Long = 4096
+var _reporting_at = 8
+var _scratch_at = 16
+var _map_at = 24
+var _map_end_at = 32
+var _path_at = 64
+var _path_size = 1984
+var _longest_ending = 16
+var _line_at = 2048
+var _line_size: Long = 6144
+var _tab = 9
+var _dash = 45
+var _newline = 10
+var _hash = 35
+var _slash = 47
+var _backslash = 92
+var _digit_zero = 48
+var _letter_a = 97
+var _letter_offset = 87
 
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#a-report-needs-no-memory
 func report(code: Long, address: Long, detail: Long, accessed: Long, frame: Long) {
+    _crash_gate()
+    var room = _report_room()
+    fallback room != 0
+    if _read_long(room + _reporting_at) != 0 {
+        append("\n")
+        write_the_line()
+        return
+    }
+    _write_long(room + _reporting_at, 1)
     var site = _foreign_site()
-    var library = _foreign_library()
-    var console = Console()
-    var fields = List<String>()
-    fields.append("spite.fault")
-    var kind = kind_of(code, detail)
-    fields.append(kind)
-    var place = "-\t-\t-"
+    append("spite.fault\t")
+    append_the_kind(code, detail)
+    append("\t")
     if site == 0 {
-        place = program_place(address)
-    }
-    fields.append(place)
-    if code == _access_violation {
-        var accessed_text = hexadecimal(accessed)
-        fields.append("address=0x{accessed_text}")
-    }
-    var code_text = hexadecimal(code)
-    if code == _heap_corruption {
-        fields.append("status=0x{code_text}")
+        append_the_place(address)
     } else {
-        fields.append("code=0x{code_text}")
+        append("-\t-\t-")
     }
-    var module = module_place(address)
-    fields.append("at={module}")
+    append_the_code(code, accessed)
+    append("\tat=")
+    append_the_module(address)
     if site > 0 {
-        add_the_foreign_call(fields, site, library)
+        append_the_foreign_call(site)
     }
-    var joined = fields.join("\t")
-    console.print(joined)
+    append("\n")
+    write_the_line()
     if site == 0 {
         named_frames(address, frame)
     }
+    _write_long(room + _reporting_at, 0)
 }
 
-func add_the_foreign_call(fields: List<String>, site: Long, library: DynamicLibrary?) {
-    var written = _foreign_site_text(site)
-    var parts = written.split("\t")
-    var foreign = parts[0]
-    var called_from = parts[1]
-    crash foreign
-    crash called_from
-    fields.append(foreign)
-    if library {
-        fields.append("library={library.file_name}")
+func append(text: String) {
+    var length = text.length
+    var index = 0
+    while index < length {
+        var code = text.byte_at(index)
+        append_byte(code)
+        index = index + 1
     }
-    fields.append(called_from)
 }
 
-func program_place(address: Long): String {
-    var own = _module_handle(0)
-    var table = _place_table()
-    var record = _read_long(table + 8)
-    while record != 0 {
-        var start = _read_long(record + 16)
-        var end = _read_long(record + 24)
-        if address >= start and address < end {
-            var record_count = _read_long(record)
-            var record_offset = address - start
-            return place_in(record_count, record + 40, record_offset)
+func append_byte(code: Long) {
+    var room = _report_room()
+    fallback room != 0
+    var count = _read_long(room)
+    if count >= _line_size {
+        write_the_line()
+        count = 0
+    }
+    _write_byte(room + _line_at + count, code)
+    _write_long(room, count + 1)
+}
+
+func append_memory(at: Long, length: Long) {
+    var index: Long = 0
+    while index < length {
+        var code = _read_byte(at + index)
+        append_byte(code)
+        index = index + 1
+    }
+}
+
+func append_number(value: Integer) {
+    var divisor = 1
+    while value / divisor > 9 {
+        divisor = divisor * 10
+    }
+    while divisor > 0 {
+        append_byte(_digit_zero + value / divisor % 10)
+        divisor = divisor / 10
+    }
+}
+
+func append_hexadecimal(value: Long) {
+    var shift = 60
+    while shift > 0 and value.shifted_right(shift) == 0 {
+        shift = shift - 4
+    }
+    while shift >= 0 {
+        var digit = value.shifted_right(shift).bits_and(15)
+        if digit > 9 {
+            append_byte(digit + _letter_offset)
+        } else {
+            append_byte(digit + _digit_zero)
         }
-        record = _read_long(record + 8)
+        shift = shift - 4
     }
-    var code_offset = address - own - 4096
-    if code_offset < 0 {
-        return "-\t-\t-"
-    }
-    var count = _read_long(table)
-    return place_in(count, table + 16, code_offset)
 }
 
-func place_in(count: Long, entries: Long, code_offset: Long): String {
+func write_the_line() {
+    var room = _report_room()
+    fallback room != 0
+    var count = _read_long(room)
+    if count > 0 {
+        _write_the_errors(room + _line_at, count)
+        _write_long(room, 0)
+    }
+}
+
+func append_the_kind(code: Long, detail: Long) {
+    if code == _access_violation {
+        append_the_violation(detail)
+    } else if code == _stack_overflow {
+        append("stack-overflow")
+    } else if code == _illegal_instruction {
+        append("illegal-instruction")
+    } else if code == _heap_corruption {
+        append("heap-corruption")
+    } else if code == _integer_division_by_zero {
+        append("integer-division-by-zero")
+    } else {
+        append("fault")
+    }
+}
+
+func append_the_violation(detail: Long) {
+    if detail == 0 {
+        append("read-violation")
+    } else if detail == 1 {
+        append("write-violation")
+    } else {
+        append("execute-violation")
+    }
+}
+
+func append_the_code(code: Long, accessed: Long) {
+    if code == _access_violation {
+        append("\taddress=0x")
+        append_hexadecimal(accessed)
+    }
+    if code == _heap_corruption {
+        append("\tstatus=0x")
+    } else {
+        append("\tcode=0x")
+    }
+    append_hexadecimal(code)
+}
+
+func append_the_foreign_call(site: Long) {
+    var written = _foreign_site_text(site)
+    var library = _foreign_library()
+    var length = written.length
+    append("\t")
+    var index = 0
+    while index < length {
+        var code = written.byte_at(index)
+        if code == _tab and library {
+            append("\tlibrary=")
+            append(library.file_name)
+        }
+        append_byte(code)
+        index = index + 1
+    }
+}
+
+func append_the_place(address: Long) {
+    var place = place_of(address)
+    if place == 0 {
+        append("-\t-\t-")
+    } else {
+        var length = _read_long(place)
+        append_memory(place + 8, length)
+    }
+}
+
+func place_of(address: Long): Long {
+    var record = reload_record_of(address)
+    if record != 0 {
+        var record_count = _read_long(record)
+        var start = _read_long(record + 16)
+        return place_in(record_count, record + 40, address - start)
+    }
+    var table = _place_table()
+    var count = _read_long(table)
+    var own = _image_start()
+    return place_in(count, table + 16, address - own - _code_start)
+}
+
+func place_in(count: Long, entries: Long, code_offset: Long): Long {
+    fallback code_offset >= 0
     var found: Long = -1
     var index: Long = 0
     var searching = true
@@ -90,126 +220,73 @@ func place_in(count: Long, entries: Long, code_offset: Long): String {
             index = index + 1
         }
     }
-    if found < 0 {
-        return "-\t-\t-"
-    }
-    var length = _read_long(entries + found)
-    return text_at(entries + found + 8, length)
+    fallback found >= 0
+    return entries + found
 }
 
-func text_at(at: Long, length: Long): String {
-    var bytes = Buffer()
+func append_the_module(address: Long) {
+    var room = _report_room()
+    var record = reload_record_of(address)
+    if record != 0 {
+        var reload_start = _read_long(record + 16)
+        append("reload+0x")
+        append_hexadecimal(address - reload_start)
+        return
+    }
+    var module_at = room + _scratch_at
+    _write_long(module_at, 0)
+    _find_the_module(address, module_at)
+    var module = _read_long(module_at)
+    if module == 0 {
+        append("0x")
+        append_hexadecimal(address)
+        return
+    }
+    append_the_file_name(module)
+    append("+0x")
+    append_hexadecimal(address - module)
+}
+
+func append_the_file_name(module: Long) {
+    var room = _report_room()
+    var path = room + _path_at
+    var length = _module_path(module, path, _path_size)
+    var start: Long = 0
     var index: Long = 0
     while index < length {
-        var code = _read_byte(at + index)
-        var byte: Byte? = code
-        crash byte
-        bytes.append(byte)
+        var code = _read_byte(path + index)
         index = index + 1
+        if code == _slash or code == _backslash {
+            start = index
+        }
     }
-    var count = bytes.count()
-    var written = String()
-    written._append_bytes(bytes, 0, count)
-    return written
-}
-
-func kind_of(code: Long, detail: Long): String {
-    if code == _access_violation {
-        return violation_of(detail)
-    }
-    if code == _stack_overflow {
-        return "stack-overflow"
-    }
-    if code == _illegal_instruction {
-        return "illegal-instruction"
-    }
-    if code == _heap_corruption {
-        return "heap-corruption"
-    }
-    if code == _integer_division_by_zero {
-        return "integer-division-by-zero"
-    }
-    return "fault"
-}
-
-func violation_of(detail: Long): String {
-    if detail == 0 {
-        return "read-violation"
-    }
-    if detail == 1 {
-        return "write-violation"
-    }
-    return "execute-violation"
-}
-
-func module_place(address: Long): String {
-    var room = Buffer(8)
-    room.append_long_little_endian(0)
-    var found = _module_handle_ex(6, address, room)
-    var record = reload_record_of(address)
-    if found == 0 and record != 0 {
-        var reload_start = _read_long(record + 16)
-        var reload_offset = hexadecimal(address - reload_start)
-        return "reload+0x{reload_offset}"
-    }
-    if found == 0 {
-        var unknown = hexadecimal(address)
-        return "0x{unknown}"
-    }
-    var module = room.read_long_little_endian_at(0)
-    crash module
-    var path = _module_file_name(module)
-    var forward = path.replace("\\", "/")
-    var pieces = forward.split("/")
-    var last = pieces.count() - 1
-    var name = pieces[last]
-    crash name
-    var offset = hexadecimal(address - module)
-    return "{name}+0x{offset}"
-}
-
-func hexadecimal(value: Long): String {
-    var digits = "0123456789abcdef"
-    var written = ""
-    var rest = value
-    var count = 0
-    while count < 16 {
-        var masked = rest.bits_and(15)
-        var nibble: Integer = masked
-        var digit = text_between(digits, nibble, nibble + 1)
-        written = "{digit}{written}"
-        rest = rest.shifted_right(4)
-        count = count + 1
-    }
-    var start = 0
-    while start < 15 and text_between(written, start, start + 1) == "0" {
-        start = start + 1
-    }
-    return text_between(written, start, 16)
-}
-
-func text_between(text: String, start: Integer, end: Integer): String {
-    var made = text.slice(start, end)
-    crash made
-    return made
+    append_memory(path + start, length - start)
 }
 
 func crashed(head: String, shown: String) {
     _crash_gate()
-    var line = _crash_line(head, shown)
-    written_to_the_errors(line)
+    append_the_crash(head, shown)
+    write_the_line()
 }
 
-func written_to_the_errors(text: String) {
-    var errors = _standard_handle(-12)
-    var room = Buffer(8)
-    room.append_long_little_endian(0)
-    var length = text.length()
-    _write_file(errors, text, length, room, 0)
+func append_the_crash(head: String, shown: String) {
+    append(head)
+    var length = shown.length
+    if length > 2 {
+        append(" (")
+        var index = 2
+        while index < length {
+            var code = shown.byte_at(index)
+            append_byte(code)
+            index = index + 1
+        }
+        append(")")
+    }
+    append("\n")
 }
 
 func cut(text: String): String {
-    var length = text.length()
+    var length = text.length
     if length <= 80 {
         return text
     }
@@ -217,7 +294,8 @@ func cut(text: String): String {
     while end > 0 and is_a_continuation(text, end) {
         end = end - 1
     }
-    var kept = text_between(text, 0, end)
+    var kept = text.slice(0, end)
+    crash kept.class == String
     return "{kept}...({length} bytes)"
 }
 
@@ -228,23 +306,115 @@ func is_a_continuation(text: String, at: Integer): Boolean {
 
 func frames() {
     var at = _callers()
-    var lines = _frames_from(at)
-    written_to_the_errors(lines)
+    append_the_frames(at)
+    write_the_line()
 }
 
-func written_frame(written: List<String>, frame_line: String, repeated: Integer, lines: Integer): Integer {
-    if frame_line.is_empty() {
-        return lines
+func append_the_frames(start: Long) {
+    var at = start
+    var walking = true
+    var steps = 0
+    var lines = 0
+    var previous: Long = 0
+    var repeated = 0
+    while walking and steps < 256 {
+        var returned = _read_long(at + 8)
+        var table = call_table_of(returned)
+        var found: Long = -2
+        if table != 0 {
+            var offset = call_offset_of(returned)
+            found = call_text_index(table, offset)
+        }
+        walking = found >= -1
+        if found >= 0 {
+            var texts = call_texts_of(table)
+            var placed = _read_long(texts + 8 + found * 8)
+            var text = texts + placed
+            var line_count = _read_long(text)
+            var index: Long = 0
+            while index < line_count {
+                var line_placed = _read_long(text + 8 + index * 8)
+                var line = texts + line_placed
+                if is_the_same_text(line, previous) {
+                    repeated = repeated + 1
+                } else {
+                    lines = lines + frame_appended(previous, repeated, lines)
+                    previous = line
+                    repeated = 1
+                }
+                index = index + 1
+            }
+        }
+        var next = _read_long(at)
+        walking = walking and is_the_caller(at, next)
+        at = next
+        steps = steps + 1
     }
-    if lines >= 16 {
-        return lines + 1
+    lines = lines + frame_appended(previous, repeated, lines)
+    if walking or lines > 16 {
+        append("spite.frame\tmore\n")
     }
+}
+
+func frame_appended(line: Long, repeated: Integer, lines: Integer): Integer {
+    fallback line != 0
+    var length = _read_long(line)
+    fallback length > 0
+    if lines < 16 {
+        append("spite.frame\t")
+        append_memory(line + 8, length)
+        append_the_repeats(repeated)
+    }
+    return 1
+}
+
+func append_the_repeats(repeated: Integer) {
     if repeated > 1 {
-        written.append("spite.frame\t{frame_line}\trepeated={repeated}\n")
-    } else {
-        written.append("spite.frame\t{frame_line}\n")
+        append("\trepeated=")
+        append_number(repeated)
     }
-    return lines + 1
+    append("\n")
+}
+
+func is_the_same_text(first: Long, second: Long): Boolean {
+    if first == second {
+        return true
+    }
+    fallback second != 0
+    var length = _read_long(first)
+    fallback length == _read_long(second)
+    var index: Long = 0
+    while index < length and _read_byte(first + 8 + index) == _read_byte(second + 8 + index) {
+        index = index + 1
+    }
+    return index == length
+}
+
+func is_the_caller(at: Long, next: Long): Boolean {
+    return next > at and next - at < 16777216
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#crash-reports-inside-reloaded-code
+func call_table_of(address: Long): Long {
+    var record = reload_record_of(address)
+    if record != 0 {
+        return _read_long(record + 32)
+    }
+    return _call_table()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#crash-reports-inside-reloaded-code
+func call_offset_of(address: Long): Long {
+    var record = reload_record_of(address)
+    if record != 0 {
+        return address - _read_long(record + 16)
+    }
+    return address - _image_start() - _code_start
+}
+
+func call_texts_of(table: Long): Long {
+    var count = _read_long(table)
+    return table + 8 + count * 8
 }
 
 func call_text_index(table: Long, offset: Long): Long {
@@ -272,135 +442,210 @@ func call_text_index(table: Long, offset: Long): Long {
     return found.shifted_right(32)
 }
 
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#crash-reports-inside-reloaded-code
-func reloaded_call_text(address: Long): String {
-    var record = reload_record_of(address)
-    fallback record != 0
-    var calls = _read_long(record + 32)
-    fallback calls != 0
-    var start = _read_long(record + 16)
-    var found = call_text_index(calls, address - start)
-    fallback found >= 0
-    return call_text(calls, found)
-}
-
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#crash-reports-inside-reloaded-code
-func is_a_reloaded_call(address: Long): Boolean {
-    var record = reload_record_of(address)
-    fallback record != 0
-    var calls = _read_long(record + 32)
-    fallback calls != 0
-    var start = _read_long(record + 16)
-    var found = call_text_index(calls, address - start)
-    return found >= -1
-}
-
-func call_text(table: Long, index: Long): String {
-    var count = _read_long(table)
-    var texts = table + 8 + count * 8
-    var placed = _read_long(texts + 8 + index * 8)
-    var at = texts + placed
-    var line_count = _read_long(at)
-    var lines = List<String>()
-    var line_index: Long = 0
-    while line_index < line_count {
-        var line_placed = _read_long(at + 8 + line_index * 8)
-        var length = _read_long(texts + line_placed)
-        var line = text_at(texts + line_placed + 8, length)
-        lines.append(line)
-        line_index = line_index + 1
-    }
-    return lines.join("\n")
-}
-
 func named_frames(address: Long, frame: Long) {
-    var map = function_map_text()
-    fallback not map.is_empty()
-    var own = _module_handle(0)
-    var code_start = own + 4096
-    var faulted = function_at(map, address, code_start)
-    written_to_the_errors("spite.function\t{faulted}\n")
+    fallback opened_the_map()
+    append("spite.function\t")
+    append_the_function(address)
+    append("\n")
+    write_the_line()
     var at = frame
     var walking = at > 0
     var steps = 0
-    var previous = ""
+    var previous: Long = 0
+    var named: Long = 0
     var repeated = 0
     while walking and steps < 64 {
         var returned = _read_long(at + 8)
-        var caller = function_at(map, returned, code_start)
-        walking = not caller.is_empty()
-        if walking and caller == previous {
+        var caller = named
+        if returned != previous {
+            caller = function_of(returned)
+        }
+        walking = caller != 0
+        if walking and caller == named {
             repeated = repeated + 1
         } else if walking {
-            written_caller(previous, repeated)
-            previous = caller
+            write_a_caller(previous, repeated)
+            named = caller
             repeated = 1
         }
+        if walking {
+            previous = returned
+        }
         var next = _read_long(at)
-        var is_the_caller = next > at and next - at < 16777216
-        walking = walking and is_the_caller
+        walking = walking and is_the_caller(at, next)
         at = next
         steps = steps + 1
     }
-    written_caller(previous, repeated)
+    write_a_caller(previous, repeated)
 }
 
-func written_caller(caller: String, repeated: Integer) {
-    fallback not caller.is_empty()
-    if repeated > 1 {
-        written_to_the_errors("spite.caller\t{caller}\trepeated={repeated}\n")
-    } else {
-        written_to_the_errors("spite.caller\t{caller}\n")
-    }
+func write_a_caller(address: Long, repeated: Integer) {
+    fallback repeated > 0
+    append("spite.caller\t")
+    append_the_function(address)
+    append_the_repeats(repeated)
+    write_the_line()
 }
 
-func function_map_text(): String {
-    var path = _module_file_name(0)
-    var stem = path
-    var length = path.length()
-    if length >= 4 and text_between(path, length - 4, length) == ".exe" {
-        stem = text_between(path, 0, length - 4)
+# https://github.com/mortaro/spite/blob/master/documentation/compiler.md#pass-settings-to-the-program
+func opened_the_map(): Boolean {
+    var room = _report_room()
+    var path = room + _path_at
+    var length = _module_path(0, path, _path_size)
+    fallback length > 0 and length < _path_size - _longest_ending
+    if ends_with_exe(path, length) {
+        length = length - 4
     }
-    var map_path = "{stem}.functions"
-    var handle = _create_file(map_path, 2147483648, 1, 0, 3, 128, 0)
-    fallback handle != -1
-    var size = _file_size(handle, 0)
-    if size <= 0 {
-        _close_handle(handle)
-        return ""
+    var ending = ".functions"
+    var count = ending.length
+    var index = 0
+    while index < count {
+        var code = ending.byte_at(index)
+        _write_byte(path + length + index, code)
+        index = index + 1
     }
-    var room = Buffer(size)
-    var read_room = Buffer(8)
-    read_room.append_long_little_endian(0)
-    _read_file(handle, room, size, read_room, 0)
-    _close_handle(handle)
-    room._take_written(size)
-    var text = room.read_string_at(0, size)
-    fallback text
-    return text
+    _write_byte(path + length + count, 0)
+    var size_at = room + _scratch_at
+    _write_long(size_at, 0)
+    var map = _mapped_file(path, size_at)
+    fallback map != 0
+    var size = _read_long(size_at)
+    _write_long(room + _map_at, map)
+    _write_long(room + _map_end_at, map + size)
+    return size > 0
 }
 
-func function_at(map: String, address: Long, code_start: Long): String {
-    var reloaded = reloaded_function(address)
-    if not reloaded.is_empty() {
-        return reloaded
+func ends_with_exe(path: Long, length: Long): Boolean {
+    fallback length >= 4
+    var ending = ".exe"
+    var start = path + length - 4
+    var index = 0
+    var same = true
+    while same and index < 4 {
+        var code = _read_byte(start + index)
+        same = code == ending.byte_at(index)
+        index = index + 1
     }
-    return function_of(map, address - code_start)
+    return same
 }
 
-func reloaded_function(address: Long): String {
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#what-the-compiler-writes-itself
+func function_of(address: Long): Long {
     var record = reload_record_of(address)
-    fallback record != 0
-    var record_count = _read_long(record)
-    var start = _read_long(record + 16)
-    var place = place_in(record_count, record + 40, address - start)
-    var fields = place.split("\t")
-    var class_name = fields[1]
-    var function_name = fields[2]
-    if class_name and function_name and class_name != "-" {
-        return "{class_name}.{function_name}"
+    if record != 0 {
+        return reloaded_function(address)
     }
-    return ""
+    var room = _report_room()
+    var first = _read_long(room + _map_at)
+    var offset = map_offset_of(address)
+    return row_holding(first, offset)
+}
+
+func reloaded_function(address: Long): Long {
+    var place = place_of(address)
+    fallback place != 0
+    var end = place + 8 + _read_long(place)
+    var class_name = field_end(place + 8, end) + 1
+    fallback class_name < end
+    var is_nobodys = _read_byte(class_name) == _dash and _read_byte(class_name + 1) == _tab
+    fallback not is_nobodys
+    return class_name
+}
+
+func append_the_function(address: Long) {
+    var record = reload_record_of(address)
+    if record != 0 {
+        append_the_reloaded_function(address)
+        return
+    }
+    var offset = map_offset_of(address)
+    var room = _report_room()
+    var first = _read_long(room + _map_at)
+    var end = _read_long(room + _map_end_at)
+    var row = row_holding(first, offset)
+    var sharing = 0
+    while row != 0 {
+        if sharing > 0 {
+            append(" or ")
+        }
+        var start_end = field_end(row, end)
+        var stop_end = field_end(start_end + 1, end)
+        var name = stop_end + 1
+        var name_end = field_end(name, end)
+        append_memory(name, name_end - name)
+        sharing = sharing + 1
+        var next = row_after(row, end)
+        row = row_holding(next, offset)
+    }
+    if sharing > 1 {
+        append(" (they share this code)")
+    }
+}
+
+func append_the_reloaded_function(address: Long) {
+    var place = place_of(address)
+    var class_name = reloaded_function(address)
+    fallback class_name != 0
+    var end = place + 8 + _read_long(place)
+    var class_end = field_end(class_name, end)
+    append_memory(class_name, class_end - class_name)
+    append(".")
+    append_memory(class_end + 1, end - class_end - 1)
+}
+
+func map_offset_of(address: Long): Long {
+    return address - _image_start() - _code_start
+}
+
+func row_holding(from: Long, offset: Long): Long {
+    fallback offset >= 0
+    var room = _report_room()
+    var end = _read_long(room + _map_end_at)
+    var row = from
+    while row < end {
+        if _read_byte(row) != _hash {
+            var start_end = field_end(row, end)
+            var stop_end = field_end(start_end + 1, end)
+            var start = hexadecimal_at(row, start_end)
+            var stop = hexadecimal_at(start_end + 1, stop_end)
+            if offset >= start and offset < stop {
+                return row
+            }
+        }
+        row = row_after(row, end)
+    }
+    return 0
+}
+
+func row_after(row: Long, end: Long): Long {
+    var at = row
+    while at < end and _read_byte(at) != _newline {
+        at = at + 1
+    }
+    return at + 1
+}
+
+func field_end(from: Long, end: Long): Long {
+    var at = from
+    while at < end and _read_byte(at) != _tab and _read_byte(at) != _newline {
+        at = at + 1
+    }
+    return at
+}
+
+func hexadecimal_at(from: Long, end: Long): Long {
+    var value: Long = 0
+    var at = from
+    while at < end {
+        var code = _read_byte(at)
+        var digit = code - _digit_zero
+        if code >= _letter_a {
+            digit = code - _letter_offset
+        }
+        value = value * 16 + digit
+        at = at + 1
+    }
+    return value
 }
 
 func reload_record_of(address: Long): Long {
@@ -417,131 +662,41 @@ func reload_record_of(address: Long): Long {
     return 0
 }
 
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#what-the-compiler-writes-itself
-func function_of(map: String, offset: Long): String {
-    fallback offset >= 0
-    var rows = map.split("\n")
-    var sharing = List<String>()
-    var index = 1
-    while index < rows.count() {
-        var row = rows[index]
-        var fields = row.split("\t")
-        if fields.count() >= 3 and holds_the_offset(fields, offset) {
-            var key = fields[2]
-            sharing.append(key)
-        }
-        index = index + 1
-    }
-    if sharing.count() > 1 {
-        var named = sharing.join(" or ")
-        return "{named} (they share this code)"
-    }
-    fallback not sharing.is_empty()
-    return sharing[0]
-}
-
-func holds_the_offset(fields: List<String>, offset: Long): Boolean {
-    var start_text = fields[0]
-    var end_text = fields[1]
-    crash start_text and end_text
-    var start = number_of_hexadecimal(start_text)
-    var end = number_of_hexadecimal(end_text)
-    return offset >= start and offset < end
-}
-
-func number_of_hexadecimal(text: String): Long {
-    var value: Long = 0
-    var index = 0
-    while index < text.length() {
-        var code = text.byte_at(index)
-        var digit = code - 48
-        if code >= 97 {
-            digit = code - 87
-        }
-        value = value * 16 + digit
-        index = index + 1
-    }
-    return value
-}
-
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _crashed_for_a_rescue(head: String, shown: String) {
     _crash_gate()
-    var line = _crash_line(head, shown)
-    written_to_the_errors(line)
+    append_the_crash(head, shown)
+    var line = _line_text()
+    write_the_line()
     var reloader = Spite.HotReload()
     reloader._crash_report = line
-}
-
-func _crash_line(head: String, shown: String): String {
-    var line = head
-    if not shown.is_empty() {
-        var length = shown.length()
-        var values = text_between(shown, 2, length)
-        line = "{head} ({values})"
-    }
-    return "{line}\n"
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _frames_for_a_rescue() {
     var at = _callers()
-    var lines = _frames_from(at)
-    written_to_the_errors(lines)
+    append_the_frames(at)
+    var lines = _line_text()
+    write_the_line()
     var reloader = Spite.HotReload()
     reloader._crash_report = "{reloader._crash_report}{lines}"
 }
 
-func _frames_from(start: Long): String {
-    var own = _module_handle(0)
-    var code_start = own + 4096
-    var table = _call_table()
-    var at = start
-    var written = List<String>()
-    var walking = true
-    var steps = 0
-    var lines = 0
-    var previous = ""
-    var repeated = 0
-    while walking and steps < 256 {
-        var returned = _read_long(at + 8)
-        var offset = returned - code_start
-        var found = call_text_index(table, offset)
-        var text = ""
-        if found >= 0 {
-            text = call_text(table, found)
-        }
-        var reloaded = found < -1 and is_a_reloaded_call(returned)
-        if reloaded {
-            text = reloaded_call_text(returned)
-        }
-        walking = found >= -1 or reloaded
-        if not text.is_empty() {
-            var frame_lines = text.split("\n")
-            var index = 0
-            while index < frame_lines.count() {
-                var frame_line = frame_lines[index]
-                if frame_line == previous {
-                    repeated = repeated + 1
-                } else {
-                    lines = written_frame(written, previous, repeated, lines)
-                    previous = frame_line
-                    repeated = 1
-                }
-                index = index + 1
-            }
-        }
-        var next = _read_long(at)
-        var is_the_caller = next > at and next - at < 16777216
-        walking = walking and is_the_caller
-        at = next
-        steps = steps + 1
+func _line_text(): String {
+    var room = _report_room()
+    var length = _read_long(room)
+    var bytes = Buffer()
+    var index = 0
+    while length > index {
+        var code = _read_byte(room + _line_at + index)
+        var byte: Byte? = code
+        crash byte.class == Byte
+        bytes.append(byte)
+        index = index + 1
     }
-    lines = written_frame(written, previous, repeated, lines)
-    if walking or lines > 16 {
-        written.append("spite.frame\tmore\n")
-    }
-    return written.join("")
+    var text = bytes.read_string_at(0, index)
+    fallback text.class == String
+    return text
 }
 
 func _call_table(): Long
@@ -550,14 +705,30 @@ func _callers(): Long
 
 func _crash_gate()
 
+func _find_the_module(address: Long, module_at: Long)
+
 func _foreign_site(): Long
 
 func _foreign_site_text(site: Long): String
 
 func _foreign_library(): DynamicLibrary?
 
+func _image_start(): Long
+
+func _mapped_file(path: Long, size_at: Long): Long
+
+func _module_path(module: Long, path: Long, size: Integer): Long
+
 func _place_table(): Long
+
+func _read_byte(at: Long): Long
 
 func _read_long(at: Long): Long
 
-func _read_byte(at: Long): Long
+func _report_room(): Long
+
+func _write_byte(at: Long, value: Long)
+
+func _write_long(at: Long, value: Long)
+
+func _write_the_errors(at: Long, length: Long)

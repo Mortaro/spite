@@ -6,7 +6,17 @@ var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
-var machinery_names = ["_buffer", "_length", "item_count", "handle", "address", "context", "_function", "_cell"]
+var library_members = Symbols.LibraryMembers()
+var machinery_names = [
+    library_members.buffer
+    library_members.length
+    library_members.buffer_filled_bytes
+    library_members.dynamic_library_handle
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
+]
 var temporary_count = 0
 var build_defaults_read = 0
 var spread_into: Model.FunctionModel? = null
@@ -32,7 +42,9 @@ func built_value_of(expression: Compiler.Expression?, expected: Model.Type?): Co
     var collections = Collections(context, this)
     var reads = Reads(context, this)
     var calls = Calls(context, this)
-    crash expression
+    if not expression {
+        return unbuilt()
+    }
     var known = known_constants()
     var folded = known.folded(expression)
     if folded {
@@ -68,9 +80,9 @@ func known_constants(): Folded.Constants {
 func same_signature(given: Model.Type, wanted: Model.Type): Boolean {
     var given_signature = given.signature_or_empty()
     var wanted_signature = wanted.signature_or_empty()
-    fallback given_signature.parameters.count() == wanted_signature.parameters.count()
+    fallback given_signature.parameters.count == wanted_signature.parameters.count
     var index = 0
-    while index < given_signature.parameters.count() {
+    while index < given_signature.parameters.count {
         var given_parameter = given_signature.parameters[index]
         var wanted_parameter = wanted_signature.parameters[index]
         crash wanted_parameter
@@ -89,9 +101,9 @@ func takes_wider_parameters(given: Model.Type, wanted: Model.Type): Boolean {
     var given_signature = given.signature_or_empty()
     var wanted_signature = wanted.signature_or_empty()
     fallback not given_signature.is_variadic and not wanted_signature.is_variadic
-    fallback given_signature.parameters.count() == wanted_signature.parameters.count()
+    fallback given_signature.parameters.count == wanted_signature.parameters.count
     var index = 0
-    while index < given_signature.parameters.count() {
+    while index < given_signature.parameters.count {
         var given_parameter = given_signature.parameters[index]
         var wanted_parameter = wanted_signature.parameters[index]
         crash wanted_parameter
@@ -121,6 +133,15 @@ func is_the_same_type(given: Model.Type, wanted: Model.Type): Boolean {
     var given_type = context.resolver.same_members.same_member_type(given)
     var wanted_type = context.resolver.same_members.same_member_type(wanted)
     return given_type.is_the_same_as(wanted_type)
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func receiver_of_a_conversion(conversion: Model.FunctionModel, made_type: Model.Type): Compiler.Value {
+    if conversion.is_synthetic {
+        var nothing = made_type.nullable()
+        return HighIntermediaryRepresentation.Values.NullConstant(nothing)
+    }
+    return unused_receiver_of(made_type)
 }
 
 func unused_receiver_of(made_type: Model.Type): Compiler.Value {
@@ -180,7 +201,7 @@ func noted_receiver(value: Compiler.Value): Compiler.Value? {
     }
     fallback known.class == HighIntermediaryRepresentation.Values.LocalRead and value.class == HighIntermediaryRepresentation.Values.Function.Value
     var held = context.function_receivers[known.name]
-    fallback held
+    fallback held.class == String
     var held_type = context.scope.types[held]
     fallback held_type
     return HighIntermediaryRepresentation.Values.LocalRead(held_type, held)
@@ -195,12 +216,12 @@ func is_an_adapter(function: Model.FunctionModel): Boolean {
     return false
 }
 
+# ../../../../documentation/values_and_types.md#enums
 func enum_text(value: Compiler.Value): Compiler.Value {
-    var literals = Literals(context, this)
-    literals.need_text_constants()
-    var made = enum_model_of(value.value_type)
-    var string_type = context.text()
-    return HighIntermediaryRepresentation.Values.EnumText(string_type, made, value)
+    var fitting = Fitting(context, this)
+    var text = fitting.text_of_an_enum(value)
+    crash text
+    return text
 }
 
 func is_a_member_of(given: Model.Type, wanted: Model.Type): Boolean {
@@ -208,7 +229,7 @@ func is_a_member_of(given: Model.Type, wanted: Model.Type): Boolean {
     var union_type = wanted.present()
     var made = fitting.union_model_of(union_type)
     var index = 0
-    while index < made.members.count() {
+    while index < made.members.count {
         var member = made.members[index]
         if member.is_the_same_as(given) {
             return true
@@ -240,9 +261,9 @@ func is_a_decimal_type(of_type: Model.Type): Boolean {
 
 func enum_model_of(enum_type: Model.Type): Model.EnumModel {
     var parts = enum_type.name.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var simple = parts[last]
-    crash simple
+    crash simple.class == String
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = context.program.class_named(owner_key)
@@ -265,8 +286,13 @@ func is_held_in_a_box(of_type: Model.Type): Boolean {
     return of_type.kind == 'scalar' or of_type.kind == 'enumeration'
 }
 
+# ../../../../documentation/values_and_types.md#unions
+func holds_boxes(of_type: Model.Type): Boolean {
+    return of_type.kind == 'shape' or of_type.kind == 'union'
+}
+
 func proven_read(read: Compiler.Value, narrowed_type: Model.Type, path: String): Compiler.Value {
-    var is_boxed = read.value_type.kind == 'shape' and is_held_in_a_box(narrowed_type)
+    var is_boxed = holds_boxes(read.value_type) and is_held_in_a_box(narrowed_type)
     if is_boxed {
         var present = read.value_type.present()
         var held = HighIntermediaryRepresentation.Values.Conversion(present, 'proven', read, path)
@@ -276,7 +302,7 @@ func proven_read(read: Compiler.Value, narrowed_type: Model.Type, path: String):
 }
 
 func constant_text_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String {
-    crash literal.pieces.count() == 1
+    crash literal.pieces.count == 1
     var piece = literal.pieces[0]
     crash not piece.hole
     return piece.value()
@@ -298,8 +324,8 @@ func enum_path_of(listed: Compiler.Expression?): List<String> {
 
 func declared_enum_of(path: List<String>): Model.Type? {
     var first = path[0]
-    crash first
-    if first.starts_with("$") and path.count() == 1 {
+    crash first.class == String
+    if first.starts_with("$") and path.count == 1 {
         return context.current_class.bound_types[first]
     }
     return context.resolver.types.declared_type_in(path, context.current_class)
@@ -307,7 +333,7 @@ func declared_enum_of(path: List<String>): Model.Type? {
 
 func reflected_object_of(target: Compiler.Expression?): Compiler.Value? {
     var class_path = class_path_of(target)
-    fallback not class_path.is_empty()
+    fallback not class_path.is_empty
     var type_arguments = type_arguments_of(target)
     judge_arguments_on_a_plain_name(class_path, type_arguments)
     var written = class_path.join(".")
@@ -334,12 +360,12 @@ func judge_arguments_on_a_plain_name(
     class_path: List<String>,
     type_arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
 ) {
-    fallback not type_arguments.is_empty()
+    fallback not type_arguments.is_empty
     var written = class_path.join(".")
     var declared = context.resolver.types.declared_type_in(class_path, context.current_class)
     fallback declared or scalars.is_a_scalar(written)
     var no_generics = List<String>()
-    var count = type_arguments.count()
+    var count = type_arguments.count
     var rule = Validators.NameResolution.GenericArguments.Validator()
     var rule_answer = rule.check(context.current_class.file.path, context.line, written, no_generics, count)
     rule_answer.tell()
@@ -362,15 +388,17 @@ func constants_of(number: Model.ClassModel): String {
 }
 
 func has_its_own_class(target: Compiler.Value): Boolean {
+    var language_names = Model.LanguageNames()
     if target.value_type.kind == 'union' and not target.value_type.is_nullable {
         return every_member_reads_its_class(target.value_type)
     }
     fallback context.has_a_class(target.value_type)
+    fallback not came_in_for_a_type(target.value_type)
     var owner = context.class_of(target.value_type)
-    if owner.attribute_named("class") {
+    if owner.attribute_named(language_names.class_member) {
         return true
     }
-    if owner.function_named("get_class") {
+    if owner.function_named(language_names.class_getter) {
         return true
     }
     return false
@@ -382,7 +410,7 @@ func present_class_of(value: Compiler.Value): Model.ClassModel {
         note_a_maybe_null_type(value_type)
     }
     var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
-    var no_members_answer = no_members.check(context, value_type)
+    var no_members_answer = no_members.check(context, value)
     context.tell(no_members_answer)
     return context.class_of(value_type)
 }
@@ -394,7 +422,7 @@ func need_the_scheduler(handle_type: Model.Type) {
     fallback found
     var fault = context.resolver.monomorphiser.class_model_named("Spite.Fault")
     crash fault
-    var walking = fault.function_named("frames")
+    var walking = fault.function_named(library_members.fault_frames)
     crash walking
     context.need(walking)
 }
@@ -414,13 +442,6 @@ func need_the_settling(handle: Model.Type) {
     context.makes_work = true
 }
 
-func need_the_work_text(work_model: Model.ClassModel) {
-    fallback not context.work_texts.contains(work_model.key)
-    context.work_texts.append(work_model.key)
-    var debugging = Debugging(context, this)
-    debugging.work_to_debug(work_model)
-}
-
 # ../../../../documentation/packages.md#the-spite-class-holds-the-library
 func class_key_of(expression: Compiler.Expression?): String {
     var path = class_path_of(expression)
@@ -429,7 +450,14 @@ func class_key_of(expression: Compiler.Expression?): String {
     return context.resolver.state.symbols.map.key_reached(reached, written)
 }
 
+# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
 func class_path_of(expression: Compiler.Expression?): List<String> {
+    var path = written_class_path_of(expression)
+    fallback not context.resolver.types.names_a_preset_in(path, context.current_class)
+    return path
+}
+
+func written_class_path_of(expression: Compiler.Expression?): List<String> {
     var inference = NameResolution.Inference()
     return inference.class_path_of(expression)
 }
@@ -440,24 +468,66 @@ func tested_class_path_of(expression: Compiler.Expression?): List<String> {
         path.append(expression.name)
         return path
     }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return codegen_member_path_of(expression)
+    }
     return class_path_of(expression)
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func codegen_member_path_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): List<String> {
+    var path = List<String>()
+    var target = member.target
+    var names_a_type = member.name.ends_with("_type")
+    if names_a_type and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name.starts_with("$") {
+        path.append(target.name)
+        path.append(member.name)
+        return path
+    }
+    return class_path_of(member)
 }
 
 # ../../../../documentation/reflection.md#known-while-compiling
 func class_test_path_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): List<String> {
     var path = tested_class_path_of(binary.right)
-    if not path.is_empty() {
+    if not path.is_empty {
         return path
     }
     var left = binary.left
     var right = binary.right
     var asks_a_class = left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class"
-    if asks_a_class and names_the_walked_class(right) {
+    var walked = walked_class_type_of(right)
+    if asks_a_class and names_the_walked_class(right) or asks_a_class and walked {
         var printer = Printers.Spite.ExpressionPrinter(right)
         var named = printer.text()
         path.append(named)
     }
     return path
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func class_test_type_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.Type {
+    var walked = walked_class_type_of(binary.right)
+    if walked {
+        return walked
+    }
+    var path = class_test_path_of(binary)
+    var type_arguments = type_arguments_of(binary.right)
+    return context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func walked_class_type_of(target: Compiler.Expression?): Model.Type? {
+    var function = context.current_function
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var binding = function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    fallback target.name == "class" and not function.bound_parameter().is_empty
+    fallback not bound_pattern.binds_a_function_declaration and binding.member_type
+    var walked = target.target
+    fallback walked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback walked.name == function.bound_parameter()
+    return binding.member_type
 }
 
 func names_the_walked_class(written: Compiler.Expression?): Boolean {
@@ -471,12 +541,12 @@ func is_the_walked_class(name: String): Boolean {
     var function = context.current_function
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.binds_a_class and name == function.bound_parameter()
-    return not context.scope.internal_name_of(name)
+    return context.scope.internal_name_of(name).class != String
 }
 
 func constructor_of(made: Model.ClassModel): Model.FunctionModel? {
     var index = 0
-    while index < made.declared_functions.count() {
+    while index < made.declared_functions.count {
         var function = made.declared_functions[index]
         if function.is_a_constructor() {
             return function
@@ -487,21 +557,50 @@ func constructor_of(made: Model.ClassModel): Model.FunctionModel? {
 }
 
 func made_copy(owner: Model.ClassModel, name: String, argument_count: Integer): Model.FunctionModel? {
+    var language_names = Model.LanguageNames()
     if name == "_deep_copy_in" {
         return made_copy_in(owner, argument_count)
     }
-    var asks_a_copy = name == "copy" or name == "deep_copy"
+    var asks_a_copy = name == language_names.copy_name or name == language_names.deep_copy_name
     fallback asks_a_copy and argument_count == 0 and not owner.is_singleton
     judge_a_copied_registration(owner, name)
     var copying = Copying(context, this)
-    return copying.copy_of(owner, name == "deep_copy")
+    var made = copying.copy_of(owner, name == language_names.deep_copy_name)
+    made.name = name
+    return made
 }
 
 func made_copy_in(owner: Model.ClassModel, argument_count: Integer): Model.FunctionModel? {
     fallback argument_count == 1 and not owner.is_singleton
-    judge_a_copied_registration(owner, "_deep_copy_in")
     var copying = Copying(context, this)
     return copying.copy_in_of(owner)
+}
+
+# ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func judge_a_called_copy(function: Model.FunctionModel) {
+    fallback function.name == "copy" or function.name == "deep_copy"
+    fallback function.parameters.is_empty and function.declaration
+    var written = Symbols.Written.Members()
+    fallback written.is_a_written_member(function.declaration)
+    var owner = context.program.class_named(function.owner)
+    fallback owner and not owner.is_singleton
+    judge_a_copied_registration(owner, function.name)
+}
+
+# ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func judge_a_copied_union(union_type: Model.Type, name: String) {
+    fallback name == "copy" or name == "deep_copy"
+    var fitting = Fitting(context, this)
+    var united = fitting.union_model_of(union_type)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var owner = context.program.class_named(member.name)
+        if owner and not owner.is_singleton {
+            judge_a_copied_registration(owner, name)
+        }
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
@@ -530,20 +629,20 @@ func singular_candidates(written: String, is_plural: Boolean): List<String> {
         candidates.append(written)
         return candidates
     }
-    var length = written.length()
+    var length = written.length
     if written.ends_with("ies") {
         var stem = written.slice(0, length - 3)
-        crash stem
+        crash stem.class == String
         candidates.append("{stem}y")
     }
     if written.ends_with("s") {
         var without_s = written.slice(0, length - 1)
-        crash without_s
+        crash without_s.class == String
         candidates.append(without_s)
     }
     if written.ends_with("es") {
         var without_es = written.slice(0, length - 2)
-        crash without_es
+        crash without_es.class == String
         candidates.append(without_es)
     }
     candidates.append(written)
@@ -573,7 +672,7 @@ func nested_classes_named(key: String, written: String): List<String> {
     add_the_nested_classes_of(key, names)
     var folders = context.resolver.state.symbols.namespace_folders()
     var folder_index = 0
-    while folder_index < folders.count() {
+    while folder_index < folders.count {
         var each_folder = folders[folder_index]
         if each_folder.namespace != key and each_folder.namespace.ends_with(".{written}") {
             add_the_nested_classes_of(each_folder.namespace, names)
@@ -587,7 +686,7 @@ func add_the_nested_classes_of(key: String, names: List<String>) {
     var nested = context.resolver.state.symbols.map.nested_classes_of(key)
     var machinery = Symbols.MachineryNames()
     var index = 0
-    while index < nested.count() {
+    while index < nested.count {
         var file = nested[index]
         var model = context.resolver.monomorphiser.class_model_named(file.namespace)
         if model and not machinery.names.contains(file.namespace) {
@@ -603,7 +702,7 @@ func add_the_written_copies(path: String, names: List<String>) {
     var written = CopiesWritten(context)
     var copies = written.copies_of_the_file(path)
     var index = 0
-    while index < copies.count() {
+    while index < copies.count {
         var key = copies[index]
         names.append(key)
         index = index + 1
@@ -627,7 +726,7 @@ func member_named(element_class: Model.ClassModel, wanted: String): String {
         return "get_{wanted}"
     }
     fallback function
-    fallback function.parameters.is_empty()
+    fallback function.parameters.is_empty
     return wanted
 }
 
@@ -648,22 +747,39 @@ func union_shape_of(union_type: Model.Type, name: String): Model.ShapeModel {
     }
     var made = Model.ShapeModel(key, united.name)
     var fillers = context.program.fillers_of(key)
-    var member: Model.FunctionModel? = null
+    var answered = List<Model.FunctionModel>()
+    var holders = classes_holding(united, name)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var held = united.members[index]
         var model = context.class_of(held)
-        var answered = member_answered_by(model, name, shown)
-        if not member {
-            member = answered
-        }
+        var answering = member_answered_by(model, name, shown, holders)
+        answered.append(answering)
         fillers.append(held)
         index = index + 1
     }
-    crash member
+    var members = UnitedMembers(context, this)
+    var member = members.member_of_all(union_type, united, made, name, answered)
     made.members.append(member)
     context.program.shapes[key] = made
+    members.answer_through_every_class(made)
     return made
+}
+
+# ../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func classes_holding(united: Model.UnionModel, name: String): List<String> {
+    var holders = List<String>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        var model = context.class_of(held)
+        var getter = model.function_named("get_{name}")
+        if model.attribute_named(name) or model.function_named(name) or getter {
+            holders.append(model.shown)
+        }
+        index = index + 1
+    }
+    return holders
 }
 
 # ../../../../documentation/values_and_types.md#a-function-every-member-has-is-called-on-the-union
@@ -678,21 +794,13 @@ func shape_with_null_of(maybe: Model.Type, name: String): Model.ShapeModel? {
     }
     var model = context.class_of(present)
     var member = model.function_named(name)
-    if not member and name == "to_json" {
-        var json_writing = JsonWriting(context, this)
-        member = json_writing.to_json_of(model)
-    }
-    fallback member or name == "to_debug"
+    fallback member
     var shown = context.shown(maybe)
     var made = Model.ShapeModel(key, shown)
-    if member {
-        made.members.append(member)
-    }
+    made.members.append(member)
     var null_class = context.program.null_class()
     fallback made.is_answered_by_null(null_class)
-    if member {
-        context.need(member)
-    }
+    context.need(member)
     context.program.shapes[key] = made
     var shape_type = Model.Type('shape', key)
     var fitting = Fitting(context, this)
@@ -708,7 +816,7 @@ func is_answered_by_null(name: String): Boolean {
     fallback null_model
     var answered_by_null = null_model.function_named(name)
     fallback answered_by_null
-    return answered_by_null.parameters.is_empty()
+    return answered_by_null.parameters.is_empty
 }
 
 func union_copy_shape(union_type: Model.Type, united: Model.UnionModel, key: String, name: String): Model.ShapeModel {
@@ -726,7 +834,7 @@ func union_copy_shape(union_type: Model.Type, united: Model.UnionModel, key: Str
     context.program.shapes[key] = made
     var fillers = context.program.fillers_of(key)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var held = united.members[index]
         fillers.append(held)
         need_a_copy(held, name, made)
@@ -736,7 +844,8 @@ func union_copy_shape(union_type: Model.Type, united: Model.UnionModel, key: Str
 }
 
 func is_a_copy_name(name: String): Boolean {
-    return name == "copy" or name == "deep_copy" or name == "_deep_copy_in"
+    var language_names = Model.LanguageNames()
+    return name == language_names.copy_name or name == language_names.deep_copy_name or name == "_deep_copy_in"
 }
 
 func need_a_copy(filler: Model.Type, name: String, shape: Model.ShapeModel) {
@@ -762,14 +871,21 @@ func need_a_copy(filler: Model.Type, name: String, shape: Model.ShapeModel) {
     context.need(function)
 }
 
-func member_answered_by(model: Model.ClassModel, name: String, shown: String): Model.FunctionModel {
+func member_answered_by(
+    model: Model.ClassModel,
+    name: String,
+    shown: String,
+    holders: List<String>,
+): Model.FunctionModel {
     var attribute = model.attribute_named(name)
     if attribute {
+        var held_reads = HeldReads(context, this)
+        var read_type = held_reads.type_read_from(model, attribute)
         var is_an_attribute = true
         return Model.FunctionModel(
             name,
             model.key,
-            attribute.attribute_type,
+            read_type,
             null,
             null,
             null,
@@ -782,29 +898,31 @@ func member_answered_by(model: Model.ClassModel, name: String, shown: String): M
         )
     }
     var function = model.function_named(name)
-    if not function and name == "to_json" {
-        var json_writing = JsonWriting(context, this)
-        function = json_writing.to_json_of(model)
-    }
     if function {
         context.need(function)
         return function
     }
     var getter = model.function_named("get_{name}")
+    var names = Model.LanguageNames()
     var asked = shown
-    if name == "to_json" {
+    if name == names.value_text {
         asked = model.shown
     }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
-    var unknown_member_answer = unknown_member.check_a_function(context, getter, asked, name)
+    var unknown_member_answer = unknown_member.check_a_union_member(context, getter, asked, name, holders)
     context.tell(unknown_member_answer)
-    crash getter
-    context.need(getter)
+    var answer: Model.Type? = Model.Type('nothing', "")
+    if getter {
+        context.need(getter)
+        answer = getter.answer
+    } else {
+        go_on_past_a_mistake()
+    }
     var is_an_attribute = true
     return Model.FunctionModel(
         name,
         model.key,
-        getter.answer,
+        answer,
         null,
         null,
         null,
@@ -843,9 +961,9 @@ func argument_owner(): Model.Type? {
         var into: Model.FunctionModel = spread_into
         return parameters_of_a_call(into, current)
     }
-    var binding = current.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    var is_bound = not bound_pattern.pattern.is_empty() and not bound_pattern.class_key.is_empty()
+    var binding = current.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    var is_bound = not bound_pattern.pattern.is_empty and not bound_pattern.class_key.is_empty
     if is_bound {
         return Model.Type('parameters', "{bound_pattern.class_key}|{bound_pattern.pattern}")
     }
@@ -853,9 +971,9 @@ func argument_owner(): Model.Type? {
 }
 
 func parameters_of_a_call(into: Model.FunctionModel, current: Model.FunctionModel): Model.Type {
-    var binding = current.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    var is_the_pattern = into.name == bound_pattern.function and not bound_pattern.pattern.is_empty()
+    var binding = current.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    var is_the_pattern = into.name == bound_pattern.function and not bound_pattern.pattern.is_empty
     if is_the_pattern {
         return Model.Type('parameters', "{into.owner}|{bound_pattern.pattern}")
     }
@@ -869,7 +987,7 @@ func stable_object_key(model: Model.ClassModel): String {
     digest.add_text(context.current_class.key)
     digest.add_text(function_key)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         digest.add_text(attribute.name)
         digest.add_text(attribute.attribute_type.name)
@@ -881,14 +999,14 @@ func stable_object_key(model: Model.ClassModel): String {
     var layout = digest.digest_text()
     var ordinal = 1
     var seen = context.object_ordinals[layout]
-    if seen {
+    if seen.class == Integer {
         ordinal = seen + 1
     }
     context.object_ordinals[layout] = ordinal
     var key = "Literal_{layout}_{ordinal}"
     model.key = key
     var renamed = 0
-    while renamed < model.declared_attributes.count() {
+    while renamed < model.declared_attributes.count {
         var attribute = model.declared_attributes[renamed]
         attribute.owner = key
         renamed = renamed + 1
@@ -927,7 +1045,7 @@ func is_a_number_literal(expression: Compiler.Expression?): Boolean {
 
 func article_for(name: String): String {
     var first = name.slice(0, 1)
-    crash first
+    crash first.class == String
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first) {
         return "an"
@@ -947,7 +1065,7 @@ func type_arguments_of(written: Compiler.Expression?): List<AbstractSyntaxTree.S
 
 # ../../../documentation/architecture.md#a-failure-stops-its-own-check
 func go_on_past_a_mistake() {
-    var builds_every_line_it_reaches = gathering.goes_on
+    var builds_every_line_it_reaches = gathering.goes_on_past_a_mistake()
     crash builds_every_line_it_reaches
 }
 
@@ -964,7 +1082,7 @@ func fits_a_vector(element: Model.Type): Boolean {
 }
 
 func plain_text_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String? {
-    fallback literal.pieces.count() == 1
+    fallback literal.pieces.count == 1
     var piece = literal.pieces[0]
     fallback not piece.hole
     return piece.value()
@@ -972,83 +1090,17 @@ func plain_text_of(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): 
 
 func matching_functions(model: Model.ClassModel, pattern: String): List<Model.FunctionModel> {
     var fitting = Fitting(context, this)
-    if fitting.fits_the_pattern("equals", pattern) {
-        var equality = Equality(context, this)
-        equality.list_the_given_equals(model)
-    }
     var found = List<Model.FunctionModel>()
-    var listing = Reflection(context, this)
+    var functions = ListedFunctions(context, this).of(model)
     var index = 0
-    while index < model.declared_functions.count() {
-        var declared = model.declared_functions[index]
-        var fits = fitting.fits_the_pattern(declared.name, pattern)
-        if fits and listing.declarations.is_listed(declared) {
+    while index < functions.count {
+        var declared = functions[index]
+        if fitting.fits_the_pattern(declared.name, pattern) {
             found.append(declared)
         }
         index = index + 1
     }
-    var accessors = accessors_of(model, pattern)
-    var accessor_index = 0
-    while accessor_index < accessors.count() {
-        var accessor = accessors[accessor_index]
-        context.need(accessor)
-        found.append(accessor)
-        accessor_index = accessor_index + 1
-    }
     return found
-}
-
-# ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func accessors_of(model: Model.ClassModel, pattern: String): List<Model.FunctionModel> {
-    var found = List<Model.FunctionModel>()
-    var own_type = model.type_of_an_instance()
-    if own_type.kind != 'object' or model.key == "String" {
-        return found
-    }
-    var names = Model.AccessorNames()
-    var index = 0
-    while index < model.declared_attributes.count() {
-        var attribute = model.declared_attributes[index]
-        var getter_name = names.getter_of(attribute.name)
-        var setter_name = names.setter_of(attribute.name)
-        add_an_accessor(found, model, getter_name, pattern)
-        add_an_accessor(found, model, setter_name, pattern)
-        index = index + 1
-    }
-    return found
-}
-
-func add_an_accessor(found: List<Model.FunctionModel>, model: Model.ClassModel, name: String, pattern: String) {
-    var fitting = Fitting(context, this)
-    if pattern.is_empty() {
-        fallback not name.starts_with("_")
-    } else {
-        fallback fitting.fits_the_pattern(name, pattern)
-    }
-    fallback not model.function_named(name)
-    var templates = Templates(context, this)
-    fallback not templates.member_template_of(model, name)
-    var automatic = AutomaticAccessors(context)
-    var made = automatic.accessor_named(model, name)
-    fallback made
-    found.append(made)
-}
-
-# ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func names_an_accessor(model: Model.ClassModel, name: String): Boolean {
-    var own_type = model.type_of_an_instance()
-    fallback own_type.kind == 'object' and model.key != "String"
-    var names = Model.AccessorNames()
-    var written = names.written_by(name)
-    if not written.is_empty() and model.attribute_named(written) {
-        return true
-    }
-    var read = names.read_by(name)
-    fallback not read.is_empty()
-    if model.attribute_named(read) {
-        return true
-    }
-    return false
 }
 
 func literal_place_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): Integer {
@@ -1056,21 +1108,64 @@ func literal_place_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpr
         return -1
     }
     var place: Integer? = literal.text
-    if not place {
+    if place.class != Integer {
         return -1
     }
     return place
 }
 
+# ../../../../documentation/functions_and_operators.md#a-copy-keeps-what-each-line-means
+func came_in_for_a_type(of_type: Model.Type): Boolean {
+    fallback context.current_function.typed_copy
+    var present = of_type.present()
+    var taken = context.current_function.parameters
+    var index = 0
+    while index < context.current_function.typed_copy.declared_parameters.count and index < taken.count {
+        var declared = context.current_function.typed_copy.declared_parameters[index]
+        var given = taken[index]
+        if stands_for_a_type(present, given.parameter_type, declared.parameter_type) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/functions_and_operators.md#a-copy-keeps-what-each-line-means
+func stands_for_a_type(present: Model.Type, given: Model.Type, wanted: Model.Type): Boolean {
+    var given_present = given.present()
+    var wanted_present = wanted.present()
+    if wanted_present.kind == 'shape' or wanted_present.kind == 'union' {
+        return given_present.is_the_same_as(present)
+    }
+    fallback given_present.kind == 'object' and wanted_present.kind == 'object'
+    fallback context.has_a_class(given_present) and context.has_a_class(wanted_present)
+    var given_model = context.class_of(given_present)
+    var wanted_model = context.class_of(wanted_present)
+    var names = wanted_model.bound_types.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var given_inside = given_model.bound_types[name]
+        var wanted_inside = wanted_model.bound_types[name]
+        if given_inside and wanted_inside and stands_for_a_type(present, given_inside, wanted_inside) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func every_member_reads_its_class(union_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, this)
     var united = fitting.union_model_of(union_type)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var held = united.members[index]
         fallback context.has_a_class(held)
         var model = context.class_of(held)
-        fallback model.attribute_named("class") or model.function_named("get_class")
+        fallback model.attribute_named(language_names.class_member) or model.function_named(language_names.class_getter)
         index = index + 1
     }
     return true
@@ -1086,7 +1181,7 @@ func key_name_of(written: Compiler.Expression?): String? {
 # ../../../../documentation/reflection.md#known-while-compiling
 func known_key_name_of(written: Compiler.Expression?): String? {
     var literal = key_name_of(written)
-    if literal {
+    if literal.class == String {
         return literal
     }
     fallback written

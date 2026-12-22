@@ -1,0 +1,331 @@
+var position = 0
+
+var _text = ""
+var _expected = ""
+var _depth = 0
+var _deepest = 1000
+var _lowercase_e_code = 101
+var _lowercase_f_code = 102
+var _lowercase_n_code = 110
+var _lowercase_r_code = 114
+var _lowercase_t_code = 116
+var _lowercase_u_code = 117
+var _opening_brace_code = 123
+var _first_high_surrogate = 55296
+var _first_low_surrogate = 56320
+var _largest_unicode = 1114111
+var _highest_surrogate = 57343
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func parsed(text: String): Json? {
+    _text = text
+    position = 0
+    _expected = ""
+    _depth = 0
+    var made = _parse_value()
+    _skip_space()
+    if position < _text.length {
+        _fail("the end of the text")
+    }
+    fallback _expected.is_empty
+    return made
+}
+
+func _parse_value(): Json {
+    _skip_space()
+    var made = Json()
+    if position >= _text.length {
+        _fail("a value")
+        return made
+    }
+    var code = _text.byte_at(position)
+    if code == 34 {
+        made.value = _read_text()
+    } else if code == _opening_brace_code or code == 91 {
+        _parse_nested(made, code)
+    } else if code == _lowercase_t_code or code == _lowercase_f_code {
+        made.value = _read_boolean()
+    } else if code == _lowercase_n_code {
+        _expect("null")
+    } else {
+        made.value = _read_number()
+    }
+    return made
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func _parse_nested(made: Json, code: Integer) {
+    _depth = _depth + 1
+    if _depth > _deepest {
+        _fail("at most {_deepest} levels of nesting")
+    } else if code == _opening_brace_code {
+        made.value = _parse_members()
+    } else {
+        made.value = _parse_items()
+    }
+    _depth = _depth - 1
+}
+
+func _parse_items(): List<Json> {
+    var items = List<Json>()
+    _expect("[")
+    var more = not _consume("]")
+    while more and not _failed() {
+        var item = _parse_value()
+        items.append(item)
+        more = _consume(",")
+        if not more {
+            _expect("]")
+        }
+    }
+    return items
+}
+
+func _parse_members(): Dictionary<String, Json> {
+    var members = Dictionary<String, Json>()
+    _expect("\{")
+    var more = not _consume("}")
+    while more and not _failed() {
+        var key = _read_text()
+        _expect(":")
+        var member = _parse_value()
+        members[key] = member
+        more = _consume(",")
+        if not more {
+            _expect("}")
+        }
+    }
+    return members
+}
+
+func _read_number(): Double {
+    _skip_space()
+    var start = position
+    _skip_number()
+    fallback not _failed()
+    var sliced = _text.slice(start, position)
+    crash sliced.class == String
+    var number: Double? = sliced
+    if number.class == Double and number.is_finite {
+        return number
+    }
+    _fail("a number")
+    return 0.0
+}
+
+func _failed(): Boolean {
+    return not _expected.is_empty
+}
+
+func _fail(wanted: String) {
+    if _expected.is_empty {
+        _expected = wanted
+    }
+}
+
+func _skip_space() {
+    var spacing = true
+    while spacing and position < _text.length {
+        var code = _text.byte_at(position)
+        spacing = code == 32 or code == 9 or code == 10 or code == 13
+        if spacing {
+            position = position + 1
+        }
+    }
+}
+
+func _consume(token: String): Boolean {
+    _skip_space()
+    var end = position + token.length
+    fallback end <= _text.length
+    var found = _text.slice(position, end)
+    crash found.class == String
+    if found == token {
+        position = end
+        return true
+    }
+    return false
+}
+
+func _expect(token: String) {
+    var found = _consume(token)
+    if not found {
+        _fail("'{token}'")
+    }
+}
+
+func _read_boolean(): Boolean {
+    var is_true = _consume("true")
+    if is_true {
+        return true
+    }
+    var is_false = _consume("false")
+    if not is_false {
+        _fail("true or false")
+    }
+    return false
+}
+
+func _skip_number() {
+    _skip_if(45)
+    var whole_digits = _skip_digits()
+    if whole_digits == 0 {
+        _fail("a number")
+        return
+    }
+    if _skip_character(46) {
+        var fraction_digits = _skip_digits()
+        if fraction_digits == 0 {
+            _fail("a digit after '.'")
+        }
+    }
+    if _skip_character(_lowercase_e_code) or _skip_character(69) {
+        if not _skip_character(43) {
+            _skip_if(45)
+        }
+        var exponent_digits = _skip_digits()
+        if exponent_digits == 0 {
+            _fail("a digit in the exponent")
+        }
+    }
+}
+
+func _read_text(): String {
+    var opened = _consume("\"")
+    if not opened {
+        _fail("text in double quotes")
+        return ""
+    }
+    var made = String()
+    var start = position
+    var closed = false
+    while not closed and position < _text.length and _expected.is_empty {
+        var code = _text.byte_at(position)
+        if code == 34 {
+            var last_run = _text.slice(start, position)
+            crash last_run.class == String
+            made = made + last_run
+            position = position + 1
+            closed = true
+        } else if code == 92 {
+            var run = _text.slice(start, position)
+            crash run.class == String
+            var escaped = _read_escape()
+            made = made + run + escaped
+            start = position
+        } else {
+            position = position + 1
+        }
+    }
+    if not closed {
+        _fail("'\"' to close the text")
+    }
+    return made
+}
+
+func _read_escape(): String {
+    position = position + 1
+    var code = 0
+    if position < _text.length {
+        code = _text.byte_at(position)
+    }
+    position = position + 1
+    if code == 34 or code == 92 or code == 47 {
+        var sliced = _text.slice(position - 1, position)
+        crash sliced.class == String
+        return sliced
+    }
+    if code == _lowercase_n_code {
+        return "\n"
+    } else if code == _lowercase_t_code {
+        return "\t"
+    } else if code == _lowercase_r_code {
+        return "\r"
+    } else if code == 98 {
+        return _text_of(8)
+    } else if code == _lowercase_f_code {
+        return _text_of(12)
+    } else {
+        return _unicode_escape_of(code)
+    }
+}
+
+func _unicode_escape_of(code: Integer): String {
+    if code != _lowercase_u_code {
+        _fail("an escape: one of \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\u")
+        return ""
+    }
+    var code_point = _read_hexadecimal()
+    if code_point >= _first_high_surrogate and code_point < _first_low_surrogate and _consume("\\u") {
+        var low = _read_hexadecimal()
+        code_point = 65536 + (code_point - _first_high_surrogate) * 1024 + low - _first_low_surrogate
+    }
+    var is_a_surrogate = code_point >= _first_high_surrogate and code_point <= _highest_surrogate
+    if code_point < 0 or code_point > _largest_unicode or is_a_surrogate {
+        _fail("a \\u escape naming a Unicode character, or a high surrogate's escape followed by a low one's")
+        return ""
+    }
+    return _text_of(code_point)
+}
+
+func _read_hexadecimal(): Integer {
+    var value = 0
+    var digits = 0
+    while digits < 4 {
+        var digit = _hexadecimal_digit(position)
+        if digit < 0 {
+            _fail("four hexadecimal digits after \\u")
+            return 0
+        }
+        value = value * 16 + digit
+        position = position + 1
+        digits = digits + 1
+    }
+    return value
+}
+
+func _hexadecimal_digit(at: Integer): Integer {
+    if at >= _text.length {
+        return -1
+    }
+    var code = _text.byte_at(at)
+    if code >= 48 and code <= 57 {
+        return code - 48
+    }
+    if code >= 97 and code <= _lowercase_f_code {
+        return code - 87
+    }
+    if code >= 65 and code <= 70 {
+        return code - 55
+    }
+    return -1
+}
+
+func _text_of(code_point: Integer): String {
+    return Rune(code_point)
+}
+
+func _skip_if(code: Integer) {
+    fallback _skip_character(code)
+}
+
+func _skip_character(code: Integer): Boolean {
+    if position < _text.length and _text.byte_at(position) == code {
+        position = position + 1
+        return true
+    }
+    return false
+}
+
+func _skip_digits(): Integer {
+    var start = position
+    var digit = true
+    while digit and position < _text.length {
+        var code = _text.byte_at(position)
+        digit = code >= 48 and code <= 57
+        if digit {
+            position = position + 1
+        }
+    }
+    return position - start
+}

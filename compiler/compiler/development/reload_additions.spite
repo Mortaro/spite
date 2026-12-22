@@ -19,7 +19,7 @@ func ReloadAdditions(plan: BuildPlan) {
 
 # ../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_each_allocation(lowering: LowIntermediaryRepresentation.Lowering): Boolean {
-    return lowering.layout.program.order.count() > _most_walked_classes
+    return lowering.layout.program.order.count > _most_walked_classes
 }
 
 # ../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
@@ -135,7 +135,7 @@ func start_the_reloader(
     waits.keep_the_main_thread(lowering, objects)
     var arguments = List<Integer>()
     arguments.append(point)
-    if not starting.parameters.is_empty() {
+    if not starting.parameters.is_empty {
         arguments.append(entry_object)
     }
     var starting_key = starting.key()
@@ -199,7 +199,7 @@ func call_the_prompt(
     var lowering_counting = LowIntermediaryRepresentation.Lowering.Counting(lowering.state)
     var arguments = List<Integer>()
     arguments.append(prompt_object)
-    if not serving.parameters.is_empty() {
+    if not serving.parameters.is_empty {
         arguments.append(entry_object)
     }
     var prompt_key = serving.key()
@@ -250,7 +250,7 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
     var host = stage.layout.program.running.host()
     var fill_keys = List<String>()
     var fill_index = 0
-    while fill_index < stage.high.context.fills.count() {
+    while fill_index < stage.high.context.fills.count {
         var fill = stage.high.context.fills[fill_index]
         var fill_key = fill.function.key()
         fill_keys.append(fill_key)
@@ -258,10 +258,10 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
     }
     var digests = LowIntermediaryRepresentation.UnchangedFunctions(stage.program)
     var index = 0
-    while index < stage.program.lowered_functions.count() {
+    while index < stage.program.lowered_functions.count {
         var function = stage.program.lowered_functions[index]
         var running = host.lowered_digests[function.key]
-        if running and fill_keys.contains(function.key) {
+        if running.class == String and fill_keys.contains(function.key) {
             digests.note_a_digest(function)
             if stage.program.lowered_digests[function.key] != running {
                 changed.append(function.key)
@@ -277,7 +277,7 @@ func read_again(stage: LowIntermediaryRepresentation.Lowering): List<String> {
     var found = List<String>()
     var host = stage.layout.program.running.host()
     var index = 0
-    while index < host.unread.count() {
+    while index < host.unread.count {
         var key = host.unread[index]
         if not stage.high.left_unread.contains(key) {
             found.append(key)
@@ -293,7 +293,7 @@ func lower_the_reload_fills(stage: LowIntermediaryRepresentation.Lowering): Dict
     var host = stage.layout.program.running.host()
     var again = read_again(stage)
     var index = 0
-    while index < stage.high.built_functions.count() {
+    while index < stage.high.built_functions.count {
         var function = stage.high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
             lower_a_reload_fill(stage, function, host, fills, again)
@@ -313,23 +313,23 @@ func lower_a_reload_fill(
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner
     var running = host.layouts[owner.key]
-    fallback running
+    fallback running.class == String
     var now = stage.layout.described(owner)
     fallback running != now or reads_one_again(owner, again)
     var places = stage.layout.running_places(owner)
     var uses = HighIntermediaryRepresentation.AttributeUses()
     var spans = uses.spans_of(owner, function.body)
-    fallback spans.count() == owner.declared_attributes.count()
+    fallback spans.count == owner.declared_attributes.count
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         var shown = stage.layout.shown_attribute(attribute)
         var was = places[attribute.name]
-        var is_kept = was and was.starts_with("{shown}@")
+        var is_kept = was.class == String and was.starts_with("{shown}@")
         var is_read_again = again.contains("{owner.key}.{attribute.name}")
         var span = spans[index]
-        crash span
+        crash span.class == List<Compiler.Statement>
         if not is_kept or is_read_again {
             span.each(body.statements.append)
         }
@@ -353,7 +353,7 @@ func lower_a_reload_fill(
 # ../../documentation/hot_reload.md#a-reload-makes-a-default-it-reads-again
 func reads_one_again(owner: Model.ClassModel, again: List<String>): Boolean {
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         if again.contains("{owner.key}.{attribute.name}") {
             return true
@@ -370,7 +370,7 @@ func lower_the_reload_texts(stage: LowIntermediaryRepresentation.Lowering): Dict
     var reading = Model.LiteralDefaults()
     var now = reading.of(stage.layout.program)
     var index = 0
-    while index < stage.high.built_functions.count() {
+    while index < stage.high.built_functions.count {
         var function = stage.high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
             lower_a_text_settle(stage, function, host, now, texts)
@@ -387,32 +387,33 @@ func lower_a_text_settle(
     now: Dictionary<String, String>,
     texts: Dictionary<String, String>,
 ) {
+    var language_names = Model.LanguageNames()
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner and stage.layout.class_ids.contains(owner.key)
     var text_class = stage.high.model.class_named("String")
     fallback text_class
-    var equals = text_class.function_named("equals")
+    var equals = text_class.function_named(language_names.equals_name)
     fallback equals
     var equals_key = equals.key()
     fallback stage.is_built(equals_key)
     var uses = HighIntermediaryRepresentation.AttributeUses()
     var spans = uses.spans_of(owner, function.body)
-    fallback spans.count() == owner.declared_attributes.count()
+    fallback spans.count == owner.declared_attributes.count
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         var span = spans[index]
-        crash span
+        crash span.class == List<Compiler.Statement>
         var key = "{owner.key}.{attribute.name}"
         var running = host.defaults[key]
         var written = now[key]
-        if running and written and running != written {
+        if running.class == String and written.class == String and running != written {
             settle_a_text(owner, attribute, running, span, equals, body)
         }
         index = index + 1
     }
-    fallback not body.statements.is_empty()
+    fallback not body.statements.is_empty
     var variant = HighIntermediaryRepresentation.HighFunction(function.function, body)
     var lowering_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
     lowering_state.start_from(stage.layout, stage.program, stage.singleton_slots)
@@ -438,10 +439,10 @@ func settle_a_text(
 ) {
     var prefix = "text\t"
     fallback running.starts_with(prefix)
-    var prefix_length = prefix.length()
-    var length = running.length()
+    var prefix_length = prefix.length
+    var length = running.length
     var raw = running.slice(prefix_length, length)
-    fallback raw
+    fallback raw.class == String
     var no_hole: Compiler.Expression? = null
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(raw, no_hole)
     var old_text = piece.value()

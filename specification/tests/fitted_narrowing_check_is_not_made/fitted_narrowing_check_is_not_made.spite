@@ -1,13 +1,20 @@
 var console = Console()
 var program = Program()
 
-var _value = 77
+var values = List<Integer>()
 
 func FittedNarrowingCheckIsNotMade() {
-    var crashed_answer = crashed(_value)
-    var fell_answer = fell(_value)
-    var tested_answer = tested(_value)
-    var kept_answer = kept(_value)
+    var path = program.executable_path()
+    crash path.class == String
+    values.append(77)
+    var length = path.length
+    values.append(length)
+    var value = values[0]
+    crash value.class == Integer
+    var crashed_answer = crashed(value)
+    var fell_answer = fell(value)
+    var tested_answer = tested(value)
+    var kept_answer = kept(value)
     console.print(crashed_answer, fell_answer, tested_answer, kept_answer)
     var lines = function_lines()
     var crash_path = has_a_cold_path(lines, "crashed")
@@ -23,21 +30,21 @@ func FittedNarrowingCheckIsNotMade() {
 func crashed(value: Integer): Integer {
     var masked = value.bits_and(15)
     var maybe: Tiny? = masked
-    crash maybe
+    crash maybe.class == Tiny
     return maybe
 }
 
 func fell(value: Integer): Integer {
     var low = value.bits_and(7)
     var maybe: Byte? = low
-    fallback maybe
+    fallback maybe.class == Byte
     return maybe
 }
 
 func tested(value: Integer): Integer {
     var low = value.bits_and(3)
     var maybe: Short? = low
-    if maybe {
+    if maybe.class == Short {
         return maybe
     } else {
         return 99
@@ -46,26 +53,26 @@ func tested(value: Integer): Integer {
 
 func kept(value: Integer): Integer {
     var maybe: Tiny? = value
-    crash maybe
+    crash maybe.class == Tiny
     return maybe
 }
 
 func function_lines(): List<String> {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var map_path: Path? = "{stem}.functions"
     crash map_path
     var map = File(map_path)
     var text = map.read_as_string()
-    crash text
+    crash text.class == String
     return text.split("\n")
 }
 
 func has_a_cold_path(lines: List<String>, function: String): Boolean {
     var ending = ".{function}$cold0"
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var trimmed = line.replace("\r", "")
         if trimmed.ends_with(ending) {

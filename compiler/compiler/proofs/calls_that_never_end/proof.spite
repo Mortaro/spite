@@ -1,0 +1,123 @@
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var rule = Validators.HighIntermediaryRepresentation.CallThatNeverEnds.Validator()
+var library = Mapping.LibraryFile()
+var written_members = Symbols.Written.Members()
+var walk = CallWalk()
+var calling = Dictionary<String, Model.FunctionModel>()
+var certain = Dictionary<String, List<String>>()
+var certain_lines = Dictionary<String, Integer>()
+var told = List<String>()
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func check(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    context = high.context
+    walk = CallWalk()
+    calling = Dictionary<String, Model.FunctionModel>()
+    certain = Dictionary<String, List<String>>()
+    certain_lines = Dictionary<String, Integer>()
+    told = List<String>()
+    high.built_functions.each(walk.gather)
+    high.checked_functions.each(walk.gather)
+    walk.settle()
+    high.built_functions.each(note_the_certain_calls)
+    high.checked_functions.each(note_the_certain_calls)
+    var keys = certain.keys
+    keys.each(judge)
+}
+
+func note_the_certain_calls(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key()
+    fallback walk.calls_back(key)
+    var calls = walk.certain_calls_of(built)
+    fallback not calls.is_empty
+    calling[key] = built.function
+    certain[key] = calls
+    var index = 0
+    while index < calls.count {
+        var called = calls[index]
+        var line = walk.lines[called]
+        crash line.class == Integer
+        certain_lines["{key}>{called}"] = line
+        index = index + 1
+    }
+}
+
+func judge(key: String) {
+    var function = calling[key]
+    crash function
+    var owner = context.program.class_named(function.owner)
+    fallback owner and is_the_programs(function, owner) and not told.contains(key)
+    var steps = way_back_to(key)
+    var first = steps.first
+    fallback first.class == String
+    steps.each(told.append)
+    context.current_class = owner
+    context.current_function = function
+    var line = certain_lines["{key}>{first}"]
+    crash line.class == Integer
+    var called = steps.map(function_of)
+    var answer = rule.check(context, line, called)
+    context.tell(answer)
+}
+
+func function_of(key: String): Model.FunctionModel {
+    var function = calling[key]
+    crash function
+    return function
+}
+
+func is_the_programs(function: Model.FunctionModel, owner: Model.ClassModel): Boolean {
+    fallback function.declaration and not function.is_synthetic and not function.is_written_by_the_compiler
+    fallback not written_members.is_a_written_member(function.declaration)
+    if function.declaration.path.is_empty {
+        return not library.holds(owner.file.path)
+    }
+    return not library.holds(function.declaration.path)
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func way_back_to(start: String): List<String> {
+    var reached_from = Dictionary<String, String>()
+    var waiting = [start]
+    var index = 0
+    while index < waiting.count and not reached_from.contains(start) {
+        var caller = waiting[index]
+        var calls = certain[caller]
+        if calls.class == List<String> {
+            note_the_reached(caller, calls, reached_from, waiting)
+        }
+        index = index + 1
+    }
+    fallback reached_from.contains(start)
+    var steps = [start]
+    var step = reached_from[start]
+    while step.class == String and step != start {
+        steps.insert(0, step)
+        step = reached_from[step]
+    }
+    return steps
+}
+
+func note_the_reached(
+    caller: String,
+    calls: List<String>,
+    reached_from: Dictionary<String, String>,
+    waiting: List<String>,
+) {
+    var index = 0
+    while index < calls.count {
+        var called = calls[index]
+        if not reached_from.contains(called) {
+            reached_from[called] = caller
+            waiting.append(called)
+        }
+        index = index + 1
+    }
+}

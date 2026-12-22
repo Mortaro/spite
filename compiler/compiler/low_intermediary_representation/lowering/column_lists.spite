@@ -37,9 +37,10 @@ func declares_an_item(declare: HighIntermediaryRepresentation.Statements.Declare
 }
 
 func declares_a_read(name: String, read: Compiler.Value?, shown: String): Boolean {
-    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == "get_at" {
+    var language_names = Model.LanguageNames()
+    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == language_names.get_at_name {
         var list_key = listed_by(read)
-        fallback not list_key.is_empty()
+        fallback not list_key.is_empty
         note_an_item(name, read, true, shown)
         return true
     }
@@ -60,14 +61,14 @@ func declares_a_part_of(name: String, item: String, room: Model.AttributeModel):
     var held = lowering.state.layout.program.class_named(room.attribute_type.name)
     crash held
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var part = held.declared_attributes[index]
         var key = "{item}.{room.name}.{part.name}"
         var address = lowering.state.column_addresses[key]
-        crash address
+        crash address.class == Integer
         lowering.state.column_addresses["{name}.{part.name}"] = address
         var region = lowering.state.column_regions[key]
-        crash region
+        crash region.class == String
         lowering.state.column_regions["{name}.{part.name}"] = region
         index = index + 1
     }
@@ -88,9 +89,10 @@ func handed_out_whole(class_key: String): Lowered {
 }
 
 func declares_a_held(name: String, call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "_read_value" and not call.function.has_a_body()
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.name == library_members.list_read_value and not call.function.has_a_body()
     var list_key = listed_by(call)
-    fallback not list_key.is_empty()
+    fallback not list_key.is_empty
     note_an_item(name, call, false, "")
     return true
 }
@@ -101,9 +103,9 @@ func note_an_item(name: String, call: HighIntermediaryRepresentation.Values.Call
     var storage = place[0]
     var capacity = place[1]
     var index = place[2]
-    crash storage
-    crash capacity
-    crash index
+    crash storage.class == Integer
+    crash capacity.class == Integer
+    crash index.class == Integer
     lowering.state.column_items[name] = list_key
     lowering.state.column_storages[name] = storage
     lowering.state.column_capacities[name] = capacity
@@ -111,7 +113,7 @@ func note_an_item(name: String, call: HighIntermediaryRepresentation.Values.Call
     var element_key = element_of(list_key)
     var ordered = ordered_attributes(element_key)
     var attribute_index = 0
-    while attribute_index < ordered.count() {
+    while attribute_index < ordered.count {
         var attribute = ordered[attribute_index]
         var address = column_address(element_key, attribute, place)
         lowering.state.column_addresses["{name}.{attribute.name}"] = address
@@ -131,7 +133,7 @@ func element_of(list_key: String): String {
 func address_of(object: Compiler.Value?, attribute: Model.AttributeModel): Integer {
     var key = column_key_of(object, attribute)
     var known = lowering.state.column_addresses[key]
-    if known {
+    if known.class == Integer {
         return known
     }
     if is_a_room_of_an_item(object, attribute) {
@@ -139,7 +141,7 @@ func address_of(object: Compiler.Value?, attribute: Model.AttributeModel): Integ
         return stopped.value
     }
     var place = place_of_the_object(object)
-    if place.is_empty() {
+    if place.is_empty {
         return -1
     }
     return column_address(attribute.owner, attribute, place)
@@ -169,7 +171,7 @@ func column_key_of_a_part(
 func region_of(object: Compiler.Value?, attribute: Model.AttributeModel): String {
     var key = column_key_of(object, attribute)
     var known = lowering.state.column_regions[key]
-    if known {
+    if known.class == String {
         return known
     }
     return "{attribute.owner}.{attribute.name}"
@@ -253,9 +255,9 @@ func place_of_a_name(name: String): List<Integer> {
     var storage = lowering.state.column_storages[name]
     var capacity = lowering.state.column_capacities[name]
     var index = lowering.state.column_indices[name]
-    crash storage
-    crash capacity
-    crash index
+    crash storage.class == Integer
+    crash capacity.class == Integer
+    crash index.class == Integer
     var place = List<Integer>()
     place.append(storage)
     place.append(capacity)
@@ -264,9 +266,10 @@ func place_of_a_name(name: String): List<Integer> {
 }
 
 func place_of_a_read(read: Compiler.Value?, shown: String): List<Integer> {
+    var language_names = Model.LanguageNames()
     var nowhere = List<Integer>()
-    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == "get_at" {
-        if listed_by(read).is_empty() {
+    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == language_names.get_at_name {
+        if listed_by(read).is_empty {
             return nowhere
         }
         return place_of(read, true, shown)
@@ -278,9 +281,9 @@ func column_address(element_key: String, attribute: Model.AttributeModel, place:
     var storage = place[0]
     var capacity = place[1]
     var index = place[2]
-    crash storage
-    crash capacity
-    crash index
+    crash storage.class == Integer
+    crash capacity.class == Integer
+    crash index.class == Integer
     var before = bytes_before(element_key, attribute)
     var size = size_of(attribute)
     var before_register = lowering.constant(before)
@@ -324,7 +327,7 @@ func ordered_attributes(element_key: String): List<Model.AttributeModel> {
     crash element
     var flattened = List<Model.AttributeModel>()
     var flattening = 0
-    while flattening < element.declared_attributes.count() {
+    while flattening < element.declared_attributes.count {
         var attribute = element.declared_attributes[flattening]
         add_a_column(element_key, attribute, flattened)
         flattening = flattening + 1
@@ -332,7 +335,7 @@ func ordered_attributes(element_key: String): List<Model.AttributeModel> {
     var ordered = List<Model.AttributeModel>()
     var sizes = [8, 4, 2, 1]
     var size_index = 0
-    while size_index < sizes.count() {
+    while size_index < sizes.count {
         var size = sizes[size_index]
         add_the_attributes_of_size(flattened, size, ordered)
         size_index = size_index + 1
@@ -349,7 +352,7 @@ func add_a_column(element_key: String, attribute: Model.AttributeModel, flattene
     var held = lowering.state.layout.program.class_named(attribute.attribute_type.name)
     crash held
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var part = held.declared_attributes[index]
         var column = Model.AttributeModel("{attribute.name}.{part.name}", element_key, part.attribute_type, null, false)
         flattened.append(column)
@@ -363,7 +366,7 @@ func add_the_attributes_of_size(
     ordered: List<Model.AttributeModel>,
 ) {
     var index = 0
-    while index < attributes.count() {
+    while index < attributes.count {
         var attribute = attributes[index]
         if size_of(attribute) == size {
             ordered.append(attribute)
@@ -376,7 +379,7 @@ func bytes_before(element_key: String, attribute: Model.AttributeModel): Integer
     var ordered = ordered_attributes(element_key)
     var total = 0
     var index = 0
-    while index < ordered.count() {
+    while index < ordered.count {
         var listed = ordered[index]
         if listed.name == attribute.name {
             return total
@@ -431,7 +434,7 @@ func write_an_item(list: Integer, list_key: String, at: Integer, object: Lowered
     place.append(at)
     var ordered = ordered_attributes(element_type.name)
     var index = 0
-    while index < ordered.count() {
+    while index < ordered.count {
         var attribute = ordered[index]
         copy_an_attribute(element_type.name, attribute, object.value, place)
         index = index + 1
@@ -460,15 +463,15 @@ func load_a_column_value(element_key: String, attribute: Model.AttributeModel, o
     var lowering_values = Values(lowering.state)
     var region = "{element_key}.{attribute.name}"
     var names = attribute.name.split(".")
-    if names.count() == 1 {
+    if names.count == 1 {
         return lowering_values.load_attribute_in(object, attribute, region)
     }
     var element = lowering.state.layout.program.class_named(element_key)
     crash element
     var room_name = names[0]
     var part_name = names[1]
-    crash room_name
-    crash part_name
+    crash room_name.class == String
+    crash part_name.class == String
     var room = element.attribute_named(room_name)
     crash room
     var held = lowering.state.layout.program.class_named(room.attribute_type.name)
@@ -483,14 +486,15 @@ func load_a_column_value(element_key: String, attribute: Model.AttributeModel, o
 }
 
 func write_the_reserve(list_key: String) {
+    var library_members = Symbols.LibraryMembers()
     var owner = lowering.state.layout.program.class_named(list_key)
     crash owner
     var element_type = owner.bound_types["$element_type"]
     crash element_type
     var list = lowering.state.locals["this"]
     var wanted = lowering.state.locals["wanted"]
-    crash list
-    crash wanted
+    crash list.class == Integer
+    crash wanted.class == Integer
     var capacity = load_a_field(owner, list, "_capacity", 'bits_32')
     var fits = lowering.new_register()
     var comparing = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', wanted, capacity, true)
@@ -522,7 +526,7 @@ func write_the_reserve(list_key: String) {
     var resizing = LowIntermediaryRepresentation.Instructions.Call(-1, "Buffer._reserve", passed, -1, false)
     lowering.emit(resizing)
     move_the_columns(owner, element_type.name, list, capacity, grown)
-    var capacity_attribute = owner.attribute_named("_capacity")
+    var capacity_attribute = owner.attribute_named(library_members.list_capacity)
     crash capacity_attribute
     var offset = lowering.state.layout.offset_of(capacity_attribute)
     var stored = LowIntermediaryRepresentation.Instructions.Store(
@@ -592,7 +596,7 @@ func move_the_columns(owner: Model.ClassModel, element_key: String, list: Intege
     var storage = lowering.storage_of(buffer)
     var length = load_a_field(owner, list, "_length", 'bits_32')
     var ordered = ordered_attributes(element_key)
-    var index = ordered.count() - 1
+    var index = ordered.count - 1
     while index > 0 {
         var attribute = ordered[index]
         crash attribute

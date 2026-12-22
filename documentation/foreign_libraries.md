@@ -330,7 +330,7 @@ memory is a **room**, made with the size C is told:
 
 | Class | C writes | Read back |
 |---|---|---|
-| `DynamicLibrary.CBuffer(size)` | `size` bytes | set `count` to what C wrote (it starts at `size`), then cast into `Buffer` (the first `count` bytes) or `String` (the UTF-8 text before the first zero) |
+| `DynamicLibrary.CBuffer(size)` | `size` bytes | set `count` to what C wrote (it starts at `size`), then cast into `Buffer?` (the first `count` bytes) or `String?` (the UTF-8 text before the first zero); a `count` below 0 or past `size` is C's mistake and casts to `null`, never to bytes the room did not get |
 | `DynamicLibrary.CWideBuffer(size)` | `size` UTF-16 characters (Windows) | cast into `String`, the text before the first zero |
 
 A room crosses as the address of its memory. How big it must be is C's to say, so the retry is plain Spite: the
@@ -351,7 +351,7 @@ func ARoom() {
         DynamicLibrary.CInt,
     )
     var directory = working_directory()
-    var is_read = directory.length() > 0
+    var is_read = directory.length > 0
     console.print(is_read)
 }
 
@@ -497,16 +497,16 @@ write past its room does, and the cast answers `null` when C handed out a null p
 
 ```gdscript
 func fill(device: Long, memory: Long, vertices: List<Float>) {
-    var size = vertices.count() * 4
+    var size = vertices.count * 4
     var mapped = DynamicLibrary.CMemory(size)
     var result = map_memory(device, memory, 0, size, 0, mapped)
     crash result == 0
     var bytes: Buffer? = mapped
-    crash bytes
+    crash bytes.class == Buffer
     var index = 0
-    while index < vertices.count() {
+    while index < vertices.count {
         var vertex = vertices[index]
-        crash vertex
+        crash vertex.class == Float
         bytes.write_float_little_endian_at(index * 4, vertex)
         index = index + 1
     }
@@ -711,8 +711,9 @@ object that holds a `ForeignCallback` is a compile error at the call: a copy wou
 deep copy would make a second callback C was never given. `copy()` is refused when the class's own attributes
 hold one (`ForeignCallback`, `ForeignCallback?`, or as a type argument, `List<ForeignCallback>`); `deep_copy()`
 also when any class it would reach through attributes, lists, unions or a `type` holds one, stopping at a class
-that declares its own `deep_copy()`. The words name the class and the attribute; make another object, which
-registers its own callback, instead:
+that declares its own `deep_copy()`. The same holds for a copy taken as a function value (`var copier = listener.copy`)
+and for one called on a union with such a class among its members. The words name the class and the attribute; make
+another object, which registers its own callback, instead:
 
 ```text
 error: a copy of Listener would share the C registration in '_ticking': C calls back the one object that registered it, so make another Listener instead of copying this one
@@ -835,7 +836,7 @@ that sums an array, exported from a library built as `libmeasure.so`:
 #[no_mangle]
 pub extern "C" fn sum_of(values: *const i32, count: i64) -> i64 {
     let values = unsafe { std::slice::from_raw_parts(values, count as usize) };
-    values.iter().map(|value| *value as i64).sum()
+    values.iter().map(|value| *value as i64).sum
 }
 ```
 
@@ -855,7 +856,7 @@ func Measure() {
 }
 
 func total(values: List<Integer>): Long {
-    var values_count: Long = values.count()
+    var values_count: Long = values.count
     var call = DynamicLibrary.Call(measure.declarations["sum_of"])
     call.arguments["values"] = values
     call.arguments["count"] = values_count
@@ -928,8 +929,8 @@ func Packer(level: Integer) {
 }
 
 func pack(input: Buffer, output: Buffer): Packing {
-    var input_count = input.count()
-    var output_count = output.count()
+    var input_count = input.count
+    var output_count = output.count
     var code = _pack_block(handle, input, input_count, output, output_count)
     return packing_of(code)
 }

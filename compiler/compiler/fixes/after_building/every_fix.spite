@@ -1,4 +1,5 @@
 var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_a_check(
@@ -10,11 +11,12 @@ func fixed_a_check(
         copies.fixed(context, site)
         return
     }
-    var changes_before = writer.later_changes.count()
-    var problems_before = writer.later_problems.count()
-    var renamings_before = writer.later_renamings.count()
+    var changes_before = writer.later_changes.count
+    var problems_before = writer.later_problems.count
+    var renamings_before = writer.later_renamings.count
+    var replacements_before = replacements.written.count
     fixed_from_what_was_proven(context, site)
-    writer.rests_on_a_narrowing(changes_before, problems_before, renamings_before)
+    writer.rests_on_a_narrowing(changes_before, problems_before, renamings_before, replacements_before)
 }
 
 # ../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
@@ -135,6 +137,18 @@ func fixed_a_returned_local(
     locals.fixed(context, returned, refused)
 }
 
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func fixed_a_called_attribute(
+    context: HighIntermediaryRepresentation.Building.Context,
+    owner: Model.ClassModel,
+    name: String,
+    receiver: Compiler.Expression?,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    var reads = CalledAttribute.Fix()
+    reads.fixed(context, owner, name, receiver, call)
+}
+
 # ../../../../documentation/functions_and_operators.md#settergetter-interception
 func fixed_an_accessor_call(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -198,25 +212,6 @@ func fixed_a_negated_order(
     orders.fixed(context, guard, built)
 }
 
-# ../../../../documentation/reflection.md#the-calls-written-in-the-source
-func fixed_a_renamed_member(
-    context: HighIntermediaryRepresentation.Building.Context,
-    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-    owner: Model.ClassModel,
-) {
-    var renames = RenamedMember.Fix()
-    renames.fixed(context, member, owner)
-}
-
-# ../../../../documentation/reflection.md#a-function-value-is-a-spitefunction
-func fixed_a_renamed_function_value(
-    context: HighIntermediaryRepresentation.Building.Context,
-    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-) {
-    var renames = RenamedMember.Fix()
-    renames.fixed_a_function_value(context, member)
-}
-
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_an_attribute(
     table: Symbols.SymbolTable,
@@ -252,7 +247,7 @@ func fixed_a_walk(
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
 ): AbstractSyntaxTree.Walk {
     var removed = fixed_the_functions(walk, walk.file, class_name, replacing)
-    if removed.is_empty() {
+    if removed.is_empty {
         return walk
     }
     return AbstractSyntaxTree.Walk(walk.file)
@@ -269,7 +264,7 @@ func fixed_a_walk_as_written(
     crash written
     var holding_no_tag = AbstractSyntaxTree.Shapes.SourceFile(built.path, built.namespace)
     var index = 0
-    while index < walk.function_declarations.count() {
+    while index < walk.function_declarations.count {
         var function = walk.function_declarations[index]
         if writer.reads_as_written(built, function) {
             holding_no_tag.declarations.append(function)
@@ -278,7 +273,7 @@ func fixed_a_walk_as_written(
     }
     var walk_of_those = AbstractSyntaxTree.Walk(holding_no_tag)
     var removed = fixed_the_functions(walk_of_those, written, class_name, replacing)
-    if removed.is_empty() {
+    if removed.is_empty {
         return walk
     }
     return AbstractSyntaxTree.Walk(built)
@@ -293,7 +288,7 @@ func fixed_the_functions(
     var parameters = IgnoredParameter.Fix()
     var renamed = parameters.fixed(walk, class_name, replacing)
     var index = 0
-    while index < renamed.count() {
+    while index < renamed.count {
         var problem = renamed[index]
         writer.found_later(written, problem)
         index = index + 1
@@ -301,7 +296,7 @@ func fixed_the_functions(
     var locals = UnreadPlainLocal.Fix()
     var removed = locals.fixed(walk, class_name)
     index = 0
-    while index < removed.count() {
+    while index < removed.count {
         var problem = removed[index]
         writer.found_later(written, problem)
         index = index + 1
@@ -317,16 +312,6 @@ func fixed_a_named_attribute(
 ) {
     var accessors = AccessorCall.Fix()
     accessors.fixed_a_named_attribute(context, call, callee)
-}
-
-# ../../../../documentation/values_and_types.md
-func fixed_a_memory_read(
-    context: HighIntermediaryRepresentation.Building.Context,
-    identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
-    refused: Validators.Answer,
-) {
-    var reads = MemoryRead.Fix()
-    reads.fixed(context, identifier, refused)
 }
 
 # ../../../../documentation/collections.md#member-templates-loops-you-do-not-write
@@ -385,6 +370,17 @@ func fixed_a_rest_case(
     rests.fixed(context, statement, rule, refused)
 }
 
+# ../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
+func fixed_a_switch_exception(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    rule: Validators.HighIntermediaryRepresentation.SwitchException.Validator,
+    refused: Validators.Answer,
+) {
+    var exceptions = SwitchException.Fix()
+    exceptions.fixed(context, statement, rule, refused)
+}
+
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_a_suggested_call(
     state: NameResolution.ResolutionState,
@@ -395,6 +391,24 @@ func fixed_a_suggested_call(
 ) {
     var types = SuggestedType.Fix()
     types.fixed_a_call(state, called, suggestion, place, said)
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func fixed_the_lone_holes(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    built_holes: Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles,
+    table: Symbols.SymbolTable,
+) {
+    fallback table.may_write_a_later_fix(walk.file.path)
+    var holes = Fixes.AbstractSyntaxTree.LoneHole.Fix()
+    var written = holes.fixed_after_building(walk, class_name, built_holes, table)
+    var index = 0
+    while index < written.count {
+        var problem = written[index]
+        writer.found_later(walk.file, problem)
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point

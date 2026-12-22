@@ -13,8 +13,9 @@ func check(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var language_names = Model.LanguageNames()
     var result = result_text(function)
-    if function.name == "drop" {
+    if function.name == language_names.drop_name {
         check_exact(
             function,
             "",
@@ -22,36 +23,12 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
             "is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'",
         )
     }
-    if function.name == "equals" {
+    if function.name == language_names.equals_name {
         check_exact(
             function,
             class_name,
             "Boolean",
             "is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: {class_name}): Boolean'",
-        )
-    }
-    if function.name == "to_string" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by the compiler wherever the object is used as text, so it is declared exactly 'func to_string(): String'",
-        )
-    }
-    if function.name == "to_debug" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by the compiler wherever the object is shown for debugging, so it is declared exactly 'func to_debug(): String'",
-        )
-    }
-    if function.name == "to_json" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by JsonWriter wherever the object is written, so it is declared exactly 'func to_json(): String'",
         )
     }
     if function.name == "less_than" {
@@ -60,10 +37,9 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     if function.name == "greater_than" {
         check_a_comparison(function, "'>' and '<='")
     }
-    if function.name == "get_at" {
+    if function.name == language_names.get_at_name {
         check_get_at(function, result)
     }
-    check_conversion(function)
 }
 
 func check_exact(
@@ -79,8 +55,8 @@ func check_exact(
 }
 
 func takes_only(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, parameter_type: String): Boolean {
-    var parameter_count = function.parameters.count()
-    if parameter_type.is_empty() {
+    var parameter_count = function.parameters.count
+    if parameter_type.is_empty {
         return parameter_count == 0
     }
     return parameter_count == 1 and first_parameter_type(function) == parameter_type
@@ -95,24 +71,14 @@ func check_a_comparison(function: AbstractSyntaxTree.Shapes.Declarations.Functio
     )
 }
 
+# ../../../../../documentation/functions_and_operators.md#every-operator-is-a-function
 func check_get_at(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, result: String) {
-    fallback not result.is_empty() and not result.ends_with("?")
+    fallback not result.is_empty and not result.ends_with("?")
+    var parts = class_name.split(".")
+    fallback result != parts.last
     refuse(
         function.line,
         "'get_at' answers '{result}', but it is what '[ ]' calls, and every '[ ]' answers a 'T?' that is narrowed before use: declare it to answer '{result}?', and answer null when nothing is at the index",
-    )
-}
-
-func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback function.name.starts_with("from_")
-    var name_length = function.name.length()
-    var source = function.name.slice(5, name_length)
-    crash source
-    var names = Mapping.Names()
-    var source_class = names.class_name_of(source)
-    refuse(
-        function.line,
-        "'{class_name}.{function.name}' makes a {class_name} from another value, and a conversion is written 'func {class_name}(from: {source_class}): {class_name}?', which the compiler applies wherever a value of that type meets the class",
     )
 }
 
@@ -131,21 +97,21 @@ func check_return_value(
     var function = walk.function_named(found.function_name)
     crash function
     var result = result_text(function)
-    fallback not result.is_empty()
+    fallback not result.is_empty
     fallback function.name != class_name and not answers_a_reflected_type(function)
     var article = article_of(result)
     var text = "'{function.name}' returns {article} {result}, so 'return' needs a value"
     var problem = Diagnostics.Problem(walk.file.path, returned.line, text)
     problem.class_name = class_name
     problem.function_name = function.name
-    problem.is_among_the_attributes = function.name.is_empty()
+    problem.is_among_the_attributes = function.name.is_empty
     gathered.mistakes.append(problem)
 }
 
 # ../../../../../documentation/metaprogramming.md#the-wrappers-signature
 func answers_a_reflected_type(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
     var result = function.result
-    fallback result.class == AbstractSyntaxTree.Shapes.Types.NamedType and result.path.count() > 1
+    fallback result.class == AbstractSyntaxTree.Shapes.Types.NamedType and result.path.count > 1
     var first = result.path[0]
     var parameter_names = function.parameters.map_names()
     return parameter_names.contains(first)
@@ -175,8 +141,8 @@ func refuse(line: Integer, text: String) {
 
 func article_of(word: String): String {
     var first = word.slice(0, 1)
-    crash first
-    var lowered = first.lower_case()
+    crash first.class == String
+    var lowered = first.lower_case
     var vowels = "aeiou"
     if vowels.contains(lowered) {
         return "an"

@@ -1,0 +1,30 @@
+# ../../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
+
+var features_held = List<String>()
+var features_left_out = List<String>()
+var calls_read_of = ""
+var calls_read = 0
+var classes_read = -1
+var attributes_answered = 0
+var times_made = 1
+
+func note_a_feature(feature: String, is_held: Boolean) {
+    var noted = features_left_out
+    if is_held {
+        noted = features_held
+    }
+    fallback not noted.contains(feature)
+    noted.append(feature)
+}
+
+func note_the_classes(count: Integer) {
+    fallback classes_read < 0
+    classes_read = count
+}
+
+func reads_other_features(features: String): Boolean {
+    if features_left_out.any(features.contains) {
+        return true
+    }
+    return not features_held.all(features.contains)
+}

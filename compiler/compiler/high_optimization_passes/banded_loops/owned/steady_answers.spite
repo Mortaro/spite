@@ -1,0 +1,374 @@
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var walk = Proofs.FixpointLoops.ValueWalk()
+var keepers = List<HighIntermediaryRepresentation.HighFunction>()
+var keeper_keys = List<String>()
+var key_names = List<String>()
+var asked_keys = List<String>()
+var current_key = ""
+var shaped_name = ""
+var is_steady = true
+var has_stored = false
+var model: Model.ClassModel
+var attribute: Model.AttributeModel
+
+func SteadyAnswers(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_model: Model.ClassModel,
+    starting_attribute: Model.AttributeModel,
+) {
+    high = starting_high
+    model = starting_model
+    attribute = starting_attribute
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func answers_by_its_key(): Boolean {
+    fallback attribute.attribute_type.name.starts_with("Dictionary_of_")
+    high.built_functions.each(note_a_keeper)
+    fallback is_steady and not keepers.is_empty
+    high.built_functions.each(note_who_asks)
+    fallback is_steady and asked_keys.count == 1
+    var asked_key = asked_keys.first
+    crash asked_key.class == String
+    var place = keeper_keys.index_of(asked_key)
+    crash place.class == Integer
+    var asked = keepers[place]
+    crash asked
+    fallback asked.function.parameters.count == 1
+    return answers_what_it_keeps(asked)
+}
+
+func note_a_keeper(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback is_steady
+    var key_name = ""
+    var values = walk.values_in(built.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call and is_the_cache(value.receiver) {
+            var key = value.arguments.first
+            var name = local_name(key)
+            if name.is_empty or not key_name.is_empty and name != key_name {
+                is_steady = false
+                return
+            }
+            key_name = name
+        }
+        index = index + 1
+    }
+    if makes_the_cache_again(built) {
+        is_steady = false
+        return
+    }
+    fallback not key_name.is_empty
+    if assigns(built.body, key_name) {
+        is_steady = false
+        return
+    }
+    var key = built.function.key()
+    keepers.append(built)
+    keeper_keys.append(key)
+    key_names.append(key_name)
+}
+
+func makes_the_cache_again(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback built.function.name != "_attribute_defaults"
+    var statements = walk.statements_in(built.body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            var written = statement.attribute
+            if written.owner == model.key and written.name == attribute.name {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func note_who_asks(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback is_steady
+    current_key = built.function.key()
+    var values = walk.values_in(built.body)
+    values.each(note_an_asking)
+}
+
+func note_an_asking(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var taken_key = value.function.key()
+        if keeper_keys.contains(taken_key) {
+            is_steady = false
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        shaped_name = value.member.name
+        if keepers.any(is_named_as_the_shape) {
+            is_steady = false
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        var called_key = value.function.key()
+        note_a_call(value, called_key)
+    }
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call, called_key: String) {
+    var called_place = keeper_keys.index_of(called_key)
+    fallback called_place.class == Integer
+    var caller_place = keeper_keys.index_of(current_key)
+    fallback caller_place.class != Integer or not hands_its_key_on(call, called_place, caller_place)
+    if not asked_keys.contains(called_key) {
+        asked_keys.append(called_key)
+    }
+}
+
+func is_named_as_the_shape(keeper: HighIntermediaryRepresentation.HighFunction): Boolean {
+    return keeper.function.name == shaped_name
+}
+
+func hands_its_key_on(
+    call: HighIntermediaryRepresentation.Values.Call,
+    called_place: Integer,
+    caller_place: Integer,
+): Boolean {
+    var called = keepers[called_place]
+    var called_name = key_names[called_place]
+    var caller_name = key_names[caller_place]
+    crash called
+    crash called_name.class == String
+    var index = 0
+    while index < called.function.parameters.count and index < call.arguments.count {
+        var parameter = called.function.parameters[index]
+        if parameter.name == called_name {
+            var handed = call.arguments[index]
+            var name = local_name(handed)
+            return name == caller_name
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func answers_what_it_keeps(asked: HighIntermediaryRepresentation.HighFunction): Boolean {
+    current_key = asked.function.key()
+    var statements = asked.body.statements
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if touches(statement) {
+            var checked = after_the_check(statements, index)
+            fallback checked.class == Integer
+            has_stored = false
+            return answers_steadily(asked.body, checked)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func after_the_check(statements: List<Compiler.Statement>, index: Integer): Integer? {
+    var first = statements[index]
+    crash first
+    if is_a_found_answer(first, "") {
+        return index + 1
+    }
+    fallback first.class == HighIntermediaryRepresentation.Statements.Declare and is_a_kept_read(first.value)
+    var next = statements[index + 1]
+    fallback next and is_a_found_answer(next, first.name)
+    return index + 2
+}
+
+func is_a_found_answer(statement: Compiler.Statement, found_name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If and not statement.else_branch
+    if found_name.is_empty {
+        fallback asks_the_cache(statement.condition, "contains")
+    } else {
+        fallback statement.condition and statement.condition.class == HighIntermediaryRepresentation.Values.PresenceTest
+        fallback local_name(statement.condition.tested) == found_name
+    }
+    var inside = statement.then_branch.statements
+    fallback not inside.any(stores)
+    var last = inside.last
+    fallback last and last.class == HighIntermediaryRepresentation.Statements.Return
+    fallback count_the_returns(statement.then_branch) == 1
+    if not found_name.is_empty and local_name(last.value) == found_name {
+        return not assigns(statement.then_branch, found_name)
+    }
+    var last_place = inside.count - 1
+    return answers_what_is_kept(inside, last_place, last.value)
+}
+
+func count_the_returns(block: HighIntermediaryRepresentation.Statements.Block): Integer {
+    var statements = walk.statements_in(block)
+    var returns = statements.filter(is_a_return)
+    return returns.count
+}
+
+func is_a_return(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Return
+}
+
+func answers_steadily(block: HighIntermediaryRepresentation.Statements.Block?, start: Integer): Boolean {
+    fallback block
+    var index = start
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        fallback is_a_steady_statement(block.statements, index, statement)
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_steady_statement(
+    statements: List<Compiler.Statement>,
+    index: Integer,
+    statement: Compiler.Statement,
+): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        fallback not stores(statement)
+        return not has_stored or answers_what_is_kept(statements, index, statement.value)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return has_steady_branches(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        note_a_store(statement)
+        return answers_steadily(statement.body, 0)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return answers_steadily(statement, 0)
+    }
+    note_a_store(statement)
+    return true
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func has_steady_branches(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        var asked = walk.values_of(current)
+        if asked.any(is_a_store) {
+            has_stored = true
+        }
+        fallback answers_steadily(current.then_branch, 0)
+        link = current.else_if()
+        if not link and current.else_branch {
+            return answers_steadily(current.else_branch, 0)
+        }
+    }
+    return true
+}
+
+func note_a_store(statement: Compiler.Statement) {
+    if stores(statement) {
+        has_stored = true
+    }
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func answers_what_is_kept(statements: List<Compiler.Statement>, index: Integer, answer: Compiler.Value?): Boolean {
+    if is_a_kept_read(answer) {
+        return true
+    }
+    var name = local_name(answer)
+    fallback not name.is_empty
+    var place = index - 1
+    while place >= 0 {
+        var before = statements[place]
+        crash before
+        if before.class == HighIntermediaryRepresentation.Statements.Declare and before.name == name {
+            return is_a_kept_read(before.value)
+        }
+        if is_the_store_of(before, name) {
+            return true
+        }
+        var before_alone = only(before)
+        fallback not stores(before) and not assigns(before_alone, name)
+        place = place - 1
+    }
+    return false
+}
+
+func is_the_store_of(statement: Compiler.Statement, name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback asks_the_cache(statement.value, "set_at")
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
+    var stored = statement.value.arguments.last
+    return local_name(stored) == name
+}
+
+func only(statement: Compiler.Statement): HighIntermediaryRepresentation.Statements.Block {
+    var block = HighIntermediaryRepresentation.Statements.Block(0)
+    block.statements.append(statement)
+    return block
+}
+
+func touches(statement: Compiler.Statement): Boolean {
+    var block = only(statement)
+    return walk.values_in(block).any(is_a_touch)
+}
+
+func is_a_touch(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return is_the_cache(value.receiver) or is_an_inner_call(value.function)
+}
+
+func stores(statement: Compiler.Statement): Boolean {
+    var block = only(statement)
+    return walk.values_in(block).any(is_a_store)
+}
+
+func is_a_store(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return asks_the_cache(value, "set_at") or is_an_inner_call(value.function)
+}
+
+func is_an_inner_call(function: Model.FunctionModel): Boolean {
+    var key = function.key()
+    return key != current_key and keeper_keys.contains(key)
+}
+
+func is_a_kept_read(value: Compiler.Value?): Boolean {
+    return asks_the_cache(value, "get_at")
+}
+
+func asks_the_cache(value: Compiler.Value?, function_name: String): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return asks_the_cache(value.converted, function_name)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == function_name
+    return is_the_cache(value.receiver)
+}
+
+func is_the_cache(value: Compiler.Value?): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return value.attribute.owner == model.key and value.attribute.name == attribute.name
+}
+
+func local_name(value: Compiler.Value?): String {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return local_name(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name
+}
+
+func assigns(block: HighIntermediaryRepresentation.Statements.Block, name: String): Boolean {
+    var statements = walk.statements_in(block)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

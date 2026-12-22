@@ -1,0 +1,42 @@
+var console = Console()
+var program = Program()
+var settings = Settings()
+
+func ADefaultReadingSettingsIsNeverMade() {
+    var context = Context()
+    context.note("first")
+    var plain = PlainContext()
+    plain.note("first")
+    var made: Long = 0
+    var plain_made: Long = 0
+    var held = 0
+    var index = 0
+    while index < 1000 {
+        settings.limit = settings.limit + index % 2
+        var before = program.live_allocations()
+        var helper = Helper(context)
+        made = made + helper.live_at_start - before
+        held = held + helper.held()
+        var plain_before = program.live_allocations()
+        var plain_helper = PlainHelper(plain)
+        plain_made = plain_made + plain_helper.live_at_start - plain_before
+        held = held + plain_helper.held()
+        index = index + 1
+    }
+    console.print("a thousand helpers", made, "a thousand plain ones", plain_made, held)
+    show(context)
+    settings.port = 4000
+    settings.limit = 2
+    var served = Context()
+    show(served)
+    settings.system = "linux"
+    settings.asks_again = true
+    var elsewhere = Context()
+    show(elsewhere)
+}
+
+func show(context: Context) {
+    var plan = context.plan
+    var kind: String = plan.kind
+    console.print(kind, plan.steps, plan.develops_here)
+}

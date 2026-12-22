@@ -6,7 +6,7 @@ learn, because every line is ordinary code: to see what a class holds you ask re
 `console.print`, and to make an object you make one.
 
 ```text
-spite> monsters.count()
+spite> monsters.count
 2
 spite> player_name = "Aria"
 spite> player_name
@@ -61,7 +61,7 @@ func ReplProgram() {
     var orc = Monster("Orc", 50)
     monsters.append(orc)
     console.print("player", player_name, "age", player_age)
-    var monsters_count = monsters.count()
+    var monsters_count = monsters.count
     console.print("monster count", monsters_count)
 }
 ```
@@ -73,7 +73,8 @@ monster count 2
 A REPL build is an [inspectable build](compiler.md#development-builds-and-tree-shaking): it builds what a plain
 build builds and accepts every program a release build accepts, and every function can still be called from a line,
 since a line that calls one the program never called compiles it and adds it to the running program. An attribute the program's own code never reads is still an error
-([style.md](style.md#nothing-unused)), which is why `Monster` above has an `is_alive()`.
+([style.md](style.md#nothing-unused)) when the program is built, which is why `Monster` above has an `is_alive()`;
+the lines you type are not judged for it, since they read any attribute.
 
 ## Typing Spite into a running program
 
@@ -85,7 +86,7 @@ The program starts and the prompt appears at once. A line you type runs the next
 `program.sleep`, a file or socket read) or finishes a pass of one of its loops, so it sees the program between two
 steps, never halfway through one. Once the constructor has returned, a line runs as soon as you press Enter.
 
-- **An expression prints its value**: text as it is, anything else as `to_debug()` shows it (`3`, `null`,
+- **An expression prints its value**: text as it is, anything else as `console.debug` shows it (`3`, `null`,
   `Monster { name: "Goblin", health: 30 }`, `["a", "b"]`). A statement (an assignment, a call that answers
   nothing, an `if`, a `while`) prints only what it prints itself, and so does an expression whose text is empty.
 - **`program` is the running entry instance**, and its attributes and functions can also be named bare:
@@ -106,7 +107,7 @@ steps, never halfway through one. Once the constructor has returned, a line runs
 spite> func healthy(): Integer {
 ...>     var total = 0
 ...>     var index = 0
-...>     while index < monsters.count() {
+...>     while index < monsters.count {
 ...>         var monster = monsters[index]
 ...>         total = total + monster.health
 ...>         index = index + 1
@@ -126,8 +127,8 @@ spite> healthy()
   writes around your line are its own code and are not checked:
 
 ```text
-spite> console.print(monsters.count())
-console.print(monsters.count()): error: 'monsters.count()' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
+spite> console.print(monsters.count)
+console.print(monsters.count): error: 'monsters.count' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
 ```
 
 - **A line that does not compile** prints the compiler's error, and nothing changes: the session and the program
@@ -145,7 +146,7 @@ Questions about the program itself are lines of Spite too, answered by reflectio
 ([reflection.md](reflection.md)):
 
 ```text
-spite> Monster.attributes.count()
+spite> Monster.attributes.count
 2
 ```
 
@@ -180,7 +181,7 @@ check point where the line ran, with what the line changed before it crashed:
 spite> third()
 spite: the program stopped at shop/shop.spite:12 in Shop.third, site 2b3c125e (item is null)
 the line crashed, and the program goes on
-spite> names.count()
+spite> names.count
 1
 ```
 
@@ -291,7 +292,7 @@ In a build with `--hot-reload`, a line first swaps in every saved file the watch
 saves a file and then sends a line runs it against the new code:
 
 ```text
-$ spite --connect=4000 --command="monsters.count()"
+$ spite --connect=4000 --command="monsters.count"
 {"ok":true,"value":"2","type":"Integer"}
 
 $ spite --connect=4000 --command="player_name = \"Aria\""
@@ -308,7 +309,7 @@ line end) is fixed by the compile the server runs, never by a second server. A l
 at all (it is not listening after ten minutes) answers `{"ok":false,"error":"the compile server did not answer, so the
 line was not compiled: send it again once the server listens"}`; a line is never left without an answer. For
 an AI driving this: send one line per `spite --connect --command="..."` call (in the program's folder), read the JSON back, and branch on
-`"ok"`. Ask reflection first (`Monster.attributes.count()`) to see what is there.
+`"ok"`. Ask reflection first (`Monster.attributes.count`) to see what is there.
 
 ## Live reload: `--hot-reload`
 
@@ -332,6 +333,10 @@ watcher has seen, so a tool that saves a file and sends a line never polls. With
 `--repl-port` carry the same machinery without the watcher, so a file changes there only when a line `load`s it
 ([Loading what you changed](#loading-what-you-changed)). A `--release` build includes none of this: the slots cost
 every call a jump.
+
+A program watches its files while it is the one you work on: started from its own folder, from one below it or from one
+above it. Started from anywhere else it is a tool you use on something else, and a save of its files leaves it alone. So a
+development build of a formatter can format another project while you edit the formatter.
 
 **A `--hot-reload` build is made to start fast, not to run fast.** It accepts every program a release build accepts:
 it builds the functions the program reaches, as a release build does, and proves what a release build proves before the
@@ -423,6 +428,24 @@ Goblin roars louder
 
 A refused reload leaves the program exactly as it was, so a save that caught a file half-written is harmless: the
 next save reloads.
+
+### Which errors still count
+
+Each reload's answer says what changed, which errors no longer count, and which are new; its last line is the whole
+truth, so a log read from any point tells what is left to fix. Nothing is redrawn, so a terminal and a log read the
+same (D5236):
+
+```text
+spite: combat/attack.spite changed
+void: combat/attack.spite:12
+combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.strike)
+3 errors, 2 from before: combat/arrow.spite:8, world/map.spite:40
+```
+
+An error is printed in full once; while it stays, a later answer only names its place in the last line (`from
+before`). `void:` names the places of errors the reload no longer finds, the changed file's own and those that came
+from it in other files, since every reload checks the whole program again. A reload that leaves none ends
+`no errors`.
 
 ### A reload that breaks what the running code rests on
 
@@ -608,13 +631,12 @@ worked out while compiling, so the check folds away with the branch it guards.
   names`, `building`, `proving`, `cleaning the built code`, `lowering`, `noting what a reload compares`, `writing the
   executable`. While it builds, a line at most every 10 seconds says how many functions are built, how many wait
   and the last one built (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update
-  (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
-  first 5 seconds print, so a small build stays quiet.
-- **A run started again keeps its compile server.** When the program ends, its compile server rests instead of
-  ending, as long as it still holds the build (no save changed a file since it started): the next run of the same
-  build takes it, so its first typed line or save is answered at once instead of waiting for a new server to build
-  the whole program. A run of another build stops it and starts a new one, and a server no run takes ends by itself
-  after five quiet minutes, so it never holds memory for long. The server's log says `resting`, `taken` or `ended`.
+  (95 s)`), so a stuck build can be told from a slow one. A reload and `--validate-unreached` print none, and they are printed only on a terminal: redirected to a file
+  or a pipe, none is, so what a caller reads never depends on how fast the machine is.
+- **Nothing stays after the program ends.** Its compile server ends with it, killed included. A run started again
+  with nothing changed starts the last build at once, beside a new compile server that reads the program while it
+  runs; a typed line sent before that server listens waits for it and says so
+  (`spite: the compile server is still reading the program, so the line runs once it listens`).
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
@@ -624,7 +646,7 @@ worked out while compiling, so the check folds away with the branch it guards.
   the running program never imported, gets it when it swaps in: the program looks the function up in its system
   library then (`LoadLibraryA` and `GetProcAddress` on Windows), and a program that never reloads pays nothing for
   it.
-- **What new code brings in is ended at exit too.** A save or a line that first prints an object with `to_debug`
+- **What new code brings in is ended at exit too.** A save or a line that first shows an object with `console.debug`
   brings in the table that guards it against cycles, and the program frees it when it ends like one it had from the
   start, so a `--debug-memory` run still balances. The end of a `--hot-reload` or REPL build calls one function
   that ends every such piece, and a reload swaps that function like any other; other builds end them in place.

@@ -17,7 +17,7 @@ func check_a_mark(
     var marks = Validators.AbstractSyntaxTree.BorrowedMark.Validator()
     var place = marks.place_of(tokens, piece)
     var function = marked_functions[piece.written]
-    if function {
+    if function.class == String {
         fallback stands_alone(tokens, place - 1, place, piece.line)
         var fixable = Validators.Answer()
         fixable.fix = "write '.{function}(...)' for '{piece.written}'"
@@ -25,7 +25,7 @@ func check_a_mark(
     }
     fallback piece.written == "~" and stands_alone(tokens, place, place, piece.line)
     var inverted = Validators.Answer()
-    inverted.fix = "write '.bits_inverted()' for '~'"
+    inverted.fix = "write '.bits_inverted' for '~'"
     return inverted
 }
 
@@ -37,7 +37,7 @@ func check_a_doubled_token(tokens: List<AbstractSyntaxTree.Tokens.Token>, index:
     fallback first and second and first.kind == second.kind
     fallback second.line == first.line and second.column == first.column + 1
     var function = doubled_functions[first.kind]
-    fallback function
+    fallback function.class == String
     fallback stands_alone(tokens, index - 1, index + 2, first.line)
     var left = tokens[index - 1]
     crash left
@@ -50,7 +50,7 @@ func check_a_doubled_token(tokens: List<AbstractSyntaxTree.Tokens.Token>, index:
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func function_of_a_mark(written: String): String {
     var function = marked_functions[written]
-    if function {
+    if function.class == String {
         return function
     }
     return "bits_inverted"
@@ -59,7 +59,7 @@ func function_of_a_mark(written: String): String {
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func function_of_a_doubled_token(kind: AbstractSyntaxTree.Tokens.Token.Kind): String {
     var function = doubled_functions[kind]
-    crash function
+    crash function.class == String
     return function
 }
 

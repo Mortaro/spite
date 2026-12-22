@@ -50,13 +50,13 @@ func assign_a_name(
     var known = KnownCalls(state.context, state.values)
     known.forget_a_declaration(target.name)
     var internal_name = state.context.scope.internal_name_of(target.name)
-    if internal_name {
+    if internal_name.class == String {
         var declared_type = state.context.scope.types[internal_name]
         crash declared_type
         fitting.is_on_its_own_line = true
         var value = fitting.fitted_value_of(statement.value, declared_type)
         var was_narrowed = state.context.scope.narrowed_type_of(internal_name)
-        if was_narrowed and may_be_null(value) {
+        if was_narrowed and takes_the_proof_back(value, was_narrowed) {
             note_an_undone_loop_proof(statement, internal_name)
         }
         if declared_type.is_nullable and is_present(value) {
@@ -71,23 +71,18 @@ func assign_a_name(
         windows.forget_a_name(target.name)
         windows.forget_an_area_name(target.name)
         statements.forget_an_index_local(internal_name)
-        var appending = Appending(state.context, state.values)
-        if appending.pieces_appended_to(internal_name, declared_type, value) {
-            var appended = appending.statements_of(internal_name, declared_type, statement.line)
-            appended.each(statements.add)
-            return
-        }
         var made = HighIntermediaryRepresentation.Statements.Assign(internal_name, value, statement.line)
         statements.add(made)
         return
     }
     var attribute = state.context.current_class.attribute_named(target.name)
     var setter = own_setter_of(target.name, attribute)
-    var through_the_setter = not attribute and setter and setter.parameters.count() == 1
+    var through_the_setter = not attribute and setter and setter.parameters.count == 1
     if attribute and setter {
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
     }
+    fallback not attribute or not setter or not store_and_tell(statement, attribute, setter, target.name)
     if through_the_setter and setter {
         var own_object = literals.this_value()
         state.context.scope.forget("this.{target.name}")
@@ -106,7 +101,7 @@ func assign_a_name(
         var number_attribute = Validators.HighIntermediaryRepresentation.NumberAttribute.Validator()
         var number_attribute_answer = number_attribute.check(state.context, own.value_type, attribute)
         state.context.tell(number_attribute_answer)
-        if number_attribute_answer.is_a_mistake() {
+        if number_attribute_answer.is_a_mistake {
             state.values.go_on_past_a_mistake()
             return
         }
@@ -127,7 +122,7 @@ func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.Functi
     var own_storage = Validators.HighIntermediaryRepresentation.OwnStorage.Validator()
     var own_storage_answer = own_storage.check(state.context, name)
     state.context.tell(own_storage_answer)
-    fallback not own_storage_answer.is_a_mistake()
+    fallback not own_storage_answer.is_a_mistake
     if not setter {
         setter = templates.member_template_of(state.context.current_class, setter_name)
     }
@@ -168,10 +163,13 @@ func assign_a_member(
         setter = templates.member_template_of(owner, setter_name)
     }
     var writes_through_a_setter = is_outside or not attribute
-    if not writes_through_a_setter and setter and attribute {
+    if setter and attribute {
         var accessors = Accessors()
-        writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
+        if not writes_through_a_setter or not setter.is_synthetic {
+            writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
+        }
     }
+    fallback not attribute or not setter or not store_and_tell_in(statement, object, attribute, setter)
     if writes_through_a_setter and setter {
         var set_printer = Printers.Spite.ExpressionPrinter(target)
         var set_path = set_printer.text()
@@ -179,8 +177,8 @@ func assign_a_member(
         set_through(statement, object, setter)
         return
     }
-    var getter_name = names.getter_of(target.name)
-    var getter = owner.function_named(getter_name)
+    var templates = Templates(state.context, state.values)
+    var getter = templates.getter_answering(owner, target.name)
     var read_only = Validators.HighIntermediaryRepresentation.ReadOnly.Validator()
     var read_only_answer = read_only.check_a_getter(state.context, attribute, getter, owner.shown, target.name)
     state.context.tell(read_only_answer)
@@ -231,8 +229,20 @@ func assign_through_a_shape(
         value = held_value(statement, value)
         target = object_after_the_value(statement, object)
     }
+    crash statement.target
+    var printer = Printers.Spite.ExpressionPrinter(statement.target)
+    var path = printer.text()
+    var was_narrowed = state.context.scope.narrowed_type_of(path)
+    if was_narrowed and takes_the_proof_back(value, was_narrowed) {
+        note_an_undone_loop_check(statement, path)
+    }
+    state.context.scope.forget(path)
+    state.context.scope.forget("this.{path}")
+    forget_the_printed_path(path)
     var made = HighIntermediaryRepresentation.Statements.Assign.ThroughShape(target, shape, name, value, statement.line)
     statements.add(made)
+    fallback was_narrowed
+    narrow_a_present_assignment(value, wanted, path)
 }
 
 # ../../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors
@@ -279,37 +289,19 @@ func assigned_through_the_walk(
     return false
 }
 
-# ../../../../documentation/json.md#how-it-is-written
-func held_for_the_table(object: Compiler.Value): Compiler.Value {
-    var statements = Statements(state)
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return object
-    }
-    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return object
-    }
-    state.values.temporary_count = state.values.temporary_count + 1
-    var name = state.context.scope.declare("keyed_{state.values.temporary_count}", object.value_type)
-    var declared = HighIntermediaryRepresentation.Statements.Declare(
-        name,
-        object.value_type,
-        object,
-        state.context.line,
-        "",
-    )
-    statements.add(declared)
-    return HighIntermediaryRepresentation.Values.LocalRead(object.value_type, name)
-}
-
 # ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
 func held_for_the_room(object: Compiler.Value): Compiler.Value {
-    var statements = Statements(state)
     var rooms = RoomForms(state.context, state.values)
     if rooms.again(object) {
         return object
     }
+    return held_in_a_local(object, "room")
+}
+
+func held_in_a_local(object: Compiler.Value, named: String): Compiler.Value {
+    var statements = Statements(state)
     state.values.temporary_count = state.values.temporary_count + 1
-    var name = state.context.scope.declare("room_{state.values.temporary_count}", object.value_type)
+    var name = state.context.scope.declare("{named}_{state.values.temporary_count}", object.value_type)
     var declared = HighIntermediaryRepresentation.Statements.Declare(
         name,
         object.value_type,
@@ -342,13 +334,6 @@ func counted_for_the_room(count: Compiler.Value): Compiler.Value {
     return HighIntermediaryRepresentation.Values.LocalRead(count.value_type, name)
 }
 
-func add_the_table(object: Compiler.Value, attribute: Model.AttributeModel) {
-    var statements = Statements(state)
-    var folded_keys = Folded.Keys(state.context, state.values)
-    var filling = folded_keys.filled_table(object, attribute)
-    filling.each(statements.add)
-}
-
 func assign_an_attribute(
     statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
     object: Compiler.Value,
@@ -357,11 +342,6 @@ func assign_an_attribute(
 ) {
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
-    var folded_keys = Folded.Keys(state.context, state.values)
-    var fills_a_table = false
-    if folded_keys.is_a_key_map(attribute.attribute_type) {
-        fills_a_table = folded_keys.record(statement.value, attribute)
-    }
     fitting.is_on_its_own_line = true
     var value = fitting.fitted_value_of(statement.value, attribute.attribute_type)
     if state.context.program.stores_its_own_held_back(attribute) {
@@ -372,19 +352,13 @@ func assign_an_attribute(
         }
     }
     var target = object
-    if fills_a_table {
-        value = folded_keys.copied(value, attribute)
-    }
     var assigned = value
     if needs_the_value_first(statement, object) {
         assigned = held_value(statement, value)
         target = object_after_the_value(statement, object)
     }
-    if fills_a_table {
-        target = held_for_the_table(target)
-    }
     var was_narrowed = state.context.scope.narrowed_type_of(path)
-    if was_narrowed and may_be_null(value) {
+    if was_narrowed and takes_the_proof_back(value, was_narrowed) {
         note_an_undone_loop_check(statement, path)
     }
     state.context.scope.forget(path)
@@ -403,19 +377,22 @@ func assign_an_attribute(
     }
     var made = HighIntermediaryRepresentation.Statements.Assign.Attribute(target, attribute, assigned, statement.line)
     statements.add(made)
-    if fills_a_table {
-        add_the_table(target, attribute)
-    }
     fallback was_narrowed
-    narrow_a_present_assignment(value, attribute, path)
+    narrow_a_present_assignment(value, attribute.attribute_type, path)
 }
 
 func forget_the_printed_path(path: String) {
     fallback path.starts_with("this.")
-    var length = path.length()
+    var length = path.length
     var printed = path.slice(5, length)
-    crash printed
+    crash printed.class == String
     state.context.scope.forget(printed)
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func takes_the_proof_back(value: Compiler.Value, narrowed_type: Model.Type): Boolean {
+    var writes = HighIntermediaryRepresentation.Writes()
+    return may_be_null(value) or writes.value_breaks(value, narrowed_type)
 }
 
 func may_be_null(value: Compiler.Value): Boolean {
@@ -429,11 +406,10 @@ func may_be_null(value: Compiler.Value): Boolean {
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
     var site = CheckSite("undone in the loop", state.context)
-    var base = state.context.loop_bases.last()
-    if base {
+    if state.context.loop_bases.last.class == Integer {
         var frame = state.context.scope.frame_of(path)
         site.has_a_loop = true
-        site.is_narrowed_outside = frame >= 0 and frame < base
+        site.is_narrowed_outside = frame >= 0 and frame < state.context.loop_bases.last
     }
     site.is_read_in_the_loop = state.context.loop_reads.contains(path)
     crash statement.target
@@ -444,33 +420,36 @@ func note_an_undone_loop_check(statement: AbstractSyntaxTree.Shapes.Statements.A
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func note_an_undone_loop_proof(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement, path: String) {
-    var base = state.context.loop_bases.last()
-    fallback base
+    fallback state.context.loop_bases.last.class == Integer
     var frame = state.context.scope.frame_of(path)
-    fallback frame >= 0 and frame < base
+    fallback frame >= 0 and frame < state.context.loop_bases.last
     fallback state.context.loop_reads.contains(path)
     crash statement.target
     var printer = Printers.Spite.ExpressionPrinter(statement.target)
+    var undone_type = state.context.scope.narrowed_type_of(path)
+    crash undone_type
+    state.context.undone_types.append(undone_type)
     state.context.undone_paths.append(path)
     state.context.undone_lines.append(statement.line)
     var written = printer.text()
     state.context.undone_texts.append(written)
-    var depth = state.context.loop_bases.count()
+    var depth = state.context.loop_bases.count
     state.context.undone_depths.append(depth)
 }
 
 func note_what_the_loop_left_undone() {
-    var depth = state.context.loop_bases.count()
-    var index = state.context.undone_paths.count() - 1
+    var depth = state.context.loop_bases.count
+    var index = state.context.undone_paths.count - 1
     while index >= 0 {
         var undone_depth = state.context.undone_depths[index]
-        crash undone_depth
+        crash undone_depth.class == Integer
         if undone_depth == depth {
             note_an_undone_path(index)
             state.context.undone_paths.remove_at(index)
             state.context.undone_lines.remove_at(index)
             state.context.undone_texts.remove_at(index)
             state.context.undone_depths.remove_at(index)
+            state.context.undone_types.remove_at(index)
         }
         index = index - 1
     }
@@ -478,14 +457,18 @@ func note_what_the_loop_left_undone() {
 
 func note_an_undone_path(index: Integer) {
     var path = state.context.undone_paths[index]
-    crash path
+    crash path.class == String
     var line = state.context.undone_lines[index]
     var written = state.context.undone_texts[index]
-    crash line
-    crash written
+    crash line.class == Integer
+    crash written.class == String
     var site = CheckSite("left undone", state.context)
-    if state.context.scope.narrowed_type_of(path) {
-        site.is_still_narrowed = true
+    var narrowed_type = state.context.scope.narrowed_type_of(path)
+    var undone_type = state.context.undone_types[index]
+    crash undone_type
+    if narrowed_type {
+        var holds_several_classes = undone_type.kind == 'union' or undone_type.kind == 'shape'
+        site.is_still_narrowed = holds_several_classes or narrowed_type.is_the_same_as(undone_type)
     }
     site.has_a_loop = true
     site.written = written
@@ -512,14 +495,79 @@ func answers_null(converted: Compiler.Value): Boolean {
     return false
 }
 
-func narrow_a_present_assignment(value: Compiler.Value, attribute: Model.AttributeModel, path: String) {
-    fallback attribute.attribute_type.is_nullable
+func narrow_a_present_assignment(value: Compiler.Value, held: Model.Type, path: String) {
+    fallback held.is_nullable
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         crash value.converted
         if not value.converted.value_type.is_nullable and not answers_null(value.converted) {
-            var present = attribute.attribute_type.present()
+            var present = held.present()
             state.context.scope.narrow(path, present)
         }
+    }
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func store_and_tell(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    attribute: Model.AttributeModel,
+    setter: Model.FunctionModel,
+    name: String,
+): Boolean {
+    var accessors = Accessors()
+    fallback accessors.stores_then_tells(setter, attribute)
+    var literals = Literals(state.context, state.values)
+    var own = literals.this_value()
+    state.context.scope.forget(name)
+    assign_an_attribute(statement, own, attribute, "this.{name}")
+    tell_the_watchers(statement, own, setter)
+    return true
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func store_and_tell_in(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    attribute: Model.AttributeModel,
+    setter: Model.FunctionModel,
+): Boolean {
+    var accessors = Accessors()
+    fallback accessors.stores_then_tells(setter, attribute)
+    fallback not needs_the_value_first(statement, object)
+    crash statement.target
+    var printer = Printers.Spite.ExpressionPrinter(statement.target)
+    var path = printer.text()
+    var written = object
+    if not is_steady(object) {
+        written = held_in_a_local(object, "written")
+    }
+    assign_an_attribute(statement, written, attribute, path)
+    tell_the_watchers(statement, written, setter)
+    return true
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func tell_the_watchers(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    setter: Model.FunctionModel,
+) {
+    var watch_names = Model.WatchNames()
+    var statements = Statements(state)
+    var accessors = Accessors()
+    var owner = state.context.program.class_named(setter.owner)
+    crash owner
+    var telling = owner.function_named(watch_names.telling)
+    crash telling
+    state.context.need(telling)
+    var told = accessors.names_told(setter)
+    var index = 0
+    while index < told.count {
+        var name = told[index]
+        var text = state.values.described_text(name)
+        var call = HighIntermediaryRepresentation.Values.Call(telling, object, [text], "", "")
+        var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
+        statements.add(made)
+        index = index + 1
     }
 }
 
@@ -569,9 +617,9 @@ func assign_the_bound_member(
 ): Boolean {
     var reads = Reads(state.values.context, state.values)
     var function = state.context.current_function
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     fallback binding.member_type
-    if not binding.shape.is_empty() {
+    if not binding.shape.is_empty {
         return assign_through_the_shape(statement, target, function)
     }
     var read = reads.bound_member_read(target)
@@ -603,7 +651,7 @@ func assign_a_shape_member(
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     var object = state.values.value_of(attributes.target, null)
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var own_attribute = attribute_of_its_class(object, binding.member)
     if own_attribute {
         var read = HighIntermediaryRepresentation.Values.AttributeRead(object, own_attribute)
@@ -613,6 +661,8 @@ func assign_a_shape_member(
     var shape = state.context.program.shape_keyed(binding.shape)
     crash shape
     crash binding.member_type
+    var members = UnitedMembers(state.context, state.values)
+    members.judge_a_write(shape, binding.member, binding.member_type)
     var value = fitting.fitted_value_of(statement.value, binding.member_type)
     if needs_the_value_first(statement, object) {
         value = held_value(statement, value)
@@ -660,18 +710,22 @@ func assign_an_index(
     statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
     target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     var object = state.values.value_of(target.target, null)
-    var folded_keys = Folded.Keys(state.context, state.values)
-    folded_keys.check_a_change(object)
+    var kind = object.value_type.kind
+    if kind == 'shape' or kind == 'union' {
+        assign_an_item_through_a_type(statement, target, object)
+        return
+    }
     var owner = state.values.present_class_of(object)
     var attribute_replaced = Validators.HighIntermediaryRepresentation.AttributeReplaced.Validator()
     var attribute_replaced_answer = attribute_replaced.check(state.context, target, owner)
     state.context.tell(attribute_replaced_answer)
-    var function = owner.function_named("set_at")
+    var function = owner.function_named(language_names.set_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
-    var not_indexed_answer = not_indexed.check_a_write(state.context, function, object.value_type)
+    var not_indexed_answer = not_indexed.check_a_write(state.context, function, object.value_type, target)
     state.context.tell(not_indexed_answer)
     if not function {
         state.values.go_on_past_a_mistake()
@@ -691,11 +745,56 @@ func assign_an_index(
         object = state.values.value_of(target.target, null)
         position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
     }
-    statements.stop_a_refilled_argument(target, object, position, statement.line)
     var arguments = List<Compiler.Value>()
     arguments.append(position)
     arguments.append(assigned)
     var call = HighIntermediaryRepresentation.Values.Call(function, object, arguments, "", "")
+    var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
+    statements.add(made)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func assign_an_item_through_a_type(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    object: Compiler.Value,
+) {
+    var language_names = Model.LanguageNames()
+    var fitting = Fitting(state.values.context, state.values)
+    var statements = Statements(state)
+    var collections = Collections(state.values.context, state.values)
+    var typed = collections.value_of_a_type(object, "set_at")
+    crash typed
+    var shape = state.context.program.shape_keyed(typed.value_type.name)
+    crash shape
+    var member = shape.member_named(language_names.set_at_name)
+    var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
+    var not_indexed_answer = not_indexed.check_a_write_through_a_type(state.context, member, object.value_type)
+    state.context.tell(not_indexed_answer)
+    if not member {
+        state.values.go_on_past_a_mistake()
+        return
+    }
+    var index_parameter = member.parameters[0]
+    var value_parameter = member.parameters[1]
+    crash index_parameter
+    crash value_parameter
+    var position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
+    var value = fitting.fitted_value_of(statement.value, value_parameter.parameter_type)
+    statements.forget_the_stored_items(target, value)
+    var written_into: Compiler.Value = typed
+    if needs_the_value_first(statement, typed) or needs_the_value_first(statement, position) {
+        value = held_value(statement, value)
+        var object_again = state.values.value_of(target.target, null)
+        var typed_again = collections.value_of_a_type(object_again, "set_at")
+        crash typed_again
+        written_into = typed_again
+        position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
+    }
+    var arguments = [position, value]
+    var held_reads = HeldReads(state.context, state.values)
+    var answering = held_reads.answering(shape, member)
+    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, written_into, arguments)
     var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
     statements.add(made)
 }
@@ -785,7 +884,7 @@ func a_binary_runs_code(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         next = running_left_link_of(lowest)
     }
     var found = runs_code(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link

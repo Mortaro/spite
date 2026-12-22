@@ -15,31 +15,34 @@ func SetPrivateToABand() {
     driver.seek(jobs)
     var found = jobs.sum_found()
     console.print("found in bands:", found)
-    var plain = plain_searches_in("function Seeker.noted")
+    var plain = plain_searches_in("function SetPrivateToABand.Seeker.noted")
     console.print("plain searches in Seeker.noted:", plain)
 }
 
 func plain_searches_in(heading: String): Integer {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var high_path = "{stem}.high_ir.txt"
     var written_path: Path? = high_path
     crash written_path
     var written = File(written_path).read_as_string()
-    crash written
+    crash written.class == String
     var lines = written.split("\n")
     var in_the_function = false
+    var was_found = false
     var counted = 0
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             in_the_function = line.starts_with(heading)
+            was_found = was_found or in_the_function
         } else if in_the_function and line.contains("List_of_String.contains(") {
             counted = counted + 1
         }
         index = index + 1
     }
+    crash was_found
     return counted
 }

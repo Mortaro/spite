@@ -1,4 +1,5 @@
 var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
 
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
@@ -14,14 +15,14 @@ func fixed_an_attribute(
     var path = place.path
     var tree = state.symbols.files[path]
     var answer = rule.check(declaration.declared_type, declared, declaration.value, tree)
-    var is_a_constructor = not answer.is_fixable()
+    var is_a_constructor = not answer.is_fixable
     if is_a_constructor {
         var monomorphiser = NameResolution.Instances(state)
         var inferred = inferred_key_of(monomorphiser, state.context, place.line, declaration.value)
         answer = rule.check_a_constructor(declaration.declared_type, declared, inferred, tree)
     }
     var as_written = Symbols.FixesAsWritten(state.symbols)
-    fallback answer.is_fixable() and as_written.may_fix_in(path, declaration)
+    fallback answer.is_fixable and as_written.may_fix_in(path, declaration)
     crash tree
     var said = constructor_rewritten(declaration.name, declaration.declared_type, declaration.value)
     if not is_a_constructor {
@@ -46,7 +47,7 @@ func fixed_a_local(
         tree = null
     }
     var answer = rule.check(statement.declared_type, declared, statement.value, tree)
-    var is_a_constructor = not answer.is_fixable()
+    var is_a_constructor = not answer.is_fixable
     if is_a_constructor {
         var inferred = inferred_key_of(
             context.resolver.monomorphiser,
@@ -56,7 +57,7 @@ func fixed_a_local(
         )
         answer = rule.check_a_constructor(statement.declared_type, declared, inferred, tree)
     }
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     crash tree
     var said = constructor_rewritten(statement.name, statement.declared_type, statement.value)
     if not is_a_constructor {
@@ -78,16 +79,18 @@ func fixed_the_generic_arguments(
     made: Model.Type,
     inferred: String,
 ) {
-    var tree = sites.tree_of(context)
-    var count = call.generic_arguments.count()
+    var tree = sites.tree_of_a_value(context, call)
+    var count = call.generic_arguments.count
     var answer = rule.check_the_generic_arguments(count, made, inferred, tree)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     crash tree
+    sites.reach_the_value(context, call)
+    var twin = replacements.twin_of(call)
     var before_printer = Printers.Spite.ExpressionPrinter(call.callee)
     var shown = before_printer.text()
     var given = List<String>()
     var index = 0
-    while index < call.generic_arguments.count() {
+    while index < call.generic_arguments.count {
         var argument = call.generic_arguments[index]
         var argument_text = argument.text
         if argument.type_reference {
@@ -99,6 +102,9 @@ func fixed_the_generic_arguments(
     }
     var shown_given = given.join(", ")
     call.generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        twin.generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    }
     var shown_made = context.shown(made)
     var path = context.path()
     var problem = Diagnostics.Problem(
@@ -140,10 +146,10 @@ func inferred_key_of(
     var call = rule.constructor_call_of(value)
     fallback call
     var argument_types = rule.literal_argument_types(call)
-    fallback not argument_types.is_empty()
+    fallback not argument_types.is_empty
     var inference = NameResolution.Inference()
     var class_path = inference.class_path_of(call.callee)
-    fallback not class_path.is_empty()
+    fallback not class_path.is_empty
     return monomorphiser.inferred_key(class_path, model, line, argument_types)
 }
 

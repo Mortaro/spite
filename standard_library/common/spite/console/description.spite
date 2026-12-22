@@ -1,0 +1,135 @@
+type Listed {
+    count: Integer
+    get_at: Spite.Function<Integer, Console.Shown?>
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#console
+type Keyed {
+    keys: Listed
+    values: Listed
+}
+
+var _seen = List<Console.Shown>()
+var _pieces = List<String>()
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#console
+func of(value: Console.Shown?): String {
+    if value.class == Console.Shown {
+        return _of_a_value(value)
+    }
+    return "null"
+}
+
+func _of_a_value(value: Console.Shown): String {
+    if value.class == String {
+        return value._quoted()
+    }
+    if value.class.satisfies_type(Console.Printable) and value.class.is_enum {
+        return "'{value}'"
+    }
+    var name = value.class.name
+    if name == "Function" {
+        return "Function \{}"
+    }
+    if value.class.satisfies_type(Keyed) {
+        return _of_an_object(value)
+    }
+    if value.class.satisfies_type(Listed) {
+        return _of_an_object(value)
+    }
+    if value.class.satisfies_type(Console.Printable) {
+        return value
+    }
+    return _of_an_object(value)
+}
+
+func _of_an_object(value: Console.Shown): String {
+    var name = value.class.name
+    if _was_seen(value) {
+        return "{name} \{...}"
+    }
+    _seen.append(value)
+    var items = _items_of(value)
+    var outer = _pieces
+    _pieces = List<String>()
+    value.attributes.each(_add_attribute)
+    var shown = _pieces
+    _pieces = outer
+    crash _seen.remove_last()
+    var joined = shown.join(", ")
+    if items.class == String and shown.is_empty {
+        return items
+    }
+    if items.class == String {
+        return "{items} \{ {joined} }"
+    }
+    if shown.is_empty {
+        return "{name} \{}"
+    }
+    return "{name} \{ {joined} }"
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#console
+func _items_of(value: Console.Shown): String? {
+    var keyed = _as_a(value, Keyed)
+    if keyed.class != Null {
+        return _entries_of(keyed.keys, keyed.values)
+    }
+    var listed = _as_a(value, Listed)
+    fallback listed.class != Null
+    var shown = List<String>()
+    var item_at = listed.get_at
+    var index = 0
+    while index < listed.count {
+        var item = item_at(index)
+        var described = of(item)
+        shown.append(described)
+        index = index + 1
+    }
+    var joined = shown.join(", ")
+    return "[{joined}]"
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#console
+func _entries_of(keys: Listed, values: Listed): String {
+    var shown = List<String>()
+    var key_at = keys.get_at
+    var value_at = values.get_at
+    var index = 0
+    while index < keys.count and index < values.count {
+        var key = key_at(index)
+        var held = value_at(index)
+        var shown_key = of(key)
+        var shown_value = of(held)
+        shown.append("{shown_key}: {shown_value}")
+        index = index + 1
+    }
+    var joined = shown.join(", ")
+    return "\{{joined}}"
+}
+
+func _add_attribute(attribute: Attribute<Console.Shown?>) {
+    fallback not attribute.name.starts_with("_")
+    var shown = of(attribute.value)
+    _pieces.append("{attribute.name}: {shown}")
+}
+
+func _was_seen(value: Console.Shown): Boolean {
+    var index = 0
+    while index < _seen.count {
+        var held = _seen[index]
+        if held === value {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-type-asked-is-proven
+func _as_a(value: Console.Shown, wanted: Type): Console.Shown? {
+    if value.class.satisfies_type(wanted) {
+        return value
+    }
+    return null
+}

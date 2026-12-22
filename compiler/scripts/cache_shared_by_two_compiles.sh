@@ -1,7 +1,7 @@
 #!/bin/bash
 # cache_shared_by_two_compiles.sh COMPILER SLOP [LIBRARY]: mortaro/spite#865's test of the machine-wide cache.
 # Two different Slop programs (checks/hot_reload_check and checks/navigation_check of the Slop folder SLOP, a copy:
-# a --check may rewrite it) are checked once each with an empty cache of their own (the expected answers), then both
+# a --validate-unreached may rewrite it) are checked once each with an empty cache of their own (the expected answers), then both
 # at once on one fresh shared cache, then each again on that warm cache. It passes when every answer (exit code and
 # output) equals the expected one, the shared cache holds exactly as many entries as the two separate caches held
 # together less the entries they share (one set of Slop entries, none written twice), the warm runs add no entry,
@@ -9,7 +9,7 @@
 compiler=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); slop=${2:?}; library=${3:-}
 work=$(mktemp -d); trap 'rm -rf "${work:?}"' EXIT
 first=checks/hot_reload_check; second=checks/navigation_check
-flags=(--check); [ -n "$library" ] && flags+=(--standard-library-path="$library")
+flags=(--validate-unreached); [ -n "$library" ] && flags+=(--standard-library-path="$library")
 check() { # check FOLDER CACHE OUT
   (cd "$slop/$1" && CACHE_PATH="$2" timeout 1800 "$compiler" "${flags[@]}" > "$3" 2>&1; echo "exit $?" >> "$3")
   sed -i "s#$slop/##g" "$3"

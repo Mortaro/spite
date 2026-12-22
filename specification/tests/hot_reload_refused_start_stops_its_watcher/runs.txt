@@ -1,10 +1,14 @@
 param([string]$compiler, [string]$library, [string]$folder)
+$own = $folder.Replace('\', '/')
+function Own-Processes([string]$named) {
+  Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match $named -and $_.CommandLine.Replace('\', '/').Contains($own) }
+}
 Push-Location $folder
 $printed = & $compiler --hot-reload "--standard-library-path=$library" 2>&1 | Out-String
 $code = $LASTEXITCODE
 Pop-Location
 "the start is refused: $($code -ne 0 -and -not $printed.Contains('refused many'))"
 $waited = 0
-while ($waited -lt 20 -and (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'refused_watch' -and $_.CommandLine -match 'compile_server_watch' })) { Start-Sleep -Milliseconds 250; $waited++ }
-"its watcher is gone within five seconds: $(-not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'refused_watch' -and $_.CommandLine -match 'compile_server_watch' }))"
-Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'refused_watch' -and ($_.CommandLine -match 'compile.server') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+while ($waited -lt 20 -and (Own-Processes 'compile_server_watch')) { Start-Sleep -Milliseconds 250; $waited++ }
+"its watcher is gone within five seconds: $(-not (Own-Processes 'compile_server_watch'))"
+Own-Processes 'compile.server' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

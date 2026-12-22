@@ -53,7 +53,7 @@ func text(): String {
 func parameters_text(): String {
     var written = List<String>()
     var index = 0
-    while index < printed.function.parameters.count() {
+    while index < printed.function.parameters.count {
         var parameter = printed.function.parameters[index]
         var shown = type_text(parameter.parameter_type)
         written.append("{parameter.name}: {shown}")
@@ -200,7 +200,7 @@ func value_text(value: Compiler.Value?): String {
         return "constant"
     }
     switch value {
-        HighIntermediaryRepresentation.Values.WholeNumber: return value.number.to_string()
+        HighIntermediaryRepresentation.Values.WholeNumber: return value.number
         HighIntermediaryRepresentation.Values.DecimalNumber: return value.written
         HighIntermediaryRepresentation.Values.TextConstant: return "\"{value.text}\""
         HighIntermediaryRepresentation.Values.NullConstant: return "null"
@@ -219,8 +219,6 @@ func value_text(value: Compiler.Value?): String {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return function_call_text(value)
         HighIntermediaryRepresentation.Values.NumberRoom: return number_room_text(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_call_text(value)
-        HighIntermediaryRepresentation.Values.EnumText: return enum_text_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return "value of {value.enumeration.name} named by text"
         HighIntermediaryRepresentation.Values.Class.Object: return "{value.reflection_kind} of {value.described}"
         HighIntermediaryRepresentation.Values.Class.OfValue: return class_of_value_text(value)
         HighIntermediaryRepresentation.Values.Function.Fact: return function_fact_text(value)
@@ -260,7 +258,7 @@ func operation_text(operation: HighIntermediaryRepresentation.Values.MachineOper
         next = operation_left_link_of(lowest)
     }
     var written = value_text(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -341,11 +339,6 @@ func class_of_value_text(made: HighIntermediaryRepresentation.Values.Class.OfVal
     return "class of {described}"
 }
 
-func enum_text_text(named: HighIntermediaryRepresentation.Values.EnumText): String {
-    var number = value_text(named.number)
-    return "name in {named.enumeration.name} of {number}"
-}
-
 func shape_call_text(call: HighIntermediaryRepresentation.Values.ShapeCall): String {
     var receiver = value_text(call.receiver)
     var arguments = values_text(call.arguments)
@@ -373,7 +366,7 @@ func write_value(value: Compiler.Value) {
 }
 
 func add(line: String) {
-    if pending_fields.is_empty() {
+    if pending_fields.is_empty {
         lines.append("{indent}{line}")
         return
     }
@@ -416,10 +409,10 @@ func local_name(name: String): String {
         return name
     }
     var known = local_names[name]
-    if known {
+    if known.class == String {
         return known
     }
-    var count = local_names.count()
+    var count = local_names.count
     var numbered = "local_{count}"
     local_names[name] = numbered
     return numbered
@@ -458,8 +451,6 @@ func value_fields_text(value: Compiler.Value): String {
         HighIntermediaryRepresentation.Values.Function.ValueCall: value.attributes.each(note_field)
         HighIntermediaryRepresentation.Values.NumberRoom: value.attributes.each(note_field)
         HighIntermediaryRepresentation.Values.ShapeCall: value.attributes.each(note_field)
-        HighIntermediaryRepresentation.Values.EnumText: value.attributes.each(note_field)
-        HighIntermediaryRepresentation.Values.EnumFromText: value.attributes.each(note_field)
         HighIntermediaryRepresentation.Values.Class.Object: value.attributes.each(note_field)
         HighIntermediaryRepresentation.Values.Class.OfValue: value.attributes.each(note_field)
         HighIntermediaryRepresentation.Values.Function.Fact: value.attributes.each(note_field)
@@ -496,7 +487,7 @@ func written_fields_text(written: HighIntermediaryRepresentation.Values.WrittenO
 func function_keys_text(functions: List<Model.FunctionModel>): String {
     var keys = List<String>()
     var index = 0
-    while index < functions.count() {
+    while index < functions.count {
         var function = functions[index]
         var key = function.key()
         keys.append(key)
@@ -506,7 +497,7 @@ func function_keys_text(functions: List<Model.FunctionModel>): String {
     return "[{joined}]"
 }
 
-func note_field(field: Attribute<Console.Debuggable?>) {
+func note_field(field: Attribute<Console.Shown?>) {
     fallback not masks_constants or not _masked_fields.contains(field.name)
     var field_text = Field<field.class>()
     var shown = field_text.text(field.value, this)

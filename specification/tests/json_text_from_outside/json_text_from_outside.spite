@@ -1,0 +1,39 @@
+var console = Console()
+var _deepest_read = 1000
+var _past_the_deepest = 1001
+var _a_million = 1000000
+
+func JsonTextFromOutside() {
+    var huge: Json? = "[1e999]"
+    console.print("1e999", huge.class == Null)
+    var small: Json? = "[-1e999]"
+    console.print("-1e999", small.class == Null)
+    var deepest: Json? = nested(_deepest_read)
+    crash deepest.class == Json
+    var written = deepest.text
+    console.print("1000 deep", written.length)
+    var copied = deepest.deep_copy()
+    console.print("copied equal", copied == deepest)
+    var too_deep: Json? = nested(_past_the_deepest)
+    console.print("1001 deep", too_deep.class == Null)
+    var opened = String()
+    var index = 0
+    while index < _a_million {
+        opened = "{opened}["
+        index = index + 1
+    }
+    var flood: Json? = opened
+    console.print("a million brackets", flood.class == Null)
+}
+
+func nested(depth: Integer): String {
+    var opening = String()
+    var closing = String()
+    var index = 0
+    while index < depth {
+        opening = "{opening}["
+        closing = "{closing}]"
+        index = index + 1
+    }
+    return "{opening}1{closing}"
+}

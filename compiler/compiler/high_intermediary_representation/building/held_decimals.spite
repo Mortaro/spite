@@ -1,0 +1,75 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var visited = List<String>()
+
+func HeldDecimals(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../documentation/json.md#infinity-and-not-a-number
+func may_hold_one(written: Model.Type): Boolean {
+    var present = written.present()
+    switch present.kind {
+        'scalar': return present.name == "Double" or present.name == "Float"
+        'union': return a_member_may_hold_one(present)
+        'object': return a_class_may_hold_one(present)
+        'shape': return false
+        'function': return false
+        'nothing': return false
+        'enumeration': return false
+        'handle': return false
+        'parameters': return false
+        'pattern': return false
+    }
+}
+
+func a_member_may_hold_one(united: Model.Type): Boolean {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    var members = serializer.members_of(united)
+    return members.any(may_hold_one)
+}
+
+func a_class_may_hold_one(present: Model.Type): Boolean {
+    fallback context.has_a_class(present)
+    var model = context.class_of(present)
+    if model.key.starts_with("List_of_") {
+        var element = model.bound_types["$element_type"]
+        crash element
+        return may_hold_one(element)
+    }
+    if model.key.starts_with("Dictionary_of_") {
+        var entry = model.bound_types["$value_type"]
+        crash entry
+        return may_hold_one(entry)
+    }
+    fallback model.key != "String" and model.key != "Json" and not visited.contains(model.key)
+    visited.append(model.key)
+    var json = context.program.class_named("Json")
+    fallback json
+    var own_type = model.type_of_an_instance()
+    var written = json.conversion_from(own_type)
+    if written.class == Model.FunctionModel and not written.is_synthetic {
+        crash written.answer
+        return written.answer.is_nullable
+    }
+    var library = Mapping.LibraryFile()
+    fallback not library.holds(model.file.path)
+    return an_attribute_may_hold_one(model)
+}
+
+func an_attribute_may_hold_one(model: Model.ClassModel): Boolean {
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+        var is_written = not attribute.name.starts_with("_") and not serializer.holds_a_singleton(attribute.attribute_type)
+        if is_written and may_hold_one(attribute.attribute_type) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

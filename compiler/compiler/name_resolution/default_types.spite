@@ -23,24 +23,24 @@ func default_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribu
     }
     var place = "{state.context.key}|{declaration.name}"
     var first_read = reading_now.index_of(place)
-    if first_read {
+    if first_read.class == Integer {
         note_the_circle(first_read, declaration.name)
         return null
     }
     reading_now.append(place)
     var found = value_type_of(declaration.value)
-    crash reading_now.remove_last()
+    crash reading_now.remove_last().class == String
     return found
 }
 
 func note_the_circle(first_read: Integer, name: String) {
-    fallback circle.is_empty()
+    fallback circle.is_empty
     var index = first_read
-    while index < reading_now.count() {
+    while index < reading_now.count {
         var place = reading_now[index]
         var parts = place.split("|")
-        var read_name = parts.last()
-        crash read_name
+        var read_name = parts.last
+        crash read_name.class == String
         circle.append(read_name)
         index = index + 1
     }
@@ -58,7 +58,7 @@ func value_type_of(expression: Compiler.Expression?): Model.Type? {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return name_type_of(expression)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return index_type_of(expression)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return operation_type_of(expression)
-        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return written_value_type(expression)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return list_value_type_of(expression)
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return written_value_type(expression)
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
     }
@@ -69,7 +69,7 @@ func literal_value_type(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralEx
         return own_type()
     }
     var known = typing.literal_type_of(literal)
-    fallback not known.is_empty()
+    fallback not known.is_empty
     return types.type_of_a_library_name(known)
 }
 
@@ -100,6 +100,16 @@ func operation_type_of(operation: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     return left
 }
 
+# ../../../documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
+func list_value_type_of(list: AbstractSyntaxTree.Shapes.Expressions.ListLiteral): Model.Type? {
+    var first = list.entries.first
+    var element = value_type_of(first)
+    if element {
+        return monomorphiser.list_type_of(element)
+    }
+    return written_value_type(list)
+}
+
 func written_value_type(expression: Compiler.Expression): Model.Type? {
     var written = typing.written_type_of(expression)
     fallback written
@@ -120,7 +130,7 @@ func call_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): M
         return types.type_of(written)
     }
     var asked = typing.literal_type_of(call)
-    if not asked.is_empty() {
+    if not asked.is_empty {
         return types.type_of_a_library_name(asked)
     }
     var callee = call.callee
@@ -138,7 +148,7 @@ func inferred_from_the_arguments(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     written: Compiler.Type,
 ): Model.Type? {
-    fallback call.generic_arguments.is_empty()
+    fallback call.generic_arguments.is_empty
     fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
     var path = written.path
     var joined = path.join(".")
@@ -150,7 +160,7 @@ func inferred_from_the_arguments(
     fallback monomorphiser.is_a_template(file)
     var argument_types = List<Model.Type>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var argument_type = value_type_of(argument)
         fallback argument_type
@@ -172,8 +182,8 @@ func member_call_type_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 func preset_type_of(written: Compiler.Type): Model.Type {
     var owner_type = types.type_of_a_preset(written)
     var named = written_path_of(written)
-    var name = named.last()
-    crash name
+    var name = named.last
+    crash name.class == String
     var owner = class_answering(owner_type)
     if not owner {
         return owner_type
@@ -193,8 +203,12 @@ func written_path_of(written: Compiler.Type): List<String> {
 
 func member_type_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.Type? {
     var flag = typing.literal_type_of(member)
-    if not flag.is_empty() {
+    if not flag.is_empty {
         return types.type_of_a_library_name(flag)
+    }
+    var preset_owner = owner_of_a_preset_read(member)
+    if preset_owner {
+        return preset_owner
     }
     var receiver = value_type_of(member.target)
     fallback receiver
@@ -207,6 +221,17 @@ func member_type_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressi
     var getter = Model.AccessorNames()
     var read = getter.getter_of(member.name)
     return answer_in(owner, read)
+}
+
+# ../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func owner_of_a_preset_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.Type? {
+    var path = typing.class_path_of(member.target)
+    fallback not path.is_empty
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var owner_path = path.copy()
+    path.append(member.name)
+    fallback types.names_a_preset_in(path, state.context)
+    return types.type_of_a_path(owner_path, no_arguments)
 }
 
 func name_type_of(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Model.Type? {
@@ -247,7 +272,7 @@ func class_answering(receiver: Model.Type): Model.ClassModel? {
     state.line = outer_line
     state.read_parameters = outer_parameters
     fallback owner
-    fallback not monomorphiser.is_a_template(owner.file) or not owner.bound_types.is_empty()
+    fallback not monomorphiser.is_a_template(owner.file) or not owner.bound_types.is_empty
     return owner
 }
 
@@ -255,7 +280,7 @@ func class_answering(receiver: Model.Type): Model.ClassModel? {
 func answer_in(owner: Model.ClassModel, name: String): Model.Type? {
     var answer: Compiler.Type? = null
     var index = 0
-    while index < owner.file.declarations.count() {
+    while index < owner.file.declarations.count {
         var declaration = owner.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
             answer = declaration.result
@@ -277,7 +302,7 @@ func attribute_type_in(owner: Model.ClassModel, name: String): Model.Type? {
     }
     var found: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? = null
     var index = 0
-    while index < owner.file.declarations.count() {
+    while index < owner.file.declarations.count {
         var declaration = owner.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
             found = declaration

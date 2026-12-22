@@ -23,7 +23,7 @@ func Pass(
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or function.blocks.is_empty() {
+    if function.is_resumable or function.blocks.is_empty {
         return function
     }
     register_total = operands.most_register_of(function)
@@ -39,13 +39,13 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_definition)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_an_allocation)
         block_index = block_index + 1
@@ -54,25 +54,25 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     while roots_grew {
         roots_grew = false
         block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             var block = function.blocks[block_index]
             block.instructions.each(note_an_alias)
             block_index = block_index + 1
         }
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_a_header_store)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         check_the_order(block_index)
         block_index = block_index + 1
     }
     block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         read_the_headers(block_index)
         block_index = block_index + 1
     }
@@ -82,10 +82,10 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 func note_a_definition(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var count = definition_counts[register]
-        crash count
+        crash count.class == Integer
         definition_counts[register] = count + 1
         index = index + 1
     }
@@ -117,7 +117,7 @@ func note_an_alias(instruction: Compiler.Instruction) {
 func note_a_copied_root(target: Integer, source: Integer) {
     fallback source >= 0 and defined_once(target)
     var root = roots[source]
-    crash root
+    crash root.class == Integer
     fallback root >= 0 and roots[target] != root
     roots[target] = root
     roots_grew = true
@@ -128,7 +128,7 @@ func root_of(register: Integer): Integer {
         return -1
     }
     var root = roots[register]
-    crash root
+    crash root.class == Integer
     return root
 }
 
@@ -142,12 +142,13 @@ func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var root = root_of(stored.address)
     fallback root >= 0 and stored.offset == 0
     var count = header_counts[root]
-    crash count
+    crash count.class == Integer
     header_counts[root] = count + 1
-    var known = stored.width == 'bits_64' and not stored.is_swapped and defined_once(stored.source)
+    var width = program.class_word_width()
+    var known = stored.width == width and not stored.is_swapped and defined_once(stored.source)
     if known and constant_known[stored.source] == true {
         var value = constant_values[stored.source]
-        crash value
+        crash value.class == Long
         header_values[root] = value
         header_known[root] = is_a_class(value)
     }
@@ -156,7 +157,7 @@ func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
 func is_a_class(value: Long): Boolean {
     fallback value > 0 and value <= 1000000
     var number: Integer? = value
-    crash number
+    crash number.class == Integer
     return program.free_keys.contains(number)
 }
 
@@ -166,7 +167,7 @@ func check_the_order(block_index: Integer) {
     var seen = List<Integer>()
     var stored = List<Integer>()
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
             if root_of(instruction.target) >= 0 {
@@ -196,7 +197,7 @@ func check_an_early_use(instruction: Compiler.Instruction, seen: List<Integer>, 
     }
     operands.read(instruction)
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var used = operands.uses[index]
         var used_root = root_of(used)
         if used_root >= 0 and seen.contains(used_root) and not stored.contains(used_root) {
@@ -210,7 +211,7 @@ func read_the_headers(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var index = 0
-    while index < block.instructions.count() {
+    while index < block.instructions.count {
         var instruction = block.instructions[index]
         var known = known_header(instruction)
         if known {
@@ -230,9 +231,9 @@ func known_header(instruction: Compiler.Instruction): Compiler.Instruction? {
 
 func known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compiler.Instruction? {
     var root = root_of(loaded.address)
-    fallback root >= 0 and loaded.offset == 0 and loaded.width == 'bits_64' and not loaded.is_swapped
+    fallback root >= 0 and loaded.offset == 0 and loaded.width == program.class_word_width() and not loaded.is_swapped
     fallback header_known[root] == true and header_counts[root] == 1
     var value = header_values[root]
-    crash value
+    crash value.class == Long
     return LowIntermediaryRepresentation.Instructions.Constant(loaded.target, value)
 }

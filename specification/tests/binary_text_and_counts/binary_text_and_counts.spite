@@ -11,14 +11,13 @@ func BinaryTextAndCounts() {
 }
 
 func short_and_long_texts() {
-    var writer = BinaryWriter<Note>()
     var note = Note()
     note.text = "abc"
-    var short_bytes = writer.write(note)
+    var short_bytes: Buffer = note
     var short_head = head(short_bytes, 5)
     console.print("three letters:", short_head)
     note.text = "é"
-    var accented_bytes = writer.write(note)
+    var accented_bytes: Buffer = note
     var accented_head = head(accented_bytes, 5)
     console.print("one accented letter is two UTF-8 bytes:", accented_head)
     var letters = ""
@@ -28,45 +27,41 @@ func short_and_long_texts() {
         length = length + 1
     }
     note.text = letters
-    var long_bytes = writer.write(note)
+    var long_bytes: Buffer = note
     var long_head = head(long_bytes, 5)
-    var long_count = long_bytes.count()
+    var long_count = long_bytes.filled_bytes
     console.print("130 letters:", long_head, "of", long_count, "bytes")
-    var reader = BinaryReader<Note>()
-    var back = reader.read(long_bytes)
+    var back: Note? = long_bytes
     crash back
-    var back_length = back.text.length()
+    var back_length = back.text.length
     console.print("read back", back_length)
 }
 
 func list_counts() {
-    var writer = BinaryWriter<Row>()
     var row = Row()
     var index = 0
     while index < _long_text_length {
         row.cells.append(index)
         index = index + 1
     }
-    var bytes = writer.write(row)
+    var bytes: Buffer = row
     var first = head(bytes, 7)
-    var total = bytes.count()
+    var total = bytes.filled_bytes
     console.print("130 cells:", first, "of", total, "bytes")
-    var reader = BinaryReader<Row>()
-    var back = reader.read(bytes)
+    var back: Row? = bytes
     crash back
-    var cells = back.cells.count()
+    var cells = back.cells.count
     console.print("read back", cells)
 }
 
 func counts_too_large() {
-    var reader = BinaryReader<Row>()
     var largest = Buffer()
     largest.append(_all_bits)
     largest.append(_all_bits)
     largest.append(_all_bits)
     largest.append(_all_bits)
     largest.append(7)
-    var too_short = reader.read(largest)
+    var too_short: Row? = largest
     if too_short {
         console.print("a count of 2147483647 with no bytes behind it was read")
     } else {
@@ -75,7 +70,6 @@ func counts_too_large() {
 }
 
 func presence_bytes() {
-    var reader = BinaryReader<Maybe>()
     var absent = Buffer()
     absent.append(0)
     var present = Buffer()
@@ -90,9 +84,9 @@ func presence_bytes() {
     odd.append(0)
     odd.append(0)
     odd.append(0)
-    var read_absent = reader.read(absent)
-    var read_present = reader.read(present)
-    var read_odd = reader.read(odd)
+    var read_absent: Maybe? = absent
+    var read_present: Maybe? = present
+    var read_odd: Maybe? = odd
     crash read_absent
     crash read_present
     var absent_value = read_absent.value
@@ -103,11 +97,10 @@ func presence_bytes() {
     } else {
         console.print("presence 2 is refused")
     }
-    var writer = BinaryWriter<Maybe>()
     var maybe = Maybe()
-    var empty_bytes = writer.write(maybe)
+    var empty_bytes: Buffer = maybe
     maybe.value = 7
-    var full_bytes = writer.write(maybe)
+    var full_bytes: Buffer = maybe
     var empty_head = head(empty_bytes, 8)
     var full_head = head(full_bytes, 8)
     console.print("written empty:", empty_head, "written 7:", full_head)
@@ -116,10 +109,10 @@ func presence_bytes() {
 func head(bytes: Buffer, wanted: Integer): String {
     var parts = List<String>()
     var index = 0
-    while index < wanted and index < bytes.count() {
+    while index < wanted and index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held
-        var shown = held.to_string()
+        crash held.class == Byte
+        var shown: String = held
         parts.append(shown)
         index = index + 1
     }

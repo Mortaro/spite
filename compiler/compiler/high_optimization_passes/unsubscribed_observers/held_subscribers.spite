@@ -22,7 +22,7 @@ func HeldSubscribers(high: HighIntermediaryRepresentation.HighProgram) {
 # ../../../documentation/proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back
 func hold_the_owners_back() {
     program.built_functions.each(note_an_observer_entry)
-    fallback not handing_keys.is_empty()
+    fallback not handing_keys.is_empty
     found_more = true
     while found_more {
         found_more = false
@@ -33,8 +33,9 @@ func hold_the_owners_back() {
 }
 
 func note_an_observer_entry(built: HighIntermediaryRepresentation.HighFunction) {
+    var library_members = Symbols.LibraryMembers()
     var name = built.function.name
-    fallback name == "subscribe" or name == "unsubscribe"
+    fallback name == library_members.subscribe or name == library_members.unsubscribe
     var owner = program.model.class_named(built.function.owner)
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
     var key = built.function.key()
@@ -50,7 +51,7 @@ func note_a_handing(key: String, position: Integer) {
 
 func hands_on(key: String, position: Integer): Boolean {
     var index = 0
-    while index < handing_keys.count() {
+    while index < handing_keys.count {
         if handing_keys[index] == key and handing_positions[index] == position {
             return true
         }
@@ -79,9 +80,9 @@ func hold_the_handed_locals_back(built: HighIntermediaryRepresentation.HighFunct
     var counting = HighOptimizationPasses.Rewriting(this)
     counting.rewrite_block(built.body)
     is_counting = false
-    fallback not handed_counts.is_empty()
+    fallback not handed_counts.is_empty
     note_the_declarations(built.body)
-    var names = handed_counts.keys()
+    var names = handed_counts.keys
     names.each(hold_a_handed_local_back)
 }
 
@@ -136,6 +137,8 @@ func note_the_declarations_of_an_if(branch: HighIntermediaryRepresentation.State
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        note_a_hearing_through_a_type(value)
     } else if value.class == HighIntermediaryRepresentation.Values.LocalRead and is_counting {
         count_in(read_counts, value.name)
     }
@@ -144,7 +147,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func count_in(counts: Dictionary<String, Integer>, name: String) {
     var count = counts[name]
-    if count {
+    if count.class == Integer {
         counts[name] = count + 1
     } else {
         counts[name] = 1
@@ -154,7 +157,7 @@ func count_in(counts: Dictionary<String, Integer>, name: String) {
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if hands_on(key, index) and is_counting {
             count_a_handed_local(argument)
@@ -167,9 +170,35 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
 }
 
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func note_a_hearing_through_a_type(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    var watch_names = Model.WatchNames()
+    fallback watch_names.is_hidden(call.member.name)
+    var fillers = program.model.fillers_of(call.shape.key)
+    var is_handed_on = false
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if hands_on("{filler.name}.{call.member.name}", 0) {
+            is_handed_on = true
+        }
+        index = index + 1
+    }
+    fallback is_handed_on
+    var argument = call.arguments[0]
+    crash argument
+    if is_counting {
+        count_a_handed_local(argument)
+    } else if is_marking {
+        call.arguments[0] = held_form_of(argument)
+    } else {
+        note_a_handed_argument(argument)
+    }
+}
+
 func count_a_handed_local(argument: Compiler.Value) {
     var name = local_name_of(argument)
-    fallback not name.is_empty()
+    fallback not name.is_empty
     count_in(handed_counts, name)
 }
 
@@ -220,7 +249,7 @@ func note_a_handed_argument(argument: Compiler.Value) {
     crash current
     var parameters = current.function.parameters
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         if parameter.name == argument.name {
             var key = current.function.key()

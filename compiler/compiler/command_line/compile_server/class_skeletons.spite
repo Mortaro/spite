@@ -1,26 +1,26 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func skeleton_of(model: Model.ClassModel): String {
     var parts = List<String>()
-    parts.append("class {model.key} {model.is_singleton} {model.left_out_attributes.count()}")
-    var bound = model.bound_types.keys()
+    parts.append("class {model.key} {model.is_singleton} {model.left_out_attributes.count}")
+    var bound = model.bound_types.keys
     var bound_text = bound.join(",")
     parts.append(bound_text)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var shown = type_text(attribute.attribute_type)
         parts.append("var {attribute.name}: {shown}")
         index = index + 1
     }
     index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         var signature = signature_of(function)
         parts.append(signature)
         index = index + 1
     }
     index = 0
-    while index < model.enums.count() {
+    while index < model.enums.count {
         var enumeration = model.enums[index]
         var values = enumeration.described()
         parts.append("enum {enumeration.key} {values}")
@@ -32,7 +32,7 @@ func skeleton_of(model: Model.ClassModel): String {
 func signature_of(function: Model.FunctionModel): String {
     var parameters = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var shown = type_text(parameter.parameter_type)
         parameters.append("{parameter.name}: {shown}")
@@ -62,13 +62,13 @@ func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, privat
     var kept_lines = kept_skeleton.split("\n")
     var now_lines = now_skeleton.split("\n")
     var index = 0
-    while index < kept_lines.count() {
+    while index < kept_lines.count {
         var kept_line = kept_lines[index]
         fallback now_lines.contains(kept_line) or only_takes_back(kept_line)
         index = index + 1
     }
     index = 0
-    while index < now_lines.count() {
+    while index < now_lines.count {
         var now_line = now_lines[index]
         var is_private = now_line.starts_with("var _") or now_line.starts_with(private_functions)
         fallback kept_lines.contains(now_line) or is_private

@@ -30,14 +30,14 @@ func tell_only_when_subscribed(function: HighIntermediaryRepresentation.HighFunc
     read_counts = Dictionary<String, Integer>()
     told_counts = Dictionary<String, Integer>()
     note_a_block(function.body)
-    fallback not told_counts.is_empty()
+    fallback not told_counts.is_empty
     var counting = HighOptimizationPasses.Rewriting(this)
     counting.rewrite_block(function.body)
     chosen = List<String>()
     passed_names = Dictionary<String, List<String>>()
     passed_types = Dictionary<String, List<Model.Type>>()
-    told_counts.keys().each(choose_a_change)
-    fallback not chosen.is_empty()
+    told_counts.keys.each(choose_a_change)
+    fallback not chosen.is_empty
     guard_a_block(function.body)
 }
 
@@ -84,9 +84,9 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     var told = told_name(evaluated)
-    fallback told
+    fallback told.class == String
     var count = told_counts[told]
-    if count {
+    if count.class == Integer {
         told_counts[told] = count + 1
     } else {
         told_counts[told] = 1
@@ -95,10 +95,11 @@ func note_a_telling(evaluated: HighIntermediaryRepresentation.Statements.Evaluat
 
 # ../../../documentation/optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
 func told_name(statement: Compiler.Statement): String? {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "notify" and statement.value.arguments.count() == 1
+    fallback statement.value.function.name == library_members.observer_notify and statement.value.arguments.count == 1
     fallback is_a_library_observer(statement.value.function.owner)
     fallback statement.value.receiver and copied(statement.value.receiver)
     var told = statement.value.arguments[0]
@@ -107,9 +108,10 @@ func told_name(statement: Compiler.Statement): String? {
 }
 
 func is_a_library_observer(key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var owner = program.model.class_named(key)
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
-    var count = owner.attribute_named("_count")
+    var count = owner.attribute_named(library_members.observer_count)
     fallback count
     return true
 }
@@ -117,7 +119,7 @@ func is_a_library_observer(key: String): Boolean {
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var count = read_counts[value.name]
-        if count {
+        if count.class == Integer {
             read_counts[value.name] = count + 1
         } else {
             read_counts[value.name] = 1
@@ -134,7 +136,7 @@ func choose_a_change(name: String) {
     fallback declaration and declaration.value
     var made = declaration.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback made.constructor and made.foreign_place.is_empty()
+    fallback made.constructor and made.foreign_place.is_empty
     var made_class = program.model.class_named(made.value_type.name)
     fallback made_class and library.holds(made_class.file.path)
     var no_bound = Dictionary<String, Long>()
@@ -149,7 +151,7 @@ func passed_ahead(declaration: HighIntermediaryRepresentation.Statements.Declare
     var names = List<String>()
     var types = List<Model.Type>()
     var index = 0
-    while index < declaration.value.arguments.count() {
+    while index < declaration.value.arguments.count {
         var argument = declaration.value.arguments[index]
         if argument.class == HighIntermediaryRepresentation.Values.LocalRead and not assigned.contains(argument.name) {
             names.append(argument.name)
@@ -177,12 +179,12 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         var told = told_name(statement)
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and chosen.contains(statement.name) {
             passed_ahead(statement).each(kept.append)
-        } else if told and chosen.contains(told) {
+        } else if told.class == String and chosen.contains(told) {
             var guarding = guarded(statement, told)
             kept.append(guarding)
         } else {
@@ -219,11 +221,12 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 # ../../../documentation/optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
 func guarded(statement: Compiler.Statement, told: String): Compiler.Statement {
+    var library_members = Symbols.LibraryMembers()
     crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     crash statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var observer = program.model.class_named(statement.value.function.owner)
     crash observer
-    var count = observer.attribute_named("_count")
+    var count = observer.attribute_named(library_members.observer_count)
     crash count
     var receiver = copied(statement.value.receiver)
     crash receiver
@@ -242,10 +245,10 @@ func made_again(told: String): Compiler.Value {
     crash declaration.value and declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject
     var names = passed_names[told]
     var types = passed_types[told]
-    crash names and types
+    crash names.class == List<String> and types.class == List<Compiler.Model.Type>
     var arguments = List<Compiler.Value>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var passed_type = types[index]
         crash passed_type
         var passed = HighIntermediaryRepresentation.Values.LocalRead(passed_type, names[index])

@@ -1,0 +1,28 @@
+# ../../documentation/optimizations.md#a-function-nothing-reaches-any-more-is-not-written
+
+var called = List<String>()
+var pointed_at = List<String>()
+
+func NamedFunctions(function: LowFunction) {
+    function.blocks.each(note_a_block)
+}
+
+func every(): List<String> {
+    var named = called.copy()
+    pointed_at.each(named.append)
+    return named
+}
+
+func note_a_block(block: LowBlock) {
+    block.instructions.each(note_an_instruction)
+}
+
+func note_an_instruction(instruction: Compiler.Instruction) {
+    if instruction.class == Instructions.Call {
+        called.append(instruction.function)
+    } else if instruction.class == Instructions.FunctionAddress {
+        pointed_at.append(instruction.function)
+    } else if instruction.class == Instructions.StartThread {
+        pointed_at.append(instruction.entry)
+    }
+}

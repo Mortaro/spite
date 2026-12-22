@@ -22,7 +22,6 @@ var value_classes = [
     "Float"
     "Double"
     "List"
-    "Vector"
     "Dictionary"
     "Buffer"
 ]
@@ -38,7 +37,6 @@ func check(
     walk = starting_walk
     class_name = starting_class_name
     questions = starting_questions
-    walk.function_declarations.each(check_the_singleton_function)
     function_name = ""
     walk.attribute_declarations.each(check_attribute)
     if binds_its_singletons_at_the_top() {
@@ -51,34 +49,6 @@ func check(
 func binds_its_singletons_at_the_top(): Boolean {
     var library = Mapping.LibraryFile()
     return not library.is_typed_lines(walk.file.path)
-}
-
-func check_the_singleton_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback function.name == "is_singleton"
-    fallback walk.file.namespace != "Spite.Class"
-    line = function.line
-    function_name = ""
-    refuse(
-        "a class says it is a singleton with a 'singleton' line at the top of its file, not with a function: delete 'is_singleton()' and write 'singleton' as the file's first line",
-    )
-}
-
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_singleton_line(
-    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-    file: AbstractSyntaxTree.Shapes.SourceFile,
-): Validators.Answer {
-    fallback function.name == "is_singleton" and file.namespace != "Spite.Class"
-    fallback function.parameters.is_empty() and function.comments.is_empty() and function.body
-    fallback function.body.statements.count() == 1
-    var only = function.body.statements[0]
-    fallback only and only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
-    fallback only.value and only.value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
-    fallback only.value.kind == 'keyword_true'
-    fallback not file.declarations.any(is_a_singleton_line)
-    var fixable = Validators.Answer()
-    fixable.fix = "write 'singleton' as the file's first line"
-    return fixable
 }
 
 func check_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
@@ -225,7 +195,7 @@ func scan_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         next = scanned_left_link_of(lowest)
     }
     scan_present(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -257,7 +227,7 @@ func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, m
     var written = printer.text()
     var bound = bound_name(made_name)
     var used = bound
-    if not member.is_empty() {
+    if not member.is_empty {
         used = "{bound}.{member}"
     }
     refuse(
@@ -267,14 +237,14 @@ func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, m
 
 func bound_name(made_name: String): String {
     var segments = made_name.split(".")
-    var simple = segments.last()
-    crash simple
+    var simple = segments.last
+    crash simple.class == String
     return names.snake_case_of(simple)
 }
 
 func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var made_name = constructed_name(call)
-    fallback not made_name.is_empty()
+    fallback not made_name.is_empty
     fallback call.generic_arguments.all(is_a_plain_type)
     return questions.is_a_singleton(made_name, walk.file.namespace)
 }
@@ -289,9 +259,8 @@ func is_a_plain_type(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument):
 }
 
 func is_a_plain_path(path: List<String>): Boolean {
-    var head = path.first()
-    fallback head
-    var first = head.byte_at(0)
+    fallback path.first.class == String
+    var first = path.first.byte_at(0)
     return first >= 65 and first <= 90
 }
 
@@ -311,12 +280,8 @@ func refuse(text: String) {
     var problem = Diagnostics.Problem(walk.file.path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
-}
-
-func is_a_singleton_line(declaration: Compiler.Declaration): Boolean {
-    return declaration.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -378,20 +343,20 @@ func binds_alone(name: String, written: String): Boolean {
     fallback not walk.function_named(name)
     fallback not walk.assigns(name)
     var index = 0
-    while index < walk.attribute_declarations.count() {
+    while index < walk.attribute_declarations.count {
         var attribute = walk.attribute_declarations[index]
         fallback attribute.name != name or holds_the_binding(attribute.value, written)
         index = index + 1
     }
     index = 0
-    while index < walk.function_declarations.count() {
+    while index < walk.function_declarations.count {
         var function = walk.function_declarations[index]
         var parameter = function.parameters.find_by_name(name)
         fallback not parameter
         index = index + 1
     }
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
@@ -411,7 +376,7 @@ func holds_the_binding(value: Compiler.Expression?, written: String): Boolean {
 
 func is_a_binding(made: Compiler.Expression): Boolean {
     var index = 0
-    while index < walk.attribute_declarations.count() {
+    while index < walk.attribute_declarations.count {
         var attribute = walk.attribute_declarations[index]
         if attribute.value === made {
             return true
@@ -419,7 +384,7 @@ func is_a_binding(made: Compiler.Expression): Boolean {
         index = index + 1
     }
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.value === made {

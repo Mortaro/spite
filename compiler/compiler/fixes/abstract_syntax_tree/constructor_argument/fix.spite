@@ -32,6 +32,7 @@ func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
         function_name = statement_found.function_name
     }
     crash statement_found.statement
+    fallback statement_found.holder
     fallback not walked.waits(statement_found)
     line = statement_found.statement.line
     hoisted = List<Compiler.WrittenStatement>()
@@ -48,9 +49,8 @@ func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
         AbstractSyntaxTree.Shapes.Statements.Block: return
     }
-    fallback not hoisted.is_empty()
+    fallback not hoisted.is_empty
     walked.mark_replaced(statement_found, hoisted)
-    crash statement_found.holder
     insert_above(statement_found.holder.statements, statement_found.statement)
 }
 
@@ -96,7 +96,7 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         link = binary_left_of(link)
     }
     read_expression(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var current = links[index]
         crash current
@@ -116,7 +116,7 @@ func binary_left_of(
 func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     read_expression(call.callee)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         read_expression(argument)
         hoist_when_fixable(call, index, argument)
@@ -130,7 +130,7 @@ func hoist_when_fixable(
     argument: Compiler.Expression?,
 ) {
     var answer = rule.check_a_hoist(walked, function_name, argument, taken, questions)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     crash argument and argument.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     crash call.callee
     var named = rule.hoisted_name(argument)
@@ -158,7 +158,7 @@ func hoist_when_fixable(
 
 func insert_above(statements: List<Compiler.WrittenStatement>, statement: Compiler.WrittenStatement) {
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var held = statements[index]
         if held === statement {
             insert_the_hoisted(statements, index)
@@ -169,7 +169,7 @@ func insert_above(statements: List<Compiler.WrittenStatement>, statement: Compil
 }
 
 func insert_the_hoisted(statements: List<Compiler.WrittenStatement>, at: Integer) {
-    var index = hoisted.count() - 1
+    var index = hoisted.count - 1
     while index >= 0 {
         var local = hoisted[index]
         crash local

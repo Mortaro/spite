@@ -1,7 +1,7 @@
 # Classes and files
 
 Every `.spite` file is exactly one class, named by PascalCasing the file name: `person.spite` is `Person`,
-`repository_list.spite` is `RepositoryList`. The compiler spells it with `String`'s own `pascal_case()`
+`repository_list.spite` is `RepositoryList`. The compiler spells it with `String`'s own `pascal_case`
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)), so a file and its class follow the one
 casing rule a program uses. This cannot be changed: there is no `class` keyword and no way to
 put two classes in one file. Every other file of the program is another class, and a folder is a class too, the one whose own
@@ -22,11 +22,11 @@ The keywords are `var func return if else while switch type enum union generic f
 false this`, and none of them can name anything. `load` is a keyword only at the start of a statement, written
 without parentheses (`load "engine"`), and it cannot name a function, a variable or a parameter; `preload` is the same. `singleton` is a
 keyword only as the first line of a file, and `type` and `singleton` are never a name, so `var union = 1` stops at
-"expected the name of a variable and found 'union'". `generics` is reserved only so that a header list gets an
-error that shows the right form: `there is no 'generics' list: a class declares each codegen value on its own line
-at the top of the file, like 'generic $value_type'`.
+"expected the name of a variable and found 'union'".
 
-Words from other languages get an error that shows the Spite form, and stay usable as names:
+Every other word is free, a class name included: a program may have its own `Items` or `Lock`, and a local named
+`assert`. A word from another language, written where the file declares no such name, gets an error that shows the
+Spite form:
 
 | Written | Error says |
 |---|---|
@@ -35,7 +35,7 @@ Words from other languages get an error that shows the Spite form, and stay usab
 | `class Name {` | `there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file` |
 
 Reflection gives every object a few names, so no attribute or function of yours may be called `class`,
-`attributes`, `functions`, `instances` or `memory`: one of its own would hide the one reflection gives
+`attributes`, `functions` or `instances`: one of its own would hide the one reflection gives
 ([reflection.md](reflection.md)). `class` written bare inside a function is the instance's own `Class`.
 
 ## A misnamed file or folder is renamed
@@ -48,7 +48,7 @@ names it, says so, and compiles again:
     BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'
     game.spite:5: fixed: 'load "Engine-Plugin"' named the folder 'Engine-Plugin', which is renamed 'engine_plugin'; changed it to 'load "engine_plugin"' (in Game.Game)
 
-The right spelling is the name's `snake_case()` ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)),
+The right spelling is the name's `snake_case` ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)),
 its words in lowercase, joined by one `_`: `ToolHelper`, `toolHelper`, `tool-helper`,
 `tool helper`, `tool.helper`, `tool__helper` and `tool_helper_` are all `tool_helper`. A class name needs nothing,
 since `ToolHelper` names `tool_helper.spite` either way, and only the last folder of a `load` is read as a root, so
@@ -73,22 +73,26 @@ or `the folder 'BadFolder' is not named in snake_case: ...`, when the compiler c
   through the folder (`load "BadFolder/inner"`, `load "BadFolder/.."`), since a `load` names one folder by its last
   segment.
 
-The program's own folder, the one being compiled, is never renamed.
+The program's own folder, the one being compiled, is never renamed, and neither is its entry file when it carries the
+folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `Xacy`. Where `x_y.spite` stands beside
+`xy.spite`, both name the class `Xy`, and the compiler says so instead of choosing one:
+
+    x_y.spite: error: 'x_y.spite' and 'xy.spite' both name the class 'Xy', since capitals in a row are one word: give one of them another name
 
 ## Capitals in a row are one word
 
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
 the capital in front of a lowercase letter starts the next. So the file of `XYPlot` is `xy_plot.spite`, and writing
 `XYPlot` or `XyPlot` names the class of `xy_plot.spite`, which the compiler calls `XyPlot`, its file's name in
-`pascal_case()`. The rule is the library's `snake_case()`, which anyone can call
-([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case()` is `"xy_plot"`.
+`pascal_case`. So `func XYPlot()` in that file is its constructor, and the formatter writes it `func XyPlot()`. The rule is the library's `snake_case`, which anyone can call
+([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case` is `"xy_plot"`.
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
 var console = Console()
 
 func CapitalsInARow() {
     var name = "XYPlot"
-    var words = name.snake_case()
+    var words = name.snake_case
     console.print(words)
 }
 ```
@@ -149,7 +153,7 @@ The language's own names live in the standard library's root class `Spite`, whic
 its own names and those of the classes around it: `Nothing` is declared there, written plainly anywhere, and a name
 of your own cannot hide it.
 
-A path written the old way, naming a folder and then its own file, is rewritten by the compiler
+A path that names a folder and then its own file is rewritten by the compiler
 ([style.md](style.md#the-compiler-fixes-what-has-one-fix)):
 
 ```
@@ -272,7 +276,9 @@ calls on any of those whose functions declare their answer types. With `func siz
 `texture()` answers. A type is read wherever the attribute is
 read, a tag's prop included. A literal's type is the library's whatever the class is named: `var amount = 0.5` in a
 class `Uniform.Float` is a `Spite.Float`, not the class itself. A constructor of a generic class left without its
-`<...>` takes them from its arguments, as in a local: `var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`.
+`<...>` takes them from its arguments, as in a local: `var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`,
+and a list literal takes its element type from its first entry read the same way: `var starts = [Vector3(0.0, 1.0,
+0.0)]` is a `List<Vector3<Float>>`.
 
 A default whose type depends on its own attribute's type has no type to read, and the error names the circle:
 
@@ -327,7 +333,7 @@ func NamedThroughItsClass() {
     var pet: Shelter.Pet = cat
     shelter.take(pet)
     var name = named(pet)
-    var taken = shelter.taken.count()
+    var taken = shelter.taken.count
     console.print(name, taken)
 }
 
@@ -341,8 +347,7 @@ cat 1
 
 The plain name stays the declaring class's own. Written bare in another class it is an error naming the path to
 write: `'Pet' is declared by the class 'Shelter' and belongs to it: outside that class, name it through the class,
-'Shelter.Pet'`. Each class used to declare its own copy of a union or type it took from another class, and naming
-another class's was an error; that rule is gone, and a copy declared alike is now moved away as a repeat (below).
+'Shelter.Pet'`. A copy of it declared alike in another class is moved away as a repeat (below).
 
 ### A union or type two classes declare
 
@@ -406,9 +411,9 @@ func TeamRoster() {
     members.append(first_member)
     var second_member = Member()
     members.append(second_member)
-    var members_count = members.count()
+    var members_count = members.count
     console.print("count", members_count)
-    crash members.count() == 2
+    crash members.count == 2
     console.print("first name", members[0].name, "level", members[0].level)
 }
 ```
@@ -511,8 +516,9 @@ constructor leaves one of the library's attributes without a value, the error is
 program's file and names the library's declaration as its second place: `the attribute 'name' has no default, so
 the constructor gives it its value, but the attribute is declared at spite_standard_library://common/spite/volume.spite:3
 and the class is built by this constructor, where the constructor never gives it one`.
-`JsonReader` and `BinaryReader` make the object with its constructor without parameters before they fill it, and
-refuse a class whose constructor takes arguments, so they never leave such an attribute without a value either.
+The conversions the compiler writes from `Json` and from `Buffer` make the object with its constructor without
+parameters before they fill it, and refuse a class whose constructor takes arguments, so they never leave such an
+attribute without a value either.
 
 Inside its group (singletons, public, private), an attribute without a default written above one with a default
 is moved below it (a `fixed:` line), since a file is ordered: the singleton line, generic lines, enums, unions,
@@ -624,6 +630,37 @@ whose default reads 'started': ...` for a circle through a write, and `the defau
 itself, and '_count' has no value until its default is done: give it a default that does not write it` for a
 default whose function sets its own attribute, a write its default would undo.
 
+### Defaults run first in every constructor
+
+A constructor starts by giving the attributes their defaults, in the order above, and then runs its own body. The
+arguments of a making are worked out before that, as for any call, so the order is always the arguments, then the
+defaults, then the body. A default with an effect has run before the constructor's first line, and the body reads
+the defaults' values:
+
+```gdscript title=defaults_first/defaults_first.spite entry
+var console = Console()
+
+var greeting = shown("the default")
+
+func DefaultsFirst() {
+    console.print("the constructor, after {greeting}")
+}
+
+func shown(text: String): String {
+    console.print(text)
+    return text
+}
+```
+```output
+the default
+the constructor, after the default
+```
+
+A class without a constructor is given its defaults when it is made. A conversion (`func Box(from: Size)`) and a
+preset make their object with a constructor or a plain `Box()`, so the object they answer has its defaults the
+same way. A default the constructor replaces before anything reads it, and whose making does nothing else, is
+skipped ([above](#a-default-the-constructor-replaces-is-removed)).
+
 There is one function per name. A file declaring a name twice is an error, `'DuplicateFunction' declares 'twice'
 twice: a later file may reopen a class and replace a declaration, but one file declares each name once`, and there
 is no overloading: an argument is cast to the parameter's type instead
@@ -711,7 +748,7 @@ func Meters(starting_amount: Integer) {
 
 func Meters(from: String): Meters? {
     var read: Integer? = from
-    fallback read
+    fallback read.class == Integer
     return Meters(read)
 }
 
@@ -736,7 +773,8 @@ func Distances() {
 
 **A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It
 always answers its class's `?`, and one written without it is a compile error: `Meters(from: String): Meters?` answers
-`null` for text that isn't a number, and the caller narrows it. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
+`null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
+`String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
 `var walked: Meters = "far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null
 for it`). Text held in a local, or with a hole in it, is read at run time. A conversion that does more than work out its
 answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`. A
@@ -751,12 +789,43 @@ alone (`func Job(from: String): Job?`). Text already converts to an enum by its 
 generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
 calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
 
+### A conversion taking a type
+
+A conversion may take a `type`, or name generic arguments that are `type`s, and then it converts every value that
+meets them, compiled once per class it meets, the way a function taking a `type` is
+([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+The library writes emptiness once, `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a `List`,
+a `Dictionary`, a `String` and a program's own collection are false in a condition when empty with nothing more
+written, and a list's text is `func String(from: List<Printable?>)`, for a list of anything that has a text. A
+`type` a generic class declares is named through the class, the same for every copy: `Matrix3` declares `type
+Element` for its `$number_type`, and `func String(from: Matrix3<Matrix3.Element>)` is the text of every matrix. Such
+a conversion is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
+`Matrix3<Float>`'s copy, though `Element` itself names no text. A conversion written for a class exactly comes
+first; where a class meets two `type`s that each have one, neither is the one, and that is an error naming both:
+`'Shelf' meets both 'Sized' and 'Stocked', and each has a Boolean(from:), so neither is the one: write Boolean(from:
+Shelf) for it`.
+
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
 other presets or a constructor call on literals: it does no work but building. The compiler folds a preset into one
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
 `Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
+
+A preset is a function, so it is called: `Float.Pi` where a value belongs is rewritten to `Float.Pi()`. Where a type
+belongs, or with an argument, it is an error that says what the name is:
+
+```gdscript title=preset_type/preset_type.spite entry error
+var console = Console()
+
+func PresetType() {
+    var angle: Float.Pi = 1.5
+    console.print(angle)
+}
+```
+```diagnostic
+'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
+```
 
 A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
@@ -795,8 +864,7 @@ func SingletonBasics() {
 
 Call sites never change: `var console = Console()` reads the same whether or not the class is a singleton, and
 the class file is where that is said. `.is_singleton` is answered by `Class` for every class, from the
-line. A `func is_singleton()` that returns `true` in a class of your own is removed and `singleton` written as
-the file's first line, with a `fixed:` line, and declaring it in a reopening of `Class` (`spite/class.spite`) is an error too,
+line. Declaring `is_singleton` in a reopening of `Class` (`spite/class.spite`) is an error,
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
@@ -811,9 +879,9 @@ the output is flushed, and the singletons are destroyed; a `DynamicLibrary` clos
 after that object's `drop()`, so a `drop()` may call a library it keeps. Only singletons that use each other on their
 way out leave no order that works: one of them goes first, newest last, and the other's `drop()` halts with
 `spite: a drop() at exit used the singleton First after it was destroyed: the singletons First -> Second -> First
-each use the next when they are let go`, naming the circle so one of those `drop()`s can stop using the next. A native fault's report is the one exception: it uses the
-ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line
-([failure.md](failure.md#what-a-native-fault-reports)). A singleton first made inside a `drop()` is destroyed right after
+each use the next when they are let go`, naming the circle so one of those `drop()`s can stop using the next. A native
+fault's report uses no singleton, so a fault after `Console`'s turn is reported like any other
+([failure.md](failure.md#a-report-needs-no-memory)). A singleton first made inside a `drop()` is destroyed right after
 that `drop()`. A singleton is destroyed at its turn whatever still points at it: its `drop()` runs and what it holds
 is let go, so a leaked object that still points at one does not keep it alive, and a `--debug-memory` build still
 reports the leaked object. Its memory goes back only after the last collection at exit, so an object freed after its
@@ -856,8 +924,8 @@ func Radio() {
     news.messages.append("storm tonight")
     music.messages.append("song")
     news_again.messages.append("roads closed")
-    var news_count = news.messages.count()
-    var music_count = music.messages.count()
+    var news_count = news.messages.count
+    var music_count = music.messages.count
     var music_number = music.number
     console.print(news == news_again, news == music, news_count, music_count, music_number)
 }
@@ -901,8 +969,8 @@ var words = Column<String>()
 func GenericSingleton() {
     numbers.values.append(1)
     again.values.append(2)
-    var number_count = again.values.count()
-    var word_count = words.values.count()
+    var number_count = again.values.count
+    var word_count = words.values.count
     console.print(numbers == again, number_count, word_count)
 }
 ```
@@ -1061,10 +1129,17 @@ Likewise `class`, written bare inside any function, is the instance's own `Class
 
 ## Printing a class
 
-`console.print` writes each value's `to_string()`, so a class prints once it says how, and printing one that does
-not is a compile error naming `to_string`. `console.debug` needs nothing: every class has a `to_debug()` that shows
-its name and attributes ([standard_library.md](standard_library.md#console)).
+`console.print` writes each value's text, `String(from: X)`, so a class prints once the program's reopen of `String`
+says how, and printing one that has none is a compile error naming `String(from:)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)). `console.debug` needs nothing:
+a value with a text shows that text, and any other object shows its class and public attributes by reflection
+([standard_library.md](standard_library.md#console)).
 
+```gdscript title=spite/string.spite
+func String(from: PrintingAClass.Lamp): String {
+    return "the {from.room} lamp"
+}
+```
 ```gdscript title=printing_a_class/lamp.spite
 var lit = false
 var room: String
@@ -1072,15 +1147,12 @@ var room: String
 func Lamp(starting_room: String) {
     room = starting_room
 }
-
-func to_string(): String {
-    return "the {room} lamp"
-}
 ```
 ```gdscript title=printing_a_class/printing_a_class.spite entry
 var console = Console()
 
 func PrintingAClass() {
+    load "../spite"
     var lamp = Lamp("hall")
     console.print(lamp)
     console.debug(lamp)
@@ -1088,7 +1160,7 @@ func PrintingAClass() {
 ```
 ```output
 the hall lamp
-Lamp { lit: false, room: "hall" }
+the hall lamp
 ```
 
 ## Private names
@@ -1099,10 +1171,7 @@ one: `'_hidden' is private to 'Secret': a name starting with '_' is used only in
 reads it from outside`. A private function with no getter gets the same error without that last clause, and so does a call
 of its name without the `_` from outside, `secret.compute()` for a private `_compute` of the program's own class:
 `'compute' is private to 'Secret', as '_compute': ...`. A library class's private functions are no part of the
-language, so a call of such a name says the class has no such function, except
-[`String`'s `append_code`](standard_library.md#string), which names its private `_append_code` and says to build a
-new text. A
-private attribute's setter and getter are private too, `_set_open(value)` and `_get_open()`, and a bare `_open`
+language, so a call of such a name says the class has no such function. A private attribute's setter and getter are private too, `_set_open(value)` and `_get_open()`, and a bare `_open`
 inside the class goes through them ([functions_and_operators.md](functions_and_operators.md#settergetter-interception)). On a parameter, and only there, the prefix says
 instead that the body ignores it on purpose; a private attribute nothing reads is an error like any other, and
 no spelling silences it ([style.md](style.md#nothing-unused)).

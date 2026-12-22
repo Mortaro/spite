@@ -108,7 +108,7 @@ func helped(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         var both = two_words.loaded(block, 16, "")
         answer = both.value
         presence = both.presence
-    } else if not call.value_type.is_nothing() {
+    } else if not call.value_type.is_nothing {
         answer = lowering.new_register()
         var loaded_answer = LowIntermediaryRepresentation.Instructions.Load(
             answer,
@@ -142,7 +142,7 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
     var receiver_is_a_pointer = lowering.is_a_pointer(work.receiver.value_type)
     pointers.append(receiver_is_a_pointer)
     var index = 0
-    while index < work.arguments.count() {
+    while index < work.arguments.count {
         var argument = work.arguments[index]
         var lowered_argument = lowering.lower_value(argument)
         lowering_counting.release_later(lowered_argument, argument.value_type)
@@ -155,13 +155,13 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
         }
         index = index + 1
     }
-    var register_count = registers.count()
+    var register_count = registers.count
     var size = lowering.constant(40 + 8 * register_count)
     var block = lowering.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(block, size, 0, 40)
     lowering.emit(allocated)
     var stored_index = 0
-    while stored_index < registers.count() {
+    while stored_index < registers.count {
         var register = registers[stored_index]
         var is_a_pointer = pointers[stored_index] == true
         if is_a_pointer {
@@ -198,7 +198,7 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
 
 func counts_the_tasks(): Boolean {
     fallback lowering.state.waits
-    return lowering.state.waits.locks_any() and lowering.state.waits.skips_locks_while_idle()
+    return lowering.state.waits.locks_any and lowering.state.waits.skips_locks_while_idle
 }
 
 func thread_entry(
@@ -206,7 +206,7 @@ func thread_entry(
     pointers: List<Boolean>,
     counts_tasks: Boolean,
 ): String {
-    var number = lowering.state.made_number()
+    var number = lowering.state.made_number
     var key = "_parallel_{lowering.state.lowering_key}${number}"
     var entering_state = FunctionLoweringState()
     entering_state.start_within(lowering.state)
@@ -218,7 +218,7 @@ func thread_entry(
     entering.state.function.parameter_count = 1
     var arguments = List<Integer>()
     var index = 0
-    while index < pointers.count() {
+    while index < pointers.count {
         var register = entering.new_register()
         var loaded = LowIntermediaryRepresentation.Instructions.Load(
             register,
@@ -234,7 +234,7 @@ func thread_entry(
         index = index + 1
     }
     var answer = -1
-    if not work.value_type.is_nothing() {
+    if not work.value_type.is_nothing {
         answer = entering.new_register()
     }
     var function_key = work.function.key()
@@ -257,10 +257,10 @@ func thread_entry(
         entering.emit(stored_presence)
     }
     var released = 0
-    while released < pointers.count() {
+    while released < pointers.count {
         var is_a_pointer = pointers[released] == true
         var register = arguments[released]
-        crash register
+        crash register.class == Integer
         if is_a_pointer {
             entering_counting.release(register)
         }
@@ -279,7 +279,7 @@ func thread_entry(
 func note_where_it_started(called: LowIntermediaryRepresentation.Instructions.Call) {
     var call_frames = LowIntermediaryRepresentation.CallFrames()
     var call_site = call_frames.frame_line(lowering.state.function.place, lowering.state.line)
-    fallback not call_site.is_empty()
+    fallback not call_site.is_empty
     called.frames.append("{call_site}\tstarted")
 }
 
@@ -302,21 +302,13 @@ func started_through_a_shape(work: HighIntermediaryRepresentation.Values.ShapeCa
     crash work.receiver
     lowering_counting.release_later(receiver, work.receiver.value_type)
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(
-        class_id,
-        receiver.value,
-        0,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
+    var loaded = lowering.state.program.class_word_read(class_id, receiver.value)
     lowering.emit(loaded)
     var made = lowering.new_register()
     var after = lowering.new_block()
     var fillers = lowering.state.layout.reached_fillers(work.shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         var key = "{filler.name}.{work.member.name}"
         var wanted = lowering.state.layout.class_id_of(filler.name)
@@ -403,7 +395,7 @@ func finished_at_once(work: Compiler.Value, carrier: String): Lowered {
     var value = lowering.lower_value(work)
     var no_running = lowering.constant(0)
     var made = handle_of(carrier, no_running)
-    if not work.value_type.is_nothing() {
+    if not work.value_type.is_nothing {
         store(made, 24, value.value)
         if value.presence >= 0 {
             store(made, 32, value.presence)
@@ -478,7 +470,7 @@ func waiting_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var arguments = lowering_calls.lowered_call_arguments(call)
     var answer = -1
     var presence = -1
-    if not call.value_type.is_nothing() {
+    if not call.value_type.is_nothing {
         answer = lowering.new_register()
     }
     if lowering.travels_as_two_words(call.value_type) {
@@ -505,7 +497,7 @@ func finish_the_frame(frame: Integer, step_key: String, step_address: Integer, a
     var stepping = List<Integer>()
     stepping.append(frame)
     var done = lowering.new_register()
-    if step_key.is_empty() {
+    if step_key.is_empty {
         var stepped_at = LowIntermediaryRepresentation.Instructions.CallAt(done, step_address, stepping, false, -1, 0)
         lowering.emit(stepped_at)
     } else {
@@ -605,7 +597,7 @@ func keep_the_arguments(model: Model.FunctionModel) {
     var counting = Counting(lowering.state)
     var register = 1
     var index = 0
-    while index < model.parameters.count() {
+    while index < model.parameters.count {
         var parameter = model.parameters[index]
         if lowering.is_a_pointer(parameter.parameter_type) {
             counting.retain_counted(register, parameter.parameter_type)

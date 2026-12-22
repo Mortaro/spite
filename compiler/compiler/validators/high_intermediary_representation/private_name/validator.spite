@@ -6,9 +6,9 @@ func check(
     fallback name.starts_with("_")
     fallback is_a_written_file(context)
     fallback owner.file.path != context.current_class.file.path
-    var length = name.length()
+    var length = name.length
     var public_name = name.slice(1, length)
-    crash public_name
+    crash public_name.class == String
     var reader = ""
     var is_read_outside = owner.function_named("get_{public_name}") or owner.function_named(public_name)
     if is_read_outside and owner.attribute_named(name) {
@@ -25,8 +25,8 @@ func check_a_type_member(
     fallback name.starts_with("_")
     fallback is_a_written_file(context)
     var segments = shape_type.name.split(".")
-    var shown = segments.last()
-    crash shown
+    var shown = segments.last
+    crash shown.class == String
     return mistake(context, name, shown, "")
 }
 
@@ -35,7 +35,8 @@ func is_a_written_file(context: HighIntermediaryRepresentation.Building.Context)
     var path = context.path()
     fallback not library.holds(path)
     fallback not is_written_by_the_compiler(context.current_function)
-    return not context.resolver.state.symbols.generated_texts[path]
+    var generated_text = context.resolver.state.symbols.generated_texts[path]
+    return generated_text.class != String
 }
 
 # ../../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
@@ -51,7 +52,7 @@ func mistake(
     reader: String,
 ): Validators.Answer {
     var text = "'{name}' is private to '{shown}': a name starting with '_' is used only inside its own class"
-    if not reader.is_empty() {
+    if not reader.is_empty {
         text = "{text}, and '{reader}' reads it from outside"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()

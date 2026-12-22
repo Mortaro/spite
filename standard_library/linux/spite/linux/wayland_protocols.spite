@@ -37,7 +37,7 @@ func WaylandProtocols() {
     var memory: DynamicLibrary.CMemory = pointer
     memory.size = _arena_size
     var bytes: Buffer? = memory
-    crash bytes
+    crash bytes.class == Buffer
     _arena_bytes = bytes
     _no_types = _taken(_types_count * _pointer_size)
     _write_the_shell()
@@ -47,7 +47,7 @@ func WaylandProtocols() {
 
 func interface_named(name: String): Long {
     var found = interfaces[name]
-    fallback found
+    fallback found.class == Long
     return found
 }
 
@@ -166,8 +166,8 @@ func _write_the_scale_protocol() {
 }
 
 func _interface(name: String, methods: List<String>, events: List<String>) {
-    var method_count = methods.count() / 2
-    var event_count = events.count() / 2
+    var method_count = methods.count / 2
+    var event_count = events.count / 2
     var method_table = _messages(methods)
     var event_table = _messages(events)
     var written_name = _text(name)
@@ -183,14 +183,14 @@ func _interface(name: String, methods: List<String>, events: List<String>) {
 }
 
 func _messages(pairs: List<String>): Long {
-    var count = pairs.count() / 2
+    var count = pairs.count / 2
     fallback count > 0
     var table = _taken(count * _message_size)
     var index = 0
     while index < count {
         var name = pairs[index * 2]
         var signature = pairs[index * 2 + 1]
-        crash name and signature
+        crash name.class == String and signature.class == String
         var written_name = _text(name)
         var written_signature = _text(signature)
         var place = _place_of(table) + index * _message_size
@@ -203,14 +203,14 @@ func _messages(pairs: List<String>): Long {
 }
 
 func _text(text: String): Long {
-    var bytes = text.to_buffer()
-    var size = bytes.count() + 1
+    var bytes: Buffer = text
+    var size = bytes.filled_bytes + 1
     var at = _taken(size)
     var place = _place_of(at)
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte
+        crash byte.class == Byte
         _arena_bytes[place + index] = byte
         index = index + 1
     }
@@ -232,6 +232,6 @@ func _taken(size: Integer): Long {
 func _place_of(address: Long): Integer {
     var offset = address - _arena
     var place: Integer? = offset
-    crash place
+    crash place.class == Integer
     return place
 }

@@ -1,0 +1,167 @@
+var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(no_file)
+var kept: Compiler.Expression? = null
+var part: Compiler.Expression?
+var holds: Boolean
+var site: CheckSite
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func AnsweredTest(starting_site: CheckSite) {
+    site = starting_site
+    part = site.test
+    holds = site.holds
+    var holder = site.owner.file
+    if site.function.declaration {
+        holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+        holder.declarations.append(site.function.declaration)
+    }
+    walk = AbstractSyntaxTree.Walk(holder)
+    var reaches_further = true
+    while reaches_further {
+        reaches_further = is_decided_with_what_holds_it()
+    }
+}
+
+func is_decided_with_what_holds_it(): Boolean {
+    var outer = operation_holding(part)
+    fallback outer
+    if outer.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        part = outer
+        holds = not holds
+        return true
+    }
+    fallback outer.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    var is_the_left = outer.left === part
+    var decides = holds == (outer.operator == 'or')
+    if not decides {
+        part = outer
+        kept = outer.left
+        if is_the_left {
+            kept = outer.right
+        }
+        return false
+    }
+    fallback is_the_left or joins_quietly(outer)
+    part = outer
+    return true
+}
+
+func joins_quietly(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    var index = 0
+    while index < site.quiet_joins.count {
+        if site.quiet_joins[index] === binary {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func operation_holding(inner: Compiler.Expression?): Compiler.Expression? {
+    fallback inner
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var expression = found.expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and expression.operator == 'not' and expression.operand === inner {
+            return expression
+        }
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+            var joins = expression.operator == 'and' or expression.operator == 'or'
+            var is_a_side = expression.left === inner or expression.right === inner
+            if joins and is_a_side {
+                return expression
+            }
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func can_be_written(): Boolean {
+    fallback site.reads_quietly and is_in_the_tree()
+    if kept {
+        return true
+    }
+    var asking = statement_asking()
+    if not asking {
+        return true
+    }
+    return not is_the_test_alone() and runs_with_its_answer(asking)
+}
+
+func is_in_the_tree(): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression === site.test {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_the_test_alone(): Boolean {
+    return part === site.test
+}
+
+func statement_asking(): Compiler.WrittenStatement? {
+    fallback not kept
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if condition_of(found.statement) === part {
+            return found.statement
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func condition_of(statement: Compiler.WrittenStatement?): Compiler.Expression? {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        return statement.condition
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        return statement.condition
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return statement.condition
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement
+    return statement.condition
+}
+
+# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func runs_with_its_answer(statement: Compiler.WrittenStatement?): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        return holds
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        return true
+    }
+    return not holds
+}
+
+func written_part(): String {
+    var printer = Printers.Spite.ExpressionPrinter(part)
+    return printer.text()
+}
+
+func written_answer(): String {
+    var answer = answer_of_the_part()
+    var printer = Printers.Spite.ExpressionPrinter(answer)
+    return printer.text()
+}
+
+func answer_of_the_part(): Compiler.Expression {
+    if kept {
+        return kept
+    }
+    if holds {
+        return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
+    }
+    return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
+}

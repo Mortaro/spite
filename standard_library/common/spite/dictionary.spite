@@ -14,12 +14,41 @@ var _text_hash_offset_basis: UnsignedLong = 1469598103934665603
 var _text_hash_prime: UnsignedLong = 1099511628211
 var _observer = Observer<DictionaryChange<$key_type, $value_type>>()
 
-func count(): Integer {
-    return _keys.count()
+func get_count(): Integer {
+    return _keys.count
 }
 
-func is_empty(): Boolean {
-    return _keys.is_empty()
+func get_is_empty(): Boolean {
+    return _keys.is_empty
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+func Dictionary(from: Json): Dictionary<$key_type, $value_type>? {
+    var held = from.value
+    fallback held.class == Dictionary<String, Json>
+    return _converted_members(held)
+}
+
+func _converted_members(members: Dictionary<String, Json>): Dictionary<$key_type, $value_type>? {
+    var made = Dictionary<$key_type, $value_type>()
+    var names = members.keys
+    var held = members.values
+    var index = 0
+    while index < names.count and index < held.count {
+        var name = names[index]
+        var member = held[index]
+        var key: $key_type? = name
+        fallback key.class == $key_type
+        var converted: $value_type? = member
+        if $value_type == Null {
+            made[key] = converted
+        } else {
+            fallback converted.class == $value_type
+            made[key] = converted
+        }
+        index = index + 1
+    }
+    return made
 }
 
 func contains(key: $key_type): Boolean {
@@ -70,7 +99,7 @@ func set_at(key: $key_type, value: $value_type) {
         return
     }
     var added = DictionaryChange<$key_type, $value_type>('added', key, value)
-    var position = _keys.count()
+    var position = _keys.count
     if (position + 1) * 2 > _slot_count {
         _grow()
     }
@@ -123,94 +152,15 @@ func deep_copy(): Dictionary<$key_type, $value_type> {
     return copied
 }
 
-func keys(): List<$key_type> {
+func get_keys(): List<$key_type> {
     return _keys.copy()
 }
 
-func values(): List<$value_type> {
+func get_values(): List<$value_type> {
     return _values.copy()
 }
 
-func to_debug(): String {
-    var shown = List<String>()
-    var index = 0
-    while index < _keys.count() and index < _values.count() {
-        var key = _keys[index]
-        var value = _values[index]
-        var key_text = key.to_debug()
-        var value_text = _debugged(value)
-        shown.append("{key_text}: {value_text}")
-        index = index + 1
-    }
-    var joined = shown.join(", ")
-    return "\{{joined}}"
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#every-type-answers-to_json
-func to_json(): String {
-    var written = List<String>()
-    var index = 0
-    while index < _keys.count() and index < _values.count() {
-        var key = _keys[index]
-        var value = _values[index]
-        var key_json = _json_key_of(key)
-        var value_json = _json_of(value)
-        written.append("{key_json}:{value_json}")
-        index = index + 1
-    }
-    var joined = written.join(",")
-    return "\{{joined}}"
-}
-
 func _key_bits(key: $key_type): UnsignedLong
-
-func _json_key_of(key: $key_type): String {
-    if $key_type == String {
-        return key.to_json()
-    }
-    return "\"{key}\""
-}
-
-func _json_of(held: $value_type): String {
-    if $value_type == Null {
-        return _json_or_null(held)
-    }
-    return held.to_json()
-}
-
-func _json_or_null(held: $value_type): String {
-    if $value_type.value_type == Boolean {
-        return _flag_text(held)
-    } else if held {
-        return held.to_json()
-    }
-    return "null"
-}
-
-func _debugged(held: $value_type): String {
-    if $value_type == Null {
-        return _debugged_or_null(held)
-    }
-    return held.to_debug()
-}
-
-func _debugged_or_null(held: $value_type): String {
-    if $value_type.value_type == Boolean {
-        return _flag_text(held)
-    } else if held {
-        return held.to_debug()
-    }
-    return "null"
-}
-
-func _flag_text(flag: $value_type): String {
-    if flag == true {
-        return "true"
-    } else if flag == false {
-        return "false"
-    }
-    return "null"
-}
 
 func _tag_of(key: $key_type): UnsignedInteger {
     var hashed: UnsignedLong = 0
@@ -235,7 +185,7 @@ func _decimal_bits(key: $key_type): UnsignedLong {
 }
 
 func _text_hash(text: String): UnsignedLong {
-    var length = text.length()
+    var length = text.length
     var hashed: UnsignedLong = _text_hash_offset_basis
     var at = 0
     while at + 8 <= length {
@@ -257,8 +207,8 @@ func _text_hash(text: String): UnsignedLong {
 }
 
 func _same_text(left: String, right: String): Boolean {
-    var length = left.length()
-    fallback length == right.length()
+    var length = left.length
+    fallback length == right.length
     var at = 0
     while at + 8 <= length {
         var left_word = left._unsigned_long_at(at)
@@ -277,7 +227,7 @@ func _same_text(left: String, right: String): Boolean {
 
 func _home_of(tag: UnsignedInteger): Integer {
     var fitted: Integer? = tag._shifted_right(_shift)
-    crash fitted
+    crash fitted.class == Integer
     return fitted
 }
 
@@ -304,9 +254,9 @@ func _find_slot(key: $key_type, tag: UnsignedInteger): Integer {
 }
 
 func _has_equal_entries(other: Dictionary<$key_type, $value_type>): Boolean {
-    fallback _keys.count() == other._keys.count()
+    fallback _keys.count == other._keys.count
     var index = 0
-    while index < _keys.count() {
+    while index < _keys.count {
         var key = _keys._read_value(index)
         var tag = other._tag_of(key)
         var slot = other._find_slot(key, tag)

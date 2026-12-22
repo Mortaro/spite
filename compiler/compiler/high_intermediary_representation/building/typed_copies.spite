@@ -15,12 +15,12 @@ func retyped_names(function: Model.FunctionModel): List<String> {
     fallback is_copied_per_type(function)
     var key = function.key()
     var known = context.retyped_parameters[key]
-    if known {
+    if known.class == List<String> {
         return known
     }
     var names = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var is_retyped = is_open(parameter.parameter_type)
         if is_retyped and not keeps_its_type(function, parameter.name) {
@@ -39,7 +39,7 @@ func keeps_its_type(function: Model.FunctionModel, name: String): Boolean {
     crash function.declaration
     walk.read_function(function.declaration)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if takes_the_name(found.statement, name) {
             return true
@@ -64,8 +64,8 @@ func takes_the_name(statement: Compiler.WrittenStatement?, name: String): Boolea
 func is_copied_per_type(function: Model.FunctionModel): Boolean {
     var is_plain = not function.is_a_member_template() and not function.is_synthetic
     fallback is_plain and not function.is_written_by_the_compiler and not function.is_an_attribute
-    fallback not function.is_walked() and not function.fused and not function.typed_copy
-    fallback function.known_parameter_functions.is_empty() and function.has_a_body()
+    fallback not function.is_walked and not function.fused and not function.typed_copy
+    fallback function.known_parameter_functions.is_empty and function.has_a_body()
     return not function.reflects_its_answer() and not is_a_conversion(function)
 }
 
@@ -78,9 +78,9 @@ func is_a_conversion(function: Model.FunctionModel): Boolean {
 func grows_on_the_way(function_key: String, size: Integer): Boolean {
     fallback context.current_function.typed_copy and context.current_function.typed_copy.passed.contains(function_key)
     var place = context.current_function.typed_copy.passed.index_of(function_key)
-    crash place
+    crash place.class == Integer
     var before = context.current_function.typed_copy.passed_sizes[place]
-    crash before
+    crash before.class == Integer
     return size > before
 }
 
@@ -88,7 +88,7 @@ func grows_on_the_way(function_key: String, size: Integer): Boolean {
 func size_of_the_parameters(parameters: List<Model.ParameterModel>): Integer {
     var size = 0
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         var counted = size_of(parameter.parameter_type)
         size = size + counted
@@ -101,9 +101,9 @@ func size_of(taken: Model.Type): Integer {
     var size = 1
     if taken.kind == 'object' and context.has_a_class(taken) {
         var model = context.class_of(taken)
-        var bound = model.bound_types.values()
+        var bound = model.bound_types.values
         var index = 0
-        while index < bound.count() {
+        while index < bound.count {
             var inner = bound[index]
             var counted = size_of(inner)
             size = size + counted
@@ -123,7 +123,7 @@ func is_open(taken: Model.Type): Boolean {
     }
     fallback taken.kind == 'object' and context.has_a_class(taken)
     var model = context.class_of(taken)
-    var bound = model.bound_types.values()
+    var bound = model.bound_types.values
     return bound.any(is_open)
 }
 
@@ -145,9 +145,9 @@ func copied_function_type(given: Model.Type, wanted: Model.Type): Model.Type? {
     var given_signature = present.signature_or_empty()
     var wanted_signature = wanted_present.signature_or_empty()
     fallback not given_signature.is_variadic and not wanted_signature.is_variadic
-    fallback given_signature.parameters.count() == wanted_signature.parameters.count()
+    fallback given_signature.parameters.count == wanted_signature.parameters.count
     var index = 0
-    while index < given_signature.parameters.count() {
+    while index < given_signature.parameters.count {
         var given_parameter = given_signature.parameters[index]
         var wanted_parameter = wanted_signature.parameters[index]
         crash wanted_parameter
@@ -209,11 +209,11 @@ func fills_the_generic(given: Model.Type, wanted: Model.Type): Boolean {
     fallback context.has_a_class(given) and context.has_a_class(wanted)
     var given_model = context.class_of(given)
     var wanted_model = context.class_of(wanted)
-    fallback given_model.file.path == wanted_model.file.path and not wanted_model.bound_types.is_empty()
-    fallback given_model.bound_types.count() == wanted_model.bound_types.count()
-    var names = wanted_model.bound_types.keys()
+    fallback given_model.file.path == wanted_model.file.path and not wanted_model.bound_types.is_empty
+    fallback given_model.bound_types.count == wanted_model.bound_types.count
+    var names = wanted_model.bound_types.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var wanted_inside = wanted_model.bound_types[name]
         var given_inside = given_model.bound_types[name]
@@ -229,11 +229,50 @@ func fits_inside(given: Model.Type, wanted: Model.Type): Boolean {
         return true
     }
     fallback is_open(wanted)
+    if given.kind == 'shape' and wanted.kind == 'shape' {
+        return wanted.is_nullable or not given.is_nullable
+    }
     var copied = copied_type(given, wanted)
     if copied {
         return true
     }
     return false
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func promises(given: Model.Type, wanted: Model.Type): Boolean {
+    if given.kind == 'shape' and wanted.kind == 'shape' {
+        return asks_for_each_member(given, wanted)
+    }
+    if given.kind != 'object' or wanted.kind != 'object' {
+        return true
+    }
+    var given_model = context.class_of(given)
+    var wanted_model = context.class_of(wanted)
+    var names = wanted_model.bound_types.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var wanted_inside = wanted_model.bound_types[name]
+        var given_inside = given_model.bound_types[name]
+        fallback wanted_inside and given_inside
+        fallback promises(given_inside, wanted_inside)
+        index = index + 1
+    }
+    return true
+}
+
+func asks_for_each_member(given: Model.Type, wanted: Model.Type): Boolean {
+    var asking = context.program.shape_keyed(given.name)
+    var asked = context.program.shape_keyed(wanted.name)
+    fallback asking and asked
+    var index = 0
+    while index < asked.members.count {
+        var member = asked.members[index]
+        fallback member.is_met_by_every_value or asking.member_named(member.name)
+        index = index + 1
+    }
+    return true
 }
 
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
@@ -242,7 +281,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     var named = List<String>()
     var shown = List<String>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var argument = arguments[index]
         var kept = parameter
@@ -259,7 +298,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
         shown.append(shown_type)
         index = index + 1
     }
-    if named.is_empty() {
+    if named.is_empty {
         return function
     }
     var joined = named.join("_and_")
@@ -275,8 +314,10 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
         as_written(function, arguments)
         return function
     }
-    context.need(function)
-    context.copied_originals.append(function)
+    if not is_a_conversion(function) {
+        context.need(function)
+        context.copied_originals.append(function)
+    }
     var kept_declared: Model.DeclaredFunction? = null
     if function.is_a_constructor() {
         kept_declared = function.declared
@@ -336,7 +377,7 @@ func is_another_type(given: Model.Type, wanted: Model.Type): Boolean {
 func as_written(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
     var fitting = Fitting(context, values)
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var argument = arguments[index]
         if argument and is_open(parameter.parameter_type) {
@@ -360,7 +401,7 @@ func as_declared(written: Compiler.Expression?, value: Compiler.Value): Compiler
 
 func as_declared_in(copy: Model.TypedCopy, name: String, value: Compiler.Value): Compiler.Value {
     var index = 0
-    while index < copy.declared_parameters.count() {
+    while index < copy.declared_parameters.count {
         var parameter = copy.declared_parameters[index]
         var is_retyped = parameter.name == name and not value.value_type.is_the_same_as(parameter.parameter_type)
         if is_retyped {
@@ -393,13 +434,13 @@ func judge_a_member_assigned_through_its_type(
     if member.is_a_function_member {
         var rule_answer = rule.check_an_assigned_member(context, shown, shape.name, name, attribute)
         context.tell(rule_answer)
-        return not rule_answer.mistakes.is_empty()
+        return not rule_answer.mistakes.is_empty
     }
     fallback member.is_an_attribute
     var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
     var setter_name = names.setter_of(name)
-    var getter = owner.function_named(getter_name)
+    var templates = Templates(context, values)
+    var getter = templates.getter_answering(owner, name)
     var getter_answer = rule.check_a_write_beside_a_getter(
         context,
         shown,
@@ -410,12 +451,12 @@ func judge_a_member_assigned_through_its_type(
         setter_name,
     )
     context.tell(getter_answer)
-    return not getter_answer.mistakes.is_empty()
+    return not getter_answer.mistakes.is_empty
 }
 
 func declared_type_in(copy: Model.TypedCopy, name: String): Model.Type? {
     var index = 0
-    while index < copy.declared_parameters.count() {
+    while index < copy.declared_parameters.count {
         var parameter = copy.declared_parameters[index]
         if parameter.name == name {
             return parameter.parameter_type

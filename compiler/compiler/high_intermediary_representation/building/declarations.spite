@@ -61,7 +61,7 @@ func source_path_of(written_in: String, model: Model.ClassModel): Compiler.Value
         return writing.text("")
     }
     var path = written_in
-    if path.is_empty() {
+    if path.is_empty {
         path = model.file.path
     }
     var relative = described_names.written_path_of(path)
@@ -92,19 +92,53 @@ func owner_class_of(model: Model.ClassModel): Compiler.Value {
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
 func is_written_or_given(declared: Model.FunctionModel): Boolean {
-    fallback not declared.is_synthetic or declared.name == "equals"
+    var language_names = Model.LanguageNames()
+    fallback not declared.is_synthetic or declared.name == language_names.equals_name
+    fallback not is_written_for_a_tag(declared)
     return is_listed(declared)
 }
 
 func is_listed(declared: Model.FunctionModel): Boolean {
-    fallback not declared.is_a_constructor() and not declared.is_a_member_template() and not declared.is_a_walk_copy()
-    return not declared.name.starts_with("_")
+    fallback not declared.is_a_constructor() and not declared.is_a_member_template() and not declared.is_a_walk_copy
+    fallback not is_a_copy_the_compiler_made(declared)
+    var watch_names = Model.WatchNames()
+    fallback not watch_names.is_hidden(declared.name)
+    var names = Model.LanguageNames()
+    fallback declared.name != names.value_text
+    if not declared.name.starts_with("_") {
+        return true
+    }
+    return is_written_in_its_class(declared)
+}
+
+# ../../../../documentation/reflection.md#the-compilers-own-attributes-are-not-listed
+func is_written_for_a_tag(declared: Model.FunctionModel): Boolean {
+    fallback declared.declaration
+    return declared.declaration.source == "compiler jsx"
+}
+
+# ../../../../documentation/reflection.md#the-compilers-own-attributes-are-not-listed
+func is_written_in_its_class(declared: Model.FunctionModel): Boolean {
+    fallback not declared.is_synthetic and not declared.is_written_by_the_compiler
+    fallback declared.declaration
+    return declared.declaration.source == "written"
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func is_a_copy_the_compiler_made(declared: Model.FunctionModel): Boolean {
+    if not declared.copy_key.is_empty {
+        return true
+    }
+    if declared.typed_copy or declared.wrapping {
+        return true
+    }
+    return false
 }
 
 func can_be_built(declared: Model.FunctionModel): Boolean {
     fallback not declared.is_a_member_template() and declared.has_a_body()
     var index = 0
-    while index < declared.parameters.count() {
+    while index < declared.parameters.count {
         var parameter = declared.parameters[index]
         var parameter_type = parameter.parameter_type
         fallback parameter_type.kind != 'object' or not parameter_type.name.starts_with("Spite.")
@@ -141,9 +175,10 @@ func answer_of(declared: Model.FunctionModel): Compiler.Value {
 
 # ../../../../documentation/reflection.md#spitefunctiondeclaration
 func answer_type(): Model.Type {
+    var library_members = Symbols.LibraryMembers()
     var declaration_type = writing.reflection_type("Spite.FunctionDeclaration")
     var declaration_model = state.context.class_of(declaration_type)
-    var getter = declaration_model.function_named("get_returns")
+    var getter = declaration_model.function_named(library_members.declaration_returns)
     crash getter
     crash getter.answer
     return getter.answer
@@ -155,10 +190,10 @@ func belongs_to_the_program(model: Model.ClassModel): Boolean {
     var folder = described_names.folder_of(entry.file.path)
     var forward_path = model.file.path.replace("\\", "/")
     fallback forward_path.starts_with(folder)
-    var path_length = forward_path.length()
-    var folder_length = folder.length()
+    var path_length = forward_path.length
+    var folder_length = folder.length
     var rest = forward_path.slice(folder_length, path_length)
-    crash rest
+    crash rest.class == String
     return not rest.contains("..")
 }
 

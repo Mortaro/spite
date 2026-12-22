@@ -2,7 +2,7 @@
 
 enum Kind {
     'release'
-    'check'
+    'validation'
     'development'
     'reload'
     'typed_line'
@@ -32,7 +32,6 @@ var leaves_out_unheard_observers = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
 var checks_every_function = false
-var reads_defaults_again = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
 var checks_the_memory = false
@@ -58,12 +57,12 @@ func decide(flags: Dictionary<String, String>) {
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
     leaves_out_unheard_observers = not holds
-    is_lowered = flags["check"] != "true"
-    checks_every_function = not is_lowered
+    checks_every_function = flags["validate_unreached"] == "true"
+    is_lowered = not checks_every_function or flags["build"] == "true"
     translates_alone = is_lowered and swaps
     var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server")
     reloads = asks_for_code and flags["writes_the_start"] != "true"
-    kind = kind_of_the_build()
+    kind = kind_of_the_build
     starts_a_development_program = kind == 'development' and swaps
     var runs_it = flags["build"] != "true"
     var has_the_server = flags["target_operating_system"] != "linux"
@@ -72,7 +71,7 @@ func decide(flags: Dictionary<String, String>) {
     reads_the_console = flags["repl"] == "true"
     repl_port = "0"
     var asked_port = flags["repl_port"]
-    if asked_port {
+    if asked_port.class == String {
         repl_port = asked_port
     }
     continues_a_session = flags.contains("reload_at")
@@ -80,7 +79,6 @@ func decide(flags: Dictionary<String, String>) {
     adds_live_hooks = flags["hot_reload"] == "true" or flags["repl"] == "true"
     watches_the_folders = flags["hot_reload"] == "true"
     checks_the_loaded_files = has_a_session and not watches_the_folders
-    reads_defaults_again = swaps
     needs_the_fault_frames = swaps
     reports_through_the_rescue = swaps
     checks_the_memory = flags["debug_memory"] == "true"
@@ -96,13 +94,13 @@ func decide(flags: Dictionary<String, String>) {
 
 func port_is_served(flags: Dictionary<String, String>): Boolean {
     var port = flags["repl_port"]
-    fallback port
+    fallback port.class == String
     return port != "0"
 }
 
-func kind_of_the_build(): Kind {
+func get_kind_of_the_build(): Kind {
     if not is_lowered {
-        return 'check'
+        return 'validation'
     }
     if reloads and has_a_session {
         return 'typed_line'
@@ -117,8 +115,15 @@ func kind_of_the_build(): Kind {
 }
 
 # ../../documentation/development_builds.md#the-rule
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
 func proofs(): Proofs {
-    var listing = ProofList(this)
+    var listing = ProofList(this, not calls_quickly, reloads)
+    return listing.listed
+}
+
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func proofs_after_a_swap(): Proofs {
+    var listing = ProofList(this, false, true)
     return listing.listed
 }
 
@@ -135,7 +140,7 @@ func low_passes(): LowOptimizationPasses {
 }
 
 # ../../documentation/architecture.md#the-lowering-is-given-its-settings
-func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
+func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     var settings = LowIntermediaryRepresentation.LoweringSettings()
     settings.shares_the_empty_room = not swaps
     settings.follows_parameters = not swaps
@@ -149,7 +154,7 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
 }
 
 # ../../documentation/architecture.md#the-plan-chooses-what-a-build-writes
-func program_writing(): Outputs.ProgramWriting {
+func get_program_writing(): Outputs.ProgramWriting {
     if reloads {
         return Outputs.ReloadWriting()
     }
@@ -160,9 +165,9 @@ func program_writing(): Outputs.ProgramWriting {
 }
 
 # ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
-func program_reading(): Symbols.ProgramReading {
+func get_program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
-    if not is_lowered or lines_meet_the_files_as_loaded {
+    if checks_every_function or lines_meet_the_files_as_loaded {
         return Symbols.EveryFile()
     }
     return Symbols.ReachedFiles()
@@ -177,7 +182,7 @@ func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
 }
 
 # ../../../documentation/repl.md#how-it-works
-func reloading(): Development.Reloading {
+func get_reloading(): Development.Reloading {
     if swaps {
         return Development.AddedReloader()
     }
@@ -214,7 +219,7 @@ func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
 }
 
 # ../../documentation/architecture.md#the-lowering-is-given-what-a-development-build-adds
-func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
+func get_lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
     if swaps {
         return Development.ReloadAdditions(this)
     }
@@ -256,38 +261,35 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generator
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.WindowsX64 {
+func windows_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
+    var target = Generators.WindowsX64()
+    return generator_for(low, target)
+}
+
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.X64.Generator {
+    var target = Generators.LinuxX64()
+    target.carries_every_routine = swaps
+    return generator_for(low, target)
+}
+
+# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
+func generator_for(
+    low: LowIntermediaryRepresentation.LoweredProgram,
+    target: Generators.X64.Target,
+): Generators.X64.Generator {
     var shape = call_shape()
     var allocating = value_allocation()
     var keeping = block_keeping(low)
-    var generator = Generators.WindowsX64(low, shape, allocating, keeping)
+    var generator = Generators.X64.Generator(low, shape, allocating, keeping, target)
     generator.crash_rescuing = crash_rescuing()
     return generator
 }
 
-# ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
-func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generators.LinuxX64 {
-    var shape = call_shape()
-    var allocating = value_allocation()
-    var keeping = block_keeping(low)
-    var generator = Generators.LinuxX64(low, shape, allocating, keeping)
-    generator.crash_rescuing = linux_crash_rescuing()
-    generator.carries_every_routine = swaps
-    return generator
-}
-
 # ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
-func linux_crash_rescuing(): Generators.LinuxX64.CrashRescuing {
+func crash_rescuing(): Generators.X64.CrashRescuing {
     if swaps {
-        return Generators.LinuxX64.RescuedCrashes()
+        return Generators.X64.RescuedCrashes()
     }
-    return Generators.LinuxX64.StoppedCrashes()
-}
-
-# ../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
-func crash_rescuing(): Generators.WindowsX64.CrashRescuing {
-    if swaps {
-        return Generators.WindowsX64.RescuedCrashes()
-    }
-    return Generators.WindowsX64.StoppedCrashes()
+    return Generators.X64.StoppedCrashes()
 }

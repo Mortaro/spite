@@ -1,0 +1,363 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var asks_exactly = false
+var told_expressions = List<Compiler.Expression>()
+var told_types = List<Model.Type>()
+
+func MemberFit(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/values_and_types.md#a-literal-becomes-the-member-it-fits
+func fits(expression: Compiler.Expression?, wanted: Model.Type): Boolean {
+    fallback expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return list_fits(expression, wanted)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        return braces_fit(expression, wanted)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        if expression.kind == 'keyword_null' {
+            return wanted.is_nullable
+        }
+        if expression.kind == 'symbol_literal' {
+            return lists_the_name(expression.text, wanted)
+        }
+    }
+    if asks_exactly {
+        var own_type = own_type_of(expression)
+        return own_type.is_the_same_as(wanted)
+    }
+    return takes(expression, wanted)
+}
+
+func lists_the_name(name: String, wanted: Model.Type): Boolean {
+    var place = wanted.present()
+    fallback place.kind == 'enumeration'
+    var enumeration = values.enum_model_of(place)
+    return enumeration.values.contains(name)
+}
+
+func list_fits(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, wanted: Model.Type): Boolean {
+    fallback not asks_exactly or not wanted.is_nullable
+    var place = wanted.present()
+    if place.kind == 'union' {
+        return a_member_fits(literal, place)
+    }
+    var collections = Collections(context, values)
+    if collections.is_filled_by_items(place) {
+        return each_item_fits(literal, place)
+    }
+    fallback not asks_exactly and has_its_own_type(literal)
+    var own_type = told(literal)
+    return holds(own_type, wanted)
+}
+
+func each_item_fits(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, list_type: Model.Type): Boolean {
+    var model = context.class_of(list_type)
+    var element_type = model.bound_types["$element_type"]
+    crash element_type
+    var index = 0
+    while index < literal.entries.count {
+        var entry = literal.entries[index]
+        fallback fits(entry, element_type)
+        index = index + 1
+    }
+    return true
+}
+
+func a_member_fits(expression: Compiler.Expression, place: Model.Type): Boolean {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(place)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        if fits(expression, member) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func braces_fit(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral, wanted: Model.Type): Boolean {
+    fallback not asks_exactly or not wanted.is_nullable
+    var place = wanted.present()
+    if place.kind == 'union' {
+        return a_member_fits(literal, place)
+    }
+    var collections = Collections(context, values)
+    if collections.is_filled_by_entries(place) {
+        return each_entry_fits(literal, place)
+    }
+    if not collections.is_written_with_keys(literal) and is_made_by_the_fields(literal, place) {
+        return each_field_fits(literal, place)
+    }
+    fallback not asks_exactly and has_its_own_type(literal)
+    var own_type = told(literal)
+    return holds(own_type, wanted)
+}
+
+func each_entry_fits(
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    dictionary_type: Model.Type,
+): Boolean {
+    var model = context.class_of(dictionary_type)
+    var key_type = model.bound_types["$key_type"]
+    var value_type = model.bound_types["$value_type"]
+    crash key_type
+    crash value_type
+    var index = 0
+    while index < literal.pairs.count {
+        var pair = literal.pairs[index]
+        if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+            fallback is_a_known_key(pair.key)
+            fallback fits(pair.key, key_type)
+            fallback fits(pair.value, value_type)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_known_key(key: Compiler.Expression?): Boolean {
+    if key.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return true
+    }
+    if context.scope.internal_name_of(key.name).class == String {
+        return true
+    }
+    if context.current_class.attribute_named(key.name) {
+        return true
+    }
+    return false
+}
+
+# ../../../../documentation/values_and_types.md#an-object-literal-takes-the-class-its-place-wants
+func is_made_by_the_fields(
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    member: Model.Type,
+): Boolean {
+    fallback member.kind == 'object' and context.has_a_class(member)
+    var collections = Collections(context, values)
+    fallback not collections.is_filled_by_items(member) and not collections.is_filled_by_entries(member)
+    var model = context.class_of(member)
+    fallback model.key != "String" and model.key != "Buffer" and not model.is_singleton
+    var constructor = values.constructor_of(model)
+    fallback not constructor or constructor.parameters.is_empty
+    var index = 0
+    while index < literal.pairs.count {
+        var pair = literal.pairs[index]
+        if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+            var name = field_name_of(pair.key)
+            fallback model.attribute_named(name)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func each_field_fits(
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    class_type: Model.Type,
+): Boolean {
+    var model = context.class_of(class_type)
+    var index = 0
+    while index < literal.pairs.count {
+        var pair = literal.pairs[index]
+        if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+            var name = field_name_of(pair.key)
+            var attribute = model.attribute_named(name)
+            fallback attribute
+            fallback fits(pair.value, attribute.attribute_type)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func field_name_of(key: Compiler.Expression?): String {
+    if key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return key.name
+    }
+    return ""
+}
+
+# ../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
+func takes(expression: Compiler.Expression, wanted: Model.Type): Boolean {
+    var number = expression
+    var is_negative = false
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and expression.operator == 'minus' and expression.operand {
+        number = expression.operand
+        is_negative = true
+    }
+    if number.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        if number.kind == 'integer_literal' {
+            return takes_a_whole_number(number.text, is_negative, wanted)
+        }
+        if number.kind == 'decimal_literal' {
+            return takes_a_decimal(wanted)
+        }
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return takes_a_text(expression, wanted)
+    }
+    var own_type = own_type_of(expression)
+    return holds(own_type, wanted)
+}
+
+func takes_a_whole_number(written: String, is_negative: Boolean, wanted: Model.Type): Boolean {
+    var place = wanted.present()
+    var number: Long? = written
+    if place.kind == 'enumeration' {
+        fallback number.class == Long and not is_negative
+        var enumeration = values.enum_model_of(place)
+        return enumeration.numbers.contains(number)
+    }
+    if not context.is_a_number(place) {
+        var integer = context.scalar_type("Integer")
+        return holds(integer, wanted)
+    }
+    if wanted.is_nullable or values.is_a_decimal_type(place) {
+        return true
+    }
+    var scalar = values.scalars.of(place.name)
+    fallback scalar
+    fallback scalar.is_signed or not is_negative
+    if number.class != Long {
+        return place.name == "UnsignedLong"
+    }
+    var range = Validators.HighIntermediaryRepresentation.LiteralRange.Validator()
+    var answer = range.check(context, number, scalar)
+    return not answer.is_a_mistake
+}
+
+func takes_a_decimal(wanted: Model.Type): Boolean {
+    var place = wanted.present()
+    if context.is_a_number(place) {
+        return wanted.is_nullable or values.is_a_decimal_type(place)
+    }
+    var single = context.scalar_type("Float")
+    var double = context.scalar_type("Double")
+    if place.kind == 'union' and values.is_a_member_of(double, place) {
+        return true
+    }
+    return holds(single, wanted)
+}
+
+func takes_a_text(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, wanted: Model.Type): Boolean {
+    var place = wanted.present()
+    var written = values.plain_text_of(literal)
+    if written.class == String and place.kind == 'enumeration' {
+        return lists_the_name(written, place)
+    }
+    if written.class == String and context.is_a_number(place) and not wanted.is_nullable {
+        var decimal: Double? = written
+        fallback decimal.class == Double
+        var whole: Long? = written
+        return values.is_a_decimal_type(place) or whole.class == Long
+    }
+    var text = context.text()
+    return holds(text, wanted)
+}
+
+# ../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
+func holds(given: Model.Type, wanted: Model.Type): Boolean {
+    var fitting = Fitting(context, values)
+    fallback wanted.is_nullable or not given.is_nullable
+    var held = given.present()
+    var place = wanted.present()
+    if held.is_the_same_as(place) {
+        return true
+    }
+    if place.kind == 'union' {
+        if held.kind == 'union' {
+            return fitting.is_a_part_of(held, place)
+        }
+        return values.is_a_member_of(held, place)
+    }
+    if place.kind == 'shape' {
+        return fitting.satisfies(held, place)
+    }
+    if place.kind == 'function' {
+        return held.kind == 'function'
+    }
+    if context.is_a_number(held) and context.is_a_number(place) {
+        var is_made_decimal = values.is_a_whole_number(held) and values.is_a_decimal_type(place)
+        return wanted.is_nullable or is_made_decimal or fitting.is_wider(place, held)
+    }
+    if held.kind == 'enumeration' and (place.name == "Integer" or place.name == "String") {
+        return true
+    }
+    if held.name == "String" and place.kind != 'object' {
+        return wanted.is_nullable
+    }
+    return fitting.declares_a_generic_conversion(held, place)
+}
+
+func has_its_own_type(expression: Compiler.Expression?): Boolean {
+    fallback expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return expression.kind != 'keyword_null' and expression.kind != 'symbol_literal'
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return has_its_own_type(expression.entries.first)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        return not expression.pairs.is_empty and expression.pairs.all(has_its_own_type)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+        return has_its_own_type(expression.value)
+    }
+    return true
+}
+
+func own_type_of(expression: Compiler.Expression): Model.Type {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and expression.kind == 'integer_literal' {
+        return whole_type_of(expression.text)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        var operand = expression.operand
+        if operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+            return own_type_of(operand)
+        }
+    }
+    var literal_arguments = LiteralArguments(context, values)
+    var written_type = literal_arguments.literal_type_of(expression)
+    if written_type {
+        return written_type
+    }
+    return told(expression)
+}
+
+func whole_type_of(written: String): Model.Type {
+    var number: Integer? = written
+    if number.class == Integer {
+        return context.scalar_type("Integer")
+    }
+    return context.scalar_type("Long")
+}
+
+func told(expression: Compiler.Expression): Model.Type {
+    var index = 0
+    while index < told_expressions.count {
+        var candidate = told_expressions[index]
+        if candidate === expression {
+            var known = told_types[index]
+            crash known
+            return known
+        }
+        index = index + 1
+    }
+    var collections = Collections(context, values)
+    var found = collections.type_told_by(expression)
+    told_expressions.append(expression)
+    told_types.append(found)
+    return found
+}

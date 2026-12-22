@@ -36,12 +36,12 @@ func write_app(commit: String) {
     lines.append("    var one = art.file(\"one.txt\")")
     lines.append("    var one_text = one.read_as_string()")
     lines.append("    crash one_text")
-    lines.append("    var one_text_trimmed = one_text.trim()")
+    lines.append("    var one_text_trimmed = one_text.trimmed")
     lines.append("    console.print(one.path, one_text_trimmed)")
     lines.append("    var two = repository.file(\"art/deeper/two.txt\")")
     lines.append("    var two_text = two.read_as_string()")
     lines.append("    crash two_text")
-    lines.append("    var two_text_trimmed = two_text.trim()")
+    lines.append("    var two_text_trimmed = two_text.trimmed")
     lines.append("    console.print(two.path, two_text_trimmed)")
     lines.append("}")
     lines.append("")
@@ -58,10 +58,10 @@ func run_app() {
     var process = Process(app, no_arguments)
     process.working_directory = "{root}/app/.spite/build"
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output
-    var output_trimmed = output.trim()
+    crash output.class == String
+    var output_trimmed = output.trimmed
     console.print(output_trimmed)
 }
 
@@ -71,7 +71,7 @@ func reset() {
         var windows_root = root.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run()
+    crash clean.run().class == Integer
     make_directory(root)
 }
 
@@ -93,7 +93,7 @@ func git(folder: String, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code
+    crash code.class == Integer
     crash code == 0
 }
 
@@ -107,22 +107,22 @@ func head(folder: String): String {
     var process = Process("git", ["rev-parse", "--short=7", "HEAD"])
     process.working_directory = folder
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output
-    return output.trim()
+    crash output.class == String
+    return output.trimmed
 }
 
 func compile(folder: String): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     console.print("compile exit", code)
     return errors
 }

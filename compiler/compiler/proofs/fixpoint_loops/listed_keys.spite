@@ -14,7 +14,7 @@ func ListedKeys(starting_group: PassGroup) {
 func enter(built: HighIntermediaryRepresentation.HighFunction, values: Dictionary<String, Compiler.Value>) {
     parameters = List<String>()
     var index = 0
-    while index < built.function.parameters.count() {
+    while index < built.function.parameters.count {
         var parameter = built.function.parameters[index]
         parameters.append(parameter.name)
         index = index + 1
@@ -56,8 +56,6 @@ func symbol_of(value: Compiler.Value?): String {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return ""
         HighIntermediaryRepresentation.Values.Function.Fact: return ""
         HighIntermediaryRepresentation.Values.NumberRoom: return ""
-        HighIntermediaryRepresentation.Values.EnumText: return ""
-        HighIntermediaryRepresentation.Values.EnumFromText: return ""
     }
 }
 
@@ -74,7 +72,7 @@ func symbol_of_a_local(name: String): String {
         return own
     }
     var symbol = symbol_of(held)
-    if symbol.is_empty() {
+    if symbol.is_empty {
         return own
     }
     return symbol
@@ -91,28 +89,29 @@ func symbol_of_an_attribute(read: HighIntermediaryRepresentation.Values.Attribut
         return "this.{name}"
     }
     var inner = symbol_of(read.object)
-    fallback not inner.is_empty()
+    fallback not inner.is_empty
     return "{inner}.{name}"
 }
 
 func symbol_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
+    var language_names = Model.LanguageNames()
     var key = call.function.key()
     fallback not group.keys.contains(key)
     var receiver = "none"
     if call.receiver {
         receiver = symbol_of(call.receiver)
     }
-    fallback not receiver.is_empty()
-    if call.function.name == "get_at" and call.function.owner.starts_with("List_of_") {
+    fallback not receiver.is_empty
+    if call.function.name == language_names.get_at_name and call.function.owner.starts_with("List_of_") {
         return "{receiver}[*]"
     }
     var pieces = List<String>()
     pieces.append(receiver)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var piece = symbol_of(argument)
-        fallback not piece.is_empty()
+        fallback not piece.is_empty
         pieces.append(piece)
         index = index + 1
     }
@@ -127,10 +126,10 @@ func symbol_texts(arguments: List<Compiler.Value>): List<String> {
 func into_the_callee(facts: List<String>, callee: Model.FunctionModel, passed: List<String>): List<String> {
     var found = List<String>()
     var index = 0
-    while index < facts.count() {
+    while index < facts.count {
         var fact = facts[index]
         var moved = moved_into(fact, callee, passed)
-        if not moved.is_empty() {
+        if not moved.is_empty {
             found.append(moved)
         }
         index = index + 1
@@ -141,10 +140,10 @@ func into_the_callee(facts: List<String>, callee: Model.FunctionModel, passed: L
 func moved_into(fact: String, callee: Model.FunctionModel, passed: List<String>): String {
     var moved = fact
     var index = 0
-    while index < callee.parameters.count() and index < passed.count() {
+    while index < callee.parameters.count and index < passed.count {
         var parameter = callee.parameters[index]
         var symbol = passed[index]
-        if not symbol.is_empty() {
+        if not symbol.is_empty {
             moved = moved.replace(symbol, "$q:{parameter.name}$")
         }
         index = index + 1
@@ -156,10 +155,10 @@ func moved_into(fact: String, callee: Model.FunctionModel, passed: List<String>)
 func out_of_the_callee(facts: List<String>, callee: Model.FunctionModel, passed: List<String>): List<String> {
     var found = List<String>()
     var index = 0
-    while index < facts.count() {
+    while index < facts.count {
         var fact = facts[index]
         var moved = moved_out(fact, callee, passed)
-        if not moved.is_empty() {
+        if not moved.is_empty {
             found.append(moved)
         }
         index = index + 1
@@ -171,12 +170,12 @@ func moved_out(fact: String, callee: Model.FunctionModel, passed: List<String>):
     fallback not fact.contains("$l:")
     var moved = fact.replace("$p:", "$c:")
     var index = 0
-    while index < callee.parameters.count() and index < passed.count() {
+    while index < callee.parameters.count and index < passed.count {
         var parameter = callee.parameters[index]
         var symbol = passed[index]
         var token = "$c:{parameter.name}$"
         if moved.contains(token) {
-            fallback not symbol.is_empty()
+            fallback not symbol.is_empty
             moved = moved.replace(token, symbol)
         }
         index = index + 1

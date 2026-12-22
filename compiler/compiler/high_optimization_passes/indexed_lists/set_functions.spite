@@ -21,10 +21,18 @@ var index_name = "_index$set"
 var searched_name = "_searched$set"
 var smallest_indexed_count = 16
 var searches_paid_for = 16
-var list_names = ["count", "get_at", "append", "contains", "index_of"]
-var dictionary_names = ["contains", "get_at", "set_at"]
-var writing_names = ["append"]
-var placing_names = ["set_at"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var list_names = [
+    library_members.list_count
+    language_names.get_at_name
+    library_members.list_append
+    language_names.contains_name
+    library_members.list_index_of
+]
+var dictionary_names = [language_names.contains_name, language_names.get_at_name, language_names.set_at_name]
+var writing_names = [library_members.list_append]
+var placing_names = [language_names.set_at_name]
 var able_owners = List<String>()
 var unable_owners = List<String>()
 
@@ -53,13 +61,13 @@ func can_index(function: Model.FunctionModel): Boolean {
 
 # ../../../documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
 func keyed_function_of(function: Model.FunctionModel): Model.FunctionModel {
-    if function.name != "truncate" {
+    if function.name != library_members.list_truncate {
         return function
     }
     crash program.context
     var list_owner = program.context.program.class_named(function.owner)
     crash list_owner
-    var searching = list_owner.function_named("index_of")
+    var searching = list_owner.function_named(library_members.list_index_of)
     crash searching
     return searching
 }
@@ -68,7 +76,7 @@ func finds_what_it_needs(function: Model.FunctionModel): Boolean {
     crash program.context
     var list_owner = program.context.program.class_named(function.owner)
     var places = program.context.program.class_named("List_of_Integer")
-    fallback list_owner and places and function.parameters.count() == 1
+    fallback list_owner and places and function.parameters.count == 1
     fallback has_built(list_owner, list_names) and has_built(places, list_names)
     var parameter = function.parameters[0]
     var keyed = List<Model.Type>()
@@ -91,13 +99,13 @@ func finds_what_it_needs(function: Model.FunctionModel): Boolean {
 }
 
 func leaves_alone(class_keys: List<String>): Boolean {
-    var keys = program.numbers_nothing_writes.keys()
+    var keys = program.numbers_nothing_writes.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var parts = key.split(".")
-        var owner_key = parts.first()
-        crash owner_key
+        var owner_key = parts.first
+        crash owner_key.class == String
         fallback not class_keys.contains(owner_key)
         index = index + 1
     }
@@ -106,7 +114,7 @@ func leaves_alone(class_keys: List<String>): Boolean {
 
 func has_built(model: Model.ClassModel, names: List<String>): Boolean {
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         fallback can_build("{model.key}.{name}")
         index = index + 1
@@ -116,7 +124,7 @@ func has_built(model: Model.ClassModel, names: List<String>): Boolean {
 
 func is_each_built(model: Model.ClassModel, names: List<String>): Boolean {
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         fallback is_built("{model.key}.{name}")
         index = index + 1
@@ -134,7 +142,7 @@ func can_build(key: String): Boolean {
 
 func is_built(key: String): Boolean {
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         if function.function.key() == key {
             return true
@@ -162,18 +170,18 @@ func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
     if known {
         return known
     }
-    if function.name == "append" {
+    if function.name == library_members.list_append {
         return made_append(name)
     }
-    if function.name == "truncate" {
+    if function.name == library_members.list_truncate {
         return made_truncate(name, function)
     }
-    if function.name == "index_of" {
+    if function.name == library_members.list_index_of {
         var searching = list_function("index_of")
         var finding = dictionary_function("get_at")
         return made_search(name, searching, finding)
     }
-    crash function.name == "contains"
+    crash function.name == language_names.contains_name
     var containing = list_function("contains")
     var holding = dictionary_function("contains")
     return made_search(name, containing, holding)
@@ -207,7 +215,7 @@ func give_an_index() {
 func start_with_no_index() {
     var key = "{owner.key}._attribute_defaults"
     var index = 0
-    while index < program.built_functions.count() {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         if function.function.key() == key {
             var own = this_value()
@@ -283,7 +291,7 @@ func made_paid(plain: Model.FunctionModel): Model.FunctionModel {
     if known {
         return known
     }
-    var counting = list_function("count")
+    var counting = list_function("get_count")
     var building_it = made_built()
     var made = function_named(name, boolean)
     made.parameters = List<Model.ParameterModel>()
@@ -329,7 +337,7 @@ func made_built(): Model.FunctionModel {
     if known {
         return known
     }
-    var counting = list_function("count")
+    var counting = list_function("get_count")
     var reading = list_function("get_at")
     var holding = dictionary_function("contains")
     var placing = dictionary_function("set_at")
@@ -357,7 +365,7 @@ func searched_read(): HighIntermediaryRepresentation.Values.AttributeRead {
 
 func made_append(name: String): Model.FunctionModel {
     var appending = list_function("append")
-    var counting = list_function("count")
+    var counting = list_function("get_count")
     var holding = dictionary_function("contains")
     var placing = dictionary_function("set_at")
     var made = function_named(name, null)
@@ -388,7 +396,7 @@ func made_append(name: String): Model.FunctionModel {
 # ../../../documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
 func made_truncate(name: String, plain: Model.FunctionModel): Model.FunctionModel {
     var shortening = list_function("truncate")
-    var counting = list_function("count")
+    var counting = list_function("get_count")
     var kept = plain.parameters[0]
     crash kept
     var made = function_named(name, null)

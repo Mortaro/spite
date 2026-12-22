@@ -19,7 +19,7 @@ func made(): List<String> {
     copies = List<String>()
     var folder_map = context.resolver.state.symbols.map
     var index = 0
-    while index < context.program.order.count() {
+    while index < context.program.order.count {
         var model = context.program.order[index]
         if described_names.is_the_programs(model.file.path, folder_map) and not model.is_an_object_literal {
             make_the_copies_of(model)
@@ -37,12 +37,14 @@ func copies_of_the_file(path: String): List<String> {
     if not context.program_classes_listed {
         read_every_class_of_the_program()
         written = made()
+        var class_count = context.program.order.count
+        context.fill_reads.note_the_classes(class_count)
     }
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var key = written[index]
         var model = context.program.class_named(key)
-        if model and model.file.path == path and not model.bound_types.is_empty() {
+        if model and model.file.path == path and not model.bound_types.is_empty {
             found.append(key)
         }
         index = index + 1
@@ -62,7 +64,7 @@ func read_every_class_of_the_program() {
     var folder_map = context.resolver.state.symbols.map
     var mapped = folder_map.every_class()
     var index = 0
-    while index < mapped.count() {
+    while index < mapped.count {
         var class_file = mapped[index]
         if described_names.is_the_programs(class_file.path, folder_map) {
             context.resolver.monomorphiser.read_class_named(class_file.namespace)
@@ -74,7 +76,7 @@ func read_every_class_of_the_program() {
 func make_the_copies_of(model: Model.ClassModel) {
     var found = sites_of(model.file)
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var site = found[index]
         make_a_copy(model, site)
         index = index + 1
@@ -107,7 +109,7 @@ func every_argument_is_known(
     is_inside: Boolean,
 ): Boolean {
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         fallback is_a_known_argument(model, argument, is_inside)
         index = index + 1
@@ -123,11 +125,11 @@ func is_a_known_argument(
     var reference = argument.type_reference
     fallback argument.is_type and reference
     fallback reference.class == AbstractSyntaxTree.Shapes.Types.NamedType
-    fallback reference.asked.is_empty()
+    fallback reference.asked.is_empty
     var first = reference.path[0]
-    crash first
+    crash first.class == String
     if first.starts_with("$") {
-        var is_whole = reference.path.count() == 1 and reference.arguments.is_empty()
+        var is_whole = reference.path.count == 1 and reference.arguments.is_empty
         return is_whole and not is_inside and model.bound_types.contains(first)
     }
     fallback names_a_class(model, reference.path)
@@ -150,7 +152,7 @@ func names_a_class(model: Model.ClassModel, path: List<String>): Boolean {
 
 func sites_of(file: AbstractSyntaxTree.Shapes.SourceFile): List<CopySite> {
     var known = sites_of_files[file.path]
-    if known {
+    if known.class == List<CopySite> {
         return known
     }
     sites = List<CopySite>()
@@ -176,7 +178,6 @@ func take_a_declaration(declaration: Compiler.Declaration) {
 }
 
 func take_a_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
-    member.parameters.each(take_a_parameter)
     take_a_type(member.result)
 }
 
@@ -198,7 +199,7 @@ func take_a_type(written: Compiler.Type?) {
 
 func take_a_named_type(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     named.arguments.each(take_an_argument)
-    fallback not named.arguments.is_empty()
+    fallback not named.arguments.is_empty
     var site = CopySite(named, line)
     sites.append(site)
 }
@@ -234,7 +235,7 @@ func take_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
 
 func take_a_written_class(path: List<String>, arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
     arguments.each(take_an_argument)
-    fallback not path.is_empty() and not arguments.is_empty()
+    fallback not path.is_empty and not arguments.is_empty
     var named = AbstractSyntaxTree.Shapes.Types.NamedType(path, arguments)
     var site = CopySite(named, line)
     sites.append(site)

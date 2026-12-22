@@ -11,26 +11,26 @@ func CallsInARowThatStayInOrder() {
     list_pair()
     text_pair()
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var text_path: Path? = low_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text
+    crash text.class == String
     written = text
-    var heavy_pair_starts = starts_in("heavy_pair")
-    console.print("heavy quiet calls overlap:", heavy_pair_starts)
-    var light_pair_starts = starts_in("light_pair")
-    console.print("light calls:", light_pair_starts)
-    var printing_pair_starts = starts_in("printing_pair")
-    console.print("calls that print:", printing_pair_starts)
-    var recursive_pair_starts = starts_in("recursive_pair")
-    console.print("recursive calls:", recursive_pair_starts)
-    var list_pair_starts = starts_in("list_pair")
-    console.print("calls that hold a list:", list_pair_starts)
-    var text_pair_starts = starts_in("text_pair")
-    console.print("calls that hold text:", text_pair_starts)
+    var heavy_pair_overlaps = overlaps("heavy_pair")
+    console.print("heavy quiet calls overlap:", heavy_pair_overlaps)
+    var light_pair_overlaps = overlaps("light_pair")
+    console.print("light calls:", light_pair_overlaps)
+    var printing_pair_overlaps = overlaps("printing_pair")
+    console.print("calls that print:", printing_pair_overlaps)
+    var recursive_pair_overlaps = overlaps("recursive_pair")
+    console.print("recursive calls:", recursive_pair_overlaps)
+    var list_pair_overlaps = overlaps("list_pair")
+    console.print("calls that hold a list:", list_pair_overlaps)
+    var text_pair_overlaps = overlaps("text_pair")
+    console.print("calls that hold text:", text_pair_overlaps)
 }
 
 func heavy_pair() {
@@ -112,7 +112,7 @@ func listed(seed: Integer): Integer {
         items.append(index + seed)
         index = index + 1
     }
-    return items.count()
+    return items.count
 }
 
 func spelled(seed: Integer): Integer {
@@ -122,23 +122,9 @@ func spelled(seed: Integer): Integer {
         line = "seed {seed}"
         index = index + 1
     }
-    return line.length()
+    return line.length
 }
 
-func starts_in(function_name: String): Integer {
-    var lines = written.split("\n")
-    var prefix = "function CallsInARowThatStayInOrder.{function_name}:"
-    var inside = false
-    var started = 0
-    var index = 0
-    while index < lines.count() {
-        var line = lines[index]
-        if line.starts_with("function ") {
-            inside = line.starts_with(prefix)
-        } else if inside and line.contains("address of _parallel_") {
-            started = started + 1
-        }
-        index = index + 1
-    }
-    return started
+func overlaps(function_name: String): Boolean {
+    return written.contains("address of _parallel_CallsInARowThatStayInOrder.{function_name}$")
 }

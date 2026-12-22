@@ -17,10 +17,10 @@ func passed_on_template(
     var literals = Literals(context, values)
     var calls = Calls(context, values)
     var current = context.current_function
-    var binding = current.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    var is_walked = not bound_pattern.pattern.is_empty() or function.reflects_its_answer()
-    var is_bound = not current.bound_parameter().is_empty() and is_walked
+    var binding = current.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    var is_walked = not bound_pattern.pattern.is_empty or function.reflects_its_answer()
+    var is_bound = not current.bound_parameter().is_empty and is_walked
     fallback is_bound and function.template_index() < 0
     var symbol_index = passed_symbol_index(function, call)
     fallback symbol_index >= 0
@@ -34,7 +34,7 @@ func passed_on_template(
     crash made
     var passed = List<Compiler.Expression>()
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if index != symbol_index {
             passed.append(argument)
@@ -54,7 +54,7 @@ func passed_symbol_index(
     }
     var found = -1
     var index = 0
-    while index < function.declaration.parameters.count() {
+    while index < function.declaration.parameters.count {
         var parameter = function.declaration.parameters[index]
         var argument = call.arguments[index]
         if passes_the_symbol(parameter, argument) {
@@ -81,9 +81,9 @@ func specialised_for_the_pattern(
     copy_key: String,
     origin: String,
 ): Model.FunctionModel {
-    var current = context.current_function.binding_or_empty()
+    var current = context.current_function.binding_or_empty
     crash current.member_type
-    var current_pattern = current.pattern_or_empty()
+    var current_pattern = current.pattern_or_empty
     var pattern = Model.BoundPattern(
         current_pattern.pattern,
         current_pattern.function,
@@ -103,7 +103,7 @@ func specialised_for_the_pattern(
     )
     bound.copied_from = origin
     var wanted_name = "{function.name}_for_{current_pattern.function}"
-    if current_pattern.function.is_empty() {
+    if current_pattern.function.is_empty {
         wanted_name = "{function.name}_for_{current.member}"
     }
     var specialised_name = context.current_class.unused_function_name(wanted_name)
@@ -124,15 +124,15 @@ func specialised_for_the_pattern(
 func rebound_template_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value? {
     var literals = Literals(context, values)
     var calls = Calls(context, values)
-    var binding = context.current_function.binding_or_empty()
+    var binding = context.current_function.binding_or_empty
     var parameter = context.current_function.bound_parameter()
-    fallback not parameter.is_empty()
+    fallback not parameter.is_empty
     var words = name.split("_")
     fallback words.contains(parameter)
     var passed = List<Compiler.Expression>()
     var found = false
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         if names_the_member(argument, parameter) {
             found = true
@@ -144,7 +144,7 @@ func rebound_template_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     fallback found
     var renamed = List<String>()
     var word_index = 0
-    while word_index < words.count() {
+    while word_index < words.count {
         var word = words[word_index]
         if word == parameter {
             renamed.append(binding.member)
@@ -173,15 +173,15 @@ func specialised_for_a_constant(
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
     var calls = Calls(context, values)
-    var binding = function.binding_or_empty()
-    fallback function.declaration and function.template_index() < 0 and binding.member.is_empty()
+    var binding = function.binding_or_empty
+    fallback function.declaration and function.template_index() < 0 and binding.member.is_empty
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var place = -1
     var index = 0
-    while index < declaration.parameters.count() and index < written.count() {
+    while index < declaration.parameters.count and index < written.count {
         var parameter = declaration.parameters[index]
         var argument = written[index]
-        if takes_an_attribute(parameter) and not constant_attribute_name(argument).is_empty() {
+        if takes_an_attribute(parameter) and not constant_attribute_name(argument).is_empty {
             place = index
         }
         index = index + 1
@@ -213,7 +213,7 @@ func specialised_for_a_constant(
     crash made
     var passed = List<Compiler.Expression>()
     var passed_index = 0
-    while passed_index < written.count() {
+    while passed_index < written.count {
         var argument = written[passed_index]
         if passed_index != place {
             passed.append(argument)
@@ -232,18 +232,18 @@ func specialised_for_the_walked(
 ): Compiler.Value? {
     var calls = Calls(context, values)
     var current = context.current_function
-    var walked = current.binding_or_empty()
+    var walked = current.binding_or_empty
     var walked_name = current.bound_parameter()
     var walk_copy = current.walk_copy_or_empty()
-    fallback not walked_name.is_empty() and not walked.member.is_empty() and walked.member_type
+    fallback not walked_name.is_empty and not walked.member.is_empty and walked.member_type
     fallback not walked.member_is_a_function and not walk_copy.binds_a_class and not walk_copy.walked_object
     fallback walks_a_declaration(current)
-    var binding = function.binding_or_empty()
-    fallback function.declaration and function.template_index() < 0 and binding.member.is_empty()
+    var binding = function.binding_or_empty
+    fallback function.declaration and function.template_index() < 0 and binding.member.is_empty
     var place = walked_place_in(function, written, walked_name)
     fallback place >= 0
     var walked_class = current.walked_class()
-    var walked_shape = current.walked_shape()
+    var walked_shape = current.walked_shape
     var copy_key = walked_copy_key(function, walked_class, walked_shape, walked.member)
     var made = owner.function_copied_for(copy_key)
     if not made {
@@ -276,7 +276,7 @@ func specialised_for_the_walked(
     crash made
     var passed = List<Compiler.Expression>()
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var argument = written[index]
         if index != place {
             passed.append(argument)
@@ -300,7 +300,7 @@ func specialised_name_for(
     member: String,
 ): String {
     var wanted = "{function.name}_for_{member}"
-    if not class_key.is_empty() {
+    if not class_key.is_empty {
         var class_name = class_key.replace(".", "_")
         wanted = "{function.name}_for_{class_name}_{member}"
     }
@@ -308,7 +308,7 @@ func specialised_name_for(
 }
 
 func walks_a_declaration(current: Model.FunctionModel): Boolean {
-    var binding = current.binding_or_empty()
+    var binding = current.binding_or_empty
     fallback current.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = current.declaration
     var parameter = declaration.parameters[binding.template_index]
@@ -319,12 +319,12 @@ func walks_a_declaration(current: Model.FunctionModel): Boolean {
 func walked_place_in(function: Model.FunctionModel, written: List<Compiler.Expression>, walked_name: String): Integer {
     crash function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    if declaration.parameters.count() != written.count() {
+    if declaration.parameters.count != written.count {
         return -1
     }
     var found = -1
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var argument = written[index]
         var parameter = declaration.parameters[index]
         crash parameter
@@ -338,7 +338,7 @@ func walked_place_in(function: Model.FunctionModel, written: List<Compiler.Expre
 
 func names_the_walked(written: Compiler.Expression?, walked_name: String): Boolean {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return written.name == walked_name and not context.scope.internal_name_of(walked_name)
+        return written.name == walked_name and context.scope.internal_name_of(walked_name).class != String
     }
     return false
 }
@@ -401,7 +401,7 @@ func declaration_copy_for(
 func attribute_place_of(model: Model.ClassModel, name: String): Integer {
     var index = 0
     var found_place = -1
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if attribute.name == name {
             found_place = index
@@ -418,7 +418,7 @@ func takes_an_attribute(parameter: AbstractSyntaxTree.Shapes.Declarations.Parame
         var path = written.path.join(".")
         var reached = context.resolver.state.symbols.find(path, context.current_class.file.namespace)
         var key = context.resolver.state.symbols.map.key_reached(reached, path)
-        return key == "Spite.AttributeDeclaration" and written.arguments.is_empty()
+        return key == "Spite.AttributeDeclaration" and written.arguments.is_empty
     }
     return false
 }
@@ -435,11 +435,11 @@ func constant_index_name(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpre
     var named = index.index
     var lists_attributes = false
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        lists_attributes = listed.name == "attributes" and not constant_attribute_owner_of(listed.target).is_empty()
+        lists_attributes = listed.name == "attributes" and not constant_attribute_owner_of(listed.target).is_empty
     }
     fallback lists_attributes
     var key = values.key_name_of(named)
-    if key {
+    if key.class == String {
         return key
     }
     return ""
@@ -462,19 +462,42 @@ func constant_listed_owner(listed: Compiler.Expression?): String {
 func constant_attribute_owner_of(target: Compiler.Expression?): String {
     var questions = Questions(context, values)
     var path = values.class_path_of(target)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var described = questions.constant_class_of(target)
-    fallback described
+    fallback described.class == String
     var model = context.program.class_named(described)
     fallback model
     return model.key
+}
+
+# ../../../../documentation/metaprogramming.md#member-templates
+func getter_answering(owner: Model.ClassModel, name: String): Model.FunctionModel? {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = owner.function_named(getter_name)
+    if getter {
+        return getter
+    }
+    return member_template_of(owner, getter_name)
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func is_answered_by_a_getter(owner: Model.ClassModel, name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    if owner.function_named(getter_name) {
+        return true
+    }
+    var tried = List<Model.FunctionModel>()
+    var template = closest_template(owner, getter_name, tried)
+    return template.class == Model.FunctionModel
 }
 
 # ../../../../documentation/reflection.md#what-a-class-declares
 func member_template_of(owner: Model.ClassModel, name: String): Model.FunctionModel? {
     var tried = List<Model.FunctionModel>()
     var attempts = 0
-    while attempts < owner.declared_functions.count() {
+    while attempts < owner.declared_functions.count {
         var template = closest_template(owner, name, tried)
         fallback template
         tried.append(template)
@@ -491,12 +514,12 @@ func closest_template(owner: Model.ClassModel, name: String, tried: List<Model.F
     var closest: Model.FunctionModel? = null
     var shortest = -1
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
-        var match = untried_match(template, name, tried)
-        var length = match.length()
+        var matched = untried_match(template, name, tried)
+        var length = matched.length
         var is_closer = shortest < 0 or length < shortest
-        if not match.is_empty() and is_closer {
+        if not matched.is_empty and is_closer {
             closest = template
             shortest = length
         }
@@ -508,14 +531,14 @@ func closest_template(owner: Model.ClassModel, name: String, tried: List<Model.F
 func untried_match(template: Model.FunctionModel, name: String, tried: List<Model.FunctionModel>): String {
     fallback template.is_a_member_template()
     var index = 0
-    while index < tried.count() {
+    while index < tried.count {
         var earlier = tried[index]
         fallback earlier !== template
         index = index + 1
     }
-    var match = template_match(template, name)
-    fallback match
-    return match
+    var matched = template_match(template, name)
+    fallback matched.class == String
+    return matched
 }
 
 func dictionary_template(
@@ -524,9 +547,10 @@ func dictionary_template(
     name: String,
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     fallback owner.bound_types["$value_type"]
-    var values_function = owner.function_named("values")
+    var values_function = owner.function_named(library_members.dictionary_values)
     fallback values_function
     var no_written = List<Compiler.Expression>()
     var listed = calls.called(values_function, receiver, no_written)
@@ -537,27 +561,27 @@ func dictionary_template(
 }
 
 func specialized_for(owner: Model.ClassModel, template: Model.FunctionModel, name: String): Model.FunctionModel? {
-    var binding = context.current_function.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    var match = template_match(template, name)
-    fallback match
+    var binding = context.current_function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    var matched = template_match(template, name)
+    fallback matched.class == String
     var member_owner = values.owner_of_a_template(template, owner, name)
     fallback member_owner
     var written_owner: Model.Type = member_owner
     var owner_type = bound_parameters(template, written_owner)
     var is_rebound = owner_type.name != written_owner.name
     if is_rebound and owner_type.kind == 'parameters' {
-        var current = context.current_function.binding_or_empty()
-        var current_pattern = current.pattern_or_empty()
+        var current = context.current_function.binding_or_empty
+        var current_pattern = current.pattern_or_empty
         var rebound = Model.BoundPattern(current_pattern.pattern, current_pattern.function, "", false)
         var rebound_name = "{name}_in_{bound_pattern.function}"
-        return specialized_over_parameters(owner, template, owner_type, rebound_name, match, rebound)
+        return specialized_over_parameters(owner, template, owner_type, rebound_name, matched, rebound)
     }
     var known = owner.function_named(name)
     if known and is_rebound {
         return known
     }
-    return specialized_by_kind(owner, template, owner_type, name, match)
+    return specialized_by_kind(owner, template, owner_type, name, matched)
 }
 
 func bound_parameters(template: Model.FunctionModel, owner_type: Model.Type): Model.Type {
@@ -567,17 +591,17 @@ func bound_parameters(template: Model.FunctionModel, owner_type: Model.Type): Mo
     var parts = owner_type.name.split("|")
     var class_key = parts[0]
     var function_part = parts[1]
-    crash class_key
-    crash function_part
+    crash class_key.class == String
+    crash function_part.class == String
     var word = values.walked_word(template)
     var words = function_part.split("_")
     if words.contains(word) {
         return Model.Type('pattern', owner_type.name)
     }
     var function = context.current_function
-    var binding = function.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
-    var is_bound = bound_pattern.pattern == function_part and not bound_pattern.function.is_empty()
+    var binding = function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
+    var is_bound = bound_pattern.pattern == function_part and not bound_pattern.function.is_empty
     if is_bound {
         return Model.Type('parameters', "{class_key}|{bound_pattern.function}")
     }
@@ -588,7 +612,7 @@ func replaced_word(text: String, word: String, replacement: String): String {
     var words = text.split("_")
     var renamed = List<String>()
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var each_word = words[index]
         if each_word == word {
             renamed.append(replacement)
@@ -605,16 +629,16 @@ func pattern_names(template: Model.FunctionModel, pattern: Model.Type): List<Str
     var parts = pattern.name.split("|")
     var class_key = parts[0]
     var function_part = parts[1]
-    crash class_key
-    crash function_part
+    crash class_key.class == String
+    crash function_part.class == String
     var word = values.walked_word(template)
     var walked_class = context.program.class_named(class_key)
     crash walked_class
     var index = 0
-    while index < walked_class.declared_functions.count() {
+    while index < walked_class.declared_functions.count {
         var function = walked_class.declared_functions[index]
         var hole = hole_of(function, function_part, word)
-        if not hole.is_empty() and not names.contains(hole) {
+        if not hole.is_empty and not names.contains(hole) {
             names.append(hole)
         }
         index = index + 1
@@ -623,20 +647,20 @@ func pattern_names(template: Model.FunctionModel, pattern: Model.Type): List<Str
 }
 
 func hole_of(function: Model.FunctionModel, function_part: String, word: String): String {
-    var binding = function.binding_or_empty()
-    var is_written = function.declaration and binding.member.is_empty() and not function.is_a_member_template()
-    fallback is_written and not function.is_synthetic and not function.is_a_walk_copy()
+    var binding = function.binding_or_empty
+    var is_written = function.declaration and binding.member.is_empty and not function.is_a_member_template()
+    fallback is_written and not function.is_synthetic and not function.is_a_walk_copy
     return hole_in(function.name, function_part, word)
 }
 
 func hole_in(name: String, function_part: String, word: String): String {
     var words = function_part.split("_")
     var place = words.index_of(word)
-    fallback place
+    fallback place.class == Integer
     var before = List<String>()
     var after = List<String>()
     var word_index = 0
-    while word_index < words.count() {
+    while word_index < words.count {
         var each_word = words[word_index]
         if word_index < place {
             before.append(each_word)
@@ -647,20 +671,20 @@ func hole_in(name: String, function_part: String, word: String): String {
         word_index = word_index + 1
     }
     var prefix = before.join("_")
-    if not prefix.is_empty() {
+    if not prefix.is_empty {
         prefix = "{prefix}_"
     }
     var suffix = after.join("_")
-    if not suffix.is_empty() {
+    if not suffix.is_empty {
         suffix = "_{suffix}"
     }
-    var fixed_length = prefix.length() + suffix.length()
-    var fits = name.starts_with(prefix) and name.ends_with(suffix) and name.length() > fixed_length
+    var fixed_length = prefix.length + suffix.length
+    var fits = name.starts_with(prefix) and name.ends_with(suffix) and name.length > fixed_length
     fallback fits
-    var prefix_length = prefix.length()
-    var middle_end = name.length() - suffix.length()
+    var prefix_length = prefix.length
+    var middle_end = name.length - suffix.length
     var sliced = name.slice(prefix_length, middle_end)
-    crash sliced
+    crash sliced.class == String
     return sliced
 }
 
@@ -673,19 +697,19 @@ func specialized_over_a_pattern(
 ): Model.FunctionModel? {
     var match_parts = match.split("|")
     var written = match_parts[0]
-    crash written
+    crash written.class == String
     var parts = pattern.name.split("|")
     var class_key = parts[0]
     var function_part = parts[1]
-    crash class_key
-    crash function_part
+    crash class_key.class == String
+    crash function_part.class == String
     var word = values.walked_word(template)
     var holes = pattern_names(template, pattern)
     var place = holes.index_of(written)
     var bound_function = replaced_word(function_part, word, written)
     var walked_class = context.program.class_named(class_key)
     crash walked_class
-    fallback place or not walks_by_the_name(template, name)
+    fallback place.class == Integer or not walks_by_the_name(template, name)
     var fitting = fitting_names(word, function_part, holes)
     var rule = Validators.NameResolution.TemplateRange.Validator()
     var rule_answer = rule.check_a_matched_hole(
@@ -704,7 +728,7 @@ func specialized_over_a_pattern(
         bound_function,
     )
     rule_answer.tell()
-    crash place
+    fallback place.class == Integer
     var symbol = context.resolver.types.walked_name_type()
     var pattern = Model.BoundPattern(function_part, bound_function, class_key, true)
     var template_index = template.template_index()
@@ -725,7 +749,7 @@ func specialized_over_a_pattern(
 func fitting_names(word: String, function_part: String, holes: List<String>): List<String> {
     var fitting = List<String>()
     var index = 0
-    while index < holes.count() {
+    while index < holes.count {
         var hole = holes[index]
         var fitted_name = replaced_word(function_part, word, hole)
         fitting.append("'{fitted_name}'")
@@ -793,22 +817,22 @@ func specialized_over_a_class(
     var element_class = context.class_of(owner_type)
     var match_parts = match.split("|")
     var written = match_parts[0]
-    crash written
-    var is_plural = match_parts.count() > 1
+    crash written.class == String
+    var is_plural = match_parts.count > 1
     if is_plural {
         judge_a_plural(template, element_class, name, written)
     }
     var member = reads.member_of(element_class, written, is_plural)
-    if member.is_empty() {
+    if member.is_empty {
         member = reads.member_of(element_class, "is_{written}", is_plural)
     }
-    if member.is_empty() and not is_plural {
+    if member.is_empty and not is_plural {
         var chained = specialized_through_a_function(owner, template, element_class, name, written)
         if chained {
             return chained
         }
     }
-    if member.is_empty() and questions.asks_a_question(template) {
+    if member.is_empty and questions.asks_a_question(template) {
         return specialized_over_an_enum_value(owner, template, element_class, name, written)
     }
     var element_type = owner.bound_types["$element_type"]
@@ -824,7 +848,7 @@ func specialized_over_a_class(
         name,
     )
     Rewriting(context).rewrite_a_caller_function(name, written, template_member_answer)
-    fallback not member.is_empty()
+    fallback not member.is_empty
     if is_plural {
         check_the_plural(name, written, member)
     }
@@ -838,6 +862,10 @@ func specialized_over_a_class(
         this,
     )
     context.tell(template_member_answer)
+    var getter = getter_run_by(template, element_type, element_class, member)
+    if getter {
+        member = getter.name
+    }
     var attribute = element_class.attribute_named(member)
     var member_type = context.boolean()
     var is_a_function = true
@@ -908,15 +936,36 @@ func judge_a_plural(template: Model.FunctionModel, element_class: Model.ClassMod
 }
 
 func type_of_a_found_member(element_class: Model.ClassModel, member: String): Model.Type? {
-    fallback not member.is_empty()
+    fallback not member.is_empty
     return enum_type_of_member(element_class, member)
 }
 
-func enum_members_listing(element_class: Model.ClassModel, value: String): List<String> {
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func getter_run_by(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    element_class: Model.ClassModel,
+    member: String,
+): Model.FunctionModel? {
+    var library = Mapping.LibraryFile()
+    fallback element_type and element_type.name == element_class.key
+    fallback template.declaration and library.holds(template.declaration.path)
+    var attribute = element_class.attribute_named(member)
+    fallback attribute
+    var held_reads = HeldReads(context, values)
+    return held_reads.own_getter_of(element_class, member)
+}
+
+func enum_members_listing(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    element_class: Model.ClassModel,
+    value: String,
+): List<String> {
     var holders = List<String>()
-    var candidates = enum_members_of(element_class)
+    var candidates = enum_members_of(template, element_type, element_class)
     var index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
         var enum_type = enum_type_of_member(element_class, candidate)
         var enumeration = values.enum_model_of(enum_type)
@@ -928,24 +977,34 @@ func enum_members_listing(element_class: Model.ClassModel, value: String): List<
     return holders
 }
 
-func enum_members_of(element_class: Model.ClassModel): List<String> {
+# ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func enum_members_of(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    element_class: Model.ClassModel,
+): List<String> {
+    var accessors = Model.AccessorNames()
     var names = List<String>()
     var index = 0
-    while index < element_class.declared_attributes.count() {
+    while index < element_class.declared_attributes.count {
         var attribute = element_class.declared_attributes[index]
         var held = attribute.attribute_type
-        if held.kind == 'enumeration' and not held.is_nullable {
+        var is_an_enum = held.kind == 'enumeration' and not held.is_nullable
+        if is_an_enum and not getter_run_by(template, element_type, element_class, attribute.name) {
             names.append(attribute.name)
         }
         index = index + 1
     }
     var function_index = 0
-    while function_index < element_class.declared_functions.count() {
+    while function_index < element_class.declared_functions.count {
         var function = element_class.declared_functions[function_index]
         var answer = values.answer_or_nothing(function)
         var answers_an_enum = answer.kind == 'enumeration' and not answer.is_nullable
-        var is_plain = function.parameters.is_empty() and not function.is_a_member_template()
-        if answers_an_enum and is_plain {
+        var is_written = not function.is_synthetic and not function.is_a_member_template()
+        var is_plain = function.parameters.is_empty and is_written
+        var read_name = accessors.read_by(function.name)
+        var reads_a_listed_attribute = names.contains(read_name)
+        if answers_an_enum and is_plain and not reads_a_listed_attribute {
             names.append(function.name)
         }
         function_index = function_index + 1
@@ -971,8 +1030,8 @@ func specialized_over_an_enum_value(
     written: String,
 ): Model.FunctionModel? {
     var template_member = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
-    var holders = enum_members_listing(element_class, written)
     var element_type = owner.bound_types["$element_type"]
+    var holders = enum_members_listing(template, element_type, element_class, written)
     var template_member_answer = template_member.check_an_enum_value(
         context,
         holders,
@@ -982,8 +1041,8 @@ func specialized_over_an_enum_value(
         element_class.shown,
     )
     context.tell(template_member_answer)
-    var chosen = holders.first()
-    fallback chosen
+    var chosen = holders.first
+    fallback chosen.class == String
     var chosen_type = enum_type_of_member(element_class, chosen)
     var is_a_function = not element_class.attribute_named(chosen)
     var boolean = context.boolean()
@@ -1018,9 +1077,9 @@ func specialized_over_an_enum_value(
 func compared_with_the_value(enum_type: Model.Type, written: String): Model.ComparedValue {
     var enumeration = values.enum_model_of(enum_type)
     var place = enumeration.values.index_of(written)
-    crash place
+    crash place.class == Integer
     var number = enumeration.numbers[place]
-    crash number
+    crash number.class == Long
     return Model.ComparedValue(enum_type, number)
 }
 
@@ -1035,11 +1094,11 @@ func specialized_over_a_shape(
     crash shape
     var parts = match.split("|")
     var written = parts[0]
-    crash written
-    var is_plural = parts.count() > 1
+    crash written.class == String
+    var is_plural = parts.count > 1
     var candidates = values.singular_candidates(written, is_plural)
     var index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
         var member = shape.member_named(candidate)
         if member {
@@ -1076,7 +1135,7 @@ func specialized_over_a_shape(
 
 func shape_member_index(shape: Model.ShapeModel, name: String): Integer {
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.name == name {
             return index
@@ -1096,14 +1155,14 @@ func specialized_over_a_union(
     var questions = Questions(context, values)
     var parts = match.split("|")
     var written = parts[0]
-    crash written
-    var is_plural = parts.count() > 1
+    crash written.class == String
+    var is_plural = parts.count > 1
     var candidates = values.singular_candidates(written, is_plural)
     var index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
         var answered = union_member_name(owner_type, candidate)
-        if not answered.is_empty() {
+        if not answered.is_empty {
             var shape = values.union_shape_of(owner_type, answered)
             var member = shape.members[0]
             crash member
@@ -1149,7 +1208,7 @@ func split_words(written: String, start: Integer, end: Integer): String {
     var index = start
     while index < end {
         var word = words[index]
-        crash word
+        crash word.class == String
         kept.append(word)
         index = index + 1
     }
@@ -1163,13 +1222,18 @@ func specialized_through_a_function(
     name: String,
     written: String,
 ): Model.FunctionModel? {
-    var word_count = written.split("_").count()
+    var element_type = owner.bound_types["$element_type"]
+    var word_count = written.split("_").count
     var split = 1
     while split < word_count {
         var member_name = split_words(written, 0, split)
         var function_name = split_words(written, split, word_count)
         var member = values.member_named(element_class, member_name)
-        if not member.is_empty() {
+        var getter = getter_run_by(template, element_type, element_class, member)
+        if getter {
+            member = getter.name
+        }
+        if not member.is_empty {
             var member_type = enum_type_of_member(element_class, member)
             var is_a_function = not element_class.attribute_named(member)
             var member_index = member_index_of(element_class, member)
@@ -1203,13 +1267,13 @@ func union_through_a_function(
     name: String,
     written: String,
 ): Model.FunctionModel? {
-    var word_count = written.split("_").count()
+    var word_count = written.split("_").count
     var split = 1
     while split < word_count {
         var member_name = split_words(written, 0, split)
         var function_name = split_words(written, split, word_count)
         var answered = union_member_name(owner_type, member_name)
-        if not answered.is_empty() {
+        if not answered.is_empty {
             var shape = values.union_shape_of(owner_type, answered)
             var member = shape.members[0]
             crash member
@@ -1270,7 +1334,7 @@ func chained_specialization(
         owner,
     )
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var chained = Model.ParameterModel("_chained_{parameter.name}", parameter.parameter_type, false)
         made.parameters.append(chained)
@@ -1293,24 +1357,30 @@ func union_enum_value(
     fallback first_member
     fallback context.has_a_class(first_member)
     var first_class = context.class_of(first_member)
-    var candidates = enum_members_of(first_class)
+    var element_type = owner.bound_types["$element_type"]
+    refuse_two_members_listing(template, element_type, owner_type, name, written)
+    var candidates = enum_members_of(template, element_type, first_class)
     var index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
-        var enum_type = enum_type_of_member(first_class, candidate)
-        var enumeration = values.enum_model_of(enum_type)
         var read_name = candidate
         if read_name.starts_with("get_") {
-            var length = read_name.length()
+            var length = read_name.length
             var sliced_read_name = read_name.slice(4, length)
-            crash sliced_read_name
+            crash sliced_read_name.class == String
             read_name = sliced_read_name
         }
         var answered = union_member_name(owner_type, read_name)
-        var fits = enumeration.values.contains(written) and not answered.is_empty()
+        var fits = not answered.is_empty and any_member_lists(united, candidate, written)
         if fits {
             var shape = values.union_shape_of(owner_type, answered)
             var boolean = context.boolean()
+            var member = shape.members[0]
+            crash member
+            var enum_type = values.answer_or_nothing(member)
+            fallback enum_type.kind == 'enumeration' and not enum_type.is_nullable
+            var enumeration = values.enum_model_of(enum_type)
+            fallback enumeration.values.contains(written)
             var compared = compared_with_the_value(enum_type, written)
             var template_index = template.template_index()
             var bound = Model.TemplateBinding(
@@ -1341,6 +1411,63 @@ func union_enum_value(
     return null
 }
 
+# ../../../../documentation/collections.md#member-templates-over-an-enum-value
+func any_member_lists(united: Model.UnionModel, name: String, written: String): Boolean {
+    var held_reads = HeldReads(context, values)
+    var names = Model.AccessorNames()
+    var read_name = names.name_as_read(name)
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var answered = held_reads.type_answered_by(model, name, read_name)
+        if answered and answered.kind == 'enumeration' {
+            var enumeration = values.enum_model_of(answered)
+            if enumeration.values.contains(written) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/collections.md#member-templates-over-an-enum-value
+func refuse_two_members_listing(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    owner_type: Model.Type,
+    name: String,
+    written: String,
+) {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(owner_type)
+    var accessors = Model.AccessorNames()
+    var found = List<String>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var listing = enum_members_listing(template, element_type, model, written)
+        var place = 0
+        while place < listing.count {
+            var member = accessors.name_as_read(listing[place])
+            var is_new = not found.contains(member)
+            if is_new and every_member_has(united, member) {
+                found.append(member)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    var shown = context.shown(owner_type)
+    var template_member = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
+    var answer = template_member.check_a_union_enum_value(context, found, name, written, shown)
+    context.tell(answer)
+}
+
 func union_member_name(union_type: Model.Type, wanted: String): String {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
@@ -1356,7 +1483,7 @@ func union_member_name(union_type: Model.Type, wanted: String): String {
 
 func every_member_has(united: Model.UnionModel, wanted: String): Boolean {
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var held = united.members[index]
         fallback context.has_a_class(held)
         var model = context.class_of(held)
@@ -1378,10 +1505,10 @@ func specialized_over_values(
 ): Model.FunctionModel? {
     var parts = match.split("|")
     var written = parts[0]
-    crash written
+    crash written.class == String
     var enumeration = values.enum_model_of(owner_type)
     var index = enumeration.values.index_of(written)
-    fallback index
+    fallback index.class == Integer
     var template_index = template.template_index()
     var bound = Model.TemplateBinding(template_index, written, owner_type, false, index, "", "", null, null)
     var made = context.resolver.reading.specialized(
@@ -1407,7 +1534,7 @@ func specialized_over_parameters(
 ): Model.FunctionModel? {
     var parts = match.split("|")
     var written = parts[0]
-    crash written
+    crash written.class == String
     var walked = context.resolver.owners.function_of_parameters(owner_type)
     fallback walked
     var copy_key = parameters_copy_key(template, written, pattern, owner_type)
@@ -1416,7 +1543,7 @@ func specialized_over_parameters(
         return known
     }
     var index = 0
-    while index < walked.parameters.count() {
+    while index < walked.parameters.count {
         var parameter = walked.parameters[index]
         if parameter.name == written {
             var template_index = template.template_index()
@@ -1473,15 +1600,15 @@ func template_match(template: Model.FunctionModel, name: String): String? {
     var words = template.name.split("_")
     var place = words.index_of(parameter.name)
     var is_plural = false
-    if not place {
+    if place.class != Integer {
         place = words.index_of("{parameter.name}s")
         is_plural = true
     }
-    crash place
+    crash place.class == Integer
     var before = List<String>()
     var after = List<String>()
     var word_index = 0
-    while word_index < words.count() {
+    while word_index < words.count {
         var word = words[word_index]
         if word_index < place {
             before.append(word)
@@ -1492,20 +1619,20 @@ func template_match(template: Model.FunctionModel, name: String): String? {
         word_index = word_index + 1
     }
     var prefix = before.join("_")
-    if not prefix.is_empty() {
+    if not prefix.is_empty {
         prefix = "{prefix}_"
     }
     var suffix = after.join("_")
-    if not suffix.is_empty() {
+    if not suffix.is_empty {
         suffix = "_{suffix}"
     }
     var fits = name.starts_with(prefix) and name.ends_with(suffix)
-    var fixed_length = prefix.length() + suffix.length()
-    fallback fits and name.length() > fixed_length
-    var prefix_length = prefix.length()
-    var middle_end = name.length() - suffix.length()
+    var fixed_length = prefix.length + suffix.length
+    fallback fits and name.length > fixed_length
+    var prefix_length = prefix.length
+    var middle_end = name.length - suffix.length
     var written = name.slice(prefix_length, middle_end)
-    crash written
+    crash written.class == String
     if is_plural {
         return "{written}|plural"
     }
@@ -1526,7 +1653,7 @@ func walk_on(
 ): Compiler.Value? {
     var operators = Operators(context, values)
     var index = 0
-    while index < owner.declared_functions.count() {
+    while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
         var is_singular = template.is_a_member_template() and not values.template_takes_a_plural(template)
         if is_singular and walks_by_the_name(template, name) {
@@ -1551,13 +1678,13 @@ func walks_by_the_name(template: Model.FunctionModel, name: String): Boolean {
     plurals.append("{word}s")
     plurals.append("{word}es")
     if word.ends_with("y") {
-        var length = word.length()
+        var length = word.length
         var stem = word.slice(0, length - 1)
-        crash stem
+        crash stem.class == String
         plurals.append("{stem}ies")
     }
     var index = 0
-    while index < plurals.count() {
+    while index < plurals.count {
         var plural = plurals[index]
         var walked_name = replaced_word(template.name, word, plural)
         if walked_name == name {
@@ -1577,16 +1704,18 @@ func walked_over(
     var calls = Calls(context, values)
     var plural_name = "{template.name}s"
     var written_owner = values.owner_of_a_template(template, owner, plural_name)
-    crash written_owner
+    if not written_owner {
+        return values.unbuilt()
+    }
     var member_owner = bound_parameters(template, written_owner)
     var names = walked_names(member_owner)
     if member_owner.kind == 'pattern' {
         names = pattern_names(template, member_owner)
     }
-    if not template.narrowed_names.is_empty() {
+    if not template.narrowed_names.is_empty {
         names = template.narrowed_names
     }
-    var reads_a_class_too = member_owner.kind == 'shape' and template.narrowed_classes.count() > 1
+    var reads_a_class_too = member_owner.kind == 'shape' and template.narrowed_classes.count > 1
     if reads_a_class_too {
         var walking = WalkedLists(context, values)
         var through = walking.walked_declarations_over_a_type_value(owner, receiver, template, written, member_owner)
@@ -1595,7 +1724,7 @@ func walked_over(
         }
     }
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var member = names[index]
         var word = values.walked_word(template)
         var called_name = replaced_word(template.name, word, member)
@@ -1632,7 +1761,7 @@ func walked_names(member_owner: Model.Type): List<String> {
         var shape = context.program.shape_keyed(member_owner.name)
         crash shape
         var shape_index = 0
-        while shape_index < shape.members.count() {
+        while shape_index < shape.members.count {
             var member = shape.members[shape_index]
             if member.is_an_attribute {
                 names.append(member.name)
@@ -1646,7 +1775,7 @@ func walked_names(member_owner: Model.Type): List<String> {
         return names
     }
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if not attribute.is_made_by_the_compiler() {
             names.append(attribute.name)
@@ -1671,7 +1800,7 @@ func member_index_of(model: Model.ClassModel, name: String): Integer {
 
 func attribute_index_of(model: Model.ClassModel, name: String): Integer {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if attribute.name == name {
             return index
@@ -1686,9 +1815,9 @@ func check_the_plural(name: String, written: String, member: String) {
     var naming = Naming(context, values)
     var shown_member = member
     if member.starts_with("get_") {
-        var length = member.length()
+        var length = member.length
         var sliced_shown_member = member.slice(4, length)
-        crash sliced_shown_member
+        crash sliced_shown_member.class == String
         shown_member = sliced_shown_member
     }
     var plural = naming.plural_of(shown_member)

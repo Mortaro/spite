@@ -1,9 +1,6 @@
 var windows = Linux.WaylandWindows()
 var native_display: Long = 0
 var native_surface: Long = 0
-var _is_open = false
-var _is_pointer_locked = false
-var _title = ""
 
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#a-window-on-linux
 func Window(title: String, width: Integer, height: Integer) {
@@ -13,21 +10,7 @@ func Window(title: String, width: Integer, height: Integer) {
     _is_open = native_surface != 0
 }
 
-func get_is_open(): Boolean {
-    return _is_open
-}
-
-func get_is_pointer_locked(): Boolean {
-    return _is_pointer_locked
-}
-
-func get_title(): String {
-    return _title
-}
-
-func set_title(title: String) {
-    _title = title
-    fallback _is_open
+func _retitle_natively(title: String) {
     windows.retitle(native_surface, title)
 }
 
@@ -77,26 +60,14 @@ func wait_for_events(): List<Window.Event> {
     return windows.taken(native_surface)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#pointer-lock
-func lock_pointer() {
-    fallback _is_open
+func _lock_the_pointer_natively() {
     windows.lock_pointer(native_surface)
-    _is_pointer_locked = true
 }
 
-func unlock_pointer() {
-    fallback _is_open
+func _unlock_the_pointer_natively() {
     windows.unlock_pointer(native_surface)
-    _is_pointer_locked = false
 }
 
-func close() {
-    fallback _is_open
-    _is_open = false
-    _is_pointer_locked = false
+func _close_natively() {
     windows.close(native_surface)
-}
-
-func drop() {
-    close()
 }

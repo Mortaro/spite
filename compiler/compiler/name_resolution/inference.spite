@@ -1,7 +1,7 @@
 func whole_number_of(expression: Compiler.Expression?): Long {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         var read: Long? = expression.text
-        crash read
+        crash read.class == Long
         return read
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
@@ -38,7 +38,7 @@ func dictionary_type_of(dictionary: AbstractSyntaxTree.Shapes.Expressions.Dictio
 func dictionary_type_from(first: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral): Compiler.Type? {
     var key = literal_type_of(first.key)
     var value = literal_type_of(first.value)
-    fallback not key.is_empty() and not value.is_empty()
+    fallback not key.is_empty and not value.is_empty
     var key_argument = plain_argument(key)
     var value_argument = plain_argument(value)
     var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
@@ -66,7 +66,7 @@ func constructed_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.name.starts_with("$") {
         path.append(callee.name)
     }
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var constructed = AbstractSyntaxTree.Shapes.Types.NamedType(path, call.generic_arguments)
     constructed.made_by = callee
     return constructed
@@ -88,7 +88,7 @@ func class_path_of(expression: Compiler.Expression?): List<String> {
 
 func class_path_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): List<String> {
     var path = class_path_of(member.target)
-    if member.is_a_class_name and not path.is_empty() {
+    if member.is_a_class_name and not path.is_empty {
         path.append(member.name)
         return path
     }
@@ -113,7 +113,7 @@ func element_argument_of(first: Compiler.Expression): AbstractSyntaxTree.Shapes.
         return constructed_argument_of(first)
     }
     var element = literal_type_of(first)
-    fallback not element.is_empty()
+    fallback not element.is_empty
     return plain_argument(element)
 }
 
@@ -121,9 +121,9 @@ func constructed_argument_of(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): AbstractSyntaxTree.Shapes.Types.GenericArgument? {
     var path = class_path_of(call.callee)
-    if path.is_empty() {
+    if path.is_empty {
         var asked = literal_type_of(call)
-        fallback not asked.is_empty()
+        fallback not asked.is_empty
         return plain_argument(asked)
     }
     var constructed = AbstractSyntaxTree.Shapes.Types.NamedType(path, call.generic_arguments)
@@ -169,15 +169,16 @@ func class_flag_type_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
 }
 
 func question_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var library_members = Symbols.LibraryMembers()
     var callee = call.callee
     var asked = ""
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         asked = callee.name
     }
-    if asked == "argument_count" {
+    if asked == library_members.class_argument_count {
         return "Integer"
     }
-    var answers_yes_or_no = asked == "has_function" or asked == "function_waits" or asked == "function_writes_parameter"
+    var answers_yes_or_no = asked == library_members.class_has_function or asked == library_members.class_function_waits or asked == "function_writes_parameter"
     if answers_yes_or_no {
         return "Boolean"
     }
@@ -247,13 +248,10 @@ func type_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExp
 }
 
 func room_size_of(expression: Compiler.Expression?): Integer {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        var size = expression.arguments.first()
-        if size {
-            var fitted: Integer? = whole_number_of(size)
-            crash fitted
-            return fitted
-        }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.arguments.first {
+        var fitted: Integer? = whole_number_of(expression.arguments.first)
+        crash fitted.class == Integer
+        return fitted
     }
     return 0
 }

@@ -1,0 +1,62 @@
+var first_numbers = FirstNumbers()
+var sightings = Sightings()
+var askings = Askings()
+var lengths = Lengths()
+
+var _group_count = 100
+var _largest_mix = 1000003
+var _step_count = 200
+
+func number_the_first(items: List<Item>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        weigh(item)
+        var group = item.number % _group_count
+        item.shown = first_numbers.first_of("group{group}", item.number)
+        index = index + 1
+    }
+}
+
+func mark_the_new(items: List<Item>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        weigh(item)
+        var group = item.number % _group_count
+        item.shown = sightings.seen("group{group}")
+        index = index + 1
+    }
+}
+
+func count_the_asked(items: List<Item>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        weigh(item)
+        var group = item.number % _group_count
+        item.shown = askings.times_asked("group{group}")
+        index = index + 1
+    }
+}
+
+func measure(items: List<Item>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        weigh(item)
+        var group = item.number % _group_count
+        item.shown = lengths.length_of("group{group}")
+        index = index + 1
+    }
+}
+
+func weigh(item: Item) {
+    var mixed = item.number
+    var step = 0
+    while step < _step_count {
+        mixed = (mixed * 31 + step) % _largest_mix
+        step = step + 1
+    }
+    item.shown = mixed
+}

@@ -3,7 +3,7 @@
 var listed = Proofs()
 
 # ../../documentation/development_builds.md#the-rule
-func ProofList(plan: BuildPlan) {
+func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Boolean) {
     var whole = not plan.holds
     var proven_present = Proofs.ProvenPresent.Proof()
     listed.register(proven_present)
@@ -14,16 +14,15 @@ func ProofList(plan: BuildPlan) {
     listed.register(rules_after_building)
     var switch_cover = Proofs.SwitchCover.Proof()
     listed.register(switch_cover)
-    var vector_fit = Proofs.VectorFit.Proof()
-    listed.register(vector_fit)
     var facts = Proofs.CompileTimeFacts.Proof()
     listed.register(facts)
     var literal_dictionaries = Proofs.LiteralDictionaries.Proof()
     listed.register(literal_dictionaries)
     var folded_crashes = Proofs.FoldedCrashes.Proof()
     listed.register(folded_crashes)
-    if whole {
+    if judges_the_attributes {
         var read_attributes = Proofs.EveryAttributeIsRead.Proof()
+        read_attributes.in_a_session = in_a_session
         listed.register(read_attributes)
     }
     var read_preloads = Proofs.EveryPreloadIsRead.Proof()
@@ -46,4 +45,8 @@ func ProofList(plan: BuildPlan) {
     }
     var drops_keep_nothing_of_this = Proofs.DropsKeepNothingOfThis.Proof()
     listed.register(drops_keep_nothing_of_this)
+    var pure_boolean_casts = Proofs.PureBooleanCasts.Proof()
+    listed.register(pure_boolean_casts)
+    var calls_that_never_end = Proofs.CallsThatNeverEnd.Proof()
+    listed.register(calls_that_never_end)
 }

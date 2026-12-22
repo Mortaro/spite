@@ -7,10 +7,10 @@ func fixed(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
     var answer = rule.check_a_known_if(context, site)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     var why = rule.what_narrowed_it(site)
     var statement = rule.if_at_the_site(site)
-    crash why and statement
+    crash why.class == String and statement
     crash statement.condition
     var printer = Printers.Spite.ExpressionPrinter(statement.condition)
     var condition = printer.text()
@@ -25,21 +25,28 @@ func fixed_a_class_test(
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
     var answer = rule.check_an_answered_class_test(context, site)
-    fallback answer.is_fixable()
-    var statement = rule.if_at_the_site(site)
-    crash statement
-    crash site.source
+    fallback answer.is_fixable
     var shown = context.shown(site.checked_type)
-    var holds = shown == site.source
     var said = what_the_test_knew(site, shown)
+    var statement = rule.if_asking_only_the_test(site)
+    if not statement {
+        if rule.holds_a_narrowed_test(context, site) {
+            var checks = Fixes.AfterBuilding.ProvenCheck.Fix()
+            checks.removed_a_narrowed_test(context, site)
+            return
+        }
+        var values = Fixes.AfterBuilding.AnsweredTest.Fix()
+        values.fixed(context, site, said)
+        return
+    }
     var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()
-    deciding.replace_by_what_it_runs(context, site, statement, holds, said)
+    deciding.replace_by_what_it_runs(context, site, statement, site.holds, said)
 }
 
 func what_the_test_knew(site: HighIntermediaryRepresentation.Building.CheckSite, shown: String): String {
-    crash site.source
+    crash site.source.class == String
     var article = naming.article_of(shown)
-    if site.check {
+    if site.check.class == String {
         return "'{site.written}' was already {article} {shown}, narrowed by {site.check}"
     }
     if shown == site.source {

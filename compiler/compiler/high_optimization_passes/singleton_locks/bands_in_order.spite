@@ -8,7 +8,7 @@ var root = ""
 func BandsInOrder(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         var key = function.function.key()
         by_key[key] = function
@@ -18,11 +18,11 @@ func BandsInOrder(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func run_in_order(locks: HighIntermediaryRepresentation.LocksOverBands) {
     var index = 0
-    while index < locks.in_order.count() {
+    while index < locks.in_order.count {
         root = locks.in_order[index]
         var starters = locks.starters_of(root)
         var starter_index = 0
-        while starter_index < starters.count() {
+        while starter_index < starters.count {
             var starter = starters[starter_index]
             var function = by_key[starter]
             if function {
@@ -33,9 +33,9 @@ func run_in_order(locks: HighIntermediaryRepresentation.LocksOverBands) {
         run_alone(root)
         var stem = locks.stem_of(root)
         var call = locks.in_order_calls[index]
-        crash call
+        crash call.class == String
         var class_key = locks.in_order_classes[index]
-        crash class_key
+        crash class_key.class == String
         note_in_order(stem, starters, call, class_key)
         index = index + 1
     }
@@ -46,7 +46,7 @@ func run_alone(key: String) {
     var split = by_key[key]
     fallback split
     var name = high.band_count_names[key]
-    fallback name
+    fallback name.class == String
     var counted = count_parameter(split, name)
     fallback counted
     var one = HighIntermediaryRepresentation.Values.WholeNumber(counted.parameter_type, 1, false)
@@ -57,7 +57,7 @@ func run_alone(key: String) {
 # ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
 func count_parameter(split: HighIntermediaryRepresentation.HighFunction, name: String): Model.ParameterModel? {
     var index = 0
-    while index < split.function.parameters.count() {
+    while index < split.function.parameters.count {
         var parameter = split.function.parameters[index]
         if parameter.name == name {
             return parameter
@@ -70,7 +70,7 @@ func count_parameter(split: HighIntermediaryRepresentation.HighFunction, name: S
 func order_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         order_in(statement)
         index = index + 1
@@ -110,7 +110,7 @@ func order_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func order_the_call(value: Compiler.Value?) {
     fallback value and value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.key() == root and value.arguments.count() > 2
+    fallback value.function.key() == root and value.arguments.count > 2
     var bands = value.arguments[2]
     var one = HighIntermediaryRepresentation.Values.WholeNumber(bands.value_type, 1, false)
     value.arguments[2] = one
@@ -124,12 +124,11 @@ func note_in_order(stem: String, starters: List<String>, call: String, class_key
     var line = loop_line(band.body)
     fallback line > 0
     var starter = shown(stem)
-    var first = starters.first()
-    if first {
-        starter = shown(first)
+    if starters.first.class == String {
+        starter = shown(starters.first)
     }
-    var held = class_key.split(".").last()
-    crash held
+    var held = class_key.split(".").last
+    crash held.class == String
     high.ordered_loop_paths.append(owner.file.path)
     high.ordered_loop_lines.append(line)
     if call == stem or call.starts_with("{stem}$") {
@@ -145,7 +144,7 @@ func note_in_order(stem: String, starters: List<String>, call: String, class_key
 
 func loop_line(body: HighIntermediaryRepresentation.Statements.Block): Integer {
     var index = 0
-    while index < body.statements.count() {
+    while index < body.statements.count {
         var statement = body.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.While {
             return statement.line
@@ -158,8 +157,8 @@ func loop_line(body: HighIntermediaryRepresentation.Statements.Block): Integer {
 func shown(key: String): String {
     var parts = key.split(".")
     var name = parts.remove_last()
-    crash name
-    var owner = parts.last()
-    crash owner
+    crash name.class == String
+    var owner = parts.last
+    crash owner.class == String
     return "{owner}.{name}"
 }

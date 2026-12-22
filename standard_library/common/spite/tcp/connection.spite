@@ -11,10 +11,10 @@ var _remote_port = 0
 
 func read_line(): String? {
     var newline = pending.index_of("\n")
-    if not newline and not closed {
+    if newline.class != Integer and not closed {
         _use_blocking_calls()
         var room = Buffer(4096)
-        while not newline and not closed {
+        while newline.class != Integer and not closed {
             var received = _receive_into(room, 4096)
             if received > 0 {
                 room._take_written(received)
@@ -26,26 +26,26 @@ func read_line(): String? {
             }
         }
     }
-    fallback newline
+    fallback newline.class == Integer
     var line = _take_line(newline)
-    var bytes = line.to_buffer()
+    var bytes: Buffer = line
     return bytes.read_as_string()
 }
 
 func read_as_buffer(): Buffer? {
     var bytes = _chunk(true, 65536)
-    fallback bytes.count() > 0
+    fallback bytes.filled_bytes > 0
     return bytes
 }
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes
+    fallback bytes.class == Buffer
     var text = bytes.read_as_string()
     var missing = _missing_from_last_character(bytes)
-    while not text and missing > 0 and not closed {
+    while text.class != String and missing > 0 and not closed {
         var more = _chunk(true, missing)
-        var more_count = more.count()
+        var more_count = more.filled_bytes
         fallback more_count > 0
         bytes.append_buffer(more, 0, more_count)
         text = bytes.read_as_string()
@@ -55,18 +55,18 @@ func read_as_string(): String? {
 }
 
 func write_string(text: String): Boolean {
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     return write_buffer(bytes)
 }
 
 func write_line(text: String): Boolean {
     _use_blocking_calls()
     var line = "{text}\n"
-    var line_length = line.length()
+    var line_length = line.length
     var written = 0
     while written < line_length and not closed {
         var rest = line.slice(written, line_length)
-        crash rest
+        crash rest.class == String
         var sent = _send_string(rest)
         if sent > 0 {
             written = written + sent
@@ -79,7 +79,7 @@ func write_line(text: String): Boolean {
 
 func write_buffer(bytes: Buffer): Boolean {
     _use_blocking_calls()
-    var counted = bytes.count()
+    var counted = bytes.filled_bytes
     var written = 0
     while written < counted and not closed {
         var rest = Buffer(counted - written)
@@ -117,13 +117,13 @@ func get_remote_port(): Integer {
 }
 
 func _missing_from_last_character(bytes: Buffer): Integer {
-    var count = bytes.count()
+    var count = bytes.filled_bytes
     var at = count - 1
     var oldest = count - 3
     var lead = 0
     while at >= 0 and at >= oldest and lead == 0 {
         var read = bytes[at]
-        crash read
+        crash read.class == Byte
         var code: Integer = read
         fallback code >= 128
         if code >= _first_lead_byte {
@@ -141,14 +141,14 @@ func _missing_from_last_character(bytes: Buffer): Integer {
         length = 3
     }
     var before = bytes.read_string_at(0, at)
-    fallback before
+    fallback before.class == String
     return length - (count - at)
 }
 
 func _connect_to(address: IpAddress, port: Integer): Boolean {
     close()
     _start_sockets()
-    var as_ipv6 = address.is_ipv6()
+    var as_ipv6 = address.is_ipv6
     var family = address._system_family(as_ipv6)
     var system_address = address._system_address(port, as_ipv6)
     var length = address._system_address_length(as_ipv6)
@@ -177,15 +177,15 @@ func _take_over(accepted: Long, peer: Buffer) {
 
 func _read_line_now(): String? {
     var newline = pending.index_of("\n")
-    if not newline and not closed {
+    if newline.class != Integer and not closed {
         var room = Buffer(4096)
         var received = _receive_now(room, 4096)
-        while not newline and received > 0 {
+        while newline.class != Integer and received > 0 {
             room._take_written(received)
             var more = _text_of(room, received)
             pending = "{pending}{more}"
             newline = pending.index_of("\n")
-            if not newline {
+            if newline.class != Integer {
                 received = _receive_now(room, 4096)
             }
         }
@@ -193,9 +193,9 @@ func _read_line_now(): String? {
             closed = true
         }
     }
-    fallback newline
+    fallback newline.class == Integer
     var line = _take_line(newline)
-    var bytes = line.to_buffer()
+    var bytes: Buffer = line
     return bytes.read_as_string()
 }
 
@@ -205,10 +205,10 @@ func _read_as_buffer_now(): Buffer {
 
 func _read_exactly(count: Integer): Buffer? {
     var bytes = Buffer(count)
-    while bytes.count() < count {
-        var wanted = count - bytes.count()
+    while bytes.filled_bytes < count {
+        var wanted = count - bytes.filled_bytes
         var more = _chunk(true, wanted)
-        var more_count = more.count()
+        var more_count = more.filled_bytes
         fallback more_count > 0
         bytes.append_buffer(more, 0, more_count)
     }
@@ -217,15 +217,15 @@ func _read_exactly(count: Integer): Buffer? {
 
 func _take_line(newline: Integer): String {
     var line = pending.slice(0, newline)
-    crash line
-    var pending_length = pending.length()
+    crash line.class == String
+    var pending_length = pending.length
     var sliced_pending = pending.slice(newline + 1, pending_length)
-    crash sliced_pending
+    crash sliced_pending.class == String
     pending = sliced_pending
     if line.ends_with("\r") {
-        var line_length = line.length()
+        var line_length = line.length
         var sliced = line.slice(0, line_length - 1)
-        crash sliced
+        crash sliced.class == String
         return sliced
     }
     return line
@@ -239,7 +239,7 @@ func _text_of(room: Buffer, count: Integer): String {
 
 func _chunk(blocking: Boolean, limit: Integer): Buffer {
     var taken = _take_pending(limit)
-    if taken.count() > 0 or closed {
+    if taken.filled_bytes > 0 or closed {
         return taken
     }
     var room = Buffer(limit)
@@ -263,7 +263,7 @@ func _chunk(blocking: Boolean, limit: Integer): Buffer {
 }
 
 func _take_pending(count: Integer): Buffer {
-    var pending_length = pending.length()
+    var pending_length = pending.length
     var taken = pending_length
     if count < taken {
         taken = count
@@ -273,14 +273,30 @@ func _take_pending(count: Integer): Buffer {
     while index < taken {
         var code = pending.byte_at(index)
         var narrow_code: Byte? = code
-        crash narrow_code
+        crash narrow_code.class == Byte
         bytes.append(narrow_code)
         index = index + 1
     }
     if taken > 0 {
         var sliced_pending = pending.slice(taken, pending_length)
-        crash sliced_pending
+        crash sliced_pending.class == String
         pending = sliced_pending
     }
     return bytes
 }
+
+func _use_blocking_calls() {
+    if nonblocking {
+        _switch_blocking(false)
+        nonblocking = false
+    }
+}
+
+func _use_nonblocking_calls() {
+    if not nonblocking {
+        _switch_blocking(true)
+        nonblocking = true
+    }
+}
+
+func _switch_blocking(enabled: Boolean)

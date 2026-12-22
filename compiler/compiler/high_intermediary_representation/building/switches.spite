@@ -74,7 +74,7 @@ func switch_chain(
     var conditions = List<Compiler.Value>()
     var bodies = List<HighIntermediaryRepresentation.Statements.Block>()
     var last: Compiler.Statement? = null
-    while not last and conditions.count() < statement.cases.count() {
+    while not last and conditions.count < statement.cases.count {
         last = case_link(statement, subject, path, conditions, bodies)
     }
     return chained(statement, conditions, bodies, last)
@@ -88,7 +88,7 @@ func case_link(
     bodies: List<HighIntermediaryRepresentation.Statements.Block>,
 ): Compiler.Statement? {
     var statements = Statements(state)
-    var index = conditions.count()
+    var index = conditions.count
     var switch_case = statement.cases[index]
     crash switch_case
     var written = switch_case.value
@@ -124,9 +124,9 @@ func case_link(
     var condition = case_condition(subject, written, path, paths, types)
     var body = statements.narrowed_block_of(switch_case.body, paths, types, "the 'switch' on line {statement.line}")
     name_the_case(body, written, statement.line)
-    var is_the_last = index == statement.cases.count() - 1
+    var is_the_last = index == statement.cases.count - 1
     var present = subject.value_type.present()
-    var is_a_whole_boolean = is_a_boolean_type(subject.value_type) and statement.cases.count() == 2
+    var is_a_whole_boolean = is_a_boolean_type(subject.value_type) and statement.cases.count == 2
     var is_covered = is_closed(present) or is_a_whole_boolean or has_a_null_cover(subject.value_type)
     if is_the_last and (is_covered or is_a_value_switch_on_a_null(subject.value_type)) {
         return body
@@ -143,7 +143,7 @@ func chained(
     last: Compiler.Statement?,
 ): Compiler.Statement? {
     var chain = last
-    var index = conditions.count() - 1
+    var index = conditions.count - 1
     while index >= 0 {
         var else_branch: HighIntermediaryRepresentation.Statements.Block? = null
         if chain {
@@ -169,10 +169,10 @@ func case_of_the_copied_class(
     fallback state.context.current_function.typed_copy
     fallback subject_type.kind == 'object' and not subject_type.is_nullable
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var class_path = state.values.class_path_of(switch_case.value)
-        if not class_path.is_empty() {
+        if not class_path.is_empty {
             var type_arguments = state.values.type_arguments_of(switch_case.value)
             var member = state.context.resolver.types.class_type_in(
                 class_path,
@@ -212,7 +212,7 @@ func rest_of_the_union(
         var switch_case = statement.cases[index]
         crash switch_case
         var class_path = state.values.class_path_of(switch_case.value)
-        if not class_path.is_empty() {
+        if not class_path.is_empty {
             var type_arguments = state.values.type_arguments_of(switch_case.value)
             var member = state.context.resolver.types.class_type_in(
                 class_path,
@@ -230,18 +230,18 @@ func rest_of_the_union(
     var left = List<Model.Type>()
     var left_names = List<String>()
     var member_index = 0
-    while member_index < united.members.count() {
+    while member_index < united.members.count {
         var held = united.members[member_index]
         if not covered.contains(held.name) {
             left.append(held)
             var name = names[member_index]
-            crash name
+            crash name.class == String
             var simple = name.replace(".", "_")
             left_names.append(simple)
         }
         member_index = member_index + 1
     }
-    if left.count() != 1 {
+    if left.count != 1 {
         return rest_union(united, left, left_names)
     }
     return left[0]
@@ -249,7 +249,7 @@ func rest_of_the_union(
 
 func rest_union(united: Model.UnionModel, left: List<Model.Type>, left_names: List<String>): Model.Type {
     var parts = united.key.split(".")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = state.context.program.class_named(owner_key)
@@ -283,7 +283,7 @@ func check_the_cover(
     if is_an_enum {
         var enumeration = state.values.enum_model_of(subject_type)
         var value_index = 0
-        while value_index < enumeration.values.count() {
+        while value_index < enumeration.values.count {
             var value = enumeration.values[value_index]
             every.append("'{value}'")
             value_index = value_index + 1
@@ -307,7 +307,7 @@ func check_the_cover(
     var rest_answer = rests.check(state.context, statement, subject_type, every, written)
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_rest_case(state.context, statement, rests, rest_answer)
-    fallback rest_answer.is_fine()
+    fallback rest_answer.is_fine
     var rest_line = rest_line_of(statement, is_an_enum)
     var site = SwitchSite(state.context.current_class, state.context.current_function, statement.line, rest_line)
     site.shown = shown
@@ -317,13 +317,16 @@ func check_the_cover(
     site.every_shown = every_shown
     site.written = written
     state.context.switch_sites.append(site)
+    var exceptions = Validators.HighIntermediaryRepresentation.SwitchException.Validator()
+    var exception_answer = exceptions.check(state.context, statement, every, written)
+    fixing.fixed_a_switch_exception(state.context, statement, exceptions, exception_answer)
 }
 
 # ../../../../documentation/control_flow.md#switch-over-a-union
 func classes_shown_of(united: Model.UnionModel): List<String> {
     var shown = List<String>()
     var member_index = 0
-    while member_index < united.members.count() {
+    while member_index < united.members.count {
         var member = united.members[member_index]
         var model = state.context.program.class_named(member.name)
         if model {
@@ -339,7 +342,7 @@ func classes_shown_of(united: Model.UnionModel): List<String> {
 func member_keys_of(united: Model.UnionModel): List<String> {
     var keys = List<String>()
     var member_index = 0
-    while member_index < united.members.count() {
+    while member_index < united.members.count {
         var member = united.members[member_index]
         keys.append(member.name)
         member_index = member_index + 1
@@ -350,7 +353,7 @@ func member_keys_of(united: Model.UnionModel): List<String> {
 func shown_members_of(keys: List<String>): List<String> {
     var shown = List<String>()
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var name = shortest_distinct_name(key, keys)
         shown.append(name)
@@ -362,7 +365,7 @@ func shown_members_of(keys: List<String>): List<String> {
 func shortest_distinct_name(key: String, keys: List<String>): String {
     var segments = outer_segments_of(key)
     var taken = 1
-    while taken < segments.count() {
+    while taken < segments.count {
         var name = last_segments(segments, taken)
         if not is_shared(name, key, keys) {
             return name
@@ -378,7 +381,7 @@ func outer_segments_of(name: String): List<String> {
     var segment_start = 0
     var depth = 0
     var index = 0
-    while index < name.length() {
+    while index < name.length {
         var code = name.byte_at(index)
         if code == 60 {
             depth = depth + 1
@@ -388,15 +391,15 @@ func outer_segments_of(name: String): List<String> {
         }
         if code == 46 and depth == 0 {
             var segment = name.slice(segment_start, index)
-            crash segment
+            crash segment.class == String
             segments.append(segment)
             segment_start = index + 1
         }
         index = index + 1
     }
-    var length = name.length()
+    var length = name.length
     var last = name.slice(segment_start, length)
-    crash last
+    crash last.class == String
     segments.append(last)
     return segments
 }
@@ -404,10 +407,10 @@ func outer_segments_of(name: String): List<String> {
 func last_segments(segments: List<String>, taken: Integer): String {
     var described_names = DescribedNames()
     var kept = List<String>()
-    var index = segments.count() - taken
-    while index < segments.count() {
+    var index = segments.count - taken
+    while index < segments.count {
         var segment = segments[index]
-        if index == segments.count() - 1 {
+        if index == segments.count - 1 {
             segment = described_names.simple_name_of(segment)
         }
         kept.append(segment)
@@ -418,7 +421,7 @@ func last_segments(segments: List<String>, taken: Integer): String {
 
 func is_shared(name: String, key: String, keys: List<String>): Boolean {
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var other = keys[index]
         var is_another = other != key
         var ends_alike = other == name or other.ends_with(".{name}")
@@ -433,7 +436,7 @@ func is_shared(name: String, key: String, keys: List<String>): Boolean {
 func written_members_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): List<String> {
     var written = List<String>()
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var key = member_key_of(switch_case)
         written.append(key)
@@ -444,12 +447,12 @@ func written_members_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchSt
 
 func member_key_of(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase): String {
     var class_path = state.values.class_path_of(switch_case.value)
-    if class_path.is_empty() or is_the_null_case(class_path) {
+    if class_path.is_empty or is_the_null_case(class_path) {
         var printer = Printers.Spite.ExpressionPrinter(switch_case.value)
         var text = printer.text()
         var segments = text.split(".")
-        var simple = segments.last()
-        crash simple
+        var simple = segments.last
+        crash simple.class == String
         return simple
     }
     var type_arguments = state.values.type_arguments_of(switch_case.value)
@@ -473,7 +476,7 @@ func check_the_boolean_cover(
     var rest_answer = rests.check(state.context, statement, subject_type, every, written)
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_rest_case(state.context, statement, rests, rest_answer)
-    fallback rest_answer.is_fine()
+    fallback rest_answer.is_fine
     var rest_line = rest_line_of(statement, true)
     var site = SwitchSite(state.context.current_class, state.context.current_function, statement.line, rest_line)
     site.shown = "Boolean"
@@ -505,8 +508,8 @@ func check_the_nullable_cover(
         every_shown = shown_members_of(classes_shown)
     } else {
         var present_segments = present.name.split(".")
-        var present_name = present_segments.last()
-        crash present_name
+        var present_name = present_segments.last
+        crash present_name.class == String
         every.append(present_name)
         every_shown.append(present_name)
     }
@@ -517,7 +520,7 @@ func check_the_nullable_cover(
     var rest_answer = rests.check(state.context, statement, subject_type, every, written)
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_rest_case(state.context, statement, rests, rest_answer)
-    fallback rest_answer.is_fine()
+    fallback rest_answer.is_fine
     var shown_whole = state.context.shown(subject_type)
     var described_names = DescribedNames()
     var shown = described_names.simple_name_of(shown_whole)
@@ -535,13 +538,13 @@ func check_the_nullable_cover(
 func written_cases_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): List<String> {
     var written = List<String>()
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var printer = Printers.Spite.ExpressionPrinter(switch_case.value)
         var text = printer.text()
         var segments = text.split(".")
-        var simple = segments.last()
-        crash simple
+        var simple = segments.last
+        crash simple.class == String
         written.append(simple)
         index = index + 1
     }
@@ -549,7 +552,7 @@ func written_cases_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStat
 }
 
 func rest_line_of(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement, is_an_enum: Boolean): Integer {
-    var last = statement.cases.count() - 1
+    var last = statement.cases.count - 1
     var place = last
     if not is_an_enum and last > 0 {
         place = last - 1
@@ -571,10 +574,10 @@ func check_the_type_cases(
     fallback present.kind != 'shape'
     var cases = Validators.HighIntermediaryRepresentation.SwitchCover.Validator()
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var class_path = state.values.class_path_of(switch_case.value)
-        if not class_path.is_empty() and not is_the_null_case(class_path) {
+        if not class_path.is_empty and not is_the_null_case(class_path) {
             var type_arguments = state.values.type_arguments_of(switch_case.value)
             var member = state.context.resolver.types.class_type_in(
                 class_path,
@@ -597,7 +600,7 @@ func check_the_case_kinds(statement: AbstractSyntaxTree.Shapes.Statements.Switch
     var is_a_boolean = is_a_boolean_type(subject_type)
     fallback is_an_enum or is_a_union or is_a_boolean
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         state.context.line = switch_case.line
         if not is_a_boolean {
@@ -646,7 +649,7 @@ func check_a_case_kind(written: Compiler.Expression?, subject_type: Model.Type, 
 func first_value_of(subject_type: Model.Type): String {
     var enumeration = state.values.enum_model_of(subject_type)
     var first = enumeration.values[0]
-    crash first
+    crash first.class == String
     return first
 }
 
@@ -656,8 +659,8 @@ func first_member_of(subject_type: Model.Type): String {
     var member = united.members[0]
     crash member
     var member_segments = member.name.split(".")
-    var member_name = member_segments.last()
-    crash member_name
+    var member_name = member_segments.last
+    crash member_name.class == String
     return member_name
 }
 
@@ -666,14 +669,13 @@ func check_the_rest_of_values(
     subject_type: Model.Type,
     path: String,
 ) {
-    var last = statement.cases.last()
-    crash last
+    crash statement.cases.last
     var cases = Validators.HighIntermediaryRepresentation.SwitchCover.Validator()
     var cases_answer = cases.check_a_rest_case(
         state.context,
         subject_type,
         state.values,
-        last.value,
+        statement.cases.last.value,
         path,
         statement.line,
     )
@@ -706,6 +708,7 @@ func case_condition(
     paths: List<String>,
     types: List<Model.Type>,
 ): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var operators = Operators(state.values.context, state.values)
     var calls = Calls(state.values.context, state.values)
     var class_path = state.values.class_path_of(written)
@@ -714,7 +717,7 @@ func case_condition(
         var there = HighIntermediaryRepresentation.Values.PresenceTest(subject)
         return HighIntermediaryRepresentation.Values.Negation(there)
     }
-    if not class_path.is_empty() {
+    if not class_path.is_empty {
         var type_arguments = state.values.type_arguments_of(written)
         var member = state.context.resolver.types.class_type_in(
             class_path,
@@ -739,11 +742,11 @@ func case_condition(
     }
     var arguments = List<Compiler.Value>()
     arguments.append(constant)
-    return calls.method_call(subject, "equals", arguments)
+    return calls.method_call(subject, language_names.equals_name, arguments)
 }
 
 func is_the_null_case(class_path: List<String>): Boolean {
-    fallback class_path.count() == 1
+    fallback class_path.count == 1
     var only = class_path[0]
     var names = Model.LanguageNames()
     return only == names.null_class

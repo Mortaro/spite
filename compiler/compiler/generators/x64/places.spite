@@ -1,0 +1,159 @@
+var state = EmitterState()
+var encoder = Encoder()
+
+func Places(starting_state: EmitterState) {
+    state = starting_state
+    encoder = starting_state.encoder
+}
+
+func note_the_place(start: Integer, place: String) {
+    fallback not place.is_empty
+    var count = state.place_texts.count
+    if count > 0 {
+        var last = state.place_texts[count - 1]
+        crash last.class == String
+        fallback last != place
+    }
+    state.place_starts.append(start)
+    state.place_texts.append(place)
+}
+
+func note_a_call_site(line: Integer, frames: List<String>, inlined_place: String) {
+    fallback state.program.call_table >= 0
+    var lines = List<String>()
+    var place = state.current_block_place
+    if not inlined_place.is_empty {
+        place = inlined_place
+    }
+    var own = state.call_frames.frame_line(place, line)
+    if not own.is_empty {
+        lines.append(own)
+    }
+    state.call_frames.add_every(lines, frames)
+    var number = -1
+    if not lines.is_empty {
+        var text = lines.join("\n")
+        number = number_of_a_call_text(text)
+    }
+    var at = encoder.position()
+    state.call_offsets.append(at)
+    state.call_text_numbers.append(number)
+}
+
+func number_of_a_call_text(text: String): Integer {
+    if state.call_numbers.contains(text) {
+        var known = state.call_numbers[text]
+        crash known.class == Integer
+        return known
+    }
+    var number = state.call_texts.count
+    state.call_texts.append(text)
+    state.call_numbers[text] = number
+    return number
+}
+
+# ../../../documentation/optimizations.md#each-text-a-crash-report-reads-is-written-once
+func write_the_calls() {
+    var table = call_table_of(state.call_offsets, state.call_text_numbers)
+    state.program.data[state.program.call_table] = table
+}
+
+# ../../../documentation/optimizations.md#each-text-a-crash-report-reads-is-written-once
+func call_table_of(offsets: List<Integer>, numbers: List<Integer>): Buffer {
+    var table = Buffer()
+    var count: Long = offsets.count
+    table.append_long_little_endian(count)
+    var index = 0
+    while index < offsets.count {
+        var offset = offsets[index]
+        var number = numbers[index]
+        crash number.class == Integer
+        var start: Long = offset
+        var numbered: Long = number
+        var high = numbered.shifted_left(32)
+        var entry = high.bits_or(start)
+        table.append_long_little_endian(entry)
+        index = index + 1
+    }
+    var lines = SharedTexts()
+    var line_counts = List<Integer>()
+    var line_numbers = List<Integer>()
+    var text_index = 0
+    while text_index < state.call_texts.count {
+        var text = state.call_texts[text_index]
+        var text_lines = text.split("\n")
+        var text_line_count = text_lines.count
+        line_counts.append(text_line_count)
+        var line_index = 0
+        while line_index < text_lines.count {
+            var line = text_lines[line_index]
+            var line_number = lines.number_of(line)
+            line_numbers.append(line_number)
+            line_index = line_index + 1
+        }
+        text_index = text_index + 1
+    }
+    var texts = Buffer()
+    var text_count: Long = state.call_texts.count
+    texts.append_long_little_endian(text_count)
+    var placed = state.call_texts.count * 8 + 8
+    text_index = 0
+    while text_index < line_counts.count {
+        var text_placed: Long = placed
+        texts.append_long_little_endian(text_placed)
+        var line_count = line_counts[text_index]
+        placed = placed + 8 + line_count * 8
+        text_index = text_index + 1
+    }
+    var placed_lines = lines.placed_from(placed)
+    var next_line = 0
+    text_index = 0
+    while text_index < line_counts.count {
+        var line_count = line_counts[text_index]
+        var counted: Long = line_count
+        texts.append_long_little_endian(counted)
+        var line_index = 0
+        while line_index < line_count {
+            var line_number = line_numbers[next_line]
+            crash line_number.class == Integer
+            var line_at = placed_lines[line_number]
+            crash line_at.class == Integer
+            var line_offset: Long = line_at
+            texts.append_long_little_endian(line_offset)
+            next_line = next_line + 1
+            line_index = line_index + 1
+        }
+        text_index = text_index + 1
+    }
+    lines.write_into(texts)
+    var byte_index = 0
+    while byte_index < texts.filled_bytes {
+        var copied = texts[byte_index]
+        table.append(copied)
+        byte_index = byte_index + 1
+    }
+    return table
+}
+
+# ../../../documentation/hot_reload.md#crash-reports-inside-reloaded-code
+func write_the_places() {
+    var table = Buffer()
+    var entries = PlaceEntries()
+    var placed_index = 0
+    while placed_index < state.place_texts.count {
+        var place = state.place_texts[placed_index]
+        var offset = state.place_starts[placed_index]
+        crash offset.class == Integer
+        var start: Long = offset
+        entries.add(start, place)
+        placed_index = placed_index + 1
+    }
+    var end: Long = state.code_end
+    entries.add(end, "-\t-\t-")
+    var count: Long = entries.starts.count
+    table.append_long_little_endian(count)
+    var no_reload: Long = 0
+    table.append_long_little_endian(no_reload)
+    entries.write_into(table)
+    state.program.data[state.program.place_table] = table
+}

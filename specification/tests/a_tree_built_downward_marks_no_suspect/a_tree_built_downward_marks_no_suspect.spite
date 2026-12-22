@@ -28,22 +28,27 @@ func grown(name: String, depth: Integer): Node {
 
 func suspects_marked(): Integer {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var written_path: Path? = low_path
     crash written_path
     var written = File(written_path).read_as_string()
-    crash written
+    crash written.class == String
     var lines = written.split("\n")
+    var was_found = false
     var counted = 0
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
+        if line.starts_with("function ATreeBuiltDownwardMarksNoSuspect.grown:") {
+            was_found = true
+        }
         if line.contains("_cycle_suspect") and not line.starts_with("function ") {
             counted = counted + 1
         }
         index = index + 1
     }
+    crash was_found
     return counted
 }

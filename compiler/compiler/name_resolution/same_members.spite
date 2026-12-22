@@ -10,14 +10,14 @@ func same_member_type(given: Model.Type): Model.Type {
         return given
     }
     var members = written_members_of(given)
-    if members.is_empty() {
+    if members.is_empty {
         return given
     }
     var index = 0
-    while index < state.first_types.count() {
+    while index < state.first_types.count {
         var first = state.first_types[index]
         var first_members = state.first_type_members[index]
-        crash first_members
+        crash first_members.class == List<String>
         if first.kind == given.kind and has_the_same_members(members, first_members) {
             var copy = first.present()
             copy.written_name = given.name
@@ -35,9 +35,9 @@ func same_member_type(given: Model.Type): Model.Type {
 }
 
 func has_the_same_members(members: List<String>, others: List<String>): Boolean {
-    fallback members.count() == others.count()
+    fallback members.count == others.count
     var index = 0
-    while index < members.count() {
+    while index < members.count {
         var member = members[index]
         fallback others.contains(member)
         index = index + 1
@@ -48,7 +48,7 @@ func has_the_same_members(members: List<String>, others: List<String>): Boolean 
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func written_members_of(declared: Model.Type): List<String> {
     var known = state.written_members[declared.name]
-    if known {
+    if known.class == List<String> {
         return known
     }
     var members = members_as_written(declared)
@@ -60,14 +60,14 @@ func members_as_written(declared: Model.Type): List<String> {
     var members = List<String>()
     var parts = declared.name.split(".")
     var simple = parts.remove_last()
-    crash simple
+    crash simple.class == String
     var owner_key = parts.join(".")
     var owner = state.program.class_named(owner_key)
     if not owner {
         return members
     }
     var index = 0
-    while index < owner.file.declarations.count() {
+    while index < owner.file.declarations.count {
         var declaration = owner.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration and declaration.name == simple {
             add_the_written_members(members, declaration, owner)
@@ -86,7 +86,7 @@ func add_the_written_members(
     owner: Model.ClassModel,
 ) {
     var index = 0
-    while index < declaration.member_names.count() {
+    while index < declaration.member_names.count {
         var written = declaration.member_names[index]
         var found = state.symbols.find(written, owner.file.namespace)
         if found {
@@ -104,23 +104,10 @@ func add_the_written_signatures(
     owner: Model.ClassModel,
 ) {
     var index = 0
-    while index < declaration.members.count() {
+    while index < declaration.members.count {
         var member = declaration.members[index]
-        var written = List<String>()
-        var parameter_index = 0
-        while parameter_index < member.parameters.count() {
-            var parameter = member.parameters[parameter_index]
-            var parameter_text = resolved_type_text(parameter.declared_type, owner)
-            written.append(parameter_text)
-            parameter_index = parameter_index + 1
-        }
-        var joined = written.join(", ")
         var answer = resolved_type_text(member.result, owner)
-        var signature = "{member.name}({joined}): {answer}"
-        if member.is_an_attribute {
-            signature = "{member.name}: {answer}"
-        }
-        members.append(signature)
+        members.append("{member.name}: {answer}")
         index = index + 1
     }
 }
@@ -145,10 +132,10 @@ func resolved_type_text(written: Compiler.Type?, owner: Model.ClassModel): Strin
     if found {
         name = found.namespace
     }
-    if not written.arguments.is_empty() {
+    if not written.arguments.is_empty {
         var arguments = List<String>()
         var index = 0
-        while index < written.arguments.count() {
+        while index < written.arguments.count {
             var argument = written.arguments[index]
             if argument.is_type and argument.type_reference {
                 var inner = resolved_type_text(argument.type_reference, owner)
@@ -161,7 +148,7 @@ func resolved_type_text(written: Compiler.Type?, owner: Model.ClassModel): Strin
         var joined = arguments.join(", ")
         name = "{name}<{joined}>"
     }
-    if not written.asked.is_empty() {
+    if not written.asked.is_empty {
         var listed = written.asked.join(", ")
         name = "{name}({listed})"
     }

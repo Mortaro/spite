@@ -30,7 +30,7 @@ func rewrite() {
     var rewriting = HighOptimizationPasses.Rewriting(this)
     var built = program.built_functions.copy()
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var function = built[index]
         walked = function
         rewrite_the_kept_splits(function.body)
@@ -48,7 +48,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func search_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
     crash call.receiver
-    var names_the_pieces = not pieces_name.is_empty() and uses.is_the_local(call.receiver, pieces_name)
+    var names_the_pieces = not pieces_name.is_empty and uses.is_the_local(call.receiver, pieces_name)
     if is_counting {
         if names_the_pieces {
             searches_counted = searches_counted + 1
@@ -79,12 +79,12 @@ func is_the_librarys(function: Model.FunctionModel, owner_namespace: String, nam
 }
 
 func is_a_split(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.receiver and call.arguments.count() == 1
+    fallback call.receiver and call.arguments.count == 1
     return is_the_librarys(call.function, "String", "split")
 }
 
 func is_a_search(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.receiver and call.arguments.count() == 1
+    fallback call.receiver and call.arguments.count == 1
     var element = call.function.owner
     fallback element == "List_of_String"
     return is_the_librarys(call.function, "List", "contains")
@@ -107,12 +107,13 @@ func searched(
 }
 
 func split_of(receiver: Compiler.Value): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     if receiver.class == HighIntermediaryRepresentation.Values.Call {
         return receiver.function
     }
     var text_model = context.program.class_named("String")
     crash text_model
-    var split = text_model.function_named("split")
+    var split = text_model.function_named(library_members.string_split)
     crash split
     return split
 }
@@ -120,7 +121,7 @@ func split_of(receiver: Compiler.Value): Model.FunctionModel {
 func rewrite_the_kept_splits(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         rewrite_the_inner_splits(statement)
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and is_a_kept_split(block.statements, index, statement) {
@@ -175,7 +176,7 @@ func is_a_kept_split(
     searches_counted = 0
     var counting = HighOptimizationPasses.Rewriting(this)
     var index = at + 1
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         counting.rewrite_statement(statement)
         index = index + 1
@@ -215,7 +216,7 @@ func stays_the_same(value: Compiler.Value): Boolean {
 func gather_the_assigned(block: HighIntermediaryRepresentation.Statements.Block?, assigned: List<String>) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign {
             assigned.append(statement.name)
@@ -255,7 +256,7 @@ func drop_the_split(
     var rewriting = HighOptimizationPasses.Rewriting(this)
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if index > at {
             rewriting.rewrite_statement(statement)

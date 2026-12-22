@@ -12,9 +12,9 @@ func BesideTheProgram(starting_program_folder: String) {
     program_name = names.last_segment(program_folder)
     var forward = program_folder.replace("\\", "/")
     var segments = forward.split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     parent = segments.join("/")
-    is_outside_the_repository = parent.is_empty() or parent.ends_with(":") or holds_a_repository(program_folder)
+    is_outside_the_repository = parent.is_empty or parent.ends_with(":") or holds_a_repository(program_folder)
     folder = "{parent}/spite"
     read_the_entries()
 }
@@ -34,7 +34,7 @@ func read_the_entries() {
     var directory = Directory(folder_path)
     fallback directory.exists()
     var found = directory.entries()
-    crash found
+    crash found.class == List<Directory.Entry>
     var folder_names = found.filter_directories().map_folder_names()
     folder_names.each(entries.append)
     var file_names = found.filter_files().map_file_names()
@@ -43,11 +43,11 @@ func read_the_entries() {
 
 # ../../../documentation/packages.md#the-spite-folder-beside-the-program
 func holds(entry: String): Boolean {
-    var wanted = entry.lower_case()
+    var wanted = entry.lower_case
     var index = 0
-    while index < entries.count() {
+    while index < entries.count {
         var held = entries[index]
-        var lowered = held.lower_case()
+        var lowered = held.lower_case
         if lowered == wanted {
             return true
         }
@@ -64,10 +64,10 @@ func other_programs(): List<String> {
     crash parent_path
     var directory = Directory(parent_path)
     var entries_of_the_parent = directory.entries()
-    fallback entries_of_the_parent
+    fallback entries_of_the_parent.class == List<Directory.Entry>
     var folder_names = entries_of_the_parent.filter_directories().map_folder_names()
     var index = 0
-    while index < folder_names.count() {
+    while index < folder_names.count {
         var folder_name = folder_names[index]
         if folder_name != program_name and is_a_program("{parent}/{folder_name}", folder_name) {
             found.append(folder_name)

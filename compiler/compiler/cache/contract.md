@@ -143,7 +143,8 @@ with nothing to tell, so a build that reads the file again does not run them (mo
 rules ask other classes and the file's place only through `Symbols.FileQuestions`, which records each question with
 its answer: `singleton <class> <namespace>`, `find <class> <namespace>` (the class a name finds, by namespace and
 name), `fixes later` and `regroups` (whether the compiler may rewrite or regroup this file), `final classes` (whether
-the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether a union member is a number class).
+the file sits in a folder marked `.final-classes`), `stored <class> <member> <namespace>` (whether a class's member is
+an attribute or a getter answering a private attribute as it is) and `scalar <class>` (whether a union member is a number class).
 
 - Its early key is the stage `checked`, its format's version, the desugared entry's key (the tree and every answer
   desugaring was given), the class name the rules check it as, and four facts of the file's place that the rules read
@@ -161,7 +162,8 @@ the file sits in a folder marked `.final-classes`) and `scalar <class>` (whether
 left a file as written, so a build that reads it again does not run them (D4890). They ask through the same
 `Symbols.FileQuestions` as the rules, which adds: `singleton <class>` (the mark of an attribute holding a singleton,
 looked up in the folders the file's own loads name too), `conversion <class> <namespace>` (whether a constructor
-passed as the only argument may be a conversion) and `load rewrites <folder> <keyword>` (whether an absolute `load`
+passed as the only argument may be a conversion), `indexed <class> <namespace>` (whether a class may declare the
+`get_at` or `set_at` its `[ ]` calls) and `load rewrites <folder> <keyword>` (whether an absolute `load`
 is rewritten relative to the file; its answer depends on the working folder, which no key names).
 
 - Its early key is the stage `fixed`, its format's version, the file's text, the class name it is fixed as, and the

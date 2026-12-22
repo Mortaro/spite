@@ -24,16 +24,16 @@ func transformed() {
         program.lowered_functions.each(note_a_pinned_signature)
         program.lowered_functions.each(fold_if_seen)
     }
-    fallback not kept_for.is_empty()
+    fallback not kept_for.is_empty
     var left = List<LowIntermediaryRepresentation.LowFunction>()
     var index = 0
-    while index < program.lowered_functions.count() {
+    while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         if not kept_for.contains(function.key) {
             redirect_the_calls_of(function)
             left.append(function)
         } else {
-            program.folded_functions.append(function)
+            program.left_out_functions.append(function)
             program.folded_into[function.key] = kept_key(function.key)
         }
         index = index + 1
@@ -58,7 +58,7 @@ func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction) {
     fallback not pinned.contains(function.key) and not kept_for.contains(function.key) and is_foldable(function)
     var signature = signature_of(function)
     var kept = first_of[signature]
-    if kept {
+    if kept.class == String {
         if kept != function.key {
             kept_for[function.key] = kept
             folded_this_round = true
@@ -69,7 +69,7 @@ func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    fallback not function.is_resumable and not function.blocks.is_empty()
+    fallback not function.is_resumable and not function.blocks.is_empty
     fallback not function.placed_objects
     fallback not function.proven_tests
     fallback not function.register_ranges
@@ -81,7 +81,7 @@ func kept_key(key: String): String {
     var current = key
     while kept_for.contains(current) {
         var next = kept_for[current]
-        crash next
+        crash next.class == String
         current = next
     }
     return current
@@ -109,7 +109,7 @@ func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
         pieces.append(written_place)
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         pieces.append("block")
         if shows_places {
@@ -237,26 +237,26 @@ func vector_loop_text(looping: LowIntermediaryRepresentation.Instructions.Vector
         "vector {looping.counter} {limits} {looping.lanes} {accumulators} {check_lanes} {bases} {offsets} {sizes} {looping.most_trips} {looping.counts_from_zero}",
     )
     var index = 0
-    while index < looping.accumulator_formats.count() {
+    while index < looping.accumulator_formats.count {
         var format = looping.accumulator_formats[index]
         written.append("format {format}")
         index = index + 1
     }
     index = 0
-    while index < looping.check_limits.count() {
+    while index < looping.check_limits.count {
         var limit = looping.check_limits[index]
         written.append("limit {limit}")
         index = index + 1
     }
     index = 0
-    while index < looping.setup.count() {
+    while index < looping.setup.count {
         var step = looping.setup[index]
         var shown = step_text(step)
         written.append("setup {shown}")
         index = index + 1
     }
     index = 0
-    while index < looping.body.count() {
+    while index < looping.body.count {
         var step = looping.body[index]
         var shown = step_text(step)
         written.append("body {shown}")
@@ -272,9 +272,9 @@ func step_text(step: LowIntermediaryRepresentation.Vector.Step): String {
 func numbers_text(numbers: List<Integer>): String {
     var written = List<String>()
     var index = 0
-    while index < numbers.count() {
+    while index < numbers.count {
         var number = numbers[index]
-        var shown = number.to_string()
+        var shown: String = number
         written.append(shown)
         index = index + 1
     }
@@ -284,7 +284,7 @@ func numbers_text(numbers: List<Integer>): String {
 
 func redirect_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(redirect)
         block_index = block_index + 1

@@ -1,5 +1,7 @@
 var state = FunctionLoweringState()
 
+var _spins_between_checks = 65536
+
 func Singletons(starting_state: FunctionLoweringState) {
     state = starting_state
 }
@@ -128,7 +130,6 @@ func write_the_maker(
     lowering.emit(addressed)
     var object = lowering.new_register()
     var after = lowering.new_block()
-    make_again_for_a_fault_report(slot)
     var destroyed_message = used_after_its_turn(class_key)
     halt_on_state(slot, 3, destroyed_message)
     var thread = lowering.new_register()
@@ -159,7 +160,7 @@ func write_the_maker(
     lowering.switch_to(building)
     var kept_thread = LowIntermediaryRepresentation.Instructions.Store(slot, 32, thread, 'bits_64', "", false)
     lowering.emit(kept_thread)
-    var fresh = made_where_it_is_reached(slot, class_key)
+    var fresh = made_where_it_is_reached(slot, class_key, made)
     values.call_the_constructor(fresh, made)
     var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 0, fresh, 'bits_64', "", false)
     lowering.emit(stored)
@@ -184,7 +185,7 @@ func used_after_its_turn(class_key: String): String {
     }
     var order = ExitOrder(state.layout.program, state.waits)
     var cycle = order.cycle_of(class_key)
-    if cycle.count() < 2 {
+    if cycle.count < 2 {
         return kept
     }
     var named = cycle.copy()
@@ -194,12 +195,12 @@ func used_after_its_turn(class_key: String): String {
 }
 
 func singleton_slot_key(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    if made.arguments.is_empty() {
+    if made.arguments.is_empty {
         return class_key
     }
     var written = List<String>()
     var index = 0
-    while index < made.arguments.count() {
+    while index < made.arguments.count {
         var argument = made.arguments[index]
         var shown = literal_key_of(argument)
         written.append(shown)
@@ -211,13 +212,14 @@ func singleton_slot_key(class_key: String, made: HighIntermediaryRepresentation.
 
 func literal_key_of(value: Compiler.Value): String {
     if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return value.number.to_string()
+        return value.number
     }
     if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
         return value.written
     }
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
-        return value.text.to_debug()
+        var description = Console.Description()
+        return description.of(value.text)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         crash value.converted
@@ -233,7 +235,7 @@ func read_first(this_register: Integer) {
     var read = state.waits.own_reads_of(state.function.key)
     lock_the_singleton()
     var index = 0
-    while index < read.count() {
+    while index < read.count {
         var name = read[index]
         var attribute = attribute_named(name)
         var loaded = values.load_attribute_in(this_register, attribute, name)
@@ -246,12 +248,12 @@ func read_first(this_register: Integer) {
 func attribute_named(name: String): Model.AttributeModel {
     var parts = name.split(".")
     var attribute_name = parts.remove_last()
-    crash attribute_name
+    crash attribute_name.class == String
     var owner_key = parts.join(".")
     var owner = state.layout.program.class_named(owner_key)
     crash owner
     var index = 0
-    while index < owner.declared_attributes.count() {
+    while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         if attribute.name == attribute_name {
             return attribute
@@ -287,12 +289,49 @@ func lock_a_singleton(class_key: String) {
     var owner_test = LowIntermediaryRepresentation.Instructions.Branch(mine, taken, unowned)
     lowering.emit(owner_test)
     lowering.switch_to(unowned)
-    if state.waits and state.waits.skips_locks_while_idle() {
+    var no_spins = lowering.constant(0)
+    var spins = lowering.new_register()
+    var counting = LowIntermediaryRepresentation.Instructions.Copy(spins, no_spins)
+    lowering.emit(counting)
+    if state.waits and state.waits.skips_locks_while_idle {
         claim_while_idle(slot, thread, trying, taken)
     } else {
         lowering.jump_to(trying)
     }
     lowering.switch_to(trying)
+    try_to_claim(slot, thread, taken, again)
+    lowering.switch_to(again)
+    var no_wait = lowering.constant(0)
+    var pause_arguments = List<Integer>()
+    pause_arguments.append(no_wait)
+    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    lowering.emit(paused)
+    watch_the_wait(class_key, slot, spins)
+    var retrying = lowering.new_block()
+    var left = lowering.new_block()
+    lowering.jump_to(retrying)
+    lowering.switch_to(retrying)
+    try_to_claim(slot, thread, left, again)
+    lowering.switch_to(left)
+    leave_the_watched_wait(spins)
+    lowering.jump_to(taken)
+    lowering.switch_to(taken)
+    if state.waits and state.waits.shares_the_lock(class_key) {
+        wait_for_the_readers(slot)
+    }
+    var depth = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var one = lowering.constant(1)
+    var deeper = lowering.new_register()
+    var added = LowIntermediaryRepresentation.Instructions.Arithmetic(deeper, 'add', depth, one, 'bits_64', true, false)
+    lowering.emit(added)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 48, deeper, 'bits_64', "", false)
+    lowering.emit(stored)
+}
+
+func try_to_claim(slot: Integer, thread: Integer, won_block: Integer, lost_block: Integer) {
+    var lowering = FunctionLowering(state)
     var free = lowering.constant(0)
     var before = lowering.new_register()
     var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
@@ -308,28 +347,88 @@ func lock_a_singleton(class_key: String) {
     var won = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(won, 'equal', before, free, true)
     lowering.emit(compared)
-    var won_test = LowIntermediaryRepresentation.Instructions.Branch(won, taken, again)
+    var won_test = LowIntermediaryRepresentation.Instructions.Branch(won, won_block, lost_block)
     lowering.emit(won_test)
-    lowering.switch_to(again)
-    var no_wait = lowering.constant(0)
-    var pause_arguments = List<Integer>()
-    pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
-    lowering.emit(paused)
-    lowering.jump_to(trying)
-    lowering.switch_to(taken)
-    if state.waits and state.waits.shares_the_lock(class_key) {
-        wait_for_the_readers(slot)
-    }
-    var depth = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
-    lowering.emit(loaded)
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func watch_the_wait(class_key: String, slot: Integer, spins: Integer) {
+    var lowering = FunctionLowering(state)
+    state.note_it_watches_waits()
     var one = lowering.constant(1)
-    var deeper = lowering.new_register()
-    var added = LowIntermediaryRepresentation.Instructions.Arithmetic(deeper, 'add', depth, one, 'bits_64', true, false)
-    lowering.emit(added)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 48, deeper, 'bits_64', "", false)
-    lowering.emit(stored)
+    var counted = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        spins,
+        'add',
+        spins,
+        one,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(counted)
+    var mask = lowering.constant(_spins_between_checks - 1)
+    var place = lowering.new_register()
+    var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        place,
+        'bits_and',
+        spins,
+        mask,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(masked)
+    var zero = lowering.constant(0)
+    var due = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(due, 'equal', place, zero, true)
+    lowering.emit(compared)
+    var checking = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(due, checking, after)
+    lowering.emit(test)
+    lowering.switch_to(checking)
+    var asked = List<Integer>()
+    asked.append(slot)
+    var stuck = lowering.new_register()
+    var checked = LowIntermediaryRepresentation.Instructions.Call(stuck, "_waits_lock", asked, -1, false)
+    lowering.emit(checked)
+    var stopping = lowering.new_block()
+    var stuck_test = LowIntermediaryRepresentation.Instructions.Branch(stuck, stopping, after)
+    lowering.emit(stuck_test)
+    lowering.switch_to(stopping)
+    var machine = MachineWriting(lowering)
+    var shown = shown_class(class_key)
+    machine.halted(
+        "spite: the program stopped: this thread waits forever for the lock of `{shown}`: the thread holding it waits, itself or through other threads, for this one\n",
+    )
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func leave_the_watched_wait(spins: Integer) {
+    var lowering = FunctionLowering(state)
+    var least = lowering.constant(_spins_between_checks)
+    var watched = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(watched, 'greater_or_equal', spins, least, true)
+    lowering.emit(compared)
+    var leaving = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(watched, leaving, after)
+    lowering.emit(test)
+    lowering.switch_to(leaving)
+    var nothing = List<Integer>()
+    var left = LowIntermediaryRepresentation.Instructions.Call(-1, "_waits_left", nothing, -1, false)
+    lowering.emit(left)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func shown_class(class_key: String): String {
+    var found = state.layout.program.class_named(class_key)
+    if found {
+        return found.shown
+    }
+    return class_key
 }
 
 func claim_while_idle(slot: Integer, thread: Integer, trying: Integer, taken: Integer) {
@@ -501,25 +600,34 @@ func wait_for_the_maker(slot: Integer, thread: Integer, class_key: String, objec
 }
 
 # ../../../documentation/proofs.md#singletons-that-make-each-other-in-a-circle-are-an-error
-func made_where_it_is_reached(slot: Integer, class_key: String): Integer {
+func made_where_it_is_reached(
+    slot: Integer,
+    class_key: String,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+): Integer {
     var lowering = FunctionLowering(state)
     var values = Values(state)
-    if not state.layout.program.binding_circles.binds_in_a_circle(class_key) {
+    var in_a_circle = state.layout.program.binding_circles.binds_in_a_circle(class_key)
+    if not in_a_circle and not made.constructor {
         return values.make_object(class_key)
     }
     var fresh = values.make_object_with(class_key, "")
-    var shown_while_made = LowIntermediaryRepresentation.Instructions.Store(slot, 64, fresh, 'bits_64', "", false)
-    lowering.emit(shown_while_made)
-    var arguments = List<Integer>()
-    arguments.append(fresh)
-    var defaults = LowIntermediaryRepresentation.Instructions.Call(
-        -1,
-        "{class_key}._attribute_defaults",
-        arguments,
-        -1,
-        false,
-    )
-    lowering.emit(defaults)
+    if in_a_circle {
+        var shown_while_made = LowIntermediaryRepresentation.Instructions.Store(slot, 64, fresh, 'bits_64', "", false)
+        lowering.emit(shown_while_made)
+    }
+    if in_a_circle and not made.constructor {
+        var arguments = List<Integer>()
+        arguments.append(fresh)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(
+            -1,
+            "{class_key}._attribute_defaults",
+            arguments,
+            -1,
+            false,
+        )
+        lowering.emit(defaults)
+    }
     return fresh
 }
 
@@ -530,7 +638,7 @@ func stop_in_a_circle(class_key: String) {
         circle = state.waits.circle_of(class_key)
     }
     var message = "spite: singleton '{class_key}' is asked for while it is being made: a singleton cannot reach itself as it initialises\n"
-    if not circle.is_empty() {
+    if not circle.is_empty {
         message = "spite: singleton {circle}: singletons initialise each other in a circle\n"
     }
     var label = lowering.text_label(message)
@@ -540,7 +648,8 @@ func stop_in_a_circle(class_key: String) {
 
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
 func halt_once_let_go(class_key: String, function_name: String) {
-    fallback function_name != "drop"
+    var language_names = Model.LanguageNames()
+    fallback function_name != language_names.drop_name
     var lowering = FunctionLowering(state)
     var label = slot_label_of(class_key)
     var slot = lowering.new_register()
@@ -568,60 +677,6 @@ func halt_on_state(slot: Integer, slot_state: Integer, message: String) {
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
     lowering.switch_to(going_on)
-}
-
-# ../../../documentation/optimizations.md#a-fault-at-exit-makes-a-destroyed-singleton-again
-func make_again_for_a_fault_report(slot: Integer) {
-    var lowering = FunctionLowering(state)
-    var label = fault_report_label()
-    var flag = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(flag, label)
-    lowering.emit(addressed)
-    var reporting = lowering.new_register()
-    var loaded_flag = LowIntermediaryRepresentation.Instructions.Load(reporting, flag, 0, 'bits_64', true, "", false)
-    lowering.emit(loaded_flag)
-    var current = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(current, slot, 16, 'bits_64', true, "", false)
-    lowering.emit(loaded)
-    var destroyed = lowering.constant(3)
-    var was_destroyed = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(was_destroyed, 'equal', current, destroyed, true)
-    lowering.emit(compared)
-    var zero = lowering.constant(0)
-    var is_reporting = lowering.new_register()
-    var compared_flag = LowIntermediaryRepresentation.Instructions.Compare(
-        is_reporting,
-        'not_equal',
-        reporting,
-        zero,
-        true,
-    )
-    lowering.emit(compared_flag)
-    var both = lowering.new_register()
-    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
-        both,
-        'bits_and',
-        was_destroyed,
-        is_reporting,
-        'bits_64',
-        true,
-        false,
-    )
-    lowering.emit(joined)
-    var making_again = lowering.new_block()
-    var going_on = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(both, making_again, going_on)
-    lowering.emit(test)
-    lowering.switch_to(making_again)
-    var never_made = lowering.constant(0)
-    var cleared = LowIntermediaryRepresentation.Instructions.Store(slot, 16, never_made, 'bits_64', "", false)
-    lowering.emit(cleared)
-    lowering.jump_to(going_on)
-    lowering.switch_to(going_on)
-}
-
-func fault_report_label(): Integer {
-    return record_label_of("_reporting_a_fault")
 }
 
 func record_the_making(slot: Integer, class_key: String) {
@@ -679,7 +734,7 @@ func slot_label_of(class_key: String): Integer {
 func record_label_of(class_key: String): Integer {
     var lowering = FunctionLowering(state)
     var known = state.known_singleton(class_key)
-    if known {
+    if known.class == Integer {
         return known
     }
     var empty = Buffer()

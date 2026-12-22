@@ -19,7 +19,7 @@ func proven(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
     var reads_a_number = callee.name.starts_with("read_") and callee.name.ends_with("_at")
-    if owner.key != "Buffer" or not reads_a_number or call.arguments.count() != 1 {
+    if owner.key != "Buffer" or not reads_a_number or call.arguments.count != 1 {
         return made
     }
     if not made.value_type.is_nullable {
@@ -33,7 +33,7 @@ func proven(
     var width = scalar.size
     var position = call.arguments[0]
     var last = last_byte_of(position, width)
-    if last.is_empty() or not callee.target {
+    if last.is_empty or not callee.target {
         return made
     }
     var target_printer = Printers.Spite.ExpressionPrinter(callee.target)
@@ -71,9 +71,8 @@ func offset_name(name: String, offset: Integer): String {
 
 func literal_last(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression, width: Integer): String {
     var number: Integer? = literal.text
-    fallback literal.kind == 'integer_literal' and number
-    var last = number + width - 1
-    return last.to_string()
+    fallback literal.kind == 'integer_literal' and number.class == Integer
+    return number + width - 1
 }
 
 func sum_last(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, width: Integer): String {
@@ -94,7 +93,7 @@ func literal_offset(
     width: Integer,
 ): String {
     var number: Integer? = literal.text
-    fallback literal.kind == 'integer_literal' and number
+    fallback literal.kind == 'integer_literal' and number.class == Integer
     var last = number + width - 1
     return offset_name(name, last)
 }

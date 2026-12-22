@@ -7,7 +7,7 @@ func check(
     value: Compiler.Value,
 ): Validators.Answer {
     var answer = value.value_type
-    fallback not answer.is_nothing()
+    fallback not answer.is_nothing
     fallback not is_kept_by_its_maker(value) and not runs_a_call_known_at_run_time(value)
     crash written
     var printer = Printers.Spite.ExpressionPrinter(written)
@@ -17,8 +17,9 @@ func check(
 
 # ../../../../../documentation/reflection.md#a-call-built-before-it-runs
 func runs_a_call_known_at_run_time(value: Compiler.Value): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        return value.function.owner == "Spite.Call" and value.function.name == "call"
+        return value.function.owner == "Spite.Call" and value.function.name == library_members.call_call
     }
     return false
 }
@@ -56,9 +57,9 @@ func check_a_walk(
     answer: Model.Type,
     walks: HighIntermediaryRepresentation.Building.DroppingWalks,
 ): Validators.Answer {
-    fallback not answer.is_nothing()
+    fallback not answer.is_nothing
     fallback walks.drops_each_answer(owner, function)
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var member = binding.member
     var printer = Printers.Spite.ExpressionPrinter(call)
     var written = printer.text()

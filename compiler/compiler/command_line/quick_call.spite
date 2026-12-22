@@ -40,15 +40,15 @@ func asks(): Boolean {
     remove_a_left_call(call_path)
     var manifest_path = command_line.beside_the_executable("reload_host")
     var manifest = text_of(manifest_path)
-    fallback manifest
+    fallback manifest.class == String
     var lines = manifest.split("\n")
     fallback files_are_unchanged(lines)
     var session_path = command_line.beside_the_executable("reload_session")
     var session = text_of(session_path)
-    fallback session
+    fallback session.class == String
     fallback reads_one_call(session)
     answer = matching_answer(lines)
-    return not answer.is_empty()
+    return not answer.is_empty
 }
 
 # ../../documentation/hot_reload.md#a-line-that-only-calls-a-function
@@ -72,26 +72,26 @@ func lets_the_server_answer(): Boolean {
         return true
     }
     var session = text_of(session_path)
-    fallback session
+    fallback session.class == String
     var reading = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     reading.read(session)
-    if reading.line_lines.is_empty() and reading.loaded.is_empty() {
+    if reading.line_lines.is_empty and reading.loaded.is_empty {
         return true
     }
-    fallback reading.loaded.is_empty()
+    fallback reading.loaded.is_empty
     var manifest_path = command_line.beside_the_executable("reload_host")
     var manifest = text_of(manifest_path)
-    if manifest and reads_one_call(session) {
+    if manifest.class == String and reads_one_call(session) {
         var lines = manifest.split("\n")
         answer = matching_answer(lines)
     }
-    has_a_typed_line = answer.is_empty()
+    has_a_typed_line = answer.is_empty
     return true
 }
 
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func write_a_waiting_call() {
-    fallback not answer.is_empty()
+    fallback not answer.is_empty
     write_the_call()
     told.each(print_a_line)
 }
@@ -113,7 +113,7 @@ func write_the_call() {
     if answer != "-" {
         told.append("session value\t{answer}")
     }
-    if not reads.is_empty() {
+    if not reads.is_empty {
         told.append("session reads\t{reads}")
     }
 }
@@ -147,7 +147,7 @@ func text_of(path: String): String? {
 # ../../documentation/hot_reload.md#the-manifest
 func files_are_unchanged(lines: List<String>): Boolean {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("file\t") {
             fallback file_is_unchanged(line)
@@ -159,7 +159,7 @@ func files_are_unchanged(lines: List<String>): Boolean {
 
 func file_is_unchanged(line: String): Boolean {
     var parts = line.split("\t")
-    fallback parts.count() == 3
+    fallback parts.count == 3
     var path = parts[1]
     var running = parts[2]
     if path.contains("/.spite/") {
@@ -170,9 +170,9 @@ func file_is_unchanged(line: String): Boolean {
     var file = File(file_path)
     var bytes = file.read_as_buffer()
     var now = "missing"
-    if bytes {
+    if bytes.class == Buffer {
         var digest = Model.Digest()
-        var bytes_count = bytes.count()
+        var bytes_count = bytes.filled_bytes
         digest.add_bytes(bytes, 0, bytes_count)
         now = digest.digest_text()
     }
@@ -183,16 +183,16 @@ func file_is_unchanged(line: String): Boolean {
 func reads_one_call(text: String): Boolean {
     var session = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     session.read(text)
-    fallback session.loaded.is_empty()
-    fallback session.line_lines.count() == 1
+    fallback session.loaded.is_empty
+    fallback session.line_lines.count == 1
     var written = session.line()
-    var trimmed = written.trim()
+    var trimmed = written.trimmed
     fallback parsed(trimmed)
     fallback not session.variable_names.contains(line_name)
     var index = 0
-    while index < session.session_functions.count() {
+    while index < session.session_functions.count {
         var typed = session.session_functions[index]
-        var typed_trimmed = typed.trim()
+        var typed_trimmed = typed.trimmed
         fallback not typed_trimmed.starts_with("func {line_name}(")
         index = index + 1
     }
@@ -201,25 +201,25 @@ func reads_one_call(text: String): Boolean {
 
 func parsed(text: String): Boolean {
     var opening = text.index_of("(")
-    fallback opening
+    fallback opening.class == Integer
     fallback text.ends_with(")")
-    var length = text.length()
+    var length = text.length
     var named = text.slice(0, opening)
     var inside = text.slice(opening + 1, length - 1)
-    fallback named and inside
-    line_name = named.trim()
+    fallback named.class == String and inside.class == String
+    line_name = named.trimmed
     fallback is_a_name(line_name)
     given = List<String>()
     given_kinds = List<String>()
-    var arguments = inside.trim()
-    if arguments.is_empty() {
+    var arguments = inside.trimmed
+    if arguments.is_empty {
         return true
     }
     var pieces = split_at_commas(arguments)
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
-        var argument = piece.trim()
+        var argument = piece.trimmed
         fallback read_an_argument(argument)
         index = index + 1
     }
@@ -227,11 +227,11 @@ func parsed(text: String): Boolean {
 }
 
 func is_a_name(text: String): Boolean {
-    fallback not text.is_empty()
+    fallback not text.is_empty
     var first = text.byte_at(0)
     fallback first >= _lowercase_a and first <= _lowercase_z
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         var is_a_letter = code >= _lowercase_a and code <= _lowercase_z
         var is_a_digit = code >= _digit_zero and code <= _digit_nine
@@ -246,7 +246,7 @@ func split_at_commas(text: String): List<String> {
     var start = 0
     var in_text = false
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         if in_text and code == _backslash {
             index = index + 1
@@ -254,21 +254,21 @@ func split_at_commas(text: String): List<String> {
             in_text = not in_text
         } else if code == _comma and not in_text {
             var piece = text.slice(start, index)
-            crash piece
+            crash piece.class == String
             pieces.append(piece)
             start = index + 1
         }
         index = index + 1
     }
-    var length = text.length()
+    var length = text.length
     var last = text.slice(start, length)
-    crash last
+    crash last.class == String
     pieces.append(last)
     return pieces
 }
 
 func read_an_argument(text: String): Boolean {
-    var length = text.length()
+    var length = text.length
     fallback length > 0
     if text.byte_at(0) == _quote {
         return read_a_text(text)
@@ -282,7 +282,7 @@ func read_an_argument(text: String): Boolean {
 }
 
 func read_a_text(text: String): Boolean {
-    var length = text.length()
+    var length = text.length
     fallback length >= 2 and text.byte_at(length - 1) == _quote
     var value = ""
     var index = 1
@@ -297,7 +297,7 @@ func read_a_text(text: String): Boolean {
             fallback is_kept or escaped == _opening_brace or escaped == _closing_brace
         }
         var kept = text.slice(index, index + 1)
-        crash kept
+        crash kept.class == String
         value = value + kept
         index = index + 1
     }
@@ -311,7 +311,7 @@ func read_a_number(text: String): Boolean {
     var digits = 0
     var points = 0
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         var is_a_digit = code >= _digit_zero and code <= _digit_nine
         if is_a_digit {
@@ -345,7 +345,7 @@ func read_a_number(text: String): Boolean {
 # ../../documentation/hot_reload.md#the-manifest
 func matching_answer(lines: List<String>): String {
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("quick\t{line_name}\t") {
             return answer_of(line)
@@ -357,25 +357,25 @@ func matching_answer(lines: List<String>): String {
 
 func answer_of(line: String): String {
     var parts = line.split("\t")
-    fallback parts.count() == 4 or parts.count() == 5
+    fallback parts.count == 4 or parts.count == 5
     var kinds_text = parts[2]
     var answered = parts[3]
-    crash kinds_text and answered
+    crash kinds_text.class == String and answered.class == String
     reads = ""
     var read = parts[4]
-    if read {
+    if read.class == String {
         reads = read
     }
     var kinds = List<String>()
-    if not kinds_text.is_empty() {
+    if not kinds_text.is_empty {
         kinds = kinds_text.split(",")
     }
-    fallback kinds.count() == given_kinds.count()
+    fallback kinds.count == given_kinds.count
     var index = 0
-    while index < kinds.count() {
+    while index < kinds.count {
         var kind = kinds[index]
         var written = given_kinds[index]
-        crash kind and written
+        crash written.class == String
         fallback takes(kind, written)
         index = index + 1
     }

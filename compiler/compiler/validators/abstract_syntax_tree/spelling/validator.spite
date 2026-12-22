@@ -31,10 +31,10 @@ func check(
     told_words = List<String>()
     skipped_to_line = 0
     skipped_to_column = 0
-    var last_token = tokens.count() - 1
+    var last_token = tokens.count - 1
     var token_index = 0
     var unread_index = 0
-    while token_index < last_token or unread_index < unread.count() {
+    while token_index < last_token or unread_index < unread.count {
         if unread_comes_first(tokens, token_index, unread, unread_index) {
             check_an_unread(path, unread, unread_index, found)
             unread_index = unread_index + 1
@@ -82,7 +82,7 @@ func check_an_unread(
 # ../../../../documentation/architecture.md#a-failure-stops-its-own-check
 func skip_to_the_quote_meant_to_close(unread: List<AbstractSyntaxTree.Tokens.Unreadable>, index: Integer) {
     var later = index + 1
-    while later < unread.count() {
+    while later < unread.count {
         var piece = unread[later]
         if piece.reading == 'text' and not holds_a_word(piece.written) {
             skipped_to_line = piece.line
@@ -95,7 +95,7 @@ func skip_to_the_quote_meant_to_close(unread: List<AbstractSyntaxTree.Tokens.Unr
 
 func holds_a_word(written: String): Boolean {
     var index = 0
-    while index < written.length() {
+    while index < written.length {
         var code = written.byte_at(index)
         var is_a_letter = code >= 97 and code <= _lowercase_z_code or code >= _first_capital_code and code <= _last_capital_code
         if is_a_letter or code >= 48 and code <= 57 {
@@ -147,9 +147,9 @@ func check_a_word(
     var token = tokens[index]
     crash token
     fallback not told_words.contains(token.lexeme)
-    var told_before = found.count()
+    var told_before = found.count
     borrowed.check(path, tokens, index, comments, found)
-    if found.count() > told_before {
+    if found.count > told_before {
         told_words.append(token.lexeme)
     }
 }
@@ -163,7 +163,7 @@ func check_a_pair(
     fallback second_marks.contains(next.kind)
     fallback next.line == token.line and next.column == token.column + 1
     var second = next.lexeme.slice(0, 1)
-    crash second
+    crash second.class == String
     var pair = "{token.lexeme}{second}"
     fallback two_mark_forms.contains(pair)
     var text = unreadable_text(pair)
@@ -181,19 +181,19 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
     var digits = written
     var exponent = ""
     var marker = exponent_marker_of(written)
-    if marker {
-        var length = written.length()
+    if marker.class == Integer {
+        var length = written.length
         var before = written.slice(0, marker)
-        crash before
+        crash before.class == String
         var after = written.slice(marker, length)
-        crash after
+        crash after.class == String
         digits = before
         exponent = after
     }
     if not separators_stand_between_digits(digits) {
         var text = "'{digits}' separates its digits wrongly: a '_' stands between two digits, one at a time, as in 1_000_000 or 0.000_01"
         tell(path, token.line, text, found)
-    } else if not exponent.is_empty() {
+    } else if not exponent.is_empty {
         var text = exponent_text(written)
         tell(path, token.line, text, found)
     }
@@ -201,7 +201,7 @@ func check_a_number(path: String, token: AbstractSyntaxTree.Tokens.Token, found:
 
 func exponent_marker_of(written: String): Integer? {
     var marker = written.index_of("e")
-    if marker {
+    if marker.class == Integer {
         return marker
     }
     return written.index_of("E")
@@ -234,7 +234,7 @@ func mark_text(mark: String, following: String): String {
 }
 
 func starts_with_a_capital(following: String): Boolean {
-    fallback not following.is_empty()
+    fallback not following.is_empty
     var code = following.byte_at(0)
     return code >= _first_capital_code and code <= _last_capital_code
 }
@@ -255,7 +255,7 @@ func unreadable_text(written: String): String {
     } else if written == "^" {
         return "Spite has no '^': bits are functions on the whole numbers, 'bits_exclusive_or(mask)'"
     } else if written == "~" {
-        return "Spite has no '~': bits are functions on the whole numbers, 'bits_inverted()'"
+        return "Spite has no '~': bits are functions on the whole numbers, 'bits_inverted'"
     } else if written == "->" {
         return "Spite has no '->': there are no lambdas, so pass a function by name"
     } else if written == "**" {
@@ -290,13 +290,13 @@ func unclosed_hole_text(): String {
 
 func unreadable_other(written: String): String {
     var lexer = AbstractSyntaxTree.Lexer("", 1)
-    if written.length() == 3 and lexer.starts_with_a_byte_order_mark(written) {
+    if written.length == 3 and lexer.starts_with_a_byte_order_mark(written) {
         return "a byte order mark (U+FEFF) is not something Spite reads here: only one at the very start of a file is removed for you, so remove this one"
     }
-    var is_compound = written.length() == 2 and written.ends_with("=")
+    var is_compound = written.length == 2 and written.ends_with("=")
     if is_compound {
         var operator = written.slice(0, 1)
-        crash operator
+        crash operator.class == String
         return "Spite has no '{written}': write 'count = count {operator} value'"
     }
     return "'{written}' is not something Spite reads: write it in words"
@@ -309,50 +309,50 @@ func exponent_text(written: String): String {
 
 func plain_digits(written: String): String {
     var marker = written.index_of("e")
-    if not marker {
+    if marker.class != Integer {
         marker = written.index_of("E")
     }
-    crash marker
-    var length = written.length()
+    crash marker.class == Integer
+    var length = written.length
     var mantissa = written.slice(0, marker)
-    crash mantissa
+    crash mantissa.class == String
     var exponent_written = written.slice(marker + 1, length)
-    crash exponent_written
+    crash exponent_written.class == String
     var unsigned_exponent = exponent_written.replace("+", "")
     var exponent_value: Integer? = unsigned_exponent
-    crash exponent_value
+    crash exponent_value.class == Integer
     var whole = mantissa
     var fraction = ""
     var point = mantissa.index_of(".")
-    if point {
-        var mantissa_length = mantissa.length()
+    if point.class == Integer {
+        var mantissa_length = mantissa.length
         var before = mantissa.slice(0, point)
-        crash before
+        crash before.class == String
         var after = mantissa.slice(point + 1, mantissa_length)
-        crash after
+        crash after.class == String
         whole = before
         fraction = after
     }
     var joined = "{whole}{fraction}"
     var digits = joined.replace("_", "")
     var whole_digits = whole.replace("_", "")
-    var point_at = whole_digits.length() + exponent_value
-    while point_at > digits.length() {
+    var point_at = whole_digits.length + exponent_value
+    while point_at > digits.length {
         digits = "{digits}0"
     }
     while point_at < 1 {
         digits = "0{digits}"
         point_at = point_at + 1
     }
-    var digit_count = digits.length()
+    var digit_count = digits.length
     var integer_part = digits.slice(0, point_at)
-    crash integer_part
+    crash integer_part.class == String
     var fraction_part = digits.slice(point_at, digit_count)
-    crash fraction_part
+    crash fraction_part.class == String
     integer_part = without_leading_zeros(integer_part)
     fraction_part = without_trailing_zeros(fraction_part)
     var grouped = grouped_digits(integer_part)
-    if fraction_part.is_empty() {
+    if fraction_part.is_empty {
         return grouped
     }
     return "{grouped}.{fraction_part}"
@@ -360,10 +360,10 @@ func plain_digits(written: String): String {
 
 func without_leading_zeros(digits: String): String {
     var kept = digits
-    while kept.length() > 1 and kept.starts_with("0") {
-        var kept_length = kept.length()
+    while kept.length > 1 and kept.starts_with("0") {
+        var kept_length = kept.length
         var shorter = kept.slice(1, kept_length)
-        crash shorter
+        crash shorter.class == String
         kept = shorter
     }
     return kept
@@ -372,9 +372,9 @@ func without_leading_zeros(digits: String): String {
 func without_trailing_zeros(digits: String): String {
     var kept = digits
     while kept.ends_with("0") {
-        var last = kept.length() - 1
+        var last = kept.length - 1
         var shorter = kept.slice(0, last)
-        crash shorter
+        crash shorter.class == String
         kept = shorter
     }
     return kept
@@ -383,7 +383,7 @@ func without_trailing_zeros(digits: String): String {
 func grouped_digits(digits: String): String {
     var grouped = ""
     var index = 0
-    var count = digits.length()
+    var count = digits.length
     while index < count {
         var letter = digits[index]
         crash letter

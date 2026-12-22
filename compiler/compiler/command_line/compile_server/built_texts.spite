@@ -26,7 +26,7 @@ func note_the_rebuilt(rebuilt: List<HighIntermediaryRepresentation.HighFunction>
     rebuilt_raw_texts = Dictionary<String, String>()
     rebuilt_plain_texts = Dictionary<String, String>()
     var index = 0
-    while index < rebuilt.count() {
+    while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
         rebuilt_raw_texts[key] = masked_text(built)
@@ -39,14 +39,14 @@ func keep_a_rebuilt_text(built: HighIntermediaryRepresentation.HighFunction) {
     var key = built.function.key()
     var raw_text = rebuilt_raw_texts[key]
     var whole_text = rebuilt_plain_texts[key]
-    fallback raw_text and whole_text and is_the_programs(built)
+    fallback raw_text.class == String and whole_text.class == String and is_the_programs(built)
     raw_texts[key] = raw_text
     plain_texts[key] = whole_text
 }
 
 func text_as_built(built: HighIntermediaryRepresentation.HighFunction): String {
     var noted = rebuilt_plain_texts[built.function.key()]
-    if noted {
+    if noted.class == String {
         return noted
     }
     return plain_text(built)
@@ -71,7 +71,7 @@ func note_the_lines_of(block: HighIntermediaryRepresentation.Statements.Block?) 
 }
 
 func note_the_lines_of_a_statement(statement: Compiler.Statement) {
-    var line = statement.line.to_string()
+    var line: String = statement.line
     written_lines.append(line)
     switch statement {
         HighIntermediaryRepresentation.Statements.If: note_the_lines_of_an_if(statement)
@@ -96,7 +96,7 @@ func first_changed_line(key: String, before: String, now: String): String {
     var before_lines = before.split("\n")
     var now_lines = now.split("\n")
     var index = 0
-    while index < before_lines.count() and index < now_lines.count() {
+    while index < before_lines.count and index < now_lines.count {
         var was = before_lines[index]
         var became = now_lines[index]
         if was != became {
@@ -120,10 +120,5 @@ func is_the_programs(built: HighIntermediaryRepresentation.HighFunction): Boolea
 }
 
 func is_program_code(path: String): Boolean {
-    return not path.is_empty() and not library.holds(path) and not library.is_typed_code(path)
-}
-
-func forget(key: String) {
-    raw_texts.remove_at(key)
-    plain_texts.remove_at(key)
+    return not path.is_empty and not library.holds(path) and not library.is_typed_code(path)
 }

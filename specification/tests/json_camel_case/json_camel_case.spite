@@ -1,23 +1,31 @@
 var console = Console()
 
 func JsonCamelCase() {
-    var camel_reader = JsonReader<ItemRecord>()
-    var camel = camel_reader.read(
-        "\{\"Name\": \"potion\", \"buyPrice\": 30, \"SellPriceEach\": 7.5, \"isStackable\": true, \"noSuchKey\": [1]}",
-    )
+    var camel: ItemRecord? = null
+    var camel_json: Json? = "\{\"Name\": \"potion\", \"buyPrice\": 30, \"SellPriceEach\": 7.5, \"isStackable\": true, \"noSuchKey\": [1]}"
+    if camel_json.class == Json {
+        camel = camel_json
+    }
     crash camel
     console.print(camel.name, camel.buy_price, camel.sell_price_each, camel.is_stackable)
-    var both_reader = JsonReader<ItemRecord>()
-    var both = both_reader.read("\{\"buy_price\": 1, \"buyPrice\": 2}")
+    var both: ItemRecord? = null
+    var both_json: Json? = "\{\"buy_price\": 1, \"buyPrice\": 2}"
+    if both_json.class == Json {
+        both = both_json
+    }
     crash both
     console.print(both.buy_price)
-    var list_reader = JsonReader<List<ItemRecord>>()
-    var records = list_reader.read("[\{\"buyPrice\": 4}, \{\"buy_price\": 5}]")
-    crash records
+    var records: List<ItemRecord>? = null
+    var records_json: Json? = "[\{\"buyPrice\": 4}, \{\"buy_price\": 5}]"
+    if records_json.class == Json {
+        records = records_json
+    }
+    crash records.class == List<ItemRecord>
     var prices = records.map_buy_prices()
     var joined = prices.join(" ")
     console.print(joined)
-    var writer = JsonWriter<ItemRecord>()
-    var text = writer.write(camel)
+    var text_json: Json? = camel
+    crash text_json.class == Json
+    var text = text_json.text
     console.print(text)
 }

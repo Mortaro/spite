@@ -18,15 +18,8 @@ func Constraints(starting_context: Context, starting_values: Values) {
 func check(starting_made: Model.ClassModel) {
     made = starting_made
     made.file.declarations.each(check_declaration)
-    note_a_vector()
     check_the_dictionary_keys()
     check_the_written_form()
-}
-
-func note_a_vector() {
-    fallback made.shown.starts_with("Vector<")
-    var site = VectorSite(made, context.current_class, context.current_function, context.line)
-    context.vector_sites.append(site)
 }
 
 func check_the_dictionary_keys() {
@@ -58,11 +51,11 @@ func check_the_written_form() {
 
 func plain_class_name(shown: String): String {
     var opening = shown.index_of("<")
-    if not opening {
+    if opening.class != Integer {
         return shown
     }
     var sliced = shown.slice(0, opening)
-    crash sliced
+    crash sliced.class == String
     return sliced
 }
 
@@ -97,8 +90,7 @@ func unwritable_reason(written: Model.Type, path: String, is_binary: Boolean, se
     if shown.starts_with("Dictionary<") {
         return dictionary_reason(model, path, is_binary, seen)
     }
-    var is_a_list = shown.starts_with("List<") or shown.starts_with("Vector<") or shown.starts_with("Items<")
-    if is_a_list {
+    if shown.starts_with("List<") {
         return element_reason(model, path, is_binary, seen)
     }
     fallback not answers_its_own_json(model, is_binary)
@@ -106,29 +98,33 @@ func unwritable_reason(written: Model.Type, path: String, is_binary: Boolean, se
     return attributes_reason(model, is_binary, seen)
 }
 
-# ../../../../documentation/json.md#every-type-answers-to_json
+# ../../../../documentation/json.md#a-class-converts-to-json
 func unanswered_member_reason(united: Model.Type, path: String, union_name: String, seen: List<String>): String {
     var calls = Calls(values.context, values)
     var fitting = Fitting(values.context, values)
     var united_model = fitting.union_model_of(united)
     var index = 0
-    while index < united_model.members.count() {
+    while index < united_model.members.count {
         var member = united_model.members[index]
         var member_shown = context.shown(member)
         var member_name = calls.plain_name_of(member_shown)
         var reason = unwritable_reason(member, member_name, false, seen)
-        if not reason.is_empty() {
-            return "'{path}' is the union {union_name}, and its member {member_name} answers no to_json(): {reason}"
+        if not reason.is_empty {
+            return "'{path}' is the union {union_name}, and its member {member_name} does not convert to Json: {reason}"
         }
         index = index + 1
     }
     return ""
 }
 
-# ../../../../documentation/json.md#every-type-answers-to_json
+# ../../../../documentation/json.md#a-class-converts-to-json
 func answers_its_own_json(model: Model.ClassModel, is_binary: Boolean): Boolean {
     fallback not is_binary and not is_reading
-    fallback model.function_named("to_json")
+    var json = context.program.class_named("Json")
+    fallback json
+    var own_type = model.type_of_an_instance()
+    var written = json.conversion_from(own_type)
+    fallback written.class == Model.FunctionModel and not written.is_synthetic
     return true
 }
 
@@ -182,16 +178,18 @@ func shape_reason(shape_type: Model.Type, path: String, shown: String, seen: Lis
     crash shape
     var owner = calls.plain_name_of(shown)
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         var member_path = "{owner}.{member.name}"
         if not member.is_an_attribute {
             var article = values.article_for(shown)
-            return "'{path}' is {article} {shown}, a 'type' asking for the function '{member.name}', which has no binary form"
+            var names = Model.LanguageNames()
+            var asked = names.asked_member(member.name)
+            return "'{path}' is {article} {shown}, a 'type' asking for {asked}, which has no binary form"
         }
         crash member.answer
         var reason = unwritable_reason(member.answer, member_path, true, seen)
-        if not reason.is_empty() {
+        if not reason.is_empty {
             return reason
         }
         index = index + 1
@@ -203,14 +201,14 @@ func attributes_reason(model: Model.ClassModel, is_binary: Boolean, seen: List<S
     var calls = Calls(values.context, values)
     var owner = calls.plain_name_of(model.shown)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var is_private = attribute.name.starts_with("_")
         var reason = ""
         if not is_private {
             reason = unwritable_reason(attribute.attribute_type, "{owner}.{attribute.name}", is_binary, seen)
         }
-        if not reason.is_empty() {
+        if not reason.is_empty {
             return reason
         }
         index = index + 1
@@ -219,12 +217,13 @@ func attributes_reason(model: Model.ClassModel, is_binary: Boolean, seen: List<S
 }
 
 func fits_a_vector(element: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var is_an_object = element.kind == 'object' and not element.is_nullable and element.name != "String"
     fallback is_an_object and context.has_a_class(element)
     var held = context.class_of(element)
-    fallback not held.function_named("drop")
+    fallback not held.function_named(language_names.drop_name)
     var index = 0
-    while index < held.declared_attributes.count() {
+    while index < held.declared_attributes.count {
         var attribute = held.declared_attributes[index]
         fallback is_kept_inline(attribute.attribute_type)
         index = index + 1
@@ -247,7 +246,7 @@ func is_kept_inline(held: Model.Type): Boolean {
 
 func uses_this_as_a_value(held: Model.ClassModel): Boolean {
     var escaping = function_using_this_as_a_value(held)
-    return not escaping.is_empty()
+    return not escaping.is_empty
 }
 
 func function_using_this_as_a_value(held: Model.ClassModel): String {
@@ -257,7 +256,7 @@ func function_using_this_as_a_value(held: Model.ClassModel): String {
     var walk = AbstractSyntaxTree.Walk(held.file)
     walk.statements.each(note_an_alias)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if escapes_by_a_statement(found.statement, found.function_name) {
             return found.function_name
@@ -265,7 +264,7 @@ func function_using_this_as_a_value(held: Model.ClassModel): String {
         index = index + 1
     }
     var expression_index = 0
-    while expression_index < walk.expressions.count() {
+    while expression_index < walk.expressions.count {
         var found_expression = walk.expressions[expression_index]
         var function_name = found_expression.function_name
         if escapes_by_an_expression(found_expression.expression, function_name) {
@@ -350,7 +349,7 @@ func escapes_by_an_expression(expression: Compiler.Expression?, function_name: S
 
 func any_this_in(expressions: List<Compiler.Expression>, function_name: String): Boolean {
     var index = 0
-    while index < expressions.count() {
+    while index < expressions.count {
         var expression = expressions[index]
         if is_this_in(expression, function_name) {
             return true
@@ -379,6 +378,10 @@ func check_a_constraint(declared: AbstractSyntaxTree.Shapes.Declarations.Generic
     fallback given
     fallback not given.is_a_walked_name
     var wanted = context.resolver.types.type_in(declared.bound, made, declared.line)
+    var owner = owner_name()
+    var rule = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
+    var rule_answer = rule.check_a_constraint(made.file.path, owner, declared, wanted)
+    context.tell(rule_answer)
     fallback wanted.kind == 'shape'
     var shape = context.program.shape_keyed(wanted.name)
     crash shape
@@ -389,7 +392,7 @@ func check_a_constraint(declared: AbstractSyntaxTree.Shapes.Declarations.Generic
     var fitting = Fitting(values.context, values)
     var united = fitting.union_model_of(given)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var united_member = united.members[index]
         var member_given = united_member
         if given.is_nullable {
@@ -402,15 +405,15 @@ func check_a_constraint(declared: AbstractSyntaxTree.Shapes.Declarations.Generic
 
 func check_the_members(given: Model.Type, shape: Model.ShapeModel, generic_name: String) {
     var shape_parts = shape.key.split(".")
-    var shape_name = shape_parts.last()
-    crash shape_name
+    var shape_name = shape_parts.last
+    crash shape_name.class == String
     var owner = owner_name()
     var rule = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
     var present = given.present()
     var fitting = Fitting(values.context, values)
     fitting.judging_starts(present, shape)
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         var rule_answer = rule.check_a_filled_member(context, this, given, shape.name, owner, generic_name, member)
         context.tell(rule_answer)
@@ -425,8 +428,8 @@ func check_the_members(given: Model.Type, shape: Model.ShapeModel, generic_name:
 func owner_name(): String {
     var plain = plain_class_name(made.shown)
     var segments = plain.split(".")
-    var owner = segments.last()
-    crash owner
+    var owner = segments.last
+    crash owner.class == String
     return owner
 }
 
@@ -442,6 +445,7 @@ func judge_the_member_types(given: Model.Type, member: Model.FunctionModel, shap
     var filler = context.class_of(given)
     var shown = context.shown(given)
     if member.is_an_attribute {
+        fallback not is_given_by_reflection(member)
         var attribute = filler.attribute_named(member.name)
         var getter = fitting.getter_meeting(filler, member, attribute)
         if getter {
@@ -467,8 +471,7 @@ func judge_the_member_types(given: Model.Type, member: Model.FunctionModel, shap
 
 func is_filled(given: Model.Type, member: Model.FunctionModel): Boolean {
     var fitting = Fitting(values.context, values)
-    var is_generated = member.name == "to_debug"
-    if is_generated {
+    if member.is_met_by_every_value {
         return true
     }
     if given.kind == 'shape' {
@@ -493,6 +496,12 @@ func has_the_type_member(given: Model.Type, member: Model.FunctionModel): Boolea
 }
 
 # ../../../documentation/proofs.md#a-value-fits-a-type
+# ../../../../documentation/reflection.md#the-names-reflection-gives-every-object
+func is_given_by_reflection(member: Model.FunctionModel): Boolean {
+    var given_to_every_object = ["class", "attributes", "functions"]
+    return given_to_every_object.contains(member.name) and not member.is_a_function_member
+}
+
 func judge_a_type_member(given: Model.Type, member: Model.FunctionModel, shape: Model.ShapeModel) {
     var fitting = Fitting(values.context, values)
     fallback fitting.is_a_written_member(member)

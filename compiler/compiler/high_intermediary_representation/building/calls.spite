@@ -22,12 +22,12 @@ func preset_of(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback call.arguments.is_empty()
+    fallback call.arguments.is_empty
     var first = member.name.slice(0, 1)
-    crash first
-    fallback first != first.lower_case()
+    crash first.class == String
+    fallback first != first.lower_case
     var class_path = values.class_path_of(member.target)
-    fallback not class_path.is_empty()
+    fallback not class_path.is_empty
     var written = class_path.join(".")
     var namespace = context.current_class.file.namespace
     var made_class = context.resolver.state.symbols.find("{written}.{member.name}", namespace)
@@ -61,8 +61,8 @@ func bound_class_made(
 ): Compiler.Value? {
     var literals = Literals(context, values)
     var function = context.current_function
-    var binding = function.binding_or_empty()
-    fallback callee.name == "class" and call.arguments.is_empty() and binding.member_type
+    var binding = function.binding_or_empty
+    fallback callee.name == "class" and call.arguments.is_empty and binding.member_type
     var target = callee.target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter() {
         return literals.default_of_a_type(binding.member_type)
@@ -75,7 +75,7 @@ func enum_value_by_name(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
     var fitting = Fitting(context, values)
-    fallback callee.name == "find_by_name" and call.arguments.count() == 1
+    fallback callee.name == "find_by_name" and call.arguments.count == 1
     var listed = callee.target
     var lists_the_values = false
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -83,7 +83,7 @@ func enum_value_by_name(
     }
     fallback lists_the_values
     var path = values.enum_path_of(listed)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var declared = context.resolver.types.declared_type_in(path, context.current_class)
     fallback declared
     fallback declared.kind == 'enumeration'
@@ -183,8 +183,8 @@ func value_of_the_call(
     if preset {
         return preset
     }
-    var class_path = values.class_path_of(call.callee)
-    if not class_path.is_empty() {
+    var class_path = values.written_class_path_of(call.callee)
+    if not class_path.is_empty {
         return constructed(call, class_path, expected)
     }
     var callee = call.callee
@@ -210,7 +210,7 @@ func judge_a_conversion_by_name(
     made_type: Model.Type,
     expected: Model.Type?,
 ) {
-    fallback call.arguments.count() == 1 and may_be_converted(made_type)
+    fallback call.arguments.count == 1 and may_be_converted(made_type)
     var argument = call.arguments[0]
     var given = values.value_of(argument, null)
     var shown = conversion_answer_shown(made_type, given.value_type)
@@ -248,9 +248,8 @@ func may_be_converted(made_type: Model.Type): Boolean {
     fallback made_type.kind == 'object'
     var made = context.class_of(made_type)
     var constructor = values.constructor_of(made)
-    fallback not constructor or constructor.parameters.count() != 1
-    var conversion = made.read_conversion()
-    fallback conversion
+    fallback not constructor or constructor.parameters.count != 1
+    fallback made.read_conversion
     return true
 }
 
@@ -282,12 +281,12 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
         return values.unbuilt()
     }
     var made_type = bound.present()
-    if made_type.is_nothing() and call.arguments.is_empty() {
+    if made_type.is_nothing and call.arguments.is_empty {
         return HighIntermediaryRepresentation.Values.NullConstant(made_type)
     }
     var is_a_value = made_type.kind == 'shape' or made_type.kind == 'enumeration'
     var is_plain = made_type.kind == 'scalar' or made_type.name == "String" or is_a_value
-    if is_plain and call.arguments.is_empty() {
+    if is_plain and call.arguments.is_empty {
         var plain = literals.default_of_a_type(made_type)
         crash plain
         return plain
@@ -298,7 +297,7 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
     var made = context.class_of(made_type)
     context.need_defaults(made.key)
     var constructor = values.constructor_of(made)
-    if constructor and call.arguments.is_empty() and reads_into_defaults(constructor) {
+    if constructor and call.arguments.is_empty and reads_into_defaults(constructor) {
         var no_arguments = List<Compiler.Value>()
         return HighIntermediaryRepresentation.Values.MakeObject(made_type, null, no_arguments, "", false)
     }
@@ -314,7 +313,7 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
 }
 
 func reads_into_defaults(constructor: Model.FunctionModel): Boolean {
-    fallback not constructor.parameters.is_empty()
+    fallback not constructor.parameters.is_empty
     var library = Mapping.LibraryFile()
     var path = context.current_class.file.path.replace("\\", "/")
     fallback library.holds(path) and context.current_function.name == "_placeholder"
@@ -326,9 +325,6 @@ func work_call(handle: Compiler.Value, name: String): Compiler.Value {
     var work_model = context.class_of(work_type)
     var function = work_model.function_named(name)
     crash function
-    if name == "to_debug" {
-        values.need_the_work_text(work_model)
-    }
     var no_values = List<Compiler.Value>()
     return HighIntermediaryRepresentation.Values.Call(function, handle, no_values, "", "")
 }
@@ -384,7 +380,7 @@ func constructed_as(
     }
     var constructor = values.constructor_of(made)
     var arguments = List<Compiler.Value>()
-    if constructor and not handed_over.is_empty() {
+    if constructor and not handed_over.is_empty {
         context.need(constructor)
         var handing = ForeignCrossing(context, values)
         arguments = handing.handover_arguments(call, constructor)
@@ -395,7 +391,7 @@ func constructed_as(
         var typed = TypedCopies(context, values)
         passing_arguments.typed_names = typed.retyped_names(constructor)
         arguments = passing_arguments.fitted_arguments(constructor, passed)
-        if not passing_arguments.typed_names.is_empty() {
+        if not passing_arguments.typed_names.is_empty {
             constructor = typed.copy_for(constructor, arguments)
             context.need(constructor)
         }
@@ -417,9 +413,9 @@ func constructed_as(
 
 # ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
 func check_a_serialized_class(class_path: List<String>, made: Model.ClassModel) {
-    var last = class_path.last()
-    crash last
-    if class_path.count() == 1 {
+    var last = class_path.last
+    crash last.class == String
+    if class_path.count == 1 {
         var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
         var serializer_answer = serializer.check(last, made)
         serializer_answer.tell()
@@ -438,7 +434,7 @@ func same_instance(
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_same_instance_call(context, call, callee, rule, name_answer)
     var written = call.arguments
-    var given_count = written.count()
+    var given_count = written.count
     var count_answer = rule.check_the_count(context, given_count)
     context.tell(count_answer)
     if given_count != 1 {
@@ -465,18 +461,18 @@ func class_form_call(
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
     var element = owner.bound_types["$element_type"]
-    fallback element and written.is_empty()
+    fallback element and written.is_empty
     fallback element.kind == 'union' and not element.is_nullable
     var forms = ["filter", "count", "any", "all", "remove_where"]
     var index = 0
-    while index < forms.count() {
+    while index < forms.count {
         var form = forms[index]
         var prefix = "{form}_"
         if name.starts_with(prefix) {
-            var prefix_length = prefix.length()
-            var name_length = name.length()
+            var prefix_length = prefix.length
+            var name_length = name.length
             var written_class = name.slice(prefix_length, name_length)
-            crash written_class
+            crash written_class.class == String
             var member = union_member_class(element, written_class)
             if member {
                 var fitting = Fitting(context, values)
@@ -485,9 +481,8 @@ func class_form_call(
                 var one_reading = Validators.HighIntermediaryRepresentation.UnionMemberOrAttribute.Validator()
                 var one_reading_answer = one_reading.check(context, name, united, member, candidates)
                 context.tell(one_reading_answer)
-                var making = PassedForms(context, values)
-                var made = making.class_form(owner, form, member)
-                crash made
+                var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
+                var made = forms.class_member(owner, form, member)
                 var no_values = List<Compiler.Value>()
                 return HighIntermediaryRepresentation.Values.Call(made, receiver, no_values, "", "")
             }
@@ -501,15 +496,16 @@ func union_member_class(element: Model.Type, written: String): Model.Type? {
     var fitting = Fitting(context, values)
     var candidates = values.singular_candidates(written, true)
     var united = fitting.union_model_of(element)
+    var names = Mapping.Names()
     var index = 0
-    while index < candidates.count() {
+    while index < candidates.count {
         var candidate = candidates[index]
-        var pascal = candidate.pascal_case()
+        var pascal = names.class_name_of(candidate)
         var member_index = 0
-        while member_index < united.members.count() {
+        while member_index < united.members.count {
             var held = united.members[member_index]
             var parts = held.name.split(".")
-            var last = parts.count() - 1
+            var last = parts.count - 1
             var simple = parts[last]
             if simple == pascal {
                 return held
@@ -527,17 +523,18 @@ func passed_form(
     name: String,
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
-    var is_a_map = name == "map" or name == "map_with_index"
+    var library_members = Symbols.LibraryMembers()
+    var is_a_map = name == library_members.list_map or name == library_members.list_map_with_index
     var walks = owner.file.namespace == "List" or owner.file.namespace == "Range"
     if is_a_map and walks {
         var mapped_forms = PassedForms(context, values)
         return mapped_forms.mapped_call(receiver, owner, name, written)
     }
-    var is_a_form = name == "count" or name == "sum_by"
-    fallback is_a_form and written.count() == 1
-    if name == "count" {
+    var is_a_form = name == library_members.written(library_members.list_count) or name == library_members.list_sum_by
+    fallback is_a_form and written.count == 1
+    if name == library_members.written(library_members.list_count) {
         fallback owner.bound_types["$element_type"] or owner.file.namespace == "Range"
-        var counting = owner.function_named("count_where")
+        var counting = owner.function_named(library_members.count_where)
         crash counting
         return called(counting, receiver, written)
     }
@@ -546,11 +543,12 @@ func passed_form(
 
 # ../../../../documentation/collections.md#passing-a-function-for-each-element
 func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Compiler.Expression?): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var listed = receiver
     var listing = owner
     var is_a_dictionary = owner.key.starts_with("Dictionary_of_")
     if is_a_dictionary {
-        var held = owner.attribute_named("_values")
+        var held = owner.attribute_named(library_members.dictionary_held_values)
         crash held
         listed = HighIntermediaryRepresentation.Values.AttributeRead(receiver, held)
         listing = context.class_of(held.attribute_type)
@@ -560,13 +558,15 @@ func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Com
     fallback measure.value_type.kind == 'function'
     var summed = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
     var summed_answer = summed.check_a_summed_answer(context, written, measure.value_type)
-    if not summed_answer.mistakes.is_empty() {
+    if not summed_answer.mistakes.is_empty {
         context.tell(summed_answer)
         return values.unbuilt()
     }
-    var forms = PassedForms(context, values)
-    var summing = forms.sum_for(listing, measure.value_type)
-    crash summing
+    var measure_signature = measure.value_type.signature_or_empty()
+    var total = measure_signature.answer
+    crash total.class == Model.Type
+    var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
+    var summing = forms.sum_member(listing, total)
     var arguments = List<Compiler.Value>()
     arguments.append(measure)
     return HighIntermediaryRepresentation.Values.Call(summing, listed, arguments, "", "")
@@ -577,7 +577,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     var templates = Templates(context, values)
     var questions = Questions(context, values)
     var internal_name = context.scope.internal_name_of(name)
-    if internal_name {
+    if internal_name.class == String {
         return function_value_call(call, name)
     }
     if context.current_function.wrapping {
@@ -600,7 +600,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
         var held_value = values.value_of(call.callee, null)
         return questions.value_call_of(held_value, call.arguments)
     }
-    var calls_a_held_class = holds_a_class_object(name) and call.arguments.is_empty()
+    var calls_a_held_class = holds_a_class_object(name) and call.arguments.is_empty
     if not function and calls_a_held_class {
         var described_value = values.value_of(call.callee, null)
         return made_from_a_held_class(described_value)
@@ -614,18 +614,21 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
             return walked
         }
     }
-    if not function and name == "_deep_copied" and call.arguments.count() == 1 {
+    if not function and call.arguments.is_empty {
+        var copying_helper = Copying(context, values)
+        function = copying_helper.helper_named(context.current_class, name)
+    }
+    if not function and name == "_deep_copied" and call.arguments.count == 1 {
         var copied_value = values.value_of(call.arguments[0], null)
         var copying = Copying(context, values)
         return copying.deep_copied(copied_value)
     }
-    var written_count = call.arguments.count()
+    var written_count = call.arguments.count
     if not function {
         function = values.made_copy(context.current_class, name, written_count)
     }
     if not function {
-        var automatic = AutomaticAccessors(context)
-        function = automatic.accessor_named(context.current_class, name)
+        function = Rewriting(context).read_a_called_attribute(context.current_class, name, null, call)
     }
     var unknown_function = Validators.HighIntermediaryRepresentation.UnknownFunction.Validator()
     var unknown_function_answer = unknown_function.check(context, function, name)
@@ -666,7 +669,7 @@ func made_from_the_walked_class(
     name: String,
 ): Compiler.Value? {
     var walking = context.current_function
-    var binding = walking.binding_or_empty()
+    var binding = walking.binding_or_empty
     var walk_copy = walking.walk_copy_or_empty()
     fallback walk_copy.binds_a_class and name == walking.bound_parameter()
     crash binding.member_type
@@ -677,10 +680,10 @@ func made_from_the_walked_class(
 
 func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value {
     var internal_name = context.scope.internal_name_of(name)
-    crash internal_name
+    crash internal_name.class == String
     var local_type = context.scope.type_of(internal_name)
     crash local_type
-    if is_a_class_object(local_type) and call.arguments.is_empty() {
+    if is_a_class_object(local_type) and call.arguments.is_empty {
         var walked_class = made_from_the_walked_class(call, name)
         if walked_class {
             return walked_class
@@ -713,6 +716,12 @@ func is_a_class_object(value_type: Model.Type): Boolean {
 }
 
 func holds_a_class_object(name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = context.current_class.function_named(getter_name)
+    if getter and getter.parameters.is_empty and getter.answer {
+        return is_a_class_object(getter.answer)
+    }
     var held = context.current_class.attribute_named(name)
     fallback held
     return is_a_class_object(held.attribute_type)
@@ -720,7 +729,7 @@ func holds_a_class_object(name: String): Boolean {
 
 func made_from_a_member_class(receiver: Compiler.Value, owner: Model.ClassModel, name: String): Compiler.Value? {
     var getter = owner.function_named("get_{name}")
-    if getter and getter.parameters.is_empty() and getter.answer {
+    if getter and getter.parameters.is_empty and getter.answer {
         var answer_type: Model.Type = getter.answer
         fallback is_a_class_object(answer_type)
         var no_arguments = List<Compiler.Expression>()
@@ -786,12 +795,8 @@ func call_through_a_value(
     var arguments = List<Compiler.Value>()
     var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
     var plain = desugaring.plain_value_arguments(signature, call.arguments)
-    var fixed_count = plain.count()
-    if signature.is_variadic {
-        fixed_count = signature.parameters.count()
-    }
     var index = 0
-    while index < fixed_count {
+    while index < plain.count {
         var argument = plain[index]
         var wanted = signature.parameters[index]
         crash wanted
@@ -810,6 +815,8 @@ func member_call(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var collections = Collections(context, values)
     var walked_lists = WalkedLists(context, values)
     var templates = Templates(context, values)
@@ -819,7 +826,7 @@ func member_call(
     if known_run {
         return known_run
     }
-    if callee.name == "append" {
+    if callee.name == library_members.list_append {
         var wrappings = Wrappings(context, values)
         var wrapper_added = wrappings.added_by(call, callee)
         if wrapper_added {
@@ -890,15 +897,12 @@ func member_call(
     if made_default {
         return made_default
     }
-    if callee.name == "count" and call.arguments.is_empty() {
+    if callee.name == library_members.written(library_members.list_count) and call.arguments.is_empty {
         var folded_count = questions.folded_function_count(callee.target)
         if folded_count {
             return folded_count
         }
     }
-    var cast_by_name = Validators.HighIntermediaryRepresentation.CastByName.Validator()
-    var cast_by_name_answer = cast_by_name.check(context, callee)
-    context.tell(cast_by_name_answer)
     var removal_from_a_chain = Validators.HighIntermediaryRepresentation.RemovalFromAChain.Validator()
     var removal_from_a_chain_answer = removal_from_a_chain.check(context, callee)
     context.tell(removal_from_a_chain_answer)
@@ -907,8 +911,8 @@ func member_call(
         var class_path = values.class_path_of(callee.target)
         var number_class = Validators.HighIntermediaryRepresentation.NumberClass.Validator()
         var number_class_answer = number_class.check_a_call(context, class_path, class_receiver.value_type, callee.name)
-        var called_name = Rewriting(context).rewrite_a_number_preset(callee, class_path, number_class_answer)
-        return called_on_a_class(class_receiver, called_name, call.arguments)
+        context.tell(number_class_answer)
+        return called_on_a_class(class_receiver, callee.name, call.arguments)
     }
     var written_receiver = walked_lists.walked_receiver(call, callee)
     if written_receiver.value_type.kind == 'handle' and callee.name == "finished_value" {
@@ -916,7 +920,7 @@ func member_call(
     }
     var receiver = values.result_of_handle(written_receiver)
     judge_a_call_on_the_walked(call, callee, receiver)
-    var remakes_its_class = callee.name == "class" and call.arguments.is_empty()
+    var remakes_its_class = callee.name == "class" and call.arguments.is_empty
     if remakes_its_class and not values.has_its_own_class(receiver) {
         var reflection = Reflection(context, values)
         var class_read = reflection.making.class_of_value(receiver)
@@ -958,17 +962,13 @@ func member_call(
         return shape_call(shaped, callee.name, call.arguments)
     }
     var is_an_enum = receiver.value_type.kind == 'enumeration' and not receiver.value_type.is_nullable
-    if is_an_enum and callee.name == "to_string" and call.arguments.is_empty() {
-        return values.enum_text(receiver)
+    if is_an_enum and callee.name == "to_json" and call.arguments.is_empty {
+        var json_call = Validators.HighIntermediaryRepresentation.JsonCall.Validator()
+        var json_call_answer = json_call.check(context)
+        context.tell(json_call_answer)
+        return values.unbuilt()
     }
-    if is_an_enum and callee.name == "to_debug" and call.arguments.is_empty() {
-        var debugging = Debugging(context, values)
-        return debugging.debug_text_of(receiver)
-    }
-    if is_an_enum and callee.name == "to_json" and call.arguments.is_empty() {
-        return JsonWriting(context, values).enum_json_of(receiver)
-    }
-    if is_an_enum and callee.name == "to_integer" and call.arguments.is_empty() {
+    if is_an_enum and callee.name == "to_integer" and call.arguments.is_empty {
         var integer = context.scalar_type("Integer")
         return HighIntermediaryRepresentation.Values.Conversion(integer, 'widen', receiver, "")
     }
@@ -982,12 +982,9 @@ func member_call(
     }
     var owner = values.present_class_of(receiver)
     Rewriting(context).respell(owner, callee)
-    var renewing = context.renews_the_lists and callee.name == "clear" and call.arguments.count() == 1
-    if renewing {
-        context.renews_the_lists = false
-        var forms = HeldOnceForms(context, values)
-        var renewer = forms.renew_lists_of(owner)
-        return called(renewer, receiver, call.arguments)
+    var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
+    if attribute_read {
+        return called(attribute_read, receiver, call.arguments)
     }
     var satisfied = Validators.HighIntermediaryRepresentation.SatisfiedType.Validator()
     var satisfied_answer = satisfied.check_a_class_known_while_compiling(context, owner.key, callee, call)
@@ -1014,13 +1011,13 @@ func member_call(
     if not function and callee.name == "is_same_instance" {
         return same_instance(receiver, callee, call)
     }
-    if not function and callee.name == "equals" {
+    if not function and callee.name == language_names.equals_name {
         function = given_equals(owner)
     }
-    var binding = context.current_function.binding_or_empty()
-    var bound_pattern = binding.pattern_or_empty()
+    var binding = context.current_function.binding_or_empty
+    var bound_pattern = binding.pattern_or_empty
     var stands_for = bound_pattern.function
-    if not stands_for.is_empty() {
+    if not stands_for.is_empty {
         var word = context.current_function.bound_parameter()
         var hole = templates.hole_in(stands_for, bound_pattern.pattern, word)
         var filled = templates.replaced_word(callee.name, word, hole)
@@ -1035,7 +1032,7 @@ func member_call(
             function = filled_function
         }
     }
-    if function and callee.name == "deep_copy" and call.arguments.is_empty() {
+    if function and callee.name == language_names.deep_copy_name and call.arguments.is_empty {
         var sharing = Copying(context, values)
         var shared = sharing.shared_table_copy_of(owner)
         if shared {
@@ -1051,22 +1048,19 @@ func member_call(
             return through_values
         }
     }
-    if not function and callee.name == "to_debug" {
-        var debugging = Debugging(context, values)
-        function = debugging.to_debug_of(owner)
+    if not function and callee.name == "to_json" {
+        var json_call = Validators.HighIntermediaryRepresentation.JsonCall.Validator()
+        var json_call_answer = json_call.check(context)
+        context.tell(json_call_answer)
+        return values.unbuilt()
     }
-    if not function and callee.name == "to_json" and call.arguments.is_empty() {
-        function = JsonWriting(context, values).to_json_of(owner)
-    }
-    var written_count = call.arguments.count()
+    var written_count = call.arguments.count
     if not function {
         function = values.made_copy(owner, callee.name, written_count)
     }
     if not function and owner.key == "DynamicLibrary" {
         return collections.foreign_call(receiver, callee.name, call.arguments, call)
     }
-    cast_by_name_answer = cast_by_name.check_a_function(context, function, callee)
-    context.tell(cast_by_name_answer)
     if not function {
         var walked_on = templates.walk_on(owner, receiver, callee.name, call.arguments)
         if walked_on {
@@ -1085,7 +1079,7 @@ func member_call(
             return numbered_enum
         }
     }
-    if not function and call.arguments.is_empty() {
+    if not function and call.arguments.is_empty {
         var made_of_a_class = made_from_a_member_class(receiver, owner, callee.name)
         if made_of_a_class {
             return made_of_a_class
@@ -1097,10 +1091,6 @@ func member_call(
             return held_call
         }
     }
-    if not function {
-        var automatic = AutomaticAccessors(context)
-        function = automatic.accessor_named(owner, callee.name)
-    }
     var receiver_type = context.receiver_type_of(callee.target, receiver.value_type)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_member(context, function, receiver_type, callee.name)
@@ -1108,8 +1098,6 @@ func member_call(
     if not function {
         return values.unbuilt()
     }
-    var folded_keys = Folded.Keys(context, values)
-    folded_keys.check_a_changing_call(receiver, callee.name)
     var drop_by_name = Validators.HighIntermediaryRepresentation.DropByName.Validator()
     var drop_by_name_answer = drop_by_name.check(context, owner, function)
     context.tell(drop_by_name_answer)
@@ -1167,8 +1155,8 @@ func plain_name_of(shown: String): String {
         return shown
     }
     var parts = shown.split(".")
-    var last = parts.last()
-    crash last
+    var last = parts.last
+    crash last.class == String
     return last
 }
 
@@ -1178,12 +1166,12 @@ func enum_value_found(
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
     var literals = Literals(context, values)
-    fallback callee.name == "find_by_name" and written.count() == 1
+    fallback callee.name == "find_by_name" and written.count == 1
     var listed = callee.target
     var lists_every_value = false
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var path = values.class_path_of(listed.target)
-        lists_every_value = listed.name == "values" and not path.is_empty()
+        lists_every_value = listed.name == "values" and not path.is_empty
     }
     fallback lists_every_value
     var element = owner.bound_types["$element_type"]
@@ -1194,7 +1182,7 @@ func enum_value_found(
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         symbol = literals.symbol_literal_text(asked)
     }
-    fallback symbol
+    fallback symbol.class == String
     var maybe = element.nullable()
     var enumeration = values.enum_model_of(element)
     if not enumeration.values.contains(symbol) {
@@ -1206,17 +1194,17 @@ func enum_value_found(
 
 func chained_call(read: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
     var through = values.present_class_of(read)
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     var called_function = through.function_named(binding.chained_function)
     crash called_function
     context.need(called_function)
     var arguments = List<Compiler.Value>()
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name.starts_with("_chained_") {
             var internal_name = context.scope.internal_name_of(parameter.name)
-            crash internal_name
+            crash internal_name.class == String
             var passed = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, internal_name)
             arguments.append(passed)
         }
@@ -1241,7 +1229,7 @@ func copy_member_of(shape: Model.ShapeModel, answer: Model.Type, name: String): 
     shape.members.append(made)
     var fillers = context.program.fillers_of(shape.key)
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         values.need_a_copy(filler, name, shape)
         index = index + 1
@@ -1249,37 +1237,8 @@ func copy_member_of(shape: Model.ShapeModel, answer: Model.Type, name: String): 
     return made
 }
 
-# ../../../../documentation/standard_library.md#console
-func debug_member_of(shape: Model.ShapeModel): Model.FunctionModel {
-    var text_type = context.text()
-    var made = Model.FunctionModel(
-        "to_debug",
-        shape.key,
-        text_type,
-        null,
-        null,
-        null,
-        null,
-        null,
-        false,
-        false,
-        false,
-        false,
-    )
-    shape.members.append(made)
-    var fitting = Fitting(context, values)
-    var wanted = Model.Type('shape', shape.key)
-    var fillers = context.program.fillers_of(shape.key)
-    var index = 0
-    while index < fillers.count() {
-        var filler = fillers[index]
-        fitting.filled_shape(filler, wanted)
-        index = index + 1
-    }
-    return made
-}
-
 func union_method_call(receiver: Compiler.Value, name: String, arguments: List<Compiler.Value>): Compiler.Value {
+    values.judge_a_copied_union(receiver.value_type, name)
     var through = values.union_shape_of(receiver.value_type, name)
     var as_shape = Model.Type('shape', through.key)
     var shaped = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', receiver, "")
@@ -1288,7 +1247,7 @@ func union_method_call(receiver: Compiler.Value, name: String, arguments: List<C
 
 # ../../../../documentation/values_and_types.md#a-function-every-member-has-is-called-on-the-union
 func called_with_null(receiver: Compiler.Value, name: String, written: List<Compiler.Expression>): Compiler.Value? {
-    fallback receiver.value_type.is_nullable and written.is_empty()
+    fallback receiver.value_type.is_nullable and written.is_empty
     var with_null = values.shape_with_null_of(receiver.value_type, name)
     if with_null {
         var as_shape = Model.Type('shape', with_null.key)
@@ -1309,13 +1268,14 @@ func shape_call(receiver: Compiler.Value, name: String, written: List<Compiler.E
     }
     var shape = context.program.shape_keyed(receiver.value_type.name)
     crash shape
+    var watched = WatchedWrites(context, values)
+    if watched.names.is_hidden(name) {
+        return watched.heard_through(shape, receiver, name, written)
+    }
     var member = shape.member_named(name)
-    if not member and values.is_a_copy_name(name) and written.is_empty() {
+    if not member and values.is_a_copy_name(name) and written.is_empty {
         var own_type = receiver.value_type.present()
         member = copy_member_of(shape, own_type, name)
-    }
-    if not member and name == "to_debug" and written.is_empty() {
-        member = debug_member_of(shape)
     }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, member, shown, name)
@@ -1323,8 +1283,10 @@ func shape_call(receiver: Compiler.Value, name: String, written: List<Compiler.E
     if not member {
         return values.unbuilt()
     }
-    var arguments = passing_arguments.arguments_for(shown, member.parameters, written, null)
-    return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, receiver, arguments)
+    var held_reads = HeldReads(context, values)
+    var answering = held_reads.answering(shape, member)
+    var arguments = passing_arguments.arguments_for(shown, answering.parameters, written, null)
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, receiver, arguments)
 }
 
 func called(
@@ -1332,6 +1294,7 @@ func called(
     receiver: Compiler.Value,
     written: List<Compiler.Expression>,
 ): Compiler.Value {
+    values.judge_a_called_copy(function)
     var passing_arguments = Arguments(context, values)
     var schema = schema_of(function)
     if schema {
@@ -1340,6 +1303,11 @@ func called(
     var preloaded = volumes_preloaded(function)
     if preloaded {
         return preloaded
+    }
+    var wrappings = Wrappings(context, values)
+    var handed = wrappings.handed_a_call(function, receiver, written)
+    if handed {
+        return handed
     }
     var run_time_reflection = Validators.HighIntermediaryRepresentation.RunTimeReflection.Validator()
     var run_time_reflection_answer = run_time_reflection.check(context, function)
@@ -1359,27 +1327,26 @@ func called(
     var kind_written_answer = kind_written.check(context, function)
     context.tell(kind_written_answer)
     var typed_function = function
-    if not passing_arguments.typed_names.is_empty() {
+    if not passing_arguments.typed_names.is_empty {
         typed_function = typed.copy_for(function, arguments)
     }
     var with_known_functions = with_the_functions_passed(typed_function, arguments)
     context.need(with_known_functions)
-    copy_an_inline_item(with_known_functions, arguments)
     return HighIntermediaryRepresentation.Values.Call(with_known_functions, receiver, arguments, "", "")
 }
 
 func with_the_functions_passed(function: Model.FunctionModel, arguments: List<Compiler.Value>): Model.FunctionModel {
-    if not function.declaration or function.known_parameter_functions.count() > 0 {
+    if not function.declaration or function.known_parameter_functions.count > 0 {
         return function
     }
     var described_names = described_function_parameters(function)
-    if described_names.is_empty() {
+    if described_names.is_empty {
         return function
     }
     var known = Dictionary<String, Model.FunctionModel>()
     var pieces = List<String>()
     var index = 0
-    while index < function.parameters.count() and index < arguments.count() {
+    while index < function.parameters.count and index < arguments.count {
         var parameter = function.parameters[index]
         var argument = arguments[index]
         var described = described_argument_function(argument)
@@ -1390,7 +1357,7 @@ func with_the_functions_passed(function: Model.FunctionModel, arguments: List<Co
         }
         index = index + 1
     }
-    if pieces.is_empty() {
+    if pieces.is_empty {
         return function
     }
     var joined = pieces.join("_and_")
@@ -1429,7 +1396,7 @@ func described_argument_function(argument: Compiler.Value?): Model.FunctionModel
 func described_function_parameters(function: Model.FunctionModel): List<String> {
     var function_key = function.key()
     var known_names = context.described_parameters[function_key]
-    if known_names {
+    if known_names.class == List<String> {
         return known_names
     }
     var found_names = read_described_parameters(function)
@@ -1448,10 +1415,10 @@ func read_described_parameters(function: Model.FunctionModel): List<String> {
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_function(declaration)
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var described_name = described_parameter_of(found.expression, function)
-        if not described_name.is_empty() and not described_names.contains(described_name) {
+        if not described_name.is_empty and not described_names.contains(described_name) {
             described_names.append(described_name)
         }
         index = index + 1
@@ -1467,7 +1434,8 @@ func described_parameter_of(expression: Compiler.Expression?, function: Model.Fu
 }
 
 func described_target_of(target: Compiler.Expression?, member_name: String, function: Model.FunctionModel): String {
-    var asks = member_name == "name" or member_name == "arguments"
+    var library_members = Symbols.LibraryMembers()
+    var asks = member_name == library_members.written(library_members.declaration_get_name) or member_name == library_members.written(library_members.declaration_get_arguments)
     fallback asks
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return function_parameter_named(target.name, function)
@@ -1477,7 +1445,7 @@ func described_target_of(target: Compiler.Expression?, member_name: String, func
 
 func function_parameter_named(name: String, function: Model.FunctionModel): String {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name and parameter.parameter_type.kind == 'function' {
             return name
@@ -1485,32 +1453,6 @@ func function_parameter_named(name: String, function: Model.FunctionModel): Stri
         index = index + 1
     }
     return ""
-}
-
-func copy_an_inline_item(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
-    fallback function.name == "_write_value" and arguments.count() == 2
-    var owner = context.program.class_named(function.owner)
-    fallback owner
-    var holds_inline = owner.key.starts_with("Vector_of_") or owner.key.starts_with("Items_of_")
-    fallback holds_inline
-    var element = owner.bound_types["$element_type"]
-    fallback element
-    var is_an_object = element.kind == 'object' and element.name != "String" and not element.is_nullable
-    fallback is_an_object
-    var by_reference = owner.key.starts_with("Items_of_") and not values.fits_a_vector(element)
-    fallback not by_reference
-    var model = context.class_of(element)
-    fallback not model.is_singleton
-    var copying = model.function_named("copy")
-    if not copying {
-        copying = values.made_copy(model, "copy", 0)
-    }
-    crash copying
-    context.need(copying)
-    var item = arguments[1]
-    var no_arguments = List<Compiler.Value>()
-    var copied = HighIntermediaryRepresentation.Values.Call(copying, item, no_arguments, "", "")
-    arguments[1] = copied
 }
 
 func schema_of(function: Model.FunctionModel): Compiler.Value? {
@@ -1529,12 +1471,13 @@ func schema_of(function: Model.FunctionModel): Compiler.Value? {
 
 # ../../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
 func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value, arguments: List<Compiler.Value>) {
-    fallback function.name == "append" or function.name == "insert"
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.list_append or function.name == library_members.list_insert
     fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and receiver.object
     fallback context.program.stores_its_own_held_back(receiver.attribute)
     var comparers = FunctionComparers(context, values)
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         var held = comparers.stored_by_its_own(argument, receiver.object)
         if held {
@@ -1546,14 +1489,15 @@ func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value,
 
 # ../../../documentation/proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back
 func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.Value>): Compiler.Value? {
-    var is_asked = function.name == "_held_back" or function.name == "_hash_of"
-    fallback is_asked and not function.has_a_body() and arguments.count() == 1
+    var library_members = Symbols.LibraryMembers()
+    var is_asked = function.name == library_members.observer_held_back or function.name == library_members.observer_hash_of
+    fallback is_asked and not function.has_a_body() and arguments.count == 1
     var owner = context.program.class_named(function.owner)
     var library = Mapping.LibraryFile()
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
     var comparers = FunctionComparers(context, values)
     var given = arguments[0]
-    if function.name == "_held_back" {
+    if function.name == library_members.observer_held_back {
         return comparers.held_form_of(given)
     }
     return comparers.hash_of(given)
@@ -1561,10 +1505,11 @@ func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.
 
 # ../../../../documentation/programs.md#preloaded-files
 func volumes_preloaded(function: Model.FunctionModel): Compiler.Value? {
-    fallback function.name == "_has_volumes" and not function.has_a_body()
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.file_has_volumes and not function.has_a_body()
     var symbols = context.resolver.state.symbols
     var preloads = 0
-    if symbols.preloads.holds_a_volume() {
+    if symbols.preloads.holds_a_volume {
         preloads = 1
     }
     context.folded_build_reads = context.folded_build_reads + 1
@@ -1590,14 +1535,7 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
     if not function {
         function = templates.member_template_of(owner, name)
     }
-    if not function and name == "to_debug" {
-        var debugging = Debugging(context, values)
-        function = debugging.to_debug_of(owner)
-    }
-    if not function and name == "to_json" and arguments.is_empty() {
-        function = JsonWriting(context, values).to_json_of(owner)
-    }
-    var given_count = arguments.count()
+    var given_count = arguments.count
     if not function {
         function = values.made_copy(owner, name, given_count)
     }
@@ -1607,14 +1545,14 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
     if not function {
         return values.unbuilt()
     }
-    var wanted_count = function.parameters.count()
+    var wanted_count = function.parameters.count
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check_a_method(context, owner.shown, name, wanted_count, given_count)
     context.tell(argument_count_answer)
     context.need(function)
     var given = List<Compiler.Value>()
     var index = 0
-    while index < arguments.count() {
+    while index < arguments.count {
         var argument = arguments[index]
         var parameter = function.parameters[index]
         crash parameter
@@ -1627,7 +1565,8 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
 
 # ../../../../documentation/functions_and_operators.md#plain-values-where-a-type-is-wanted
 func is_shown_through_their_own(given: Model.Type, name: String): Boolean {
-    fallback name == "to_string"
+    var names = Model.LanguageNames()
+    fallback name == names.value_text
     fallback given.kind == 'shape' and given.is_nullable
     var shape = context.program.shape_keyed(given.name)
     fallback shape
@@ -1640,13 +1579,10 @@ func shape_method_call(receiver: Compiler.Value, name: String, arguments: List<C
     crash shape
     var shown = context.shown(receiver.value_type)
     var member = shape.member_named(name)
-    var is_copied_in = name == "_deep_copy_in" and arguments.count() == 1
-    if not member and values.is_a_copy_name(name) and (arguments.is_empty() or is_copied_in) {
+    var is_copied_in = name == "_deep_copy_in" and arguments.count == 1
+    if not member and values.is_a_copy_name(name) and (arguments.is_empty or is_copied_in) {
         var own_type = receiver.value_type.present()
         member = copy_member_of(shape, own_type, name)
-    }
-    if not member and name == "to_debug" and arguments.is_empty() {
-        member = debug_member_of(shape)
     }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, member, shown, name)
@@ -1654,5 +1590,7 @@ func shape_method_call(receiver: Compiler.Value, name: String, arguments: List<C
     if not member {
         return values.unbuilt()
     }
-    return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, receiver, arguments)
+    var held_reads = HeldReads(context, values)
+    var answering = held_reads.answering(shape, member)
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, receiver, arguments)
 }

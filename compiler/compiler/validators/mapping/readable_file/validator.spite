@@ -3,17 +3,17 @@ var hexadecimal_digits = "0123456789ABCDEF"
 
 # ../../../../../documentation/style.md#what-the-formatter-rewrites
 func check(path: String, bytes: Buffer?, text: String?): Validators.Answer {
-    fallback not text
-    if not bytes {
+    fallback text.class != String
+    if bytes.class != Buffer {
         return mistake(path, 0, "this file could not be read")
     }
     var line = 1
     var line_start = 0
-    while line_start <= bytes.count() {
+    while line_start <= bytes.filled_bytes {
         var line_end = end_of_the_line(bytes, line_start)
         var width = line_end - line_start
         var line_text = bytes.read_string_at(line_start, width)
-        if not line_text {
+        if line_text.class != String {
             return not_utf_8(path, bytes, line, line_start, width)
         }
         line = line + 1
@@ -24,16 +24,15 @@ func check(path: String, bytes: Buffer?, text: String?): Validators.Answer {
 
 func end_of_the_line(bytes: Buffer, line_start: Integer): Integer {
     var index = line_start
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte
         var value: Integer = byte
         if value == newline {
             return index
         }
         index = index + 1
     }
-    return bytes.count()
+    return bytes.filled_bytes
 }
 
 func not_utf_8(path: String, bytes: Buffer, line: Integer, line_start: Integer, width: Integer): Validators.Answer {
@@ -41,7 +40,7 @@ func not_utf_8(path: String, bytes: Buffer, line: Integer, line_start: Integer, 
     var offset = line_start + readable
     var column = readable + 1
     var byte = bytes[offset]
-    crash byte
+    crash byte.class == Byte
     var value: Integer = byte
     var shown = two_digits(value)
     return mistake(
@@ -56,7 +55,7 @@ func readable_width(bytes: Buffer, line_start: Integer, width: Integer): Integer
     var length = 1
     while length <= width {
         var prefix = bytes.read_string_at(line_start, length)
-        if prefix {
+        if prefix.class == String {
             readable = length
         }
         length = length + 1
@@ -69,7 +68,7 @@ func two_digits(value: Integer): String {
     var low = value % 16
     var first = hexadecimal_digits.slice(high, high + 1)
     var second = hexadecimal_digits.slice(low, low + 1)
-    crash first and second
+    crash first.class == String and second.class == String
     return "{first}{second}"
 }
 

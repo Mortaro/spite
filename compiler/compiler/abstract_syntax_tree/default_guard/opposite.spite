@@ -3,7 +3,37 @@ func of(condition: Compiler.Expression): Compiler.Expression {
     if asks_an_order(condition) {
         return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', condition)
     }
-    return flipped(condition)
+    var turned = flipped(condition)
+    return shortened(turned)
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func shortened(condition: Compiler.Expression): Compiler.Expression {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return shortened_comparison(condition)
+    }
+    return condition
+}
+
+func shortened_comparison(compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    var asks_for_text = is_empty_text(compared.right)
+    if asks_for_text and compared.left and compared.operator == 'not_equal' {
+        return compared.left
+    }
+    if asks_for_text and compared.left and compared.operator == 'equal_equal' {
+        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', compared.left)
+    }
+    return compared
+}
+
+func is_empty_text(written: Compiler.Expression?): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    if written.pieces.is_empty {
+        return true
+    }
+    fallback written.pieces.count == 1
+    var only = written.pieces[0]
+    return only.text.is_empty and not only.hole
 }
 
 # ../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback

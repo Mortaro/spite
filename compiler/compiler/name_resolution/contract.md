@@ -55,7 +55,7 @@ and `List_of_Integer` in the instance `List_of_Integer`.
 - A union member that is a `type`, or another union, at the member's line: `validators/name_resolution/union_member`.
   Every error on a union member names the member's line, and the unions of a generic class are read once from its
   template after the classes are filled, so a union is checked even in a template nothing mints.
-- A type that names nothing, `Symbol`, a removed form or a value known only at run time:
+- A type that names nothing or a value known only at run time:
   `validators/name_resolution/unknown_type`.
 - An attribute whose type is not written and not read from its value, naming the circle when it reads its own type:
   `validators/name_resolution/attribute_type`.
@@ -88,7 +88,6 @@ associated types of the built-in generic classes are known without a file:
 | `List<T>` | `element_type` | `T` |
 | `Dictionary<K, V>` | `key_type` | `K` |
 | `Dictionary<K, V>` | `value_type` | `V` |
-| `Symbol<T>` | `value_type` | `T` |
 
 Any other member is found in the class's own declarations.
 

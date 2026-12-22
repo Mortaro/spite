@@ -8,14 +8,18 @@ var singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var answered = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var refused = Dictionary<String, Boolean>()
 var locals = Dictionary<String, Value>()
-var this_object: Object? = null
+var declared_in = Dictionary<String, Integer>()
+var held_this: Value? = null
 var answer: Value? = null
 var run_answer = Value('unknown')
 var texts = Dictionary<String, Object>()
 var intrinsics = Intrinsics()
+var places = Places()
+var counted_loops = CountedLoops()
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var numbers = LowIntermediaryRepresentation.Numbers()
 var has_returned = false
+var has_answered = false
 var has_failed = false
 var steps = 0
 var depth = 0
@@ -32,19 +36,11 @@ func runs_to_its_end(
 ): List<HighIntermediaryRepresentation.Values.MakeObject>? {
     var question = question_of(made)
     var known = answered[question]
-    if known {
+    if known.class == List<Compiler.HighIntermediaryRepresentation.Values.MakeObject> {
         return known
     }
     fallback not refused.contains(question)
-    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
-    locals = Dictionary<String, Value>()
-    texts = Dictionary<String, Object>()
-    this_object = null
-    answer = null
-    has_returned = false
-    has_failed = false
-    steps = 0
-    depth = 0
+    start_afresh()
     var result = value_of(made)
     if has_failed or result.kind != 'object' {
         remember_a_refusal(question)
@@ -54,6 +50,37 @@ func runs_to_its_end(
         answered[question] = singletons_made
     }
     return singletons_made
+}
+
+# ../../../documentation/optimizations.md#a-default-handed-another-left-out-default-runs-on-it
+func runs_to_its_end_after(
+    earlier: List<HighIntermediaryRepresentation.Statements.Assign.Attribute>,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+): List<HighIntermediaryRepresentation.Values.MakeObject>? {
+    start_afresh()
+    var empty = Object("")
+    held_this = object_value(empty)
+    earlier.each(write)
+    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    var result = value_of(made)
+    fallback not has_failed and result.kind == 'object'
+    return singletons_made
+}
+
+func start_afresh() {
+    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    locals = Dictionary<String, Value>()
+    declared_in = Dictionary<String, Integer>()
+    places = Places()
+    intrinsics.places = places
+    texts = Dictionary<String, Object>()
+    held_this = null
+    answer = null
+    has_returned = false
+    has_answered = false
+    has_failed = false
+    steps = 0
+    depth = 0
 }
 
 func forget_the_answers() {
@@ -77,7 +104,7 @@ func question_of(made: HighIntermediaryRepresentation.Values.MakeObject): String
         question = "{question} skips"
     }
     var index = 0
-    while index < made.arguments.count() {
+    while index < made.arguments.count {
         var argument = made.arguments[index]
         var shown = shown_argument(argument)
         fallback shown != ""
@@ -95,7 +122,7 @@ func shown_argument(argument: Compiler.Value): String {
         return "null"
     }
     if argument.class == HighIntermediaryRepresentation.Values.TextConstant {
-        var length = argument.text.length()
+        var length = argument.text.length
         return "text{length}:{argument.text}"
     }
     var is_a_name = argument.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -112,14 +139,9 @@ func shown_argument(argument: Compiler.Value): String {
 }
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func defaults_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    if made.constructor {
-        var constructor_key = made.constructor.key()
-        var left = "{constructor_key}$defaults"
-        if bodies.contains(left) {
-            return left
-        }
-    }
+    fallback not made.constructor and not made.skips_the_defaults
     return "{made.value_type.name}._attribute_defaults"
 }
 
@@ -179,8 +201,6 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return failed()
         HighIntermediaryRepresentation.Values.NumberRoom: return failed()
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
-        HighIntermediaryRepresentation.Values.EnumText: return failed()
-        HighIntermediaryRepresentation.Values.EnumFromText: return failed()
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
         HighIntermediaryRepresentation.Values.Class.OfValue: return failed()
         HighIntermediaryRepresentation.Values.Function.Fact: return failed()
@@ -200,8 +220,8 @@ func local_of(name: String): Value {
 }
 
 func this_value(): Value {
-    if this_object {
-        return object_value(this_object)
+    if held_this {
+        return held_this
     }
     return unknown()
 }
@@ -223,11 +243,10 @@ func text_of(constant: HighIntermediaryRepresentation.Values.TextConstant): Valu
     var buffer_numbers = meanings.text_buffer_numbers(constant.text)
     hold_the_numbers(buffer, buffer_numbers)
     var storage = Bytes()
-    var written = constant.text.to_buffer()
+    var written: Buffer = constant.text
     var index = 0
-    while index < written.count() {
+    while index < written.filled_bytes {
         var code = written[index]
-        crash code
         var byte = number_of(code)
         var cell = Cell(byte, 1, 1)
         storage.write(index, cell)
@@ -240,12 +259,12 @@ func text_of(constant: HighIntermediaryRepresentation.Values.TextConstant): Valu
 }
 
 func hold_the_numbers(object: Object, held: Dictionary<String, Integer>) {
-    var names = held.keys()
+    var names = held.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var number = held[name]
-        crash number
+        crash number.class == Integer
         object.held_values[name] = number_of(number)
         index = index + 1
     }
@@ -256,6 +275,7 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
     if object.kind == 'null' {
         return failed()
     }
+    places.note_a_read(read.attribute.name)
     if not object.object {
         return unknown()
     }
@@ -293,7 +313,8 @@ func converted(conversion: HighIntermediaryRepresentation.Values.Conversion): Va
     if reads_the_value and inner.kind != 'unknown' {
         return inner
     }
-    if conversion.never_halts() {
+    var fits = conversion.is_proven_to_fit or conversion.answers_null_when_it_does_not_fit
+    if conversion.never_halts() or kind == 'narrow' and fits {
         return unknown()
     }
     return failed()
@@ -312,7 +333,7 @@ func narrowed(conversion: HighIntermediaryRepresentation.Values.Conversion, inne
     crash conversion.converted
     var bounds = meanings.range_bounds(conversion.converted.value_type, conversion.value_type)
     var index = 0
-    while index < bounds.count() {
+    while index < bounds.count {
         var bound = bounds[index]
         var fits = numbers.compared(bound.comparison, inner.number, bound.limit, bound.compares_signed)
         if not fits and conversion.answers_null_when_it_does_not_fit {
@@ -327,6 +348,7 @@ func narrowed(conversion: HighIntermediaryRepresentation.Values.Conversion, inne
 }
 
 func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
+    var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     if not made_model {
@@ -335,41 +357,47 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     if made_model.is_singleton {
         return a_singleton_used(made)
     }
-    var drops = made_model.function_named("drop")
+    var drops = made_model.function_named(language_names.drop_name)
     if drops or class_key == "ForeignCallback" {
         return failed()
     }
     var arguments = values_of(made.arguments)
     var object = Object(class_key)
+    object.made_in = places.making
+    var held = object_value(object)
     var no_arguments = List<Value>()
-    if not made.skips_the_defaults {
-        var defaults_key = defaults_of_a_making(made)
-        run(defaults_key, object, no_arguments)
+    var defaults_key = defaults_of_a_making(made)
+    if not defaults_key.is_empty {
+        run(defaults_key, held, no_arguments)
     }
     if made.constructor {
         var constructor_key = made.constructor.key()
-        run(constructor_key, object, arguments)
+        run(constructor_key, held, arguments)
     }
-    return object_value(object)
+    return held
 }
 
 func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
-    if not made.arguments.is_empty() {
+    if not made.arguments.is_empty {
         return failed()
     }
     var index = 0
-    while index < singletons_made.count() {
+    while index < singletons_made.count {
         var known = singletons_made[index]
         if known.value_type.name == made.value_type.name {
             return unknown()
         }
         index = index + 1
     }
+    if not places.is_certain() {
+        return failed()
+    }
     singletons_made.append(made)
     return unknown()
 }
 
 func called(call: HighIntermediaryRepresentation.Values.Call): Value {
+    var library_members = Symbols.LibraryMembers()
     if not call.receiver {
         return failed()
     }
@@ -379,16 +407,17 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
         return unknown()
     }
     var key = call.function.key()
-    if key == "Spite.Asserts.failed" and is_kept_quiet(arguments) {
+    if key == "Spite.Asserts.{library_members.asserts_failed}" and is_kept_quiet(arguments) {
         return unknown()
     }
     if not call.function.has_a_body() {
         return intrinsic_answer(call, receiver, arguments)
     }
-    if not receiver.object or call.function.owner != receiver.object.class_key {
+    var is_another_class = receiver.object and call.function.owner != receiver.object.class_key
+    if is_another_class or receiver.kind != 'object' and receiver.kind != 'unknown' {
         return failed()
     }
-    run(key, receiver.object, arguments)
+    run(key, receiver, arguments)
     return run_answer
 }
 
@@ -406,14 +435,14 @@ func shape_called(call: HighIntermediaryRepresentation.Values.ShapeCall): Value 
         return failed()
     }
     var key = "{receiver.object.class_key}.{call.member.name}"
-    run(key, receiver.object, arguments)
+    run(key, receiver, arguments)
     return run_answer
 }
 
 # ../../../documentation/optimizations.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet
 func is_kept_quiet(arguments: List<Value>): Boolean {
-    var streams = arguments.last()
-    fallback streams and arguments.count() == 2
+    var streams = arguments.last
+    fallback streams and arguments.count == 2
     return streams.kind == 'number' and streams.number == 0
 }
 
@@ -493,22 +522,40 @@ func operated(operation: HighIntermediaryRepresentation.Values.MachineOperation)
 
 func joined(operation: HighIntermediaryRepresentation.Values.MachineOperation): Value {
     var left = value_of(operation.left)
+    if left.kind == 'unknown' {
+        return joined_with_an_open_left(operation)
+    }
     if left.kind != 'number' {
         return failed()
     }
-    var is_both = operation.operator == 'and'
-    var decides = left.number != 0
-    if is_both {
-        decides = left.number == 0
-    }
-    if decides {
+    if decides(operation, left) {
         return left
     }
     var right = value_of(operation.right)
-    if right.kind != 'number' {
+    if right.kind != 'number' and right.kind != 'unknown' {
         return failed()
     }
     return right
+}
+
+func joined_with_an_open_left(operation: HighIntermediaryRepresentation.Values.MachineOperation): Value {
+    var outer_making = places.making
+    var outer_local = places.local
+    places.open()
+    var right = value_of(operation.right)
+    places.making = outer_making
+    places.local = outer_local
+    if right.kind == 'number' and decides(operation, right) {
+        return right
+    }
+    return unknown()
+}
+
+func decides(operation: HighIntermediaryRepresentation.Values.MachineOperation, side: Value): Boolean {
+    if operation.operator == 'and' {
+        return side.number == 0
+    }
+    return side.number != 0
 }
 
 func is_a_comparison(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
@@ -620,7 +667,7 @@ func is_worked(number: Long): Boolean {
     return number >= _smallest_worked and number <= _largest_worked
 }
 
-func run(key: String, receiver: Object, arguments: List<Value>) {
+func run(key: String, receiver: Value, arguments: List<Value>) {
     run_answer = unknown()
     fallback not has_failed
     var function = bodies[key]
@@ -633,28 +680,36 @@ func run(key: String, receiver: Object, arguments: List<Value>) {
         return
     }
     var outer_locals = locals
-    var outer_this = this_object
+    var outer_declared_in = declared_in
+    var outer_this = held_this
     var outer_answer = answer
+    var outer_has_answered = has_answered
+    var outer_making = places.making
     locals = Dictionary<String, Value>()
-    this_object = receiver
+    declared_in = Dictionary<String, Integer>()
+    held_this = receiver
     answer = null
     has_returned = false
+    has_answered = false
     depth = depth + 1
     var parameters = function.function.parameters
     var index = 0
-    while index < parameters.count() and index < arguments.count() {
+    while index < parameters.count and index < arguments.count {
         var parameter = parameters[index]
         var argument = arguments[index]
-        locals[parameter.name] = argument
+        declare_a_local(parameter.name, argument)
         index = index + 1
     }
     run_block(function.body)
     var result = answer
     depth = depth - 1
     locals = outer_locals
-    this_object = outer_this
+    declared_in = outer_declared_in
+    held_this = outer_this
     answer = outer_answer
+    places.making = outer_making
     has_returned = false
+    has_answered = outer_has_answered
     fallback result
     run_answer = result
 }
@@ -662,7 +717,7 @@ func run(key: String, receiver: Object, arguments: List<Value>) {
 func run_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() and not has_failed and not has_returned {
+    while index < block.statements.count and not has_failed and not has_returned {
         var statement = block.statements[index]
         run_statement(statement)
         index = index + 1
@@ -691,12 +746,22 @@ func run_statement(statement: Compiler.Statement) {
 
 func declare(declared: HighIntermediaryRepresentation.Statements.Declare) {
     var held = value_of(declared.value)
-    locals[declared.name] = held
+    declare_a_local(declared.name, held)
+}
+
+func declare_a_local(name: String, held: Value) {
+    locals[name] = held
+    declared_in[name] = places.local
 }
 
 func assign(assigned: HighIntermediaryRepresentation.Statements.Assign) {
-    var held = value_of(assigned.value)
-    locals[assigned.name] = held
+    var given = value_of(assigned.value)
+    var held = local_of(assigned.name)
+    if declared_in[assigned.name] == places.local {
+        locals[assigned.name] = given
+        return
+    }
+    locals[assigned.name] = places.joined(held, given)
 }
 
 func write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
@@ -706,7 +771,7 @@ func write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) 
         fail()
         return
     }
-    object.object.held_values[written.attribute.name] = held
+    places.write(object.object, written.attribute.name, held)
 }
 
 func evaluate(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
@@ -722,30 +787,64 @@ func evaluate(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func choose(branch: HighIntermediaryRepresentation.Statements.If) {
+    var outer_making = places.making
+    var outer_local = places.local
+    var is_open = false
+    var every_one_returned = true
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link and not has_failed {
         var current = link
         link = null
         var condition = value_of(current.condition)
-        if condition.kind != 'number' {
-            fail()
-            return
-        }
         var next = current.else_if()
-        if condition.number != 0 {
+        if condition.kind == 'number' and condition.number != 0 {
             run_block(current.then_branch)
-        } else if next {
+        } else if condition.kind == 'number' and not next {
+            run_block(current.else_branch)
+        } else if condition.kind == 'number' {
             link = next
         } else {
-            run_block(current.else_branch)
+            is_open = true
+            run_an_open_branch(current)
+            every_one_returned = every_one_returned and has_returned
+            has_returned = false
+            places.open()
+            link = next
+            if not next {
+                run_block(current.else_branch)
+            }
         }
     }
+    fallback is_open
+    has_returned = every_one_returned and has_returned
+    close(outer_making, outer_local)
+}
+
+func run_an_open_branch(branch: HighIntermediaryRepresentation.Statements.If) {
+    var last = branch.then_branch.statements.last
+    if last.class == HighIntermediaryRepresentation.Statements.Stop {
+        fail()
+        return
+    }
+    places.open()
+    run_block(branch.then_branch)
+}
+
+func close(outer_making: Integer, outer_local: Integer) {
+    places.making = outer_making
+    places.local = outer_local
+    fallback has_answered
+    places.open_what_follows_an_answer()
 }
 
 func run_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
     while not has_failed and not has_returned {
         steps = steps + 1
         var condition = value_of(loop.condition)
+        if condition.kind == 'unknown' {
+            run_an_open_loop(loop)
+            return
+        }
         if condition.kind != 'number' or steps > _step_limit {
             fail()
             return
@@ -755,8 +854,46 @@ func run_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
     }
 }
 
+func run_an_open_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    if has_failed or not counted_loops.ends(loop) {
+        fail()
+        return
+    }
+    var outer_making = places.making
+    var outer_local = places.local
+    var outer_widened = places.has_widened
+    var writes_before = places.writes
+    var reads_before = places.read_names.count
+    var goes_on = true
+    while goes_on and not has_failed {
+        steps = steps + 1
+        places.has_widened = false
+        places.open()
+        run_block(loop.body)
+        has_returned = false
+        places.start_noting_the_reads()
+        var condition = value_of(loop.condition)
+        places.stop_noting_the_reads()
+        if condition.kind == 'null' or steps > _step_limit {
+            fail()
+        }
+        goes_on = places.has_widened
+        outer_widened = outer_widened or places.has_widened
+    }
+    places.has_widened = outer_widened
+    if places.has_written_what_was_read(reads_before, writes_before) {
+        fail()
+    }
+    close(outer_making, outer_local)
+}
+
 func give_back(returned: HighIntermediaryRepresentation.Statements.Return) {
-    var held = value_of(returned.value)
-    answer = held
+    var given = value_of(returned.value)
+    if answer {
+        answer = places.joined(answer, given)
+    } else {
+        answer = given
+    }
+    has_answered = true
     has_returned = true
 }

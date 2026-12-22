@@ -26,29 +26,32 @@ func ClassObjectReadThroughAnAttribute() {
 
 func high_text(): String {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var high_path = "{stem}.high_ir.txt"
     var text_path: Path? = high_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text
+    crash text.class == String
     return text
 }
 
 func function_holds(function_key: String, wanted: String, text: String): Boolean {
     var lines = text.split("\n")
     var inside = false
+    var was_found = false
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             inside = line.starts_with("function {function_key}")
+            was_found = was_found or inside
         }
         if inside and line.contains(wanted) {
             return true
         }
         index = index + 1
     }
+    crash was_found
     return false
 }

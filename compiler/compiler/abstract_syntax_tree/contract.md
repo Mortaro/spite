@@ -9,9 +9,10 @@ The step from a file's text to its tree, once per class file.
 - `parser`: the tokens as a tree; what does not continue the grammar is kept as a `Shapes.Unfit` and the parser reads
   on at the next safe point. A text's holes are read by a parser of their own, kept as a `Hole`.
 - `shapes`: the tree, data only (declarations, expressions, statements, types), and the `Unfit` pieces.
-- `walk`: the walks over a tree that rules and fixes share. `Walk.Rewrites`, kept on the tree, holds what the
+- `walk`: the walks over a tree that rules and fixes share. `Walk` reads the code inside tags too (props, braces and
+  the statements among the children); a statement standing among tags has no `holder`. `Walk.Rewrites`, kept on the tree, holds what the
   reading fixes rewrote in the pass, so a fix on a piece another one rewrote waits for the next pass, and what the
-  tree held before them (conditions, functions called) for the check that reads the fixed file back.
+  tree held before them (`Walk.Conditions`, its tests counted by kind, and the functions called) for the check that reads the fixed file back.
 - `markup`: tags (JSX, D2300). What a reloading build adds to the desugared code is the plan's `LiveSettings` (`markup/live_settings.spite`, [architecture.md](../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-plan)). `desugar` (after the file's reading fixes are written) hands the tree to
   `validators/abstract_syntax_tree/markup`, then `Desugarer` replaces every tag with the statements it stands for, so no
   stage after this one meets a tag. `VisibleTypes` reads what the file declares; `Children` splits a tag's children into

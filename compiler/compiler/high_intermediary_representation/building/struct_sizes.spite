@@ -17,7 +17,7 @@ func struct_size_of(shape: Model.ShapeModel): Integer {
     var offset = 0
     var widest = 1
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         if member.is_an_attribute {
@@ -63,7 +63,7 @@ func alignment_in_a_type(held: Model.Type): Integer {
     }
     var widest = 1
     var index = 0
-    while index < inline.members.count() {
+    while index < inline.members.count {
         var member = inline.members[index]
         crash member.answer
         if member.is_an_attribute {
@@ -87,8 +87,12 @@ func c_scalar_of(held: Model.Type): Model.Type? {
     fallback held.kind == 'object' and held.name.starts_with("DynamicLibrary.")
     fallback context.has_a_class(held)
     var model = context.class_of(held)
-    var c_held = model.held_by_c()
-    fallback c_held
-    fallback c_held.attribute_type.kind == 'scalar'
-    return c_held.attribute_type
+    return scalar_held_by(model.held_by_c)
+}
+
+# ../../../../documentation/foreign_libraries.md#c-classes
+func scalar_held_by(held_by_c: Model.AttributeModel?): Model.Type? {
+    fallback held_by_c.class == Model.AttributeModel
+    fallback held_by_c.attribute_type.kind == 'scalar'
+    return held_by_c.attribute_type
 }

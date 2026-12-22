@@ -23,8 +23,9 @@ func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
 }
 
 func fix_if(found: AbstractSyntaxTree.Walk.Found.Statement, guard: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    fallback found.holder
     var answer = rule.check_a_guard(found, guard)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     fallback not walk.waits(found)
     crash guard.then_branch
     var only = guard.then_branch.statements[0]
@@ -51,10 +52,11 @@ func fix_return(
             guard,
             turned,
             "this 'if' only returned '{written}', which is what 'fallback' returns when its condition fails; wrote 'fallback {asserted}' in its place",
+            true,
         )
         return
     }
-    replace(found, guard, turned, "this 'if' only returned; wrote 'fallback {asserted}' in its place")
+    replace(found, guard, turned, "this 'if' only returned; wrote 'fallback {asserted}' in its place", false)
 }
 
 func replace(
@@ -62,6 +64,7 @@ func replace(
     guard: AbstractSyntaxTree.Shapes.Statements.IfStatement,
     turned: Compiler.Expression,
     text: String,
+    drops_the_default: Boolean,
 ) {
     crash found.holder
     var replacement = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(turned)
@@ -71,7 +74,7 @@ func replace(
     walk.mark_replaced(found, written)
     var replaced = 0
     var index = 0
-    while index < found.holder.statements.count() {
+    while index < found.holder.statements.count {
         var statement = found.holder.statements[index]
         if statement === guard {
             found.holder.statements[index] = replacement
@@ -84,13 +87,15 @@ func replace(
     problem.class_name = class_name
     problem.function_name = found.function_name
     problem.is_fix = true
+    problem.removes_code = drops_the_default
     found_problems.append(problem)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func hoist_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback found.holder
     var answer = rule.check_a_hoist(found)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     fallback not walk.waits(found)
     var statement = found.statement
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
@@ -131,6 +136,12 @@ func hoist_the_guard(
     problem.class_name = class_name
     problem.function_name = found.function_name
     problem.is_fix = true
+    crash guard.then_branch
+    var only = guard.then_branch.statements[0]
+    crash only and only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    if only.value {
+        problem.removes_code = true
+    }
     found_problems.append(problem)
 }
 
@@ -141,7 +152,7 @@ func insert_above(
     alone: AbstractSyntaxTree.Shapes.Statements.IfStatement,
 ) {
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.line == line {
             statements[index] = alone

@@ -1,4 +1,8 @@
 param([string]$compiler, [string]$library, [string]$folder)
+$own = $folder.Replace('\', '/')
+function Own-Processes([string]$named) {
+  Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match $named -and $_.CommandLine.Replace('\', '/').Contains($own) }
+}
 $build = Join-Path $folder '.spite\build'
 $portFile = Join-Path $build 'lasting.compile_server'
 $said = Join-Path $folder 'said.txt'
@@ -24,6 +28,5 @@ if (Wait-For { (Said) -eq 'goodbye 2' }) { 'a new attribute reloads: goodbye 2' 
 $id = ((Get-Content $portFile -Raw -ErrorAction SilentlyContinue) -split ' ')[1]
 Get-Process -Name 'lasting' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
 'the program is stopped'
-$server = 'compile-server='
-$gone = Wait-For { -not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'compile-server=' -and $_.CommandLine -match 'killed_shell' }) }
+$gone = Wait-For { -not (Own-Processes 'compile-server=') }
 if ($gone) { 'the compile server is gone' } else { 'the compile server still runs' }

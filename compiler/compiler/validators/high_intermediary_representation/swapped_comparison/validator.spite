@@ -25,12 +25,13 @@ func check(
     }
     crash binary.left
     crash binary.right
-    var turned_operator = operators.turned_around(binary.operator)
+    var turned_operators = HighIntermediaryRepresentation.Building.TurnedOperators()
+    var turned_operator = turned_operators.turned_around(binary.operator)
     var turned = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.right, turned_operator, binary.left)
     var turned_printer = Printers.Spite.ExpressionPrinter(turned)
     var turned_text = turned_printer.text()
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
-    var tree = sites.tree_of(context)
+    var tree = sites.tree_of_a_value(context, binary)
     var either_reads_plainly = reads_plainly(binary.left) or reads_plainly(binary.right)
     if tree and either_reads_plainly {
         var fixable = Validators.Answer()
@@ -85,7 +86,8 @@ func refused_unless_swapped(
     crash binary.left
     crash binary.right
     var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
-    var turned_operator = operators.turned_around(binary.operator)
+    var turned_operators = HighIntermediaryRepresentation.Building.TurnedOperators()
+    var turned_operator = turned_operators.turned_around(binary.operator)
     var turned = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.right, turned_operator, binary.left)
     var turned_printer = Printers.Spite.ExpressionPrinter(turned)
     var turned_text = turned_printer.text()
@@ -102,11 +104,11 @@ func refused_unless_swapped(
         var left_text = left_printer.text()
         var written_printer = Printers.Spite.ExpressionPrinter(binary)
         var written = written_printer.text()
-        var start = left_text.length()
-        var end = written.length()
+        var start = left_text.length
+        var end = written.length
         var rest = written.slice(start, end)
-        crash rest
-        as_text = ", or compare its text ('{left_text}.to_string(){rest}')"
+        crash rest.class == String
+        as_text = ", or compare its text ('var text: String = {left_text}', then 'text{rest}')"
     }
     return every_rule.mistake(
         context,
@@ -134,7 +136,8 @@ func is_cast_into(
     }
     if taken.name == "String" {
         var given_class = context.class_of(given)
-        var shown = given_class.function_named("to_string")
+        var names = Model.LanguageNames()
+        var shown = given_class.function_named(names.value_text)
         if shown {
             return true
         }

@@ -1,7 +1,18 @@
 var shape_members = Dictionary<String, Boolean>()
 var default_owner = ""
-var fixed_names = ["_buffer", "_length", "item_count", "handle", "address", "context", "_function", "_cell"]
+var library_members = Symbols.LibraryMembers()
+var fixed_names = [
+    library_members.buffer
+    library_members.length
+    library_members.buffer_filled_bytes
+    library_members.dynamic_library_handle
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
+]
 var used: Dictionary<String, Boolean>
+var host: Model.ReloadHost
 
 # ../../../documentation/optimizations.md#a-default-only-left-out-defaults-read-is-never-made
 # ../../../documentation/hot_reload.md#a-reload-makes-a-default-it-reads-again
@@ -10,8 +21,9 @@ func UnreadAttributes(
     studied: List<HighIntermediaryRepresentation.HighFunction>,
 ) {
     used = high.read_attributes
+    host = high.model.running.host()
     studied.each(note_a_function)
-    var shapes = high.model.shapes.values()
+    var shapes = high.model.shapes.values
     shapes.each(note_a_shape)
 }
 
@@ -19,11 +31,13 @@ func is_unread(attribute: Model.AttributeModel): Boolean {
     return is_unread_in(attribute.owner, attribute.name)
 }
 
+# ../../../documentation/hot_reload.md#a-reload-keeps-making-what-the-running-program-makes
 func is_unread_in(owner: String, name: String): Boolean {
     fallback not fixed_names.contains(name)
     fallback not shape_members.contains(name)
     fallback not keeps_its_declared_layout(owner)
-    return not used.contains("{owner}.{name}")
+    fallback not used.contains("{owner}.{name}")
+    return not host.makes_the_default_of(owner, name)
 }
 
 func keeps_its_declared_layout(class_key: String): Boolean {

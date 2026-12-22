@@ -8,7 +8,7 @@ the build's plan; no pass tests the mode itself.
   that a plan runs differently has a second entry beside it, which the plan registers instead
   (`unsubscribed_observers/held_owners.spite` with `unsubscribed_observers/told_when_subscribed.spite`, `constant_texts/made_each_time.spite`,
   `taken_parameters/nothing_taken.spite`), or is handed a setting when it is made: `folded_lookups`
-  (`folds_the_steps`), `banded_loops` (`follows_element_passes`), `untouched_attributes` (`shrinks_every_class`) and
+  (`folds_the_steps`), `untouched_attributes` (`shrinks_every_class`) and
   `replaced_defaults` (`trims_each_constructor_alone`, `reads_every_attribute`), as `build_plan/contract.md` lists.
 - `proving.spite`: `Proving(proof)`, which registers a proof among the passes.
 - `rewriting.spite` and `function_building.spite`: the two kits a pass that rewrites or builds functions uses.

@@ -3,10 +3,10 @@ var writer = Fixes()
 # ../../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator) {
     var index = 0
-    while index < rule.point_literals.count() {
+    while index < rule.point_literals.count {
         var answer = rule.check_a_rewrite(table, index)
-        if answer.is_fixable() {
-            rewrite(rule, index)
+        if answer.is_fixable {
+            rewrite(table, rule, index)
         } else {
             answer.tell()
         }
@@ -14,18 +14,21 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Decim
     }
 }
 
-func rewrite(rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {
+func rewrite(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {
     var walk = rule.point_walks[index]
     var literal = rule.point_literals[index]
     var decimal = rule.point_types[index]
     var class_name = rule.point_classes[index]
     var function_name = rule.point_functions[index]
-    crash walk and literal and decimal and class_name and function_name
+    crash walk and literal and decimal.class == String and class_name.class == String and function_name.class == String
     var whole = literal.text
     var written = rule.written_with_a_point(literal)
-    literal.kind = 'decimal_literal'
-    literal.text = written
-    literal.written = written
+    var as_written = Symbols.FixesAsWritten(table)
+    var twin = as_written.twin_of(walk.file.path, literal)
+    write_the_point(literal, written)
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        write_the_point(twin, written)
+    }
     var path = walk.file.path
     var problem = Diagnostics.Problem(
         path,
@@ -34,7 +37,13 @@ func rewrite(rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: 
     )
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     problem.is_fix = true
     writer.found_later(walk.file, problem)
+}
+
+func write_the_point(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression, written: String) {
+    literal.kind = 'decimal_literal'
+    literal.text = written
+    literal.written = written
 }

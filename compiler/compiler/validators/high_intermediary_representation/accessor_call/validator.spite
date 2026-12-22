@@ -7,8 +7,8 @@ func check(
     var names = Model.AccessorNames()
     var written_name = names.written_by(callee.name)
     var read_name = names.read_by(callee.name)
-    var is_a_setter = not written_name.is_empty() and call.arguments.count() == 1
-    var is_a_getter = not read_name.is_empty() and call.arguments.is_empty() and function.answer
+    var is_a_setter = not written_name.is_empty and call.arguments.count == 1
+    var is_a_getter = not read_name.is_empty and call.arguments.is_empty and function.answer
     var is_an_accessor = is_a_setter or is_a_getter
     fallback is_an_accessor and is_written_or_made_by_the_compiler(context, function)
     var attribute_name = read_name
@@ -16,7 +16,7 @@ func check(
         attribute_name = written_name
     }
     fallback attribute_name != "type" and attribute_name != "singleton"
-    fallback function.parameters.count() == call.arguments.count()
+    fallback function.parameters.count == call.arguments.count
     var library = Mapping.LibraryFile()
     var path = context.path()
     fallback not library.holds(path)
@@ -39,14 +39,13 @@ func check(
 
 # ../../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func is_written_or_made_by_the_compiler(
-    context: HighIntermediaryRepresentation.Building.Context,
+    _context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel,
 ): Boolean {
     if function.declaration {
         return true
     }
-    var key = function.key()
-    return context.automatic_accessors.contains(key)
+    return false
 }
 
 func check_a_written_attribute(
@@ -54,8 +53,8 @@ func check_a_written_attribute(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): Validators.Answer {
-    var is_a_read = callee.name == "get_attribute" and call.arguments.count() == 1
-    var is_a_write = callee.name == "set_attribute" and call.arguments.count() == 2
+    var is_a_read = callee.name == "get_attribute" and call.arguments.count == 1
+    var is_a_write = callee.name == "set_attribute" and call.arguments.count == 2
     fallback is_a_read or is_a_write
     var named = call.arguments[0]
     if named.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
@@ -93,13 +92,14 @@ func check_a_bare_call(
     var names = Model.AccessorNames()
     var written_name = names.written_by(function.name)
     var read_name = names.read_by(function.name)
-    var is_a_setter = not written_name.is_empty() and call.arguments.count() == 1
-    var is_a_getter = not read_name.is_empty() and call.arguments.is_empty() and function.answer
+    var is_a_setter = not written_name.is_empty and call.arguments.count == 1
+    var is_a_getter = not read_name.is_empty and call.arguments.is_empty and function.answer
     var is_an_accessor = is_a_setter or is_a_getter
     fallback is_an_accessor and is_written_or_made_by_the_compiler(context, function) and context.current_function.name != function.name
     var path = context.path()
     var library = Mapping.LibraryFile()
-    fallback not context.resolver.state.symbols.generated_texts[path] and not library.holds(path)
+    var generated_text = context.resolver.state.symbols.generated_texts[path]
+    fallback generated_text.class != String and not library.holds(path)
     var attribute_name = read_name
     if is_a_setter {
         attribute_name = written_name
@@ -110,7 +110,7 @@ func check_a_bare_call(
     var attribute = context.current_class.attribute_named(attribute_name)
     fallback not attribute or not is_its_own
     var local = context.scope.internal_name_of(attribute_name)
-    fallback not local
+    fallback local.class != String
     if is_a_setter {
         var assigned = call.arguments[0]
         crash assigned
@@ -128,19 +128,19 @@ func check_a_rewrite(
     name: String,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     var names = Model.AccessorNames()
     var attribute_name = names.read_by(name)
-    if call.arguments.count() == 1 {
+    if call.arguments.count == 1 {
         attribute_name = names.written_by(name)
         fallback is_the_whole_statement(context, call)
     }
-    fallback not attribute_name.is_empty() and attribute_name != "type" and attribute_name != "singleton"
-    var reads_itself = call.arguments.is_empty() and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var writes_itself = call.arguments.count() == 1 and writes_a_place(call.callee)
+    fallback not attribute_name.is_empty and attribute_name != "type" and attribute_name != "singleton"
+    var reads_itself = call.arguments.is_empty and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var writes_itself = call.arguments.count == 1 and writes_a_place(call.callee)
     fallback attribute_name != "this" or reads_itself or writes_itself
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
-    fallback sites.tree_of(context)
+    fallback sites.tree_of_a_value(context, call)
     var fixable = Validators.Answer()
     fixable.fix = "write '{attribute_name}' itself"
     return fixable
@@ -185,12 +185,12 @@ func check_a_named_rewrite(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     if callee.name == "set_attribute" {
         fallback is_the_whole_statement(context, call)
     }
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
-    fallback sites.tree_of(context)
+    fallback sites.tree_of_a_value(context, call)
     var fixable = Validators.Answer()
     fixable.fix = "name the attribute itself"
     return fixable

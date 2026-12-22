@@ -3,7 +3,6 @@
 var console = Console()
 var clock = Clock()
 
-var quiet_seconds = 5
 var count_seconds = 10
 var started = clock.now()
 var counted_at = clock.now()
@@ -13,9 +12,8 @@ func reached(phase: String) {
     var now = clock.now()
     var spent = now - started
     var seconds = spent.total('seconds')
-    var on_a_terminal = console.is_a_terminal('error')
     counted_at = now
-    fallback on_a_terminal or seconds >= quiet_seconds
+    fallback console.is_a_terminal('error')
     console.error("spite --hot-reload: {phase} ({seconds} s)")
 }
 
@@ -24,7 +22,7 @@ func counted(phase: String, built: Integer, waiting: Integer, last: String) {
     var now = clock.now()
     var since = now - counted_at
     var waited = since.total('seconds')
-    fallback waited >= count_seconds
+    fallback waited >= count_seconds and console.is_a_terminal('error')
     counted_at = now
     var spent = now - started
     var seconds = spent.total('seconds')

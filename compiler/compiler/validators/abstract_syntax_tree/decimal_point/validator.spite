@@ -22,10 +22,10 @@ func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, deci
     kept_at = Dictionary<String, Boolean>()
     decimal_places.each(note_a_place)
     var index = 0
-    while index < walks.count() {
+    while index < walks.count {
         var walk = walks[index]
         var name = class_names[index]
-        crash name
+        crash name.class == String
         check_walk(walk, name)
         index = index + 1
     }
@@ -33,22 +33,22 @@ func check(walks: List<AbstractSyntaxTree.Walk>, class_names: List<String>, deci
 
 # ../../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func note_a_place(place: String) {
-    var length = place.length()
+    var length = place.length
     if place.starts_with(kept_opening) {
-        var kept_start = kept_opening.length()
+        var kept_start = kept_opening.length
         var kept = place.slice(kept_start, length)
-        crash kept
+        crash kept.class == String
         kept_at[kept] = true
         return
     }
     fallback place.starts_with(whole_opening)
     var parts = place.split(":")
-    var built = parts.last()
-    crash built
-    var built_length = built.length()
-    var whole_start = whole_opening.length()
+    var built = parts.last
+    crash built.class == String
+    var built_length = built.length
+    var whole_start = whole_opening.length
     var at = place.slice(whole_start, length - built_length)
-    crash at
+    crash at.class == String
     decimals_at[at] = built
 }
 
@@ -65,7 +65,7 @@ func check_walk(walk: AbstractSyntaxTree.Walk, name: String) {
 func note_a_range_step(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    fallback expression.is_a_range_literal and expression.arguments.count() == 3
+    fallback expression.is_a_range_literal and expression.arguments.count == 3
     var step = expression.arguments[2]
     range_steps.append(step)
 }
@@ -77,7 +77,7 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback not is_a_range_step(expression)
     fallback is_plain_digits(expression.text)
     var decimal = decimal_of(expression)
-    fallback not decimal.is_empty()
+    fallback not decimal.is_empty
     point_walks.append(walked)
     point_literals.append(expression)
     point_types.append(decimal)
@@ -87,7 +87,7 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
 
 func is_a_range_step(literal: Compiler.Expression): Boolean {
     var index = 0
-    while index < range_steps.count() {
+    while index < range_steps.count {
         var step = range_steps[index]
         if step === literal {
             return true
@@ -99,9 +99,9 @@ func is_a_range_step(literal: Compiler.Expression): Boolean {
 
 func is_plain_digits(text: String): Boolean {
     var digits = text.replace("_", "")
-    fallback not digits.is_empty()
+    fallback not digits.is_empty
     var index = 0
-    while index < digits.length() {
+    while index < digits.length {
         var code = digits.byte_at(index)
         fallback code >= _zero_code and code <= _nine_code
         index = index + 1
@@ -114,7 +114,7 @@ func decimal_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
     var at = "{path}:{literal.line}:{literal.column}:"
     fallback not kept_at.contains(at)
     var built = decimals_at[at]
-    fallback built
+    fallback built.class == String
     return built
 }
 
@@ -123,23 +123,23 @@ func check_a_rewrite(table: Symbols.SymbolTable, index: Integer): Validators.Ans
     var walk = point_walks[index]
     var literal = point_literals[index]
     var decimal = point_types[index]
-    crash walk and literal and decimal
+    crash walk and literal and decimal.class == String
     var held_path = walk.file.path
     var as_written = Symbols.FixesAsWritten(table)
     var written = written_with_a_point(literal)
-    if as_written.may_fix_at(held_path, literal.line) {
+    if as_written.may_fix_the_value(held_path, literal) {
         var fixable = Validators.Answer()
         fixable.fix = "write {written}"
         return fixable
     }
     var held_class = point_classes[index]
     var function_name = point_functions[index]
-    crash held_class and function_name
+    crash held_class.class == String and function_name.class == String
     var words = words_for(literal, decimal)
     var problem = Diagnostics.Problem(held_path, literal.line, words)
     problem.class_name = held_class
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     var refused = Validators.Answer()
     refused.mistakes.append(problem)
     return refused

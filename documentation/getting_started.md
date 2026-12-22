@@ -46,13 +46,13 @@ from nothing, through a chain of older compilers, is not kept working: the lates
 
 ```bash
 cd hello_world
-spite                  # build it and run it: the development build, which reloads every save
+spite                  # build it and run it: the development build, which reloads every save and shows its errors
 spite --release        # the optimised build, run: what you ship and measure
-spite --check          # check that it compiles, build nothing
 spite --build          # build it without running it (with --release, the optimised executable)
 spite --high-ir        # also write the high representation into .spite/build/
 spite --low-ir         # the same for the low representation
 VOLUME=3 spite         # build it and run it with its setting volume
+spite --validate-unreached   # also check the code nothing reaches yet, every file and function; build nothing
 ```
 
 The executable is `hello_world/.spite/build/hello_world.exe` (`hello_world/.spite/build/hello_world` on Linux, already runnable), and its exit code is `0` once the entry constructor returns, or the code a `Program().exit(code)` gives. `spite` runs it attached to your terminal: what it prints appears as it prints it, what you
@@ -69,7 +69,7 @@ seconds and listens for lines of Spite on a free port, which it prints (`spite: 
 fixes into your file and swaps the new code into the running program. `spite --connect --command="..."`, in the
 program's folder, sends a line of Spite to it: the answer says whether your save compiled (the error and the fix to
 write) and what the code now does. A program whose constructor returns ends as written; to keep one open for lines,
-start it with `spite --repl-port=4000`. `--release` is for the final build and for measuring speed. That is how a change is checked: not `spite --check`,
+start it with `spite --repl-port=4000`. `--release` is for the final build and for measuring speed. That is how a change is checked: not `spite --validate-unreached`,
 which compiles everything the program loads each time, and not a fresh build. Several people or agents on one
 program share the one running program. Before calling the work done, run it once from a fresh start and run the
 tests. [repl.md](repl.md) has the details.
@@ -157,8 +157,8 @@ the compiler as plain loops where they are used, so they cost exactly what the l
 ## What the compiler will do to your file
 
 Every compile formats the program's own files first, and may rewrite them: the compiler is the formatter, there
-is one style, and nothing turns it off ([style.md](style.md)). `spite --check` formats and checks the program
-without building it ([compiler.md](compiler.md#formatting)). The compiler will also rewrite or refuse things other languages accept: it
+is one style, and nothing turns it off ([style.md](style.md)). `spite --validate-unreached` formats and checks every file
+of the program, reached or not, without building it ([compiler.md](compiler.md#formatting)). The compiler will also rewrite or refuse things other languages accept: it
 renames an abbreviated local and removes a blank line inside a function, and it refuses an abbreviated attribute, a
 variable a call writes that nobody reads, a call passed straight into another call, an object constructed and thrown
 away. A refusal comes with an error that says exactly what to write instead. There

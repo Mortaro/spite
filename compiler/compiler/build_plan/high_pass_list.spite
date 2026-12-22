@@ -17,6 +17,8 @@ func HighPassList(plan: BuildPlan) {
     passes.register(fixpoint_worklists)
     register_the_observers()
     if whole {
+        var renewed_lists = HighOptimizationPasses.RenewedLists.Pass()
+        passes.register(renewed_lists)
         var folded_runs = HighOptimizationPasses.FoldedRuns.Pass()
         passes.register(folded_runs)
         var children_stay_with_their_owner = Proofs.ChildrenStayWithTheirOwner.Proof()
@@ -32,6 +34,8 @@ func HighPassList(plan: BuildPlan) {
         passes.register(passed_constants)
         var literal_answers = HighOptimizationPasses.LiteralAnswers.Pass()
         passes.register(literal_answers)
+        var emptied_calls = HighOptimizationPasses.EmptiedCalls.Pass()
+        passes.register(emptied_calls)
     }
     var folded_lookups = HighOptimizationPasses.FoldedLookups.Pass(not plan.swaps)
     passes.register(folded_lookups)
@@ -43,8 +47,13 @@ func HighPassList(plan: BuildPlan) {
     passes.register(setup_list_calls)
     var fused_chains = HighOptimizationPasses.FusedChains.Pass(alone)
     passes.register(fused_chains)
+    if whole {
+        var banded_walks = Proofs.BandedWalks.Proof()
+        var proving_banded_walks = HighOptimizationPasses.Proving(banded_walks)
+        passes.register(proving_banded_walks)
+    }
     if not alone {
-        var banded_loops = HighOptimizationPasses.BandedLoops.Pass(whole)
+        var banded_loops = HighOptimizationPasses.BandedLoops.Pass()
         passes.register(banded_loops)
     }
     if whole {
@@ -56,6 +65,8 @@ func HighPassList(plan: BuildPlan) {
         register_what_leaves_out_the_unread()
     }
     register_the_constant_texts()
+    var appended_texts = HighOptimizationPasses.AppendedTexts.Pass()
+    passes.register(appended_texts)
     if whole {
         var set_lists = Proofs.SetLists.Proof()
         var proving_set_lists = HighOptimizationPasses.Proving(set_lists)
@@ -81,6 +92,8 @@ func HighPassList(plan: BuildPlan) {
         passes.register(split_classes)
         var static_singletons = HighOptimizationPasses.StaticSingletons.Pass()
         passes.register(static_singletons)
+        var late_defaults = HighOptimizationPasses.LateDefaults.Pass()
+        passes.register(late_defaults)
     }
     var call_assignments = HighOptimizationPasses.CallAssignments.Pass()
     passes.register(call_assignments)

@@ -13,13 +13,14 @@ func OwnEntries(starting_flag: String) {
 }
 
 func entry_text(tested: Compiler.Value): String {
+    var language_names = Model.LanguageNames()
     if tested.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = local_values[tested.name]
         fallback held
         return entry_text(held)
     }
     fallback tested.class == HighIntermediaryRepresentation.Values.Call
-    fallback tested.function.name == "get_at" and tested.function.owner.starts_with("Dictionary_of_")
+    fallback tested.function.name == language_names.get_at_name and tested.function.owner.starts_with("Dictionary_of_")
     var key = tested.arguments[0]
     crash key
     return pair_text(tested.receiver, key)
@@ -32,10 +33,11 @@ func pair_text(receiver: Compiler.Value?, value: Compiler.Value): String {
 }
 
 func appends(statement: Compiler.Statement, receiver_text: String, value_text: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value
     fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "append" and statement.value.arguments.count() == 1
+    fallback statement.value.function.name == library_members.list_append and statement.value.arguments.count == 1
     var argument = statement.value.arguments[0]
     var appended_to = printer.value_text(statement.value.receiver)
     var appended = printer.value_text(argument)
@@ -45,10 +47,10 @@ func appends(statement: Compiler.Statement, receiver_text: String, value_text: S
 func first_pass_entries_of(built: HighIntermediaryRepresentation.HighFunction): List<String> {
     var found = List<String>()
     var index = 0
-    while index < built.body.statements.count() {
+    while index < built.body.statements.count {
         var statement = built.body.statements[index]
         var entry = missing_entry_tested(statement)
-        if not entry.is_empty() {
+        if not entry.is_empty {
             found.append(entry)
         }
         if has_a_return(statement) {
@@ -73,7 +75,7 @@ func covered_creation(block: HighIntermediaryRepresentation.Statements.Block, pl
     var statement = block.statements[place]
     crash statement
     var entry = missing_entry_tested(statement)
-    fallback not entry.is_empty()
+    fallback not entry.is_empty
     var next = place + 1
     fallback a_once_region_follows(block, next, entry)
     return entry
@@ -86,7 +88,7 @@ func a_once_region_follows(
 ): Boolean {
     var entry_names = List<String>()
     var index = from
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         note_an_entry_name(statement, entry, entry_names)
         if statement.class == HighIntermediaryRepresentation.Statements.Assign {
@@ -109,12 +111,13 @@ func note_an_entry_name(statement: Compiler.Statement, entry: String, entry_name
 }
 
 func opens_the_entry_region(statement: Compiler.Statement, entry_names: List<String>): Boolean {
+    var language_names = Model.LanguageNames()
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
     fallback statement.condition
     fallback statement.condition.class == HighIntermediaryRepresentation.Values.Negation
     fallback statement.condition.negated
     fallback statement.condition.negated.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.condition.negated.function.name == "contains" and statement.condition.negated.arguments.count() == 1
+    fallback statement.condition.negated.function.name == language_names.contains_name and statement.condition.negated.arguments.count == 1
     fallback statement.condition.negated.receiver
     fallback statement.condition.negated.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback entry_names.contains(statement.condition.negated.receiver.name)
@@ -132,7 +135,7 @@ func runs_the_region(
     var is_appended = false
     var is_flagged = false
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if appends(statement, receiver_text, value_text) {
             is_appended = true
@@ -170,7 +173,7 @@ func is_a_new_empty_list(value: Compiler.Value): Boolean {
         made = held
     }
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback made.arguments.is_empty() and not made.constructor
+    fallback made.arguments.is_empty and not made.constructor
     return made.value_type.name.starts_with("List_of_")
 }
 

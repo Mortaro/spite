@@ -18,11 +18,26 @@ func check_a_name(
 }
 
 # ../../../../../documentation/reflection.md#known-only-at-run-time
+func check_a_function_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    model: Model.ClassModel,
+    name: String,
+    indexed: String,
+): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    fallback name.starts_with("_") and model.file.path != context.current_class.file.path
+    return rules.mistake(
+        context,
+        "'{indexed}' names '{name}', which is private to {model.shown}: a name starting with '_' is named in 'functions[\"{name}\"]' only inside {model.shown}'s own functions",
+    )
+}
+
+# ../../../../../documentation/reflection.md#known-only-at-run-time
 func check_a_listing(context: HighIntermediaryRepresentation.Building.Context, listed: String): Validators.Answer {
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(
         context,
-        "'{listed}' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, '{listed}.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, '{listed}[\"health\"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys()'",
+        "'{listed}' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, '{listed}.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, '{listed}[\"health\"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys'",
     )
 }
 
@@ -34,7 +49,7 @@ func check_a_walk(
     walker: Model.FunctionModel?,
     walker_text: String,
 ): Validators.Answer {
-    if walker_text.is_empty() {
+    if walker_text.is_empty {
         return check_a_listing(context, listed)
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
@@ -52,7 +67,7 @@ func check_a_walk(
             "'{walk}' is handed '{walker_text}', which names no function: hand it the function to call on each attribute, taking the 'Spite.Attribute<...>' it reads",
         )
     }
-    var taken_count = walker.parameters.count()
+    var taken_count = walker.parameters.count
     if taken_count != 1 {
         return rules.mistake(
             context,

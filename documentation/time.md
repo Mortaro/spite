@@ -25,8 +25,8 @@ compiler places it ([memory.md](memory.md#memory-belongs-to-the-compiler)).
 | `Clock()` | `now()` for the wall clock, and elapsed time for measuring | |
 | `Benchmark(work)` | one run of a function, timed | what it answered and a `Duration` |
 
-The zone-less types are spelled `Date`, `Time` and `DateTime`. The `Local` spellings other libraries use are errors that
-name the right one: `LocalDate` is "'LocalDate' is spelled 'Date'", and the same for `LocalTime` and `LocalDateTime`.
+The zone-less types are spelled `Date`, `Time` and `DateTime`. The `Local` spellings other libraries use,
+`LocalDate`, `LocalTime` and `LocalDateTime`, are unknown types here.
 Their parts are attributes: `year`, `month` and `day` of a `Date`; `hour`, `minute`, `second`, `nanosecond` and
 `second_of_day` of a `Time`; `date` and `time` of a `DateTime`. All three compare with `==`, `<` and `>`.
 
@@ -218,7 +218,7 @@ reads as `null`.
 ## Time zones
 
 `TimeZones()` is the database. `find(identifier)` answers the zone with an IANA identifier such as
-`"America/New_York"`, or `null` when the database has none by that identifier; `utc()` is UTC;
+`"America/New_York"`, or `null` when the database has none by that identifier; `utc` is UTC;
 `fixed_offset(offset)` is a zone that is
 always the same distance from UTC; `system()` is the zone the machine is set to, for showing times to the person
 at it, or `null` when the system cannot name or open it. Nothing uses it unless it is asked for by name, so a program never depends on the machine's zone by
@@ -337,7 +337,7 @@ func TimeOffsets() {
     var launch = Instant(launch_since_1970)
     var india_offset = Duration(_india_offset_minutes, 'minutes')
     var india = zones.fixed_offset(india_offset)
-    var universal = zones.utc()
+    var universal = zones.utc
     var india_text = launch.to_string_in(india)
     var universal_text = launch.to_string_in(universal)
     console.print(india.identifier, india_text, universal.identifier, universal_text)
@@ -379,7 +379,7 @@ known up to when they were written, on every system: a future law change is not 
 
 ## Text
 
-Time text is ISO 8601 as RFC 3339 and RFC 9557 profile it. Writing is every type's `to_string()`; reading is
+Time text is ISO 8601 as RFC 3339 and RFC 9557 profile it. Writing is every type's text, `String(from:)`; reading is
 each type's conversion from text, as `Integer`'s and `Color`'s are, each answering `null` for text that is not
 exactly that type:
 

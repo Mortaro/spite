@@ -27,16 +27,10 @@ func check_call(
 ) {
     var callee = call.callee
     var makes_a_buffer = callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.name == "Buffer"
-    if makes_a_buffer and not call.arguments.is_empty() {
+    if makes_a_buffer and not call.arguments.is_empty {
         refuse(
             found,
             "a Buffer is made with 'Buffer()': how much room it keeps is the compiler's. Room for C to write into is a room declared in its library's functions",
-        )
-    }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "take_written" {
-        refuse(
-            found,
-            "'take_written' is gone: what C writes into a room is read back by the compiler, so declare the room in its library's functions and read the room 'call()' answers",
         )
     }
 }
@@ -45,6 +39,6 @@ func refuse(found: AbstractSyntaxTree.Walk.Found.Expression, text: String) {
     var problem = Diagnostics.Problem(walk.file.path, found.line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name
-    problem.is_among_the_attributes = found.function_name.is_empty()
+    problem.is_among_the_attributes = found.function_name.is_empty
     gathered.mistakes.append(problem)
 }
