@@ -426,6 +426,17 @@ The exit code is then 1. A mistake in a flag is told before anything is read:
 - A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
   (`--release --repl`) are refused.
 
+### Nothing nests more than 256 levels deep
+
+Parentheses, list and dictionary brackets, blocks, tags, the types inside `<...>` and the holes of a text each add a
+level, and 256 levels is the limit for all of them, in every build and on every system. A program that nests deeper is
+refused at the place where it passes 256, with one error, instead of running the compiler out of stack or time:
+
+    <path>:<line>: error: this nests more than 256 levels deep, the limit for everything that nests ...
+
+No program written by hand comes near it. A generated one gives an inner part a name of its own with `var` and nests that
+name. A chain of operators, as in `a + b + c`, is not nesting: it may be as long as you like.
+
 ## How many errors are listed
 
 One compile tells you as much as it can:

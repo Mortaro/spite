@@ -140,7 +140,8 @@ again. Every error comes as `path:line: error: message (in Class.function)` and 
 that, and nothing cleverer. A compile lists its errors together, at most 25 in the program, followed by `and N more in
 the program`, so fix them all before compiling again. A file that does not read lists every mistake in it at once:
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
-mistake, one for each broken statement. A later stage does not run on a broken input: type errors come
+mistake, one for each broken statement. Nothing nests more than 256 levels deep (parentheses, brackets, blocks, tags,
+types, text holes); a generated file names an inner part with `var` instead. A later stage does not run on a broken input: type errors come
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
 be null) once it builds, so a clean list can be followed by a new one. In a running `--hot-reload` session a public
 attribute nobody reads yet is told with its line but the save still goes in and nothing is removed, so write it, save,
