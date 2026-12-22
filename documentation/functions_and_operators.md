@@ -1159,7 +1159,9 @@ fixed: 'hero.full_name()' calls what Hero answers as an attribute; wrote 'hero.f
 ```
 
 Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a function: write
-'hero.full_name', with no parentheses`.
+'hero.full_name', with no parentheses`. A name holding a function or a class is called: `shelf.kind()` with
+`var kind: Class = Rock` makes a `Rock`, and so does a getter answering a `Class`
+([reflection.md](reflection.md#a-call-built-before-it-runs)).
 
 ## Use the operator, not its function
 

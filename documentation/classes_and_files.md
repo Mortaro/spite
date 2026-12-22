@@ -84,7 +84,7 @@ folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
 the capital in front of a lowercase letter starts the next. So the file of `XYPlot` is `xy_plot.spite`, and writing
 `XYPlot` or `XyPlot` names the class of `xy_plot.spite`, which the compiler calls `XyPlot`, its file's name in
-`pascal_case`. The rule is the library's `snake_case`, which anyone can call
+`pascal_case`. So `func XYPlot()` in that file is its constructor, and the formatter writes it `func XyPlot()`. The rule is the library's `snake_case`, which anyone can call
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case` is `"xy_plot"`.
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry

@@ -715,6 +715,13 @@ func call_a_filler(
         member_name = "get_{member_name}"
     }
     var key = "{filler.name}.{member_name}"
+    var answer_type = filling_answer(filling_class, member_name)
+    if answer_type and presence < 0 and is_boxed_when_read(answer_type, call.value_type) {
+        call_and_box(key, passed, answer_type, call.value_type, target)
+        lowering.jump_to(after)
+        lowering.switch_to(next)
+        return
+    }
     if state.resumable_mode and lowering.is_resumable(key) {
         var working = Working(lowering)
         working.waited_into(key, passed, target, presence)
@@ -726,6 +733,42 @@ func call_a_filler(
     lowering.emit(called)
     lowering.jump_to(after)
     lowering.switch_to(next)
+}
+
+func filling_answer(filling_class: Model.ClassModel?, member_name: String): Model.Type? {
+    fallback filling_class
+    var function = filling_class.function_named(member_name)
+    fallback function
+    return function.answer
+}
+
+# ../../../../documentation/values_and_types.md#what-fits-a-type
+func call_and_box(key: String, passed: List<Integer>, answer_type: Model.Type, read: Model.Type, target: Integer) {
+    var lowering = FunctionLowering(state)
+    var answered = lowering.new_register()
+    var answered_presence = -1
+    if lowering.travels_as_two_words(answer_type) {
+        answered_presence = lowering.new_register()
+    }
+    if state.resumable_mode and lowering.is_resumable(key) {
+        var working = Working(lowering)
+        working.waited_into(key, passed, answered, answered_presence)
+    } else {
+        var called = LowIntermediaryRepresentation.Instructions.Call(answered, key, passed, answered_presence, false)
+        lowering.emit(called)
+    }
+    var made = Lowered(answered, answered_presence)
+    made.owned = lowering.counts_an_answer(answer_type)
+    var boxed = boxed_answer(made, answer_type, read)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, boxed.value)
+    lowering.emit(copied)
+}
+
+func boxed_answer(made: Lowered, answer_type: Model.Type, read: Model.Type): Lowered {
+    if read.is_nullable and answer_type.is_nullable {
+        return boxed_into_a_maybe(made, answer_type)
+    }
+    return boxed_into_a_shape(made, answer_type)
 }
 
 # ../../../../documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type

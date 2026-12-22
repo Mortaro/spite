@@ -131,6 +131,14 @@ func may_answer_an_index(written: String, written_in: String): Boolean {
     return answer
 }
 
+# ../cache/contract.md#the-checked-entry
+func is_a_stored_member(written: String, member: String, written_in: String): Boolean {
+    var members = StoredMembers(symbols)
+    var answer = members.is_stored(written, member, written_in)
+    note("stored\t{written} {member}\t{written_in}", answer)
+    return answer
+}
+
 # ../cache/contract.md#the-fixed-entry
 func rewrites_a_load(keyword: String, written: String): Boolean {
     var answer = false
@@ -188,6 +196,12 @@ func answer_now(question: String): String {
     if kind == "indexed" {
         var may_answer = may_answer_an_index(written, written_in)
         return yes_or_no(may_answer)
+    }
+    if kind == "stored" {
+        var parts_written = written.split(" ")
+        crash parts_written.count == 2
+        var stored = is_a_stored_member(parts_written[0], parts_written[1], written_in)
+        return yes_or_no(stored)
     }
     if kind == "load rewrites" {
         var rewrites = rewrites_a_load(written_in, written)

@@ -52,7 +52,11 @@ declared in monster.spite: true
 
 `Monster` read as a value is its `Class`. `.attributes` and `.functions` are dictionaries keyed by the member's
 name, so `each` walks them and `[]` with a name answers the member or `null`. Every member of a reflection object is read as an
-attribute, with no `()`, and none of them can be assigned. A list member template works on them like on any list,
+attribute, with no `()`, and none of them can be assigned. `.functions` lists the functions the class writes and,
+after them, the ones the compiler writes for every class: a getter and a setter for each attribute the class does not
+write one for ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)),
+`equals`, `copy` and `deep_copy`, so a walk over a class's functions meets those too. Only what a call reaches is
+built, so a class whose `copy` nobody calls carries none. A list member template works on them like on any list,
 so the names of every attribute are one call:
 
 ```gdscript
@@ -1616,7 +1620,9 @@ reflection on it is ordinary code that costs nothing at run time:
   where a type is (`List<kind>`, or `func made(kind: Class): kind`) is `'kind' is not a class known while
   compiling, so it cannot be a type here`.
 - **Asking a constant list is a constant too**: `Part.nested_classes.is_empty` folds, as
-  do `count`, `filter(...)` over the list and `map_names()`, so an `if` on them keeps one branch and the branch
+  do `count`, `count_name_starts_with(...)`, `filter(...)` over the list and `map_names()`, and so does `+`, `-` or `*` of
+  such a count with another known whole number while the answer fits an `Integer` (`folder.functions.count >
+  equality + copies` in a copy is `true` or `false`), so an `if` on them keeps one branch and the branch
   not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
   (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first`, `last` and a
   name answer it as a `T?` proven present, so a `crash` on a `var` holding one is already proven and is removed;

@@ -4,7 +4,7 @@ var source = "compiler member"
 func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     remove_the_written(tree)
     fallback tree.namespace != "String"
-    fallback not declares(tree.declarations, "get_attributes")
+    fallback not declares_by_name(tree.declarations, "get_attributes")
     var written = tree.declarations.copy()
     var index = 0
     while index < written.count {
@@ -15,17 +15,17 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
         index = index + 1
     }
     fallback not written.is_empty and not holds_a_singleton_marker(written)
-    fallback not declares(written, "set_this")
+    fallback not declares_by_name(written, "set_this")
     var first_line = first_line_of(written)
-    if not declares(written, "equals") {
+    if not declares_by_name(written, "equals") {
         var equality = equals_of(tree, written, first_line)
         tree.declarations.append(equality)
     }
-    if not declares(written, "copy") {
+    if not declares_by_name(written, "copy") {
         var shallow = copy_of(tree, written, "copy", "_copy_of_this", first_line)
         tree.declarations.append(shallow)
     }
-    if not declares(written, "deep_copy") {
+    if not declares_by_name(written, "deep_copy") {
         var deep = copy_of(tree, written, "deep_copy", "_deep_copy_of_this", first_line)
         tree.declarations.append(deep)
     }
@@ -65,6 +65,19 @@ func write_the_accessors(
         var setter = setter_of(tree, attribute, setter_name)
         tree.declarations.append(setter)
     }
+}
+
+# ../../../documentation/functions_and_operators.md#every-class-has-equals
+func declares_by_name(written: List<Compiler.Declaration>, name: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var declaration = written[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/metaprogramming.md

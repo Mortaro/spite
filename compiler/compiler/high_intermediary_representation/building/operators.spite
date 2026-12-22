@@ -1926,7 +1926,64 @@ func with_its_links(condition: Compiler.Expression?): Compiler.Expression? {
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         return linked_member(condition.target, condition)
     }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and proves_its_links(condition) {
+        var links = links_of_a_class_test(condition)
+        return linked_member(links, condition)
+    }
     return condition
+}
+
+# ../../../documentation/proofs.md#narrowing-a-t
+func proves_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test
+    var names = Model.LanguageNames()
+    var right = binary.right
+    var asks_null = right.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and right.name == names.null_class
+    if asks_null {
+        return binary.operator == 'not_equal'
+    }
+    return binary.operator == 'equal_equal'
+}
+
+func links_of_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var asked = binary.left
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
+    var tested = asked.target
+    if tested.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return tested.target
+    }
+    fallback tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return tested.target
+}
+
+# ../../../documentation/proofs.md#narrowing-a-t
+func enter_the_links_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    context.scope.enter()
+    var prefixes = List<Compiler.Expression>()
+    var links = links_of_a_class_test(binary)
+    fallback collect_prefixes(links, prefixes)
+    var narrowed = List<Compiler.Expression>()
+    narrow_the_links(prefixes, narrowed)
+}
+
+func narrow_the_links(prefixes: List<Compiler.Expression>, narrowed: List<Compiler.Expression>) {
+    var state = StatementsState()
+    state.start_from(context)
+    var statements = Statements(state)
+    var index = 0
+    while index < prefixes.count {
+        var prefix = prefixes[index]
+        var probed = values.value_of(prefix, null)
+        if probed.value_type.is_nullable {
+            narrowed.append(prefix)
+            var printer = Printers.Spite.ExpressionPrinter(prefix)
+            var printed = printer.text()
+            var path = statements.path_of(prefix, printed)
+            var present = probed.value_type.present()
+            context.scope.narrow(path, present)
+        }
+        index = index + 1
+    }
 }
 
 func linked_member(target: Compiler.Expression?, member: Compiler.Expression): Compiler.Expression {
@@ -1939,19 +1996,7 @@ func linked_member(target: Compiler.Expression?, member: Compiler.Expression): C
     context.pending = List<Compiler.Statement>()
     context.scope.enter()
     var chosen = List<Compiler.Expression>()
-    var index = 0
-    while index < prefixes.count {
-        var prefix = prefixes[index]
-        var probed = values.value_of(prefix, null)
-        if probed.value_type.is_nullable {
-            chosen.append(prefix)
-            var printer = Printers.Spite.ExpressionPrinter(prefix)
-            var path = printer.text()
-            var present = probed.value_type.present()
-            context.scope.narrow(path, present)
-        }
-        index = index + 1
-    }
+    narrow_the_links(prefixes, chosen)
     context.scope.leave()
     context.pending = outer_pending
     if chosen.is_empty {
