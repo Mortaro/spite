@@ -1,0 +1,130 @@
+# ../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback
+func needs_an_earlier_side(condition: Compiler.Expression): Boolean {
+    var sides = List<Compiler.Expression>()
+    add_the_sides(condition, sides)
+    var index = 0
+    while index < sides.count() - 1 {
+        var side = sides[index]
+        crash side
+        var tested = tested_path_of(side)
+        if not tested.is_empty() and a_later_side_reads(sides, index + 1, tested) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func add_the_sides(condition: Compiler.Expression?, sides: List<Compiler.Expression>) {
+    crash condition
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and' {
+        add_the_sides(condition.left, sides)
+        add_the_sides(condition.right, sides)
+        return
+    }
+    sides.append(condition)
+}
+
+func a_later_side_reads(sides: List<Compiler.Expression>, start: Integer, path: String): Boolean {
+    var index = start
+    while index < sides.count() {
+        if reads_the_path(sides[index], path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback
+func tested_path_of(side: Compiler.Expression): String {
+    var tested = tested_of(side)
+    fallback tested
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    return printer.text()
+}
+
+func tested_of(side: Compiler.Expression): Compiler.Expression? {
+    if side.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return tested_of_a_comparison(side)
+    }
+    if side.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return tested_of_a_call(side)
+    }
+    fallback is_a_path(side)
+    return side
+}
+
+func tested_of_a_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = binary.left
+    crash left
+    if binary.operator == 'equal_equal' and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback left.name == "class"
+        return left.target
+    }
+    fallback binary.operator == 'not_equal'
+    var right = binary.right
+    fallback right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and right.kind == 'keyword_null'
+    return left
+}
+
+func tested_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Expression? {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "satisfies_type"
+    var asked = callee.target
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
+    return asked.target
+}
+
+func is_a_path(expression: Compiler.Expression?): Boolean {
+    var is_a_name = expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var is_a_member = expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return is_a_name or is_a_member or expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+}
+
+func reads_the_path(expression: Compiler.Expression?, path: String): Boolean {
+    fallback expression
+    if is_a_path(expression) and is_below(expression, path) {
+        return true
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return either_reads(expression.left, expression.right, path)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return reads_the_path(expression.operand, path)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return reads_the_path(expression.target, path)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return either_reads(expression.target, expression.index, path)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return a_call_reads(expression, path)
+    }
+    return false
+}
+
+func either_reads(first: Compiler.Expression?, second: Compiler.Expression?, path: String): Boolean {
+    return reads_the_path(first, path) or reads_the_path(second, path)
+}
+
+func a_call_reads(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, path: String): Boolean {
+    if reads_the_path(call.callee, path) {
+        return true
+    }
+    var index = 0
+    while index < call.arguments.count() {
+        if reads_the_path(call.arguments[index], path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_below(expression: Compiler.Expression, path: String): Boolean {
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    var shown = printer.text()
+    return shown == path or shown.starts_with("{path}.") or shown.starts_with("{path}[")
+}
