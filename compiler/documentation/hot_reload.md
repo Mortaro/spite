@@ -704,7 +704,8 @@ reload fills, the text settles and the settling find nothing to do) and which pr
 A reload asked when no program file differs from the digest the server kept, and no file of the program's folders
 is one the server never built (`QuickReload.adds_a_file` maps the folders again), answers `unchanged`: nothing is
 built, lowered or swapped, and no checks run after it, unless a newer question stopped the last ones. A new file
-answers `full`.
+answers `full`. A compile that finds no file changed (a typed line the same as the one before) answers `unchanged` after
+the line's `session` lines, so the console still shows the class of what it answers.
 
 ## A new private function is swapped in
 
