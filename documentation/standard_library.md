@@ -798,7 +798,10 @@ A command that names a file is written the way its system spells a path, so `Pro
 a folder that does not exist is a child that could not start: `run()` answers `null`. `environment_variables` are
 handed to the system with the child, as its environment, never written into a command line: on Windows a name is
 matched without regard to case, as Windows does, so `path` replaces `PATH`. A name that is empty or holds a `=`, and
-a name or value that holds a NUL, cannot be an environment variable, and the child is not started.
+a name or value that holds a NUL, cannot be an environment variable, and the child is not started. On Linux and macOS
+the child starts through the shell, which drops a name it cannot hold, so there a name must be letters, digits and
+`_`, not starting with a digit (`MY_SETTING`); any other name, `A&B` or `my-setting`, is not started either, never a
+variable that silently does not arrive.
 
 The output is read as it arrives, up to 64 KiB at a time, and each
 piece appended in place, so reading 50 MB takes as long as the child takes to write it. It is kept as bytes, and
