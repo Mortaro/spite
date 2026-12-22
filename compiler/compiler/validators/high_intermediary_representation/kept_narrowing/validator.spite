@@ -77,6 +77,24 @@ func check_a_write(
     )
 }
 
+# ../../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func check_a_direct_write(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    changed: String,
+    index: Integer,
+): Validators.Answer {
+    fixes.a_narrowing_was_taken_back()
+    var line = read.call_lines[index]
+    crash line.class == Integer
+    return mistake_inside(
+        read.path,
+        line,
+        read.owner,
+        read.function_name,
+        "this write inside this loop may change '{changed}', which undoes what was proven about '{read.shown}' before the loop, and the next pass would read it unproven: prove it inside the loop instead",
+    )
+}
+
 # ../../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func check_a_getter_with_an_effect(
     read: HighIntermediaryRepresentation.NarrowedRead,

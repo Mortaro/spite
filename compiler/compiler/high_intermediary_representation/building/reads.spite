@@ -226,6 +226,11 @@ func getter_read(getter: Model.FunctionModel, target: Compiler.Value, path: Stri
     var no_arguments = List<Compiler.Expression>()
     var read = calls.called(getter, target, no_arguments)
     var narrowed_type = context.scope.narrowed_type_of(path)
+    if narrowed_type and path == context.rechecked_path {
+        note_a_getter_read(read, path, narrowed_type)
+        note_the_kept_read()
+        return read
+    }
     if narrowed_type {
         note_a_getter_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
@@ -480,6 +485,10 @@ func note_a_rechecked_read(value: Compiler.Value, path: String, narrowed_type: M
     var reads_before = context.narrowed_reads.count
     note_a_narrowed_read(value, path, narrowed_type)
     fallback context.narrowed_reads.count > reads_before
+    note_the_kept_read()
+}
+
+func note_the_kept_read() {
     crash context.narrowed_reads.last
     context.narrowed_reads.last.is_a_new_check = true
     fallback context.rechecked_site
@@ -492,6 +501,7 @@ func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Mo
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     var getters = HighIntermediaryRepresentation.PathGetters(context.program)
+    getters.asks_the_item_readers = context.is_in_the_programs_own_file()
     getters.gather(value.object)
     fallback start < end or not context.loop_bases.is_empty or getters.runs_one
     var read = read_since_its_check(path, value.attribute, narrowed_type)
@@ -518,6 +528,19 @@ func read_since_its_check(
     attribute: Model.AttributeModel,
     narrowed_type: Model.Type,
 ): HighIntermediaryRepresentation.NarrowedRead {
+    var read = read_so_far(path, attribute)
+    read.start = context.scope.stamp_of(path)
+    read.asks_every_step = context.scope.proves_a_step_later(path, read.start)
+    read.proven_in_frame = context.scope.frame_of(path)
+    read.narrowed_type = narrowed_type
+    read.line = context.line
+    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+    read.owner = every_rule.plain_class_name(context.current_class.shown)
+    read.function_name = every_rule.shown_function_name(context.current_function)
+    return read
+}
+
+func read_so_far(path: String, attribute: Model.AttributeModel): HighIntermediaryRepresentation.NarrowedRead {
     var read = HighIntermediaryRepresentation.NarrowedRead(path, attribute)
     read.calls = context.logged_calls
     read.function_key = context.current_function.key()
@@ -528,20 +551,13 @@ func read_since_its_check(
     read.left_ends = context.left_ends
     read.other_branch_starts = context.other_branch_starts.copy()
     read.other_branch_ends = context.other_branch_ends.copy()
-    read.start = context.scope.stamp_of(path)
-    read.proven_in_frame = context.scope.frame_of(path)
     read.end = context.logged_calls.count
     read.loop_end = read.end
     read.loop_start = context.innermost_loop_start
-    read.narrowed_type = narrowed_type
-    read.line = context.line
     read.path = context.path()
     read.is_in_the_programs_own_file = context.is_in_the_programs_own_file()
     read.shared_lists = context.shared_lists
     read.shared_types = context.shared_types
-    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
-    read.owner = every_rule.plain_class_name(context.current_class.shown)
-    read.function_name = every_rule.shown_function_name(context.current_function)
     return read
 }
 
@@ -582,32 +598,17 @@ func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighI
     crash line.class == Integer
     var frame = context.scope.copied_frames[internal_name]
     crash frame.class == Integer
-    var read = HighIntermediaryRepresentation.NarrowedRead(internal_name, attribute)
-    read.calls = context.logged_calls
-    read.function_key = context.current_function.key()
-    read.call_lines = context.logged_lines
-    read.let_go_points = context.let_go_points
-    read.writes = context.logged_writes
-    read.left_starts = context.left_starts
-    read.left_ends = context.left_ends
-    read.other_branch_starts = context.other_branch_starts.copy()
-    read.other_branch_ends = context.other_branch_ends.copy()
+    var read = read_so_far(internal_name, attribute)
     read.start = start
     read.proven_in_frame = frame
-    read.end = context.logged_calls.count
-    read.loop_end = read.end
-    read.loop_start = context.innermost_loop_start
-    read.path = context.path()
-    read.is_in_the_programs_own_file = context.is_in_the_programs_own_file()
-    read.shared_lists = context.shared_lists
-    read.shared_types = context.shared_types
     read.copy_line = line
     read.path_value = context.scope.copied_values[internal_name]
     return read
 }
 
 func note_a_loop_read(path: String) {
-    fallback not context.loop_bases.is_empty
+    fallback context.loop_bases.last.class == Integer
+    fallback context.scope.frame_of(path) < context.loop_bases.last
     fallback not context.loop_reads.contains(path)
     context.loop_reads.append(path)
 }

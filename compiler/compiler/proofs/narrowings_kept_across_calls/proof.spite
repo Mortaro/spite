@@ -25,15 +25,13 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     assignments.logged_function_key = read.function_key
     if not read.watched_lists.is_empty {
         check_an_item_read(read)
-        check_the_items_on_the_way(read)
-        return
     }
     check_the_items_on_the_way(read)
     check_the_getters_on_the_path(read)
     if not read.getter.is_empty {
         check_a_getter_read(read)
-        return
     }
+    fallback read.watched_lists.is_empty
     var attributes = writes.attributes_of(read, high.model)
     var index = read.start
     while index < read.loop_end {
@@ -69,6 +67,31 @@ func check_the_items_on_the_way(read: HighIntermediaryRepresentation.NarrowedRea
 
 func shrink_key_of(read: HighIntermediaryRepresentation.NarrowedRead, shown: String, index: Integer): String {
     return "{read.path}|{read.function_key}|{read.line}|{index}|{shown}"
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func note_a_told_item(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
+    fallback read.item_read
+    var key = shrink_key_of(read, read.shown, index)
+    told_shrinks.append(key)
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func is_told_of_an_item(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer): Boolean {
+    var here = shrink_key_of(read, "", index)
+    var place = 0
+    while place < told_shrinks.count {
+        var told_key = told_shrinks[place]
+        if told_key.starts_with(here) {
+            var shown = told_key.slice(here.length, told_key.length)
+            crash shown.class == String
+            if read.shown.starts_with("{shown}.") or read.shown.starts_with("{shown}[") {
+                return true
+            }
+        }
+        place = place + 1
+    }
+    return false
 }
 
 func check_what_moves_an_item(
@@ -123,11 +146,14 @@ func check_the_getters_on_the_path(read: HighIntermediaryRepresentation.Narrowed
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func check_a_getter_read(read: HighIntermediaryRepresentation.NarrowedRead) {
-    var rule_answer = rule.check_a_getter_with_an_effect(read, assignments)
-    rule_answer.tell()
-    var has_an_effect = assignments.may_have_an_effect(read.getter)
-    fallback not has_an_effect
-    var attributes = assignments.attributes_read_by(read.getter)
+    var path_getters = HighIntermediaryRepresentation.PathGetters(high.model)
+    var is_the_librarys = path_getters.is_a_library_item_reader(read.getter)
+    if read.watched_lists.is_empty and not is_the_librarys and not is_told_of_an_item(read, -1) {
+        report_an_effect(read)
+    }
+    fallback is_the_librarys or not assignments.may_have_an_effect(read.getter)
+    var every = assignments.attributes_read_by(read.getter)
+    var attributes = path_getters.attributes_behind(read, every)
     var index = read.start
     while index < read.loop_end {
         var value = read.calls[index]
@@ -139,15 +165,24 @@ func check_a_getter_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     }
 }
 
+func report_an_effect(read: HighIntermediaryRepresentation.NarrowedRead) {
+    fallback assignments.may_have_an_effect(read.getter)
+    note_a_told_item(read, -1)
+    var rule_answer = rule.check_a_getter_with_an_effect(read, assignments)
+    rule_answer.tell()
+}
+
 func check_what_reaches_a_getter(
     read: HighIntermediaryRepresentation.NarrowedRead,
     index: Integer,
     value: Compiler.Value,
     attributes: List<Model.AttributeModel>,
 ) {
-    fallback not is_the_call(value, read.getter)
+    fallback not is_the_call(value, read.getter) and not writes.stores_a_present_item(read, value)
+    fallback not is_told_of_an_item(read, index)
     var written = writes.attribute_a_getter_reads(read, index, attributes)
     if written {
+        note_a_told_item(read, index)
         var rule_answer = rule.check_a_getter_write(read, written.name, index)
         rule_answer.tell()
     }
@@ -163,6 +198,9 @@ func check_what_reaches_a_getter(
         }
         if may_assign and not holds_the_items {
             is_told = true
+            note_a_told_item(read, index)
+            var key = change_key_of(read, attribute, index)
+            told.append(key)
             var called = called_there(value)
             var rule_answer = rule.check_a_getter_change(read, called, attribute.name, index)
             rule_answer.tell()
@@ -171,6 +209,7 @@ func check_what_reaches_a_getter(
     }
     fallback moved and not is_told
     fallback may_assign_there(read, index, value, moved)
+    note_a_told_item(read, index)
     var mover = called_there(value)
     var moved_answer = rule.check_a_getter_moving_items(read, mover, index)
     moved_answer.tell()
@@ -178,16 +217,15 @@ func check_what_reaches_a_getter(
 
 func check_an_item_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     read.watched_lists = read.lists_to_watch()
-    var attributes = List<Model.AttributeModel>()
-    if read.object {
-        attributes = writes.attributes_of(read, high.model)
-    }
+    var attributes = writes.attributes_of_the_list(read, high.model)
+    var in_the_index = writes.attributes_of_the_index(read, high.model)
     var index = read.start
     while index < read.loop_end {
         var value = read.calls[index]
         crash value
         if not read.is_left_behind(index) {
             check_what_reaches_a_list(read, index, value, attributes)
+            check_what_reaches_the_index(read, index, value, in_the_index)
         }
         index = index + 1
     }
@@ -205,9 +243,8 @@ func check_what_reaches_a_list(
     } else if read.lets_go_at(index) and assignments.let_go_may_shrink(read.watched_lists) {
         report_a_let_go_shrink(read, index)
     }
-    if read.writes.class == Dictionary<Integer, Compiler.Statement> and writes.renews_a_list(read, index) {
-        var rule_answer = rule.check_a_shrinking_write(read, index)
-        rule_answer.tell()
+    if writes.undoes_the_list(read, index) {
+        report_a_renewed_list(read, index)
     }
     var attribute_index = 0
     while attribute_index < attributes.count {
@@ -219,6 +256,30 @@ func check_what_reaches_a_list(
         }
         attribute_index = attribute_index + 1
     }
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func check_what_reaches_the_index(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    index: Integer,
+    value: Compiler.Value,
+    attributes: List<Model.AttributeModel>,
+) {
+    if writes.undoes_the_way_there(read, index) and not writes.undoes_the_list(read, index) {
+        report_a_write(read, index)
+    }
+    report_what_may_assign(read, index, value, attributes)
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func report_a_renewed_list(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
+    if writes.is_through_another_name(read, index) {
+        var rule_answer = rule.check_a_shrinking_write(read, index)
+        rule_answer.tell()
+        return
+    }
+    var rule_answer = rule.check_a_shrink(read, "this write", index)
+    rule_answer.tell()
 }
 
 func report_a_shrink(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
@@ -276,6 +337,15 @@ func check_what_reaches(
     if writes.undoes(read, index, high.model) {
         report_a_write(read, index)
     }
+    report_what_may_assign(read, index, value, attributes)
+}
+
+func report_what_may_assign(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    index: Integer,
+    value: Compiler.Value,
+    attributes: List<Model.AttributeModel>,
+) {
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
@@ -287,9 +357,26 @@ func check_what_reaches(
 }
 
 func report_a_write(read: HighIntermediaryRepresentation.NarrowedRead, index: Integer) {
+    fallback not is_told_of_an_item(read, index)
+    note_a_told_item(read, index)
     var written_name = writes.written_name(read, index)
-    var rule_answer = rule.check_a_write(read, written_name, index)
+    if writes.is_through_another_name(read, index) {
+        var rule_answer = rule.check_a_write(read, written_name, index)
+        rule_answer.tell()
+        return
+    }
+    var rule_answer = rule.check_a_direct_write(read, written_name, index)
     rule_answer.tell()
+}
+
+func change_key_of(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    attribute: Model.AttributeModel,
+    index: Integer,
+): String {
+    var call_line = read.call_lines[index]
+    crash call_line.class == Integer
+    return "{read.path}|{read.function_key}|{read.shown}|{call_line}|{attribute.name}"
 }
 
 func report(
@@ -298,9 +385,9 @@ func report(
     value: Compiler.Value,
     attribute: Model.AttributeModel,
 ) {
-    var call_line = read.call_lines[index]
-    crash call_line.class == Integer
-    var key = "{read.path}|{read.function_key}|{read.shown}|{call_line}|{attribute.name}"
+    fallback not is_told_of_an_item(read, index)
+    note_a_told_item(read, index)
+    var key = change_key_of(read, attribute, index)
     fallback not told.contains(key)
     told.append(key)
     var called = called_there(value)

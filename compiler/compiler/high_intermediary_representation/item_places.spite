@@ -1,6 +1,7 @@
 # ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
 
 var shrunk = Building.ShrunkLists()
+var path_parts = PathParts()
 var places = List<Values.Call>()
 var shown = List<String>()
 var read: NarrowedRead
@@ -20,8 +21,8 @@ func gather_every_place() {
     if read.maybe_item {
         note_an_item(read.maybe_item, read.shown)
     }
-    if read.item_way {
-        gather(read.item_way, "")
+    if read.item_read {
+        gather_the_parts_of(read.item_read)
         return
     }
     gather(read.object, "")
@@ -31,16 +32,21 @@ func gather(way: Compiler.Value?, place_shown: String) {
     fallback way
     if way.class == Values.Conversion {
         gather(way.converted, way.shown)
-    }
-    if way.class == Values.AttributeRead {
-        gather(way.object, "")
-    }
-    if way.class == Values.ShapeCall {
-        gather(way.receiver, "")
+        return
     }
     if way.class == Values.Call {
         note_an_item(way, place_shown)
-        gather(way.receiver, "")
+    }
+    gather_the_parts_of(way)
+}
+
+func gather_the_parts_of(way: Compiler.Value) {
+    var parts = path_parts.of(way)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        gather(part, "")
+        index = index + 1
     }
 }
 

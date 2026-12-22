@@ -285,7 +285,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   local whose function was taken counts as handed on (`HandedLists`).
   The proof of `items[0]` itself asks the `[~]` keys only where the list's items may be `null` (`NarrowedRead.maybe_item`):
   there the check proved the item and not only the place. An item's place read through another item (`rows[0][1]`)
-  asks for the items before it (`NarrowedRead.item_way`). Where the read of the item is already refused for a shrink on
+  asks for the items before it (`ItemPlaces.gather`). Where the read of the item is already refused for a shrink on
   that line, what is below it is not told again (`told_shrinks`). Not asked in the library's own files, nor in a file the
   compiler wrote, like the `[]` proofs.
   A getter that reads an item reads the pseudo attribute `$items` of the list's class (`ShrunkLists.items`), which every
@@ -303,6 +303,41 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_getter_reading_an_item_is_asked_again_after_a_move,
   conformance/an_item_whose_list_may_hold_null_is_proven_again,
   conformance/a_list_emptied_through_a_function_value_undoes_its_proof, tests/what_leaves_an_item_in_its_place_keeps_its_proof.
+
+### Everything a path is read through may undo its proof
+
+- **Status**: built (mortaro/spite#1204, D5362).
+- **Rule**: a narrowed path is as good as every value it is read through. `PathParts.of` answers the values one value is
+  read through, for each kind of value there is (its `switch` names all of them, so a new kind does not compile until it
+  says so): an attribute's object, a call's receiver and its arguments, the two sides of an operation. Everything that
+  follows a path goes through it: the writes (`Writes.writes_the_way_there`), the attributes a call may assign
+  (`Writes.attributes_of`), the getters (`PathGetters.gather`) and the items (`ItemPlaces.gather`). So the `cursor` and
+  the `index` of `friends[cursor.index].life` count as `hero` and `friend` do in `hero.friend.life`, and what stands
+  before a getter counts beside what the getter reads.
+  A write to the path's own place is seen while building (`Scope.forget`, which takes the paths whose index names what was
+  written too), but a loop reads the path again on its next pass: a path proven before the loop
+  (`NarrowedRead.next_pass_end`) is undone by any write of it in the loop, a local's included (`LoggedWrites` logs
+  those), unless the body proves it again behind the write. The path's last step given a value of another class
+  than the proven one is told by the builder, as a `null` is (`takes_the_proof_back`).
+  A class's own `get_at`, and one behind a `type`, is a getter (`PathGetters.is_an_item_reader`,
+  `NarrowedRead.item_read`), whose own effect refuses the second read too. Of a library class's (`Json`, `Vector3`) only
+  its own attributes and the items it reads count, and its own effect doesn't. `String` and `Buffer` are left out: the
+  one never changes, and an item of the other halts with words where it is read. `grid[0] = friend` stores what
+  `grid[0]` answers, so it keeps that proof.
+  A step proven again later than the path is asked again (`NarrowedRead.asks_every_step`), and a second check of a path
+  that ends in a getter is judged like one that ends in an attribute.
+- **Buys**: no proof rests on where a cursor stood, and a write of anything else undoes nothing.
+- **Falls back**: refused, "'friends[cursor.index]' was proven before line 9, where 'advance(...)' may assign 'index'
+  again, ...", once per item and not again for what is below it (`told_shrinks`); in a loop, at the write, "this write
+  inside this loop may change 'index', which undoes what was proven about 'friends[index]' before the loop, ...".
+- **Lives in**: `high_intermediary_representation/path_parts.spite`, `writes.spite`, `path_getters.spite`,
+  `item_places.spite`, `building/scope.spite` (`reads_in_an_index`), the pass `proofs/narrowings_kept_across_calls`,
+  `proofs/proven_checks/kept_copies.spite`.
+- **Checked by**: conformance/what_an_index_is_read_from_undoes_a_proof,
+  conformance/started_work_that_moves_an_index_undoes_a_proof, conformance/an_own_item_reader_is_asked_like_a_getter,
+  conformance/an_item_reader_that_changes_its_answer_proves_nothing,
+  conformance/an_object_before_a_getter_undoes_its_proof, conformance/a_loop_that_replaces_what_was_proven_before_it,
+  tests/what_a_path_is_not_read_through_keeps_its_proof.
 
 ### A getter narrows while it only reads
 

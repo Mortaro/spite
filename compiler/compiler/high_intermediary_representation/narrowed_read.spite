@@ -11,6 +11,7 @@ var loop_end = 0
 var loop_start = 0
 var proven_in_frame = 0
 var next_pass_start = 0
+var next_pass_end = 0
 var line = 0
 var path = ""
 var owner = ""
@@ -18,6 +19,7 @@ var function_name = ""
 var function_key = ""
 var copy_line = 0
 var is_a_new_check = false
+var asks_every_step = false
 var is_in_the_programs_own_file = false
 var left_starts = List<Integer>()
 var left_ends = List<Integer>()
@@ -27,7 +29,7 @@ var object: Compiler.Value? = null
 var path_value: Compiler.Value? = null
 var member_read: Values.ShapeCall? = null
 var maybe_item: Values.Call? = null
-var item_way: Compiler.Value? = null
+var item_read: Compiler.Value? = null
 var narrowed_type: Model.Type? = null
 var writes: Dictionary<Integer, Compiler.Statement>? = null
 var watched_lists = List<String>()
@@ -42,6 +44,11 @@ var shown: String
 func NarrowedRead(starting_shown: String, starting_attribute: Model.AttributeModel) {
     shown = starting_shown
     attribute = starting_attribute
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func is_met_by_the_next_pass(index: Integer): Boolean {
+    return index >= end and index < next_pass_end
 }
 
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites

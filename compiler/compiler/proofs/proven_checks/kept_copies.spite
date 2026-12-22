@@ -34,8 +34,8 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     if may_a_getter_on_the_path_change(read) or may_an_item_on_the_way_move(read) {
         return true
     }
-    if not read.getter.is_empty {
-        return getter_may_change_under(read)
+    if not read.getter.is_empty and getter_may_change_under(read) {
+        return true
     }
     var attributes = writes.attributes_of(read, high.model)
     var is_shared = is_in_a_shared_file(read)
@@ -125,10 +125,14 @@ func is_a_written_call(value: Compiler.Value): Boolean {
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
-    if assignments.may_have_an_effect(read.getter) {
+    crash high
+    var path_getters = HighIntermediaryRepresentation.PathGetters(high.model)
+    var is_the_librarys = path_getters.is_a_library_item_reader(read.getter)
+    if not is_the_librarys and assignments.may_have_an_effect(read.getter) {
         return true
     }
-    var attributes = assignments.attributes_read_by(read.getter)
+    var every = assignments.attributes_read_by(read.getter)
+    var attributes = path_getters.attributes_behind(read, every)
     var is_shared = is_in_a_shared_file(read)
     var index = read.start
     while index < read.loop_end {
