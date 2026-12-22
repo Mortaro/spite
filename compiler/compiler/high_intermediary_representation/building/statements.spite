@@ -924,47 +924,6 @@ func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Express
     state.context.counted_starts[name] = state.context.logged_calls.count
 }
 
-# ../../../../documentation/reflection.md#a-call-built-before-it-runs
-func stop_a_refilled_argument(
-    target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
-    object: Compiler.Value,
-    position: Compiler.Value,
-    line: Integer,
-) {
-    var language_names = Model.LanguageNames()
-    fallback object.class == HighIntermediaryRepresentation.Values.Call
-    fallback object.function.name == "get_arguments" and object.function.owner == "Spite.Call"
-    fallback position.class == HighIntermediaryRepresentation.Values.TextConstant
-    var owner = state.values.present_class_of(object)
-    var containing = owner.function_named(language_names.contains_name)
-    crash containing
-    state.context.need(containing)
-    var asked = List<Compiler.Value>()
-    asked.append(position)
-    var arguments = HighIntermediaryRepresentation.Values.Call(
-        object.function,
-        object.receiver,
-        object.arguments,
-        "",
-        "",
-    )
-    var filled = HighIntermediaryRepresentation.Values.Call(containing, arguments, asked, "", "")
-    crash target.target
-    var call_name = "call"
-    var written = target.target
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        crash written.target
-        var printer = Printers.Spite.ExpressionPrinter(written.target)
-        call_name = printer.text()
-    }
-    var message = "spite: '{call_name}.arguments[\"{position.text}\"]' is already set: a call fills each argument once, before '{call_name}.call()' runs it"
-    var stopped = HighIntermediaryRepresentation.Statements.Stop(message, line)
-    var stopping = HighIntermediaryRepresentation.Statements.Block(0)
-    stopping.statements.append(stopped)
-    var branch = HighIntermediaryRepresentation.Statements.If(filled, stopping, null, 0, "")
-    add(branch)
-}
-
 func hand_the_evaluation_to_its_rules(
     statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement,
     value: Compiler.Value,
