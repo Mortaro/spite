@@ -1774,20 +1774,6 @@ writes `spite: --debug-memory: the singleton Spite.Session has 2 count(s) at exi
 one` beside the allocation balance. It is how mortaro/spite#691's holder was found: a reload had handed the
 running program's function values to a class it added.
 
-## A fault at exit makes a destroyed singleton again
-
-A fault report (`Spite.Fault.report`) uses the ordinary `Console()` singleton, and a fault can come at any point of
-the exit, also after `Console`'s turn (a `drop()` the last collection runs, mortaro/spite#690). So the fault handler
-marks that a report is running (`_reporting_a_fault`, `fault_report_writing.spite`), and while it is, a singleton's
-maker that finds the singleton destroyed makes it again instead of stopping with "a drop() at exit used the
-singleton ... after it was destroyed" (`make_again_for_a_fault_report`, `singletons.spite`). The report then prints,
-and the program ends with its fault code; nothing runs after it that could need the remade singleton to go.
-
-**When it does not apply:** outside a fault report a destroyed singleton still stops the program with its words.
-
-**What a user can observe:** the `spite.fault` line of a fault in a late `drop()`, where before there was only the
-words about `Console`.
-
 ## A block written after its free stops a memory-counting build
 
 In a build that counts memory (`--debug-memory`, a prompt or a release program that reads its live allocations) every
@@ -4171,6 +4157,31 @@ in place of the call, and `unreached_functions` drops the parsing when nothing e
 read through `strtof` and `strtod`, which the low evaluation never runs, so this is what takes them out of the
 executable. A conversion that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
 can. A build that inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the call.
+
+## A call that does nothing is left out
+
+```spite
+func grant_everything(level: Integer) {
+    fallback build.server
+    var vault = SecretVault()
+    vault.unlock(level)
+}
+```
+
+With `--server=false` nothing of the body is left, and nobody should learn from the executable that the function was
+ever there. A `fallback` a `Build` setting decided is not noted in the ring of fallbacks a crash report shows
+(`building/statements.spite`), so its line and the names in it are not written. The high pass `emptied_calls` then finds
+each function whose statements are all gone, or only return the same plain answer: a number, a text, null or an empty
+collection. A call of it is left out, and where its answer is used the plain answer stands there.
+`unreached_functions` drops the function, so its name, its file and its line leave the executable, and so does a class
+only such functions made. A function that only calls functions like that is one itself.
+
+What the call was handed is still worked out when that does anything (`[first, second]` as an argument is still made).
+
+**When it does not apply:** a function that does something before the condition is reached keeps its name, since it still
+runs. One that is held as a value, called through a `type` or asked for by reflection stays callable; it has no place in
+the table a crash report reads, so its name is in the executable only where the program itself asks for it. A
+`--development`, `--hot-reload` or `--repl` build decides no `Build` setting and keeps every call.
 
 ## A lookup at one distance reads its parents
 

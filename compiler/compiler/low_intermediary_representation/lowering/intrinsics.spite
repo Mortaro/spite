@@ -1,6 +1,16 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 
+var _report_names = [
+    "_find_the_module"
+    "_image_start"
+    "_mapped_file"
+    "_module_path"
+    "_report_room"
+    "_write_byte"
+    "_write_long"
+    "_write_the_errors"
+]
 var _all_processor_groups: Long = 65535
 var _low_32_bits_mask: Long = 4294967295
 var _claim_bytes = 24
@@ -134,6 +144,57 @@ func callers(): Lowered {
     var walking = FaultReportWriting(lowering)
     var chain = walking.callers_here()
     return lowering.single(chain)
+}
+
+func is_the_reports(name: String): Boolean {
+    return _report_names.contains(name)
+}
+
+# ../../../../documentation/failure.md#a-report-needs-no-memory
+func report_access(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var name = call.function.name
+    var reporting = FaultReportWriting(lowering)
+    if name == "_report_room" {
+        var room = reporting.report_room()
+        return lowering.single(room)
+    }
+    if name == "_image_start" {
+        var start = reporting.image_start()
+        return lowering.single(start)
+    }
+    var first = argument(call, 0)
+    var second = argument(call, 1)
+    if name == "_write_byte" {
+        return write_memory(first, second, 'bits_8')
+    }
+    if name == "_write_long" {
+        return write_memory(first, second, 'bits_64')
+    }
+    if name == "_write_the_errors" {
+        reporting.write_the_errors(first, second)
+        return Lowered(-1, -1)
+    }
+    if name == "_find_the_module" {
+        reporting.find_the_module(first, second)
+        return Lowered(-1, -1)
+    }
+    if name == "_mapped_file" {
+        var view = reporting.mapped_file(first, second)
+        return lowering.single(view)
+    }
+    var size = argument(call, 2)
+    var length = reporting.module_path(first, second, size)
+    return lowering.single(length)
+}
+
+func write_memory(
+    address: Integer,
+    value: Integer,
+    width: LowIntermediaryRepresentation.Instructions.Load.Width,
+): Lowered {
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value, width, "", false)
+    lowering.emit(stored)
+    return Lowered(-1, -1)
 }
 
 func read_memory(
@@ -715,6 +776,8 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return read_memory(call, 'bits_64')
     } else if call.function.name == "_read_byte" {
         return read_memory(call, 'bits_8')
+    } else if is_the_reports(call.function.name) {
+        return report_access(call)
     } else if call.function.name == "_command_line_address" {
         return command_line_address()
     } else if call.function.name == "_is_held_once" {

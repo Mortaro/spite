@@ -196,7 +196,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    `HighProgram.built_functions` before any study reads them
    ([optimizations.md](optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
 0. `literal_answers`: a number or an enum value the proof `literal_conversions` worked out replaces its call.
-   Right after it, `folded_lookups`: a `node.find_first_parent(Kind)` the placement proof found at one distance is that many
+   Right after it, `emptied_calls`: a call of a function that has nothing left to do is left out
+   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `node.find_first_parent(Kind)` the placement proof found at one distance is that many
    parent reads ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
    walks it (`proofs/walked_lists`, asked per call) is a call of the function's copy taking the items
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
@@ -1139,8 +1140,12 @@ function is its heap frame. Code a reload swapped in has no entries: an address 
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
 the same frames (mortaro/spite#874). A stop's
 `spite.frame` lines walk the same way: `_callers`, which `Spite.Fault.frames` reads, captures the current context
-(`RtlCaptureContext`) and steps it out into a chain of up to 257 callers on the heap, so a walk deeper than the 256
-the library reads still says `more`. An
+(`RtlCaptureContext`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
+256 the library reads still says `more`. That room is taken from the system before the first line of the program runs
+(`set_the_report_room_aside`): `Spite.Fault` writes a report into it byte by byte and hands it to the error stream, and
+maps the `.functions` file to read it in place, so no report allocates
+([failure.md](../../documentation/failure.md#a-report-needs-no-memory)). What it asks of the system are intrinsics of
+`fault_report_writing.spite`, one for every target. An
 unwinding by Microsoft's C++ runtime carries the thrown exception's record inside its own, and the report names
 that one.
 

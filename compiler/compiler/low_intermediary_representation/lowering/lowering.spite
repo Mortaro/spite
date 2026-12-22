@@ -95,6 +95,8 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.place_table, "table.places")
         program.foreign_slots = zeroed_room(_foreign_slots_size)
         program.name_state(program.foreign_slots, "foreign.slots")
+        program.report_room = zeroed_count()
+        program.name_state(program.report_room, "report.room")
         var call_placeholder = Buffer()
         program.data.append(call_placeholder)
         program.call_table = program.data.count - 1
@@ -712,6 +714,8 @@ func lower_the_start() {
     lowering.start("_start")
     note_the_program_thread(lowering)
     if program.reports_faults {
+        var reporting = FaultReportWriting(lowering)
+        reporting.set_the_report_room_aside()
         listen_for_faults(lowering)
         take_the_foreign_slots(lowering)
     }

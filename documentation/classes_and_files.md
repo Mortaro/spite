@@ -827,9 +827,9 @@ the output is flushed, and the singletons are destroyed; a `DynamicLibrary` clos
 after that object's `drop()`, so a `drop()` may call a library it keeps. Only singletons that use each other on their
 way out leave no order that works: one of them goes first, newest last, and the other's `drop()` halts with
 `spite: a drop() at exit used the singleton First after it was destroyed: the singletons First -> Second -> First
-each use the next when they are let go`, naming the circle so one of those `drop()`s can stop using the next. A native fault's report is the one exception: it uses the
-ordinary `Console`, and a fault after `Console`'s turn makes it again to print its `spite.fault` line
-([failure.md](failure.md#what-a-native-fault-reports)). A singleton first made inside a `drop()` is destroyed right after
+each use the next when they are let go`, naming the circle so one of those `drop()`s can stop using the next. A native
+fault's report uses no singleton, so a fault after `Console`'s turn is reported like any other
+([failure.md](failure.md#a-report-needs-no-memory)). A singleton first made inside a `drop()` is destroyed right after
 that `drop()`. A singleton is destroyed at its turn whatever still points at it: its `drop()` runs and what it holds
 is let go, so a leaked object that still points at one does not keep it alive, and a `--debug-memory` build still
 reports the leaked object. Its memory goes back only after the last collection at exit, so an object freed after its
