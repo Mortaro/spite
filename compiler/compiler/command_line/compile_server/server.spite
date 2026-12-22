@@ -387,11 +387,16 @@ func answered_the_question(
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func answered_in_full(connection: Tcp.Connection, address: String, reason: String): Boolean {
-    first_calls.forget_the_start()
     var launch = Launch(command_line)
+    var log_path = command_line.beside_the_executable("compile_server.log")
+    if not connection.write_line("compiles in full") {
+        connection.close()
+        launch.append_a_line(log_path, "compiled nothing in full at {address}: the program no longer waits for the answer")
+        return true
+    }
+    first_calls.forget_the_start()
     var id = environment.compile_server
     launch.forget_the_port(id)
-    var log_path = command_line.beside_the_executable("compile_server.log")
     var started = clock.now()
     var compiler = program.executable_path()
     crash compiler.class == String

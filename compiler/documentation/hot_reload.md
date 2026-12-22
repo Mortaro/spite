@@ -470,7 +470,42 @@ and while no server listens (the first start, a server starting again after a fu
 program a run started says once `spite: the compile server is not listening yet, so the save reloads once it
 listens`, goes on with the code it has, and reloads at the first check point that finds `<program>.compile_server`
 again. A typed line cannot go on without its code, so it waits at its check point, asking every 100 ms for up to ten
-minutes.
+minutes. A save does not wait for its answer either ([A save is compiled while the program goes on](#a-save-is-compiled-while-the-program-goes-on)).
+
+## A save is compiled while the program goes on
+
+A program a run started asks about a save and goes on (mortaro/spite#1261): the check point sends the question
+(`_asked_and_went_on`) and keeps the connection open, and every later check point asks the socket whether lines came,
+without waiting (`Tcp.Connection._read_line_now`, `_heard_the_whole_answer`). Once `end` came, or the server closed the
+connection, the answer is taken at a check point that can rescue a swap, as a save always was. A full answer takes
+seconds, a large program longer, and a game kept drawing and a server kept answering all that time. No thread is
+added: a program with a second thread counts every count atomically (mortaro/spite#1130).
+
+- **A newer save drops the answer.** A save seen while the question waits marks it old: once its answer is all in,
+  the program closes it unread and asks again, so it never swaps in code older than the last save. It waits for the
+  old answer first, since the server answers one question at a time: a question asked at once would wait behind it
+  anyway, and each dropped question would still be compiled.
+- **The answer is for its address.** A question names the address the new code will be laid out at
+  (`program <address>`, which the server compiles with `--reload-at=<address>`). A typed line or a function's first
+  call can swap code in there while the question waits; then the room the answer was made for is taken, so the
+  program drops it and asks again at the next address.
+- **A typed line waits, as before.** A line drops a waiting question (`reload_now`), asks its own and waits for it;
+  the save is asked again at the next check point. A crash that puts back a swap drops it the same way.
+- **A full answer says so once.** `Server.answered_in_full` sends `compiles in full` before it starts its compiler,
+  and the program prints `spite: the save is compiled in full, and the program goes on with the code it has until
+  it is done` once for that question. When that line cannot be sent the program no longer waits, and the server
+  compiles nothing.
+- **An ending program leaves it.** The connection closes with the program, and the server ends with it as it always
+  does ([A compile server ends with its program](#a-compile-server-ends-with-its-program)).
+- **Started work goes on through it.** The swap is the same swap at the same kind of check point, with every other
+  thread stopped while it settles ([A reload settles with every other thread stopped](#a-reload-settles-with-every-other-thread-stopped)).
+  A thread in started work was never stopped by the wait, so it meets a late answer as it met an early one
+  (mortaro/spite#1139).
+
+A program started alone still waits at its check point for the answer
+([A program started alone starts its compile server](#a-program-started-alone-starts-its-compile-server)).
+`tests/hot_reload_goes_on_while_a_save_compiles` runs a program under a run and counts its loop's rounds while the
+server compiles a save in full.
 
 ## A program started alone starts its compile server
 
