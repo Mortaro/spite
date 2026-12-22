@@ -328,12 +328,7 @@ func store_an_entry(
 ) {
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
-    var folded_keys = Folded.Keys(context, values)
-    var key = folded_keys.attribute_key(pair.key, key_type)
-    if not key {
-        key = fitting.fitted_value_of(pair.key, key_type)
-    }
-    crash key
+    var key = fitting.fitted_value_of(pair.key, key_type)
     var value = fitting.fitted_value_of(pair.value, value_type)
     var arguments = List<Compiler.Value>()
     arguments.append(key)
@@ -844,11 +839,6 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     var fitting = Fitting(context, values)
     var reads = Reads(context, values)
     var templates = Templates(context, values)
-    var folded_keys = Folded.Keys(context, values)
-    var folded_key = folded_keys.folded_read(index)
-    if folded_key {
-        return folded_key
-    }
     if not context.known_call_replaces.is_empty {
         var wrappings = Wrappings(context, values)
         var wrapped_argument = wrappings.argument_read(index)

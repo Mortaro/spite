@@ -184,6 +184,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    a link, and tells it then
    ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
+   Then, in a release build, `renewed_lists`: a `clear()` of a list of lists right before a counted loop that only
+   appends new empty lists empties the lists it holds in place instead
+   ([optimizations.md](optimizations.md#a-list-of-lists-cleared-and-filled-with-new-lists-keeps-their-room)).
    Then `folded_runs`: in a loop whose body is setter calls and locals, a setter that stores and then calls functions
    that only store what nothing in the loop reads stores in the loop, and those calls run once after it, when it
    wrote ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).
@@ -206,7 +209,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    item's class. This is what makes a stage's `run` direct calls in order.
 2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
    a function written from the last template's body, with the steps inside its loop.
-3. `banded_loops`: an `each_` over a `List` whose passes write only their own item calls the template that runs it
+3. `banded_loops`: right after the proof `banded_walks`, registered through `HighOptimizationPasses.Proving`, notes each
+   `each_` over a `List` whose passes write only what they alone reach and the count from which it pays, the walk calls the template that runs it
    in bands, and a counted loop of one such call runs its count inside each band. A loop over a list's positions,
    and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.
@@ -243,6 +247,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    `index_of$set`, `append$set`), which keep a hash index in the list.
    `constant_texts` goes first: a split only searched is found by its `List.contains`, which `indexed_lists` would
    have replaced, and what `set_lists` proves covers the functions `constant_texts` wrote.
+   Right after it, in every build, `appended_texts`: a text local given itself joined with more is appended to where it
+   is ([optimizations.md](optimizations.md#text-appended-to-itself-grows-in-place)).
    The same walk marks each `count`, `is_empty`, `remove_first`, `first`, `get_at` and `clear` of a list used only
    as a queue (`Call.is_on_a_queue`), and the pass `queued_lists`, right after `indexed_lists`, calls the functions
    it writes for them (`remove_first$queue` and the rest), which keep where the list starts in a slot of their own
@@ -656,7 +662,7 @@ function that needs another concern makes one over the same state as a local (`v
 variable, the evaluation, the return, an `if` up to its else branch and the `fallback`, the facts an `if` proves and what the builder
 records for the proofs; `ifs` builds the chain of an `if`'s `else if`s, its else branch and the `if` whose condition
 is decided; `assignments` writes a name, an attribute, a bound member, a shape and an index and forgets
-what a write undoes; `loops` builds the `while`, the renewal of a list of lists and the checks a loop asks of a count
+what a write undoes; `loops` builds the `while` and the checks a loop asks of a count
 or a bound; `switches` builds the `switch`, checks its cover and its case kinds and reads a case's condition; `class_test_copies` builds the `then` of an `if`
 on an `or` of class tests of one path once per class, each copy narrowed to its class; `crashes`
 builds the `crash`, the guard's failure, and the site and identity a crash is recorded under; `reports` writes the

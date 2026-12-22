@@ -205,7 +205,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
-  A call in a condition counts: `fallback` and `crash` log theirs, and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
@@ -438,7 +438,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   function, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
   subscribe another) was taken to write any attribute a tag sets, so a second tag inside `if label` was refused past
   the first one's `append`.
-- **Falls back**: a call with no built body, an argument past the parameters or into a variadic one, a construction
+- **Falls back**: a call with no built body, an argument past the parameters, a construction
   without a constructor and a call through a function value count what they are handed as called, as before.
 - **Lives in**: `high_intermediary_representation/function_value_reach.spite` (`hand_the_parameters`,
   `call_a_parameter`, `spread_the_called_parameters`, `may_call_what_it_is_handed`), asked by `assignments.spite`
@@ -1770,8 +1770,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   a parameter or a local) writes a text one local of one function holds: the local starts from a text nothing else
   holds (made there, a join, a literal, or the answer of a function that answers only such texts), and until the
   statement of its last write nothing hands it on (stores, answers or passes it to a call that keeps or writes it).
-  A text appended to in place after `_ready_to_grow$made` counts as held once, since that call copies it otherwise. What
-  a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
+  A text a later pass [appends to in place](optimizations.md#text-appended-to-itself-grows-in-place) is still a plain
+  join here. What a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
   followed through every call until nothing changes. A text's `Buffer` is never kept: it is only read where it is,
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
   it is handed is never taken as a value or called through a shape. When anything breaks the rule the whole program
@@ -2381,8 +2381,8 @@ they depend on every built body (D673). An `if` whose condition asks one builds 
 for a class need not compile for it. `$kind.is_stateful` is folded where it is read, to the same answer the class
 object's fill gives.
 
-- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`, as a
-  reader of a key map waits for the key maps). Each monomorphised copy waits on its own: only copies that ask wait.
+- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`).
+  Each monomorphised copy waits on its own: only copies that ask wait.
 - When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
@@ -2935,18 +2935,6 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 - **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/row_of_classes (output only).
 
-### Passes that write only their own item
-
-- **Status**: partly built.
-- **Rule**: every pass of `list.each_f()` writes only its own element and reads nothing another pass writes, so the
-  passes run in bands.
-- **Missing**: writes other than the element's number and enum attributes; calls other than its own
-  number functions; a kept thread pool.
-- **Falls back**: the loop in order.
-- **Lives in**: embedded, the high pass `high_optimization_passes/banded_loops` (`pass_weights.spite`).
-- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
-  and nothing after it, as running in order does, mortaro/spite#222).
-
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
 - **Status**: built (mortaro/spite#421): the five obligations below are proved, the optimisation report names the
@@ -3088,7 +3076,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### Passes that write only what they alone reach
 
 - **Status**: partly built (mortaro/spite#411).
-- **Rule**: a pass of `list.each_f()` that the number rule above refuses still runs in bands when every value it
+- **Rule**: a pass of `list.each_f()` runs in bands when every value it
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
   pass (an object or a list it makes), the element itself, or shared (anything else: a text written in the
@@ -3127,17 +3115,21 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   answer list the compiler made just before the loop (`set_at` at the counter): no other code holds that list yet.
 - **Buys**: [bands](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
   makes objects, lists and texts per element and writes any attribute of its element.
-- **Missing** (mortaro/spite#411): writes through objects the element alone reaches (a run-time walk that every
+- **Missing** (mortaro/spite#411): a `Vector`; writes through objects the element alone reaches (a run-time walk that every
   one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
   it and the function it was in (and the program's own function that reached it, when that one is the library's).
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, tried by the high pass `banded_loops` (and by `position_loops.spite` for a loop over positions)
-  when `pass_weights.spite` refuses; the pass is weighed as [calls in a row](optimizations.md#independent-calls-in-a-row-run-at-once)
-  weigh theirs (`overlapped_work/work_weights.spite`), every function it reaches included.
-- **Checked by**: tests/band_passes_that_make_objects, tests/loops_run_in_order_reported (the report names a
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the proof `banded_walks` for each
+  `each_f()` (it runs right before the high pass `banded_loops`, which reads the walks and counts it noted) and by
+  `position_loops.spite` for a loop over positions. A pass is weighed as [calls in a
+  row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
+  reaches included.
+- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
+  and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
+  tests/a_pass_is_weighed_through_what_it_assigns, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--check` report).
 
@@ -3428,9 +3420,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
   it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
   such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
-  positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number
-  rule bands (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts
-  are written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
+  positions after the join, so the singleton sees the calls in the order running in order makes them. A `fallback` is such a call as
+  well, on the fallback ring. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
   through a function value taken to reach every function made a value, whose value made in a copy names the copy. Code
   outside bands is lowered as written.
@@ -3443,7 +3434,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
-  `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
+  `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
   tests/band_deferred_singleton_read_back_runs_in_order.

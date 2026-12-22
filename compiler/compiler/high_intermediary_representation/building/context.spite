@@ -83,7 +83,6 @@ var build_flags = Dictionary<String, String>()
 var plan = BuildPlan(build_flags)
 var folded_build_reads = 0
 var singleton_arguments = Dictionary<String, List<String>>()
-var renews_the_lists = false
 var counted_lists = Dictionary<String, Compiler.Expression>()
 var counted_starts = Dictionary<String, Integer>()
 var window_bases = List<String>()
@@ -189,15 +188,7 @@ var desugared_written = List<Compiler.Expression>()
 var desugared_plain = List<Compiler.Expression>()
 var prebuilt_written: Compiler.Expression? = null
 var prebuilt_value: Compiler.Value? = null
-var folded_keys = Dictionary<String, String>()
-var folded_key_maps = Dictionary<String, String>()
-var folded_key_reads = List<String>()
 var folded_functions = List<String>()
-var folded_key_assignments = List<String>()
-var run_time_key_maps = List<String>()
-var live_key_maps = List<String>()
-var key_maps_settled = false
-var unsettled_key_readers = List<Model.FunctionModel>()
 var late_askers = List<Model.FunctionModel>()
 var settled_late_askers = List<String>()
 var late_asked = Dictionary<String, List<String>>()
@@ -327,6 +318,12 @@ func note_a_loop_site(site: CheckSite) {
     loop_sites.append(site)
     var index = loop_sites.count - 1
     note_a_site("loop", index)
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func leave_behind_from(log_start: Integer) {
+    left_starts.append(log_start)
+    left_ends.append(logged_calls.count)
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof

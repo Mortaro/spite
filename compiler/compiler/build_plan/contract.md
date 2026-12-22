@@ -34,7 +34,6 @@ A pass or proof never tests the mode itself.
 |---|---|---|
 | `may_build_worklists` | `proofs/fixpoint_loops` | not inspectable |
 | `folds_the_steps` | `high_optimization_passes/folded_lookups` | does not swap code |
-| `follows_element_passes` | `high_optimization_passes/banded_loops` | not inspectable |
 | `shrinks_every_class` | `high_optimization_passes/untouched_attributes` | not inspectable |
 | `trims_each_constructor_alone`, `reads_every_attribute` | `high_optimization_passes/replaced_defaults` | translates alone; inspectable |
 | `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |

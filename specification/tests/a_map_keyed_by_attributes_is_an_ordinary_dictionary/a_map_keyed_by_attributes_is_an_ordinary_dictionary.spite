@@ -1,0 +1,44 @@
+var console = Console()
+
+func AMapKeyedByAttributesIsAnOrdinaryDictionary() {
+    var order = Order()
+    var shower = Shower<Order>()
+    var plain = shower.show(order)
+    console.print("no keys:", plain)
+    shower.keys = {Order.attributes["buy_price"]: "price"}
+    var written_out = shower.show(order)
+    console.print("written out:", written_out)
+    var note = Order.attributes["note"]
+    shower.keys[note] = "remark"
+    var changed = shower.show(order)
+    console.print("one key more:", changed)
+    var other = Shower<Order>()
+    other.keys = _renamed()
+    var renamed = other.show(order)
+    console.print("made at run time:", renamed)
+    var held = other.keys
+    held.clear()
+    var cleared = other.show(order)
+    console.print("cleared through a local:", cleared)
+    _label_an_attribute()
+}
+
+func _label_an_attribute() {
+    var texts = _renamed()
+    var labels = Labels(texts)
+    var amount = Order.attributes["amount"]
+    var label = labels.label_of(amount)
+    console.print("held by an ordinary class:", label)
+}
+
+func _renamed(): Dictionary<AttributeDeclaration, String> {
+    var made = Dictionary<AttributeDeclaration, String>()
+    var declarations = Order.attributes.values
+    var index = 0
+    while index < declarations.count {
+        var declared = declarations[index]
+        made[declared] = "my {declared.name}"
+        index = index + 1
+    }
+    return made
+}

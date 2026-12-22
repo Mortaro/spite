@@ -1,0 +1,159 @@
+# ../../../documentation/optimizations.md#text-appended-to-itself-grows-in-place
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(program)
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library = Mapping.LibraryFile()
+var joining: Model.FunctionModel? = null
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized()
+    crash high.context
+    program = high
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    var built = high.built_functions.copy()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        append_in_a_block(function.body)
+        index = index + 1
+    }
+    building.build_the_needed()
+}
+
+func append_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        append_inside(statement)
+        var appended = appended_in_place(statement)
+        if appended.is_empty {
+            kept.append(statement)
+        } else {
+            appended.each(kept.append)
+        }
+        index = index + 1
+    }
+    block.statements = kept
+}
+
+func append_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        append_in_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        append_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        append_in_an_if(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func append_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        append_in_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            append_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func appended_in_place(statement: Compiler.Statement): List<Compiler.Statement> {
+    var made = List<Compiler.Statement>()
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    fallback statement.value
+    var pieces = pieces_after(statement.name, statement.value)
+    fallback not pieces.is_empty
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        fallback not mentions(piece, statement.name)
+        index = index + 1
+    }
+    crash joining and program.context
+    var context = program.context
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context, values)
+    var growing = Growing(context, values)
+    var text_type = context.text()
+    var text_model = context.class_of(text_type)
+    building.need(joining)
+    var ready_to_grow = growing.ready_to_grow_of(text_model)
+    var held = HighIntermediaryRepresentation.Values.LocalRead(text_type, statement.name)
+    var no_arguments = List<Compiler.Value>()
+    var ready = HighIntermediaryRepresentation.Values.Call(ready_to_grow, held, no_arguments, "", "")
+    var readied = HighIntermediaryRepresentation.Statements.Assign(statement.name, ready, statement.line)
+    var appending = forms.needed(text_model, "_append_text")
+    var receiver = HighIntermediaryRepresentation.Values.LocalRead(text_type, statement.name)
+    var arguments = List<Compiler.Value>()
+    var joined = joined_in_one(pieces)
+    arguments.append(joined)
+    var appended = HighIntermediaryRepresentation.Values.Call(appending, receiver, arguments, "", "")
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, statement.line)
+    made.append(readied)
+    made.append(evaluated)
+    return made
+}
+
+func pieces_after(name: String, value: Compiler.Value): List<Compiler.Value> {
+    var pieces = List<Compiler.Value>()
+    var next: Compiler.Value? = value
+    while next and next.class == HighIntermediaryRepresentation.Values.Call and is_a_sum(next) {
+        var piece = next.arguments[0]
+        crash piece
+        pieces.append(piece)
+        joining = next.function
+        next = next.receiver
+    }
+    fallback next and next.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback next.name == name and is_plain_text(next.value_type)
+    pieces.reverse()
+    return pieces
+}
+
+func is_a_sum(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.key() == "String.sum" and call.arguments.count == 1
+    fallback call.function.declaration
+    return library.holds(call.function.declaration.path)
+}
+
+func is_plain_text(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' and of_type.name == "String" and not of_type.is_nullable and not of_type.is_a_walked_name
+}
+
+func mentions(piece: Compiler.Value, name: String): Boolean {
+    var parts = List<Compiler.Value>()
+    walk.add_deep(parts, piece)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part.class == HighIntermediaryRepresentation.Values.LocalRead and part.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func joined_in_one(pieces: List<Compiler.Value>): Compiler.Value {
+    crash joining
+    var joined = pieces[0]
+    crash joined
+    var index = 1
+    while index < pieces.count {
+        var piece = pieces[index]
+        var added = List<Compiler.Value>()
+        added.append(piece)
+        var sum = HighIntermediaryRepresentation.Values.Call(joining, joined, added, "", "")
+        sum.value_type = joined.value_type
+        sum.is_a_join = true
+        joined = sum
+        index = index + 1
+    }
+    return joined
+}

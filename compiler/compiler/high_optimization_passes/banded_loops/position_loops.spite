@@ -14,7 +14,7 @@ var enclosing = Model.FunctionModel("", "", null, null, null, null, null, null, 
 var places = Places()
 var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
-var weights = HighOptimizationPasses.OverlappedWork.WorkWeights(no_high)
+var weights = Proofs.WorkWeights(no_high)
 var free_names = List<String>()
 var reached_in_bands = List<String>()
 var is_collecting = false
@@ -24,9 +24,7 @@ var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
 var banded_count = 0
 var most_bands = 64
-var lightest_banded = 256
 var fewest_banded_items = 64
-var work_per_band_start = 1000000
 var chunks_per_band = 8
 var walk_shown = ""
 var answer_slot: Compiler.Value? = null
@@ -51,7 +49,7 @@ func PositionLoops(
     values = starting_values
     integer = context.scalar_type("Integer")
     boolean = context.boolean()
-    weights = HighOptimizationPasses.OverlappedWork.WorkWeights(starting_program)
+    weights = Proofs.WorkWeights(starting_program)
     passed_walks = PassedWalks(starting_program, starting_values, building)
     var index = 0
     while index < starting_program.built_functions.count {
@@ -197,7 +195,7 @@ func banded_loop(
     names.read_block(body)
     var middle = middle_of(body)
     var weight = weights.weight_of_block(middle)
-    fallback weight >= lightest_banded
+    fallback weight >= weights.lightest_banded
     if names.answers {
         note_in_order(loop, list_class, "it returns from inside the loop")
         return null
@@ -238,7 +236,7 @@ func banded_loop(
         return null
     }
     proof.keep_the_deferred()
-    var least = (work_per_band_start + weight - 1) / weight
+    var least = weights.least_count_of_weight(weight)
     if least < fewest_banded_items {
         least = fewest_banded_items
     }
