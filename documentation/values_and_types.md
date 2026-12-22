@@ -4,6 +4,8 @@
 
 There is no cast syntax. **The right side always casts toward the left side**: in a binary operation,
 assignment, a function argument (toward the parameter type), and `return` (toward the return type).
+A refusal never names one type on both sides: when two types read alike, it names their whole paths, and when
+only the compiler's own typing tells them apart, it says so as a fault of the compiler.
 
 | Type | C type |
 |---|---|

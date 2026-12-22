@@ -423,7 +423,9 @@ replace it.
 from the public attributes; the bytes are a `Buffer`, the bytes themselves in one block
 ([standard_library.md](standard_library.md#bytes-are-a-buffer)). Reading or writing a single number at a position is
 the buffer's own (`buffer.read_integer_little_endian_at(position)`, `buffer.append_long_little_endian(value)`, and
-the `_big_endian` twins); the conversions are for values of your classes:
+the `_big_endian` twins); the conversions are for whole values. A lone number, text, `Boolean` or enum value crosses
+the same way, `var bytes: Buffer = 7` and `var back: Integer? = bytes`, wherever a value of that type is wanted; the
+example writes a value of a class:
 
 ```gdscript title=binary_basics/order.spite
 enum Status {
