@@ -1954,20 +1954,20 @@ func enter_the_links_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var prefixes = List<Compiler.Expression>()
     var links = links_of_a_class_test(binary)
     fallback collect_prefixes(links, prefixes)
-    narrow_the_links(prefixes)
+    var narrowed = List<Compiler.Expression>()
+    narrow_the_links(prefixes, narrowed)
 }
 
-func narrow_the_links(prefixes: List<Compiler.Expression>): List<Compiler.Expression> {
+func narrow_the_links(prefixes: List<Compiler.Expression>, narrowed: List<Compiler.Expression>) {
     var state = StatementsState()
     state.start_from(context)
     var statements = Statements(state)
-    var chosen = List<Compiler.Expression>()
     var index = 0
     while index < prefixes.count {
         var prefix = prefixes[index]
         var probed = values.value_of(prefix, null)
         if probed.value_type.is_nullable {
-            chosen.append(prefix)
+            narrowed.append(prefix)
             var printer = Printers.Spite.ExpressionPrinter(prefix)
             var printed = printer.text()
             var path = statements.path_of(prefix, printed)
@@ -1976,7 +1976,6 @@ func narrow_the_links(prefixes: List<Compiler.Expression>): List<Compiler.Expres
         }
         index = index + 1
     }
-    return chosen
 }
 
 func linked_member(target: Compiler.Expression?, member: Compiler.Expression): Compiler.Expression {
@@ -1988,7 +1987,8 @@ func linked_member(target: Compiler.Expression?, member: Compiler.Expression): C
     var outer_pending = context.pending
     context.pending = List<Compiler.Statement>()
     context.scope.enter()
-    var chosen = narrow_the_links(prefixes)
+    var chosen = List<Compiler.Expression>()
+    narrow_the_links(prefixes, chosen)
     context.scope.leave()
     context.pending = outer_pending
     if chosen.is_empty {
