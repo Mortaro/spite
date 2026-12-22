@@ -4,12 +4,15 @@ var rule = Validators.AbstractSyntaxTree.NestedIfElse.Validator()
 var found = List<Diagnostics.Problem>()
 var path = ""
 var class_name = ""
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
 
 # ../../../../../documentation/control_flow.md#an-if-inside-an-if-is-one-and
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()
     path = walk.file.path
     class_name = starting_class_name
+    walked = walk
     walk.statements.each(fix_found)
     return found
 }
@@ -27,6 +30,7 @@ func fix_an_if(
 ) {
     var answer = rule.check_a_join(outer, path)
     fallback answer.is_fixable()
+    fallback not walked.waits(statement_found)
     crash outer.then_branch and outer.condition
     var only = outer.then_branch.statements[0]
     crash only and only.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
@@ -36,6 +40,8 @@ func fix_an_if(
     var printer = Printers.Spite.ExpressionPrinter(joined)
     var written = printer.text()
     replacements.add(outer.condition, joined)
+    var nothing_written = List<Compiler.WrittenStatement>()
+    walked.mark_replaced(statement_found, nothing_written)
     var inner_statements = only.then_branch.statements
     outer.then_branch.statements.clear()
     inner_statements.each(outer.then_branch.statements.append)
