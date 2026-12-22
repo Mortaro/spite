@@ -279,7 +279,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   may change what it answers, so a read of it after the check is refused. One that only reads keeps the proof
   until a call or a write between the check and the read may assign an attribute it reads, followed as in
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change). `if`, `while`, `crash`, `fallback`
-  and `switch` agree, since all narrow the same path.
+  and `switch` agree, since all narrow the same path. A name a getter template answers counts as a call wherever
+  its copy is not made yet, since the template's body may write.
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it

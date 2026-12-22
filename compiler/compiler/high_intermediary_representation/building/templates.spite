@@ -470,6 +470,29 @@ func constant_attribute_owner_of(target: Compiler.Expression?): String {
     return model.key
 }
 
+# ../../../../documentation/metaprogramming.md#member-templates
+func getter_answering(owner: Model.ClassModel, name: String): Model.FunctionModel? {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = owner.function_named(getter_name)
+    if getter {
+        return getter
+    }
+    return member_template_of(owner, getter_name)
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func is_answered_by_a_getter(owner: Model.ClassModel, name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    if owner.function_named(getter_name) {
+        return true
+    }
+    var tried = List<Model.FunctionModel>()
+    var template = closest_template(owner, getter_name, tried)
+    return template.class == Model.FunctionModel
+}
+
 # ../../../../documentation/reflection.md#what-a-class-declares
 func member_template_of(owner: Model.ClassModel, name: String): Model.FunctionModel? {
     var tried = List<Model.FunctionModel>()

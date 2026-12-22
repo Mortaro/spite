@@ -23,6 +23,9 @@ func names_an_own_getter(context: Context, name: String): Boolean {
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(name)
     var getter = owner.function_named(getter_name)
+    if not getter and answers_by_a_template(context, owner, name) {
+        return true
+    }
     fallback getter and getter.parameters.is_empty
     var attribute = owner.attribute_named(name)
     if not attribute {
@@ -44,6 +47,9 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     var names = Model.AccessorNames()
     var getter_name = names.getter_of(member.name)
     var getter = owner.function_named(getter_name)
+    if not getter and answers_by_a_template(context, owner, member.name) {
+        return true
+    }
     fallback getter and getter.parameters.is_empty
     var is_outside = owner.key != context.current_class.key
     var attribute = owner.attribute_named(member.name)
@@ -52,6 +58,13 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     }
     var accessors = Accessors()
     return not accessors.reads_its_storage(getter, attribute)
+}
+
+# ../../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func answers_by_a_template(context: Context, owner: Model.ClassModel, name: String): Boolean {
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var templates = HighIntermediaryRepresentation.Building.Templates(context, values)
+    return templates.is_answered_by_a_getter(owner, name)
 }
 
 func either_index_reads_a_getter(
