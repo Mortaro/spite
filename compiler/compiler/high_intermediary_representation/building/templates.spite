@@ -952,16 +952,8 @@ func getter_run_by(
     fallback template.declaration and library.holds(template.declaration.path)
     var attribute = element_class.attribute_named(member)
     fallback attribute
-    var accessor_names = Model.AccessorNames()
-    var getter_name = accessor_names.getter_of(member)
-    var getter = element_class.function_named(getter_name)
-    if not getter {
-        getter = member_template_of(element_class, getter_name)
-    }
-    fallback getter
-    var accessors = Accessors()
-    fallback not accessors.reads_its_storage(getter, attribute)
-    return getter
+    var held_reads = HeldReads(context, values)
+    return held_reads.own_getter_of(element_class, member)
 }
 
 func enum_members_listing(
@@ -1008,7 +1000,8 @@ func enum_members_of(
         var function = element_class.declared_functions[function_index]
         var answer = values.answer_or_nothing(function)
         var answers_an_enum = answer.kind == 'enumeration' and not answer.is_nullable
-        var is_plain = function.parameters.is_empty and not function.is_a_member_template()
+        var is_written = not function.is_synthetic and not function.is_a_member_template()
+        var is_plain = function.parameters.is_empty and is_written
         var read_name = accessors.read_by(function.name)
         var reads_a_listed_attribute = names.contains(read_name)
         if answers_an_enum and is_plain and not reads_a_listed_attribute {
@@ -1370,8 +1363,6 @@ func union_enum_value(
     var index = 0
     while index < candidates.count {
         var candidate = candidates[index]
-        var enum_type = enum_type_of_member(first_class, candidate)
-        var enumeration = values.enum_model_of(enum_type)
         var read_name = candidate
         if read_name.starts_with("get_") {
             var length = read_name.length
@@ -1380,10 +1371,16 @@ func union_enum_value(
             read_name = sliced_read_name
         }
         var answered = union_member_name(owner_type, read_name)
-        var fits = enumeration.values.contains(written) and not answered.is_empty
+        var fits = not answered.is_empty and any_member_lists(united, candidate, written)
         if fits {
             var shape = values.union_shape_of(owner_type, answered)
             var boolean = context.boolean()
+            var member = shape.members[0]
+            crash member
+            var enum_type = values.answer_or_nothing(member)
+            fallback enum_type.kind == 'enumeration' and not enum_type.is_nullable
+            var enumeration = values.enum_model_of(enum_type)
+            fallback enumeration.values.contains(written)
             var compared = compared_with_the_value(enum_type, written)
             var template_index = template.template_index()
             var bound = Model.TemplateBinding(
@@ -1412,6 +1409,28 @@ func union_enum_value(
         index = index + 1
     }
     return null
+}
+
+# ../../../../documentation/collections.md#member-templates-over-an-enum-value
+func any_member_lists(united: Model.UnionModel, name: String, written: String): Boolean {
+    var held_reads = HeldReads(context, values)
+    var names = Model.AccessorNames()
+    var read_name = names.name_as_read(name)
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var answered = held_reads.type_answered_by(model, name, read_name)
+        if answered and answered.kind == 'enumeration' {
+            var enumeration = values.enum_model_of(answered)
+            if enumeration.values.contains(written) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/collections.md#member-templates-over-an-enum-value

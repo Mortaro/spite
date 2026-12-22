@@ -306,7 +306,11 @@ spite 2 7
 attributes that hold no singleton, in the order the class declares them; a list an array; a dictionary an object,
 its keys as text; an enum value its name; every number a `Double`; an empty `T?` a `null`; and a union value what the
 member it holds becomes. A text inside the value, an attribute, an item, a dictionary's value or a union's member,
-is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text. A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
+is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text.
+An attribute is read from its storage and written to it, past a getter or a setter the class writes for it, here and in a
+[`Buffer`](#write-and-read-bytes): what comes back is what the object held, and a setter that checks or clamps has not
+seen a value that came from outside, so check it after the read.
+A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
 the `spite/json/json.spite` beside the program (`Json` is the library's folder `json/`, and a folder's own class is
 the file inside it named like it), loaded with `load "../spite"`, and it is used wherever a `Circle` is written:
 alone, as an attribute, in a list or in a union.

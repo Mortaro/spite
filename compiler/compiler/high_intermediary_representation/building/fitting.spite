@@ -154,6 +154,11 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
             return fitted(reflected, wanted)
         }
     }
+    var held_reads = HeldReads(context, values)
+    var as_declared = held_reads.read_as_declared(value, wanted)
+    if as_declared {
+        return as_declared
+    }
     var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
     var uncalled_answer = uncalled.check(context, value, wanted)
     context.tell(uncalled_answer)
@@ -625,6 +630,8 @@ func filled_shape(given: Model.Type, wanted: Model.Type) {
     }
     if not known {
         var present = given.present()
+        var held_reads = HeldReads(context, values)
+        held_reads.meet(shape, present)
         fillers.append(present)
         context.fillers_added = context.fillers_added + 1
     }
@@ -711,7 +718,10 @@ func getter_meeting(
     member: Model.FunctionModel,
     attribute: Model.AttributeModel?,
 ): Model.FunctionModel? {
-    fallback not attribute
+    if attribute {
+        var held_reads = HeldReads(context, values)
+        return held_reads.own_getter_of(filler, member.name)
+    }
     var templates = Templates(context, values)
     var getter = templates.getter_answering(filler, member.name)
     fallback getter and getter.parameters.is_empty and getter.answer
@@ -731,6 +741,7 @@ func meet_with_a_getter(
     fallback wanted
     crash getter.answer
     var answered: Model.Type = getter.answer
+    fallback not is_read_by_name(answered, wanted)
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_a_getter_type(context, shown, shape.name, getter.name, answered, wanted, this)
     context.tell(rule_answer)
@@ -984,11 +995,19 @@ func judge_a_held_type(
     shape: Model.ShapeModel,
     shown: String,
 ) {
-    var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var found = attribute.attribute_type
+    fallback not is_read_by_name(found, wanted)
+    var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_an_attribute_type(context, shown, shape.name, member.name, found, wanted, this)
     context.tell(rule_answer)
     fill_a_held_type(found, wanted)
+}
+
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func is_read_by_name(found: Model.Type, wanted: Model.Type): Boolean {
+    fallback found.kind == 'enumeration' and wanted.kind == 'enumeration' and found.name != wanted.name
+    var members = UnitedMembers(context, values)
+    return found.is_nullable == wanted.is_nullable and members.fits_by_name(found, wanted)
 }
 
 # ../../../../documentation/values_and_types.md#what-fits-a-type
@@ -1226,7 +1245,8 @@ func has_the_member(
         if not member.answer {
             return true
         }
-        return fits_the_needed_type(attribute.attribute_type, member.answer)
+        var held_type = attribute.attribute_type
+        return is_read_by_name(held_type, member.answer) or fits_the_needed_type(held_type, member.answer)
     }
     var function = model.function_named(member.name)
     if function {
@@ -1247,7 +1267,7 @@ func has_a_fitting_getter(getter: Model.FunctionModel, member: Model.FunctionMod
         return true
     }
     crash getter.answer
-    return fits_the_needed_type(getter.answer, member.answer)
+    return is_read_by_name(getter.answer, member.answer) or fits_the_needed_type(getter.answer, member.answer)
 }
 
 # ../../../../documentation/values_and_types.md#what-fits-a-type

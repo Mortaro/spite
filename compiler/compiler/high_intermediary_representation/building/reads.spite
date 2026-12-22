@@ -1539,7 +1539,9 @@ func through_the_shape(
         passed.append(read)
         index = index + 1
     }
-    var through = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, own, passed)
+    var held_reads = HeldReads(context, values)
+    var answering = held_reads.answering(shape, member)
+    var through = HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, own, passed)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     if member.answer {
         var answered = HighIntermediaryRepresentation.Statements.Return(through, 0)
@@ -1706,15 +1708,18 @@ func union_member_name_of(union_type: Model.Type, name: String): String {
     if not context.has_a_class(united.members.first) {
         return name
     }
-    var model = context.class_of(united.members.first)
-    if model.attribute_named(name) {
-        return name
+    var getter_name = "get_{name}"
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        if not context.has_a_class(held) {
+            return name
+        }
+        var model = context.class_of(held)
+        if model.attribute_named(name) or model.function_named(name) or not model.function_named(getter_name) {
+            return name
+        }
+        index = index + 1
     }
-    if model.function_named(name) {
-        return name
-    }
-    if model.function_named("get_{name}") {
-        return "get_{name}"
-    }
-    return name
+    return getter_name
 }

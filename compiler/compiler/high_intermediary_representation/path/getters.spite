@@ -106,7 +106,7 @@ func every_getter(): List<Model.FunctionModel> {
 
 # ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
 func ask_the_fillers(call: Values.ShapeCall) {
-    fallback call.arguments.is_empty or asks_the_item_readers and call.member.name == "get_at"
+    fallback call.arguments.is_empty or asks_the_item_readers and call.member.name_as_asked() == "get_at"
     asked.append(call)
     var fillers = model.fillers_of(call.shape.key)
     var index = 0
@@ -147,14 +147,18 @@ func ask(class_key: String, call: Values.ShapeCall) {
 func getter_of(class_key: String, member: Model.FunctionModel): Model.FunctionModel? {
     var owner = model.class_named(class_key)
     fallback owner
+    var asked_name = member.name_as_asked()
     if not member.is_an_attribute {
-        return owner.function_named(member.name)
+        var called = owner.function_named(asked_name)
+        if called or member.answers_for.is_empty {
+            return called
+        }
     }
     var names = Model.AccessorNames()
-    var getter_name = names.getter_of(member.name)
+    var getter_name = names.getter_of(asked_name)
     var getter = owner.function_named(getter_name)
     fallback getter
-    var attribute = owner.attribute_named(member.name)
+    var attribute = owner.attribute_named(asked_name)
     if attribute {
         var accessors = Building.Accessors()
         fallback not accessors.reads_its_storage(getter, attribute)

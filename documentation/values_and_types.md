@@ -1347,6 +1347,72 @@ a flag false
 NORTH
 ```
 
+### A member is read as each class answers it
+
+`animal.mood` on a union, or on a value known only by its `type`, answers what `cat.mood` and `dog.mood` would: a
+class that writes its own getter has it called, and one that does not is read directly. When each class declares its
+own enum for the member, a value is read by its name, whatever number each enum gives it, in a text, a comparison, a
+`switch`, a `Json`, an answer and an argument alike:
+
+```gdscript title=moods_by_name/cat.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+```
+```gdscript title=moods_by_name/dog.spite
+enum Mood {
+    'angry'
+    'calm'
+}
+
+var is_barking = false
+var mood: Mood = 'calm'
+
+func get_mood(): Mood {
+    if is_barking {
+        return 'angry'
+    }
+    return attributes["mood"].value
+}
+```
+```gdscript title=moods_by_name/moods_by_name.spite entry
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+func MoodsByName() {
+    var tom = Cat()
+    var rex = Dog()
+    var spot = Dog()
+    spot.is_barking = true
+    var animals = List<Animal>()
+    animals.append(tom)
+    animals.append(rex)
+    animals.append(spot)
+    animals.each(show)
+}
+
+func show(animal: Animal) {
+    var is_calm = animal.mood == 'calm'
+    console.print("{animal.mood}", is_calm)
+}
+```
+```output
+calm true
+calm true
+angry false
+```
+
+The member is typed by the enum that lists every value the others list, and a `T?` when one of the classes answers a
+`T?`. Where no enum lists them all, or the classes hold types no one of them fits, such as an `Integer` and a
+`String`, the read is refused, naming both, and each case of a `switch` reads it instead, where the class is known.
+
 A class written with its codegen values
 (`Bunda<Cu>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
 like any other: a `switch` names it with its values, tells two copies of one generic apart, narrows the value to
@@ -1587,7 +1653,9 @@ naming the setter the class lacks. A function held in an attribute member, `on_r
 called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
-either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
+either. An attribute member typed by an enum is also met by a class's own enum whose values it all lists, read by name
+([a member is read as each class answers it](#a-member-is-read-as-each-class-answers-it)).
+A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
 that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
