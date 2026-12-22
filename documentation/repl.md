@@ -424,6 +424,24 @@ Goblin roars louder
 A refused reload leaves the program exactly as it was, so a save that caught a file half-written is harmless: the
 next save reloads.
 
+### Which errors still count
+
+Each reload's answer says what changed, which errors no longer count, and which are new; its last line is the whole
+truth, so a log read from any point tells what is left to fix. Nothing is redrawn, so a terminal and a log read the
+same (D5236):
+
+```text
+spite: combat/attack.spite changed
+void: combat/attack.spite:12
+combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.strike)
+3 errors, 2 from before: combat/arrow.spite:8, world/map.spite:40
+```
+
+An error is printed in full once; while it stays, a later answer only names its place in the last line (`from
+before`). `void:` names the places of errors the reload no longer finds, the changed file's own and those that came
+from it in other files, since every reload checks the whole program again. A reload that leaves none ends
+`no errors`.
+
 ### A reload that breaks what the running code rests on
 
 A `--hot-reload` build proves what a release build proves, over the code the program runs: a number nothing writes, a

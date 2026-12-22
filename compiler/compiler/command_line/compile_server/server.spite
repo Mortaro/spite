@@ -12,6 +12,8 @@ var kept_build_mark = ""
 var resting = false
 var rests = 0
 var first_calls = FirstCalls(command_line)
+var told_errors = ToldErrors()
+var changed_now = List<String>()
 
 var _first_port = 47300
 var _ports_tried = 40
@@ -394,6 +396,7 @@ func answered_the_question(
     }
     var started = clock.now()
     var told = quick.answered(address)
+    changed_now = shown_paths(quick.changed_paths)
     if not quick.answered_unchanged {
         first_calls.forget_the_start()
     }
@@ -440,6 +443,11 @@ func answered_the_question(
         quick_call.write_the_call()
         quick_call.told.each(told.append)
     }
+    if asking == "program" and not quick.answered_unchanged {
+        var cleared = told_errors.cleared_lines()
+        cleared.each(told.append)
+    }
+    changed_now = List<String>()
     told.append("end")
     var sends = true
     var index = 0
@@ -488,8 +496,10 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     }
     if printed {
         var printed_lines = printed.split("\n")
-        printed_lines.each(told.append)
+        var answer_lines = told_errors.answer_lines(printed_lines, changed_now)
+        answer_lines.each(told.append)
     }
+    changed_now = List<String>()
     first_calls.note_the_libraries(address, told)
     told.append("end")
     var finished = clock.now()
@@ -562,4 +572,23 @@ func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path
         "spite: the checks after the swap refuse the code now running (a reload that fixes it clears this):\n{refusals}",
     )
     launch.append_a_line(log_path, "checked after the swap in {took} ms: refused\n{refusals}")
+}
+
+# ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count
+func shown_paths(paths: List<String>): List<String> {
+    var shown = List<String>()
+    var folder = command_line.program_folder.replace("\\", "/")
+    var index = 0
+    while index < paths.count() {
+        var path = paths[index]
+        var forward = path.replace("\\", "/")
+        if forward.starts_with("{folder}/") {
+            var inside = forward.slice(folder.length() + 1, forward.length())
+            crash inside
+            forward = inside
+        }
+        shown.append(forward)
+        index = index + 1
+    }
+    return shown
 }

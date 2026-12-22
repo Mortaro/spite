@@ -507,6 +507,17 @@ it runs for a reload print none: a check answers in one report, and a reload's a
 They are printed only on a terminal: redirected to a file or a pipe, none is, so what a caller reads never depends on
 how fast the machine is (mortaro/spite#993, D5236).
 
+## A reload tells which errors still count
+
+The server keeps the errors it told last (`CommandLine.CompileServer.ToldErrors`, by place and the words before the
+advice). Each answer for the program is written as: one `<path> changed` line per changed file (from the program's
+folder), `void: <places>` for told errors the answer no longer finds, the new errors and other lines as the compile
+printed them, and the count, `N errors, K from before: <places>` naming the places of errors told in an earlier
+answer and still there (`answer_lines`, for an answer in full; `cleared_lines`, for a swap that built, after errors
+were told). An answer whose compile finds no error after an answer that did ends `no errors`. The compile in full
+checks the whole program, so an error in another file that followed from the changed one is voided like the changed
+file's own (D5233, D5236).
+
 ## A failing answer never ends or restarts the server
 
 A compile stops at its first mistake outside a check and runs itself again for a fix it wrote (D1833), which starts the

@@ -6,7 +6,8 @@ never warns: it errors or it is fine. A file that does not read or parse lists e
 statement or declaration); the other errors come as `path:line: error: message (in Class.function)`, each printed as
 soon as it is found and the whole list every time (no cut-off); the same mistake again elsewhere is one short line
 ending `(as above)`, errors a fix resolved are named in one `void: <places>` line, and the last line counts what is
-left (`3 errors`). A later stage
+left (`3 errors`); a hot reload's answer does the same across saves (`3 errors, 2 from before: <places>`, or
+`no errors`). A later stage
 waits for the earlier one to be clean, so fix the list and compile again. Every compile first rewrites your files into the one
 style (`formatted path` is printed), so what you read back may differ from what you wrote (a UTF-8 byte order mark at the
 very start of a file is removed with a `fixed:` line; one anywhere else is an error). A file must be UTF-8: a byte that is not, such as a Latin-1 `é` a script saved, is an error at its line naming the byte, its offset in the file and its column, so write files from scripts as UTF-8. Where a mistake has

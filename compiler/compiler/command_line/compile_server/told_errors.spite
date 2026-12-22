@@ -1,0 +1,139 @@
+# ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count
+
+var error_mark = ": error: "
+var as_above = " (as above)"
+var told_keys = List<String>()
+var told_places = List<String>()
+
+# ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count
+func answer_lines(printed: List<String>, changed: List<String>): List<String> {
+    var lines = List<String>()
+    var changed_index = 0
+    while changed_index < changed.count() {
+        var path = changed[changed_index]
+        lines.append("{path} changed")
+        changed_index = changed_index + 1
+    }
+    var keys = List<String>()
+    var places = List<String>()
+    var shown = List<String>()
+    var from_before = List<String>()
+    var index = 0
+    while index < printed.count() {
+        var line = printed[index]
+        if line.contains(error_mark) {
+            var key = key_of(line)
+            var place = place_of(line)
+            keys.append(key)
+            places.append(place)
+            if told_keys.contains(key) {
+                from_before.append(place)
+            } else {
+                shown.append(line)
+            }
+        } else if not is_a_count(line) and not line.is_empty() {
+            shown.append(line)
+        }
+        index = index + 1
+    }
+    add_the_void(lines, keys)
+    shown.each(lines.append)
+    var counted = keys.count()
+    if counted > 0 or not told_keys.is_empty() {
+        var closing = closing_of(counted, from_before)
+        lines.append(closing)
+    }
+    told_keys = keys
+    told_places = places
+    return lines
+}
+
+# ../../../documentation/hot_reload.md#a-reload-tells-which-errors-still-count
+func cleared_lines(): List<String> {
+    var lines = List<String>()
+    if told_keys.is_empty() {
+        return lines
+    }
+    var no_keys = List<String>()
+    add_the_void(lines, no_keys)
+    lines.append("no errors")
+    told_keys = List<String>()
+    told_places = List<String>()
+    return lines
+}
+
+func add_the_void(lines: List<String>, keys: List<String>) {
+    var voided = List<String>()
+    var index = 0
+    while index < told_keys.count() {
+        var key = told_keys[index]
+        var place = told_places[index]
+        crash place
+        if not keys.contains(key) and not voided.contains(place) {
+            voided.append(place)
+        }
+        index = index + 1
+    }
+    fallback not voided.is_empty()
+    var void_places = voided.join(", ")
+    lines.append("void: {void_places}")
+}
+
+func closing_of(counted: Integer, from_before: List<String>): String {
+    var count_text = "{counted} errors"
+    if counted == 1 {
+        count_text = "1 error"
+    } else if counted == 0 {
+        count_text = "no errors"
+    }
+    if from_before.is_empty() {
+        return count_text
+    }
+    var earlier = from_before.join(", ")
+    var before_count = from_before.count()
+    return "{count_text}, {before_count} from before: {earlier}"
+}
+
+func place_of(line: String): String {
+    var parts = line.split(error_mark)
+    var place = parts.first()
+    crash place
+    return place
+}
+
+func key_of(line: String): String {
+    var plain = line.replace(as_above, "")
+    var place = place_of(plain)
+    var text_start = place.length() + error_mark.length()
+    var text = plain.slice(text_start, plain.length())
+    crash text
+    var advice_at = text.index_of(": ")
+    if advice_at {
+        var head = text.slice(0, advice_at)
+        crash head
+        text = head
+    }
+    var inside_at = text.index_of(" (in ")
+    if inside_at {
+        var head = text.slice(0, inside_at)
+        crash head
+        text = head
+    }
+    return "{place}{error_mark}{text}"
+}
+
+func is_a_count(line: String): Boolean {
+    if line == "1 error" {
+        return true
+    }
+    fallback line.ends_with(" errors")
+    var words = line.split(" ")
+    fallback words.count() == 2
+    var number = words.first()
+    crash number
+    var counted: Integer? = number
+    if counted {
+        return true
+    }
+    return false
+}
