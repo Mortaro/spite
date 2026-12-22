@@ -434,8 +434,9 @@ class and everything its attributes, items, keys and values hold) are the progra
 themselves, are not singletons, and nothing in the whole program asks which object one of them is (an
 `===` or `!==`, or an `==` that still compares identity; a test against `null` aside)
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
-copy answers like the original, so it does not stop the sharing. The program makes no `Concurrent`, starts no thread and
-hands no callback to C, the function does not wait, and the build is not a `--repl`, `--repl-port`,
+copy answers like the original, so it does not stop the sharing. No code on another thread
+(a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
+nothing; the program makes no `Concurrent`, the function does not wait, and the build is not a `--repl`, `--repl-port`,
 `--development` or `--hot-reload` one.
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
@@ -6892,9 +6893,10 @@ class) whose class frees quietly (no `drop()` in it or in what it holds), when e
 default is `attribute = list[index]` in a function of the singleton, proven, all from the same list attribute of
 the singleton; that list attribute is assigned only by its default; no function the program compiles writes or
 forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
-`list[index] = attribute` on those two attributes; no shape writes a member of either name; the program makes no
-work on other threads; and no reflection names either class. **When it does not:** the attribute is counted as
-before.
+`list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
+thread can reach the singleton or a list of that class ([no other thread counts a
+class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
+reflection names either class. **When it does not:** the attribute is counted as before.
 
 **What a program can observe:** one allocation fewer under `--debug-memory` (the default), and time. Every object
 is freed at the same moment as before: the list held each item the attribute pointed at for as long as it pointed

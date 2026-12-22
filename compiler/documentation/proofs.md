@@ -3094,16 +3094,19 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program asks a copied class which object it is (`===`, `!==` or another comparison of addresses; the
   `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
-  cycle ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+  cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
+  meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
 - **Buys**: the copy is the original, counted once more: no object is made and none let go
   ([optimizations.md](optimizations.md#a-deep-copy-nothing-changes-is-the-original)).
 - **Falls back**: the copy, as written: a write anywhere while it lives, a call whose effects are not known, a copy
-  kept or answered, a comparison of a copied class anywhere, threads, work or callbacks, an interactive build.
+  kept or answered, a comparison of a copied class anywhere, a copied class code on another thread can reach, a program
+  that starts a call which waits (a join may let it run on), an interactive build.
   Nothing is an error, and nothing changes in what the program prints.
 - **Lives in**: the speed proof `proofs/copies_nothing_changes`, registered among the high passes right after
   `no_thread_counts` (it reads what each call may assign, `HighProgram.assignments`, and the waits), which marks the
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
-- **Checked by**: tests/shared_copies (output only).
+- **Checked by**: tests/shared_copies (output only), tests/a_loop_in_bands_changes_only_what_it_reaches (beside a loop
+  in bands: a list the bands never reach is shared, the list they walk is copied; read from the high representation).
 
 ### A fused chain leaves its first list
 

@@ -2,6 +2,7 @@
 
 var no_program = Model.ProgramModel()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var checked = HighIntermediaryRepresentation.HighProgram(no_program)
 var program = Model.ProgramModel()
 var assignments = HighIntermediaryRepresentation.Assignments(no_high)
 var library = Mapping.LibraryFile()
@@ -14,12 +15,13 @@ var unshareable = List<String>()
 var asking = List<String>()
 
 func check(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized() and not high.makes_work
+    fallback high.is_optimized()
     crash high.context
     crash high.waits
     crash high.assignments
     var waits = high.waits
-    fallback not waits.has_callbacks and waits.started.is_empty() and waits.started_in_parallel.is_empty()
+    fallback waits.started.is_empty()
+    checked = high
     program = high.model
     assignments = high.assignments
     find_the_identity_questions(high)
@@ -101,6 +103,7 @@ func judge(statements: List<Compiler.Statement>, at: Integer) {
     statement.shares_the_original = true
 }
 
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
 func is_a_plain_copy(function: Model.FunctionModel): Boolean {
     fallback function.name == "copy" or function.name == "deep_copy"
     if function.is_synthetic {
@@ -144,6 +147,7 @@ func is_shareable(class_key: String): Boolean {
 func class_is_shareable(class_key: String): Boolean {
     var model = program.class_named(class_key)
     fallback model and not model.is_singleton and not compared.contains(class_key)
+    fallback not checked.another_thread_counts(class_key)
     fallback not model.function_named("drop")
     var path = model.file.path.replace("\\", "/")
     var is_a_collection = path.ends_with("/common/spite/list.spite") or path.ends_with("/common/spite/dictionary.spite")
