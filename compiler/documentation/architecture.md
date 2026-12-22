@@ -642,9 +642,9 @@ not to one class, and is a constant of `Model.LanguageNames`. A member the compi
 refused at every compile.
 
 Only names that are no library member stay texts elsewhere: class names, command-line flags, the system's own
-routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, and the members the language gives a
-function value, a walk or a stored attribute rather than a library class (`instance`, `value`, `declaration`,
-`map_names`).
+routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, the markup's `parent` and `children`,
+and the members the language gives a function value, a walk or a stored attribute rather than a library class
+(`instance`, `value`, `declaration`, `map_names`).
 
 ### A getter's written name
 
