@@ -5990,7 +5990,7 @@ join; `--low-ir` shows them.
 
 ## A `Parallel` runs on a thread the program keeps
 
-A `Parallel` (and each band of a banded loop, which the compiler starts with the same work node) hands its work to the program's thread pool, which the lowering writes as three low functions
+A `Parallel` (and each band of a banded loop, which the compiler starts with the same work node) hands its work to the program's thread pool, which the lowering writes as low functions
 (`low_intermediary_representation/lowering/pool_writing.spite`): `_pool_submit` queues the work's block for a thread
 of the pool that waits for work and wakes it, or, when no thread waits, starts a new one with the block;
 `_pool_worker` is every pool thread's entry, which runs a block's work, marks it done, wakes the joiners, and then
@@ -6040,6 +6040,18 @@ that look.
 **What a user can observe:** the time. A program between two parallel loops keeps its pool's processors for those
 microseconds longer. A thread looks once after each work it finished, never again until the next, so a program that only waits for input
 or for its next frame looks at nothing.
+
+## The number of processors is asked once
+
+A loop that may run in bands asks how many processors run threads each time it starts. Windows takes about 2,750 ticks
+of the processor for the answer, more than a small loop takes. So the program keeps it: `_processors_counted`, written
+beside the pool, asks the first time (the `processor_count` primitive) and stores the answer in eight bytes of state
+named `processors`. Later calls load it. Two threads that ask first at the same time store the same number, so
+the word needs no lock. A processor added or taken away while the program runs isn't noticed; that changes how many
+bands start, never an answer.
+
+**What a program can observe:** the time. A list of 32 cheap items starts its loop without a call of the system
+(`spite_spec` test `the_processors_are_counted_once`).
 
 ## The system primitives are instructions of their own
 
@@ -6624,9 +6636,8 @@ The same is done for a pass whose weight is known, when it is so heavy that fewe
 proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
 share the work, never what comes out.
 
-**What it costs.** Two readings of the counter, about 60 ticks. The number of processors, a call of the system that takes about
-2,700 ticks on Windows, used to be asked at the start of every such loop, and is now asked only when bands are possible. So a short loop starts
-faster than before.
+**What it costs.** Two readings of the counter, about 60 ticks, and a load of
+[the number of processors](#the-number-of-processors-is-asked-once).
 
 **When it does not apply:** a pass that weighs less than 256, a pass that
 [appends to a list by chunks](proofs.md#a-list-the-function-made-is-appended-to-by-chunks), and an `each_x()` walk. A list whose first

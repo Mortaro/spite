@@ -1084,6 +1084,57 @@ a lamp of brightness 7
 numbers 1
 ```
 
+### A union in a generic class
+
+A generic class can declare a union whose members use its own generics. Each filled class has its own union, with the
+types it was filled with:
+
+```gdscript title=union_in_a_generic/pair.spite
+generic $left
+
+union Held {
+    List<$left>
+    Dictionary<String, $left>
+}
+
+var console = Console()
+
+var shelf = List<Held>()
+
+func keep(first: $left) {
+    var row = List<$left>()
+    row.append(first)
+    shelf.append(row)
+    var named = Dictionary<String, $left>()
+    named["first"] = first
+    shelf.append(named)
+    shelf.each(show)
+}
+
+func show(value: Held) {
+    switch value {
+        List<$left>: console.print("a row starting with", value[0])
+        Dictionary<String, $left>: console.print("named first:", value["first"])
+    }
+}
+```
+```gdscript title=union_in_a_generic/union_in_a_generic.spite entry
+func UnionInAGeneric() {
+    var numbers = Pair<Integer>()
+    numbers.keep(3)
+    var words = Pair<String>()
+    words.keep("left")
+}
+```
+```output
+a row starting with 3
+named first: 3
+a row starting with left
+named first: left
+```
+
+A member that names a generic the class doesn't declare is an error, as anywhere else in the class.
+
 ### A literal becomes the member it fits
 
 Where a union is wanted, a literal in brackets or braces becomes the member that it fits:

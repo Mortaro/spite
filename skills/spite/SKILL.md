@@ -262,7 +262,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Every attribute has a setter and a getter (the compiler writes plain ones where the class writes none, and compiles
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
-  `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
+  `attributes["age"].value` (a value read from `Json` or a `Buffer` runs the setters too, in the order of declaration, so
+  a setter corrects outside data and never crashes on it), which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. So a function of one
   parameter named `set_age` beside an attribute `age` is its setter: it takes the attribute's type and answers nothing,
   anything else is an error; give a function that does more another name. With no parameter or several `set_age` is an
@@ -285,7 +286,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
   `system.phase_each(...)`, which the copy for `update_each` fills to `update_each`, refused if the class also has a
   `phase_each` of its own; used whole, `phase` is that function's `FunctionDeclaration` and a member
-  parameter its member's declaration, with `.name` the text) or `Argument` (spread as
+  parameter its member's declaration, with `.name` the text; a walk over functions meets every one, the compiler's getters,
+  setters, `equals`, `copy` and `deep_copy` too, and `phase.returns == T`, `phase.arguments.count` and `.is_empty` are
+  decided in each copy, so `fallback phase.arguments.is_empty` keeps the ones called bare) or `Argument` (spread as
   `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
   (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
@@ -557,7 +560,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   from a list), between values of two `type`s (it compares the objects they hold), and a `T?` side needs none (two missing are the same); on a number, `Boolean`, `String` or enum it
   is an error naming `==`, and `a.is_same_instance(b)` written is refused naming `a === b`. A `Dictionary` keyed by an object still keys by identity.
 - Only a generic class takes `<Type>`: `Phase<Integer>` on an enum, a union, a `type` or a number is an error. The
-  entry class is never generic; put what needs `generic` lines in a class it makes.
+  entry class is never generic; put what needs `generic` lines in a class it makes. A union declared in a generic class
+  may use its generics (`List<$left>`): each filled class has its own union.
 - A union or `type` that two classes of a folder declare alike is moved by the compiler to the folder's class
   (`farm/farm.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Farm.Pet`.
 - A union lists classes directly: a `type` or another union as a member is an error at its line; a class written

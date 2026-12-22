@@ -94,9 +94,8 @@ func read_a_line(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionState
 
 func is_a_line_of_the_compiler(value: Compiler.Expression?): Boolean {
     fallback value and value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    var callee = value.callee
-    fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    return callee.name.starts_with("_live_hold_")
+    fallback value.callee and value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.callee.name.starts_with("_live_hold_")
 }
 
 func read_a_value_and_tag(value: Compiler.Expression?, element: AbstractSyntaxTree.Shapes.Markup.Element?) {
@@ -108,16 +107,15 @@ func read_a_value_and_tag(value: Compiler.Expression?, element: AbstractSyntaxTr
 
 func read_an_assigned(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     read_expression(statement.value)
-    var target = statement.target
-    fallback target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        if not names_a_local(target.name) {
+    fallback statement.target
+    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        if not names_a_local(statement.target.name) {
             give_up()
         }
         return
     }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and is_made_here(target.target) {
-        read_expression(target.index)
+    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and is_made_here(statement.target.target) {
+        read_expression(statement.target.index)
         return
     }
     give_up()
@@ -319,26 +317,25 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
         return
     }
     fallback not held.makes_an_object(call)
-    var callee = call.callee
-    fallback callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        read_a_called_name(callee.name)
+    fallback call.callee
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        read_a_called_name(call.callee.name)
         return
     }
-    if callee.class != AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    if call.callee.class != AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         give_up()
         return
     }
-    if names_this(callee.target) {
-        read_an_own_function(callee.name)
+    if names_this(call.callee.target) {
+        read_an_own_function(call.callee.name)
         return
     }
-    if held.names_a_class_path(callee.target) {
+    if held.names_a_class_path(call.callee.target) {
         give_up()
         return
     }
-    read_expression(callee.target)
-    read_a_method(callee.target, callee.name)
+    read_expression(call.callee.target)
+    read_a_method(call.callee.target, call.callee.name)
 }
 
 # ../../../../documentation/markup.md#what-a-list-is-asked
@@ -546,14 +543,13 @@ func path_of_a_name(name: String): String {
 
 # ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func path_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
-    var callee = call.callee
-    fallback callee and callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var target = path_of(callee.target)
+    fallback call.callee and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = path_of(call.callee.target)
     fallback not target.is_empty
-    type_of(callee.target)
+    type_of(call.callee.target)
     fallback typed_in and watches.is_a_node(typed, typed_in)
     var nodes = Nodes(watches)
-    var step = nodes.step_of(call, callee.name, tree)
+    var step = nodes.step_of(call, call.callee.name, tree)
     fallback not step.is_empty
     return "{target}.{step}"
 }

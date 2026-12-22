@@ -816,7 +816,10 @@ A command that names a file is written the way its system spells a path, so `Pro
 a folder that does not exist is a child that could not start: `run()` answers `null`. `environment_variables` are
 handed to the system with the child, as its environment, never written into a command line: on Windows a name is
 matched without regard to case, as Windows does, so `path` replaces `PATH`. A name that is empty or holds a `=`, and
-a name or value that holds a NUL, cannot be an environment variable, and the child is not started.
+a name or value that holds a NUL, cannot be an environment variable, and the child is not started. On Linux and macOS
+the child starts through the shell, which drops a name it cannot hold, so there a name must be letters, digits and
+`_`, not starting with a digit (`MY_SETTING`); any other name, `A&B` or `my-setting`, is not started either, never a
+variable that silently does not arrive.
 
 The output is read as it arrives, up to 64 KiB at a time, and each
 piece appended in place, so reading 50 MB takes as long as the child takes to write it. It is kept as bytes, and
@@ -1329,12 +1332,13 @@ kind.
 |---|---|
 | `connect(address: IpAddress, port)` | connects, shakes hands and checks the server's certificate against the name the address was read from (`var read: IpAddress? = "example.com"`), or against the address itself when it was written as one; `false` when nobody answers or the certificate is refused |
 | `connect_locally(port)` | connects to `127.0.0.1` and checks the name `localhost` |
-| `trust(certificate: Tls.Certificate)` | trusts that certificate too, beside the system's own authorities: a self-signed one, for tests and development; its name is still checked |
+| `trust(certificate: Tls.Certificate)` | trusts a server that presents exactly that certificate, beside the system's own authorities: a self-signed one, for tests and development; its name is still checked. An authority's certificate given here vouches for nothing it signed: its servers are refused unless the system trusts the authority, on both systems. One difference stays: an authority the system trusts as well, given here too, still vouches for its servers on Windows, while Linux refuses them, the safer side |
 | `refusal: String` | get-only: why the last `connect` failed, in words (`nobody answered at 127.0.0.1 port 47503`, `the certificate localhost sent is not trusted: ...`, `the certificate the server sent is not for 127.0.0.1`, `... has expired or is not valid yet`, `the TLS handshake with ... failed: ...`); `""` after one that succeeded |
 
 A `Tls.Client` and a `Tls.Connection` have the reads and writes of a `Tcp.Client` and a `Tcp.Connection`
 ([above](#tcp)): `read_line()`, `read_as_buffer()`, `read_as_string()`, `write_line(text)`, `write_string(text)`,
-`write_buffer(buffer)`, `closed`, `close()`, `remote_address` and `remote_port`, answering the same way. Every read
+`write_buffer(buffer)`, `closed`, `close()`, `remote_address` and `remote_port`, answering the same way: writing nothing
+(`""` or an empty `Buffer`) sends nothing, answers `true` and leaves the connection open. Every read
 waits, and the compiler parks it as it parks a TCP read; a peer that closed is `closed`, not a failure; `close()`
 tells the peer the session ended before it closes the connection.
 
@@ -1347,7 +1351,7 @@ tells the peer the session ended before it closes the connection.
 
 **The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
 user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told
-to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over and
+to `trust` (that certificate itself, never what it signed), and checks the name the way browsers do. Windows checks the certificate once the handshake is over and
 Linux inside it; either way the server's connection to a client that refused it is closed on its first read, which
 answers `null`, and a server reading until it hears a line serves the next one. A Linux machine without `libssl.so.3` (Debian's and Ubuntu's `libssl3`)
 connects nothing (`the TLS handshake with ... failed: this system has no libssl.so.3`) and serves nothing.
