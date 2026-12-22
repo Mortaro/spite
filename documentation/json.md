@@ -414,15 +414,21 @@ func JsonOwn() {
 [{"circle":1.5},{"side":2}]
 ```
 
-What has no JSON form is refused at the line that converts, naming the attribute that holds it: a function value, a
-`type`, and, for reading, a union, since JSON does not say which member a value is (`a conversion from Json cannot
-read 'Owner': 'Owner.pet' is the union Pet, and JSON does not say which member a value is`). The compiler looks
-everywhere the conversion goes (through a `T?`, a list's elements, a dictionary's values and every attribute of every
-class it reaches) and names the attribute that holds the trouble, `Owner.pet`.
+### What has no form is told at the attribute
 
-An attribute typed `Json.Value` is refused at the attribute, with the line that reads it in the message: a `Json` is
-read whole, so type the attribute `Json`. A `Json` attribute of a class that crosses as bytes is refused there too,
-since a `Json` has no binary form: hold its `text`, a `String`.
+A function value has no form in JSON or in bytes. Neither has a `type` in JSON, nor a union, unless it is written as JSON: nothing would say which class to make. The compiler
+looks everywhere the conversion goes (through a `T?`, a list's elements, a dictionary's values and every attribute of every class it reaches), and tells it at the attribute, once for each,
+with the line that converts:
+
+```
+owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which member a value is, and a conversion from Json at shop/shop.spite:7 reads it: make it private, '_pet', so it stays out, or convert a class without it
+```
+
+An attribute of the library or of a loaded package isn't yours to change, so its error stands at your line that converts, and names the attribute. A class that nothing
+converts can hold anything.
+
+The same goes for an attribute typed `Json.Value`: a `Json` is read whole, so type the attribute `Json`. A `Json` attribute of a class that crosses as bytes has no form there:
+hold its `text`, a `String`.
 
 **Private attributes are left out** by both formats: an attribute whose name starts with `_` is the class's own
 business ([style.md](style.md)), so it is neither written nor read and keeps its default. It is how a class chooses
@@ -670,9 +676,9 @@ public attribute of its own, one line each, in the order of the parameters (`x =
 enum values as the parameters and no setter of the class's own on those attributes. The compiler proves that from the
 constructor, and the object is then made through its constructor with the values the bytes hold, so it is exactly the
 object `Vector3(1.0, 2.0, 3.0)` makes. A constructor that does more (works something out, checks, calls) cannot be
-filled from bytes, and the conversion is refused where it is used: `... 'Order.items' is Item, whose constructor takes
-arguments, so the reader cannot make one to fill: give Item a constructor without parameters, or one that only stores
-each parameter in a public attribute`.
+filled from bytes, and the attribute that holds it is refused: `'Order.items' is Item, whose constructor takes arguments, so
+the reader cannot make one to fill, and a conversion from Buffer at shop/shop.spite:6 reads it: give Item a constructor
+without parameters, or one that only stores each parameter in a public attribute`.
 
 ```gdscript title=vectors_in_a_list/vectors_in_a_list.spite entry
 var console = Console()
