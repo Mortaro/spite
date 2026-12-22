@@ -419,25 +419,13 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
     if starts_with_the_shared_room(class_key, made) {
         return list_with_the_shared_room(class_key)
     }
-    if made.skips_the_defaults {
+    if made.skips_the_defaults or made.constructor {
         return make_object_with(class_key, "")
     }
     if not made.trimmed_defaults_key.is_empty {
         return make_object_with(class_key, "{made.trimmed_defaults_key}$defaults")
     }
-    if made.constructor {
-        var constructor_key = made.constructor.key()
-        if state.trimmed_keys.contains(constructor_key) {
-            return make_object_with(class_key, "{constructor_key}$defaults")
-        }
-        expect_slots_with_defaults(constructor_key)
-    }
     return make_object(class_key)
-}
-
-func expect_slots_with_defaults(constructor_key: String) {
-    var expects_its_slots_fresh = state.fresh_by_constructor.contains(constructor_key)
-    crash not expects_its_slots_fresh
 }
 
 func make_object(class_key: String): Integer {

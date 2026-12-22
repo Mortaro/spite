@@ -206,7 +206,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
   one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
-  so a public default may read a private attribute declared below it.
+  so a public default may read a private attribute declared below it. A making works out its arguments, then the
+  defaults run, then the constructor's body, which sees them.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:

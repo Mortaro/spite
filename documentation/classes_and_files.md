@@ -630,6 +630,37 @@ whose default reads 'started': ...` for a circle through a write, and `the defau
 itself, and '_count' has no value until its default is done: give it a default that does not write it` for a
 default whose function sets its own attribute, a write its default would undo.
 
+### Defaults run first in every constructor
+
+A constructor starts by giving the attributes their defaults, in the order above, and then runs its own body. The
+arguments of a making are worked out before that, as for any call, so the order is always the arguments, then the
+defaults, then the body. A default with an effect has run before the constructor's first line, and the body reads
+the defaults' values:
+
+```gdscript title=defaults_first/defaults_first.spite entry
+var console = Console()
+
+var greeting = shown("the default")
+
+func DefaultsFirst() {
+    console.print("the constructor, after {greeting}")
+}
+
+func shown(text: String): String {
+    console.print(text)
+    return text
+}
+```
+```output
+the default
+the constructor, after the default
+```
+
+A class without a constructor is given its defaults when it is made. A conversion (`func Box(from: Size)`) and a
+preset make their object with a constructor or a plain `Box()`, so the object they answer has its defaults the
+same way. A default the constructor replaces before anything reads it, and whose making does nothing else, is
+skipped ([above](#a-default-the-constructor-replaces-is-removed)).
+
 There is one function per name. A file declaring a name twice is an error, `'DuplicateFunction' declares 'twice'
 twice: a later file may reopen a class and replace a declaration, but one file declares each name once`, and there
 is no overloading: an argument is cast to the parameter's type instead
