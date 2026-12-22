@@ -7,8 +7,9 @@ description: Patterns for changing the Spite compiler itself, in compiler/ of th
 
 The compiler is a Spite program, so [the language skill](../../../skills/spite/SKILL.md) applies to every line of it. This
 page adds what only the compiler's source follows. How it works is explained for people in
-[compiler/documentation/](../../documentation/README.md): read the page of the stage you change. Each ends with a table of
-where to look in the code.
+[compiler/documentation/](../../documentation/README.md): read the page of the stage you change. Under "Where to look" it names
+the files and folders of the code, and the test `compiler_pages_are_true` fails when one of them is gone: a file you move or rename
+is changed there too.
 
 ## Where a change goes
 

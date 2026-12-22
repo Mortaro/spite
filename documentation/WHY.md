@@ -392,7 +392,7 @@ the ordinary compile fetches it. No registry, manifest or lockfile. [packages.md
 
 **How big is the standard library?** Over a hundred files, all of them Spite: text, lists, dictionaries, files,
 folders, processes, sockets, HTTP, JSON and binary, time and time zones, game maths, hashing and compression.
-[standard_library.md](standard_library.md)
+[Its documentation](../standard_library/documentation/README.md)
 
 **Games, servers, command-line tools?** All three: the standard library has game maths, sockets and an
 HTTP server, the compiler lays lists out inline where that is faster, and the compiler itself is a command-line

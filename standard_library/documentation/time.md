@@ -7,7 +7,7 @@ var meeting = now + Duration(90, 'minutes')
 var zones = TimeZones()
 var zone = zones.find("America/New_York")
 crash zone
-console.print(meeting.to_string_in(zone))   # what a clock in New York shows then
+console.print("{meeting.to_string_in(zone)}")   # what a clock in New York shows then
 ```
 
 An exact moment is an `Instant`. It is the same everywhere. What a clock on the wall shows depends on where the wall is, so that needs a time zone. Spite
@@ -22,9 +22,8 @@ keeps the two apart, and you can't mix them up by accident.
 | `DateTime` | both together, with no zone | `2024-03-10T02:30:00` |
 | `Period` | years, months and days | `P1Y2M3D` |
 | `TimeZone` | the rules of one place | `America/New_York` |
-| `TimeZones()` | finds a zone by its name | |
-| `Clock()` | the current time, and a stopwatch | |
-| `Benchmark(work)` | runs a function and says how long it took | |
+| `TimeZones` | finds a zone by its name | |
+| `Clock` | the current time, and a stopwatch | |
 
 Three mistakes can't happen:
 
@@ -51,16 +50,44 @@ func TimeReadingIsNotInstant() {
 an Instant cannot be used where a DateTime is needed
 ```
 
-## Instants and durations
+## `Clock`
 
-`clock.now()` is the current moment. Add a `Duration` to an `Instant`, or subtract two instants to get the `Duration` between them. To go back, add a
-negative one: `moment + -hour`.
+There is one: `var clock = Clock()`.
 
-A `Duration(amount, unit)` takes `'nanoseconds'`, `'microseconds'`, `'milliseconds'`, `'seconds'`, `'minutes'` or `'hours'`. To read it:
+| Write | You get |
+|---|---|
+| `clock.now()` | the current moment, an `Instant` |
+| `clock.elapsed()` | a `Duration` since some moment in the past. Alone it says nothing: subtract two of them |
 
-- `total('seconds')`: the whole length in that unit, as a whole number.
-- `fraction('seconds')`: the same as a `Float`, 1.5 for 1500 milliseconds. An animation wants this one.
-- `part('minutes')`: only that part of hours, minutes and seconds.
+To measure how long something takes, use `elapsed` and not `now`. It only ever goes forward, while the clock of the machine may be corrected at any time:
+`var taken = clock.elapsed() - started`. To measure one function, [`Benchmark`](testing.md#benchmark) does that for you.
+
+## `Instant`, `Duration`
+
+`Duration(90, 'minutes')` makes a length. The units are `'nanoseconds'`, `'microseconds'`, `'milliseconds'`, `'seconds'`, `'minutes'` and `'hours'`, the
+values of `Duration.Unit`. Everything in the library that waits takes one, such as `program.sleep(duration)`.
+
+| Write | You get |
+|---|---|
+| `length.total('seconds')` | the whole length in that unit, as a whole number. What is left over is dropped |
+| `length.fraction('seconds')` | the same as a `Float`: 1.5 for 1500 milliseconds. An animation wants this one |
+| `length.part('minutes')` | only that part of hours, minutes and seconds: 30 for an hour and a half. `'milliseconds'` and smaller give what is beyond the full seconds |
+| `length + other`, `length - other` | both together, or the difference |
+| `length * 3` | three times as long |
+| `-length`, `length.negated` | the same length backwards |
+| `length.is_negative`, `length.is_zero` | whether it goes backwards, whether it is nothing |
+| `length == other`, `length < other`, `length > other` | which is longer |
+
+An `Instant` usually comes from `clock.now()` or from a text. `Instant(since_1970)` makes one from the `Duration` since 1970 began in UTC.
+
+| Write | You get |
+|---|---|
+| `moment + length` | the moment that much later. To go back, add a negative one: `moment + -length` |
+| `moment - other` | the `Duration` between two moments |
+| `moment == other`, `moment < other`, `moment > other` | which comes first |
+| `moment.since_1970` | the `Duration` since 1970 began in UTC |
+| `moment.to_date_time_in(zone)` | what a clock there shows at that moment, a `DateTime` |
+| `moment.to_string_in(zone)` | the same as a text: `2024-03-10T03:00:00-04:00` |
 
 ```gdscript title=time_instants/time_instants.spite entry
 var console = Console()
@@ -94,50 +121,44 @@ PT1M30.5S 1 30 -PT0.5S PT3M1S
 true true
 ```
 
-`Instant(since_1970)` makes one from a `Duration` since the start of 1970.
+## `Date`, `Time`, `DateTime`, `Period`
 
-To measure, use `clock.elapsed()` and not `now()`. It only ever goes forward, while the clock of the machine may be corrected at any time. Subtract two
-readings: `var taken = clock.elapsed() - started`.
+`Date(2024, 2, 29)` is a day. `Time(9, 30, 0, 0)` is a time of day in hours, minutes, seconds and nanoseconds. `DateTime(date, time)` is both. A
+day that doesn't exist, such as `Date(2023, 2, 29)`, **stops the program**. If it comes from outside, [read it from a text](#text) and look for
+`null`.
 
-Everything in the library that waits takes a `Duration`, such as `program.sleep(duration)`.
+| Write | You get |
+|---|---|
+| `date.year`, `date.month`, `date.day` | its parts, as numbers |
+| `date.weekday` | a `Date.Weekday`: `'monday'`, `'tuesday'`, `'wednesday'`, `'thursday'`, `'friday'`, `'saturday'` or `'sunday'` |
+| `date.day_of_year` | 1 for January 1 |
+| `date.days_in_month`, `date.days_in_year` | how long its month and its year are |
+| `date.is_leap_year` | whether its year has a February 29 |
+| `date.days_since_1970` | how many days after January 1, 1970 it is, negative before |
+| `date.days_until(other)` | how many days lie between them, negative if `other` comes first |
+| `date.period_until(other)` | the same as years, months and days: somebody's age |
+| `date + period` | the day that much later |
 
-## Measuring a piece of work
+| Write | You get |
+|---|---|
+| `time.hour`, `time.minute`, `time.second`, `time.nanosecond` | its parts |
+| `time.second_of_day` | how many seconds after midnight |
+| `both.date`, `both.time` | the two halves of a `DateTime` |
+| `both + period` | the same time of day, that much later |
+| `both.to_instant_in(zone, 'compatible')` | the moment at which a clock there shows this ([more](#timezone-timezones)) |
 
-`Benchmark(work)` runs a function once. `answer` is what it returned, `duration` how long it took:
+All three compare with `==`, `<` and `>`.
 
-```gdscript title=time_benchmark/time_benchmark.spite entry
-var console = Console()
+A `Period` is a number of days, months or years: `Period(2, 'weeks')`. The units are `'days'`, `'weeks'`, `'months'` and `'years'`, the values of
+`Period.Unit`.
 
-func TimeBenchmark() {
-    var benchmark = Benchmark(sum_to_a_million)
-    console.print("sum", benchmark.answer)
-    var took = benchmark.duration
-    console.print("measured:", not took.is_negative)
-}
-
-func sum_to_a_million(): Long {
-    var total: Long = 0
-    var index = 0
-    while index < 1000000 {
-        total = total + index
-        index = index + 1
-    }
-    return total
-}
-```
-```output
-sum 499999500000
-measured: true
-```
-
-Prepare before and print after, so that only the work itself is measured.
-
-## Dates and periods
-
-`Date(2024, 2, 29)` is a day, `Time(9, 30, 0, 0)` a time of day, and `DateTime(date, time)` both. A day that doesn't exist, such as
-`Date(2023, 2, 29)`, stops the program. If it comes from outside, [read it from text](#text) and check for `null`.
-
-A `Period(amount, unit)` counts `'days'`, `'weeks'`, `'months'` or `'years'`:
+| Write | You get |
+|---|---|
+| `period.years`, `period.months`, `period.days` | its parts. Weeks are kept as days |
+| `period + other` | both together, part by part |
+| `-period`, `period.negated` | backwards |
+| `period.is_zero` | whether it is nothing |
+| `period == other` | whether all parts are the same. `<` doesn't exist, since a month may be longer than 30 days or not |
 
 ```gdscript title=time_calendar/time_calendar.spite entry
 var console = Console()
@@ -171,33 +192,29 @@ P33Y9M24D 12353 true 31
 2024-03-10T09:30:00 2024-04-10T09:30:00
 ```
 
-- The months are added first, then the days. January 31 and one month is the last day of February.
-- To go back, add a negative one: `day + -month`.
-- `date.period_until(other)` and `date.days_until(other)` are what lies between two dates.
-- Dates and times compare with `==`, `<` and `>`. Periods only with `==`, since a month may be longer than 30 days or not.
-- A `Date` also has `weekday`, `day_of_year`, `days_in_month`, `days_in_year`, `is_leap_year` and `days_since_1970`.
+Months are added first, then days. January 31 and one month is the last day of February. To go back, add a negative one: `day + -month`.
 
-## Time zones
+## `TimeZone`, `TimeZones`
 
-`TimeZones()` finds a zone:
+There is one `TimeZones`, which finds a zone for you:
 
 | Write | You get |
 |---|---|
 | `zones.find("America/New_York")` | the zone with that name, or `null` |
 | `zones.system()` | the zone of the machine, or `null` when it can't be told |
 | `zones.utc` | UTC |
-| `zones.fixed_offset(offset)` | one that is always the same distance from UTC |
-
-Then convert:
+| `zones.fixed_offset(offset)` | one that is always the same `Duration` away from UTC |
+| `zones.read_tzif("Moon/Base", data)` | the zone in a time zone file that you bring along, or `null` if the bytes aren't one |
 
 | Write | You get |
 |---|---|
-| `instant.to_date_time_in(zone)` | what a clock there shows at that moment |
-| `instant.to_string_in(zone)` | the same as text: `2024-03-10T03:00:00-04:00` |
-| `local.to_instant_in(zone, 'compatible')` | the moment at which a clock there shows `local` |
-| `zone.offset_at(instant)` | how far the zone is from UTC then |
+| `zone.identifier` | its name |
+| `zone.offset_at(moment)` | the `Duration` it is away from UTC then |
 
-When clocks go forward, some readings never happen. When they go back, some happen twice. The last argument says what you want then:
+`TimeZone("Moon/Base", offset)` makes a fixed one with a name of your own. An offset of a day or more **stops the program**.
+
+When clocks go forward, some readings never happen. When they go back, some happen twice. The last argument of `to_instant_in`, a
+`TimeZone.Ambiguity`, says what you want then:
 
 | | It happens twice | It never happens |
 |---|---|---|
@@ -306,7 +323,7 @@ From the operating system, so when a country changes its rules, your program kno
 version 1903 or later. On Linux and macOS the rules are the files in `/usr/share/zoneinfo`.
 
 On a machine that has none, such as a small container, or if your program should always use the same rules, bring a file along:
-`zones.read_tzif(identifier, data)` reads one.
+`zones.read_tzif` reads it.
 
 ## Text
 
@@ -375,7 +392,3 @@ Many languages began with one type that was a moment and a clock's reading at on
 - **Exact lengths and calendar lengths are two types.** Whether a day has 24 hours is then never a question.
 - **You choose in the difficult case.** A default would be wrong for somebody, and nobody would notice.
 - **Programs carry no copy of the zones.** It would go out of date, and with it every program that was built with it.
-
----
-
-Next: [Game maths](game_maths.md), vectors, matrices and the maths a game loop needs.

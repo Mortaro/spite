@@ -1,7 +1,7 @@
 # The Spite standard library
 
 The classes every Spite program has without asking: `String`, `List`, `File`, `Console` and the rest, all written in Spite.
-[standard_library.md](../documentation/standard_library.md) teaches them. This page is for reading or changing their code.
+[Their documentation](documentation/README.md) says what each can do. This page is for reading or changing their code.
 
 ## The folders
 
@@ -9,9 +9,10 @@ The classes every Spite program has without asking: `String`, `List`, `File`, `C
 |---|---|
 | `common/spite/` | the classes every system has |
 | `windows/spite/`, `linux/spite/`, `mac/spite/` | what differs on one system: each reopens classes of `common/spite/` |
+| `documentation/` | [what each class can do](documentation/README.md), for those who use it |
 
-The compiler reads the folder of the system it builds for, and that folder loads `common` itself. Nothing else lies in those
-four folders. So every class here is `Spite.<Name>`, and a program writes it without `Spite.` unless a nearer class has
+The compiler reads the folder of the system it builds for, and that folder loads `common` itself. Nothing else lies in the
+four folders with code. So every class here is `Spite.<Name>`, and a program writes it without `Spite.` unless a nearer class has
 the same name.
 
 The library is packed into the compiler when the compiler is built. To try a change, name your folder:
@@ -41,6 +42,9 @@ whether a value is only ever in a register, is the compiler's choice
 **Every name says what it holds.** No abbreviations.
 
 **There is no `List<Byte>`.** A run of bytes is a `Buffer`, and the compiler refuses a list of bytes anywhere.
+
+**Everything public has its place in the [documentation](documentation/README.md)**, and [a test](documentation/README.md#how-these-pages-are-kept-true)
+fails when something is missing there or no longer exists.
 
 **Something new needs Mortaro's yes**, a class, a file or a public function alike ([AGENTS.md](../AGENTS.md)). What is left to
 do is in the [issues labelled `library`](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Alibrary).

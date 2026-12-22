@@ -390,7 +390,7 @@ Such a reference back is `null` once its object is gone, so it never points at f
 object went, it stops with a message that says so.
 
 The same holds for a class that subscribes one of its functions to something it holds, as in `names.subscribe(changed)`
-([collections.md](collections.md#observer-tells-who-subscribed)).
+([observer.md](../standard_library/documentation/observer.md)).
 
 ### Two objects linked both ways through one attribute
 
@@ -931,7 +931,7 @@ func FilledArgumentsDoc() {
 A program never names an address or says where an object lives, and there is no class for memory. You write the plain version, and the compiler picks the
 place.
 
-If a class needs room for bytes, it holds a [`Buffer`](standard_library.md#bytes-are-a-buffer). Files and sockets give you their bytes as a `Buffer`, and
+If a class needs room for bytes, it holds a [`Buffer`](../standard_library/documentation/bytes.md). Files and sockets give you their bytes as a `Buffer`, and
 memory from a C library is one too ([foreign_libraries.md](foreign_libraries.md#memory-c-hands-out)). You can write a container of your own over a `List` or
 a `Buffer`. The compiler does nothing for the library's `List` that it wouldn't do for yours.
 

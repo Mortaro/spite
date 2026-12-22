@@ -1,0 +1,22 @@
+var console = Console()
+
+var _first_record_value: Long = 1111
+var _second_record_value: Long = 2222
+
+func ByteRecords() {
+    var store = File(".spite/documentation_byte_records.bin")
+    var record = Buffer()
+    record.append_long_little_endian(_first_record_value)
+    crash store.write_buffer(record)
+    var next = Buffer()
+    next.append_long_little_endian(_second_record_value)
+    var second_at = store.append_buffer(next)
+    crash second_at.class == Long
+    var read_back = store.read_buffer_at(second_at, 8)
+    crash read_back.class == Buffer
+    var second = read_back.read_long_little_endian_at(0)
+    crash second.class == Long
+    var size = store.byte_count()
+    crash size.class == Long
+    console.print("the second record starts at", second_at, "and holds", second, "of", size, "bytes")
+}
