@@ -993,6 +993,8 @@ What an operator or an attribute can say is only written that way. The compiler 
 | `a.is_same_instance(b)` | `a === b` |
 | `a.get_negated()` | `-a` |
 
+Each call gets one fix: `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
+
 ```gdscript title=operator_by_name/money.spite
 var cents: Integer
 

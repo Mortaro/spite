@@ -54,6 +54,10 @@ mathematically true true
 total 6
 ```
 
+When a value can't become the type its place wants, the error names both types. It never names one type on both
+sides: two types that read alike are named by their whole paths, and when only the compiler's own typing tells them
+apart, the error says that is a fault of the compiler.
+
 ```gdscript title=wider_comparison/wider_comparison.spite entry
 var console = Console()
 

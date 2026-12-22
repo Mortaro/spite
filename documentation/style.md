@@ -567,7 +567,7 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 | Written | Becomes | See |
 |---|---|---|
 | `if not ready { return }` | `fallback ready` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
-| a last `if value { ... }` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
+| a last `if value { ... }` or `if value.class == T { ... }` | `fallback value`, `fallback value.class == T` | [failure.md](failure.md#the-last-if-of-a-function) |
 | `var watcher = tracker` and `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
 | a switch with one class and `_:`, each with a `return` | `return value.class == Class` | [control_flow.md](control_flow.md#valueclass--class) |
 | a switch whose cases are all the same but one | an `if` and `else` | [control_flow.md](control_flow.md#switch-over-a-union) |
