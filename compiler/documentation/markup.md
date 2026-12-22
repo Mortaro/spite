@@ -1,0 +1,88 @@
+# How tags become plain Spite
+
+[markup.md](../../documentation/markup.md) in the language's documentation says what tags do. This page says how the compiler does it, for reading what
+`--final-classes` prints and for changing the code.
+
+There is one idea behind it. A file with tags is rewritten into a file without tags, right after it was read. The rest of the compiler never sees a tag.
+Everything a tag can do is therefore something that you could write by hand, and each part below is a private attribute or function added to the
+component's own class.
+
+The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
+
+| File | Its work |
+|---|---|
+| `desugarer.spite` | goes through the file and replaces each tag |
+| `children.spite`, `text_holes.spite`, `visible_types.spite` | what stands between two tags: other tags, text, lists, statements |
+| `live_pieces.spite`, `held_reads.spite` | what a brace reads, and the function that runs it again |
+| `site_regions.spite`, `kept_block.spite` | an `if`, `while` or `switch` with tags in it |
+| `taken_sites.spite` | taking back the objects of the last run |
+| `tree_placing.spite`, `passed_blocks.spite` | classes that have a `node`, and the children passed to a component |
+| `reload_members.spite`, `written_dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
+| `source_lines.spite` | which line of your file each generated statement belongs to |
+
+`compiler/compiler/symbols/desugaring.spite` runs this for every file, and `symbols/live_watches.spite` adds what a class needs so that others can watch it.
+
+## A brace that runs again
+
+For
+
+```gdscript
+func Slot() {
+    var shown = "{label} x{count}"
+    <Panel title={shown} />
+}
+```
+
+the class gets
+
+- `_live_panel_7`, an attribute that keeps the panel,
+- `_live_0()`, a function that makes `shown` again and assigns `title`,
+- a call of `_live_0()` at the end of `set_label` and `set_count`. A setter that the class doesn't have is written.
+
+Every value that a brace reads has to be followed to the place where it is written:
+
+- **An attribute of another object.** The class of that object gets a private `_jsx_writes`, an `Observer<String>`, and its setters tell it the name of
+  what was written. `_live_watching_0()` runs after the piece and subscribes to the object it reads now, if it is another one than before. Only classes
+  that some brace reads get this.
+- **A list or a dictionary.** The piece uses its `subscribe`. The compiler follows the list through the program to know which changes can reach a piece.
+  If it loses track, every list of that type counts.
+- **A function of the class.** What it reads is read as if it stood in the brace.
+- **A local inside such a function.** It is watched while the piece runs, and what was watched before is let go.
+
+What can't be followed makes the piece run on every write of the component, with a note that names the read.
+
+## A block with tags
+
+An `if`, `while` or `switch` with tags becomes a function `_live_<n>()` as well. It knows where its tags stand among the children of their parent. When it
+runs again, it takes out the tags of its last run and puts the new ones in the same place.
+
+Among the children passed to another component, it changes its part of the list that was passed, `_live_passed_<tag>`, and hands over a copy of the whole.
+So the component's setter sees every change.
+
+## Taking an object back
+
+A tag that runs again looks for the object it made the last time. In a function that a brace calls, the tag can't know which brace that was, so it asks
+`Spite.Taking`, a singleton to which each piece says when it starts and when it ends. The objects of the last run are in `_taken_<tag>`, a
+`Spite.Taken<T>`. Both classes are ordinary Spite in `standard_library/common/spite/`.
+
+A tag with a `key` looks for the same `key`. Others take the next object, from the end of a list that is turned around before the run, so taking one
+moves nothing.
+
+## A tree with nodes
+
+In a class with `var node = TreeNode(this)`, tags are placed with `node.append_child(child)`, `node.insert_child(child, at)` and
+`node.remove_children(at, count)`.
+
+Children written inside another component's tag have to be made at that component's `{children}`. So they become a function of the class that writes them,
+`_children_of_orbit_9(given_to, placed_under, placed_before)`, and the tag gets that function as its `children`. The brace calls it, once for each place
+in which it stands. Locals that the children read are kept in lists beside the objects they were kept for, `_given_orbit_11_index`.
+
+That each such lookup as `find_first_parent(Camera)` finds something is proven in `compiler/compiler/proofs/placed_lookups`
+([proofs.md](proofs.md)).
+
+## Builds with hot reload
+
+A reload has to find the running objects again when tags were added or moved, so a build with `--hot-reload` or a REPL names each tag by its path among
+the tags and not by its line, and keeps every brace as a piece, even one that reads nothing. The build plan hands these differences to the desugarer as a
+set of settings ([architecture.md](architecture.md#markup-is-given-its-live-hooks-by-the-plan)). How a reload runs a constructor again is in
+[hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags).
