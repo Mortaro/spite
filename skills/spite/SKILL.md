@@ -459,7 +459,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
   only `null` needs `var base: Thing = ...`.
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
-  `var json: Json = order`, `var read: Order? = json`, `json.text`, `Json().parse(text)`, and chained lookups
+  `var json: Json = order`, `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
+  is held by `json.value = text`, D5280), and chained lookups
   `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
   `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.
 - Between Spite programs and for saves, `var bytes: Buffer = value` and `var read: T? = bytes` carry every value a message holds

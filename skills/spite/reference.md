@@ -1607,7 +1607,7 @@ holds) and `var read: Order? = json` (made without arguments, each public attrib
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
 JSON; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
-dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `Json().parse(text)` reads it,
+dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`, D5280; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace): `crash` it when bad text is a bug. Lookups chain
 like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
 missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end

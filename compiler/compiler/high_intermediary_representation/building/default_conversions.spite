@@ -213,7 +213,7 @@ func written_by_member(json: Model.ClassModel, given: Model.Type): Model.Functio
 }
 
 func member_converted(json: Model.ClassModel, given: Model.Type, member: Model.Type): Compiler.Value? {
-    var conversion = conversion_of(json, member)
+    var conversion = member_conversion(json, member)
     fallback conversion
     context.need(conversion)
     var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
@@ -232,6 +232,15 @@ func member_converted(json: Model.ClassModel, given: Model.Type, member: Model.T
         return answered
     }
     return HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', answered, "")
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func member_conversion(json: Model.ClassModel, member: Model.Type): Model.FunctionModel? {
+    var is_a_text = member.kind == 'object' and member.name == "String"
+    if is_a_text {
+        return written_into_json(json, member)
+    }
+    return conversion_of(json, member)
 }
 
 # ../../../../documentation/json.md#a-class-converts-from-a-json-value

@@ -19,8 +19,10 @@ for talking to systems that are not Spite ([The wire format](targets.md#the-wire
 `Json` is one class with one attribute, `value`, typed by a union of what JSON holds: `Double` (a JSON number, as
 RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dictionary<String, Json>`. A JSON `null`
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
-`json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json(from:)` makes
-one holding a value, `var json: Json = "Ada"`, and `var nothing = Json()` holds `null`.
+`json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
+nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A number, a `Boolean`, a list
+or a dictionary converts to one, `var json: Json = 2.5`, but a `String` does not: a text cast to `Json` is read as JSON
+text ([below](#json-text)), so a text is held only by writing `value` (D5280).
 
 ```gdscript title=json_kinds/json_kinds.spite entry
 var console = Console()
@@ -29,7 +31,8 @@ func JsonKinds() {
     var held = List<Json>()
     var number: Json = 2.5
     held.append(number)
-    var name: Json = "Ada"
+    var name = Json()
+    name.value = "Ada"
     held.append(name)
     var flag: Json = true
     held.append(flag)
@@ -65,7 +68,7 @@ null
 ## JSON text
 
 `json.text` is the JSON text of a value, and `json.pretty_text` the same spread over lines, four spaces deeper for
-each level. `Json().parse(text)` reads JSON text into that `Json` and answers it, or answers `null` when the text is
+each level. `Json(from: String)` reads JSON text, `var json: Json? = text`, and answers `null` when the text is
 not one whole JSON value: a missing brace, or anything after the value (`{} x`), is `null`, never a guess. Narrow it
 like any `T?`: `crash` when bad text is a bug, `fallback` when the program should carry on.
 
@@ -81,11 +84,11 @@ like any `T?`: `crash` when bad text is a bug, `fallback` when the program shoul
 var console = Console()
 
 func JsonText() {
-    var json = Json().parse("\{\"name\": \"Ada\", \"tags\": [1, 2.50, true, null]}")
+    var json: Json? = "\{\"name\": \"Ada\", \"tags\": [1, 2.50, true, null]}"
     crash json.class == Json
     console.print(json.text)
     console.print(json.pretty_text)
-    var broken = Json().parse("\{\"name\": \"Ada\"")
+    var broken: Json? = "\{\"name\": \"Ada\""
     if not (broken.class == Json) {
         console.print("unclosed object")
     }
@@ -124,7 +127,7 @@ narrowed once, at the end. The place is a `Json.Place`, a union of `String` and 
 var console = Console()
 
 func JsonLookup() {
-    var json = Json().parse("\{\"player\": \{\"name\": \"Ada\", \"scores\": [3, 5]}}")
+    var json: Json? = "\{\"player\": \{\"name\": \"Ada\", \"scores\": [3, 5]}}"
     crash json.class == Json
     var name = json["player"]["name"].value
     if name.class == String {
@@ -168,7 +171,7 @@ var stock = 1
 var console = Console()
 
 func JsonBasics() {
-    var json = Json().parse("\{\"name\": \"potion\", \"buyPrice\": 30, \"vendor\": \{\"id\": 2}}")
+    var json: Json? = "\{\"name\": \"potion\", \"buyPrice\": 30, \"vendor\": \{\"id\": 2}}"
     crash json.class == Json
     var item: Item? = json
     crash item
@@ -216,12 +219,12 @@ var temperature = Temperature()
 var console = Console()
 
 func JsonValue() {
-    var measured_json = Json().parse("\{\"place\": \"Lisbon\", \"temperature\": 21.5}")
+    var measured_json: Json? = "\{\"place\": \"Lisbon\", \"temperature\": 21.5}"
     crash measured_json.class == Json
     var measured: Reading? = measured_json
     crash measured
     console.print(measured.place, measured.temperature.celsius)
-    var boiled_json = Json().parse("\{\"place\": \"kettle\", \"temperature\": \"boiling\"}")
+    var boiled_json: Json? = "\{\"place\": \"kettle\", \"temperature\": \"boiling\"}"
     crash boiled_json.class == Json
     var boiled: Reading? = boiled_json
     crash boiled
@@ -273,7 +276,7 @@ var console = Console()
 
 func JsonConverted() {
     var release: Release? = null
-    var release_json = Json().parse("\{\"name\": \"spite\", \"version\": \"2.7\"}")
+    var release_json: Json? = "\{\"name\": \"spite\", \"version\": \"2.7\"}"
     if release_json.class == Json {
         release = release_json
     }
@@ -290,7 +293,8 @@ spite 2 7
 `Json(from:)` is written by the compiler for any value a program converts: a class becomes an object of its public
 attributes that hold no singleton, in the order the class declares them; a list an array; a dictionary an object,
 its keys as text; an enum value its name; every number a `Double`; an empty `T?` a `null`; and a union value what the
-member it holds becomes. A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
+member it holds becomes. A text inside the value, an attribute, an item, a dictionary's value or a union's member,
+is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text. A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
 the `spite/json/json.spite` beside the program (`Json` is the library's folder `json/`, and a folder's own class is
 the file inside it named like it), loaded with `load "../spite"`, and it is used wherever a `Circle` is written:
 alone, as an attribute, in a list or in a union.
