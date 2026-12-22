@@ -75,7 +75,8 @@ func SymbolTable(starting_map: Mapping.FolderMap) {
 func entry_class(folder: String): Mapping.ClassFile {
     var segment = names.last_segment(folder)
     var wanted = names.of_folder(segment)
-    var found = map.written_class_named(wanted)
+    var key = map.root_keys.key_of(wanted)
+    var found = map.written_class_named(key)
     var entry_file = Validators.Mapping.EntryFile.Validator()
     var entry_answer = entry_file.check(folder, segment, found)
     entry_answer.tell()
@@ -1068,7 +1069,7 @@ func folder_reached(written: String, from_namespace: String): Mapping.MappedFold
         keep_going = not searched.is_empty
         searched = enclosing(searched)
     }
-    return null
+    return map.folder_reached_last(written)
 }
 
 func note_a_folder_mention(folder: Mapping.MappedFolder, from_namespace: String) {
@@ -1470,7 +1471,12 @@ func entry_class_reached(written: String, from_namespace: String): Mapping.Class
         }
         index = index + 1
     }
-    return folder_class_at("", written)
+    var from_outside = folder_class_at("", written)
+    if from_outside {
+        return from_outside
+    }
+    var in_a_root = map.root_keys.key_written(written)
+    return folder_class_at("", in_a_root)
 }
 
 func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
@@ -1482,7 +1488,9 @@ func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
 
 # ../../../documentation/classes_and_files.md#a-folder-is-a-class
 func outer_class_of(key: String): String {
-    return enclosing(key)
+    var outer = enclosing(key)
+    fallback not map.root_keys.is_an_outer(outer)
+    return outer
 }
 
 func namespace_folder(written: String): Mapping.MappedFolder? {
