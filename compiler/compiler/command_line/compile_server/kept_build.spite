@@ -12,12 +12,13 @@ func KeptBuild(starting_command_line: CommandLine) {
 }
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
-func keep() {
+func keep(map: Mapping.FolderMap) {
     fallback command_line.plan.swaps
     var manifest = text_beside("reload_host")
     fallback not manifest.is_empty()
     write_beside("build_host", manifest)
     _generated.each(keep_the_generated)
+    keep_the_folders(map)
     var built_key = key()
     write_beside("build_key", built_key)
 }
@@ -40,6 +41,67 @@ func put_back_the_generated(name: String) {
     fallback not text.is_empty()
     var launch = Launch(command_line)
     launch.write_a_file(generated_path(name), text)
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func keep_the_folders(map: Mapping.FolderMap) {
+    var roots = List<String>()
+    var index = 0
+    while index < map.roots.count() {
+        var root = map.roots[index]
+        roots.append(root.path)
+        index = index + 1
+    }
+    var listed = listing_of(roots)
+    roots.append(listed)
+    write_beside("build_folders", roots.join("\n"))
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func holds_the_kept_folders(): Boolean {
+    var kept = text_beside("build_folders")
+    fallback not kept.is_empty()
+    var roots = kept.split("\n")
+    var listed = roots.remove_last()
+    return listing_of(roots) == listed
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func listing_of(roots: List<String>): String {
+    var digest = Model.Digest()
+    var folders = List<String>()
+    roots.each(folders.append)
+    var index = 0
+    while index < folders.count() {
+        var folder = folders[index]
+        digest.add_text("folder {folder}\n")
+        var folder_path: Path? = folder
+        crash folder_path
+        var directory = Directory(folder_path)
+        var entries = directory.entries()
+        if entries {
+            var folder_names = entries.filter_directories().map_folder_names()
+            var folder_index = 0
+            while folder_index < folder_names.count() {
+                var folder_name = folder_names[folder_index]
+                if not folder_name.starts_with(".") {
+                    folders.append("{folder}/{folder_name}")
+                }
+                folder_index = folder_index + 1
+            }
+            var file_names = entries.filter_files().map_file_names()
+            var file_index = 0
+            while file_index < file_names.count() {
+                var file_name = file_names[file_index]
+                if file_name.ends_with(".spite") {
+                    digest.add_text("file {file_name}\n")
+                }
+                file_index = file_index + 1
+            }
+        }
+        index = index + 1
+    }
+    return digest.digest_text()
 }
 
 func generated_path(name: String): String {
@@ -91,6 +153,10 @@ func starts_the_kept_build(): Boolean {
     var changed = changed_file(host)
     if not changed.is_empty() {
         write_beside("build_kept", "built again: {changed} changed since the kept build")
+        return false
+    }
+    if not holds_the_kept_folders() {
+        write_beside("build_kept", "built again: a folder or a .spite file was added or removed since the kept build")
         return false
     }
     write_beside("build_kept", "started the kept build")
