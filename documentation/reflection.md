@@ -625,7 +625,9 @@ serializer or a column built from a walk is never silently incomplete; naming `_
 Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
 `other.attributes["_shown"]` on another instance of it), the same `Attribute` a walk sees; outside, `tag.attributes["_shown"]`
 is refused: the error says `_shown` is private to `Tag` and is named in `attributes["_shown"]` only inside `Tag`'s own
-functions.
+functions. A private function is the same: `Tag.functions["_glow"]` (or `tag.functions["_glow"]`) names it
+inside `Tag`'s own functions, and outside it is refused with the same words, `functions["_glow"]` in place of
+`attributes[...]`; a walk over `Tag.functions` still meets it.
 
 ### The compiler's own attributes are not listed
 

@@ -18,6 +18,21 @@ func check_a_name(
 }
 
 # ../../../../../documentation/reflection.md#known-only-at-run-time
+func check_a_function_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    model: Model.ClassModel,
+    name: String,
+    indexed: String,
+): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    fallback name.starts_with("_") and model.file.path != context.current_class.file.path
+    return rules.mistake(
+        context,
+        "'{indexed}' names '{name}', which is private to {model.shown}: a name starting with '_' is named in 'functions[\"{name}\"]' only inside {model.shown}'s own functions",
+    )
+}
+
+# ../../../../../documentation/reflection.md#known-only-at-run-time
 func check_a_listing(context: HighIntermediaryRepresentation.Building.Context, listed: String): Validators.Answer {
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(

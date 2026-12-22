@@ -82,7 +82,42 @@ func declaration_in(
     fallback function
     var reflection = Reflection(context, values)
     fallback reflection.declarations.is_listed(function)
+    check_a_private_function(listed, written)
     return function
+}
+
+# ../../../../documentation/reflection.md#known-only-at-run-time
+func check_a_private_function(
+    listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    written: Compiler.Expression?,
+) {
+    fallback listed.name == "functions"
+    var name = values.key_name_of(written)
+    fallback name.class == String and name.starts_with("_")
+    var model = class_listing_functions(listed.target)
+    fallback model
+    var function = model.function_named(name)
+    fallback function
+    var printer = Printers.Spite.ExpressionPrinter(listed)
+    var listed_text = printer.text()
+    var indexed = "{listed_text}[\"{name}\"]"
+    var named_rule = Validators.HighIntermediaryRepresentation.InstanceAttributeNamed.Validator()
+    var named_answer = named_rule.check_a_function_name(context, model, name, indexed)
+    context.tell(named_answer)
+}
+
+# ../../../../documentation/reflection.md#known-only-at-run-time
+func class_listing_functions(target: Compiler.Expression?): Model.ClassModel? {
+    var questions = Questions(values.context, values)
+    var described = questions.constant_class_of(target)
+    if described.class == String {
+        return context.program.class_named(described)
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var item = values.value_of(target, null)
+    fallback item.value_type.kind == 'object' and not item.value_type.is_nullable
+    fallback context.has_a_class(item.value_type)
+    return values.present_class_of(item)
 }
 
 func is_built_after_remembering(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
