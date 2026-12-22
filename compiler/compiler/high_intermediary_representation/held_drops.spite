@@ -2,9 +2,105 @@
 
 var model = Model.ProgramModel()
 var holders_of = Dictionary<String, List<String>>()
+var held_now = List<Model.Type>()
+var held_names_now = List<String>()
+var held_by = Dictionary<String, List<Model.Type>>()
+var class_of_drop = Dictionary<String, String>()
+var drops_run_by = Dictionary<String, List<String>>()
 
 func HeldDrops(starting_model: Model.ProgramModel) {
     model = starting_model
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note(held: Model.Type) {
+    fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
+    fallback held.kind != 'handle' and held.kind != 'pattern' and held.name != "String"
+    fallback not held_names_now.contains(held.name)
+    held_names_now.append(held.name)
+    held_now.append(held)
+}
+
+func hold_nothing_yet() {
+    held_now = List<Model.Type>()
+    held_names_now = List<String>()
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_the_owner(owner: String) {
+    var owning = model.class_named(owner)
+    fallback owning
+    var made = owning.type_of_an_instance()
+    note(made)
+}
+
+func note_a_drop(drop_key: String, owner: String) {
+    class_of_drop[drop_key] = owner
+}
+
+func keep_what_is_held(key: String) {
+    held_by[key] = held_now
+}
+
+func forget_what_drops_run() {
+    drops_run_by = Dictionary<String, List<String>>()
+}
+
+# ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func forget_the_holders() {
+    holders_of = Dictionary<String, List<String>>()
+    forget_what_drops_run()
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_held_now(among: List<String>): List<String> {
+    return drops_held_in(held_now, among)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_in(key: String, drops: List<String>): List<String> {
+    var known = drops_run_by[key]
+    if known.class == List<String> {
+        return known
+    }
+    var found = List<String>()
+    var held = held_by[key]
+    if key == "$unknown" {
+        drops.each(found.append)
+    } else if held.class == List<Compiler.Model.Type> {
+        found = drops_held_in(held, drops)
+    }
+    drops_run_by[key] = found
+    return found
+}
+
+func drops_held_in(held: List<Model.Type>, among: List<String>): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < among.count {
+        var drop_key = among[index]
+        if may_hold_the_class_of(held, drop_key) {
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func may_hold_the_class_of(held: List<Model.Type>, drop_key: String): Boolean {
+    var class_key = class_of_drop[drop_key]
+    if class_key.class != String {
+        return true
+    }
+    var index = 0
+    while index < held.count {
+        var one = held[index]
+        if may_hold(one, class_key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of

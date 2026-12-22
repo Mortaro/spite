@@ -51,11 +51,6 @@ var wide_drops = List<String>()
 var apart = List<String>()
 var drops_gone_wide = List<String>()
 var held_drops = HeldDrops(Model.ProgramModel())
-var held_now = List<Model.Type>()
-var held_names_now = List<String>()
-var held_by = Dictionary<String, List<Model.Type>>()
-var class_of_drop = Dictionary<String, String>()
-var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
 var drop_runners = List<Integer>()
 var drop_runners_are_known = false
@@ -70,8 +65,6 @@ func Assignments(high: HighProgram) {
 func read_the_program(high: HighProgram) {
     model = high.model
     held_drops = HeldDrops(model)
-    held_by = Dictionary<String, List<Model.Type>>()
-    class_of_drop = Dictionary<String, String>()
     keys = List<String>()
     indices = Dictionary<String, Integer>()
     called = List<List<String>>()
@@ -183,7 +176,7 @@ func forget_the_reaches() {
         index = index + 1
     }
     reaches = Dictionary<String, List<Boolean>>()
-    drops_run_by = Dictionary<String, List<String>>()
+    held_drops.forget_what_drops_run()
     drops_reached_from = Dictionary<String, List<String>>()
     drop_runners_are_known = false
 }
@@ -204,7 +197,7 @@ func note_the_drops_a_value_may_run(function_key: String) {
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func note_the_drops_reached(among: List<String>) {
-    var found = drops_held_in(held_now, among)
+    var found = held_drops.drops_held_now(among)
     var index = 0
     while index < current_calls.count {
         var key = current_calls[index]
@@ -269,7 +262,7 @@ func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: L
         var runner = runners[index]
         if reached[runner] == true {
             var reached_key = keys[runner]
-            var run = drops_run_in(reached_key)
+            var run = held_drops.drops_run_in(reached_key, drops)
             add_the_new_drops(run, found, waiting)
         }
         index = index + 1
@@ -285,7 +278,7 @@ func functions_that_run_drops(): List<Integer> {
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var run = drops_run_in(key)
+        var run = held_drops.drops_run_in(key, drops)
         if not run.is_empty {
             drop_runners.append(index)
         }
@@ -305,67 +298,6 @@ func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<Str
         }
         index = index + 1
     }
-}
-
-# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func drops_run_in(key: String): List<String> {
-    var known = drops_run_by[key]
-    if known.class == List<String> {
-        return known
-    }
-    var found = List<String>()
-    var held = held_by[key]
-    if key == "$unknown" {
-        drops.each(found.append)
-    } else if held.class == List<Compiler.Model.Type> {
-        found = drops_held_in(held, drops)
-    }
-    drops_run_by[key] = found
-    return found
-}
-
-# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func drops_held_in(held: List<Model.Type>, among: List<String>): List<String> {
-    var found = List<String>()
-    var index = 0
-    while index < among.count {
-        var drop_key = among[index]
-        if may_hold_the_class_of(held, drop_key) {
-            found.append(drop_key)
-        }
-        index = index + 1
-    }
-    return found
-}
-
-func may_hold_the_class_of(held: List<Model.Type>, drop_key: String): Boolean {
-    var class_key = class_of_drop[drop_key]
-    if class_key.class != String {
-        return true
-    }
-    var index = 0
-    while index < held.count {
-        var one = held[index]
-        if held_drops.may_hold(one, class_key) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func note_a_held_type(held: Model.Type) {
-    fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
-    fallback held.kind != 'handle' and held.kind != 'pattern' and held.name != "String"
-    fallback not held_names_now.contains(held.name)
-    held_names_now.append(held.name)
-    held_now.append(held)
-}
-
-func hold_nothing_yet() {
-    held_now = List<Model.Type>()
-    held_names_now = List<String>()
 }
 
 func add_a_node(key: String, calls: List<String>) {
@@ -404,8 +336,8 @@ func read_a_function(function: HighFunction) {
     current_calls = List<String>()
     current_writes = List<String>()
     current_reads = List<Model.AttributeModel>()
-    hold_nothing_yet()
-    note_the_owner(function.function.owner)
+    held_drops.hold_nothing_yet()
+    held_drops.note_the_owner(function.function.owner)
     is_in_the_library = is_library_code(function.function)
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
     var makes_its_object = function.function.is_a_constructor() or function.function.name == "_attribute_defaults"
@@ -433,12 +365,12 @@ func read_a_function(function: HighFunction) {
     }
     var runs_its_drop = not local_drops.is_kept_for_the_run(function.function.owner)
     if function.function.name == "drop" {
-        class_of_drop[key] = function.function.owner
+        held_drops.note_a_drop(key, function.function.owner)
     }
     if function.function.name == "drop" and runs_its_drop {
         drops.append(key)
     }
-    held_by[key] = held_now
+    held_drops.keep_what_is_held(key)
     var function_key = function.function.key()
     var made_here = local_drops.drops_made_by(function_key)
     made_here.each(current_calls.append)
@@ -447,7 +379,7 @@ func read_a_function(function: HighFunction) {
 
 # ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func read_again(functions: List<HighFunction>) {
-    held_drops = HeldDrops(model)
+    held_drops.forget_the_holders()
     drops_gone_wide = local_drops.read_again(functions)
     functions.each(read_a_function_again)
     var index = 0
@@ -527,7 +459,7 @@ func attribute_key_of(attribute: Model.AttributeModel): String {
 func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: List<String>): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
-    hold_nothing_yet()
+    held_drops.hold_nothing_yet()
     var index = from
     while index < statements.count {
         var statement = statements[index]
@@ -654,7 +586,7 @@ func add_the_new_attributes(
 func value_may_assign(value: Compiler.Value, attribute: Model.AttributeModel): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
-    hold_nothing_yet()
+    held_drops.hold_nothing_yet()
     read_out_of_any_function()
     read_a_value(value)
     fallback not current_calls.is_empty or not current_writes.is_empty
@@ -1029,15 +961,7 @@ func takes_a_made_list(value: Compiler.Value?): Boolean {
 
 func note_a_parameter(parameter: Model.ParameterModel) {
     current_parameters.append(parameter.name)
-    note_a_held_type(parameter.parameter_type)
-}
-
-# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func note_the_owner(owner: String) {
-    var owning = model.class_named(owner)
-    fallback owning
-    var made = owning.type_of_an_instance()
-    note_a_held_type(made)
+    held_drops.note(parameter.parameter_type)
 }
 
 func read_an_assignment(assigned: Statements.Assign) {
@@ -1077,7 +1001,7 @@ func read_a_stop(stop: Statements.Stop) {
 }
 
 func read_an_attribute_write(written: Statements.Assign.Attribute) {
-    note_a_held_type(written.attribute.attribute_type)
+    held_drops.note(written.attribute.attribute_type)
     var attribute_key = attribute_key_of(written.attribute)
     var is_fresh = makes_a_fresh_object and written.object.class == Values.ThisRead
     var object = written.object
@@ -1136,7 +1060,7 @@ func writes_through_what_it_made(object: Compiler.Value?): Boolean {
 
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
     var shaped = Model.Type('shape', written.shape.key)
-    note_a_held_type(shaped)
+    held_drops.note(shaped)
     current_writes.append("?.{written.member}")
     var fillers = model.fillers_of(written.shape.key)
     var index = 0
@@ -1200,7 +1124,7 @@ func read_a_present(value: Compiler.Value) {
 
 func read_a_value(value: Compiler.Value?) {
     fallback value
-    note_a_held_type(value.value_type)
+    held_drops.note(value.value_type)
     switch value {
         Values.Call: read_a_call(value)
         Values.Conversion: read_a_conversion(value)
@@ -1342,7 +1266,7 @@ func value_may_shrink(value: Compiler.Value, watched: List<String>): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
     fresh_locals = List<String>()
-    hold_nothing_yet()
+    held_drops.hold_nothing_yet()
     read_out_of_any_function()
     is_in_the_library = false
     is_reading_a_logged_value = true
@@ -1584,7 +1508,7 @@ func writes_bytes(function: Model.FunctionModel): Boolean {
 func writes_nothing_from(statements: List<Compiler.Statement>, from: Integer): Boolean {
     current_calls = List<String>()
     current_writes = List<String>()
-    hold_nothing_yet()
+    held_drops.hold_nothing_yet()
     var index = from
     while index < statements.count {
         var statement = statements[index]

@@ -341,8 +341,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
 - **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
-- **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`, which classes may hold one), asked by
-  `assignments.spite` (`note_a_held_type`, `drops_run_in`, `drops_reached_by`, `may_assign`, `may_write_items`).
+- **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
+  and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
+  `may_write_items`, `note_the_drops_reached`).
 - **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
   conformance/a_drop_that_empties_a_proven_list_undoes_its_proof.
 
