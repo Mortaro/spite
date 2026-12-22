@@ -55,12 +55,16 @@ func note_it(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
 
 func remove_the_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash found.holder
-    var index = found.holder.statements.count - 1
+    crash found.statement
+    remove_from(found.holder, found.statement)
+}
+
+func remove_from(holder: AbstractSyntaxTree.Shapes.Statements.Block, removed: Compiler.WrittenStatement) {
+    var index = holder.statements.count - 1
     while index >= 0 {
-        var held = found.holder.statements[index]
-        crash found.statement.class == Compiler.WrittenStatement
-        if held.line == found.statement.line {
-            found.holder.statements.remove_at(index)
+        var held = holder.statements[index]
+        if held.line == removed.line {
+            holder.statements.remove_at(index)
         }
         index = index - 1
     }

@@ -402,12 +402,30 @@ func passes_itself(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentSta
     var index = 0
     while index < walk.statements.count {
         var found = walk.statements[index]
-        if found.statement.class == Compiler.WrittenStatement and found.statement.class == statement.class and found.statement.line == statement.line and found.holder {
-            return leaves_the_name_alone(found.holder, found.statement, call_name, written.name)
+        if found.holder and is_the_statement(found.statement, statement) {
+            return leaves_the_found_alone(found.holder, found.statement, call_name, written.name)
         }
         index = index + 1
     }
     return false
+}
+
+func is_the_statement(
+    found_statement: Compiler.WrittenStatement?,
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+): Boolean {
+    fallback found_statement
+    return found_statement.class == statement.class and found_statement.line == statement.line
+}
+
+func leaves_the_found_alone(
+    holder: AbstractSyntaxTree.Shapes.Statements.Block,
+    fill: Compiler.WrittenStatement?,
+    call_name: String,
+    name: String,
+): Boolean {
+    fallback fill
+    return leaves_the_name_alone(holder, fill, call_name, name)
 }
 
 func leaves_the_name_alone(
