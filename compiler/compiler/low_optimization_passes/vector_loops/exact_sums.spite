@@ -31,9 +31,11 @@ var local_doubles = Dictionary<Integer, Exact>()
 var is_local = false
 var changed = false
 var current = 0
+var forgets_what_changes = false
 var safe: Long = 2305843009213693952
 
 var _largest_integer: Long = 2147483647
+var _rounds_before_forgetting = 200
 var _smallest_double_exponent = -1074
 var _smallest_float_exponent = -149
 var _largest_double_exponent = 1023
@@ -91,8 +93,13 @@ func study() {
         index = index + 1
     }
     changed = true
+    var rounds = 0
     while changed {
         changed = false
+        rounds = rounds + 1
+        if rounds > _rounds_before_forgetting {
+            forgets_what_changes = true
+        }
         index = 0
         while index < program.lowered_functions.count() {
             var function = program.lowered_functions[index]
@@ -444,10 +451,16 @@ func join_into(known: Exact, adding: Exact) {
 func join_an_integer_into(known: Exact, adding: Exact) {
     var grown = grown_by(known, adding)
     var is_an_integer_range = grown.is_known and fits_an_integer(grown.low, grown.high)
-    if not grown.is_empty and not is_an_integer_range {
+    if not grown.is_empty and not is_an_integer_range and may_squeeze(known) {
         grown = integer_range(true)
     }
     settle_into(known, grown)
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func may_squeeze(known: Exact): Boolean {
+    fallback known.is_known
+    return known.is_empty or fits_an_integer(known.low, known.high)
 }
 
 func join_whole_into(known: Exact, adding: Exact, target: Integer) {
@@ -458,7 +471,7 @@ func join_whole_into(known: Exact, adding: Exact, target: Integer) {
     var smallest: Long = -2147483648
     var largest: Long = _largest_integer
     var leaves_the_width = grown.is_known and not grown.is_empty and (grown.low < smallest or grown.high > largest)
-    if only_narrow and leaves_the_width {
+    if only_narrow and leaves_the_width and may_squeeze(known) {
         grown = integer_range(true)
     }
     settle_into(known, grown)
@@ -481,10 +494,11 @@ func grown_by(known: Exact, adding: Exact): Exact {
     return grown
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
 func settle_into(known: Exact, grown: Exact) {
     fallback not grown.same_as(known)
     changed = true
-    if not grown.is_known {
+    if not grown.is_known or forgets_what_changes {
         known.forget()
         return
     }
