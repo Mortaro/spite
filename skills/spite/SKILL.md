@@ -512,6 +512,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   instances (`reader.changed == other_reader.changed` asks `reader == other_reader`; another function is never equal),
   so `handlers.index_of(screen.show)`, `contains` and `handlers.remove(screen.show)` find and remove a handler in a
   `List<Function<...>>`, generic code too; `===` on them asks for the same function on the very same instance.
+  A function named without `()` where a value is wanted (`item.key.length()`, a hole, an argument, a comparison
+  with a value, a condition) is refused with `'key' is a function of Item: write 'key()'`.
   `==` always means `equals`. To ask whether two names hold the very same object write `a === b` (`a !== b` for
   not), and only where that is truly meant (a copy is a new object, a back reference points at this very node): it
   pins the object, so the compiler can no longer share a copy with its original. `===` works on objects of one class,

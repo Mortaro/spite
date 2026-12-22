@@ -1,0 +1,69 @@
+# ../../../../../documentation/functions_and_operators.md#a-function-read-without-its-call-is-not-its-answer
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    value: Compiler.Value,
+    wanted: Model.Type,
+): Validators.Answer {
+    fallback value.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback is_a_plain_value(wanted)
+    return mistake(context, text_of(value.function))
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-function-read-without-its-call-is-not-its-answer
+func check_a_comparison(
+    context: HighIntermediaryRepresentation.Building.Context,
+    left: Compiler.Value,
+    right: Compiler.Value,
+): Validators.Answer {
+    var answer = check(context, left, right.value_type)
+    if answer.is_a_mistake() {
+        return answer
+    }
+    return check(context, right, left.value_type)
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-function-read-without-its-call-is-not-its-answer
+func check_a_read(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Value): Validators.Answer {
+    fallback value.class == HighIntermediaryRepresentation.Values.Function.Value
+    return mistake(context, text_of(value.function))
+}
+
+func is_a_plain_value(wanted: Model.Type): Boolean {
+    var kind = wanted.kind
+    return kind == 'scalar' or kind == 'object' or kind == 'enumeration'
+}
+
+func text_of(function: Model.FunctionModel): String {
+    var owner_parts = function.owner.split(".")
+    var owner = owner_parts.last()
+    crash owner
+    var name = function.name
+    var names = List<String>()
+    var declaration = function.declaration
+    if declaration {
+        name = declaration.name
+        var index = 0
+        while index < declaration.parameters.count() {
+            var written = declaration.parameters[index]
+            names.append(written.name)
+            index = index + 1
+        }
+    } else {
+        var place = 0
+        while place < function.parameters.count() {
+            var parameter = function.parameters[place]
+            names.append(parameter.name)
+            place = place + 1
+        }
+    }
+    if names.is_empty() {
+        return "'{name}' is a function of {owner}: write '{name}()'"
+    }
+    var listed = names.join(", ")
+    return "'{name}' is a function of {owner} taking ({listed}): call it with them, '{name}(...)'"
+}
+
+func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(context, text)
+}

@@ -258,6 +258,36 @@ var mass = 1
 '_set_body(null)' is a call: it runs '_set_body' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_set_body'
 ```
 
+### A function read without its call is not its answer
+
+The other way round, a function named without `()` is the function, not what it answers. Reaching into it, putting
+it in a text's hole, comparing it with a value, testing it as a condition or passing it where a value is wanted is
+refused, naming the function and the call to write; one that takes arguments lists them:
+
+```gdscript title=uncalled_function_error/uncalled_function_error.spite entry error
+var console = Console()
+
+func UncalledFunctionError() {
+    var item = Item()
+    var size = item.key.length()
+    console.print(size)
+}
+```
+```gdscript title=uncalled_function_error/item.spite
+var name = "ink"
+
+func key(): String {
+    return name
+}
+```
+```diagnostic
+'key' is a function of Item: write 'key()'
+```
+
+`item.keyed.length()`, with `func keyed(prefix: String): String`, says `'keyed' is a function of Item taking (prefix):
+call it with them, 'keyed(...)'`. Where a function value is wanted, the name alone stays right
+([above](#functions-are-values)).
+
 ## Variadic arguments
 
 A last parameter written `...name: List<Type>` takes every remaining argument, written one by one at the call,

@@ -1,4 +1,5 @@
-func check(context: HighIntermediaryRepresentation.Building.Context, value_type: Model.Type): Validators.Answer {
+func check(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Value): Validators.Answer {
+    var value_type = value.value_type
     fallback not context.has_a_class(value_type)
     var shown = context.shown(value_type)
     if shown.ends_with("?") {
@@ -6,6 +7,11 @@ func check(context: HighIntermediaryRepresentation.Building.Context, value_type:
             context,
             "this value may be null (it is a {shown}): narrow it first with 'if value \{ }', 'fallback value' or 'crash value'",
         )
+    }
+    var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
+    var uncalled_answer = uncalled.check_a_read(context, value)
+    if uncalled_answer.is_a_mistake() {
+        return uncalled_answer
     }
     return mistake(context, "a {shown} has no attributes or functions to reach with '.'")
 }
