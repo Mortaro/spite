@@ -141,7 +141,7 @@ func held_for_the_report(
     is_whole: Boolean,
 ): Compiler.Expression {
     switch expression {
-        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return held_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return held_name(expression, mode)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return held_member(expression, mode)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return held_index(expression, mode)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return held_call(expression, mode, is_whole)
@@ -155,15 +155,30 @@ func held_for_the_report(
     }
 }
 
-func held_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Expression {
+func held_name(
+    identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+    mode: Integer,
+): Compiler.Expression {
     if is_a_value_name(identifier.name) {
-        note_a_shown_part(identifier.name, identifier)
+        if mode >= 1 or is_shown_in_scope(identifier) {
+            note_a_shown_part(identifier.name, identifier)
+        }
         var local = state.context.scope.internal_name_of(identifier.name)
         if local.class != String {
             state.reads_before = true
         }
     }
     return identifier
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func is_shown_in_scope(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Boolean {
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    var value = named_value_of(identifier)
+    state.context.pending = kept
+    var present = value.value_type.present()
+    return value.value_type.is_nullable or can_be_shown(present, false)
 }
 
 func held_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, mode: Integer): Compiler.Expression {
