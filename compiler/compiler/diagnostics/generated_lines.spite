@@ -6,6 +6,7 @@ var written_lines = Dictionary<String, Integer>()
 var site_lines = Dictionary<String, Integer>()
 var standing_names = Dictionary<String, String>()
 var reported_names = Dictionary<String, String>()
+var written_names = Dictionary<String, Boolean>()
 var held_rows = Dictionary<String, List<String>>()
 
 func hold(path: String, generated_line: Integer, written_line: Integer) {
@@ -55,6 +56,20 @@ func reported_at(path: String, name: String): String {
         return reported
     }
     return name
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func hold_a_written_name(path: String, name: String) {
+    var forward = path.replace("\\", "/")
+    written_names["{forward}:{name}"] = true
+    keep_a_row(forward, "written\t{name}\t{name}")
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func is_a_made_name(path: String, name: String): Boolean {
+    var forward = path.replace("\\", "/")
+    fallback written_names.contains("{forward}:this")
+    return not written_names.contains("{forward}:{name}")
 }
 
 # ../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
@@ -134,6 +149,10 @@ func hold_a_row(path: String, row: String) {
     }
     if kind == "report" {
         report_as(path, generated_part, written_part)
+        return
+    }
+    if kind == "written" {
+        hold_a_written_name(path, written_part)
         return
     }
     var generated_line: Integer? = generated_part
