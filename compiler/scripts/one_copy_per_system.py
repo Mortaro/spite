@@ -30,7 +30,7 @@ here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 #   around a different call (a C function declared alike, a loop over a C list).
 pairs = [
     ("compiler/compiler/generators/windows_x64", "compiler/compiler/generators/linux_x64", 15),
-    ("standard_library/windows", "standard_library/linux", 191),
+    ("standard_library/windows", "standard_library/linux", 187),
 ]
 
 
