@@ -6,10 +6,19 @@ var readers: List<Reader> = []
 var _fewer = 8000
 var _more = 32000
 var _quadratic_growth_left_out = 8
+var _rounds = 5
 
 func SubscribingManyFunctionsGrowsLinearly() {
     var fewer = microseconds_to_subscribe(_fewer)
     var more = microseconds_to_subscribe(_more)
+    var round = 1
+    while round < _rounds {
+        var fewer_again = microseconds_to_subscribe(_fewer)
+        var more_again = microseconds_to_subscribe(_more)
+        fewer = fewer.minimum(fewer_again)
+        more = more.minimum(more_again)
+        round = round + 1
+    }
     var grows_linearly = more < fewer * _quadratic_growth_left_out
     console.print("four times the subscribers in less than eight times the time:", grows_linearly)
 }
