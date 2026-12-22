@@ -34,6 +34,7 @@ var open_library_instruction = Instructions.OpenLibrary(state)
 var places = Places(state)
 var resize_instruction = Instructions.Resize(state)
 var retain_instruction = Instructions.Retain(state)
+var root_keys = Mapping.RootKeys()
 var return_instruction = Instructions.Return(state)
 var runtime_routines = RuntimeRoutines(state)
 var select_instruction = Instructions.Select(state)
@@ -130,6 +131,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     encoder.align_to(state.call_shape.function_alignment)
     state.function_offsets[key] = encoder.position()
     state.span_keys.append(key)
+    state.span_places[key] = function.place
     var span_start = encoder.position()
     state.span_starts.append(span_start)
     state.current_place = function.place
@@ -366,7 +368,15 @@ func function_map(): String {
         }
         var start_text = hexadecimal_of(start)
         var end_text = hexadecimal_of(end)
-        lines.append("{start_text}\t{end_text}\t{key}")
+        var reported = ""
+        var place = state.span_places[key]
+        if place.class == String {
+            reported = reported_field(key, place)
+        }
+        if not reported.is_empty {
+            reported = "\t{reported}"
+        }
+        lines.append("{start_text}\t{end_text}\t{key}{reported}")
         index = index + 1
     }
     add_the_folded(lines)
@@ -377,27 +387,47 @@ func function_map(): String {
 # ../../../documentation/architecture.md#what-the-compiler-writes-itself
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func add_the_folded(lines: List<String>) {
-    var folded = state.program.folded_into.keys
+    var folded = state.program.left_out_functions
     var index = 0
     while index < folded.count {
-        var key = folded[index]
-        var kept = state.program.folded_into[key]
-        crash kept.class == String
-        var at = state.span_keys.index_of(kept)
-        if at.class == Integer {
-            var start = state.span_starts[at]
-            crash start.class == Integer
-            var end = state.code_end
-            var following = state.span_starts[at + 1]
-            if following.class == Integer {
-                end = following
-            }
-            var start_text = hexadecimal_of(start)
-            var end_text = hexadecimal_of(end)
-            lines.append("{start_text}\t{end_text}\t{key}\tfolded into {kept}")
+        var function = folded[index]
+        var line = folded_line(function)
+        if not line.is_empty {
+            lines.append(line)
         }
         index = index + 1
     }
+}
+
+func folded_line(function: LowIntermediaryRepresentation.LowFunction): String {
+    var kept = state.program.folded_into[function.key]
+    fallback kept.class == String
+    var at = state.span_keys.index_of(kept)
+    fallback at.class == Integer
+    var start = state.span_starts[at]
+    crash start.class == Integer
+    var end = state.code_end
+    var following = state.span_starts[at + 1]
+    if following.class == Integer {
+        end = following
+    }
+    var start_text = hexadecimal_of(start)
+    var end_text = hexadecimal_of(end)
+    var reported = reported_field(function.key, function.place)
+    return "{start_text}\t{end_text}\t{function.key}\tfolded into {kept}{reported}"
+}
+
+# ../../../../documentation/failure.md#a-report-names-what-is-written
+func reported_field(key: String, place: String): String {
+    var name = state.call_frames.reported_name(place)
+    fallback not name.is_empty
+    var made = ""
+    if state.call_frames.is_made(place) {
+        made = "\tmade"
+    }
+    var shown_key = root_keys.shown(key)
+    fallback name != shown_key or not made.is_empty
+    return "\t{name}{made}"
 }
 
 func hexadecimal_of(value: Integer): String {

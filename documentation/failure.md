@@ -890,7 +890,7 @@ A `fallback` prints nothing when it is taken, since that is normal and may happe
 
 The report, its fallbacks and the `.crashes` file name the function you wrote, also when the compiler made its own functions out of it. A crash inside
 a tag is in the constructor that the tag stands in, and the values are yours and not the ones the compiler keeps for the tag. The
-`spite.frame` lines do the same:
+`spite.frame`, `spite.function` and `spite.caller` lines do the same, and so does the `removed` line of a reload:
 
 - The tags, and a block or brace among them, are the constructor they are written in, at their own line.
 - Making the defaults of a class is its constructor, at the default's line.
@@ -957,7 +957,7 @@ A thread has 64 MiB of stack, and 1 GiB in a development build, where each call 
 ### Where the names come from
 
 The names come from the file `<name>.functions` beside the executable. Two names on one line mean that both functions had the same code and are now
-one.
+one. A `-` is code that the compiler wrote for itself.
 
 ### A fault a foreign library catches itself
 

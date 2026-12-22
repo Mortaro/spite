@@ -49,6 +49,7 @@ One fact on each line, with tabs between the fields:
 | `function <key> <start> <slot> <digest> <class>` | each function and what its machine code was |
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
+| `made <key>` | a function the compiler made out of your code: a reload that drops it doesn't say `removed` |
 | `state <name> <address>` | a singleton, a static object, a counter |
 | `import <name> <address>`, `library <name> <address>` | the system functions it can call |
 | `class <key> <id> <layout>`, `enum <key> <values>` | so that objects and values keep their meaning |
