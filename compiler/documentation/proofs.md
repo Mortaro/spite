@@ -3496,6 +3496,21 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
+### A pass that writes only its item asks only for the item
+
+- **Status**: built (mortaro/spite#1120).
+- **Rule**: a pass is first proven with its item as the one object it may write: whatever the item points at counts as
+  shared, so the pass may read it and not write it. When that holds, bands need each item to be held once, and nothing
+  about what the items point at. When it doesn't, the pass is proven again with everything the item alone reaches as
+  its own, and the bands also walk that and ask whether each object there is held once.
+- **Buys**: an orbit that holds its world and reads `world.tick` runs in bands. Every orbit holds the same world, and the
+  world holds the list, so a walk from an orbit would find the world held by all of them.
+- **Falls back**: the second proof, and then the loop in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`item_origin`), asked twice by
+  `position_loops.spite` (`proof_of`).
+- **Checked by**: tests/a_pass_that_reads_what_points_back_runs_in_bands,
+  tests/a_pass_in_bands_reads_the_counter_of_its_rounds.
+
 ### An object made for its owner is told apart
 
 - **Status**: missing. **Falls back**: nothing runs at once, so nothing depends on it. **Checked by**: none.

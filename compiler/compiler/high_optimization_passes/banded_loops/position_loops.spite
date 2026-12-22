@@ -30,7 +30,6 @@ var measures_an_item = false
 var asks_each_item = false
 var items_of_a_band = 0
 var listed_weight = 0
-var fewest_items = 64
 var noted_path = ""
 var is_in_rounds = false
 var rounds_name = "band$rounds"
@@ -220,19 +219,19 @@ func banded_loop(
         note_in_order(loop, list_class, "it assigns its counter `{index_name}` more than once")
         return null
     }
-    var proof = Owned.Writes(program, built_by_key)
-    proof.answer_slot = answer_slot
-    proof.guards_made_singletons = true
-    if not owner.is_singleton and not is_in_rounds {
-        proof.own_class = owner.key
+    var parted = PartedLists()
+    parted.candidates_in(program, middle, enclosing_body, names.names)
+    var holds_only_the_item = element.kind == 'object'
+    var proof = proof_of(parted, holds_only_the_item)
+    var is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver)
+    if holds_only_the_item and not is_proven {
+        holds_only_the_item = false
+        proof = proof_of(parted, false)
+        is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver)
     }
     guarded = proof.guarded_singletons
     own_written = proof.own_written
-    var parted = PartedLists()
-    parted.candidates_in(program, middle, enclosing_body, names.names)
-    proof.parted_lists = parted.names
-    proof.loose_lists = parted.loose_types()
-    if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
+    if not is_proven {
         var reason = proof.why_refused
         note_in_order(loop, list_class, reason)
         return null
@@ -249,10 +248,14 @@ func banded_loop(
     walks.walked_edges = proof.walked_edges
     var writes_an_object = not proof.walked_classes.is_empty or not proof.walked_edges.is_empty
     var element_written = writes_an_object and element.kind == 'object' and walks.class_reaches(element.name)
+    if holds_only_the_item {
+        element_written = proof.element_written
+    }
     var stands_alone = parted.names.is_empty and proof.own_written.is_empty and proof.deferred.is_empty
     var keeps_its_slots = not element_written or not proof.fills_a_slot
-    var writes_only_the_item = keeps_its_slots and not walks.reaches_past(element, proof.followed_types)
-    var asks_at_most_the_item = stands_alone and writes_only_the_item
+    var reaches_only_the_item = keeps_its_slots and not walks.reaches_past(element, proof.followed_types)
+    var writes_only_the_item = holds_only_the_item or reaches_only_the_item
+    var asks_at_most_the_item = stands_alone and keeps_its_slots and writes_only_the_item
     exact_weights.is_rough = false
     var exact_weight = exact_weights.weight_of_block(middle)
     var is_a_guess = exact_weights.is_rough
@@ -278,11 +281,13 @@ func banded_loop(
         return null
     }
     proof.keep_the_deferred()
+    measures_an_item = is_a_guess and weight >= weights.lightest_banded and parted.names.is_empty
     var least = weights.least_count_of(counted_weight, weights.work_per_band_start)
-    var is_worth_measuring = weight >= weights.lightest_banded and (is_a_guess or least < fewest_items)
-    measures_an_item = is_worth_measuring and parted.names.is_empty
-    if least < fewest_items or items_of_a_band > 0 {
-        least = fewest_items
+    if items_of_a_band > 0 {
+        least = items_of_a_band * 2
+    }
+    if least < 2 {
+        least = 2
     }
     if element_written and not writes_only_the_item {
         walks.checks_the_walk(element.name)
@@ -339,6 +344,20 @@ func banded_loop(
     return driving
 }
 
+# ../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
+func proof_of(parted: PartedLists, holds_only_the_item: Boolean): Owned.Writes {
+    var proof = Owned.Writes(program, built_by_key)
+    proof.answer_slot = answer_slot
+    proof.guards_made_singletons = true
+    proof.holds_only_the_item = holds_only_the_item
+    if not owner.is_singleton and not is_in_rounds {
+        proof.own_class = owner.key
+    }
+    proof.parted_lists = parted.names
+    proof.loose_lists = parted.loose_types()
+    return proof
+}
+
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
 func banded_member_walk(
     list_class: Model.ClassModel,
@@ -354,11 +373,9 @@ func banded_member_walk(
     enclosing_body = body
     walk_shown = "an `{name}` over a `{list_class.shown}`"
     noted_path = path
-    fewest_items = 2
     is_in_rounds = true
     var banded = banded_loop(loop)
     is_in_rounds = false
-    fewest_items = 64
     noted_path = ""
     walk_shown = ""
     return banded

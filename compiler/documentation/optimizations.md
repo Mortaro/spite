@@ -6585,8 +6585,7 @@ other pass that weighs less than 256 runs in order, and for a heavier one the
 compiler writes the smallest count at which the bands pay, the count times the weight reaching a million; the loop
 compares the list's count with it when it starts and runs in order below it.
 
-Two items are enough for bands here, where a loop over positions asks for 64: the passes of an `each_` are called by
-the program itself on a list it chose to walk.
+Two items are enough for bands when their work is known and heavy enough.
 
 **Why some of it is at run time.** A list may hold one object twice, and two bands would then write it at once, so
 each item's reference count is asked. How many processors there are (`GetActiveProcessorCount`, at most 64), how
@@ -6625,8 +6624,7 @@ the rest is worth:
 An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
 its answer counts.
 
-The same is done for a pass whose weight is known, when it is so heavy that fewer than 64 items pay, except for an
-`each_x()`: its known weight already lets two items run at once.
+A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy.
 
 **Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
 proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
@@ -6645,6 +6643,30 @@ counts is the same in every run.
 
 **What a program can observe:** the time.
 
+## A pass that may skip its heavy part is measured
+
+A weight is the longest way through a pass. For a pass that starts with a way out, that says little about what it does:
+
+```spite
+func think() {
+    fallback _is_awake
+    var step = 0
+    while step < _steps {
+        plan(step)
+        step = step + 1
+    }
+}
+```
+
+Eight sleeping thinkers would start their bands every frame for nothing. So a pass counts as a guess, and
+[its first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item), when it may skip 256 or more of
+its weight: work that stands after a statement that may return, one branch of an `if` that is that heavy while the other
+isn't, or the right side of an `and` or `or` (`note_a_choice` and `may_return` in `proofs/work_weights.spite`). A branch that
+stops the program doesn't count as a way out. A pass that always does its work keeps the plain count, so eight of them that are heavy
+start at once and no item runs alone first.
+
+**What a program can observe:** the time.
+
 ## A light pass runs in as many bands as its items pay for
 
 `particles.each_advance()`, where `advance` is five additions and an `if`, is worth nothing to a second thread over a
@@ -6652,7 +6674,7 @@ hundred particles and a great deal over a million. So a pass that writes its own
 never refused for being light. What the compiler works out is how many items make one band worth starting, 100,000
 units of weight divided by what one pass weighs, and the driver cuts the list into that many bands when the loop
 starts: the count divided by the items of a band, and never more than the processors. A list too short for two bands
-runs in order, as written, after one division and one comparison. In a counted loop of one such pass the rounds count
+runs in order, as written, after one comparison. In a counted loop of one such pass the rounds count
 too, since each band runs them all.
 
 ```spite
@@ -6852,8 +6874,8 @@ range's values (`_reaches`, `step`), the given function's answer appended, the l
 compiler writes for `map` is that loop, and so is one a reopening of `List` writes the same way.
 
 **When it pays.** As for any loop over positions: the function must weigh 256 or more, and the walk runs in bands
-only from the count at which the work per band reaches a million (and never under 64 elements). Below it the driver
-runs the positions in order.
+only from the count at which the work per band reaches a million, and at least two. Below it the driver
+runs the positions in order, after measuring the first when the weight is a guess.
 
 **What a program can observe:** the time, and the same output and the same list. A crash reports its band's frames,
 and of two calls that would crash either may be the one reported. When it does not band, `--optimization-report`

@@ -40,6 +40,7 @@ var read_singletons = List<String>()
 var checking_deferred = List<String>()
 var confined_owner = ""
 var guards_made_singletons = false
+var holds_only_the_item = false
 var guarded_singletons = List<String>()
 var parted_lists = List<String>()
 var loose_lists = List<String>()
@@ -88,6 +89,14 @@ func proves_a_deferral(function: Model.FunctionModel): Boolean {
     return not gave_up
 }
 
+# ../../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
+func item_origin(): Integer {
+    if holds_only_the_item {
+        return item
+    }
+    return owned
+}
+
 # ../../../../documentation/proofs.md#every-loop-in-a-proof-settles-with-no-round-limit
 func proves_a_loop(
     item_key: String,
@@ -124,7 +133,7 @@ func proves_a_loop(
         current.index_name = index_name
         current.slot = slot
         current.locals[index_name] = 0
-        current.locals[item_name] = owned
+        current.locals[item_name] = item_origin()
         current.changed = true
         while current.changed and not gave_up {
             current.changed = false
