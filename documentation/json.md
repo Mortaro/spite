@@ -519,6 +519,7 @@ reading program with that fingerprint, found among `Class.instances`, so a serve
 parts of one source, or a later release reading an older save, get the same class back. A fingerprint that no class of
 the reading program has fails the read; that includes the standard library's classes, which `Class.instances` does not
 list, so a `Class` that crosses is one of the program's own.
+A `Class` crosses alone the same way: `var bytes: Buffer = Look.Hair`, then `var read: Class? = bytes`.
 
 ```gdscript title=class_crosses_as_its_fingerprint/look/hair.spite
 var color = "red"

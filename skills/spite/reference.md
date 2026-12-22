@@ -1632,7 +1632,7 @@ classes. An enum crosses as its number (its `=` number, else its place from 0; 1
 2 when 0 to 65 535, else 4 signed; a number no value has fails the read), so a numbered enum's bytes survive values
 added or reordered; a `Class` crosses as its `.fingerprint` (8 bytes) and is read back as the class among
 `Class.instances` with that fingerprint (the program's own classes; any other fingerprint fails the read), so
-`buff: Class` and a `List<Class>` of worn parts cross between builds and releases; a value held through a `type` of
+`buff: Class`, a `List<Class>` of worn parts and a bare `Class` (`var read: Class? = bytes`) cross between builds and releases; a value held through a `type` of
 attributes crosses as the attributes the `type` asks for, in its order, and reads back as the `type`'s own object
 (`.class` is the `type`); a `type` asking for a function is refused, and JSON refuses any `type`. An attribute
 holding another object crosses as a copy of it: naming an object the other end has is the program's (a number it

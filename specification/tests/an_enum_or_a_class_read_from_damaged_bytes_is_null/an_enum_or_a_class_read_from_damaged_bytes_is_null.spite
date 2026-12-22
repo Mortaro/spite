@@ -1,0 +1,52 @@
+enum Course {
+    'north' = 10
+    'south' = 20
+}
+
+enum Height {
+    'low' = 0
+    'high' = 1000
+}
+
+var console = Console()
+
+func AnEnumOrAClassReadFromDamagedBytesIsNull() {
+    var course: Course = 'south'
+    var course_bytes: Buffer = course
+    show_the_course("whole", course_bytes)
+    course_bytes.append(0)
+    show_the_course("one byte too many", course_bytes)
+    var nothing = Buffer()
+    show_the_course("no bytes", nothing)
+    var height: Height = 'high'
+    var height_bytes: Buffer = height
+    show_the_height("whole", height_bytes)
+    height_bytes.truncate(1)
+    show_the_height("cut", height_bytes)
+    var boots = Look.Boots()
+    console.print("the boots are size", boots.size)
+    var boots_bytes: Buffer = Look.Boots
+    show_the_class("whole", boots_bytes)
+    boots_bytes.truncate(7)
+    show_the_class("cut", boots_bytes)
+    show_the_class("no bytes", nothing)
+}
+
+func show_the_course(told: String, bytes: Buffer) {
+    var read: Course? = bytes
+    console.print("course", told, read)
+}
+
+func show_the_height(told: String, bytes: Buffer) {
+    var read: Height? = bytes
+    console.print("height", told, read)
+}
+
+func show_the_class(told: String, bytes: Buffer) {
+    var read: Class? = bytes
+    if not read {
+        console.print("class", told, "null")
+        return
+    }
+    console.print("class", told, read.name)
+}
