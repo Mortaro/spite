@@ -1432,7 +1432,7 @@ returns a `Validators.Answer` (fine when the line was fixed already), and what t
 meant, the name without its underscore, the statement at a site, the writes to remove) it asks the rule, never decides
 (D2055). The after-building rules are `proven_check` (for `proven_check`, `known_if`, `decided_condition` and
 `copy_to_narrow`), `guard_assert` (`terminal_if`), `read_attribute` (`unread_attribute`) and the syntax
-tree's `unused_names` (`unread_plain_local`, `ignored_parameter`, handed the replacing functions the symbol table noted); what they share about a site (its tree, whether its line was fixed, whether
+tree's `unused_names` (`unread_plain_local`, which also takes the locals only another fix's removed code read, `ignored_parameter`, handed the replacing functions the symbol table noted); what they share about a site (its tree, whether its line was fixed, whether
 replacing an `if` moves a name onto another) is `HighIntermediaryRepresentation.Building.FixableSite`. The symbols rules
 are `validators/mapping/` `misnamed_path`, `library_load` (handed a `Mapping.LoadedLibrary`, the load's folder and
 whether another library holds it, which `read_one_load` finds with the load's own IO), `unneeded_load` and

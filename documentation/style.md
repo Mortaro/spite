@@ -412,7 +412,9 @@ func UnusedError() {
 An unread local whose value does nothing, a literal, a text with no hole or a name, has one fix, so the compiler
 removes it from the file and says so: `fixed: 'forgotten' was never read, and making it does nothing; removed it`. It
 removes one only ever assigned such values the same way, with every write. One made or written by a call stays an error, since
-removing it would drop the call.
+removing it would drop the call. A local that only code another fix took out read goes with that fix when its whole value was
+worked out while compiling, since nothing of it runs: with `var has_sum = listed.contains("sum")` over
+`var listed = Integer.functions`, a decided `if not has_sum` takes both locals along.
 
 ```gdscript title=written_not_read/written_not_read.spite entry error
 var console = Console()
