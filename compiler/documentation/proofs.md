@@ -79,7 +79,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built.
 - **Rule**: only a call-free name or path narrows, for every fact a condition proves (presence, a class, a count, a bound): a path holding a call anywhere (`thing.pop().held`, `items[next()]`) narrows nothing, since writing it again calls again, except the list of a `[]` read (`crash Store<$item>().values[index]`), whose proven read still tests what it finds; `if` narrows its block, and its `else` by the opposite of the condition ([An `else` starts with the opposite of its condition](#an-else-starts-with-the-opposite-of-its-condition)); `fallback` and `crash`
   narrow the rest of the block; `while` narrows its body; a `switch` `T:` case narrows its case; one check narrows
-  every link of the path before it. It tests presence, never the value
+  every link of the path before it, wherever it stands in a condition ([A condition proves the links before what it asks](#a-condition-proves-the-links-before-what-it-asks)). It tests presence, never the value
   ([failure.md](../../documentation/failure.md#nothing-fails-silently),
   [control_flow.md](../../documentation/control_flow.md)).
 - **Buys**: reads, calls and stores through a `T?` are accepted, and the narrowed read has no test.
@@ -88,7 +88,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
-  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, for the plain check and the class test alike, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
+  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`). The refusal of a value that may be null
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
@@ -98,6 +98,40 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/null_comparison, conformance/call_path_after_if_does_not_narrow,
   conformance/call_path_after_while_does_not_narrow, conformance/call_path_after_crash_does_not_narrow,
   conformance/call_path_after_fallback_does_not_narrow.
+
+### A condition proves the links before what it asks
+
+- **Status**: built (mortaro/spite#1227, D5317).
+- **Rule**: a path (`a.b.c`) and a class test that says its value is there (`a.b.c.class == T`, `a.b.c.class != Null`) are
+  true only when every link before the value is there too. The builder writes the links out in front of it, `a and a.b
+  and a.b.c`, wherever it stands in the condition of an `if`, an `else if`, a `while`, a `fallback` or a `crash`: alone, under
+  `not`, or on either side of an `and` or an `or`. Everything that reads the condition after that sees the written-out
+  form, so what is proven follows from the rules for `and`, `or` and `not` alone, for both forms alike:
+
+  | the condition | where it holds | where it does not |
+  |---|---|---|
+  | `a.b.c`, `a.b.c.class == T`, `a.b.c.class != Null` | `a`, `a.b` and `a.b.c` | nothing: any link may be the missing one |
+  | `not X` | no link | what `X` proves where it holds |
+  | `X and Y` | both, and `Y` is read with `X` proven | nothing: either side may be the false one |
+  | `X or Y` | nothing: either side may be the true one | both denied, and `Y` is read with `X` denied |
+  | `a.b.c.class != T`, `a.b.c.class == Null` | refused until `a` and `a.b` are proven | the same |
+
+  An `else`, and what follows an `if` that leaves, take the right column. A `while` body starts with the left one, tested
+  again by every pass, until something in the body may change it; nothing is proven after the loop.
+- **Buys**: `if is_open and node.next.next { }` and `if not rig.skeleton.heights[0].class == Float { } else { }` need no check of
+  their own for each link.
+- **Falls back**: a read that needs a link nothing proves is refused. So `if not shelf.items.is_empty { shelf.items[0] }` is
+  refused while `shelf` may be null: the condition holds when `shelf` is missing. A path with a call in it gets no links.
+- **Lives in**: `operators.spite`: `with_its_links` is the one place that writes links out, `proves_its_links` the one that says
+  which class tests have them. Each build of a statement starts again from what was written (`written_form`). A `crash`'s
+  report shows a part behind a link as the first link that is missing (`reports.spite`, `show_a_part`).
+- **Checked by**: tests/a_condition_proves_its_links_in_every_place, tests/a_class_test_proves_its_links,
+  tests/a_crash_names_a_missing_link_once;
+  conformance/links_in_an_or_prove_nothing, conformance/links_behind_a_not_prove_nothing,
+  conformance/links_in_a_denied_condition_prove_nothing, conformance/links_in_a_denied_and_prove_nothing,
+  conformance/links_in_a_fallback_or_prove_nothing, conformance/links_in_a_crash_or_prove_nothing,
+  conformance/links_of_a_while_end_with_a_write, conformance/links_of_a_while_prove_nothing_after_the_loop,
+  conformance/a_denied_is_empty_behind_a_link_proves_no_item, conformance/a_link_before_a_test_for_null_is_still_asked.
 
 ### Every side of an `and` narrows
 
@@ -132,7 +166,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: read again from the source when anything could differ: the facts were read into a state that
   already held some, the scope's innermost narrowings changed, or a path was rechecked since.
 - **Lives in**: `building/negated_reading.spite`, `statements.spite` (`read_the_negated_left`,
-  `remember_a_negated_reading`), `operators.spite` (`right_condition_of`).
+  `remember_a_negated_reading`), `operators.spite` (`right_condition_of`),
+  `fixes/after_building/type_test/fix.spite` (`narrow_by_the_left`, which walks the same chains before they are built).
 - **Checked by**: tests/a_function_of_more_than_32768_blocks_is_built (its time), tests/leaving_or_narrows,
   conformance/while_or_proves_nothing.
 

@@ -70,6 +70,7 @@ func write_the_report(message: String, condition: Compiler.Expression?, mentione
     var declared = HighIntermediaryRepresentation.Statements.Declare(state.report_name, text, empty, line, "")
     statements.add(declared)
     var is_a_narrowing = false
+    state.told_paths = List<String>()
     if condition {
         is_a_narrowing = reports_what_is_missing(condition)
     }
@@ -523,7 +524,13 @@ func is_a_read_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var is_plain = target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     is_plain = is_plain or target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback reads.contains(callee.name) and is_plain and is_a_value_path(target)
+    var operators = Operators(state.values.context, state.values)
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    operators.enter_the_links_of(target)
     var read = state.values.value_of(target, null)
+    state.context.scope.leave()
+    state.context.pending = kept
     var shown = state.context.shown(read.value_type)
     return crashes.is_a_collection(read.value_type, shown) or shown == "String"
 }
@@ -592,6 +599,35 @@ func gather_every_call_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
 }
 
 func show_a_part(part: ShownPart) {
+    fallback part.value
+    var links = links_before_a_part(part.value)
+    if links.is_empty {
+        show_a_reached_part(part)
+    } else {
+        state.missing_links = links
+        state.part_behind_links = part
+        report_the_links(0)
+        state.part_behind_links = null
+    }
+    links.each(note_a_told_path)
+    state.told_paths.append(part.text)
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func links_before_a_part(value: Compiler.Expression): List<Compiler.Expression> {
+    var operators = Operators(state.values.context, state.values)
+    fallback is_a_value_path(value)
+    var target = operators.target_of_a_path(value)
+    return operators.unproven_links_before(target)
+}
+
+func note_a_told_path(link: Compiler.Expression) {
+    var printer = Printers.Spite.ExpressionPrinter(link)
+    var printed = printer.text()
+    state.told_paths.append(printed)
+}
+
+func show_a_reached_part(part: ShownPart) {
     fallback part.value
     var value = state.values.value_of(part.value, null)
     var shown = state.context.shown(value.value_type)
@@ -1038,6 +1074,8 @@ func report_the_links(index: Integer) {
     if index < state.missing_links.count {
         var link = state.missing_links[index]
         report_a_link(link, index)
+    } else if state.part_behind_links {
+        show_a_reached_part(state.part_behind_links)
     } else {
         fallback not state.asks_only_presence
         state.missing_conjuncts.each(show_a_present_conjunct)
@@ -1058,7 +1096,10 @@ func report_a_link(link: Compiler.Expression, index: Integer) {
         statements.flush_the_pending()
         var present = value.value_type.present()
         var rest = narrowed_rest(link, present, index + 1)
-        var missing = block_of_the_missing(link, printed)
+        var missing = HighIntermediaryRepresentation.Statements.Block(0)
+        if not state.told_paths.contains(printed) {
+            missing = block_of_the_missing(link, printed)
+        }
         var tested = HighIntermediaryRepresentation.Values.PresenceTest(value)
         var made = HighIntermediaryRepresentation.Statements.If(tested, rest, missing, state.context.line, "")
         statements.add(made)

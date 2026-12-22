@@ -596,13 +596,10 @@ func last_line_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDe
     return declaration.body.statements.last.line
 }
 
-func note_a_maybe_boolean(condition: Compiler.Expression?, linked: Compiler.Expression?) {
+func note_a_maybe_boolean(condition: Compiler.Expression?) {
     fallback is_a_bare_path(condition)
-    state.context.scope.enter()
-    if linked.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        read_facts(linked.left)
-        narrow_all(state.facts_paths, state.facts_types)
-    }
+    var operators = Operators(state.values.context, state.values)
+    operators.enter_the_links_of(condition)
     var written_value = state.values.value_of(condition, null)
     state.context.scope.leave()
     var value = state.values.result_of_handle(written_value)
@@ -1160,7 +1157,7 @@ func built_up_to_its_else_if(
     note_a_tested_item(written)
     var rechecked_path = state.context.rechecked_path
     statement.condition = operators.with_its_links(statement.condition)
-    note_a_maybe_boolean(written, statement.condition)
+    note_a_maybe_boolean(written)
     var build_reads_before = state.context.folded_build_reads
     state.context.builds_an_if_condition = true
     var condition = operators.condition_of(statement.condition)
@@ -1355,10 +1352,21 @@ func read_what_is_denied(condition: Compiler.Expression?) {
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
 func narrow_by_the_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var operators = Operators(state.values.context, state.values)
+    crash binary.left and binary.right
+    var left = operators.with_its_links(binary.left)
+    crash left
+    var linked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, binary.right)
+    narrow_by_a_linked_left(linked)
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func narrow_by_a_linked_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     if binary.operator == 'and' {
         read_facts(binary.left)
     } else {
         read_what_is_denied(binary.left)
+        remember_a_negated_reading(binary.left)
     }
     state.context.scope.enter()
     narrow_all(state.facts_paths, state.facts_types)
