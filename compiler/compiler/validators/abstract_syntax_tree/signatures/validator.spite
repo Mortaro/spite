@@ -14,6 +14,7 @@ func check(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var result = result_text(function)
+    var boolean = boolean_text(result)
     if function.name == "drop" {
         check_exact(
             function,
@@ -26,19 +27,28 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
         check_exact(
             function,
             class_name,
-            "Boolean",
-            "is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: {class_name}): Boolean'",
+            boolean,
+            "is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: {class_name}): {boolean}'",
         )
     }
     if function.name == "less_than" {
-        check_a_comparison(function, "'<' and '>='")
+        check_a_comparison(function, boolean, "'<' and '>='")
     }
     if function.name == "greater_than" {
-        check_a_comparison(function, "'>' and '<='")
+        check_a_comparison(function, boolean, "'>' and '<='")
     }
     if function.name == "get_at" {
         check_get_at(function, result)
     }
+}
+
+# ../../../../../documentation/packages.md#the-spite-class-holds-the-library
+func boolean_text(result: String): String {
+    var whole = "Spite.Boolean"
+    if class_name == "Boolean" or class_name.ends_with(".Boolean") or result == whole {
+        return whole
+    }
+    return "Boolean"
 }
 
 func check_exact(
@@ -61,12 +71,16 @@ func takes_only(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclara
     return parameter_count == 1 and first_parameter_type(function) == parameter_type
 }
 
-func check_a_comparison(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, operators: String) {
+func check_a_comparison(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    boolean: String,
+    operators: String,
+) {
     check_exact(
         function,
         class_name,
-        "Boolean",
-        "is called by the compiler for {operators}, so it is declared exactly 'func {function.name}(other: {class_name}): Boolean'",
+        boolean,
+        "is called by the compiler for {operators}, so it is declared exactly 'func {function.name}(other: {class_name}): {boolean}'",
     )
 }
 
