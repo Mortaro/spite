@@ -78,8 +78,29 @@ These files may stand in a test's folder:
 | `runs_on.txt` | `windows` or `linux`, for a test of one system only |
 | `expected_output_on_linux.txt` | what it prints on Linux, where that differs |
 | `same_bytes_in_another_folder.txt` | empty. It asks that a build in another folder gives the same bytes |
+| `measures_the_build.txt` | [what a development build may answer differently](#what-a-test-may-answer-differently), and why |
+| `runs_in_one_build.txt` | [why only one build can run it](#a-test-about-one-build) |
 
-Each test is compiled in a fresh copy of its folder (`.copies/<name>`), so it may write files there.
+### Every run starts fresh
+
+Each test is compiled in a fresh copy of its folder, `.copies/<name>`, so nothing of the run before is there. It may write files in that copy, which is
+`Build().program` for it, and nowhere else. What it leaves outside is listed as `LEFT BEHIND` and fails the run. A test that has to use this folder's
+`.spite/` names its files after itself and removes them first.
+
+### A refusal lists the same errors in any order
+
+The compiler prints an error as soon as it finds it, so the order may change. A refused program passes when it gives the errors of `expected_errors.txt`, in
+whatever order. An error that a later `void:` line takes back doesn't count. For a program that builds, the file lists every `fixed:`, `formatted` and
+`note:` line, so a new note is a difference as well.
+
+### An output that changes from run to run
+
+`...` stands for any text on its line. `allocations: A frees: A`, with the letter, stands for any two equal numbers. A program whose loops run on several
+threads needs that, since it makes more objects on a machine with more processors.
+
+### Output that is no text
+
+If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. The test then fails like any other whose output is wrong.
 
 ### A program beside its `spite` folder
 
@@ -96,7 +117,7 @@ A test that runs the compiler asks for it by the variable the runner sets:
 
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var checking = Process(compiler, ["--check"])
+    var checking = Process(compiler, ["--validate-unreached"])
 
 It makes and removes files with `Directory` and `File`, never with a command of one system, so it runs on Windows and on
 Linux alike.
@@ -123,10 +144,9 @@ not compared.
 
 ### A rule is checked in every function
 
-A build refuses only what the program reaches, and `--check` looks at every function, called or not. A refused program and
-a program in the documentation show a rule, and the rule holds in a function nobody calls as well. So the runner sets
-`SPITE_CHECKS_EVERY_FUNCTION=true` for them, and that build checks every function too. The programs in `tests/` are built
-without it, as yours are.
+A build refuses only what the program reaches, and `--validate-unreached` looks at every function, called or not. A refused program and
+a program in the documentation show a rule, and the rule holds in a function nobody calls as well. So the runner builds them with
+`--validate-unreached` beside `--build`. The programs in `tests/` are built without it, as yours are.
 
 ### A fixed program is compiled again
 
@@ -138,10 +158,31 @@ must correct nothing and refuse nothing new, so a fix never writes code that the
 [A development build answers like a release build](../compiler/documentation/development_builds.md#the-same-answers-as-a-release-build).
 `runner.exe --both` checks that. It builds each test both ways, runs both and compares what they print and their exit codes.
 Then it starts the test a third time as a hot-reload run, in which functions are compiled at their first call. A refused
-program must be refused both ways with the same words.
+program must be refused both ways with the same words. A test that is itself about the development build is compared with a release build too.
 
 Without `--tests` it takes the programs listed in `runner/same_in_both_builds.txt`, chosen where the two could differ most:
 reflection, singletons and the order they are made in, crash reports.
+
+### What a test may answer differently
+
+`--both` compares every line, with three exceptions:
+
+- How many allocations `--debug-memory` counts. That as many were freed is compared.
+- A line that `expected_output.txt` writes with `...`.
+- The lines named in `measures_the_build.txt`. That file is for a program that asks about its own build, such as whether a class was left out or how long a list
+  took. Its first line says why, and each line after it is a line of the output, with `...` for any text:
+
+      a development build keeps every function
+      the shout is compiled ...
+
+  With the first line alone, only the exit codes are compared.
+
+A program that answers differently for another reason has found a bug in the compiler.
+
+### A test about one build
+
+A program that waits for its own reload, or prints which build it is, has nothing to compare. Its `runs_in_one_build.txt` says why, and `--both` leaves it out and
+counts it.
 
 ### One cache for every test
 
