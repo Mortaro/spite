@@ -31,6 +31,7 @@ var _asked_at: Long = 0
 var _heard = List<String>()
 var _heard_the_end = false
 var _compiles_in_full = "compiles in full"
+var _said_it_compiles = false
 var _started_a_server = false
 var _servers_started = 0
 var _clock = Clock()
@@ -196,12 +197,15 @@ func _hear(line: String) {
         _heard.append(line)
         return
     }
+    fallback not _said_it_compiles
+    _said_it_compiles = true
     console.error("spite: the save is compiled in full, and the program goes on with the code it has until it is done")
 }
 
 func _took_the_answer(address: Long): String {
     _waits_for_the_server = false
     _said_it_waits = false
+    _said_it_compiles = false
     var told = compiler_output.trimmed
     var status = _compiler_status
     if status != 0 {

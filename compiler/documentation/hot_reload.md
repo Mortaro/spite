@@ -482,9 +482,12 @@ seconds, a large program longer, and a game kept drawing and a server kept answe
 added: a program with a second thread counts every count atomically (mortaro/spite#1130).
 
 - **A newer save drops the answer.** A save seen while the question waits marks it old: once its answer is all in,
-  the program closes it unread and asks again, so it never swaps in code older than the last save. It waits for the
-  old answer first, since the server answers one question at a time: a question asked at once would wait behind it
-  anyway, and each dropped question would still be compiled.
+  the program closes it unread and asks again about the files as they are then, so it never swaps in code older than
+  the last save. It waits for the old answer first, since the server answers one question at a time: a question
+  asked at once would wait behind it anyway, and each dropped question would still be compiled. So however many
+  saves come while a full answer is made (an agent writing ten files in two seconds), at most one question is being
+  answered and one is asked after it, for the newest files, and the program goes on through both
+  (`tests/hot_reload_takes_the_newest_of_quick_saves` saves three times in a row).
 - **The answer is for its address.** A question names the address the new code will be laid out at
   (`program <address>`, which the server compiles with `--reload-at=<address>`). A typed line or a function's first
   call can swap code in there while the question waits; then the room the answer was made for is taken, so the
@@ -493,8 +496,9 @@ added: a program with a second thread counts every count atomically (mortaro/spi
   the save is asked again at the next check point. A crash that puts back a swap drops it the same way.
 - **A full answer says so once.** `Server.answered_in_full` sends `compiles in full` before it starts its compiler,
   and the program prints `spite: the save is compiled in full, and the program goes on with the code it has until
-  it is done` once for that question. When that line cannot be sent the program no longer waits, and the server
-  compiles nothing.
+  it is done` once until an answer is taken (`_said_it_compiles`), however many questions a quick run of saves
+  asks; the answer's own `rebuilt` line says it is done. When that line cannot be sent the program no longer waits,
+  and the server compiles nothing.
 - **An ending program leaves it.** The connection closes with the program, and the server ends with it as it always
   does ([A compile server ends with its program](#a-compile-server-ends-with-its-program)).
 - **Started work goes on through it.** The swap is the same swap at the same kind of check point, with every other
