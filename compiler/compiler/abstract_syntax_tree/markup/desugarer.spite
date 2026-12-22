@@ -1195,12 +1195,8 @@ func given_lookup(name: String, kept: List<String>): List<String> {
     var index = 0
     while index < kept.count {
         var local = kept[index]
-        var written = types.local_types[local]
-        crash written.class == String
         lines.append("var {local} = _given_{name}_{local}[given_at_{name}]")
-        if not written.ends_with("?") {
-            lines.append("crash {local}.class == {written}")
-        }
+        types.check_a_kept_local(local, lines)
         index = index + 1
     }
     return lines
@@ -1233,6 +1229,11 @@ func keep_what_is_given(name: String, tag: String, kept: List<String>, line: Int
         var written = types.local_types[local]
         crash written.class == String
         given_members.append("var _given_{name}_{local} = List<{written}>()")
+        if types.is_typed_by_its_value(local) {
+            var value = types.local_values[local]
+            crash value.class == String
+            file.live_given.append("_given_{name}_{local}|{value}")
+        }
         lines.append("_given_{name}_{local}.append({local})")
         index = index + 1
     }

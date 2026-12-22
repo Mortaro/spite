@@ -85,6 +85,9 @@ list its first item makes it, and is then converted as a named list is: `var jso
 `func Bag(from: List<Integer>): Bag?`. With no such conversion the error is the one a named list gets:
 `a List<Integer> cannot be used where an Integer is needed`.
 
+The first item can be a construction that leaves its codegen values to its arguments: `[Vector3(4.5, 2.0, 3.0)]` is a
+`List<Vector3<Float>>`.
+
 A [dictionary literal](#dictionarykey-value) follows the same rule: `var json: Json = {"a": 1}` is a
 `Dictionary<String, Integer>` first, and `var number: Integer = {"a": 1}` is the error a named one gets. A brace that
 opens on a name is an object, which takes the class its place wants

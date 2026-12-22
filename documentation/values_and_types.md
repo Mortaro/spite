@@ -211,6 +211,14 @@ each answers:
 | a decimal into a whole number | the fraction lost toward zero (`3.75` is `3`, `-3.75` is `-3`, `-128.5` into a `Tiny` is `-128`), or `null` for `nan`, an infinity, and a whole part outside the range |
 | a `Double` into a `Float` | the nearest `Float`; `nan` and the infinities stay what they are, and a finite `Double` beyond the largest `Float` is `null` |
 
+### A short number is read with one operation
+
+A text read as a `Double` answers the `Double` nearest to what is written, however long it is. Where its digits make a
+whole number up to 2^53 and its power of ten is 22 at most either way, that number and that power of ten are both
+`Double`s exactly. One multiplication or division of two exact numbers is rounded once, to the nearest `Double`, so its
+answer is already the right one, and reading `7`, `1.5` or `-2.25e3` makes no object. Every other text is worked out
+digit by digit with whole numbers of any length, and answers the same way.
+
 ### Wider arithmetic goes wider operand first
 
 Arithmetic is done in the left side's type, and the right side is cast to it: `count * total` with an `Integer`
@@ -249,6 +257,9 @@ func ConstantOverflow() {
 ```diagnostic
 '(65536 - 120) * 65536' is 4287102976, which does not fit in an Integer, the type its arithmetic is done in, so it would wrap: write the number itself, 4287102976, which is a Long
 ```
+
+That is said of the numbers the file writes. A product that is known only because the compiler made a copy of the
+function for one value it is given (`stage.functions.count * 1000`, once per class of a list) keeps its check and halts.
 
 ### A comparison takes its right side like an argument
 
@@ -1583,7 +1594,8 @@ either. A parameter typed by the `type`'s own name is met by that `type` or by t
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
 that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
-`Component`. A `type` naming itself is settled: a class already being checked against it counts as fitting.
+`Component`. What a class's function answers through the `type` is then a value of the answer's `type` like one handed
+to it: a `Leaf`, a number or `null` answered through `render` keeps its class wherever it is read. A `type` naming itself is settled: a class already being checked against it counts as fitting.
 
 Number classes fit by the same rule as any class: `Integer` has the getter `absolute`, so it fits a `type` asking only for
 `absolute: Integer`, and `var shown: Measured = 5`, a class whose `amount: Integer` meets a member

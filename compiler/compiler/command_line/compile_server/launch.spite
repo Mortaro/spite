@@ -11,6 +11,7 @@ var started_id = ""
 var _start_pause_milliseconds = 50
 var _program_patience = 25
 var _writing_patience = 600
+var _writing_pause = 200
 
 func Launch(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -323,15 +324,13 @@ func write_the_wait_for_the_start(lines: List<String>) {
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func waited_for_the_last_start(): Long {
     var started = clock.now()
-    var pause = Duration(200, 'milliseconds')
+    var pause = Duration(_writing_pause, 'milliseconds')
     var tries = 0
     while tries < _writing_patience and still_writes_the_start() {
         program.sleep(pause)
         tries = tries + 1
     }
-    if tries == 0 {
-        return 0
-    }
+    fallback tries != 0
     var waited = clock.now() - started
     return waited.total('milliseconds')
 }

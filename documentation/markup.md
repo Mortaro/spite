@@ -349,12 +349,25 @@ A brace's call can make the component's tags again before it answers: it writes 
 object's watchers run the parent's pieces, and the parent takes this component again, so its tags are made anew. A
 piece therefore works out its value first and then gives it to the tag that stands at that moment: the tag made
 anew gets the newest value, the one thrown away is never drawn into, and a component whose tag went away in between
-is left as it is. In `_live_0()` this is a local holding the value, declared with the type the write takes: the
-parameter of the setter the tag's file writes for that prop when it has one, else the attribute's own type. Nothing is read
+is left as it is. A piece whose tag is already gone when it starts works nothing out. In `_live_0()` the first question
+is held in a Boolean, so it proves nothing about the tag, and the tag is proven once, on the line before the write.
+The value is a local, declared with the type the write takes: the parameter of the setter the tag's file writes for
+that prop when it has one, else the attribute's own type. Nothing is read
 from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
 the brace is read as the prop wants it, as it is when the tag is first made.
-An attribute whose default leaves out a class's codegen value (`var position = Vector3(0.0, 1.0, 0.0)`) names no whole
-type, so there the local is declared without one and takes the class of the value.
+
+### A type the compiler writes is whole
+
+Code the compiler makes for a brace names types: the list a watcher listens to, the object a brace reads through, the
+value given to a prop, a local kept for the children. It never writes a type you could not write there. An attribute or a
+local that takes its type from `Vector3(1.5, 2.0, 3.0)` is written in that code as `Vector3<Float>`: a class's codegen
+values are read from the numbers, texts and `true` or `false` its constructor is given, as they are where you wrote the
+call. So `[Vector3(1.5, 2.0, 3.0)]` in a live loop, a class of your own with a codegen value, and a local made inside an
+`if` all work without the `<Float>`.
+
+Where an argument does not say its type by itself (`Vector3(width, 2.0, 3.0)`), a value given to a prop takes the class of
+the value, and an object or list a brace reads through is not followed, which the compiler notes. A local kept for the
+children still needs its `<Float>` written there.
 
 ### A read the compiler cannot follow
 
