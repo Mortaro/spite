@@ -306,6 +306,7 @@ func GameColorsBasics() {
 - As text it is `#ff6347`, or `#ff634740` when it isn't solid. There are also `to_rgb_string()` and `to_hsl_string()`.
 - `to_linear()` turns what a colour picker shows into light that can be added up, as a shader needs it. `to_standard_rgb()` goes back.
 - `scaled(factor)` makes it brighter or darker, `a * b` tints, `linear_interpolate` blends, and `luminance()` is how bright it looks.
+- `named_hex("tomato")` is `#ff6347`, and `""` for a name that isn't a colour.
 - Values below 0 or above 1 are kept as they are, and cut off when it is written as text.
 - `Color(0.2, 0.5, 0.9, 1.0)` makes one from numbers. All four are needed.
 
@@ -336,7 +337,7 @@ true 0
   `y_at_x(x)` is its height at `x`, as in the curve of an animation.
 - **`Easing()`** has the usual curves to start and stop softly, each for an amount from 0 to 1: `smooth_step`, `smoother_step`, `in_quadratic`,
   `out_quadratic`, `in_out_quadratic`, the same for `cubic` and `sine`, `in_exponential`, `out_exponential`, `in_back`, `out_back`, `out_elastic` and
-  `out_bounce`.
+  `out_bounce`. The two `smooth` ones hold an amount outside of 0 to 1 at the nearest end, and the others go on beyond it.
 - **`Noise(seed)`** makes smooth random patterns, for clouds or hills: `value_2d`, `value_3d`, and the finer `gradient_2d` and `gradient_3d`. The same
   seed gives the same pattern everywhere. `interleaved_gradient(pixel_x, pixel_y)` is for dithering.
 

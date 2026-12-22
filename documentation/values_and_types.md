@@ -33,7 +33,7 @@ function.
 | `Float`, `Double` | 32, 64 | decimals |
 
 A whole number written in the code is an `Integer`, a decimal a `Float`. One that is too big for an `Integer` needs its type: `var total: Long = 3000000000`. `_` may separate digits: `1_000_000`. There is no notation
-with an exponent.
+with an exponent: `2.5e3` is rewritten as `2_500.0`.
 
 **There is no cast to write. The right side always becomes the type of the left side.** That is so in an assignment, an operation, an
 argument (which becomes the parameter's type) and a `return`:

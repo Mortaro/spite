@@ -364,7 +364,7 @@ New York was not five hours behind
 
 ## What time does not cover
 
-There are no other calendars, no leap seconds (`23:59:60` is `null`), no patterns for formatting, no names of months, and no short names of zones such as
+There are no other calendars (a text that names one, such as `[u-ca=hebrew]`, is `null`), no leap seconds (`23:59:60` is `null`), no patterns for formatting, no names of months, and no short names of zones such as
 `EST`.
 
 ## Why this design

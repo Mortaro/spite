@@ -429,7 +429,8 @@ func Game() {
 - **If something is wrong**, the error is on the `load` line and says what: no `git`, no such repository, commit or folder.
 
 A package may pin others. If you publish a package, name its dependencies by their address on the internet, since a path on your disk means nothing to
-others.
+others. In a package pinned from your disk, a path to another repository starts at the package's own repository and not at the copy, so it works the
+same whether you build the package or a program that pins it. A `load` without a commit starts at the copy, and can't leave it.
 
 This program loads a folder of Spite's own repository as it was at one commit:
 

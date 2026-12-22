@@ -244,6 +244,7 @@ ada plays for red team and the other ada is found: false
 ```
 
 A class with an `equals` of its own can't be a key. Use an id or a name in its place. The same goes for a type that may be null, a union and a function.
+A dictionary with objects as keys doesn't convert to JSON or to bytes.
 
 A key is converted to the key's type, as any argument: in a `Dictionary<String, Integer>`, `scores[7]` finds the key `"7"`.
 
@@ -560,6 +561,7 @@ sword 50
 - A dictionary has them too, for its values: `inventory.sum_price()`.
 - Texts and numbers have members as well: `names.sort_by_length()`.
 - An `is_` can be left out: `filter_alive()` finds `is_alive`.
+- `map_` isn't there for a `Boolean`: filter or count by it.
 
 If a value isn't an attribute yet, give the class a [getter](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter) for it:
 
