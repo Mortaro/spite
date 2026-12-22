@@ -4,7 +4,10 @@ var program = Program()
 
 # ../../../compiler/documentation/architecture.md#a-test-build-watches-every-count
 func AWrongLockProofStopsAWatchedProgram() {
-    var folder = "{build.program}/../a_wrong_lock_proof_stops_a_watched_program_inner/reshaped"
+    var around = "{build.program}/../a_wrong_lock_proof_stops_a_watched_program_inner"
+    var folder = "{around}/reshaped"
+    make_the_folder(around)
+    make_the_folder(folder)
     write_the_inner_program(folder)
     build_watching(folder, "true")
     run_it(folder)
@@ -35,17 +38,22 @@ func run_it(folder: String) {
     var printed = running.read_output_as_string()
     crash printed
     var trimmed = printed.trim()
-    console.print(trimmed)
+    var last_line = trimmed.split("\n").last()
+    crash last_line
+    console.print(last_line)
     console.print("ended well: {code == 0}")
 }
 
-func write_the_inner_program(folder: String) {
-    var folder_path: Path? = folder
-    crash folder_path
-    var made = Directory(folder_path)
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
     if not made.exists() {
         crash made.create()
     }
+}
+
+func write_the_inner_program(folder: String) {
     copy_over(folder, "inner_reshaped.txt", "reshaped.spite")
     copy_over(folder, "inner_driver.txt", "driver.spite")
     copy_over(folder, "inner_worker.txt", "worker.spite")
