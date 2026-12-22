@@ -560,6 +560,14 @@ two marks in the two lowest bits: another thread counted it, and it was counted 
 object that gets both marks stops the program, naming the class, whether or not the two counts met. A function proven to
 run alone asks, where it starts, whether other work is running, and stops the program if so.
 
+What counts is told apart by the work, not by the thread alone (`_counting_now`). A helper thread counts for its caller,
+which waits until the helper has let go of everything: it carries its caller's number (`_count_for`), so an object only
+the two of them count needs no lock ([proofs.md](proofs.md#a-helper-thread-counts-beside-started-work-only)). Started
+work has a number of its own, also on the program's thread, because a helper can run beside it: a count without a lock
+of an object started work counted stops the program even in a run where no helper was counting
+(tests/a_watched_helper_counts_for_its_caller). The thread's number is multiplied by eight first, which leaves the two
+marks and the one for started work free: a system may number two threads one after the other.
+
 So in this build the class number is the lower half alone, and whatever asks for it (a release that finds the free
 function by class, the walks for cycles, the leak report) reads those 32 bits (`CountedHeader`). Reading the whole word
 would find no class: a watched program would free nothing and run no `drop()`

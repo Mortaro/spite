@@ -23,7 +23,7 @@ func started_in_parallel(work: Compiler.Value?, carrier: String): Lowered {
 
 func started_on_a_thread(work: HighIntermediaryRepresentation.Values.Call, carrier: String): Lowered {
     var lowering_counting = Counting(lowering.state)
-    var block = block_on_a_thread(work)
+    var block = block_on_a_thread(work, false)
     var on_a_thread = lowering.constant(1)
     var running = running_of(block, on_a_thread)
     var made = handle_of(carrier, running)
@@ -70,7 +70,8 @@ func call_with(key: String, first_register: Integer) {
 }
 
 func helped(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    var block = block_on_a_thread(call)
+    var is_watched = lowering.state.program.settings.watches_the_counts
+    var block = block_on_a_thread(call, is_watched)
     if lowering.state.resumable_mode {
         var point = lowering.resume_point()
         var done = lowering.new_register()
@@ -128,7 +129,7 @@ func helped(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     return made
 }
 
-func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Integer {
+func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call, counts_for_its_caller: Boolean): Integer {
     var lowering_counting = Counting(lowering.state)
     var lowering_singletons = Singletons(lowering.state)
     var outer = lowering.state.pending_releases
@@ -156,7 +157,11 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
         index = index + 1
     }
     var register_count = registers.count
-    var size = lowering.constant(40 + 8 * register_count)
+    var room = 40 + 8 * register_count
+    if counts_for_its_caller {
+        room = room + 8
+    }
+    var size = lowering.constant(room)
     var block = lowering.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(block, size, 0, 40)
     lowering.emit(allocated)
@@ -178,10 +183,14 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
         lowering.emit(stored)
         stored_index = stored_index + 1
     }
+    if counts_for_its_caller {
+        var caller = counting_now()
+        store(block, 40 + 8 * register_count, caller)
+    }
     lowering_counting.release_the_pending()
     lowering.state.pending_releases = outer
     var counts_tasks = counts_the_tasks()
-    var entry = thread_entry(work, pointers, counts_tasks)
+    var entry = thread_entry(work, pointers, counts_tasks, counts_for_its_caller)
     if counts_tasks {
         lowering_singletons.count_a_task(1)
     }
@@ -196,6 +205,15 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call): Intege
     return block
 }
 
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func counting_now(): Integer {
+    var nothing = List<Integer>()
+    var caller = lowering.new_register()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(caller, "_counting_now", nothing, -1, false)
+    lowering.emit(asked)
+    return caller
+}
+
 func counts_the_tasks(): Boolean {
     if lowering.state.program.settings.watches_the_counts {
         return true
@@ -208,6 +226,7 @@ func thread_entry(
     work: HighIntermediaryRepresentation.Values.Call,
     pointers: List<Boolean>,
     counts_tasks: Boolean,
+    counts_for_its_caller: Boolean,
 ): String {
     var number = lowering.state.made_number
     var key = "_parallel_{lowering.state.lowering_key}${number}"
@@ -235,6 +254,13 @@ func thread_entry(
         entering.emit(loaded)
         arguments.append(register)
         index = index + 1
+    }
+    if counts_for_its_caller {
+        var caller = entering.new_register()
+        var kept_at = 40 + 8 * pointers.count
+        var read = LowIntermediaryRepresentation.Instructions.Load(caller, block, kept_at, 'bits_64', true, "", false)
+        entering.emit(read)
+        count_for(entering, caller)
     }
     var answer = -1
     if not work.value_type.is_nothing {
@@ -273,10 +299,21 @@ func thread_entry(
         entering_singletons.count_a_task(-1)
     }
     var zero = entering.constant(0)
+    if counts_for_its_caller {
+        count_for(entering, zero)
+    }
     var returned = LowIntermediaryRepresentation.Instructions.Return(zero, -1, false)
     entering.emit(returned)
     lowering.state.add_a_function(entering.state.function)
     return key
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func count_for(entering: FunctionLowering, caller: Integer) {
+    var given = List<Integer>()
+    given.append(caller)
+    var noted = LowIntermediaryRepresentation.Instructions.Call(-1, "_count_for", given, -1, false)
+    entering.emit(noted)
 }
 
 func note_where_it_started(called: LowIntermediaryRepresentation.Instructions.Call) {
