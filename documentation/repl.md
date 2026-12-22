@@ -343,7 +343,7 @@ optimisation pass over the machine code at all, keeps every value in a frame slo
 allocating registers, inlines no call, and every call goes through a slot a reload can
 re-point, so it runs slower than a production build: speed is measured on production builds. A save compiles the
 program again but writes only the functions whose code changed; a REPL line that only calls a function of the
-program with literals compiles nothing and answers in the time the call takes. For the Theseus UI mockup, a program
+program with literals compiles nothing and answers in the time the call takes. For a large interface mockup, a program
 whose tags write very large constructors, the program answers its port about two minutes after it starts, a call
 such as `tour()` answers in a quarter of a second, and a save reaches the next picture in one and a half to two and
 a half minutes on a busy machine. A reload compiles with exactly the flags the program was built with. Live reload runs on Windows.

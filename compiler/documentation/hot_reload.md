@@ -305,7 +305,7 @@ released. A change to the compiler's own generated attributes (the `_live_*` sta
 the objects like any other change when the class assembles again
 ([A reload that changes the tags](#a-reload-that-changes-the-tags)); for any other class it is still refused: the new
 state would start empty while the objects the old tags made stay placed, so the tags would be made a second time
-beside them (the Theseus login drew each field twice).
+beside them (one program's login screen drew each field twice).
 
 ## A reload that changes the tags
 
@@ -618,7 +618,8 @@ line's own fresh walk alone (`check_the_typed_walk`: a call inside an argument, 
 typed line is refused as a full compile refuses it. A refusal there is answered `full`.
 The rules after building on every other file's walk (the line's fresh one is in the list,
 `QuickReload.take_a_fresh_walk`) and the whole program's checks then run after the answer, as for a save
-([below](#the-checks-run-after-the-swap)), and a refusal they find is printed on the program's console. On Theseus
+([below](#the-checks-run-after-the-swap)), and a refusal they find is printed on the program's console. On a large user
+interface program
 the whole checks took 64-70% of a typed line's 11-17 s (mortaro/spite#784).
 
 ## A type that holds a new class dispatches again
@@ -787,7 +788,7 @@ after the start (D4439); on Slop they take about 0.14 s. A save is still checked
 ## A program started again reuses its compile server
 
 A run started again on the same build does not wait for a fresh server (D4438): the first typed line of a kept
-build on Theseus waited 75 s for a new server to build the whole program. When its program ends, the run (or the
+build on a large user interface program waited 75 s for a new server to build the whole program. When its program ends, the run (or the
 watcher, for a killed run) writes `<program>.compile_server_asks` (so running checks stop) and sends `ended`. A run
 of a development start sends it without waiting for the answer and returns at once; the next run first asks the
 server `settled`, which it answers once everything asked before is answered, so the kept build it then reads is
@@ -872,5 +873,5 @@ signature or an enum, or removes a private function, taking the server's path (i
 `Concurrent` waits inside a function it swaps, a REPL `var` of a `union`, a `type`
 or a function, `load` of a file outside the program's folders, the scratchpad REPL of a folder with no program, the
 studies kept for a rebuilt function that takes a function as a value (it studies which functions wait again,
-about 2.4 s on Theseus), and the lowering of an answer (about 0.9 s on Theseus, mostly the routines the lowering
+about 2.4 s on a large user interface program), and the lowering of an answer (about 0.9 s on a large user interface program, mostly the routines the lowering
 writes for the whole program).

@@ -6787,7 +6787,7 @@ the vector loop cannot run). The generator writes the vector loop with AVX2 inst
 A `--hot-reload`, `--repl` or `--repl-port` build finds no vector loop, and skips the other passes of the last run
 over every function (leaving out counted constants, releasing in place, paired divisions, the last shaping, live
 values and copy coalescing): the vector search took 60 of the 141 seconds a hot-reload build of a 2D shooter took,
-and the last live values 180 of the Theseus mockup's 690; such a build is made to start fast, not to run fast (D3624).
+and the last live values 180 of a large interface mockup's 690; such a build is made to start fast, not to run fast (D3624).
 
 **When it applies:** the loop's test is `counter < bound`, signed, with a bound the loop does not change; its body is
 one straight run of blocks whose only branches are the tests that halt the program (a list's bounds check), each a

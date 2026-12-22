@@ -53,11 +53,11 @@ bolted on. The stages must first be made pure at their boundaries (section 9).
 
 | program | measured | where |
 |---|---|---|
-| KalForever play_narootuh, 7,896 files | reading and resolution 206-304 s, then building never ends: 304k functions built, 730k waiting, 15 GB, stopped by the memory guard | hb1 STATUS, #857 |
+| a game of 7,896 files | reading and resolution 206-304 s, then building never ends: 304k functions built, 730k waiting, 15 GB, stopped by the memory guard | hb1 STATUS, #857 |
 | same, `--check` | 45 min and not done, 18.5 GB, one core; 81% in `PlacedLookups.reached_while_making` | hrt STATUS, #853 |
 | Slop hot_reload_check | `--check` 12 s, hot-reload build 37 s, plain build 47 s; writing the executable 8 s, digests 3 s, freeing at exit 4 s | hr10 STATUS |
 | Slop slop_check | 29,131 functions in a plain build, 35,686 in a swap build | hb1 STATUS |
-| Theseus | kept start 2.3 s; a fresh build 106 s; typed lines 6-8 s; a rested server's first line 110 s | hrt STATUS, #855 |
+| a large user interface program | kept start 2.3 s; a fresh build 106 s; typed lines 6-8 s; a rested server's first line 110 s | hrt STATUS, #855 |
 | the compiler, `--hot-reload` | 136-149 s | hrt, hb1 |
 
 From these, rough per-function costs (one thread):
@@ -66,7 +66,7 @@ From these, rough per-function costs (one thread):
   functions, about **0.3 ms** a function;
 - the 1M+ functions of #857 come from per-class and per-tag specialisations: Slop's `Binding_of_<class>` per
   component class (by design, release makes them too), about 6 walk functions per attribute, and in swap builds a
-  `_live_` handle per markup tag (111,815 tags in kal_forever/map). hb1's fix leaves compiler-made `_live_`
+  `_live_` handle per markup tag (111,815 tags in one large game's map code). hb1's fix leaves compiler-made `_live_`
   attributes out of walks in every build, which removes most of the walk copies.
 
 Start cost follows program size because every start redoes all of this for every file, every time.
@@ -401,9 +401,9 @@ Each target has a script that measures it, so a step can show its number. Times 
 |---|---|---|---|
 | a new small program on a warm Slop cache: entry running | 37 s (Slop hot_reload_check) | under 3 s, under 1 GB | `scripts/development_start_timing.sh` on a fresh copy of a small Slop program, time to the program's first output line |
 | a big program's first start, cold (Slop `checks/slop_check`, 50k functions, a copy the compiler fixes) | 102 s to the first line (fixed_nt1); 424 s and no line (fixed_nt2, #881); 77 s (train nr1) | not slower than the installed compiler, the same lines (D4664) | `scripts/development_start_against.sh <installed compiler> <Slop working tree> checks/slop_check` |
-| the 7,000-file game, first start, warm engine and library cache | never finishes (15 GB guard) | under 60 s, under 6 GB | the same script on a KalForever copy, `play_narootuh --hot-reload` |
+| the 7,000-file game, first start, warm engine and library cache | never finishes (15 GB guard) | under 60 s, under 6 GB | the same script on a copy of the game, with `--hot-reload` |
 | the same game, second start, nothing changed | (kept build) | under 5 s, under 3 GB | the same, run twice |
-| restart after a one-file edit (one body) | a full build | under 5 s on the game, under 2 s on Theseus | the script with `edit <file> <old> <new>` (one body changed between runs) |
+| restart after a one-file edit (one body) | a full build | under 5 s on the game, under 2 s on the large user interface | the script with `edit <file> <old> <new>` (one body changed between runs) |
 | a typed line | 6-8 s; 110 s after a rest (#855) | under 0.5 s | the script with `line <text>`: `1 + 1` and a call of a program function |
 | `--check`, unchanged program | 12 s on Slop; 45+ min on the game (#853) | under 2 s on the game | the script with `-- --check` (two runs) |
 | `--check` after a one-file edit | as above | under 3 s on the game | the script with `edit ...` and `-- --check` |
