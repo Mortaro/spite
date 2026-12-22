@@ -106,6 +106,24 @@ next build finds it.
 The tree is written and read attribute by attribute in `cache/file_entry/`. A shape that gains an attribute gains a line in
 both `tree_writing.spite` and `tree_reading.spite`, and the format's version in `file_reading.spite` goes up.
 
+It is written by hand and not through `Buffer(from: tree)` and `SourceFile(from: buffer)`, because those keep less than the
+tree needs. A conversion copies what an object holds, so a node two places share comes back as two nodes: a desugared
+entry holds attributes and binary expressions that are reached from two places and must stay one object (`kept_attribute`,
+`kept_binary`). A conversion writes every text in full, where the entry writes a text the second time as the number of
+its first, so a name a file says a hundred times is kept once. And a token's kind and a markup child's kind are written
+as their place in the enum's list, which is smaller than their names. The manifest of a hot reload has none of these
+needs, so it is a plain JSON conversion ([hot_reload.md](hot_reload.md#the-manifest)).
+
+## A damaged entry counts as missing
+
+An entry comes from a folder that other programs, other compilers of the same source and other machines share, so its
+bytes are read as data from outside. The seal finds a short or changed file. Past the seal, `ByteReading` never stops on
+what it reads: a count larger than the bytes left, a text that is not UTF-8, a number longer than five bytes or past an
+`Integer`, a flag other than 0 or 1, a tag, a kind or an earlier node's place outside its list each mark the reading
+broken, and from then on every read answers nothing. `entry()` and `desugared_entry()` answer `null` for a broken
+reading or one that ends before its bytes do, a record that does not read is `null` as well, and each is put aside, so
+the build reads the file itself and writes the entry again.
+
 ## The desugared entry
 
 The desugar of tags asks other classes four things: whether an attribute's class is a singleton, whether a written `node`

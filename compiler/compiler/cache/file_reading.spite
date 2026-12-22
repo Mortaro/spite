@@ -21,9 +21,12 @@ func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile 
     if kept.class == Buffer {
         var reading = FileEntry.TreeReading(kept, parsing.path)
         var entry = reading.entry()
-        parsing.tokens = entry.tokens
-        parsing.comments = entry.tree.comments
-        return entry.tree
+        if entry {
+            parsing.tokens = entry.tokens
+            parsing.comments = entry.tree.comments
+            return entry.tree
+        }
+        cache.put_aside(key)
     }
     var raised = gathering.raised
     var tree = parsing.run()
@@ -89,10 +92,13 @@ func desugared(
         if kept.class == Buffer {
             var reading = FileEntry.TreeReading(kept, parsing.path)
             var entry = reading.desugared_entry()
-            generated_lines.hold_the_rows(parsing.path, entry.held_rows)
-            desugaring.tell_again(entry.tree)
-            desugared_key = answered_key
-            return entry.tree
+            if entry {
+                generated_lines.hold_the_rows(parsing.path, entry.held_rows)
+                desugaring.tell_again(entry.tree)
+                desugared_key = answered_key
+                return entry.tree
+            }
+            cache.put_aside(answered_key)
         }
     }
     var raised = gathering.raised
