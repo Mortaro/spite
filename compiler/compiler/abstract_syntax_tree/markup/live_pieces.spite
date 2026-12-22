@@ -220,10 +220,7 @@ func stands_as_a_tag(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionS
 
 # ../../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func add_a_value_for_the_standing_site(lines: List<String>, name: String, attribute: String, printed: String) {
-    lines.append("    var live_held = _live_site_{name}")
-    lines.append("    fallback live_held")
-    lines.append("    var live_value = live_held.{attribute}")
-    lines.append("    live_value = {printed}")
+    lines.append("    var live_value = {printed}")
     lines.append("    var live_standing = _live_site_{name}")
     lines.append("    fallback live_standing")
     lines.append("    live_standing.{attribute} = live_value")
@@ -1247,7 +1244,7 @@ func place_a_piece(declaration: Compiler.Declaration) {
 # ../../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func given_value_of(statements: List<Compiler.WrittenStatement>): Compiler.Expression? {
     var found = statements.find(gives_the_value)
-    if found and found.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+    if found and found.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         return found.value
     }
     var last = statements.last
@@ -1257,8 +1254,7 @@ func given_value_of(statements: List<Compiler.WrittenStatement>): Compiler.Expre
 }
 
 func gives_the_value(statement: Compiler.WrittenStatement): Boolean {
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
-    return statement.target and statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and statement.target.name == "live_value"
+    return statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == "live_value"
 }
 
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
