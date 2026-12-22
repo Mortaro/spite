@@ -123,40 +123,6 @@ func constant_operand(expression: Compiler.Expression?, double_type: Model.Type)
     return values.value_of(expression, double_type)
 }
 
-func comparison_through_a_maybe(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value? {
-    var asks_equality = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
-    fallback asks_equality
-    var link = maybe_link_of(binary.left)
-    if not link {
-        link = maybe_link_of(binary.right)
-    }
-    fallback link
-    crash binary.left
-    crash binary.right
-    var equal = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.left, 'equal_equal', binary.right)
-    var guarded = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(link, 'and', equal)
-    if binary.operator == 'equal_equal' {
-        return values.value_of(guarded, null)
-    }
-    var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', guarded)
-    return values.value_of(negated, null)
-}
-
-func maybe_link_of(expression: Compiler.Expression?): Compiler.Expression? {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return maybe_target_of(expression)
-    }
-    return null
-}
-
-func maybe_target_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Expression? {
-    fallback not member.is_a_class_name and is_a_value_path(member.target)
-    crash member.target
-    var target_value = values.value_of(member.target, null)
-    fallback target_value.value_type.is_nullable
-    return member.target
-}
-
 func is_a_value_path(expression: Compiler.Expression?): Boolean {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var is_known = context.scope.internal_name_of(expression.name)
@@ -185,7 +151,8 @@ func binary_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     if is_a_class_test(binary) {
         return class_test_value(binary)
     }
-    var linked = comparison_through_a_maybe(binary)
+    var maybes = MaybeComparisons(context, values)
+    var linked = maybes.compared(binary)
     if linked {
         return linked
     }

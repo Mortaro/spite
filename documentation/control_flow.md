@@ -726,7 +726,6 @@ func show(scores: Dictionary<String, Integer>, name: String) {
 ```
 ```output
 ana has 0
-ana has no points
 cy has no points
 ```
 
