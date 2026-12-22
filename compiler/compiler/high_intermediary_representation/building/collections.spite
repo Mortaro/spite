@@ -40,7 +40,6 @@ func enum_value_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
 }
 
 func gathered_list(list_type: Model.Type, written: List<Compiler.Expression>, start: Integer): Compiler.Value {
-    var fitting = Fitting(context, values)
     var arguments = Arguments(context, values)
     var list_model = context.class_of(list_type)
     var element_type = list_model.bound_types["$element_type"]
@@ -54,7 +53,7 @@ func gathered_list(list_type: Model.Type, written: List<Compiler.Expression>, st
     while index < written.count {
         var entry = written[index]
         context.line = arguments.line_of_an_argument(entry, call_line)
-        var value = fitting.fitted_value_of(entry, element_type)
+        var value = item_value_of(entry, element_type)
         append_to(temporary, value)
         context.line = call_line
         index = index + 1
@@ -217,6 +216,9 @@ func dictionary_value(
         if is_filled_by_entries(present) {
             return gathered_dictionary(literal, present)
         }
+        if is_a_json(present) {
+            return gathered_dictionary(literal, json_members_type(present))
+        }
     }
     if is_written_with_keys(literal) {
         var own_type = dictionary_type_by_its_keys(literal)
@@ -233,6 +235,54 @@ func dictionary_value(
         return class_literal(literal, class_type)
     }
     return object_literal(literal, null)
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func is_a_json(wanted: Model.Type): Boolean {
+    return wanted.kind == 'object' and wanted.name == "Json"
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func item_value_of(written: Compiler.Expression?, wanted: Model.Type): Compiler.Value {
+    var fitting = Fitting(context, values)
+    if not is_a_json(wanted) {
+        return fitting.fitted_value_of(written, wanted)
+    }
+    var value = values.value_of(written, wanted)
+    if value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return new_list(wanted)
+    }
+    var held = value.value_type.present()
+    if held.kind == 'object' and held.name == "String" {
+        return json_holding_the_text(value, wanted)
+    }
+    return fitting.fitted(value, wanted)
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func json_holding_the_text(text: Compiler.Value, json: Model.Type): Compiler.Value {
+    var fitting = Fitting(context, values)
+    var calls = Calls(context, values)
+    var made = new_list(json)
+    var model = context.class_of(json)
+    var setter = model.function_named("set_value")
+    crash setter
+    var parameter = setter.parameters[0]
+    crash parameter
+    var held = fitting.fitted(text, parameter.parameter_type)
+    var arguments = List<Compiler.Value>()
+    arguments.append(held)
+    var set = calls.method_call(made, "set_value", arguments)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(set, context.line)
+    context.pending.append(evaluated)
+    return made
+}
+
+func json_members_type(json: Model.Type): Model.Type {
+    var given = List<Model.Type>()
+    given.append(context.text())
+    given.append(json)
+    return context.resolver.monomorphiser.generic_instance_of("Spite.Dictionary", given)
 }
 
 func is_filled_by_entries(wanted: Model.Type): Boolean {
@@ -342,7 +392,7 @@ func store_an_entry(
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
     var key = fitting.fitted_value_of(pair.key, key_type)
-    var value = fitting.fitted_value_of(pair.value, value_type)
+    var value = item_value_of(pair.value, value_type)
     var arguments = List<Compiler.Value>()
     arguments.append(key)
     arguments.append(value)
@@ -559,7 +609,7 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
         if is_filled_by_items(present) {
             return present
         }
-        if literal.entries.is_empty and present.kind == 'object' and present.name == "Json" {
+        if is_a_json(present) {
             return context.resolver.monomorphiser.list_type_of(present)
         }
     }

@@ -21,10 +21,11 @@ RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dict
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
 `json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
 nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A whole number, a `Boolean`,
-a list or a dictionary converts to one, `var json: Json = 3`, an empty list literal included (`var items: Json = []`
-holds an empty `List<Json>`), and a decimal to a `Json?`
+a list or a dictionary converts to one, `var json: Json = 3`, empty literals included (`var items: Json = []`
+holds an empty `List<Json>`, `var object: Json = {}` an empty `Dictionary<String, Json>`), and a decimal to a `Json?`
 ([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
-([below](#json-text)), so a text is held only by writing `value` (D5280).
+([below](#json-text)), so a text alone is held by writing `value` (D5280), and in a literal as it is
+([below](#a-literal-in-a-json-place-is-that-json)).
 
 ```gdscript title=json_kinds/json_kinds.spite entry
 var console = Console()
@@ -66,6 +67,27 @@ a number 2.5
 a text Ada
 a flag true
 null
+```
+
+### A literal in a Json place is that JSON
+
+Braces and brackets written where a `Json` is wanted are the JSON they show: `{...}` is an object and `[...]` a list,
+and each value in them is a `Json` of its own, so a number stays a number, a list a list, `null` a JSON `null`, and a
+text, written or held in a `String`, stays that text. A text in a literal is never read as JSON: `{"name": user_name}`
+holds the name as typed even when it reads `null`, `12` or `{`, so text from outside cannot change the structure.
+Only one whole text meeting a `Json` place is read as JSON text ([below](#json-text)).
+
+```gdscript title=json_literal/json_literal.spite entry
+var console = Console()
+
+func JsonLiteral() {
+    var user_name = "null"
+    var order: Json = {"name": "Tom", "age": 3, "tags": ["a", "b"], "note": null, "user": user_name, "inner": {}}
+    console.print(order.text)
+}
+```
+```output
+{"name":"Tom","age":3,"tags":["a","b"],"note":null,"user":"null","inner":{}}
 ```
 
 ## JSON text
