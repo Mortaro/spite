@@ -295,12 +295,12 @@ func write_the_wait_for_the_start(lines: List<String>) {
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func write_the_wait_for_the_kept_build(lines: List<String>, id: String) {
+func write_the_wait_for_the_kept_build(lines: List<String>) {
     var kept = command_line.beside_the_executable("development_start_kept").replace("/", "\\")
-    lines.append("$writing = 'compile-server=' + '{id}'")
+    var ended = command_line.beside_the_executable("development_start_ended").replace("/", "\\")
     lines.append("$waited = 0")
     lines.append(
-        "while (-not (Test-Path '{kept}') -and $waited -lt {_writing_patience} -and (Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -match $writing \})) \{",
+        "while (-not (Test-Path '{kept}') -and -not (Test-Path '{ended}') -and $waited -lt {_writing_patience}) \{",
     )
     lines.append("    Start-Sleep -Milliseconds 200")
     lines.append("    $waited = $waited + 1")
@@ -350,7 +350,7 @@ func write_the_watcher(id: String, executable: String, stop_file: String, waits_
         "Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object \{ $_.Path -eq $program \} | Wait-Process",
     )
     if waits_for_the_start {
-        write_the_wait_for_the_kept_build(lines, id)
+        write_the_wait_for_the_kept_build(lines)
     }
     lines.append("Set-Content -Path '{stop_file}' -Value '{id}'")
     var batch = command_line.beside_the_executable("compile_server.cmd").replace("/", "\\")
