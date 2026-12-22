@@ -285,8 +285,26 @@ func follow_a_write_through_a_type(assigned: HighIntermediaryRepresentation.Stat
     let_go_anywhere(object, assigned.object)
     var from = follow(assigned.value)
     let_go_anywhere(from, assigned.value)
+    var fillers = model.fillers_of(assigned.shape.key)
+    if fillers.is_empty() {
+        note_that_every_class_is_written()
+    }
+    fillers.each(note_a_written_filler)
+}
+
+func note_that_every_class_is_written() {
     var held_classes = is_a_held_class.keys()
     held_classes.each(note_that_any_is_written)
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func note_a_written_filler(filler: Model.Type) {
+    if filler.kind != 'object' {
+        note_that_every_class_is_written()
+        return
+    }
+    fallback is_a_held_class.contains(filler.name)
+    note_that_any_is_written(filler.name)
 }
 
 func note_that_any_is_written(held: String) {
