@@ -335,13 +335,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
   never counted the new code at all.
 - **Buys**: a call that may reach a `crash` (on Linux, every `drop()` of a `DynamicLibrary`, through
-  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it.
+  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it. A pass of a loop
+  that may `crash` (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds
+  it, so the loop [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and
+  waits a report reaches still count there: a band never waits for one its starter holds, not even to report.
 - **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
   `crash` text, or one that does not end in a stop.
 - **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
   `assignments.spite` (`read_an_if`) and by `proofs/calls_that_never_end/call_walk.spite` (`walk_an_if`, while it
-  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)).
-- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash,
+  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)),
+  and by `waits.spite` (`read_a_then_branch`, for what may write a singleton).
+- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/band_runs_under_the_lock_its_function_holds,
   conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
 
 ### A drop whose objects stay where they are made runs only there
