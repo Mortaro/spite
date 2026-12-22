@@ -331,6 +331,53 @@ reading it makes it in every live object first ([hot_reload.md](hot_reload.md#a-
 **What a program can observe:** fewer allocations and time. A default that prints, writes through what it reads, can
 crash or holds a `drop()` is not quiet, so it stays and runs in order; a singleton it uses first is still used there.
 
+## A default nobody reads is not made until it is read
+
+```spite
+var name = ""
+var _packer = Packer()
+
+func identity(): String {
+    return name
+}
+```
+
+`Packer()` makes a table of numbers, buffers and lists. Most objects of this class are only asked their `identity`, so
+the packer is not made with the object: its slot holds null, and the first read of `_packer` makes it. The pass
+`high_optimization_passes/late_defaults` takes the default out of the class's defaults and turns every read of the
+attribute into a call of `_first_read_of__packer`, which is plain high representation:
+
+```spite
+if _packer is null {
+    _packer = Packer()
+}
+return _packer
+```
+
+Inlined, a read costs one test. In a Slop scene of 1,024 walkers, 1,024 geometries each held a codec whose eight
+packers held 328,640 blocks and 31.6 of the scene's 60.0 MB, almost none of it used (#1129).
+
+**When it applies:** to a default that is one making (`Packer()`), in a release build, where
+
+- the making is [quiet](#defaults-the-constructor-replaces-are-never-made) and uses no singleton first, so it makes the
+  same object whenever it runs and nobody can tell when it ran;
+- it names nothing of its holder, holds an object itself (one of plain numbers
+  [lives inside its holder](#an-object-only-its-holder-holds-lives-inside-it)), and makes at least 8 objects counting
+  those its own defaults and constructors make;
+- the attribute is an object that cannot be null, so null in its slot only means "not made yet", and no constructor of
+  its class writes it;
+- it is not read or written through a `type`, and does not point back without a count.
+
+**When it does not apply:** a class there is one of (a singleton, the entry class), where nothing would be saved, and a
+development, hot-reload or `--check` build, which makes the default with the object.
+
+Two threads may read the attribute first at the same time: the write keeps the first object
+(`Assign.Attribute.keeps_the_first`, one compare and exchange) and the other thread lets go of its own. The pass runs
+after the passes that cut loops into bands, so a loop that reads such a default is still cut.
+
+**What a program can observe:** less memory and fewer allocations; `live_bytes()` grows at the first read instead of
+at the making. `copy()`, `==`, reflection and a conversion read the attribute, so they make it and see the same value.
+
 ## A default replaced right after its making is never made
 
 ```spite

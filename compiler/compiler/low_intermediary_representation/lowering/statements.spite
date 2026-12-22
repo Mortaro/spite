@@ -580,7 +580,9 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         counting.discard(object, assign.object.value_type)
         return
     }
-    if fresh {
+    if assign.keeps_the_first {
+        store_the_first(object.value, assign.attribute, kept_value, region)
+    } else if fresh {
         store_in_a_fresh_slot(object.value, assign.attribute, kept_value, region)
     } else {
         store_an_attribute(object.value, assign.attribute, kept_value, region)
@@ -676,6 +678,42 @@ func store_in_a_fresh_slot(object: Integer, attribute: Model.AttributeModel, val
     counting.kept(value, attribute.attribute_type)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', region, false)
     lowering.emit(stored)
+}
+
+# ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
+func store_the_first(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var offset = state.layout.offset_of(attribute)
+    counting.kept(value, attribute.attribute_type)
+    var zero = lowering.constant(0)
+    var before = lowering.new_register()
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        object,
+        offset,
+        zero,
+        value.value,
+        'bits_64',
+        true,
+    )
+    lowering.emit(claimed)
+    var won = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(won, 'equal', before, zero, true)
+    lowering.emit(compared)
+    var keeping = lowering.new_block()
+    var letting_go = lowering.new_block()
+    var done = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(won, keeping, letting_go)
+    lowering.emit(test)
+    lowering.switch_to(keeping)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', region, false)
+    lowering.emit(stored)
+    lowering.jump_to(done)
+    lowering.switch_to(letting_go)
+    counting.release(value.value)
+    lowering.jump_to(done)
+    lowering.switch_to(done)
 }
 
 func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {

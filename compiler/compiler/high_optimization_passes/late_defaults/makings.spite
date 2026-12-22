@@ -1,0 +1,72 @@
+# ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
+
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var counts = Dictionary<String, Integer>()
+var counting = List<String>()
+var made_so_far = 0
+var names_the_holder = false
+var follows_the_makings = false
+
+var _most_counted = 1000
+
+func Makings(high: HighIntermediaryRepresentation.HighProgram) {
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
+    var is_run_by_a_making = function.function.is_a_constructor() or function.function.name == "_attribute_defaults"
+    fallback is_run_by_a_making
+    var key = function.function.key()
+    bodies[key] = function
+}
+
+func stands_alone(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    names_the_holder = false
+    follows_the_makings = false
+    var walking = HighOptimizationPasses.Rewriting(this)
+    walking.rewritten_value(made)
+    return not names_the_holder
+}
+
+func are_at_least(made: HighIntermediaryRepresentation.Values.MakeObject, wanted: Integer): Boolean {
+    made_so_far = 0
+    follows_the_makings = true
+    var walking = HighOptimizationPasses.Rewriting(this)
+    walking.rewritten_value(made)
+    return made_so_far >= wanted
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        names_the_holder = true
+    }
+    if follows_the_makings and value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        count_a_making(value)
+    }
+    return value
+}
+
+func count_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    made_so_far = made_so_far + 1
+    count_a_body("{made.value_type.name}._attribute_defaults")
+    fallback made.constructor
+    var key = made.constructor.key()
+    count_a_body(key)
+}
+
+func count_a_body(key: String) {
+    var known = counts[key]
+    if known {
+        made_so_far = made_so_far + known
+        return
+    }
+    fallback not counting.contains(key) and made_so_far < _most_counted
+    var body = bodies[key]
+    fallback body
+    var before = made_so_far
+    counting.append(key)
+    var walking = HighOptimizationPasses.Rewriting(this)
+    walking.rewrite_block(body.body)
+    counting.remove_last()
+    counts[key] = made_so_far - before
+}
