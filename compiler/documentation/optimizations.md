@@ -2511,6 +2511,13 @@ lets go of the `Probe` that `probe(seed)` answers (its `drop()` runs) before `af
 applies: every `crash` whose report holds a call's answer. What a user can observe: a `drop()` runs right after the
 check, and the memory is free for the rest of the function (`tests/reported_answer_freed`).
 
+## A failed class test shows nothing present
+
+`crash called.class == List<String>` on a `List<String>?` fails only when `called` is missing, so its report names what is
+missing and writes no code that would show a present value. A condition asking anything else beside presence still
+shows its values. Without it every such crash built the text of its list, and a fixed-point loop holding one was no
+longer proven (`tests/fixpoint_loops_reported`). What a user can observe: a smaller executable.
+
 ## A crash's condition lives beside the executable
 
 The text of a `crash` or `fallback` (its condition, `values[pick]`, `index >= 0 and index < _length`) is not in the
