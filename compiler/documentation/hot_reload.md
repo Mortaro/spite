@@ -664,6 +664,16 @@ no kept text, so the whole-program studies run again for it
 ([The studies read only the rebuilt functions again](#the-studies-read-only-the-rebuilt-functions-again)), and the
 reload writes it as a function the running program lacks. A removed or retyped private function still goes `full`.
 
+## A typed function is swapped in
+
+A function typed at the REPL lives in the session's typed file, which only the session's lines read, so a typed line
+whose typed file only adds functions to what the server built is answered quickly whatever their names, as a new
+private function of a changed file is: each new one is read into the kept session class and built when a line
+reaches it (`QuickReload.only_adds_functions`, mortaro/spite#1165). A typed function typed again with the same
+signature and another body is a changed body like any other. One typed again with another signature, and a typed
+file that loses a declaration, still go `full`, as does a line whose new function the reflection the program asked
+for would list ([A reload refreshes what reflection answers](#a-reload-refreshes-what-reflection-answers)).
+
 ## A reload asks again which defaults a constructor leaves out
 
 A build that swaps code leaves out the defaults each constructor replaces

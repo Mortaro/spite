@@ -417,7 +417,7 @@ func took_the_typed_line(): Boolean {
     var tree = parsed_a_text(typed_path, typed_text, kept_tree, owner)
     fallback tree
     mismatch = "the typed functions changed"
-    fallback shape_of(kept_tree) == shape_of(tree)
+    fallback only_adds_functions(kept_tree, tree)
     fallback pairs_a_tree(owner, typed_path, tree)
     var symbols = high.context.resolver.state.symbols
     symbols.typed_texts[typed_path] = typed_text
@@ -1508,6 +1508,31 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+# ../../../documentation/hot_reload.md#a-typed-function-is-swapped-in
+func only_adds_functions(kept: AbstractSyntaxTree.Shapes.SourceFile, typed: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var kept_lines = List<String>()
+    var index = 0
+    while index < kept.declarations.count() {
+        var kept_declaration = kept.declarations[index]
+        var kept_line = shape_line(kept_declaration)
+        kept_lines.append(kept_line)
+        index = index + 1
+    }
+    index = 0
+    while index < typed.declarations.count() {
+        var declaration = typed.declarations[index]
+        var line = shape_line(declaration)
+        var place = kept_lines.index_of(line)
+        if place {
+            kept_lines.remove_at(place)
+        } else {
+            fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+        }
+        index = index + 1
+    }
+    return kept_lines.is_empty()
+}
+
 func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
     var lines = List<String>()
     var index = 0
@@ -1574,7 +1599,7 @@ func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTre
                 crash kept_function.declaration
                 replaced[place_of(kept_function.declaration)] = declaration
             } else {
-                fallback declaration.name.starts_with("_")
+                fallback declaration.name.starts_with("_") or library.is_typed_lines(path)
                 note_a_new_function(path, declaration)
             }
         }
