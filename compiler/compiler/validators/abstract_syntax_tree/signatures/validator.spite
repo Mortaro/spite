@@ -1,10 +1,18 @@
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var gathered = Validators.Answer()
 
-func check(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
+func check(
+    starting_walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    starting_questions: Symbols.FileQuestions,
+): Validators.Answer {
     gathered = Validators.Answer()
+    questions = starting_questions
     walk = starting_walk
     class_name = starting_class_name
     walk.function_declarations.each(check_function)
@@ -44,15 +52,15 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 
 # ../../../../../documentation/packages.md#the-spite-class-holds-the-library
 func boolean_text(result: String): String {
-    var library = Mapping.LibraryFile()
-    if library.holds(walk.file.path) and result == "Boolean" {
-        return result
-    }
     var whole = "Spite.Boolean"
-    if class_name == "Boolean" or class_name.ends_with(".Boolean") or result == whole {
+    if result == whole {
         return whole
     }
-    return "Boolean"
+    var nearest = Symbols.NearestNames(questions)
+    if nearest.reaches_the_library("Boolean", walk.file.namespace) {
+        return "Boolean"
+    }
+    return whole
 }
 
 func check_exact(
