@@ -45,6 +45,7 @@ var _refused_mark = "refused for Linux:"
 var _ran_mark = "exit code"
 var _listening_mark = "spite: repl listening on 127.0.0.1:"
 var _most_removals = 500
+var _most_levels = 12
 var _last_plain_character = 127
 var _freed_alike = "allocations: A frees: A"
 var _build_flags = ["--development", "--hot-reload", "--release"]
@@ -196,9 +197,13 @@ func finish_one(child: Child) {
     child.close()
     var file = file_at(child.output_path)
     var printed = file.read_as_string()
+    var bytes = file.read_as_buffer()
     var text = ""
     if printed {
         text = cleaned(printed)
+    } else if bytes {
+        var shown = shown_bytes(bytes)
+        text = cleaned(shown)
     }
     if code == 0 and text.starts_with(_refused_mark) {
         refused_for_linux = refused_for_linux + 1
@@ -959,7 +964,8 @@ func without_the_fixes(printed: String, folder: String): String {
         var is_told_by_the_compile = line.contains(": fixed: ") or line.contains(": note: ")
         var is_a_fix = line.starts_with(folder) and is_told_by_the_compile
         var is_progress = line.starts_with("spite --hot-reload: ") and line.ends_with(" s)")
-        if not is_a_fix and not is_progress and not line.starts_with("formatted ") {
+        var is_a_rewrite = line.starts_with("formatted ") or line.starts_with("fetched ")
+        if not is_a_fix and not is_progress and not is_a_rewrite {
             kept.append(line)
         }
         index = index + 1
@@ -972,14 +978,38 @@ func stop_the_compile_server(copy: String) {
     var directory = folder_at(copy)
     var name = directory.folder_name
     var project = project_in(copy)
-    var port_file = file_at("{project}/.spite/build/{name}.compile_server")
+    stop_the_server_of("{project}/.spite/build/{name}.compile_server")
+}
+
+# ../README.md#every-run-starts-fresh
+func stop_the_servers_in(folder: Directory, levels: Integer) {
+    fallback levels > 0
+    var entries = folder.entries()
+    fallback entries
+    var index = 0
+    while index < entries.count() {
+        var entry = entries[index]
+        if entry.class == Directory {
+            stop_the_servers_in(entry, levels - 1)
+        } else if entry.class == File {
+            var path: String = entry.path
+            if path.ends_with(".compile_server") {
+                stop_the_server_of(path)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func stop_the_server_of(path: String) {
+    var port_file = file_at(path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
     fallback told
     var parts = told.trim().split(" ")
     fallback parts.count() == 2
     var id = parts[1]
-    var stop_file = file_at("{project}/.spite/build/{name}.compile_server_stop_{id}")
+    var stop_file = file_at("{path}_stop_{id}")
     fallback stop_file.write_string(id)
     var port_text = parts[0]
     var port: Integer? = port_text
@@ -1523,7 +1553,7 @@ func made_free(copy: String): Boolean {
     if not last_copy.exists() {
         return true
     }
-    stop_the_compile_server(copy)
+    stop_the_servers_in(last_copy, _most_levels)
     var twenty_milliseconds = Duration(20, 'milliseconds')
     var tries = 0
     while tries < _most_removals and not last_copy.remove_all() {
@@ -1585,6 +1615,10 @@ func printed_by(process: Process): String {
     }
     var bytes = process.read_output_as_buffer()
     fallback bytes
+    return shown_bytes(bytes)
+}
+
+func shown_bytes(bytes: Buffer): String {
     var readable = Buffer()
     var question_mark: Byte = 63
     var index = 0

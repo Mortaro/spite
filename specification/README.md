@@ -73,10 +73,16 @@ same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with 
 The runner removes a test's copy, `.copies/<name>`, and copies the test's own files into it again before it compiles
 it, so a run never finds what the run before left there (a source the compiler already fixed, a build it kept). A copy
 something still holds is asked for again for ten seconds, after its compile server was told to stop, since a server
-outlives the program it served. A test
+outlives the program it served, and so does the server of a program that the test itself started inside its copy. A test
 that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
 folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
 `.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
+
+### Output that is no text
+
+A program may print bytes that are no text, such as a message of a system in another language. The runner shows each
+such byte as a question mark and says so under the output. The test fails by its name when that is not what was
+expected, and the run goes on.
 
 ### A test on Windows listens only on loopback
 
