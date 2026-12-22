@@ -1,0 +1,29 @@
+var console = Console()
+var clock = Clock()
+var program = Program()
+
+var finished = false
+
+func run() {
+    var short = never_shorter(1, 200)
+    console.print("1 ms, 200 times, never shorter:", short)
+    var longer = never_shorter(5, 200)
+    console.print("5 ms, 200 times, never shorter:", longer)
+    finished = true
+}
+
+func never_shorter(milliseconds: Integer, times: Integer): Boolean {
+    var asked = Duration(milliseconds, 'milliseconds')
+    var always = true
+    var index = 0
+    while index < times {
+        var before = clock.elapsed()
+        program.sleep(asked)
+        var slept = clock.elapsed() - before
+        if slept < asked {
+            always = false
+        }
+        index = index + 1
+    }
+    return always
+}

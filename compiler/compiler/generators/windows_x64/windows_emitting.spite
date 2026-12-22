@@ -17,6 +17,26 @@ var _rcx_and_rdx_back_into_r8_and_r9 = "48 83 C4 20 41 59 41 58"
 var _heap_into_rcx = "48 89 C1"
 var _write_file_words = 6
 var _wait_forever: Long = 4294967295
+var _timer_words = 10
+var _jump_if_equal = 132
+var _milliseconds_kept = "48 89 4C 24 30"
+var _milliseconds_from_rdx_kept = "48 89 54 24 30"
+var _event_kept = "48 89 4C 24 48"
+var _high_resolution_timer_asked = "31 C9 31 D2 41 B8 02 00 00 00 41 B9 03 00 1F 00"
+var _rax_tested = "48 85 C0"
+var _timer_kept = "48 89 44 24 40"
+var _due_time_kept = "48 69 44 24 30 F0 D8 FF FF 48 89 44 24 38"
+var _timer_closed_when_set = "48 8B 4C 24 40 48 8D 54 24 38 45 31 C0 45 31 C9 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
+var _answer_tested = "85 C0"
+var _timer_into_rcx = "48 8B 4C 24 40"
+var _forever_into_rdx = "BA FF FF FF FF"
+var _timer_and_event_waited_for = "B9 02 00 00 00 48 8D 54 24 40 45 31 C0 41 B9 FF FF FF FF"
+var _answer_kept = "48 89 44 24 30"
+var _one_when_waited = "31 C0 83 7C 24 30 00 0F 94 C0"
+var _answer_back = "8B 44 24 30"
+var _milliseconds_into_rcx = "8B 4C 24 30"
+var _answer_one = "B8 01 00 00 00"
+var _answer_zero = "31 C0"
 
 func WindowsEmitting(starting_state: Generators.X64.EmitterState) {
     emitter_state = starting_state
@@ -82,6 +102,15 @@ func call_a_primitive(name: String) {
     } else if name == "written" {
         routine_code.code("4C 8D 4C 24 28 48 C7 44 24 20 00 00 00 00")
         fixups.call_import("WriteFile")
+    } else if name == "rest" {
+        emit_a_rest()
+    } else if name == "rested_or_prompted" {
+        emit_a_rest_a_prompt_ends()
+    } else if name == "prompt_event" {
+        routine_code.code("31 C9 31 D2 45 31 C0 45 31 C9")
+        fixups.call_import("CreateEventA")
+    } else if name == "prompt_woken" {
+        fixups.call_import("SetEvent")
     } else if name == "thread_joined" {
         emitter_state.encoder.move_small_immediate(emitter_state.encoder.rdx, _wait_forever)
         fixups.call_import("WaitForSingleObject")
@@ -95,7 +124,80 @@ func words_of_a_primitive(name: String, count: Integer): Integer {
     if name == "written" {
         return _write_file_words
     }
+    if name == "rest" or name == "rested_or_prompted" {
+        return _timer_words
+    }
     return count
+}
+
+# ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
+func emit_a_rest() {
+    var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)
+    var fixups = Generators.X64.Fixups(emitter_state)
+    routine_code.code(_milliseconds_kept)
+    var no_timer = timer_made()
+    routine_code.code(_timer_closed_when_set)
+    fixups.call_import("SetWaitableTimer")
+    routine_code.code(_answer_tested)
+    var set_badly = emitter_state.encoder.jump_if(_jump_if_equal)
+    routine_code.code(_timer_into_rcx)
+    routine_code.code(_forever_into_rdx)
+    fixups.call_import("WaitForSingleObject")
+    routine_code.code(_answer_kept)
+    routine_code.code(_timer_into_rcx)
+    fixups.call_import("CloseHandle")
+    routine_code.code(_one_when_waited)
+    var done = emitter_state.encoder.jump()
+    fixups.patch_here(set_badly)
+    routine_code.code(_timer_into_rcx)
+    fixups.call_import("CloseHandle")
+    fixups.patch_here(no_timer)
+    routine_code.code(_milliseconds_into_rcx)
+    fixups.call_import("Sleep")
+    routine_code.code(_answer_one)
+    fixups.patch_here(done)
+}
+
+# ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
+func emit_a_rest_a_prompt_ends() {
+    var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)
+    var fixups = Generators.X64.Fixups(emitter_state)
+    routine_code.code(_event_kept)
+    routine_code.code(_milliseconds_from_rdx_kept)
+    var no_timer = timer_made()
+    routine_code.code(_timer_closed_when_set)
+    fixups.call_import("SetWaitableTimer")
+    routine_code.code(_answer_tested)
+    var set_badly = emitter_state.encoder.jump_if(_jump_if_equal)
+    routine_code.code(_timer_and_event_waited_for)
+    fixups.call_import("WaitForMultipleObjects")
+    routine_code.code(_answer_kept)
+    routine_code.code(_timer_into_rcx)
+    fixups.call_import("CloseHandle")
+    routine_code.code(_answer_back)
+    var done = emitter_state.encoder.jump()
+    fixups.patch_here(set_badly)
+    routine_code.code(_timer_into_rcx)
+    fixups.call_import("CloseHandle")
+    fixups.patch_here(no_timer)
+    routine_code.code(_milliseconds_into_rcx)
+    fixups.call_import("Sleep")
+    routine_code.code(_answer_zero)
+    fixups.patch_here(done)
+}
+
+# a high-resolution timer due the kept milliseconds from now, at [rsp+40h] with its due time at [rsp+38h]; answers
+# where to jump when the system made none
+func timer_made(): Integer {
+    var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)
+    var fixups = Generators.X64.Fixups(emitter_state)
+    routine_code.code(_high_resolution_timer_asked)
+    fixups.call_import("CreateWaitableTimerExW")
+    routine_code.code(_rax_tested)
+    var no_timer = emitter_state.encoder.jump_if(_jump_if_equal)
+    routine_code.code(_timer_kept)
+    routine_code.code(_due_time_kept)
+    return no_timer
 }
 
 func heap_flags(name: String): String {

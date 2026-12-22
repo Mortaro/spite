@@ -991,7 +991,7 @@ writes read only, a stack that never runs, and section headers for the tools). I
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
 ([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
-`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's CreateEventA` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
+`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's RtlVirtualUnwind` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the

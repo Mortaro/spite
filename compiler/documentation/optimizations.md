@@ -5705,6 +5705,9 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `command_line` | `r4 = the command line` | `GetCommandLineW` | the starting stack's arguments joined with Windows' quoting, once |
 | `library_opened`, `library_function`, `library_closed` | `r5 = the library r4 closed` (the other two are the `OpenLibrary` and `ForeignAddress` instructions) | `LoadLibraryA`, `GetProcAddress`, `FreeLibrary` | the carried functions, and a shared object mapped by the target's own loader |
 | `last_fault_handler` | `the last fault handler = r4` | `SetUnhandledExceptionFilter` | kept for the signal handler to call |
+| `rest` | `r5 = rest r4 milliseconds` | a high-resolution waitable timer, `Sleep` when there is none | `nanosleep`, again after an interruption |
+| `prompt_event`, `prompt_woken` | `r4 = the prompt event`, `prompt the event r4` | `CreateEventA`, `SetEvent` | a futex word |
+| `rested_or_prompted` | `r6 = rest r5 milliseconds or until the event r4 is prompted` | the timer and the event in `WaitForMultipleObjects` | a futex wait with a timeout |
 | `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
 | `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
 
@@ -5736,6 +5739,22 @@ run on a thread shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake 
 
 **What a program can observe:** nothing; the same machine code is written as before (`spite_spec` test
 `thread_primitives_are_named_in_the_low_ir` reads its own `--low-ir`).
+
+## A rest and a prompt are system primitives
+
+The scheduler's rest and the sleep a `--repl` or `--hot-reload` prompt wakes say what they want, and each system
+writes how: `rest(milliseconds)` never returns before the time asked and as little after it as the system's
+high-resolution clock allows, and `rested_or_prompted(event, milliseconds)` also returns when the prompt event is
+prompted, a prompt sent before the wait being kept for it, never lost. Windows writes them in the calling function
+with a high-resolution waitable timer made and closed per rest, as before (one handle, nothing allocated), its
+state in the call's own outgoing room; Linux answers them with `nanosleep`, started again after a signal interrupts
+it, and a futex word, so a prompt wakes a sleeping Linux program too. The sleep keeps its deadline on the clock
+(`clock_ticks`), so a wait the system ends early or a prompt in the middle never shortens it, and the time left is
+rounded up to the next millisecond.
+
+**What a program can observe:** on Linux a line typed at the prompt runs while the program sleeps, as on Windows,
+instead of after the sleep; a sleep the prompt can wake and the scheduler's rest are never shorter than asked on
+either system.
 
 ## A singleton is made on first use, by a function of its own
 
