@@ -855,7 +855,9 @@ code cannot be compiled for this run and that the program starts again, so the p
 
 Any other run builds as before. `<program>.build_kept` says which it did, on every such run: `started the kept
 build`, or `built again:` and why (there is no kept build, the kept build has no key or no manifest, the compiler
-changed, the flags differ, the first program or library file that changed, or a folder or file added or removed; `tests/hot_reload_says_why_it_built_again`,
+changed, the flags differ, the first program or library file that changed, a folder or file added or removed, or a
+setting that asks for what a compile writes, such as `--low-ir` or `--optimization-report`, which a kept build has no
+compile to write from; `tests/hot_reload_says_why_it_built_again`, `tests/a_run_writes_what_its_flags_ask`,
 `tests/hot_reload_waiting_kept_build_starts_at_once`). The standard library is installed with the compiler, so a new
 compiler is the only way it changes.
 

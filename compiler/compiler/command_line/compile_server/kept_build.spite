@@ -4,6 +4,7 @@ var program = Program()
 
 var command_line = CommandLine()
 var library = Mapping.LibraryFile()
+var environment = Environment()
 
 var waited_milliseconds: Long = 0
 
@@ -173,6 +174,22 @@ func run_if_kept() {
     command_line.remove_the_last_build()
 }
 
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func written_by_a_compile(): String {
+    var settings = environment.start_settings()
+    var index = 0
+    while index < settings.count {
+        var setting = settings[index]
+        var parts = setting.split("=")
+        var name = parts[0]
+        if environment.is_output(name) {
+            return name.replace("_", "-")
+        }
+        index = index + 1
+    }
+    return ""
+}
+
 func starts_the_kept_build(): Boolean {
     var waiting = Launch(command_line)
     waited_milliseconds = waiting.waited_for_the_last_start()
@@ -181,6 +198,11 @@ func starts_the_kept_build(): Boolean {
     var executable = File(executable_path)
     if not executable.exists() {
         tell_the_start("built again: there is no kept build (no executable)")
+        return false
+    }
+    var asked = written_by_a_compile()
+    if not asked.is_empty {
+        tell_the_start("built again: --{asked} asks for what a compile writes")
         return false
     }
     var kept_key = text_beside("build_key")

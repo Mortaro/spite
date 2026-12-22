@@ -142,8 +142,12 @@ func start_hidden(file: String, arguments: String) {
 }
 
 func arguments_text(): String {
+    return arguments_for(false)
+}
+
+func arguments_for(a_start: Boolean): String {
     var words = List<String>()
-    var handed = handed_flags()
+    var handed = handed_flags(a_start)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
@@ -168,8 +172,11 @@ func arguments_text(): String {
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func handed_flags(): List<String> {
+func handed_flags(a_start: Boolean): List<String> {
     var handed = environment.handed_settings()
+    if a_start {
+        handed = environment.start_settings()
+    }
     var names = command_line.build_values.keys
     var index = 0
     while index < names.count {
@@ -190,7 +197,7 @@ func handed_flags(): List<String> {
 
 # ../../../documentation/development_builds.md#how-a-start-runs-today-step-4
 func arguments_of_the_run(): String {
-    var arguments = arguments_text()
+    var arguments = arguments_for(true)
     var words = arguments.split(" ")
     var kept = words.filter(is_not_the_build_flag)
     return kept.join(" ")
@@ -203,7 +210,7 @@ func is_not_the_build_flag(word: String): Boolean {
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = List<String>()
-    var handed = handed_flags()
+    var handed = handed_flags(false)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
