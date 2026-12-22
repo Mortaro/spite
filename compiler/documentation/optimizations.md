@@ -4508,7 +4508,8 @@ before observers existed: the same layout and the same code, only the library's 
 moved. The functions a later pass builds go through the same
 pass (`FunctionBuilding.build_the_needed`). It is decided per `Observer` class, so one subscription to a
 `List<Integer>` keeps the telling in every `List<Integer>`. A build that inspects the running program
-(`--development`, `--hot-reload`, `--repl`) keeps every observer. What runs before the pass reads such an
+(`--development`, `--hot-reload`, `--repl`) keeps every observer, made at its first subscription
+([below](#a-development-build-makes-an-observer-at-its-first-subscription)). What runs before the pass reads such an
 observer the same way: a call through a function value inside it reaches nothing, for what a call may assign
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
@@ -4570,7 +4571,41 @@ was (each in a local of its own, unless it is a local nothing assigns), so `appe
 the write. With no link, `notify` calls nobody, so the program does the same, minus one object made and freed and one
 call for every list or dictionary change nobody hears. Before, that was about a quarter of a naive compile of
 console_error. It is a plain rewrite of one function at a time, so a naive build stays a translation. A production
-build has no need of it: there an observer class nothing subscribes to is never told at all (above).
+build has no need of it: there an observer class nothing subscribes to is never told at all (above). The
+`if` stands inside one more, which asks whether the observer was made at all
+([below](#a-development-build-makes-an-observer-at-its-first-subscription)).
+
+## A development build makes an observer at its first subscription
+
+```spite
+var _observer = Observer<ListChange<$element_type>>()
+
+func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
+    _observer.subscribe(function)
+}
+```
+
+A build that inspects the running program keeps every observer, but it does not make one for every list: a
+`List` or `Dictionary` gets its `Observer` (104 bytes) when something first subscribes to it, and most never do. In
+a compiler built for development, those observers were 62 of the 368 MB the spec runner needed (mortaro/spite#985).
+
+`unsubscribed_observers/made_at_first_use.spite` takes the default `Observer<...>()` out of the class's
+`_attribute_defaults`, so the slot holds null until it is needed. It applies to an attribute a library class holds
+whose class is a library `Observer` without a constructor and that cannot be null; nothing outside the library can
+read such a private attribute. Then, one function at a time:
+
+- a `notify` or `unsubscribe` on it, given only locals, is told only when the observer is there:
+  `if this._observer is made { this._observer.notify(change) }`. With no observer there is nobody to tell, and
+  nothing to unsubscribe;
+- `told_when_subscribed` puts its `if observer._count > 0` inside the same test;
+- any other read (`subscribe`) is preceded by `if not made { this._observer = Observer<...>() }`, once per block,
+  and not inside a test that already found it made.
+
+A reload builds the functions of a save with the same rewrite (`QuickReload.rebuilt_functions`), so a function a save
+calls for the first time, like `subscribe` on a list that was made before, finds its observer the same way. Making the
+observer later changes nothing a program can see: making it does nothing else, and an empty observer tells nobody.
+A release build has no need of it, since there an observer nothing subscribes to is left out
+([above](#an-observer-nothing-subscribes-to-is-never-told)).
 
 ## An observer finds an equal subscriber by its hash
 

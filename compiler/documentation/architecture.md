@@ -182,7 +182,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([proofs.md](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
    running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
    a link, and tells it then
-   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
+   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)), and
+   `made_at_first_use` makes a list's or dictionary's observer only when something first subscribes
+   ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then, in a release build, `renewed_lists`: a `clear()` of a list of lists right before a counted loop that only
    appends new empty lists empties the lists it holds in place instead

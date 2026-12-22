@@ -193,6 +193,10 @@ It then builds the functions of the changed files again, lowers those that came 
 
 A public attribute with a new default also has every function that names it built again.
 
+The functions it builds get the same rewrite as the first build that makes a list's observer only when something first
+subscribes ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)), so a
+`subscribe` the save calls for the first time finds the list's observer missing and makes it.
+
 ### The program asks the compile server itself
 
 The program talks to the server over a socket on `127.0.0.1`. It sends `program <address> id=<id>`, where the address is where the next library
