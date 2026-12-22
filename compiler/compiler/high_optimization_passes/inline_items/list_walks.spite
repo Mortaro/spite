@@ -114,8 +114,19 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         count_a_part(value)
     } else if value.class == HighIntermediaryRepresentation.Values.Call {
         count_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        look_at_started_work(value)
     }
     return value
+}
+
+# ../../../documentation/optimizations.md#an-item-held-elsewhere-keeps-its-own-place
+func look_at_started_work(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    fallback conversion.kind == 'into_handle'
+    var work = conversion.converted
+    if work.class == HighIntermediaryRepresentation.Values.Call and is_an_item(work.receiver) {
+        keeps_its_items = false
+    }
 }
 
 func count_an_item(name: String) {

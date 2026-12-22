@@ -3322,6 +3322,19 @@ or write that list.
 
 **What a program can observe:** only time and memory (`an_items_own_functions_take_its_place`).
 
+### An item held elsewhere keeps its own place
+
+```spite
+selected = particles[3]
+marked.append(particles[5])
+```
+
+An item inside its list has no address that outlives the list's next growth, and in arrays it has none at all. So
+one place in the program that lets an item be held outside the list is enough to keep every object of that list an
+object of its own: a `list[index]`, or a name given to one, that is kept in an attribute, put in another list,
+returned, given as an argument, turned into a shape or a union, or that started work runs a function on, and the
+same for `this` in a function of the item's class (`an_item_held_elsewhere_has_its_own_place`).
+
 ### A list read out of order keeps its items whole
 
 ```spite

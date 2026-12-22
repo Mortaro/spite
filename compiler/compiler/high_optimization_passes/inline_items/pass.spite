@@ -995,7 +995,29 @@ func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
     if not moved.is_empty and conversion.kind != 'nullable' and conversion.kind != 'present' {
         rule_out(moved)
     }
+    if conversion.kind == 'into_handle' {
+        keep_what_started_work_holds(conversion.converted)
+    }
     walk_a_value(conversion.converted)
+}
+
+# ../../../documentation/optimizations.md#an-item-held-elsewhere-keeps-its-own-place
+func keep_what_started_work_holds(work: Compiler.Value?) {
+    fallback work.class == HighIntermediaryRepresentation.Values.Call
+    var receiver = work.receiver
+    var read_from = proven_read_list(receiver)
+    if not read_from.is_empty {
+        rule_out(read_from)
+    }
+    if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var held_from = made_locals[receiver.name]
+        if held_from.class == String and elements.contains(held_from) {
+            rule_out(held_from)
+        }
+    }
+    if receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        rule_out_the_lists_of(work.function.owner)
+    }
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
