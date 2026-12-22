@@ -22,10 +22,14 @@ func fixed(
     var guarding = List<Compiler.WrittenStatement>()
     guarding.append(guard)
     var moved = statement.then_branch.statements
+    var checked = "checked that '{written}' was there"
+    if written.contains(".class == ") {
+        checked = "checked '{written}'"
+    }
     var problem = deciding.problem_at(
         context,
         statement.line,
-        "this 'if' was the last thing the function did and had no 'else', so it only checked that '{written}' was there; wrote 'fallback {written}' and moved the code it ran left",
+        "this 'if' was the last thing the function did and had no 'else', so it only {checked}; wrote 'fallback {written}' and moved the code it ran left",
     )
     writer.replaced_later(tree, site.block, statement.line, guarding, moved, problem)
 }
