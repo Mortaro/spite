@@ -499,7 +499,7 @@ A value's class compared with a class asks what class the value is: `creature.cl
 `creature == Fish` is an error naming `creature.class == Fish`. A `T?` that is null is no class, so the test is false. Naming a class that cannot be a member of the
 value's union is an error, since the answer could only be `false`. An `if` testing a value whose own type already
 answers (a plain `Cat` tested for `Cat` or `Fish`, or a union already narrowed to `Fish` tested again) outside
-a generic class becomes the code it runs or goes ([proofs.md](proofs.md#proving-what-is-proven-is-an-error)); anywhere else in a condition that test is an error. `if value.class == Class { }` narrows
+a generic class becomes the code it runs or goes ([proofs.md](proofs.md#proving-what-is-proven-is-an-error)); anywhere else that test becomes `true` or `false`, or goes with the `and` or `or` it decides. `if value.class == Class { }` narrows
 the value inside the block, the way a switch case does:
 
 ```gdscript title=class_test_doc/cat.spite
@@ -717,8 +717,8 @@ held as: `value.class == Console.Shown`, on a `Console.Shown?`, asks presence, i
 class a copy holds fits it, and the narrowed value keeps that class: an `Integer` stays an `Integer`. It narrows in
 an `if`, a `fallback`, a `crash` and a `while`, whether it asks a name, a member such as `names.first` or a keyed
 read such as `scores[name]`. Asked for a class the value can never hold, `letter.class == String` on a `Rune?`, it is
-refused like the same test on a `Rune`, with `!=` too: `'letter' is a Rune? here, so it is never String and this test is
-decided while compiling: remove it`. It is the one way to ask for presence in generic code, where `$value_type` may be a
+answered like the same test on a `Rune`, with `!=` too: `fixed: 'letter' was a Rune? here, so it was never String and this
+test was decided while compiling; wrote 'false' in place of 'letter.class == String'`. It is the one way to ask for presence in generic code, where `$value_type` may be a
 `Boolean` or a number:
 
 ```gdscript title=is_doc/is_doc.spite entry

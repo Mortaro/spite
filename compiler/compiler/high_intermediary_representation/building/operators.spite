@@ -1414,9 +1414,7 @@ func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
 
 func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var tested = class_tested_value(binary)
-    var path = values.class_test_path_of(binary)
-    var type_arguments = values.type_arguments_of(binary.right)
-    var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+    var member = class_named_by_a_test(binary)
     var names = Model.LanguageNames()
     if names.is_the_null_class(member) and tested.value_type.is_nullable {
         var there = HighIntermediaryRepresentation.Values.PresenceTest(tested)
@@ -1441,13 +1439,19 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return copied
     }
     judge_a_test_for_no_member(binary, tested, member)
-    note_an_answered_class_test(binary, tested, member)
     var type_tests = TypeTests(context, values)
     var test = type_tests.class_test(tested, member)
     if binary.operator == 'not_equal' {
-        return negated_test(test)
+        test = negated_test(test)
     }
+    note_an_answered_class_test(binary, tested, member, test)
     return test
+}
+
+func class_named_by_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.Type {
+    var path = values.class_test_path_of(binary)
+    var type_arguments = values.type_arguments_of(binary.right)
+    return context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
 }
 
 func negated_test(test: Compiler.Value): Compiler.Value {
@@ -1473,12 +1477,29 @@ func note_an_answered_class_test(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     tested: Compiler.Value,
     member: Model.Type,
+    test: Compiler.Value,
 ) {
+    var site = site_of_an_answered_class_test(binary, tested, member)
+    fallback site
+    if test.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        site.holds = test.number != 0
+    } else {
+        fallback binary.operator == 'equal_equal' or is_an_unrelated_class(tested.value_type.present(), member)
+    }
+    context.note_a_check_site(site)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func site_of_an_answered_class_test(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+): CheckSite? {
     var tested_type = tested.value_type
     var present_type = tested_type.present()
     var is_unrelated = is_an_unrelated_class(present_type, member)
     var is_one_class = tested_type.kind == 'object' and not tested_type.is_nullable and context.has_a_class(present_type)
-    fallback is_unrelated or is_one_class and binary.operator == 'equal_equal'
+    fallback is_unrelated or is_one_class
     var function = context.current_function
     var binding = function.binding_or_empty
     var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
@@ -1517,7 +1538,21 @@ func note_an_answered_class_test(
     if context.narrowed_reads.last and context.narrowed_reads.last.shown == fact_path and context.narrowed_reads.last.watched_lists.is_empty {
         site.kept_read = context.narrowed_reads.last
     }
-    context.note_a_check_site(site)
+    site.test = binary
+    return site
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func is_answered_as_written(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+): Boolean {
+    var member = class_named_by_a_test(binary)
+    var names = Model.LanguageNames()
+    fallback context.has_a_class(member) and not names.is_the_null_class(member)
+    var site = site_of_an_answered_class_test(binary, tested, member)
+    fallback site
+    return not site.kept_read
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
@@ -1575,6 +1610,9 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var rule_answer = rule.check(context, binary, tested.value_type)
     var asking_answer = rule.check_a_rewrite(context, rule_answer)
     if asking_answer.is_fixable {
+        if is_answered_as_written(binary, tested) {
+            return tested
+        }
         crash binary.left
         var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(binary.left, "class")
         var fixing = Fixes.AfterBuilding.EveryFix()
@@ -1696,6 +1734,7 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     }
     var outer_pending = context.pending
     context.pending = List<Compiler.Statement>()
+    var sites_before = context.check_sites.count
     var right = right_condition_of(binary, left)
     var right_work = context.pending
     context.pending = outer_pending
@@ -1705,9 +1744,27 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     var operator = operator_of(binary.operator)
     var folded = folded_logic(left, right, operator)
     if folded {
+        note_a_quiet_join(binary, left, sites_before)
         return folded
     }
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, operator, left, right, null)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func note_a_quiet_join(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Value,
+    sites_before: Integer,
+) {
+    var quiet_conditions = QuietConditions()
+    fallback quiet_conditions.is_a_quiet_condition(left)
+    var index = sites_before
+    while index < context.check_sites.count {
+        var site = context.check_sites[index]
+        crash site
+        site.quiet_joins.append(binary)
+        index = index + 1
+    }
 }
 
 # ../../../documentation/architecture.md#work-a-condition-needs-runs-where-the-condition-reaches-it

@@ -520,6 +520,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   of a value that cannot be null are refused, naming where it was proven
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
   Where the check is a line of its own or an `if`, in a program's own file, `fixes/after_building` rewrites it before the refusal.
+  A class test the type answers that stands anywhere else is replaced by its answer (`Building.AnsweredTest`): the answer goes up through
+  every `not`, `and` and `or` it decides, and a join it does not decide leaves its other side. A left side is dropped only
+  when `QuietConditions` proves that it runs nothing (`Operators.note_a_quiet_join`), so a call before the test still
+  runs. `value == Class` whose answer is known is written so at once, with no `.class` in between.
   A check after a write or a call that undoes the proof is a new proof, not a repeat: the builder reads the attribute itself for it
   (`Values.note_a_rechecked_read`) and narrows again, and only the whole build answers which it is, by what `a call keeps a proof` answers (`KeptCopies.may_change_under`).
   A class test the type answers, after such a write, is left to that rule's refusal, and proving the value first (`fallback holder.figure`) forgets the class.

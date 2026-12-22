@@ -8,6 +8,7 @@ type FixedFiles {
 
 var console = Console()
 var gathering = Diagnostics.Gathering()
+var replacements = Printers.Spite.Replacements()
 var program = Program()
 
 var most_restarts = 8
@@ -28,6 +29,7 @@ var emptied_folders = List<String>()
 var resting_changes = List<Integer>()
 var resting_problems = List<Integer>()
 var resting_renamings = List<Integer>()
+var resting_replacements = List<Integer>()
 var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
 var goes_on = false
 var restart_cause = ""
@@ -454,7 +456,12 @@ func has_fixed(path: String, line: Integer): Boolean {
 }
 
 # ../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
-func rests_on_a_narrowing(changes_before: Integer, problems_before: Integer, renamings_before: Integer) {
+func rests_on_a_narrowing(
+    changes_before: Integer,
+    problems_before: Integer,
+    renamings_before: Integer,
+    replacements_before: Integer,
+) {
     var change_index = changes_before
     while change_index < later_changes.count {
         resting_changes.append(change_index)
@@ -469,6 +476,11 @@ func rests_on_a_narrowing(changes_before: Integer, problems_before: Integer, ren
     while renaming_index < later_renamings.count {
         resting_renamings.append(renaming_index)
         renaming_index = renaming_index + 1
+    }
+    var replacement_index = replacements_before
+    while replacement_index < replacements.written.count {
+        resting_replacements.append(replacement_index)
+        replacement_index = replacement_index + 1
     }
 }
 
@@ -488,6 +500,11 @@ func a_narrowing_was_taken_back() {
         var renaming_index = resting_renamings.remove_last()
         crash renaming_index.class == Integer
         later_renamings.remove_at(renaming_index)
+    }
+    while not resting_replacements.is_empty {
+        var replacement_index = resting_replacements.remove_last()
+        crash replacement_index.class == Integer
+        replacements.remove_at(replacement_index)
     }
 }
 

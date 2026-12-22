@@ -186,8 +186,11 @@ What the compiler fixes for you, and what it leaves as an error:
 
 - **Dead checks.** A `fallback`, `crash` or `if` on a value that is already narrowed or proven present is removed (an
   `if` becomes the code it runs, an `if not` its `else`); an `if` or `while` decided while compiling goes, or
-  becomes its body; a `fallback` that is always false goes with the code after it. A `while` that is always true,
-  an `if` that holds only part of a class test and a check that something undid stay errors, and so does a write or
+  becomes its body; a `fallback` that is always false goes with the code after it. A class test the value's own class
+  already answers, used as a value (kept in a variable, passed, given to a prop, joined with `and`, `or` or `not`), becomes `true` or
+  `false`, and what holds it is shortened as far as that decides it: `ready and item.class == Item` becomes `ready`. A
+  side that calls something is kept, so it still runs: `ask() and item.class == Rock` becomes `ask() and false`. A `while` that is always true,
+  and a check that something undid stay errors, and so does a write or
   a call that may undo a proof, which keeps the check and answers at run time. A local taken from a narrowed path
   is proven too: after `crash thing.store`, `var held = thing.store` and `if held` loses its `if`. These fixes rest
   on what was narrowed, and a later proof may still take that back (a call between the check and a read, a loop's
