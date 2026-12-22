@@ -47,6 +47,31 @@ func check_a_written_form(
     return mistake(context, "{format_class} cannot {verb} '{shown}': {reason}. {handles}, {advice}")
 }
 
+# ../../../../../documentation/metaprogramming.md#constraining-what-a-generic-accepts
+func check_a_constraint(
+    path: String,
+    owner: String,
+    declared: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration,
+    wanted: Model.Type,
+): Validators.Answer {
+    fallback declared.bound
+    var names_a_type = wanted.kind == 'shape' and not wanted.is_nullable
+    fallback not names_a_type and wanted.kind != 'nothing'
+    var printer = Printers.Spite.TypePrinter(declared.bound)
+    var written = printer.text()
+    var text = not_a_type_text(declared.name, written)
+    var problem = Diagnostics.Problem(path, declared.line, text)
+    problem.class_name = owner
+    problem.is_among_the_attributes = true
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
+}
+
+func not_a_type_text(generic_name: String, written: String): String {
+    return "'{generic_name}' is constrained by '{written}', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic {generic_name}: Printable'"
+}
+
 func check_a_nullable_fit(
     context: HighIntermediaryRepresentation.Building.Context,
     given: Model.Type,
