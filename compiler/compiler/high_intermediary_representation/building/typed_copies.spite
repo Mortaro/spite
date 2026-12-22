@@ -239,6 +239,42 @@ func fits_inside(given: Model.Type, wanted: Model.Type): Boolean {
     return false
 }
 
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func promises(given: Model.Type, wanted: Model.Type): Boolean {
+    if given.kind == 'shape' and wanted.kind == 'shape' {
+        return asks_for_each_member(given, wanted)
+    }
+    if given.kind != 'object' or wanted.kind != 'object' {
+        return true
+    }
+    var given_model = context.class_of(given)
+    var wanted_model = context.class_of(wanted)
+    var names = wanted_model.bound_types.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var wanted_inside = wanted_model.bound_types[name]
+        var given_inside = given_model.bound_types[name]
+        fallback wanted_inside and given_inside
+        fallback promises(given_inside, wanted_inside)
+        index = index + 1
+    }
+    return true
+}
+
+func asks_for_each_member(given: Model.Type, wanted: Model.Type): Boolean {
+    var asking = context.program.shape_keyed(given.name)
+    var asked = context.program.shape_keyed(wanted.name)
+    fallback asking and asked
+    var index = 0
+    while index < asked.members.count {
+        var member = asked.members[index]
+        fallback member.is_met_by_every_value or asking.member_named(member.name)
+        index = index + 1
+    }
+    return true
+}
+
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): Model.FunctionModel {
     var taken = List<Model.ParameterModel>()
