@@ -428,7 +428,7 @@ its read is the error everywhere.
   literal is not one. A conversion is never
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
-  'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`: `: X` is an error, `the conversion 'X' answers 'X', but a conversion always answers its class's '?'`; one with no `null` path needs no narrowing; `String`, `Boolean` and `Buffer` conversions may answer plainly, since a value's text, truth and bytes always exist) and a
+  'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`, which the compiler writes when it is missing, after `: X` or with no answer on a function that returns values; `func X(from: Y) {` returning nothing is an error at its own line, since a constructor names its parameter otherwise; one with no `null` path needs no narrowing; `String`, `Boolean` and `Buffer` conversions may answer plainly, since a value's text, truth and bytes always exist) and a
   preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `Cryptography.SecureRandom` at each call). Anything with a `String(from: X)` (numbers, `Boolean`, enums, a class the program gives one in its reopen of `String`) casts to text wherever a
   `String` is wanted: `label.text = clicks`, `show(clicks)`, `return clicks`, `names[badge]` on a `Dictionary<String, V>` (a whole number given as its key is cast to its text: `scores[7]` is
   `scores["7"]`). So a
@@ -508,6 +508,7 @@ its read is the error everywhere.
   and so does `crash glyphs[code - 32]`, or any index with no call in it, with no copy into a local first;
   `crash names.count == 3` (or `>= 3`, or `> 2`) proves `names[0]` to `names[2]`, so does
   `var names = ["a", "b", "c"]`, `crash not names.is_empty` proves `names[0]` (a list's, never a dictionary's),
+  as `if` and `while not names.is_empty` do for their body until it takes an item,
   and `while index < names.count` proves `names[index]` in the loop body, so the compiler deletes a `crash names[index]`
   inside that loop and prints a `fixed:` line). `[]` calls `get_at(index)`, which is only ever called through `[]`:
   `names.get_at(0)` is an error naming `names[0]` (passing `counts.get_at` as a value is fine). Every `[]` answers a `T?`, but for a `get_at` answering its own class (`Json`'s `json["key"]` is a `Json`). A

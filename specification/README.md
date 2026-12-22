@@ -221,6 +221,8 @@ A compile prints each error as soon as it is found, so the order may follow what
 `conformance/` test passes when its compile prints the lines of `expected_errors.txt` in any order. The closing count
 (`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the lines
 at those places and itself, since what counts is the errors left.
+A file that lists only `fixed:`, `formatted` and `note:` lines belongs to a program that builds, and it lists every one
+of them, so a new note is a difference too.
 
 ## The format
 

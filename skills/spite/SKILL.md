@@ -216,7 +216,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
   `game/game.spite` is `Game`, `game/ui/ui.spite` is `Game.Ui` (written `Ui` inside the program, never `Game.Ui`),
   and a file named like a library class (`game/string.spite`) is the program's own `Game.String`, which wins over the
-  library's inside `game/` (the library's is then `Spite.String`); the library is reopened only from a loaded `spite/` folder
+  library's inside `game/` (the library's is then `Spite.String`, also as an answer: `func equals(other: Boolean): Spite.Boolean`); the library is reopened only from a loaded `spite/` folder
   beside the program's folder (`repo/game/` and `repo/spite/string.spite`, `repo/spite/build.spite`,
   `repo/spite/environment.spite`), which the entry loads with `load "../spite"`; a `game/spite/` inside the program
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added

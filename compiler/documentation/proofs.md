@@ -145,8 +145,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   where the whole holds ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: one line proves several reads (`if node and node.ready`).
 - **Falls back**: the sides are tested in order, so a later side is never read unproven.
-- **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `loops.spite` (`read_a_present_side`),
-  `operators.spite` (`logic_value`, `right_condition_of`), `reports.spite` (`held_after_the_left`).
+- **Lives in**: embedded. `statements.spite` answers what a condition proves, once for every keyword: `read_facts`
+  where it holds (the block of an `if`, the body of a `while`, after a `fallback` or a `crash`), `read_what_is_denied`
+  where it doesn't (an `else`, after an `if` that leaves), and `read_what_the_left_proves` for the right side of an
+  `and` or an `or` (`operators.spite`, `right_condition_of`; `reports.spite`, `held_after_the_left`).
 - **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows,
   tests/a_crash_asks_a_class_behind_a_link, tests/while_walks_down_a_union;
   conformance/while_or_proves_nothing, conformance/while_and_or_proves_nothing,
@@ -1027,16 +1029,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   p + k > list.count()` that leaves, prove `list[p]` to `list[p + k - 1]`, as `p + (k - 1) < list.count()` would.
 - **In a `while`** (D1448): a `<=` bound and the count facts prove the reads of its body as they do after a `crash`:
   `while at + 3 <= values.count()` proves `values[at]` to `values[at + 2]`, `while queue.count() > 1` proves
-  `queue[0]` and `queue[1]`.
+  `queue[0]` and `queue[1]`, and `while not queue.is_empty` proves `queue[0]`, until the body takes an item.
 - **A count kept in a `var`** proves only until a call that may shrink its list: past one, the read is refused as in [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Falls back**: an unproven read is a `T?`; where a `T` is needed it is refused, "'...' may be missing, since every
   '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count() > 2'".
 - **Lives in**: the proving is building, since it decides whether a read is a `T`: `loops.spite`
-  (`read_a_bound`, `read_a_counted_list`, `whole_index_of`), `statements.spite` (`read_a_counted_member`,
+  (`read_a_binary_bound`, `read_a_counted_list`, `whole_index_of`), `statements.spite` (`read_a_counted_member`,
   `read_a_turned_bound`, `note_a_counted_list`, `forget_after_a_shrinking_call`), `collections.spite` (`index_value`, `proven_by_its_path`); the
   refusal of an unproven read where a `T` is needed is the proof `proofs/present_values`.
 - **Checked by**: tests/count_bound_proofs, tests/bound_proofs, tests/count_in_name_proves, tests/structural_index,
-  tests/proof_again_in_loop, tests/compared_count_proves_read, tests/while_bound_facts; conformance/index_reads,
+  tests/proof_again_in_loop, tests/compared_count_proves_read, tests/while_bound_facts,
+  tests/while_not_empty_proves_the_first; conformance/index_reads, conformance/a_while_forgets_the_first_its_body_takes,
   conformance/bound_proofs_undone, conformance/count_proves_no_key, conformance/count_undoes_proof,
   conformance/structural_index_undone, conformance/proven_index_check, conformance/call_in_index,
   conformance/indexable_unproven.
@@ -1884,8 +1887,10 @@ every build.
   `fits_vector`), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
   local given one and never assigned again, is the attribute's value, with no test of the object's slot and no fill
   (`high_optimization_passes/class_object_reads`).
-- **Keeps the order**: a class object is let go at exit, and a `drop()` that reads one after that halts with D1256's
-  words, which depends on when the object was first made. So a class object that a function a `drop()` can reach
+- **Keeps the order**: a class object is let go at exit, after the program's own singletons
+  ([the list let go at exit](architecture.md#the-list-let-go-at-exit)), so their `drop()`s still read it. A `drop()`
+  that runs later, while the library's singletons and the class objects go, halts when it reads one already let go,
+  which depends on when that object was first made. So a class object that a function a `drop()` can reach
   names (through calls, `type` members of the same name, and, once such a function calls a function value, every
   function the program takes as a value), one the fill of such an object names, and one whose fill names such an
   object, is never folded anywhere, so each is made when it was and halts the same way; a `drop()` that reaches

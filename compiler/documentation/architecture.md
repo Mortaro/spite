@@ -335,6 +335,9 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   A function whose body a pass writes itself through a building form goes to the context's `synthetic_functions`, like
   one the builder writes. `synthetics_in_the_program` counts those the program has, so `build_the_needed` adds each
   one since then exactly once, whether it was made before that call or during it.
+  In a build that holds the program for a reload, it leaves no observer out of what it builds: the whole-program
+  pass that leaves out the observers nothing subscribes to does not run there either, so the attributes of a class
+  stay the same in the running program and in every line or reload built for it, whatever the pass happened to build.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes: the sites and narrowed reads the building records for the new functions are dropped,
@@ -430,7 +433,11 @@ the classes that fit it (`Fitting.fill_with_the_fitting`, a link ending `>fittin
 later, as inside a copy per argument type built after the test, is tested and read as well (#712).
 A value's text is a function the compiler writes on every class with a conversion to `String` (`TextBridges`), named
 `value_text$made` (`Model.LanguageNames.value_text`), a name no program can write, so `to_string` and `to_debug` are
-ordinary names. A hole or a `String` place on a value held as a `type` whose members do not ask for that text, and on
+ordinary names. A collection has a text only when what it holds has one, so `TextBridges.bridge` gives the held classes
+theirs first: which of the two the program makes first changes nothing. The function is listed at once and its body is
+built when something asks for it (`Context.unbuilt_texts`), so only the program's own context may list one: `Builder.build`
+and a quick reload call `bridge_every_class`, and a `Builder` a high pass makes to continue from the program does not.
+A hole or a `String` place on a value held as a `type` whose members do not ask for that text, and on
 every `T?`, passes the value into the compiler's own `type Printable`, keyed `Printable` (`Literals.shown_or_null`),
 which only a class with that function fills, so null shows `null` and nothing stands in for a missing one. The
 library's `Console.Printable` is written with no members, and `Reading.ask_for_a_text` gives it the one no source can
@@ -1309,7 +1316,10 @@ the same frames (mortaro/spite#874). A stop's
 256 the library reads still says `more`. That room is taken from the system before the first line of the program runs
 (`set_the_report_room_aside`): `Spite.Fault` writes a report into it byte by byte and hands it to the error stream, and
 maps the `.functions` file to read it in place, so no report allocates
-([failure.md](../../documentation/failure.md#a-report-needs-no-memory)). What it asks of the system are intrinsics of
+([failure.md](../../documentation/failure.md#a-report-needs-no-memory)). The texts of the foreign calls are read in place
+too: `_foreign_sites` answers one table in the program's data (each call's number, the length of its text and the
+text), which `Spite.Fault` searches, so the report uses the same stack in a program of ten foreign calls and of
+thousands. What it asks of the system are intrinsics of
 `fault_report_writing.spite`, one for every target. An
 unwinding by Microsoft's C++ runtime carries the thrown exception's record inside its own, and the report names
 that one.
@@ -1410,7 +1420,8 @@ The first process of a compile empties that file; the compile a fix restarts rea
 place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
 `print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
 errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
-found (D5233, D5236).
+found (D5233, D5236). An error in a piece the compiler wrote for a tag is not printed while a fix waits for the
+line it stands for, since the piece repeats what the fix rewrites; it stays gathered, so it is told if it is still there.
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs

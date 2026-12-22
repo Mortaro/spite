@@ -74,9 +74,7 @@ func check_point() {
     if holds_saved_code(changed) {
         _a_save_waits = true
     }
-    if _asks and not _heard_the_whole_answer() {
-        return
-    }
+    fallback not _asks or _heard_the_whole_answer()
     var due = _asks or _a_save_waits or _waits_for_the_server and _server_listens()
     fallback due
     if not _rescues_a_swap_here() and _deferred_checks < _most_deferred_checks {
@@ -324,9 +322,7 @@ func _understood(heard: List<String>, heard_the_end: Boolean): Boolean {
     var index = 0
     while index < heard.count {
         var line = heard[index]
-        if index == 0 and (line == "full" or line == "elsewhere") {
-            return false
-        }
+        fallback index != 0 or line != "full" and line != "elsewhere"
         if index == 0 and line.starts_with("stopped ") {
             var length = line.length
             var status_text = line.slice(8, length)

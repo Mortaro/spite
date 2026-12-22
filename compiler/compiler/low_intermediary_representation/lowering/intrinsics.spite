@@ -2,7 +2,7 @@ var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var library_members = Symbols.LibraryMembers()
 
-var _report_names = [
+var _report_names: List<String> = [
     library_members.fault_find_the_module
     library_members.fault_image_start
     library_members.fault_mapped_file
@@ -116,23 +116,18 @@ func foreign_slot_read(offset: Integer): Lowered {
     return lowering.single(value)
 }
 
-func foreign_site_text(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    var lowering_counting = Counting(lowering.state)
-    var site_value = call.arguments[0]
-    crash site_value
-    var site = lowering.lower_value(site_value)
-    var arguments = List<Integer>()
-    arguments.append(site.value)
-    var text = lowering.new_register()
+func foreign_sites(): Lowered {
+    var no_arguments = List<Integer>()
+    var address = lowering.new_register()
     var called = LowIntermediaryRepresentation.Instructions.Call(
-        text,
-        library_members.fault_foreign_site_text,
-        arguments,
+        address,
+        library_members.fault_foreign_sites,
+        no_arguments,
         -1,
         false,
     )
     lowering.emit(called)
-    return lowering_counting.owned(text)
+    return lowering.single(address)
 }
 
 func place_table(): Lowered {
@@ -779,8 +774,8 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return foreign_slot_read(0)
     } else if call.function.name == library_members.fault_foreign_library {
         return foreign_slot_read(8)
-    } else if call.function.name == library_members.fault_foreign_site_text {
-        return foreign_site_text(call)
+    } else if call.function.name == library_members.fault_foreign_sites {
+        return foreign_sites()
     } else if call.function.name == library_members.fault_place_table {
         return place_table()
     } else if call.function.name == library_members.fault_call_table {

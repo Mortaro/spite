@@ -1,18 +1,19 @@
 # ../../documentation/development_builds.md#where-it-lives
 
-var clock = Clock()
 var hashing = Cryptography.Sha256()
 
-var opened = clock.now()
 var kept = Dictionary<String, String>()
 var seen = Dictionary<String, String>()
 
-var _settled_nanoseconds: Long = 2000000000
 var _file_name = "file_digests"
+var _offset_basis: Long = -3750763034362895579
+var _prime: Long = 1099511628211
+var _digest_length = 64
+var _digits = "0123456789abcdef"
 
 # ../../documentation/development_builds.md#where-it-lives
 func read_from(program_folder: String) {
-    opened = clock.now()
+    kept = Dictionary<String, String>()
     var file_path: Path? = "{program_folder}/.spite/{_file_name}"
     fallback file_path
     var file = File(file_path)
@@ -20,58 +21,73 @@ func read_from(program_folder: String) {
     var text = file.read_as_string()
     fallback text.class == String
     var lines = text.split("\n")
-    lines.each(keep_a_line)
+    var read = Dictionary<String, String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.is_empty {
+            var parts = line.split("\t")
+            fallback parts.count == 4
+            var digest = parts[0]
+            var length_text = parts[1]
+            var fast_text = parts[2]
+            var path = parts[3]
+            fallback is_a_digest(digest)
+            var length: Integer? = length_text
+            var fast: Long? = fast_text
+            fallback length.class == Integer and fast.class == Long
+            read[path] = "{length}\t{fast}\t{digest}"
+        }
+        index = index + 1
+    }
+    kept = read
 }
 
-func keep_a_line(line: String) {
-    var parts = line.split("\t")
-    fallback parts.count == 4
-    var digest = parts[0]
-    var size = parts[1]
-    var modified = parts[2]
-    var path = parts[3]
-    kept[path] = "{size}\t{modified}\t{digest}"
+func is_a_digest(text: String): Boolean {
+    fallback text.length == _digest_length
+    var index = 0
+    while index < text.length {
+        var digit = text.slice(index, index + 1)
+        fallback digit.class == String and _digits.contains(digit)
+        index = index + 1
+    }
+    return true
 }
 
 # ../../documentation/development_builds.md#where-it-lives
-func digest_of(path: String, text: String, is_on_disk: Boolean): String {
-    var stamp = ""
-    if is_on_disk {
-        stamp = stamp_of(path, text)
-    }
+func digest_of(path: String, text: String): String {
+    var length = text.length
+    var fast = fast_hash_of(text)
+    var mark = "{length}\t{fast}\t"
     var known = kept[path]
-    if not stamp.is_empty and known.class == String and known.starts_with("{stamp}\t") {
-        var start = stamp.length + 1
-        var end = known.length
-        var digest = known.slice(start, end)
-        crash digest.class == String
+    if known.class == String and known.starts_with(mark) {
         seen[path] = known
-        return digest
+        var start = mark.length
+        var end = known.length
+        var stored = known.slice(start, end)
+        crash stored.class == String
+        return stored
     }
     var bytes: Buffer = text
     var hashed = hashing.hash(bytes)
     var hexadecimal = Hexadecimal()
     var digest = hexadecimal.of(hashed)
-    if not stamp.is_empty {
-        seen[path] = "{stamp}\t{digest}"
-    }
+    seen[path] = "{mark}{digest}"
     return digest
 }
 
 # ../../documentation/development_builds.md#where-it-lives
-func stamp_of(path: String, text: String): String {
-    var file_path: Path? = path
-    fallback file_path
-    var file = File(file_path)
-    var written = file.last_written()
-    fallback written
-    var settled = opened - written
-    var settled_nanoseconds = settled.total('nanoseconds')
-    fallback settled_nanoseconds > _settled_nanoseconds
-    var since = written.since_1970
-    var nanoseconds = since.total('nanoseconds')
-    var size = text.length
-    return "{size}\t{nanoseconds}"
+func fast_hash_of(text: String): Long {
+    var hashed = _offset_basis
+    var length = text.length
+    var at = 0
+    while at < length {
+        var code: Long = text.byte_at(at)
+        var mixed = hashed.bits_exclusive_or(code)
+        hashed = mixed.wrapping_multiply(_prime)
+        at = at + 1
+    }
+    return hashed
 }
 
 # ../../documentation/development_builds.md#where-it-lives
@@ -82,14 +98,14 @@ func write_into(program_folder: String) {
     var index = 0
     while index < paths.count {
         var path = paths[index]
-        var stamped = seen[path]
-        crash stamped.class == String
-        var parts = stamped.split("\t")
-        var size = parts[0]
-        var modified = parts[1]
+        var marked = seen[path]
+        crash marked.class == String
+        var parts = marked.split("\t")
+        var length = parts[0]
+        var fast = parts[1]
         var digest = parts[2]
-        crash size.class == String and modified.class == String and digest.class == String
-        lines.append("{digest}\t{size}\t{modified}\t{path}\n")
+        crash length.class == String and fast.class == String and digest.class == String
+        lines.append("{digest}\t{length}\t{fast}\t{path}\n")
         index = index + 1
     }
     var text = lines.join("")

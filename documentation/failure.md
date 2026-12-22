@@ -1393,7 +1393,8 @@ after `Console` was let go.
 
 A crash often comes from the very thing a report would lean on: a foreign library wrote over the program's memory, or
 there is none left. So a report asks for nothing. The program sets a small room aside when it starts, the report is
-written there and handed to the system from there, and the `.functions` file is mapped and read where it is. A heap that
+written there and handed to the system from there, and the `.functions` file and the names of the foreign calls are read
+where they are. A heap that
 is damaged, a machine that is out of memory and a stack that is full all give the same lines as any other fault. When
 the report itself faults, because what it reads is damaged too, what it has written so far is printed and the program
 ends.

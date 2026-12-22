@@ -7,6 +7,9 @@ var held_names_now = List<String>()
 var held_by = Dictionary<String, List<Model.Type>>()
 var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
+var drops_reached_from = Dictionary<String, List<String>>()
+var drop_runners = List<Integer>()
+var drop_runners_are_known = false
 
 func HeldDrops(starting_model: Model.ProgramModel) {
     model = starting_model
@@ -44,6 +47,8 @@ func keep_what_is_held(key: String) {
 
 func forget_what_drops_run() {
     drops_run_by = Dictionary<String, List<String>>()
+    drops_reached_from = Dictionary<String, List<String>>()
+    drop_runners_are_known = false
 }
 
 # ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
@@ -181,4 +186,46 @@ func names_a_holder(name: String, holders: List<String>): Boolean {
     }
     var known = model.class_named(name)
     return not known
+}
+
+func add_the_drops_among(reached: List<String>, among: List<String>, found: List<String>) {
+    var index = 0
+    while index < reached.count {
+        var drop_key = reached[index]
+        if among.contains(drop_key) and not found.contains(drop_key) {
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func functions_that_run_drops(keys: List<String>, drops: List<String>): List<Integer> {
+    if drop_runners_are_known {
+        return drop_runners
+    }
+    drop_runners = List<Integer>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var run = drops_run_in(key, drops)
+        if not run.is_empty {
+            drop_runners.append(index)
+        }
+        index = index + 1
+    }
+    drop_runners_are_known = true
+    return drop_runners
+}
+
+func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<String>) {
+    var index = 0
+    while index < run.count {
+        var drop_key = run[index]
+        if not found.contains(drop_key) {
+            found.append(drop_key)
+            waiting.append(drop_key)
+        }
+        index = index + 1
+    }
 }

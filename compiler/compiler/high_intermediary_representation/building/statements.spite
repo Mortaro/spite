@@ -1339,14 +1339,19 @@ func narrow_by_the_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
 func narrow_by_a_linked_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    if binary.operator == 'and' {
-        read_facts(binary.left)
-    } else {
-        read_what_is_denied(binary.left)
-        remember_a_negated_reading(binary.left)
-    }
+    read_what_the_left_proves(binary)
     state.context.scope.enter()
     narrow_all(state.facts_paths, state.facts_types)
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func read_what_the_left_proves(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    if binary.operator == 'and' {
+        read_facts(binary.left)
+        return
+    }
+    read_what_is_denied(binary.left)
+    remember_a_negated_reading(binary.left)
 }
 
 func note_the_leaving_if(written_condition: String, line: Integer) {
@@ -1665,7 +1670,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         return
     }
     if binary.operator == 'less' {
-        loops.read_a_bound(binary)
+        loops.read_a_binary_bound(binary)
         return
     }
     if binary.operator == 'less_or_equal' {
