@@ -34,11 +34,11 @@ has no line of its own, so it is made on the call's line and each value is fitte
 ## An argument cast is its plain call
 
 `argument_casts.spite`: an argument that its parameter casts to text (`show(index)` with `show(text: String)` and an
-`Integer` index) is the call `index.to_string()`, marked as the compiler's, which the builder builds in its place
+`Integer` index) is the call `String(index)`, `String`'s conversion from the argument's class, marked as the compiler's, which the builder builds in its place
 (`../building/arguments.spite`, the argument already built standing for itself, `Context.prebuilt_written`). The
 written argument and its plain form are kept for the copy being built (`Context.plain_form_of`), so a rule that reads
 call shapes reads the cast: the loop rule (`validators/high_intermediary_representation/template_walk`), asked once
-the loop's body is built, sees `show(index.to_string())`, which does more than hand each number over, and leaves the
+the loop's body is built, sees `show(String(index))`, which does more than hand each number over, and leaves the
 loop as written (mortaro/spite#966). A fix keeps writing the autocast (`show(index)`, D5054): the plain form is
 never printed. An argument its parameter's class converts (`paint(text)` with `paint(color: Color)` and
 `func Color(from: String): Color?`) is noted the same way as `Color(text)`, built by the fitting as before (its

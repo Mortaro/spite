@@ -694,9 +694,9 @@ func label(index: Integer, round: Integer): String {
 ```
 
 The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
-A hole is turned into text through a `to_string` the compiler writes for every class with a conversion to `String`
-(`text_bridges.spite`); for `Integer` and `Long` that written `to_string` is recognised as the library's conversion,
-since a program cannot declare a second `String(from: Integer)`. It applies inside an
+A hole is turned into text by a call of that conversion, `String(from: index)`, and the join reads the number from
+its argument (`lowering/number_texts.spite`, `constant_texts/compared_joins.spite`), since a program cannot declare a
+second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
 number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
 can observe: fewer texts made, and the time.

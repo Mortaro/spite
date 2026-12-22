@@ -427,6 +427,10 @@ func hole_text_of(
     if value.value_type.kind == 'enumeration' {
         return values.enum_text(value)
     }
+    var converted = converted_to_text(value)
+    if converted {
+        return converted
+    }
     var no_arguments = List<Compiler.Value>()
     return calls.method_call(value, "to_string", no_arguments)
 }
@@ -441,6 +445,22 @@ func note_a_lone_hole(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral
     }
     var path = context.path()
     context.lone_holes.append("{known}|{path}:{literal.line}:{literal.column}")
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func converted_to_text(value: Compiler.Value): Compiler.Value? {
+    var text_model = context.program.class_named("String")
+    fallback text_model
+    var conversions = DefaultConversions(context, values)
+    fallback conversions.has_a_declared_conversion(text_model, value.value_type)
+    var conversion = conversions.declared_conversion_of(text_model, value.value_type)
+    fallback conversion and conversion.answer and not conversion.answer.is_nullable
+    context.need(conversion)
+    var text_type = context.text()
+    var receiver = values.unused_receiver_of(text_type)
+    var given = List<Compiler.Value>()
+    given.append(value)
+    return HighIntermediaryRepresentation.Values.Call(conversion, receiver, given, "", "")
 }
 
 # ../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
@@ -470,9 +490,7 @@ func cast_text_of(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
     }
     var has_text = given.kind == 'scalar' or given.kind == 'object'
     fallback has_text
-    var model = context.class_of(given)
-    fallback model.function_named("to_string")
-    return calls.method_call(value, "to_string", no_arguments)
+    return converted_to_text(value)
 }
 
 func joined_with(joined: Compiler.Value?, next: Compiler.Value): Compiler.Value {
