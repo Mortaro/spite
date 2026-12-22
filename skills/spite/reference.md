@@ -834,7 +834,9 @@ its read is the error everywhere.
   answer is not a copy). A getter path (`thing.reading`) narrows while `get_reading` only reads, until a call or a
   write may assign what it reads; a getter that may write anything is refused on its second read
   (`'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it answers, ...: hold it once
-  with 'var held = thing.reading' and narrow 'held'`). Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
+  with 'var held = thing.reading' and narrow 'held'`). A member of a `type` (`fighter.life`) narrows as on a class,
+  asking every class given to the `type`; where one answers it with a getter, `var life = fighter.life` is never a copy
+  made to narrow and stays. Comparing needs no narrowing: `target.name == "rat"` needs `target` narrowed, but
   `maybe_name == "rat"` is simply false when it is null.
 - A write or a call that may assign an earlier attribute of a proven path undoes the proof whatever it writes
   (`alias.shelf = empty` after `fallback rack.shelf.item`). A write through another object to the last attribute

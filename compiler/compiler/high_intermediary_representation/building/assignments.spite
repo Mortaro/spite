@@ -82,9 +82,7 @@ func assign_a_name(
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
     }
-    if attribute and setter and store_and_tell(statement, attribute, setter, target.name) {
-        return
-    }
+    fallback not attribute or not setter or not store_and_tell(statement, attribute, setter, target.name)
     if through_the_setter and setter {
         var own_object = literals.this_value()
         state.context.scope.forget("this.{target.name}")
@@ -171,9 +169,7 @@ func assign_a_member(
             writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
         }
     }
-    if attribute and setter and store_and_tell_in(statement, object, attribute, setter) {
-        return
-    }
+    fallback not attribute or not setter or not store_and_tell_in(statement, object, attribute, setter)
     if writes_through_a_setter and setter {
         var set_printer = Printers.Spite.ExpressionPrinter(target)
         var set_path = set_printer.text()
@@ -233,8 +229,20 @@ func assign_through_a_shape(
         value = held_value(statement, value)
         target = object_after_the_value(statement, object)
     }
+    crash statement.target
+    var printer = Printers.Spite.ExpressionPrinter(statement.target)
+    var path = printer.text()
+    var was_narrowed = state.context.scope.narrowed_type_of(path)
+    if was_narrowed and may_be_null(value) {
+        note_an_undone_loop_check(statement, path)
+    }
+    state.context.scope.forget(path)
+    state.context.scope.forget("this.{path}")
+    forget_the_printed_path(path)
     var made = HighIntermediaryRepresentation.Statements.Assign.ThroughShape(target, shape, name, value, statement.line)
     statements.add(made)
+    fallback was_narrowed
+    narrow_a_present_assignment(value, wanted, path)
 }
 
 # ../../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors
@@ -370,7 +378,7 @@ func assign_an_attribute(
     var made = HighIntermediaryRepresentation.Statements.Assign.Attribute(target, attribute, assigned, statement.line)
     statements.add(made)
     fallback was_narrowed
-    narrow_a_present_assignment(value, attribute, path)
+    narrow_a_present_assignment(value, attribute.attribute_type, path)
 }
 
 func forget_the_printed_path(path: String) {
@@ -473,12 +481,12 @@ func answers_null(converted: Compiler.Value): Boolean {
     return false
 }
 
-func narrow_a_present_assignment(value: Compiler.Value, attribute: Model.AttributeModel, path: String) {
-    fallback attribute.attribute_type.is_nullable
+func narrow_a_present_assignment(value: Compiler.Value, held: Model.Type, path: String) {
+    fallback held.is_nullable
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         crash value.converted
         if not value.converted.value_type.is_nullable and not answers_null(value.converted) {
-            var present = attribute.attribute_type.present()
+            var present = held.present()
             state.context.scope.narrow(path, present)
         }
     }

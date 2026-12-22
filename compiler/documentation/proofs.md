@@ -298,6 +298,32 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/getter_with_an_effect_after_switch, conformance/getter_read_after_a_call_that_changes_it,
   conformance/getter_read_after_a_write_that_changes_it.
 
+### A member read through a `type` narrows where every class stores it
+
+- **Status**: built (mortaro/spite#1201, D5329).
+- **Rule**: `fighter.life`, with `fighter` held as a `type` or a union, narrows as it does on a class: under `if`,
+  `while`, `crash`, `fallback`, `switch` and a class test, until a call or a write between the check and the read may
+  assign `life` in any class given to the `type`. A class that answers the member with a getter is asked what
+  [A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads) asks, so a getter that may change its
+  answer refuses the second read. A copy (`var life = fighter.life`) is one made to narrow only where every class
+  stores the member: where one answers it with a getter, two reads may differ, so the copy keeps a value and stays. The
+  classes a call hands to a function's own copy per class count too, though the `type` itself never holds them.
+- **How**: the classes are known only once the program is built, so the builder narrows the path and records a
+  `NarrowedRead` with its `member_read`, and both proofs ask `Writes.getters_through_a_type`: the one that refuses a read
+  and the one that lets the fixer rename a copy. So no fix writes a narrowing the build refuses.
+- **Buys**: a `T?` behind a `type` is read with no second name, like any other.
+- **Falls back**: refused, "'fighter.life' calls 'Ghost.get_life' again here, and 'Ghost.get_life' may change what it
+  answers, so the check before proves nothing about this read: hold it once with 'var held = fighter.life' and narrow
+  'held'". The read still tests what it finds, and halts where a setter of the class stored something else than the
+  value assigned.
+- **Lives in**: `building/member_reads.spite` (`read_of`, `note_a_copy_read`), `member_getters.spite`, `writes.spite`
+  (`getters_through_a_type`, `attributes_of`), `proofs/narrowings_kept_across_calls`
+  (`check_the_getters_through_a_type`) and `proofs/proven_checks/kept_copies.spite` (`is_answered_by_a_getter`).
+- **Checked by**: tests/a_member_behind_a_type_is_narrowed,
+  tests/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; conformance/a_copy_of_a_member_behind_a_type,
+  conformance/a_getter_with_an_effect_behind_a_type, conformance/a_write_undoes_what_was_proven_behind_a_type,
+  conformance/a_loop_that_empties_a_member_behind_a_type.
+
 ### A call through a function value reaches what flows into it
 
 - **Status**: built (mortaro/spite#640), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).

@@ -1,5 +1,5 @@
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func undoes(read: NarrowedRead, index: Integer): Boolean {
+func undoes(read: NarrowedRead, index: Integer, model: Model.ProgramModel): Boolean {
     crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     fallback write
@@ -8,16 +8,23 @@ func undoes(read: NarrowedRead, index: Integer): Boolean {
         if writes_the_way_there(write, read.object) {
             return true
         }
-        var is_another_place = is_the_attribute(write.attribute, read) and not is_the_same_place(write.object, read.object)
+        var is_another_place = is_the_attribute(write.attribute, read, model) and not is_the_same_place(write.object, read.object)
         return is_another_place and may_break(write.value, read)
     }
     if write.class == Statements.Assign.ThroughShape {
         if names_the_way_there(write.member, read.object) {
             return true
         }
+        fallback not is_its_own_member(write, read)
         return write.member == read.attribute.name and may_break(write.value, read)
     }
     return false
+}
+
+# ../../documentation/proofs.md#assigning-undoes-a-proof
+func is_its_own_member(write: Statements.Assign.ThroughShape, read: NarrowedRead): Boolean {
+    fallback read.member_read and write.member == read.attribute.name
+    return is_the_same_place(write.object, read.object)
 }
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -71,6 +78,10 @@ func names_the_way_there(member: String, way: Compiler.Value?): Boolean {
 
 func attributes_of(read: NarrowedRead, model: Model.ProgramModel): List<Model.AttributeModel> {
     var found = List<Model.AttributeModel>()
+    if read.member_read {
+        gather_a_member(read.member_read, read.attribute.name, model, found)
+        return found
+    }
     found.append(read.attribute)
     gather_the_way_there(read.object, model, found)
     return found
@@ -85,7 +96,7 @@ func gather_the_way_there(way: Compiler.Value?, model: Model.ProgramModel, found
         gather_the_way_there(way.receiver, model, found)
     }
     if way.class == Values.ShapeCall {
-        gather_a_member(way, model, found)
+        gather_a_member(way, way.member.name, model, found)
     }
     if way.class == Values.AttributeRead {
         gather_an_attribute(way, model, found)
@@ -97,16 +108,32 @@ func gather_an_attribute(read: Values.AttributeRead, model: Model.ProgramModel, 
     gather_the_way_there(read.object, model, found)
 }
 
-func gather_a_member(call: Values.ShapeCall, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
+func gather_a_member(
+    call: Values.ShapeCall,
+    name: String,
+    model: Model.ProgramModel,
+    found: List<Model.AttributeModel>,
+) {
     var fillers = model.fillers_of(call.shape.key)
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        var attribute = Model.AttributeModel(call.member.name, filler.name, call.value_type, null, false)
+        var attribute = Model.AttributeModel(name, filler.name, call.value_type, null, false)
         found.append(attribute)
         index = index + 1
     }
     gather_the_way_there(call.receiver, model, found)
+}
+
+# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func getters_through_a_type(read: NarrowedRead, model: Model.ProgramModel): MemberGetters {
+    var found = MemberGetters(model)
+    if read.member_read {
+        found.gather(read.member_read)
+    } else {
+        found.gather(read.object)
+    }
+    return found
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -172,7 +199,20 @@ func breaks(written: Model.Type, narrowed: Model.Type): Boolean {
     return narrowed.kind != 'union' and not written.is_the_same_as(narrowed)
 }
 
-func is_the_attribute(attribute: Model.AttributeModel, read: NarrowedRead): Boolean {
+func is_the_attribute(attribute: Model.AttributeModel, read: NarrowedRead, model: Model.ProgramModel): Boolean {
+    if read.member_read {
+        fallback attribute.name == read.attribute.name
+        var fillers = model.fillers_of(read.member_read.shape.key)
+        var index = 0
+        while index < fillers.count {
+            var filler = fillers[index]
+            if filler.name == attribute.owner {
+                return true
+            }
+            index = index + 1
+        }
+        return false
+    }
     return attribute.owner == read.attribute.owner and attribute.name == read.attribute.name
 }
 
@@ -193,6 +233,10 @@ func is_the_same_place(first: Compiler.Value?, second: Compiler.Value?): Boolean
     if first.class == Values.AttributeRead and second.class == Values.AttributeRead {
         var same_attribute = first.attribute.owner == second.attribute.owner and first.attribute.name == second.attribute.name
         return same_attribute and is_the_same_place(first.object, second.object)
+    }
+    if first.class == Values.ShapeCall and second.class == Values.ShapeCall {
+        var same_member = first.member.name == second.member.name and first.arguments.is_empty and second.arguments.is_empty
+        return same_member and is_the_same_place(first.receiver, second.receiver)
     }
     return false
 }

@@ -34,6 +34,9 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     if not read.getter.is_empty {
         return getter_may_change_under(read)
     }
+    if is_answered_by_a_getter(read) {
+        return true
+    }
     var attributes = writes.attributes_of(read, high.model)
     var is_shared = is_in_a_shared_file(read)
     var index = read.start
@@ -41,10 +44,34 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         var value = read.calls[index]
         crash value
         var reaches = not read.is_left_behind(index)
-        var may_change = is_handed_what_holds_it(read, value) or writes.undoes(read, index)
+        var may_change = is_handed_what_holds_it(read, value) or writes.undoes(read, index, high.model)
         var is_a_call_there = is_shared and is_a_written_call(value)
         var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
         if reaches and (may_change or is_a_call_there or lets_go or may_assign_one_of(value, attributes)) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func is_answered_by_a_getter(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
+    crash high
+    var found = writes.getters_through_a_type(read, high.model)
+    if read.copy_line != 0 {
+        if high.context {
+            found.gather_the_copied_fits(high.context.copied_fits)
+        }
+        return not found.getters.is_empty
+    }
+    var index = 0
+    while index < found.getters.count {
+        var getter = found.getters[index]
+        read.getter = getter.key()
+        var may_change = getter_may_change_under(read)
+        read.getter = ""
+        if may_change {
             return true
         }
         index = index + 1
@@ -157,6 +184,9 @@ func holder_of(value: Compiler.Value): Compiler.Value? {
         return value.object
     }
     if value.class == HighIntermediaryRepresentation.Values.Call {
+        return value.receiver
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
         return value.receiver
     }
     return null

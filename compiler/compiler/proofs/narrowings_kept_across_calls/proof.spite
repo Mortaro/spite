@@ -29,6 +29,7 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
         check_an_item_read(read)
         return
     }
+    check_the_getters_through_a_type(read)
     var attributes = writes.attributes_of(read, high.model)
     var index = read.start
     while index < read.loop_end {
@@ -39,6 +40,21 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func check_the_getters_through_a_type(read: HighIntermediaryRepresentation.NarrowedRead) {
+    var found = writes.getters_through_a_type(read, high.model)
+    var index = 0
+    while index < found.getters.count {
+        var getter = found.getters[index]
+        read.getter = getter.key()
+        read.getter_name = found.shown_name_of(getter)
+        check_a_getter_read(read)
+        index = index + 1
+    }
+    read.getter = ""
+    read.getter_name = ""
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -176,7 +192,7 @@ func check_what_reaches(
     value: Compiler.Value,
     attributes: List<Model.AttributeModel>,
 ) {
-    if writes.undoes(read, index) {
+    if writes.undoes(read, index, high.model) {
         report_a_write(read, index)
     }
     var attribute_index = 0

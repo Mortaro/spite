@@ -191,6 +191,16 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   whose getter still answers nothing halts: `spite: 'thing.plain' was proven present, but reading it again answered
   nothing, since what it reads changed after the check, at ...`.
 
+### A member read through a `type` narrows where every class stores it
+
+- **Proves**: `fighter.life` answers the same on its second read, with `fighter` held as a `type` or a union.
+- **Rule**: it narrows as on a class, until a call or a write may assign `life` in any class given to the `type`. Where
+  one of those classes answers `life` with a getter, the getter's rule above applies to the second read, and a copy
+  (`var life = fighter.life`) is always allowed, since two reads may differ.
+- **Buys**: a `T?` behind a `type` needs no `var`.
+- **Falls back**: refused, naming the class and its getter: `'fighter.life' calls 'Ghost.get_life' again here, ...: hold
+  it once with 'var held = fighter.life' and narrow 'held'`.
+
 ### Proving what is proven is an error
 
 - **Proves**: nothing is checked twice.
@@ -224,7 +234,7 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 
 - **Proves**: one name per value.
 - **Rule**: a `var` that holds a bare name or path of a `T?`, is never assigned again, whose source is not assigned
-  in the function, and that is then narrowed, is rewritten: the compiler narrows the source itself and prints a `fixed:` line. A local read past a call that may write its source keeps a value and is left alone, and a call handed anything on the source's path (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`) counts as one that may, in every program that loads the file; a call handed only the local, or only `this` (an own `clean()`), is followed as usual. A local holding a call's answer (`var held = thing.pop().held`), or a getter's that may write something (`var reading = thing.reading`), is left alone too, since naming the source again calls again. A snapshot taken before its
+  in the function, and that is then narrowed, is rewritten: the compiler narrows the source itself and prints a `fixed:` line. A local read past a call that may write its source keeps a value and is left alone, and a call handed anything on the source's path (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`) counts as one that may, in every program that loads the file; a call handed only the local, or only `this` (an own `clean()`), is followed as usual. A local holding a call's answer (`var held = thing.pop().held`), or a getter's that may write something (`var reading = thing.reading`), or a member of a `type` that one of its classes answers with a getter, is left alone too, since naming the source again calls again. A snapshot taken before its
   source changes is allowed.
 - **Falls back**: narrow the original name.
 

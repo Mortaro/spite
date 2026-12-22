@@ -535,6 +535,9 @@ func getter_on_the_way(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         return getter_on_the_way(value.converted)
     }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return getter_on_the_way(value.receiver)
+    }
     return ""
 }
 
@@ -606,6 +609,7 @@ func note_a_narrowed_copy(fact_path: String) {
     site.line = line
     site.copied_path = fact_path
     state.context.note_a_check_site(site)
+    MemberReads(state.context, state.values).note_a_copy_read(fact_path)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error

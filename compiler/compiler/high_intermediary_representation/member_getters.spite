@@ -1,0 +1,92 @@
+# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+
+var asked = List<Values.ShapeCall>()
+var getters = List<Model.FunctionModel>()
+var model: Model.ProgramModel
+
+func MemberGetters(starting_model: Model.ProgramModel) {
+    model = starting_model
+}
+
+# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func gather(way: Compiler.Value?) {
+    fallback way
+    if way.class == Values.Conversion {
+        gather(way.converted)
+    }
+    if way.class == Values.AttributeRead {
+        gather(way.object)
+    }
+    if way.class == Values.Call {
+        gather(way.receiver)
+    }
+    if way.class == Values.ShapeCall {
+        ask_the_fillers(way)
+        gather(way.receiver)
+    }
+}
+
+func ask_the_fillers(call: Values.ShapeCall) {
+    fallback call.arguments.is_empty
+    asked.append(call)
+    var fillers = model.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        ask(filler.name, call)
+        index = index + 1
+    }
+}
+
+# ../../documentation/proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func gather_the_copied_fits(fits: List<String>) {
+    var index = 0
+    while index < asked.count {
+        var call = asked[index]
+        var ending = ">{call.shape.key}"
+        var fit_index = 0
+        while fit_index < fits.count {
+            var fit = fits[fit_index]
+            if fit.ends_with(ending) {
+                var class_key = fit.slice(0, fit.length - ending.length)
+                crash class_key.class == String
+                ask(class_key, call)
+            }
+            fit_index = fit_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func ask(class_key: String, call: Values.ShapeCall) {
+    var getter = getter_of(class_key, call.member)
+    fallback getter
+    getters.append(getter)
+}
+
+# ../../../documentation/values_and_types.md#what-fits-a-type
+func getter_of(class_key: String, member: Model.FunctionModel): Model.FunctionModel? {
+    var owner = model.class_named(class_key)
+    fallback owner
+    if not member.is_an_attribute {
+        return owner.function_named(member.name)
+    }
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(member.name)
+    var getter = owner.function_named(getter_name)
+    fallback getter
+    var attribute = owner.attribute_named(member.name)
+    if attribute {
+        var accessors = Building.Accessors()
+        fallback not accessors.reads_its_storage(getter, attribute)
+    }
+    return getter
+}
+
+func shown_name_of(getter: Model.FunctionModel): String {
+    var owner = model.class_named(getter.owner)
+    crash owner
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var class_name = rules.plain_class_name(owner.shown)
+    return "{class_name}.{getter.name}"
+}
