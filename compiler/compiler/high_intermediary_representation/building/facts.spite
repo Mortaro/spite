@@ -1783,12 +1783,26 @@ func roots_as_written(value: Compiler.Value?): List<String> {
         HighIntermediaryRepresentation.Values.ForeignCall: return found
         HighIntermediaryRepresentation.Values.Class.Membership: return found
         HighIntermediaryRepresentation.Values.PresenceTest: return found
-        HighIntermediaryRepresentation.Values.Function.Value: return found
+        HighIntermediaryRepresentation.Values.Function.Value: return changed_through(value)
         HighIntermediaryRepresentation.Values.NumberRoom: return found
         HighIntermediaryRepresentation.Values.Class.Object: return found
         HighIntermediaryRepresentation.Values.Class.OfValue: return found
         HighIntermediaryRepresentation.Values.Function.Fact: return found
     }
+}
+
+# ../../../documentation/proofs.md#whether-a-function-writes-a-parameter
+func changed_through(taken: HighIntermediaryRepresentation.Values.Function.Value): List<String> {
+    var found = List<String>()
+    if callee_writes(taken.function, "this") {
+        var reached = roots(taken.receiver)
+        aliases.add_all(found, reached)
+    }
+    if callee_writes(taken.function, "h:this") {
+        var held = contents_of(taken.receiver)
+        aliases.add_all(found, held)
+    }
+    return found
 }
 
 func roots_of_a_known_call(call: HighIntermediaryRepresentation.Values.Call): List<String> {
@@ -1898,7 +1912,7 @@ func mentions_as_written(value: Compiler.Value?): List<String> {
         HighIntermediaryRepresentation.Values.ForeignCall: return found
         HighIntermediaryRepresentation.Values.Class.Membership: return found
         HighIntermediaryRepresentation.Values.PresenceTest: return found
-        HighIntermediaryRepresentation.Values.Function.Value: return found
+        HighIntermediaryRepresentation.Values.Function.Value: return changed_through(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: return found
         HighIntermediaryRepresentation.Values.NumberRoom: return found
         HighIntermediaryRepresentation.Values.ShapeCall: return found
