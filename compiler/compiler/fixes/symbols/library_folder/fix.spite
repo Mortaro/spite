@@ -1,5 +1,6 @@
 var writer = Fixes()
 
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.Mapping.LibraryFolder.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
@@ -65,12 +66,14 @@ func add_the_load() {
     var loaded = AbstractSyntaxTree.Shapes.Statements.LoadStatement(literal)
     var constructor = rule.entry_constructor(table)
     var line = 0
+    var added = ""
     if constructor {
         crash constructor.body
         line = constructor.line + 1
         loaded.line = line
         literal.line = line
         constructor.body.statements.insert(0, loaded)
+        added = code.of_a_statement(loaded)
     } else {
         var class_name = tree.class_name()
         var statements = List<Compiler.WrittenStatement>()
@@ -79,10 +82,12 @@ func add_the_load() {
         var no_parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
         var made = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(class_name, no_parameters, null, body)
         tree.declarations.append(made)
+        added = code.of_a_declaration(made)
     }
     var text = "added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"
     var problem = Diagnostics.Problem(table.entry_path, line, text)
     problem.is_fix = true
+    problem.adds(added)
     writer.found_later(tree, problem)
 }
 
@@ -91,6 +96,7 @@ func take_the_load_beside(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     inside: AbstractSyntaxTree.Shapes.Statements.LoadStatement,
 ) {
+    var before = code.of_a_statement(inside)
     if rule.settings_rule.loads_the_folder_beside(table) {
         var constructor = rule.entry_constructor(table)
         crash constructor and constructor.body
@@ -98,6 +104,7 @@ func take_the_load_beside(
         var removed = "removed 'load \"spite\"': the folder it loaded moved beside the program's folder, which 'load \"../spite\"' loads already"
         var removed_problem = Diagnostics.Problem(table.entry_path, inside.line, removed)
         removed_problem.is_fix = true
+        removed_problem.removes(before)
         writer.found_later(tree, removed_problem)
         return
     }
@@ -107,8 +114,10 @@ func take_the_load_beside(
     var literal = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
     literal.line = inside.line
     inside.folder = literal
+    var after = code.of_a_statement(inside)
     var text = "rewrote 'load \"spite\"' as 'load \"../spite\"': the folder it loaded moved beside the program's folder, where the standard library is reopened from"
     var problem = Diagnostics.Problem(table.entry_path, inside.line, text)
     problem.is_fix = true
+    problem.rewrites(before, after)
     writer.found_later(tree, problem)
 }

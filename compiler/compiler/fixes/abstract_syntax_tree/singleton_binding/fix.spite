@@ -1,5 +1,6 @@
 var replacements = Printers.Spite.Replacements()
 
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.Singletons.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
@@ -46,6 +47,7 @@ func fix_a_binding(
     var made = local.value
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()
+    var removed = code.of_a_statement(local)
     remove_the_local(statement_found.holder.statements, local)
     bind_at_the_top(local.name, made, local.line)
     var problem = Diagnostics.Problem(
@@ -56,6 +58,8 @@ func fix_a_binding(
     problem.class_name = class_name
     problem.function_name = statement_found.function_name
     problem.is_fix = true
+    problem.removes(removed)
+    problem.adds("{local.name} {written}")
     found.append(problem)
 }
 
@@ -106,6 +110,7 @@ func fix_a_call(
     problem.class_name = class_name
     problem.function_name = expression_found.function_name
     problem.is_fix = true
+    problem.adds("{bound} {written}")
     found.append(problem)
 }
 

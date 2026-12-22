@@ -183,6 +183,22 @@ namespace, the program's own files: a loaded package's file, a repository pinned
 library are never rewritten, so there a mistake with one fix stays the error, naming that file, for the package's
 own compile to fix ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
 
+### A fix changes only the words it says
+
+A fix rewrites your source, so before a fixed file is written its words are counted: every name, class name, number and
+text, in the file as it was read and in the file about to be written. Each fix says which words it removes and which it
+adds, and the counts must differ by exactly that: a word a fix removes on its line and leaves on another is found too.
+Whatever else differs is the compiler's mistake. Then nothing is written, the file stays as it was, and the
+compile ends on an error at the line of the fix:
+
+```
+shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
+```
+
+Writing that line yourself leaves the compiler nothing to fix there, and the compile goes on. When several fixes changed
+the file, the error counts them and shows the one nearest the changed word. The count does not see the same words in
+another order, or another operator.
+
 What the compiler fixes for you, and what it leaves as an error:
 
 - **Dead checks.** A `fallback`, `crash` or `if` on a value that is already narrowed or proven present is removed (an

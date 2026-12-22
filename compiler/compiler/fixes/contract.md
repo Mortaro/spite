@@ -23,6 +23,22 @@ What the compiler changes in a program's own files instead of refusing them, and
   around pass. It catches a lost test, and a lost test replaced by one of another kind. It does not catch a test
   lost while another of the same kind is added, a test whose operands changed (`a < b` written `a < c`), or a test
   moved to another statement; the pair probes of each new fix and the specs keep those.
+- The words of a fixed file (#1170): `check_the_words` (in `fixes.spite`, asked by `write`, `run` and the doubled-path
+  fix before anything is saved) compares how often each word (`AbstractSyntaxTree.Words`: a name, class name, number,
+  symbol, or piece of text between holes; a tag's closing name is not counted) stands in the text read and in the text
+  about to be written. `Validators.AbstractSyntaxTree.KeptWords` refuses every difference no `Diagnostics.Rewriting`
+  says: the code a fix replaced and the code it wrote, of which only the words that differ count. **A fix that says
+  nothing may change no word**, so a new fix that forgets to say what it does is refused the first time it runs.
+  What is replaced through a shared place says so by itself, from the old and the new node: an expression replaced with
+  `Replacements.add` (`met_in_the_file`: the replacements printed for the file, and those inside what they replaced), a
+  statement changed with `replaced_later`, `removed_later`, `cut_later` or `removed_with_the_last_fix` (`LaterChange`),
+  a name renamed with `Renaming`. A fix that changes a node or a token in place says it on its problem, with
+  `problem.rewrites(before, after)`, `problem.removes(before)` or `problem.adds(after)`, given code as it is written
+  (`Printers.Spite.WrittenCode` prints a node); it says so before `found_later` takes the problem. A fix that changes
+  files its problem is not told in appends to `later_rewritings` itself. `SPITE_BREAK_THE_WORDS` names a file whose text
+  stands in for the printed one, as a fix that loses a word, in spite_spec's test
+  `a_fix_beyond_its_words_is_not_written`; `SPITE_REPORT_THE_WORDS` names a file each such fault is appended to, and the
+  compile goes on, to try the check on many programs.
 - `read_back.spite`: the tree `write` read back from the text it saved, for its safety check (`check_it_reads_back`), with the reading that made it and whether that reading raised and fixed nothing; the read that asked for the rewrite goes on with it (`read_back_of`) instead of parsing the saved file again (mortaro/spite#967).
 - `move.spite`: a file or folder `run` renames once every file is written, through a passing name when only the case changes.
 - `followed_moves.spite`: what a move changes in the text about to be saved: comment links, `load`s and page links, each in its own line, counted for the end of the move's `fixed:` line (`Move.what_followed`).

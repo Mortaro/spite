@@ -1,7 +1,9 @@
+var code = Printers.Spite.WrittenCode()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var function_name = ""
+var removed_texts = List<String>()
 var rule = Validators.AbstractSyntaxTree.UnusedNames.Validator()
 var found_problems = List<Diagnostics.Problem>()
 
@@ -43,6 +45,7 @@ func remove_what_was_worked_out(found: AbstractSyntaxTree.Walk.Found.Statement) 
     fallback answer.is_fixable
     var statement = found.statement
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    removed_texts = List<String>()
     remove_the_statement(found)
     var text = "'{statement.name}' was read only by code a fix took out, and its value was worked out while compiling; removed it"
     note_a_removal(statement, text)
@@ -65,6 +68,8 @@ func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     while index < found.holder.statements.count {
         var held = found.holder.statements[index]
         if held.line == statement.line and held.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+            var removed_text = code.of_a_statement(held)
+            removed_texts = [removed_text]
             found.holder.statements.remove_at(index)
             var writes = rule.writes_of(statement.name)
             writes.each(remove_the_statement)
@@ -88,6 +93,8 @@ func note_a_removal(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
     problem.class_name = class_name
     problem.function_name = function_name
     problem.is_fix = true
+    var removed = removed_texts.join("\n")
+    problem.removes(removed)
     found_problems.append(problem)
 }
 
@@ -101,7 +108,10 @@ func remove_from(holder: AbstractSyntaxTree.Shapes.Statements.Block, removed: Co
     var index = holder.statements.count - 1
     while index >= 0 {
         var held = holder.statements[index]
+        crash held
         if held.line == removed.line {
+            var removed_text = code.of_a_statement(held)
+            removed_texts.append(removed_text)
             holder.statements.remove_at(index)
         }
         index = index - 1

@@ -70,9 +70,15 @@ func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableS
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
     if answer.is_fixable and holds_a_present_value(statement.value) {
         crash statement.value
+        var had_a_type = statement.declared_type
         declare_as_text(statement)
         write_the_value(statement.value)
         told(statement.value, "declared the value directly", statement)
+        var problem = found.last
+        crash problem
+        if statement.declared_type and not had_a_type {
+            problem.adds("String")
+        }
     }
     read_expression(statement.value)
 }
