@@ -45,6 +45,7 @@ var _ran_mark = "exit code"
 var _listening_mark = "spite: repl listening on 127.0.0.1:"
 var _most_removals = 500
 var _voided_mark = "void: "
+var _freed_alike = "allocations: A frees: A"
 
 func Runner() {
     load "../spite"
@@ -1603,6 +1604,9 @@ func is_the_count(line: String): Boolean {
 }
 
 func line_matches(got: String, wanted: String): Boolean {
+    if wanted == _freed_alike {
+        return frees_what_it_allocates(got)
+    }
     if not wanted.contains("...") {
         return got == wanted
     }
@@ -1626,6 +1630,15 @@ func line_matches(got: String, wanted: String): Boolean {
         index = index + 1
     }
     return true
+}
+
+# ../README.md#an-output-that-changes-from-run-to-run
+func frees_what_it_allocates(got: String): Boolean {
+    var words = got.split(" ")
+    fallback words.count == 4 and words[0] == "allocations:" and words[2] == "frees:"
+    var allocated: Long? = words[1]
+    fallback allocated.class == Long
+    return words[1] == words[3]
 }
 
 func cleaned(text: String): String {
