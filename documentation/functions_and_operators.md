@@ -1061,7 +1061,7 @@ A value worked out from an object's state is read like an attribute, so it is wr
 `vector.normalized`).
 
 A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
-getter or an attribute is rewritten to the read, and an old verb is read by its value's name (`text.trim()` becomes
+getter or an attribute is rewritten to the read, and a verb is read by its value's name (`text.trim()` becomes
 `text.trimmed`, and `speed.negated` the operator, `-speed`):
 
 ```gdscript title=computed_attribute_doc/hero.spite
@@ -1107,7 +1107,7 @@ form can be written), so every program says the same thing the same way and a re
 | `a.equals(b)` / `not a.equals(b)` | `a == b` / `a != b` |
 | `a.is_same_instance(b)` / `not a.is_same_instance(b)` | `a === b` / `a !== b` |
 | `a.less_than(b)` / `a.greater_than(b)` | `a < b` / `a > b` |
-| `a.get_negated()`, and the old `a.negated` | `-a` |
+| `a.get_negated()` / `a.negated()` | `-a` |
 
 ```gdscript title=operator_by_name/money.spite
 var cents: Integer
