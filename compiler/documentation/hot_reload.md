@@ -508,12 +508,25 @@ server, and the batch file starts a fresh one that builds what the program now r
 
 ## A question that ends the server is answered in full
 
-The server writes the address it is answering into `<program>.compile_server_answering` before it works on a
-question and removes it once it answered. A server that ends while answering (a fault in the quick path) leaves it
-behind; the program then gets no answer, so it does not give up on the save or the line: it waits for a server as
-when none listens (a program alone starts one again) and asks again. The next server finds the same address in the
-file and answers that question in full with its own compiler (`Server.ended_answering`), which takes or refuses it
-as a full compile does, so a question that breaks the quick path still gets the full compile's answer.
+The server writes the address it is answering into `<program>.compile_server_answering` before it works on a question
+and removes it once it answered and the checks after the swap are done. A server that ends while answering (a fault in
+the quick path) leaves it behind; the program then gets no answer, so it does not give up on the save or the line: it
+waits for a server as when none listens (a program alone starts one again) and asks again. The next server finds the
+same address in the file and answers that question in full with its own compiler (`Server.ended_answering`), which
+takes or refuses it as a full compile does, so a question that breaks the quick path still gets the full compile's
+answer.
+
+## What an ended run leaves is not read again
+
+A server that is stopped by force (its console closes, or a job that holds the run ends, as the spec runner's does)
+leaves its files behind, and a run in the same folder asks about the same first address. So a program removes two of
+them when its hot reload starts, before it asks anything (`Spite.HotReload.start`), however it was started: the
+address being answered (`compile_server_answering`), which made the first save of the next run a full answer
+(mortaro/spite#1186), and what the checks after a swap told (`compile_server_says`), which the next run printed as its
+own. The others are safe as they are: the port file and `development_start` are removed by the start that writes them
+again, `repl_port` when nothing listens there, `reload_session` and `reload_call` before a line is read,
+`compile_server_asks` by the server before each answer, the kept build is compared by its key and digests, and
+`compile_server_stop_<id>` names one server only.
 
 ## A hot-reload build says how far it is
 
