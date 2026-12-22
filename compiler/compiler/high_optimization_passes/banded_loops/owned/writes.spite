@@ -406,7 +406,7 @@ func supplied(
         }
         return checked(held, function.answer)
     }
-    var asks = name == "_item_size" or name == "_item_held_once" or name == "_is_held_once" or name == "_key_bits"
+    var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == "_key_bits"
     var only_reads = name.starts_with("_read") or asks
     fallback not only_reads
     var writes = name.starts_with("_write") or name.starts_with("_forget") or name.starts_with("_reserve") or name.starts_with("_resize") or name == "_copy_bytes"
@@ -541,6 +541,9 @@ func read_a_local_write(current: Study, assigned: HighIntermediaryRepresentation
     var origin = origin_of(current, assigned.value)
     if current.is_a_loop_body and not current.declared_names.contains(assigned.name) {
         give_up("it assigns `{assigned.name}`, declared outside the loop")
+    }
+    if current.bindings.names.contains(assigned.name) {
+        give_up("it assigns `{assigned.name}`, a function it was handed")
     }
     note_a_local(current, assigned.name, origin)
 }
@@ -915,11 +918,11 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
         return 0
     }
     var receiver_origin = origin_of(current, call.receiver)
-    note_a_set_call(call, receiver_origin)
+    note_a_set_call(current, call, receiver_origin)
     var argument_origins = origins_of(current, call.arguments)
     fallback not is_a_parted_append(current, call)
     var reading = FileReads()
-    if reading.is_a_file_read(call.function) {
+    if high.replaced_library_classes.is_empty and reading.is_a_file_read(call.function) {
         return checked(fresh, call.function.answer)
     }
     if is_a_memo_call(call, argument_origins) {
@@ -1009,10 +1012,11 @@ func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.
     return not function.answer and not function.is_a_constructor()
 }
 
-func note_a_set_call(call: HighIntermediaryRepresentation.Values.Call, receiver_origin: Integer) {
+# ../../../../documentation/proofs.md#a-list-used-only-as-a-set
+func note_a_set_call(current: Study, call: HighIntermediaryRepresentation.Values.Call, receiver_origin: Integer) {
     fallback call.function.owner.starts_with("List_of_")
     fallback set_names.contains(call.function.name)
-    if receiver_origin == fresh {
+    if receiver_origin == fresh or is_a_parted_append(current, call) {
         made_set_calls.append(call)
     } else {
         shared_set_calls.append(call)

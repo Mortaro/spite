@@ -17,6 +17,7 @@ The classes of the program, read a class at a time as names ask for them.
 - `live_holds.spite`: for `live_watches.spite`, the pieces that read through a local (roots starting with `%`, D4500): the call after each line giving the local a value that listens to what it holds while the piece runs, the letting go at the start of each run, and the hearing that runs the piece again.
 - `repetition.spite` and `repeated_declarations.spite`: the unions and types two classes declare alike.
 - `written_class_paths.spite`: for three or more classes of a folder whose names start with one word, which file writes one of them and, for `fixes/symbols/prefixed_classes`, each written name through the new folder (`Backend.HighBlock` as `Backend.High.Block`).
+- `replaced_library_classes.spite`: the classes of the library a loaded folder reopened to replace one of their functions, so no later stage trusts what those functions do by their name alone.
 - `loaded_mentions.spite`: before the unneeded-load fix, scans every file of every loaded folder nothing read yet for the names it writes, so a `load` stays while any file `--check` checks names it (mortaro/spite#808).
 
 `SymbolTable.read_the_standard_library()` adds the folder of the system compiled for, from the library
