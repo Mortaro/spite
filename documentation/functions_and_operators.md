@@ -701,6 +701,8 @@ a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"
 
 - A back reference (an attribute pointing at an object that holds this one, such as a child's `parent`) is compared
   by value like any attribute, so a `deep_copy()` of a tree equals the tree.
+- Who listens is not compared: an attribute holding an `Observer`, or the brace that reads an object, never makes it
+  differ from an equal one. A class that wants its subscribers compared writes its own `equals`.
 - A cycle (a ring of nodes, a tree whose children point back at their parent) never loops: a comparison already
   under way between the same two objects on the same thread answers `true`, so two rings are equal when every node
   of one equals the node at the same place in the other. This guard is the one part plain Spite cannot write, so the

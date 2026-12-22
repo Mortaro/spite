@@ -64,6 +64,7 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var equality = Equality(context, values)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
@@ -71,6 +72,8 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
         var bound = context.program.function_held_back(attribute)
         if attribute.holds_its_watchers() {
             watch_the_copy_anew(copied, attribute, read)
+        } else if equality.keeps_who_hears_a_move(model, attribute) {
+            start_unheard(copied, attribute)
         } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
         } else if is_deep and needs_its_own(attribute.attribute_type) {
@@ -174,6 +177,17 @@ func watch_the_copy_anew(copied: Compiler.Value, attribute: Model.AttributeModel
     var no_arguments = List<Compiler.Value>()
     var anew = calls.method_call(read, "copy", no_arguments)
     var assigned = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, anew, 0)
+    statements.append(assigned)
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func start_unheard(copied: Compiler.Value, attribute: Model.AttributeModel) {
+    var held = attribute.attribute_type
+    var nothing: Compiler.Value = HighIntermediaryRepresentation.Values.NullConstant(held)
+    if not held.is_nullable {
+        nothing = HighIntermediaryRepresentation.Values.WholeNumber(held, 0, false)
+    }
+    var assigned = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, nothing, 0)
     statements.append(assigned)
 }
 
@@ -707,6 +721,7 @@ func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     remember_the_copy(own_type, copied, table)
+    var equality = Equality(context, values)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
@@ -715,6 +730,8 @@ func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table
         var bound = context.program.function_held_back(attribute)
         if attribute.holds_its_watchers() {
             watch_the_copy_anew(copied, attribute, read)
+        } else if equality.keeps_who_hears_a_move(model, attribute) {
+            start_unheard(copied, attribute)
         } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
         } else if is_owned and needs_its_own(attribute.attribute_type) {

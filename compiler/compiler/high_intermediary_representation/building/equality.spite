@@ -110,7 +110,7 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_a_key_slot and not attribute.holds_its_watchers() {
+        if not attribute.is_a_key_slot and not is_about_who_listens(model, attribute) {
             var equal = attribute_equal(own, other, attribute)
             answer = both(answer, equal)
         }
@@ -125,6 +125,33 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
     var answered = HighIntermediaryRepresentation.Statements.Return(answer, 0)
     statements.append(answered)
     finish_equals(made)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
+func is_about_who_listens(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    if attribute.holds_its_watchers() or keeps_who_hears_a_move(model, attribute) or is_an_observer(model) {
+        return true
+    }
+    var held = attribute.attribute_type.present()
+    fallback held.kind == 'object' and context.has_a_class(held)
+    var held_class = context.class_of(held)
+    return is_an_observer(held_class)
+}
+
+func is_an_observer(model: Model.ClassModel): Boolean {
+    fallback model.shown.starts_with("Observer<")
+    var library = Mapping.LibraryFile()
+    return library.holds(model.file.path)
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func keeps_who_hears_a_move(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    var watch_names = Model.WatchNames()
+    var is_the_observer = attribute.name == watch_names.holding_who_hears_a_move
+    fallback is_the_observer or attribute.name == watch_names.counting_who_hears_a_move
+    fallback model.function_named(watch_names.telling_a_move)
+    var library = Mapping.LibraryFile()
+    return library.holds(model.file.path)
 }
 
 func finish_equals(made: Model.FunctionModel) {
@@ -242,7 +269,7 @@ func add_the_attributes(model: Model.ClassModel, waiting: List<Model.Type>) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.holds_its_watchers() {
+        if not is_about_who_listens(model, attribute) {
             var held = attribute.attribute_type.present()
             waiting.append(held)
         }

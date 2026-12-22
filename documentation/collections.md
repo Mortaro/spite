@@ -328,7 +328,8 @@ now 18
 A function subscribed while the observer is telling is called from the next `notify` on, and one unsubscribed while
 it is telling is not called again, even by the `notify` under way. `notify` runs every function on the thread that
 calls it, before it returns. A `copy()` or `deep_copy()` of an observer (and so a `deep_copy()` of a class holding one) starts with
-nobody subscribed. A function handed to `subscribe` never keeps its object alive, however the value got there: once the object is
+nobody subscribed, and a given `equals` never compares who is
+([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)). A function handed to `subscribe` never keeps its object alive, however the value got there: once the object is
 freed, `notify` skips it and the observer lets go of its link at its next `notify`, when a `subscribe` or
 `unsubscribe` meets it on its way, or at the walk a `subscribe` makes whenever the links have doubled, so a reader
 may hold what it observes ([memory.md](memory.md#cycles-are-freed)). `subscribe` makes one link (and a value held

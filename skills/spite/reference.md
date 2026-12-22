@@ -1170,7 +1170,7 @@ its read is the error everywhere.
 - Operators are functions a class may define: `sum`, `subtract`, `multiply`, `divide`, `remainder`, `equals`,
   `less_than`, `greater_than`, `get_negated` (read `negated`), `get_at(index)`, `set_at(index, value)`. Without `equals`, a class is
   given one, listed in `.functions` like a written one (`List<Integer>.functions["equals"]`), comparing every attribute in declaration order with its own `==` (private ones included, back
-  references too; a cycle answers `true` for a pair already being compared, so it never loops; an object
+  references too, but never who listens: an `Observer` attribute is left out; a cycle answers `true` for a pair already being compared, so it never loops; an object
   always equals itself; a `List` compares its items in order, a `Dictionary` its values key by key; singletons
   and enums compare as before; a value typed by a `type` or a union, in an attribute or written
   `a == b`, compares through the class it holds: the same class calls that class's `equals`, different classes are
