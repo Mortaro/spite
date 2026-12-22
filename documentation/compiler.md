@@ -759,6 +759,10 @@ The report has one section per optimisation, with how many places it lists:
   ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)) or on every write, and why
   (`` the calls of `set_amount` run on every write: the loop reads what the setter's calls write ``). An inspectable
   build fills nothing here.
+- **Links to a parent**: each attribute that names an object which keeps this one (`Player.team`, where `Team.players`
+  holds it), with whether the link can be lost ([memory.md](memory.md#cycles-are-freed)): it holds no count, so it reads
+  `null` once nothing else holds the parent; or it is kept, since it is counted. Where the parent
+  is itself such a child of another class, the line names the chain. Only a build says whether the count for cycles frees the two.
 - **Drop places**: every place the built program lets a value go, in the program's own files, as a table: the place
   (a link to the line), what goes (`` `badge` ``, `` the attribute `tags` ``, `` a made `Badge` ``) and why, with the
   same reasons as `--low-ir`'s ` | site: ` above, and the places a proof frees with no drop written (`` no drop is
