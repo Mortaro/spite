@@ -4,6 +4,7 @@ var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
+var json_walks = JsonWalks()
 
 func DefaultConversions(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -37,7 +38,7 @@ func conversion_of(target: Model.ClassModel, source: Model.Type): Model.Function
 func reads_a_collection_it_cannot(target: Model.ClassModel, given: Model.Type): Boolean {
     fallback is_the_json(given)
     var read_type = target.type_of_an_instance()
-    fallback not is_walked_by_its_attributes(read_type)
+    fallback not json_walks.is_walked_by_its_attributes(context, read_type)
     return not is_serialized(read_type, "JsonReader")
 }
 
@@ -262,7 +263,7 @@ func written_by_its_writer(given: Model.Type, from: Compiler.Value): Compiler.Va
     arguments.append(from)
     var calls = Calls(context, values)
     var walk = "write"
-    if is_walked_by_its_attributes(given) {
+    if json_walks.is_walked_by_its_attributes(context, given) {
         walk = "object_json"
     }
     return calls.method_call(writer, walk, arguments)
@@ -321,34 +322,15 @@ func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
     arguments.append(from)
     var calls = Calls(context, values)
     var walk = "read"
-    if is_walked_by_its_attributes(read_type) {
+    if json_walks.is_walked_by_its_attributes(context, read_type) {
         walk = "object_of"
     }
-    if walk == "object_of" and reads_through_its_conversion(target) {
+    if walk == "object_of" and json_walks.reads_through_its_conversion(context, target) {
         walk = "converted_of"
     }
     var read = calls.method_call(reader, walk, arguments)
     answer_with(made, read)
     return made
-}
-
-# ../../../../documentation/json.md#a-class-made-with-arguments-converts-through-its-first-conversion
-func reads_through_its_conversion(target: Model.ClassModel): Boolean {
-    fallback target.read_conversion.class == Model.FunctionModel
-    var source = target.read_conversion.parameters[0]
-    fallback source.class == Model.ParameterModel
-    fallback source.parameter_type.name != "Json"
-    if not target.is_made_plainly() {
-        return true
-    }
-    return not is_walked_by_its_attributes(source.parameter_type)
-}
-
-func is_walked_by_its_attributes(given: Model.Type): Boolean {
-    fallback given.kind == 'object' and context.has_a_class(given)
-    var model = context.class_of(given)
-    var kept = ["List", "Dictionary", "String", "Json", "Buffer"]
-    return not kept.contains(model.file.namespace)
 }
 
 func is_serialized(walked: Model.Type, walk: String): Boolean {

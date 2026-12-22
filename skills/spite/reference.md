@@ -1696,7 +1696,8 @@ own reads. Splitting a stream into messages and checking both ends' classes matc
 named `_...` and attributes holding a singleton are left out of both. A function value anywhere in what they convert,
 a `type` for JSON and a `type` asking for a function for bytes, and a union for reading either or for bytes, is a
 compile error at the line that converts, naming the attribute (`a conversion from Json cannot read 'Owner':
-'Owner.pet' is the union Pet, ...`).
+'Owner.pet' is the union Pet, ...`). An attribute typed `Json.Value` is refused at the attribute: type it `Json`; a `Json`
+attribute of a class that crosses as bytes too: hold its `text`.
 Measure with `clock.elapsed()` (`var clock = Clock()` beside the attributes, a singleton), the monotonic clock: a `Duration`; subtract two readings (`clock.elapsed() - started`). Every wait is a `Duration` too: `var frame_time = Duration(16, 'milliseconds')`, then `program.sleep(frame_time)`.
 To time one function, `var benchmark = Benchmark(work)` calls `work` (no arguments, passed by name) once between two
 readings: `benchmark.answer` is what it answered (a `Benchmark<Nothing>` for one that answers nothing) and
