@@ -1,0 +1,83 @@
+var console = Console()
+var program = Program()
+
+var lists = List<List<Integer>>()
+var observers = List<Observer<ListChange<Integer>>>()
+var heard = List<String>()
+
+var _list_count = 1000
+
+# ../../../compiler/documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func AListNobodySubscribesToHasNoObserverInADevelopmentBuild() {
+    var observer_bytes = bytes_of_the_observers()
+    var list_bytes = bytes_of_the_lists()
+    console.print("a list nobody subscribes to is smaller than an observer:", list_bytes < observer_bytes)
+    tell_after_a_late_subscription()
+    unsubscribe_from_a_list_nobody_subscribed_to()
+    tell_a_dictionary()
+    heard.each(show)
+}
+
+func bytes_of_the_observers(): Long {
+    var before = program.live_bytes()
+    var index = 0
+    while index < _list_count {
+        var made = Observer<ListChange<Integer>>()
+        observers.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func bytes_of_the_lists(): Long {
+    var before = program.live_bytes()
+    var index = 0
+    while index < _list_count {
+        var made = List<Integer>()
+        lists.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func tell_after_a_late_subscription() {
+    var numbers = lists[3]
+    crash numbers
+    numbers.append(1)
+    numbers.append(2)
+    numbers.subscribe(listen)
+    numbers.append(3)
+    numbers[0] = 4
+    numbers.unsubscribe(listen)
+    numbers.append(5)
+    console.print("the list holds", numbers.count)
+}
+
+func unsubscribe_from_a_list_nobody_subscribed_to() {
+    var numbers = lists[4]
+    crash numbers
+    numbers.unsubscribe(listen)
+    numbers.append(6)
+    console.print("unsubscribed before anyone subscribed:", numbers.count)
+}
+
+func tell_a_dictionary() {
+    var ages = Dictionary<String, Integer>()
+    ages["ada"] = 36
+    ages.subscribe(listen_to_ages)
+    ages["alan"] = 41
+    ages.remove_at("ada")
+    console.print("the dictionary holds", ages.count)
+}
+
+func listen(change: ListChange<Integer>) {
+    heard.append("{change.kind} {change.index} {change.item}")
+}
+
+func listen_to_ages(change: DictionaryChange<String, Integer>) {
+    heard.append("{change.kind} {change.key} {change.value}")
+}
+
+func show(line: String) {
+    console.print(line)
+}
