@@ -77,6 +77,8 @@ text, written or held in a `String`, stays that text. A text in a literal is nev
 holds the name as typed even when it reads `null`, `12` or `{`, so text from outside cannot change the structure.
 A `Float` or `Double` in it is held as `json.value = number` holds it, so infinity or not-a-number is a JSON `null`
 in its place and the literal stays a `Json`, never a `Json?`.
+A value that may be null, a `String?`, an `Integer?`, an `Order?` or a `Json?`, is a JSON `null` when it is null, as
+an attribute that is null is when a class is written into JSON.
 Only one whole text meeting a `Json` place is read as JSON text ([below](#json-text)).
 
 ```gdscript title=json_literal/json_literal.spite entry
