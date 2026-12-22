@@ -79,6 +79,20 @@ folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `
 
     x_y.spite: error: 'x_y.spite' and 'xy.spite' both name the class 'Xy', since capitals in a row are one word: give one of them another name
 
+### What a moved file names follows it
+
+A fix that moves or renames a file or folder also rewrites what the move changes, in every file of the program, those
+it had not read yet too: a comment's link to a markdown page, wherever it stands in the file, and a `load` or
+`preload`. That is a moved file's own paths, since each starts from the file's folder, and a path in any other file to
+something that moved. After `shop/walls/brick_one.spite` moved to `shop/walls/brick/one.spite`, its
+`# ../../walls.md#walls` is `# ../../../walls.md#walls`. A path that still names the same place stays as it was
+written. A link changes without a line of its own, and a `load`, which is code, says so:
+
+    game/spite/integer.spite:5: fixed: 'load "../../kit"' no longer holds after the move; changed it to 'load "../kit"' (in Integer.multiplied)
+
+A file the compiler does not write (one holding tags, a generated one, one outside the program's repository) keeps what
+it says, and so do the links inside a markdown page.
+
 ## Capitals in a row are one word
 
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
@@ -1272,8 +1286,8 @@ reader already knows which folder they are in. Three or more such names written 
 `backend/high/block.spite`, and `backend/high.spite` becomes `backend/high/high.spite`, the folder's own class),
 renames each constructor, writes every use of the classes through the folder (`Backend.HighBlock()` becomes
 `Backend.High.Block()`, a bare `HighBlock` becomes `High.Block`, and plain `Block` in the moved files), reads the
-program's files it had not read yet so a use in one of them is renamed too, puts one more `../` in front of each
-moved file's comment links, and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
+program's files it had not read yet so a use in one of them is renamed too, rewrites the comment links the move changes
+([above](#what-a-moved-file-names-follows-it)), and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
 the program's folder is a class with no `load`, so the move writes none. It stays an error naming the folder to move
 them into when the move could go wrong: the folder exists already, another class has one of the names or the new
 name would hide one, a moved file holds a `load`, or a file the compiler does not write (a markup file, a generated
