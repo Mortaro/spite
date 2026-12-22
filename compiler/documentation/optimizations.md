@@ -7013,6 +7013,7 @@ it to every name, parameter, answer and attribute it can reach:
   held as a type or a union, and everything else the study cannot follow go into it and come out of it.
 - A write to a part (`second.place.x = 9`, or `x = x + by` in a function of the class) marks every origin that can reach
   the written place. A write through a type marks *anywhere* for every held class.
+- A name declared `Point?`, or as a type, holds what comes out of *anywhere*, also where a test has narrowed it to a `Point`.
 - An object just made may have its parts written until the first statement that uses the name whole.
 - A value may be copied when some origin reaches it and no marked origin does.
 

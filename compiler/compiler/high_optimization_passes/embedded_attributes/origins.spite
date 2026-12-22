@@ -16,6 +16,7 @@ var current_reassigned = List<String>()
 var declared = Answers()
 var unshared_until = Dictionary<String, Integer>()
 var unshared_in = Dictionary<String, Integer>()
+var is_declared_wider = Dictionary<String, Boolean>()
 var block_count = 0
 var edges = Dictionary<String, Boolean>()
 var is_a_held_class = Dictionary<String, Boolean>()
@@ -136,7 +137,19 @@ func follow_a_function(key: String) {
     declared.look_in_a_block(function.body)
     unshared_until.clear()
     unshared_in.clear()
+    is_declared_wider.clear()
+    function.function.parameters.each(note_a_wider_parameter)
     follow_a_block(function.body)
+}
+
+func note_a_wider_parameter(parameter: Model.ParameterModel) {
+    note_a_wider_name(parameter.name, parameter.parameter_type)
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func note_a_wider_name(name: String, of_type: Model.Type) {
+    fallback not is_held(of_type)
+    is_declared_wider[name] = true
 }
 
 func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -185,6 +198,7 @@ func follow_a_statement(statement: Compiler.Statement, here: Integer, at: Intege
 }
 
 func follow_a_declaration(declare: HighIntermediaryRepresentation.Statements.Declare, here: Integer, at: Integer) {
+    note_a_wider_name(declare.name, declare.declared_type)
     follow_into_a_local(declare.name, declare.value)
     fallback declare.value and is_held(declare.value.value_type)
     var held = declare.value.value_type.name
@@ -377,10 +391,15 @@ func follow_a_part(value: Compiler.Value?): Integer {
 }
 
 func follow_a_local(local: HighIntermediaryRepresentation.Values.LocalRead): Integer {
-    if is_held(local.value_type) {
-        return place(local_place(current_key, local.name))
+    if not is_held(local.value_type) {
+        return no_place
     }
-    return no_place
+    var index = place(local_place(current_key, local.name))
+    if is_declared_wider.contains(local.name) {
+        var unknown = unknown_place(local.value_type.name)
+        flow(unknown, index)
+    }
+    return index
 }
 
 func follow_this(this_read: HighIntermediaryRepresentation.Values.ThisRead): Integer {
@@ -396,7 +415,7 @@ func follow_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead): I
         return no_place
     }
     var index = place(attribute_place(read.attribute))
-    if has_an_accessor(read.attribute) {
+    if has_an_accessor(read.attribute) or not is_held(read.attribute.attribute_type) {
         var unknown = unknown_place(read.value_type.name)
         flow(unknown, index)
     }
@@ -485,7 +504,15 @@ func follow_a_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
     if new_values.is_new(call, call.value_type.name) {
         return made_place()
     }
+    if not answers_a_held_one(call.function) {
+        return from_anywhere(call.value_type)
+    }
     return place("answer:{key}")
+}
+
+func answers_a_held_one(function: Model.FunctionModel): Boolean {
+    fallback function.answer
+    return is_held(function.answer)
 }
 
 func note_what_the_compiler_writes(call: HighIntermediaryRepresentation.Values.Call) {
