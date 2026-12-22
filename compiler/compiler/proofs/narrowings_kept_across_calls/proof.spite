@@ -220,12 +220,17 @@ func report(
     rule_answer.tell()
 }
 
+func shape_call_in(call: HighIntermediaryRepresentation.Values.ShapeCall): String {
+    var asked = call.member.name_as_asked()
+    return "'{asked}(...)' through a type"
+}
+
 func called_in(value: Compiler.Value): String {
     switch value {
         HighIntermediaryRepresentation.Values.Call: return named_call(value)
         HighIntermediaryRepresentation.Values.MakeObject: return "making a '{value.value_type.name}'"
         HighIntermediaryRepresentation.Values.Function.ValueCall: return "a call through a function value"
-        HighIntermediaryRepresentation.Values.ShapeCall: return "'{value.member.name}(...)' through a type"
+        HighIntermediaryRepresentation.Values.ShapeCall: return shape_call_in(value)
         HighIntermediaryRepresentation.Values.Conversion: return converted_call_in(value)
         HighIntermediaryRepresentation.Values.WholeNumber: return "a call here"
         HighIntermediaryRepresentation.Values.DecimalNumber: return "a call here"

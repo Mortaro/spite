@@ -364,6 +364,23 @@ they prove facts the executable relies on; `every_attribute_is_read` also counts
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
 
+### A read through a union or a type asks each class
+
+A read or a call through a union or a `type` is a `ShapeCall` on a member of the shape. Whether a class answers it from
+its storage is asked in one place, `building/held_reads.spite` (`HeldReads.answering`), never by a pass. While every class
+that fills the shape answers from its storage, the member is an attribute and the lowering loads it at each class's own
+offset. The first class with a getter of its own, an enum whose numbers differ or a `T?` where the others hold a
+`T` turns the shape's shared reading (`ShapeModel.readings`) into a function, `_<member>_held_as_<shape>`, and every
+class gets one of that name that calls its getter or reads its attribute and then answers the common type, an `If` per enum
+value whose number differs. The reading is one `FunctionModel` every `ShapeCall` of the member shares, so a class
+that fills the shape later changes the reads already built, and every pass meets an ordinary call through a shape: frames,
+waits, bands, proofs and drops follow it with nothing of their own to ask. `FunctionModel.name_as_asked` is the member's
+own name, for a pass or a message that names the attribute.
+
+The type a union's member is read as is chosen in `building/united_members.spite` and refused by the validator
+`union_member_type`. In a typed copy the value is the class's own (`read_as_declared` translates it where the declared
+member's enum is wanted). A write through a shape still stores directly.
+
 ### A call copies a function taking a union or a type
 
 A call of a function of the program's own classes whose parameter is a `union`, a `type` or a generic holding one

@@ -44,7 +44,8 @@ func writes_the_way_there(write: Statements.Assign.Attribute, way: Compiler.Valu
         return writes_the_way_there(write, way.receiver)
     }
     if way.class == Values.ShapeCall {
-        return write.attribute.name == way.member.name or writes_the_way_there(write, way.receiver)
+        var asked = way.member.name_as_asked()
+        return write.attribute.name == asked or writes_the_way_there(write, way.receiver)
     }
     fallback way.class == Values.AttributeRead
     var same_attribute = write.attribute.owner == way.attribute.owner and write.attribute.name == way.attribute.name
@@ -63,7 +64,8 @@ func names_the_way_there(member: String, way: Compiler.Value?): Boolean {
         return names_the_way_there(member, way.receiver)
     }
     if way.class == Values.ShapeCall {
-        return way.member.name == member or names_the_way_there(member, way.receiver)
+        var asked = way.member.name_as_asked()
+        return asked == member or names_the_way_there(member, way.receiver)
     }
     fallback way.class == Values.AttributeRead
     return way.attribute.name == member or names_the_way_there(member, way.object)
@@ -99,10 +101,11 @@ func gather_an_attribute(read: Values.AttributeRead, model: Model.ProgramModel, 
 
 func gather_a_member(call: Values.ShapeCall, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
     var fillers = model.fillers_of(call.shape.key)
+    var asked = call.member.name_as_asked()
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        var attribute = Model.AttributeModel(call.member.name, filler.name, call.value_type, null, false)
+        var attribute = Model.AttributeModel(asked, filler.name, call.value_type, null, false)
         found.append(attribute)
         index = index + 1
     }

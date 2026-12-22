@@ -564,6 +564,8 @@ func assign_a_shape_member(
     var shape = state.context.program.shape_keyed(binding.shape)
     crash shape
     crash binding.member_type
+    var members = UnitedMembers(state.context, state.values)
+    members.judge_a_write(shape, binding.member, binding.member_type)
     var value = fitting.fitted_value_of(statement.value, binding.member_type)
     if needs_the_value_first(statement, object) {
         value = held_value(statement, value)
@@ -692,7 +694,9 @@ func assign_an_item_through_a_type(
         position = fitting.fitted_value_of(target.index, index_parameter.parameter_type)
     }
     var arguments = [position, value]
-    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, written_into, arguments)
+    var held_reads = HeldReads(state.context, state.values)
+    var answering = held_reads.answering(shape, member)
+    var call = HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, written_into, arguments)
     var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
     statements.add(made)
 }
