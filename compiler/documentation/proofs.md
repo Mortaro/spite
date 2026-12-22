@@ -323,6 +323,29 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A call runs only the drops it can let go of
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a class's `drop()` runs where one of its objects is let go, so a call counts a `drop()` only when
+  something it reaches can let go of an object of that class. A function can let go only of what it holds: its
+  parameters and `this`, every value it works out (a made object, an answer, a read), and what an attribute it
+  overwrites held. Each of those has a type, and a type may hold an object of the class when it is the class, a
+  class that holds such a type in an attribute or as a type parameter (a `List<Resource>`, a `Bag` with a
+  `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
+  shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
+  singletons hold none. The drops a call may run are those of every function it reaches, and of every `drop()` that
+  reaches in turn; at the read's own line, the values worked out there count too. Where nothing can be followed
+  (`$unknown`), every `drop()` counts. An assignment that lets go of what it overwrites still counts every `drop()`
+  that may run anywhere, since what it held is not followed yet.
+- **Buys**: adding a class whose `drop()` appends to a list no longer undoes every proof of every list in the
+  program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
+- **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
+  [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
+- **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`, which classes may hold one), asked by
+  `assignments.spite` (`note_a_held_type`, `drops_run_in`, `drops_reached_by`, `may_assign`, `may_write_items`).
+- **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
+  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof.
+
 ### A drop whose objects stay where they are made runs only there
 
 - **Status**: built (mortaro/spite#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -343,7 +366,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   that makes such objects counts their drop at every call, as before.
 - **Buys**: a `--repl` build, which builds every function, proves what a plain build proves: a function nobody calls
   that lets go of an object whose drop shrinks a list no longer undoes every proof of that list.
-- **Falls back**: the drop counts as one that may run at every call, the refusal of
+- **Falls back**: the drop counts as one that may run at every call that can let go of one of its objects
+  ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)), the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
   '<Class>.drop'". After a save, a class that no longer stays local builds the program again
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
