@@ -83,6 +83,26 @@ func add_an_unread(key: String) {
     }
 }
 
+# ../../documentation/hot_reload.md#a-reload-keeps-making-what-the-running-program-makes
+func makes_the_default_of(class_key: String, name: String): Boolean {
+    fallback not unread.contains("{class_key}.{name}")
+    var layout = layouts[class_key]
+    fallback layout
+    var parts = layout.split(";")
+    var held = parts[1]
+    fallback held
+    var entries = held.split("|")
+    var index = 0
+    while index < entries.count() {
+        var entry = entries[index]
+        if entry.starts_with("{name}:") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func add_a_state(name: String, address: Long) {
     if not state_names.contains(name) {
         state_names.append(name)

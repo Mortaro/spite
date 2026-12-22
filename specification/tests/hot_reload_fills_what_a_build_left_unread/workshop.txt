@@ -1,0 +1,119 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var register = Register()
+
+var early = Bench("oak")
+
+var _most_waits = 1200
+
+func Workshop() {
+    register.add("the workshop")
+    var entered = register.entered()
+    console.print("entered {entered}")
+    show(early)
+    wait_for_the_server()
+    save("bench_reading.txt", "bench.spite")
+    wait_for_the_bench(2)
+    var later = Bench("ash")
+    show(early)
+    show(later)
+    save("bench_adding.txt", "bench.spite")
+    wait_for_the_bench(3)
+    var last = Bench("elm")
+    show(last)
+    save("bench_reading_added.txt", "bench.spite")
+    wait_for_the_bench(4)
+    show(early)
+    show(later)
+    show(last)
+    var quick = quick_answers(3)
+    console.print("quick answers: {quick}")
+    save("bench_quiet.txt", "bench.spite")
+    wait_for_the_bench(5)
+    show(early)
+    save("bench_counting_again.txt", "bench.spite")
+    wait_for_the_bench(6)
+    show(early)
+    show(last)
+}
+
+func show(bench: Bench) {
+    var described = bench.described()
+    console.print(described)
+}
+
+func wait_for_the_bench(version: Integer) {
+    var waited = 0
+    while early.version() != version and waited < _most_waits {
+        sleep_a_little()
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_server() {
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        sleep_a_little()
+        waited = waited + 1
+    }
+}
+
+func quick_answers(wanted: Integer): Integer {
+    var waited = 0
+    var found = count_the_quick_answers()
+    while found < wanted and waited < 100 {
+        sleep_a_little()
+        found = count_the_quick_answers()
+        waited = waited + 1
+    }
+    return found
+}
+
+func count_the_quick_answers(): Integer {
+    var log = text_of(".spite/build/workshop.compile_server.log")
+    var lines = log.split("\n")
+    var found = 0
+    var index = 0
+    while index < lines.count() {
+        var line = lines[index]
+        if line.starts_with("answered rebuilt") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func sleep_a_little() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    program.sleep(fifty_milliseconds)
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/workshop.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_of(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func save(from: String, to: String) {
+    var text = text_of(from)
+    var file_path: Path? = "{build.program}/{to}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{to} could not be written")
+    }
+}
