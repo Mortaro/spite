@@ -1,6 +1,8 @@
 var function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?
 var old_name: String
 var new_name: String
+var from_line = 0
+var before_line = 0
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func Renaming(
@@ -13,10 +15,21 @@ func Renaming(
     new_name = starting_new_name
 }
 
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func reaches_only(first_line: Integer, line_after: Integer) {
+    from_line = first_line
+    before_line = line_after
+}
+
+func is_reached(line: Integer): Boolean {
+    fallback line >= from_line
+    return before_line == 0 or line < before_line
+}
+
 func run() {
     crash function
     var index = 0
-    while index < function.parameters.count {
+    while from_line == 0 and index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == old_name {
             parameter.name = new_name
@@ -32,13 +45,15 @@ func run() {
 
 func rename_a_declared(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == old_name {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    if statement.name == old_name and is_reached(statement.line) {
         statement.name = new_name
     }
 }
 
 func rename_an_identifier(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
+    fallback is_reached(found.line)
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         expression.name = renamed(expression.name)
     }
