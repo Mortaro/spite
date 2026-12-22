@@ -133,6 +133,26 @@ func keys_the_runtime_names(): List<String> {
     return named
 }
 
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_width(): Instructions.Load.Width {
+    if tags_classes {
+        return 'bits_16'
+    }
+    return 'bits_64'
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_read(target: Integer, object: Integer): Instructions.Load {
+    var width = class_word_width()
+    return Instructions.Load(target, object, 0, width, width == 'bits_64', "", false)
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_write(object: Integer, class_number: Integer): Instructions.Store {
+    var width = class_word_width()
+    return Instructions.Store(object, 0, class_number, width, "", false)
+}
+
 # ../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
 func has_a_class_word(class_id: Integer): Boolean {
     return wordless_class_ids[class_id] != true

@@ -649,18 +649,19 @@ declared attribute, because it lists the declaration, not the slots.
 ### `String`'s words cost a text nothing
 
 `String`'s irregular and uncountable words are attributes a program changes by reopening `String`. Every text is a
-`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 32
+`String`, so the compiler never stores them in a text: one that is read is rebuilt wherever it is read. A text is 24
 bytes whether the program inflects words or not. A program that writes one of them, or whose reopened default is more
 than literals, is refused, because every text would then carry the tables and making the tables makes texts.
 
 ### Short text lives inside the `String`
 
 A text is a `String`, a `Buffer` and the bytes. Every text is one allocation: the three sit together in one block. A
-written text, a join and a first append get room for 47 bytes or for the whole text if that is longer, so a short
-text never needs a block of its own for its bytes. When the bytes outgrow the room they move to storage of their own,
-and the room inside is not used again. Freeing the `String` frees the block.
+text whose length is known where it is made (a written text, a join, a slice, a text read out of a `Buffer`) gets the
+room its bytes need, rounded up to 8 bytes; a text built piece by piece starts with room for 47 bytes. When the bytes
+outgrow the room they move to storage of their own, and the room inside is not used again. Freeing the `String` frees
+the block.
 
-A text whose bytes fit that room (47 bytes) and that never leaves the function making it (it is read, compared,
+A text of at most 47 bytes that never leaves the function making it (it is read, compared,
 looked up or handed to calls that keep nothing of it, never stored, answered or handed out) is not allocated at all:
 its block is room in the function's frame, so `"id{digit}"` made in a loop and only measured costs nothing. A join
 whose length is known only when it runs takes the frame's room when it fits and the heap when it does not.
