@@ -175,6 +175,26 @@ which take it as radians.
 | `a.sign()` | 1, -1, or 0 for 0 |
 | `a.to_half_precision()` | an `UnsignedShort` with the number packed into 16 bits, for a graphics card |
 
+### Half precision
+
+Graphics cards often take numbers of 16 bits. They keep about three digits, and the largest is 65504. Anything above becomes infinity.
+
+```gdscript title=half_precision_basics/half_precision_basics.spite entry
+var console = Console()
+
+func HalfPrecisionBasics() {
+    var tenth = 0.1
+    var packed = tenth.to_half_precision()
+    var unpacked = packed.half_precision_to_float()
+    var huge = 100000.0
+    var one = 1.0
+    console.print("{packed} {unpacked} {huge.to_half_precision()} {one.bits}")
+}
+```
+```output
+11878 0.099975586 31744 1065353216
+```
+
 ## Special numbers
 
 Written with the class: `Float.Pi()` or `Double.Pi()`.
