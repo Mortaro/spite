@@ -27,7 +27,8 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
         return
     }
     var format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
-    if is_a_wide_lane(compare.left) or is_a_wide_lane(compare.right) {
+    var holds_integers = compare.compares_integers
+    if needs_a_wide_lane(compare.left, holds_integers) or needs_a_wide_lane(compare.right, holds_integers) {
         format = 'whole_64'
     }
     var step = LowIntermediaryRepresentation.Vector.Step('compare', 0)
@@ -43,11 +44,24 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
     }
 }
 
-func is_a_wide_lane(register: Integer): Boolean {
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func needs_a_wide_lane(register: Integer, only_its_low_half_counts: Boolean): Boolean {
     var lanes = Lanes(state)
-    fallback lanes.operand_kind(register) == 1
-    var lane = lanes.integer_at(state.lanes_of, register)
-    return lanes.lane_format_of(lane) == 'whole_64'
+    var kind = lanes.operand_kind(register)
+    if kind == 1 {
+        var lane = lanes.integer_at(state.lanes_of, register)
+        return lanes.lane_format_of(lane) == 'whole_64'
+    }
+    if kind == 5 {
+        var value = lanes.operand_value(register)
+        return not state.sums.fits_an_integer(value, value)
+    }
+    fallback not only_its_low_half_counts
+    var source = register
+    if kind == 7 {
+        source = lanes.integer_at(state.aliases, register)
+    }
+    return not state.sums.is_an_integer(state.function_index, source)
 }
 
 func make_a_guard(

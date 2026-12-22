@@ -36,6 +36,10 @@ func lowered(
     start(key)
     state.drop_owner = high.function.owner
     state.function.is_resumable = state.resumable_mode
+    if high.function.answer {
+        var meanings = Meanings()
+        state.function.answers_an_integer = meanings.fits_an_integer(high.function.answer)
+    }
     var runs_in_bands = state.copies_for_the_bands
     state.counts_alone = high.runs_alone and not state.resumable_mode and not state.skips_the_lock and not runs_in_bands
     state.function.counts_alone = state.counts_alone
@@ -80,7 +84,7 @@ func lowered(
         singletons.halt_once_let_go(owner_key, high.function.name)
     }
     var guarded = state.waits and not high.function.is_a_constructor() and not state.skips_the_lock
-    if guarded and is_locked_here() {
+    if guarded and is_locked_here() and not runs_under_its_starters_lock() {
         state.locked_class = owner_key
         if reads_first_here() {
             singletons.read_first(this_register)
@@ -239,6 +243,12 @@ func is_locked_here(): Boolean {
     return state.waits.is_locked(state.function.key)
 }
 
+# ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func runs_under_its_starters_lock(): Boolean {
+    fallback state.waits
+    return state.waits.runs_under_its_starters_lock(state.function.key)
+}
+
 # ../../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
 func reads_first_here(): Boolean {
     fallback state.waits and not state.resumable_mode and not state.copies_for_the_bands
@@ -281,10 +291,20 @@ func take_parameter(parameter: Model.ParameterModel) {
     var value = new_register()
     state.locals[parameter.name] = value
     state.register_names[value] = parameter.name
+    note_an_integer_parameter(value, parameter.parameter_type)
     if travels_as_two_words(parameter.parameter_type) {
         var presence = new_register()
         state.local_presences[parameter.name] = presence
     }
+}
+
+func note_an_integer_parameter(register: Integer, of_type: Model.Type) {
+    var meanings = Meanings()
+    while state.function.integer_parameters.count < register {
+        state.function.integer_parameters.append(false)
+    }
+    var fits = meanings.fits_an_integer(of_type)
+    state.function.integer_parameters.append(fits)
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted

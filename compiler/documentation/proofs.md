@@ -3433,6 +3433,31 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `high_intermediary_representation/coarse_loops.spite` and `waits.spite`.
 - **Checked by**: tests/coarse_locks.
 
+### A band never waits for a lock held while it runs
+
+- **Status**: built (#1121).
+- **Proves**: no band spins on a lock whose owner waits at the join for that band.
+- **Rule**: a band root's starters are the first functions outside the functions the loop was cut into (its pieces,
+  the band's driver among them) on every call path up to it. When every starter is a function of the band's
+  singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
+  go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
+  attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
+  Any other band that reaches a function taking a lock of any form runs in order, whether or not a caller is known
+  to hold it (the conservative rule while #1121 is open: a call path the compiler does not see, such as work settled
+  through the scheduler, may hold it): the singleton-locks pass makes the root's first statement `bands = 1`, so one
+  band claims every chunk on the starter's thread, however the root is called.
+- **Falls back**: the loop runs in order, listed under "Loops run in order".
+- **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
+  (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
+  `high_optimization_passes/singleton_locks/bands_in_order.spite`.
+- **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
+  band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
+  band_asking_a_remembering_singleton_under_a_held_lock, band_in_a_fixer_names_who_holds_the_lock (the report names the
+  function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
+  singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
+  band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
+  band_appending_in_a_singleton_ends, band_summing_in_a_singleton_ends.
+
 ### A loop that starts no task tests for tasks once
 
 - **Status**: missing. **Falls back**: the task count is tested on every call. **Checked by**: none.
