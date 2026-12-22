@@ -232,8 +232,17 @@ func read_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribut
     state.line = declaration.line
     var attribute_type = attribute_type_of(declaration)
     var made = Model.AttributeModel(declaration.name, state.context.key, attribute_type, declaration, false)
+    made.only_binds_a_singleton = is_a_singleton(attribute_type)
     state.context.declared_attributes.append(made)
     note_the_room(declaration, attribute_type)
+}
+
+# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func is_a_singleton(held: Model.Type): Boolean {
+    fallback held.kind == 'object' and not held.is_nullable
+    var model = state.program.class_named(held.name)
+    fallback model
+    return model.is_singleton
 }
 
 # ../../../documentation/values_and_types.md#a-literal-says-its-own-type

@@ -477,6 +477,7 @@ func getter_answering(owner: Model.ClassModel, name: String): Model.FunctionMode
     if owner.function_named(getter_name) {
         return owner.getter_of(name)
     }
+    fallback not only_binds(owner, name)
     return member_template_of(owner, getter_name)
 }
 
@@ -488,7 +489,15 @@ func setter_answering(owner: Model.ClassModel, name: String): Model.FunctionMode
     if setter or owner.function_named(setter_name) {
         return setter
     }
+    fallback not only_binds(owner, name)
     return member_template_of(owner, setter_name)
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func only_binds(owner: Model.ClassModel, name: String): Boolean {
+    var attribute = owner.attribute_named(name)
+    fallback attribute
+    return attribute.only_binds_a_singleton
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -498,6 +507,7 @@ func is_answered_by_a_getter(owner: Model.ClassModel, name: String): Boolean {
     if owner.function_named(getter_name) {
         return owner.getter_of(name).class == Model.FunctionModel
     }
+    fallback not only_binds(owner, name)
     var tried = List<Model.FunctionModel>()
     var template = closest_template(owner, getter_name, tried)
     return template.class == Model.FunctionModel
@@ -1786,7 +1796,7 @@ func walked_names(member_owner: Model.Type): List<String> {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_made_by_the_compiler() {
+        if attribute.is_listed() {
             names.append(attribute.name)
         }
         index = index + 1
@@ -1808,15 +1818,9 @@ func member_index_of(model: Model.ClassModel, name: String): Integer {
 }
 
 func attribute_index_of(model: Model.ClassModel, name: String): Integer {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if attribute.name == name {
-            return index
-        }
-        index = index + 1
-    }
-    crash
+    var place = model.listed_index_of(name)
+    crash place >= 0
+    return place
 }
 
 # ../../../../documentation/metaprogramming.md#member-templates

@@ -727,6 +727,70 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `Observer` nor the
 functions that go with it, nor a setter the compiler wrote to tell them.
 
+### A line that only binds a singleton is not an attribute
+
+`var console = Console()` at the top of a file gives a name to an object the whole program shares. The object isn't part of
+the class, so reflection leaves the line out:
+
+```gdscript title=a_singleton_line/ledger.spite
+singleton
+
+var lines = 0
+
+func note() {
+    lines = lines + 1
+}
+```
+```gdscript title=a_singleton_line/reader.spite
+var ledger = Ledger()
+
+func seen(): Integer {
+    return ledger.lines
+}
+```
+```gdscript title=a_singleton_line/writer.spite
+var ledger = Ledger()
+
+var name = "clerk"
+
+func write() {
+    ledger.note()
+}
+```
+```gdscript title=a_singleton_line/a_singleton_line.spite entry
+var console = Console()
+
+var reader = Reader()
+var writer = Writer()
+
+func ASingletonLine() {
+    writer.write()
+    var seen = reader.seen()
+    console.print("seen", seen)
+    writer.attributes.each(show)
+    var reader_count = Reader.attributes.count
+    console.print("a reader has", reader_count)
+    console.print("state:", Reader.is_stateful, Writer.is_stateful)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    console.print(attribute.declaration.index, attribute.name, attribute.value)
+}
+```
+```output
+seen 1
+0 name clerk
+a reader has 0
+state: false true
+```
+
+- `.attributes`, a walk over them, `function.reads` and `function.writes` don't list it, and `.index` counts without it.
+- `.functions` doesn't list its `get_` and `set_`, and a `get_attribute` or `set_attribute` template isn't run for it.
+- It gives the class no state. `Writer.is_stateful` is `true` because `write()` changes the singleton.
+- A walk doesn't read it, so a line that nothing else reads is still [never read](style.md#nothing-unused).
+
+An attribute that may be `null`, `var console: Console? = null`, is an attribute like any other.
+
 ### `Spite.Class`
 
 | Member | Answers | Example |
@@ -734,13 +798,13 @@ functions that go with it, nor a setter the compiler wrote to tell them.
 | `.name` | the class's own name, a `String`, without its outer classes however the class was reached (`.name_with_outer_classes` has them, as the class is written: a class of a repository's folder named like it is `Framework.Ui.TextField`, [packages.md](packages.md#a-repositorys-folder-named-like-it), and a class of the standard library is nested in `Spite`, so `String.name_with_outer_classes` is `Spite.String` and `Console.Look`'s is `Spite.Console.Look`, [packages.md](packages.md#the-spite-class-holds-the-library)); a copy of a generic class keeps the classes it was given, each without its outer classes | `Monster.name` is `Monster`, `Part.Axle.name` and a walk's `part.name` are `Axle`, and `Custom<Part.Glow>.name` is `Custom<Glow>` |
 | `.outer_class` | the `Class?` of the folder it sits in, `null` at a program's root | `Shop.Tools.Hammer.outer_class` is `Shop.Tools` |
 | `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count` |
-| `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order | `Monster.attributes["health"]` |
+| `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order, without the lines that [only bind a singleton](#a-line-that-only-binds-a-singleton-is-not-an-attribute) | `Monster.attributes["health"]` |
 | `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order above | `Monster.functions["alive"]` |
 | `.enums` | a `Dictionary<String, Enum>` of the enums it declares, keyed by name, in declaration order | `Player.enums["Job"]` |
 | `.unions` | a `Dictionary<String, Union>` of the unions it declares | `Component.unions["Replication"].members` |
 | `.types` | a `Dictionary<String, Type>` of the types it declares | `Player.types["Named"].owner` |
 | `.is_singleton` | the class has a `singleton` line | `Console.is_singleton` is `true` |
-| `.is_stateful` | a function besides the constructor and `drop()` changes the object, or a singleton it binds does | `Counter.is_stateful` |
+| `.is_stateful` | a function besides the constructor and `drop()` changes the object or a singleton | `Counter.is_stateful` |
 | `.is_fixed_size` | its size is known while compiling: only numbers, `Boolean`s, enums and `String`s | `Vector3<Float>.is_fixed_size` is `true` |
 | `.is_list`, `.is_dictionary`, `.is_optional`, `.is_enum` | the kind of a type | `$value_type.is_list` |
 | `.generics` | a `Dictionary<String, Class>`: the class each `generic` line was given, keyed by its name without the `$`, in `generic`-line order; empty for a class that is not generic | `numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer` |
@@ -1275,7 +1339,7 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 the call is worked out while compiling.
 
 A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file`, never
-a `.value`; whether its class is a singleton is `attribute.class.is_singleton`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
+a `.value`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
 through the declaration, plus `.value`. What a walk hands its function is decided by the parameter's type: over
 an instance, `troll.attributes.each(describe)` hands a `Attribute<Integer>` parameter each of troll's attributes
 that holds an `Integer`, and a `AttributeDeclaration` parameter every declaration, as

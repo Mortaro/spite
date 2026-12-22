@@ -432,9 +432,10 @@ hold its `text`, a `String`.
 
 **Private attributes are left out** by both formats: an attribute whose name starts with `_` is the class's own
 business ([style.md](style.md)), so it is neither written nor read and keeps its default. It is how a class chooses
-which of its fields travel. **So are attributes holding a singleton** (`var console = Console()`): a singleton is
-state the whole program shares, so writing it out would publish it and reading it would let whoever wrote the input
-replace it.
+which of its fields travel. **So is a singleton**: a line that only binds one (`var console = Console()`)
+[is no attribute](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute), and an attribute that may hold one
+(`var console: Console? = null`) is passed over. A singleton is state the whole program shares, so writing it out would publish
+it and reading it would let whoever wrote the input replace it.
 
 ## Write and read bytes
 

@@ -540,7 +540,7 @@ func note_the_passed_parameters(
             var attribute_index = 0
             while attribute_index < filling.declared_attributes.count {
                 var attribute = filling.declared_attributes[attribute_index]
-                var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
+                var is_walked = attribute.is_listed() and every_other_class_has(template, attribute.name)
                 if is_walked {
                     var copy = templates.declaration_copy_for(template, holder, filling, attribute)
                     var key = template.key()
@@ -708,7 +708,7 @@ func walk_the_declarations(
     var index = 0
     while index < filler.declared_attributes.count {
         var attribute = filler.declared_attributes[index]
-        var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
+        var is_walked = attribute.is_listed() and every_other_class_has(template, attribute.name)
         if is_walked {
             var copy = templates.declaration_copy_for(template, holder, filler, attribute)
             var arguments = List<Compiler.Value>()
@@ -742,7 +742,7 @@ func every_other_class_has(template: Model.FunctionModel, name: String): Boolean
         var other = template.narrowed_classes[index]
         if other.kind == 'object' and context.has_a_class(other) {
             var model = context.class_of(other)
-            fallback model.attribute_named(name)
+            fallback model.listed_attribute_named(name)
         }
         index = index + 1
     }
