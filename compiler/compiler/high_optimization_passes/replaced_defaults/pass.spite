@@ -115,11 +115,19 @@ func trim_after_the_makings() {
     }
 }
 
+# ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
 # ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-made-without-its-defaults
 func trim_the_unread_receivers() {
     crash program
+    crash quiet
     var found = UnreadReceivers(program)
     var index = 0
+    while index < found.unread.count {
+        var receiver = found.unread[index]
+        receiver.is_never_made = quiet.makes_nothing_seen(receiver)
+        index = index + 1
+    }
+    index = 0
     while index < found.makings.count {
         var made = found.makings[index]
         var written = found.written_after[index]
@@ -132,6 +140,7 @@ func trim_the_unread_receivers() {
 func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, written: List<String>) {
     crash program
     crash unread
+    fallback not made.is_never_made
     var class_key = made.value_type.name
     fallback program.is_an_ordinary_class(class_key) and not unread.keeps_its_declared_layout(class_key)
     var found = defaults[class_key]
