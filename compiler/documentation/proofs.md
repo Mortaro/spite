@@ -436,7 +436,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   function, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
   subscribe another) was taken to write any attribute a tag sets, so a second tag inside `if label` was refused past
   the first one's `append`.
-- **Falls back**: a call with no built body, an argument past the parameters or into a variadic one, a construction
+- **Falls back**: a call with no built body, an argument past the parameters, a construction
   without a constructor and a call through a function value count what they are handed as called, as before.
 - **Lives in**: `high_intermediary_representation/function_value_reach.spite` (`hand_the_parameters`,
   `call_a_parameter`, `spread_the_called_parameters`, `may_call_what_it_is_handed`), asked by `assignments.spite`

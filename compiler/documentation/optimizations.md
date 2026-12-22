@@ -6640,7 +6640,9 @@ instead of counting every place that names it. It is one analysis over the high 
   nothing changes). Its class must free quietly: no `drop()` in it or in anything it holds (no union, shape,
   function value or handle among its attributes and type arguments), so that letting it go at another moment than
   before can never be seen. A function that waits, blocks, is taken as a value, is a shape's member, is answered for
-  each kind of number, belongs to a singleton, the entry class or `Spite`, or has a variadic parameter takes nothing.
+  each kind of number, or belongs to a singleton, the entry class or `Spite` takes nothing. A
+  [variadic parameter](../compiler/high_intermediary_representation/desugaring/contract.md#a-variadic-call-hands-a-list)
+  is the list the call hands, taken like any other.
 - **The lowering** then decides each count: see [an object handed to the place that keeps it is not
   counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted) and [an item written back to the slot it
   came from is not written](#an-item-written-back-to-the-slot-it-came-from-is-not-written).
