@@ -97,7 +97,10 @@ func rewritten(
     if text == written {
         return written
     }
-    write(path, tree, text, reading, problems)
+    var is_written = write(path, tree, text, reading, problems)
+    if not is_written {
+        return written
+    }
     read_again_if_left(path)
     if problems.is_empty {
         console.error("formatted {path}")
@@ -787,15 +790,16 @@ func write(
     text: String,
     reading: Compiler.AbstractSyntaxTree,
     problems: List<Diagnostics.Problem>,
-) {
+): Boolean {
     var again = reading.again(text)
     var raised = gathering.raised
     var reread = again.run()
     var is_clean = gathering.raised == raised and again.token_fixes.is_empty
     check_it_reads_back(path, tree, text, reread)
-    check_it_keeps_the_code(path, tree, reread, problems)
+    fallback keeps_the_code(path, tree, reread, problems)
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
+    return true
 }
 
 func check_it_reads_back(
@@ -843,20 +847,31 @@ func check_the_text_reads_back(
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_it_keeps_the_code(
+func keeps_the_code(
     path: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     reread: AbstractSyntaxTree.Shapes.SourceFile,
     problems: List<Diagnostics.Problem>,
-) {
+): Boolean {
     var rewrites = tree.rewrites
-    fallback rewrites.conditions_before
+    if rewrites.conditions_before.class != AbstractSyntaxTree.Walk.Conditions {
+        return true
+    }
     var walk = AbstractSyntaxTree.Walk(reread)
     var conditions = walk.counted_conditions()
     var called = walk.called_names()
     var calls = called.count
     var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
-    safety.check_the_kept_code(path, rewrites.conditions_before, conditions, rewrites.called_before, calls, problems)
+    var answer = safety.check_the_kept_code(
+        path,
+        rewrites.conditions_before,
+        conditions,
+        rewrites.called_before,
+        calls,
+        problems,
+    )
+    answer.tell()
+    return answer.mistakes.is_empty
 }
 
 # ../cache/contract.md#the-file-entry

@@ -53,26 +53,34 @@ func check_the_kept_code(
     called_before: Integer,
     called: Integer,
     problems: List<Diagnostics.Problem>,
-) {
-    fallback not removes_code(problems)
-    var keeps_the_conditions = conditions.keeps(held)
-    var keeps_the_calls = called >= called_before
-    var kept = keeps_the_conditions and keeps_the_calls
-    fallback not kept
+): Validators.Answer {
+    var answer = Validators.Answer()
+    if removes_code(problems) {
+        return answer
+    }
     var made = shown_fixes(problems)
-    if not keeps_the_conditions {
+    if not conditions.keeps(held) {
         var left = conditions.shown()
         var before = held.shown()
-        console.error(
-            "the fixes of {checked_path} would leave {left} where it held {before}, so they are not written: {made}",
+        refuse_the_fixes(
+            answer,
+            checked_path,
+            "its fixes would leave {left} where it held {before}, so they are not written: {made}",
         )
     }
-    if not keeps_the_calls {
-        console.error(
-            "the fixes of {checked_path} would leave {called} functions called where it called {called_before}, so they are not written: {made}",
+    if called < called_before {
+        refuse_the_fixes(
+            answer,
+            checked_path,
+            "its fixes would leave {called} functions called where it called {called_before}, so they are not written: {made}",
         )
     }
-    crash kept
+    return answer
+}
+
+func refuse_the_fixes(answer: Validators.Answer, checked_path: String, text: String) {
+    var problem = Diagnostics.Problem(checked_path, 0, text)
+    answer.mistakes.append(problem)
 }
 
 func shown_fixes(problems: List<Diagnostics.Problem>): String {
