@@ -2569,6 +2569,25 @@ refuses nothing (D1781).
 - **Lives in**: the pass `low_optimization_passes/compile_time_evaluation`.
 - **Checked by**: tests/configured_tables.
 
+### A program that replaces a function of a list keeps its own
+
+- **Status**: built (mortaro/spite#788).
+- **Rule**: many proofs know what a function of a collection does by its name: `append` adds one item at the end,
+  `contains` answers whether an equal item is held, `get_at` reads and writes nothing. That holds for the library's own
+  functions only. A loaded `spite/` folder may [reopen the class](../../documentation/classes_and_files.md#reopening-a-class)
+  and replace one of them, so the symbol table, which notes every replaced function, tells the program which classes of
+  the library had one replaced. When `List`, `Dictionary`, `Observer` or `Buffer` is among them, every pass that goes by
+  such names leaves the program as it is: set, queue and smallest lists, worklists, filled tables and literal
+  dictionaries, texts held in constants, walked lists, items kept inside their list, and bands. Reading a file inside a
+  band is trusted only when no class of the library had a function replaced. A function a program adds under a name of
+  its own changes nothing here: its body is read as any other.
+- **Example**: a `contains` that skips the first item answers the same in a release as in development, and an `append`
+  that puts the newest item first keeps its order.
+- **Falls back**: the program runs as written, in order.
+- **Lives in**: `symbols/replaced_library_classes.spite`, `high_program.spite`
+  (`collections_are_the_librarys`).
+- **Checked by**: tests/release_calls_a_replaced_contains, tests/release_calls_a_replaced_append.
+
 ### A list used only as a set
 
 - **Status**: built.
