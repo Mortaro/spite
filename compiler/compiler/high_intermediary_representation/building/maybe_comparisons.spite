@@ -15,7 +15,6 @@ func MaybeComparisons(starting_context: Context, starting_values: Values) {
 func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value? {
     var asks_equality = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback asks_equality and not binary.is_a_maybe_comparison
-    crash binary.left.class != Null and binary.right.class != Null
     tests = List<Compiler.Expression>()
     var left = side(binary.left)
     var right = side(binary.right)
@@ -27,6 +26,7 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
     var index = tests.count - 1
     while index >= 0 {
         var test = tests[index]
+        crash test
         guarded = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(test, 'and', guarded)
         index = index - 1
     }
@@ -38,7 +38,8 @@ func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): C
 }
 
 # ../../../../documentation/failure.md#comparing-needs-no-narrowing
-func side(written: Compiler.Expression): Compiler.Expression {
+func side(written: Compiler.Expression?): Compiler.Expression {
+    crash written
     var link = maybe_link_of(written)
     if link.class == Null {
         return written
@@ -49,7 +50,8 @@ func side(written: Compiler.Expression): Compiler.Expression {
         return written
     }
     var held = held_link(link)
-    tests.append(presence_of(held))
+    var presence = presence_of(held)
+    tests.append(presence)
     var read = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, written.name)
     read.line = written.line
     read.column = written.column
