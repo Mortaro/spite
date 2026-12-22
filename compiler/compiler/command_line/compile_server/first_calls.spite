@@ -13,6 +13,7 @@ var start_low = LowIntermediaryRepresentation.LoweredProgram()
 var start_functions = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var start_low_holds = false
 var libraries = Dictionary<String, List<String>>()
+var start_profile = List<String>()
 var put_backs = PutBacks()
 
 var _most_written = 2000
@@ -27,14 +28,8 @@ func FirstCalls(starting_command_line: CommandLine) {
 # ../../../documentation/development_builds.md#before-the-entry-runs
 func link(low: LowIntermediaryRepresentation.LoweredProgram, high: HighIntermediaryRepresentation.HighProgram) {
     var profile = read_the_profile()
-    var buildable = Dictionary<String, Boolean>()
-    var index = 0
-    while index < high.built_functions.count {
-        var built = high.built_functions[index]
-        var key = built.function.key()
-        buildable[key] = true
-        index = index + 1
-    }
+    start_profile = profile
+    var buildable = buildable_of(high)
     var linking = Development.Link(low)
     linking.run(profile, buildable)
     callees = linking.callees
@@ -45,10 +40,58 @@ func link(low: LowIntermediaryRepresentation.LoweredProgram, high: HighIntermedi
 
 # ../../../documentation/development_builds.md#what-waits-for-the-first-call
 func note_the_calls(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var profile = read_the_profile()
+    start_profile = profile
     var linking = Development.Link(low)
     callees = linking.callees
     started_at = now_in_milliseconds()
     keep_the_start(low)
+}
+
+# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
+func link_the_next(low: LowIntermediaryRepresentation.LoweredProgram, high: HighIntermediaryRepresentation.HighProgram) {
+    var profile = whole_profile()
+    var buildable = buildable_of(high)
+    var linking = Development.Link(low)
+    linking.run(profile, buildable)
+}
+
+func buildable_of(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String, Boolean> {
+    var buildable = Dictionary<String, Boolean>()
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        var key = built.function.key()
+        buildable[key] = true
+        index = index + 1
+    }
+    return buildable
+}
+
+# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
+func whole_profile(): List<String> {
+    var whole = List<String>()
+    start_profile.each(whole.append)
+    var index = 0
+    while index < profiled.count {
+        var key = profiled[index]
+        if not whole.contains(key) {
+            whole.append(key)
+        }
+        index = index + 1
+    }
+    return whole
+}
+
+# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
+func profile_is_settled(): Boolean {
+    var since = now_in_milliseconds() - started_at
+    return since >= _profile_milliseconds
+}
+
+# ../../../documentation/hot_reload.md#a-run-writes-the-next-kept-build
+func has_new_calls(): Boolean {
+    return not profiled.is_empty
 }
 
 # ../../../documentation/development_builds.md#one-first-call-at-a-time
@@ -321,7 +364,8 @@ func note_the_profile(chosen: List<String>) {
         }
         index = index + 1
     }
-    var text = profiled.join("\n")
+    var whole = whole_profile()
+    var text = whole.join("\n")
     var path: Path? = profile_path()
     crash path
     var file = File(path)
