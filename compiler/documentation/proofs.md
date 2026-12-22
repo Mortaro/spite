@@ -1702,7 +1702,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   a parameter or a local) writes a text one local of one function holds: the local starts from a text nothing else
   holds (made there, a join, a literal, or the answer of a function that answers only such texts), and until the
   statement of its last write nothing hands it on (stores, answers or passes it to a call that keeps or writes it).
-  A text appended to in place after `_ready_to_grow` counts as held once, since that call copies it otherwise. What
+  A text appended to in place after `_ready_to_grow$made` counts as held once, since that call copies it otherwise. What
   a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
   followed through every call until nothing changes. A text's `Buffer` is never kept: it is only read where it is,
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
@@ -1780,7 +1780,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   left out there. Such an object
   is never freed and nothing writes it in place: a literal lives in the data only where [a text is written only while
   nothing else holds it](#a-text-is-written-only-while-nothing-else-holds-it), a write into one takes its copy as
-  before, and a test for being held once (`_ready_to_grow`) sees a count far from one. Which functions answer only
+  before, and a test for being held once (`_ready_to_grow$made`) sees a count far from one. Which functions answer only
   constants is worked out over the whole program until nothing changes; none is under `--hot-reload`, where a
   function can be replaced.
 - **Buys**: [a data constant is never counted](optimizations.md#a-data-constant-is-never-counted): no retain and no
