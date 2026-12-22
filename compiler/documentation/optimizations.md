@@ -6800,8 +6800,11 @@ read; and no value it computes is read after the loop, except the counter and th
 A comparison or a picked value runs eight at a time only where both of its numbers fit in 32 bits. A `Long` that comes
 from outside the loop, or a constant past an `Integer`, takes 64 bits, so that loop runs four at a time. An outside
 number declared `Integer` (or anything narrower) always counts as 32 bits, a parameter and the answer of a call too: the
-low representation keeps what was declared. A `Long` counts as 32 bits where every value the program can give it is known
-to fit.
+low representation keeps what was declared, and a sum handed to an `Integer` parameter counts as an `Integer` there,
+since the check before the call stops one that passes it. A comparison written between two `Integer`s, and a pick that
+the loop only stores in 32 bits or less or compares as an `Integer`, need only the low 32 bits of an outside number. A
+`Long` counts as 32 bits where every value the program can give it is known to fit. A total declared `Long` is added in
+64 bits, so a loop that keeps one runs four at a time, whatever it adds.
 
 **What runs at run time, and why:** a few tests each time the loop is entered, before any vector instruction. The
 first takes the smallest of the bounds and halt tests, so the vector loop runs only passes that cannot halt, and goes

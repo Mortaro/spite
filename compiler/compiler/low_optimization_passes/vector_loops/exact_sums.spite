@@ -440,6 +440,16 @@ func join_into(known: Exact, adding: Exact) {
     settle_into(known, grown)
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func join_an_integer_into(known: Exact, adding: Exact) {
+    var grown = grown_by(known, adding)
+    var is_an_integer_range = grown.is_known and fits_an_integer(grown.low, grown.high)
+    if not grown.is_empty and not is_an_integer_range {
+        grown = integer_range(true)
+    }
+    settle_into(known, grown)
+}
+
 func join_whole_into(known: Exact, adding: Exact, target: Integer) {
     var grown = grown_by(known, adding)
     var narrow_flags = narrows[current]
@@ -941,11 +951,12 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
             var argument = call.arguments[index]
             crash argument
             var whole = read_fact(wholes, local_wholes, argument)
-            if not whole.is_known {
-                whole = declared_parameter(callee, index)
-            }
             var whole_parameter = fact_in(wholes, called, index)
-            join_into(whole_parameter, whole)
+            if callee.integer_parameters[index] == true {
+                join_an_integer_into(whole_parameter, whole)
+            } else {
+                join_into(whole_parameter, whole)
+            }
             var single = read_fact(floats, local_floats, argument)
             var single_parameter = fact_in(floats, called, index)
             join_into(single_parameter, single)
