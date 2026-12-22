@@ -130,13 +130,14 @@ func note_the_declaring_class(
 
 # ../../../../documentation/reflection.md#known-only-at-run-time
 func attribute_name_of_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): String {
+    var library_members = Symbols.LibraryMembers()
     var known = KnownCalls(context, values)
     var written = index.index
     var literal = values.key_name_of(written)
     if literal.class == String {
         return literal
     }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "name" {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == library_members.written(library_members.declaration_get_name) {
         var walked_name = walked_member_named_by(written.target)
         if not walked_name.is_empty {
             return walked_name

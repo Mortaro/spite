@@ -116,9 +116,10 @@ func entry_read_by(handed: Compiler.Expression): AbstractSyntaxTree.Shapes.Expre
 func an_entry_read(
     read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
 ): AbstractSyntaxTree.Shapes.Expressions.IndexExpression? {
+    var library_members = Symbols.LibraryMembers()
     fallback read.target
     fallback read.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback read.target.name == "declarations"
+    fallback read.target.name == library_members.dynamic_library_declarations
     fallback read.target.target
     return read
 }
@@ -215,6 +216,7 @@ func gather_inside(statement: Compiler.WrittenStatement, holder_name: String, ke
 
 # ../../../../documentation/foreign_libraries.md#opening-a-library
 func note_a_load(statement: Compiler.WrittenStatement, holder_name: String) {
+    var library_members = Symbols.LibraryMembers()
     var called: Compiler.Expression? = null
     if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         called = statement.value
@@ -226,7 +228,7 @@ func note_a_load(statement: Compiler.WrittenStatement, holder_name: String) {
     fallback called
     fallback called.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var callee = called.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "load_file"
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == library_members.dynamic_library_load_file
     fallback name_of_a_holder(callee.target) == holder_name
     fallback called.arguments.count == 1
     var file = values.key_name_of(called.arguments[0])
@@ -462,8 +464,9 @@ func only_calls_read(model: Model.ClassModel, holder_name: String): Boolean {
 }
 
 func is_the_holders_functions(expression: Compiler.Expression?, holder_name: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback expression
-    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == "declarations"
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == library_members.dynamic_library_declarations
     return name_of_a_holder(expression.target) == holder_name
 }
 

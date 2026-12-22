@@ -16,8 +16,9 @@ func walked_classes_or_values(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var literals = Literals(context, values)
-    fallback callee.name == "each" and call.arguments.count == 1
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var listed = callee.target
     var argument = call.arguments[0]
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -173,7 +174,8 @@ func walked_attributes(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "each" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var listed = callee.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return walked_attributes_of(call, listed)
@@ -954,12 +956,13 @@ func walked_receiver(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var listed = callee.target
     var names_the_attributes = listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "attributes"
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         names_the_attributes = listed.name == "attributes"
     }
-    if names_the_attributes and callee.name == "each" and call.arguments.count == 1 {
+    if names_the_attributes and callee.name == library_members.list_each and call.arguments.count == 1 {
         context.walker_of_the_listing = call.arguments[0]
     }
     var receiver = values.value_of(callee.target, null)

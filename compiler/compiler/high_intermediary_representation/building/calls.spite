@@ -524,15 +524,15 @@ func passed_form(
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    var is_a_map = name == "map" or name == "map_with_index"
+    var is_a_map = name == library_members.list_map or name == library_members.list_map_with_index
     var walks = owner.file.namespace == "List" or owner.file.namespace == "Range"
     if is_a_map and walks {
         var mapped_forms = PassedForms(context, values)
         return mapped_forms.mapped_call(receiver, owner, name, written)
     }
-    var is_a_form = name == "count" or name == "sum_by"
+    var is_a_form = name == library_members.written(library_members.list_count) or name == library_members.list_sum_by
     fallback is_a_form and written.count == 1
-    if name == "count" {
+    if name == library_members.written(library_members.list_count) {
         fallback owner.bound_types["$element_type"] or owner.file.namespace == "Range"
         var counting = owner.function_named(library_members.count_where)
         crash counting
@@ -889,7 +889,7 @@ func member_call(
     if made_default {
         return made_default
     }
-    if callee.name == "count" and call.arguments.is_empty {
+    if callee.name == library_members.written(library_members.list_count) and call.arguments.is_empty {
         var folded_count = questions.folded_function_count(callee.target)
         if folded_count {
             return folded_count
@@ -1420,7 +1420,8 @@ func described_parameter_of(expression: Compiler.Expression?, function: Model.Fu
 }
 
 func described_target_of(target: Compiler.Expression?, member_name: String, function: Model.FunctionModel): String {
-    var asks = member_name == "name" or member_name == "arguments"
+    var library_members = Symbols.LibraryMembers()
+    var asks = member_name == library_members.written(library_members.declaration_get_name) or member_name == library_members.written(library_members.declaration_get_arguments)
     fallback asks
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return function_parameter_named(target.name, function)
@@ -1490,7 +1491,8 @@ func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.
 
 # ../../../../documentation/programs.md#preloaded-files
 func volumes_preloaded(function: Model.FunctionModel): Compiler.Value? {
-    fallback function.name == "_has_volumes" and not function.has_a_body()
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.file_has_volumes and not function.has_a_body()
     var symbols = context.resolver.state.symbols
     var preloads = 0
     if symbols.preloads.holds_a_volume {

@@ -598,6 +598,7 @@ func note_a_loop_read(path: String) {
 }
 
 func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var templates = Templates(context, values)
     var walker_written = context.walker_of_the_listing
@@ -618,7 +619,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if folded_end {
         return folded_end
     }
-    if member.name == "count" {
+    if member.name == library_members.written(library_members.list_count) {
         var counting = Questions(context, values)
         var folded_count = counting.folded_function_count(member.target)
         if folded_count {
@@ -694,7 +695,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return function_value_member(member, target)
     }
     var names_a_symbol = target.value_type.is_a_walked_name and not target.value_type.is_nullable
-    if names_a_symbol and member.name == "name" {
+    if names_a_symbol and member.name == library_members.written(library_members.declaration_get_name) {
         return target
     }
     if member.name == "class" and not values.has_its_own_class(target) {
@@ -862,6 +863,7 @@ func described_by_the_parameter(
     asked: String,
     function: Model.FunctionModel,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var binding = function.binding_or_empty
     var bound_pattern = binding.pattern_or_empty
     var walk_copy = function.walk_copy_or_empty()
@@ -870,9 +872,9 @@ func described_by_the_parameter(
         return described_function_declaration(asked, function)
     }
     var integer = context.scalar_type("Integer")
-    if asked == "name" {
+    if asked == library_members.written(library_members.declaration_get_name) {
         return values.described_text(binding.member)
-    } else if asked == "index" {
+    } else if asked == library_members.written(library_members.declaration_get_index) {
         return HighIntermediaryRepresentation.Values.WholeNumber(integer, binding.member_index, false)
     } else if asked == "class" {
         return bound_class_object(function)
@@ -933,14 +935,15 @@ func member_declaration(class_key: String, listing: String, name: String): Compi
 }
 
 func described_function_declaration(asked: String, function: Model.FunctionModel): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var binding = function.binding_or_empty
     var bound_pattern = binding.pattern_or_empty
     var integer = context.scalar_type("Integer")
-    if asked == "name" {
+    if asked == library_members.written(library_members.declaration_get_name) {
         return values.described_text(bound_pattern.function)
     } else if asked == "hole" {
         return walked_member_text(function)
-    } else if asked == "index" {
+    } else if asked == library_members.written(library_members.declaration_get_index) {
         return HighIntermediaryRepresentation.Values.WholeNumber(integer, binding.member_index, false)
     } else if asked == "fingerprint" {
         var reflection = Reflection(context, values)
@@ -1608,9 +1611,10 @@ func through_the_shape(
 func asked_of_a_function_values_declaration(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var declared = member.target
     fallback declared.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and declared.name == "declaration"
-    fallback member.name == "name" or member.name == "arguments" or member.name == "returns"
+    fallback member.name == library_members.written(library_members.declaration_get_name) or member.name == library_members.written(library_members.declaration_get_arguments) or member.name == library_members.written(library_members.declaration_returns)
     var held = declared.target
     fallback held.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback known_local_function(held.name)

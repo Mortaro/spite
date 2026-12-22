@@ -370,10 +370,11 @@ func is_told(
     expression: Compiler.Expression,
     function_name: String,
 ): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback expression.callee
     fallback expression.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback expression.callee.name == "subscribe" or expression.callee.name == "unsubscribe"
+    fallback expression.callee.name == library_members.subscribe or expression.callee.name == library_members.unsubscribe
     var receiver_type = type_of_a_held_name(model, expression.callee.target, function_name)
     fallback receiver_type and receiver_type.kind == 'object' and not receiver_type.is_nullable
     var receiver_class = program.class_named(receiver_type.name)
@@ -547,7 +548,7 @@ func is_a_listing_member(expression: Compiler.Expression, name: String): Boolean
     var library_members = Symbols.LibraryMembers()
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var member = expression.name
-    var is_kept = member == library_members.list_append or member == "insert" or member == "count"
+    var is_kept = member == library_members.list_append or member == library_members.list_insert or member == library_members.written(library_members.list_count)
     fallback is_kept or member == "is_empty" or member == language_names.clear_name
     return is_the_name(expression.target, name)
 }

@@ -637,7 +637,21 @@ members of a class internal to the library (`Spite.Fault`, `Spite.Asserts`, `Spi
 no code outside the library may name), `Spite.Function`'s fields, and walk members, which a class does not list. A
 name every class may answer (`drop`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
 not to one class, and is a constant of `Model.LanguageNames`. A member the compiler writes itself
-(`_deep_copy_in`, `_function_list`) is named where it is written.
+(`_deep_copy_in`, `_function_list`) is named where it is written. Each text of the table, an internal intrinsic of
+`Spite.Fault` or `Spite.Settings` too, also stands in `Symbols.LibraryNames.relied_on`, so a library without it is
+refused at every compile.
+
+Only names that are no library member stay texts elsewhere: class names, command-line flags, the system's own
+routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, and the members the language gives a
+function value, a walk or a stored attribute rather than a library class (`instance`, `value`, `declaration`,
+`map_names`).
+
+### A getter's written name
+
+A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
+call is resolved, is the getter's written name: `library_members.written(library_members.list_count)` answers `count`,
+through `Model.AccessorNames.read_by`, the rule the language reads getters with. A name that is no getter is written
+as it is declared, so `library_members.list_each` is compared as it is.
 
 ## The resolver and the reflection builder
 
