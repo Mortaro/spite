@@ -26,6 +26,7 @@ func open_at(address: IpAddress, port: Integer): Boolean {
     _as_ipv6 = address.is_ipv6
     var family = address._system_family(_as_ipv6)
     var system_address = address._system_address(port, _as_ipv6)
+    fallback system_address
     var length = address._system_address_length(_as_ipv6)
     handle = _open_handle(family, _as_ipv6)
     var bound = handle != -1 and _bind(system_address, length)
@@ -43,9 +44,10 @@ func open_at(address: IpAddress, port: Integer): Boolean {
 }
 
 func send_to(address: IpAddress, port: Integer, bytes: Buffer): Boolean {
-    crash handle != -1
+    fallback handle != -1
     fallback not address.is_ipv6 or _as_ipv6
     var system_address = address._system_address(port, _as_ipv6)
+    fallback system_address
     var length = address._system_address_length(_as_ipv6)
     var counted = bytes.filled_bytes
     var sent = _send(system_address, length, bytes, counted)

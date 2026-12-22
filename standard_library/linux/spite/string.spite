@@ -1,6 +1,7 @@
 var _loopback_first_part = 127
 var _datagrams_closed_on_exec = 524290
 var _name_server_patience_milliseconds = 2000
+var _name_server_port = 53
 var _question_identifier = 21360
 var _name_pointer_marker = 192
 
@@ -141,10 +142,11 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
     var system = Linux.Kernel()
     var as_ipv6 = server.is_ipv6
     var family = server._system_family(as_ipv6)
+    var server_address = server._system_address(_name_server_port, as_ipv6)
+    fallback server_address
     var socket = system.socket(family, _datagrams_closed_on_exec, 17)
     fallback socket >= 0
     var question = _name_question(record_type)
-    var server_address = server._system_address(53, as_ipv6)
     var server_length = server._system_address_length(as_ipv6)
     var answers: List<IpAddress>? = null
     var attempt = 0
