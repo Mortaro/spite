@@ -1,0 +1,235 @@
+var library = Mapping.LibraryFile()
+var symbols: SymbolTable
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func WholeTypes(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func type_of_an_attribute(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    if declaration.declared_type {
+        var printer = Printers.Spite.TypePrinter(declaration.declared_type)
+        return printer.text()
+    }
+    return type_of_a_value(declaration.value, where)
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func type_of_a_value(value: Compiler.Expression?, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return type_of_a_call(value, where)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return type_of_a_list(value, where)
+    }
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(where)
+    return generated.type_of_a_value(value)
+}
+
+func type_of_a_list(
+    literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    var entry_type = ""
+    var index = 0
+    while index < literal.entries.count {
+        var entry = literal.entries[index]
+        var this_type = type_of_a_value(entry, where)
+        fallback not this_type.is_empty
+        fallback entry_type.is_empty or entry_type == this_type
+        entry_type = this_type
+        index = index + 1
+    }
+    fallback not entry_type.is_empty
+    return "List<{entry_type}>"
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func type_of_a_call(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(where)
+    var written = generated.made_type_of(call)
+    if written.is_empty or written.contains("<") {
+        return written
+    }
+    var class_file = symbols.find(written, where.namespace)
+    if not class_file {
+        return written
+    }
+    var tree = symbols.file_for(class_file.path)
+    fallback tree
+    var codegen_names = codegen_names_of(tree)
+    if codegen_names.is_empty {
+        return written
+    }
+    var constructor = constructor_of(tree)
+    fallback constructor
+    var given = List<String>()
+    var index = 0
+    while index < codegen_names.count {
+        var name = codegen_names[index]
+        var bound = type_given_to(constructor, name, call, where)
+        fallback not bound.is_empty
+        given.append(bound)
+        index = index + 1
+    }
+    var joined = given.join(", ")
+    return "{written}<{joined}>"
+}
+
+func codegen_names_of(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var names = List<String>()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
+            names.append(declaration.name)
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func constructor_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    var class_name = tree.class_name()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_constructor_of(class_name) {
+            return declaration
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func type_given_to(
+    constructor: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    var bound = ""
+    var index = 0
+    while index < constructor.parameters.count and index < call.arguments.count {
+        var parameter = constructor.parameters[index]
+        if takes_the_codegen_value(parameter.declared_type, name) {
+            var argument = call.arguments[index]
+            var given = type_of_an_argument(argument, where)
+            fallback not given.is_empty
+            if bound.is_empty or decimal_rank(given) > decimal_rank(bound) {
+                bound = given
+            }
+        }
+        index = index + 1
+    }
+    return bound
+}
+
+func takes_the_codegen_value(written: Compiler.Type?, name: String): Boolean {
+    fallback written
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.path.count == 1
+    var first = written.path.first
+    crash first.class == String
+    return first == name
+}
+
+func type_of_an_argument(value: Compiler.Expression?, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and value.operator == 'minus' {
+        return type_of_an_argument(value.operand, where)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and value.kind == 'keyword_this' {
+        return where.class_name()
+    }
+    return type_of_a_value(value, where)
+}
+
+# ../../../documentation/collections.md#a-range-of-numbers
+func decimal_rank(written: String): Integer {
+    if written == "Double" {
+        return 2
+    }
+    if written == "Float" {
+        return 1
+    }
+    return 0
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var made = List<String>()
+    var start = 0
+    var index = 0
+    while index < written.length {
+        var character = written.slice(index, index + 1)
+        crash character.class == String
+        if character == "<" or character == ">" or character == "," or character == " " or character == "?" {
+            var name = written.slice(start, index)
+            crash name.class == String
+            var qualified = qualified_name_of(name, where)
+            made.append(qualified)
+            made.append(character)
+            start = index + 1
+        }
+        index = index + 1
+    }
+    var length = written.length
+    var rest = written.slice(start, length)
+    crash rest.class == String
+    var qualified_rest = qualified_name_of(rest, where)
+    made.append(qualified_rest)
+    return made.join("")
+}
+
+func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    if name.is_empty {
+        return name
+    }
+    var class_file = symbols.find(name, where.namespace)
+    if class_file and not library.holds(class_file.path) {
+        return class_file.namespace
+    }
+    return name
+}
+
+# ../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
+func type_the_kept_locals(reader: AbstractSyntaxTree.Shapes.SourceFile) {
+    var index = 0
+    while index < reader.live_given.count {
+        var entry = reader.live_given[index]
+        var bar = entry.index_of("|")
+        crash bar.class == Integer
+        var length = entry.length
+        var name = entry.slice(0, bar)
+        var value = entry.slice(bar + 1, length)
+        crash name.class == String
+        crash value.class == String
+        type_a_kept_local(reader, name, value)
+        index = index + 1
+    }
+}
+
+func type_a_kept_local(reader: AbstractSyntaxTree.Shapes.SourceFile, name: String, value: String) {
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
+    var index = 0
+    while index < reader.declarations.count {
+        var declaration = reader.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
+            var given = generated.parsed_expression(value, declaration.line)
+            var written = type_of_a_value(given, reader)
+            fallback not written.is_empty
+            declaration.value = generated.parsed_expression("List<{written}>()", declaration.line)
+        }
+        index = index + 1
+    }
+}

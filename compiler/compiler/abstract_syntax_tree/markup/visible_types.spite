@@ -7,6 +7,7 @@ var nullable = List<String>()
 var given_in_blocks = List<String>()
 var block_depth = -1
 var local_types = Dictionary<String, String>()
+var local_values = Dictionary<String, String>()
 var typing_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 
 # ../../../../documentation/markup.md#an-expression-as-a-child
@@ -65,6 +66,7 @@ func learn_the_function(function: AbstractSyntaxTree.Shapes.Declarations.Functio
     taken = List<String>()
     given_in_blocks = List<String>()
     local_types = Dictionary<String, String>()
+    local_values = Dictionary<String, String>()
     function.parameters.each(learn_a_parameter)
     learn_a_block(function.body)
 }
@@ -123,12 +125,43 @@ func learn_a_local_type(local: AbstractSyntaxTree.Shapes.Statements.VariableStat
     if local.declared_type {
         var printer = Printers.Spite.TypePrinter(local.declared_type)
         local_types[local.name] = printer.text()
+        local_values[local.name] = ""
         return
     }
     var typing = GeneratedMembers(typing_file)
     var written = typing.type_of_a_value(local.value)
     fallback not written.is_empty
     local_types[local.name] = written
+    local_values[local.name] = value_that_types(local.value, written)
+}
+
+# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func value_that_types(value: Compiler.Expression?, written: String): String {
+    fallback value
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback not value.arguments.is_empty and not written.contains("<") and written != "Boolean"
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
+# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
+func is_typed_by_its_value(name: String): Boolean {
+    var value = local_values[name]
+    fallback value.class == String
+    return not value.is_empty
+}
+
+# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
+func check_a_kept_local(name: String, lines: List<String>) {
+    if is_typed_by_its_value(name) {
+        lines.append("crash {name}")
+        return
+    }
+    var written = local_types[name]
+    crash written.class == String
+    if not written.ends_with("?") {
+        lines.append("crash {name}.class == {written}")
+    }
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

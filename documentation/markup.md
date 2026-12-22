@@ -353,8 +353,19 @@ is left as it is. In `_live_0()` this is a local holding the value, declared wit
 parameter of the setter the tag's file writes for that prop when it has one, else the attribute's own type. Nothing is read
 from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
 the brace is read as the prop wants it, as it is when the tag is first made.
-An attribute whose default leaves out a class's codegen value (`var position = Vector3(0.0, 1.0, 0.0)`) names no whole
-type, so there the local is declared without one and takes the class of the value.
+
+### A type the compiler writes is whole
+
+Code the compiler makes for a brace names types: the list a watcher listens to, the object a brace reads through, the
+value given to a prop, a local kept for the children. It never writes a type you could not write there. An attribute or a
+local that takes its type from `Vector3(1.5, 2.0, 3.0)` is written in that code as `Vector3<Float>`: a class's codegen
+values are read from the numbers, texts and `true` or `false` its constructor is given, as they are where you wrote the
+call. So `[Vector3(1.5, 2.0, 3.0)]` in a live loop, a class of your own with a codegen value, and a local made inside an
+`if` all work without the `<Float>`.
+
+Where an argument does not say its type by itself (`Vector3(width, 2.0, 3.0)`), a value given to a prop takes the class of
+the value, and an object or list a brace reads through is not followed, which the compiler notes. A local kept for the
+children still needs its `<Float>` written there.
 
 ### A read the compiler cannot follow
 

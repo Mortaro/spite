@@ -20,10 +20,12 @@ var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var grown_before = List<List<Compiler.Declaration>>()
 var symbols: SymbolTable
+var whole: WholeTypes
 
 # ../../../documentation/markup.md#another-objects-attribute
 func LiveWatches(starting_symbols: SymbolTable) {
     symbols = starting_symbols
+    whole = WholeTypes(starting_symbols)
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
@@ -49,7 +51,9 @@ func watch_the_paths(paths: List<String>) {
             reader.live_key_tags = written.live_key_tags
             reader.live_passed = written.live_passed
             reader.live_passed_tags = written.live_passed_tags
+            reader.live_given = written.live_given
             type_the_passed_lists(reader)
+            whole.type_the_kept_locals(reader)
             type_the_given_values(reader)
             watch_the_telling_setters(reader)
             if not reader.live_watches.is_empty {
@@ -83,7 +87,7 @@ func type_a_passed_list(
     var written = attribute_type(tagged, "children")
     var item = item_of(written, "List<")
     fallback not item.is_empty
-    var qualified = qualified_of(item, tagged)
+    var qualified = whole.qualified_type_of(item, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
     var made = generated.parsed_expression("List<{qualified}>()", declaration.line)
     declaration.value = made
@@ -115,8 +119,8 @@ func type_a_given_value(reader: AbstractSyntaxTree.Shapes.SourceFile, statements
     var tagged = class_tree_of(tag, reader)
     fallback tagged
     var written = type_a_write_takes(tagged, statements.last.target.name)
-    fallback not written.is_empty and not leaves_out_a_codegen_value(written, tagged)
-    var qualified = qualified_type_of(written, tagged)
+    fallback not written.is_empty
+    var qualified = whole.qualified_type_of(written, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
     var made = generated.parsed_declarations("var live_value: {qualified}", given.line)
     fallback made.first and made.first.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
@@ -148,84 +152,6 @@ func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
         index = index + 1
     }
     return attribute_type(tagged, name)
-}
-
-# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
-func leaves_out_a_codegen_value(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    var parted = written.replace(">", ",").replace("?", ",").replace(" ", ",")
-    var opened = parted.split("<")
-    var index = 0
-    while index < opened.count {
-        var piece = opened[index]
-        var names = piece.split(",")
-        var bare_count = names.count
-        if index < opened.count - 1 {
-            bare_count = bare_count - 1
-        }
-        var place = 0
-        while place < bare_count {
-            var name = names[place]
-            crash name.class == String
-            if may_take_a_codegen_value(name, where) {
-                return true
-            }
-            place = place + 1
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func may_take_a_codegen_value(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    fallback not name.is_empty
-    var class_file = class_file_of(name, where)
-    fallback class_file
-    var tree = symbols.file_for(class_file.path)
-    if not tree {
-        return true
-    }
-    return tree.declarations.any(is_a_codegen_value)
-}
-
-func is_a_codegen_value(declaration: Compiler.Declaration): Boolean {
-    return declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
-}
-
-# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
-func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var made = List<String>()
-    var start = 0
-    var index = 0
-    while index < written.length {
-        var character = written.slice(index, index + 1)
-        crash character.class == String
-        if character == "<" or character == ">" or character == "," or character == " " or character == "?" {
-            var name = written.slice(start, index)
-            crash name.class == String
-            var qualified = qualified_name_of(name, where)
-            made.append(qualified)
-            made.append(character)
-            start = index + 1
-        }
-        index = index + 1
-    }
-    var length = written.length
-    var rest = written.slice(start, length)
-    crash rest.class == String
-    var qualified_rest = qualified_name_of(rest, where)
-    made.append(qualified_rest)
-    return made.join("")
-}
-
-func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    if name.is_empty {
-        return name
-    }
-    var class_file = class_file_of(name, where)
-    if class_file and not library.holds(class_file.path) {
-        return class_file.namespace
-    }
-    return name
 }
 
 # ../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
@@ -385,13 +311,13 @@ func watch_a_root(
     var seen = "_live_seen_{piece}_{place}"
     var item = item_of(written, "List<")
     if not item.is_empty {
-        var qualified = qualified_of(item, where)
+        var qualified = whole.qualified_type_of(item, where)
         watch_a_collection(lines, watching, piece, root, place, "List<{qualified}>", "ListChange<{qualified}>")
         return
     }
     var pair = item_of(written, "Dictionary<")
     if not pair.is_empty {
-        var qualified = qualified_of(pair, where)
+        var qualified = whole.qualified_type_of(pair, where)
         watch_a_collection(
             lines,
             watching,
@@ -417,7 +343,7 @@ func watch_a_root(
     fallback not names.is_empty
     prepare(watched, names)
     names.each(heard.append)
-    var qualified = qualified_of(written, where)
+    var qualified = whole.qualified_type_of(written, where)
     lines.append("var {seen}: {qualified}? = null")
     watching.append("    var watched_{place} = {root}")
     watching.append("    var earlier_{place} = {seen}")
@@ -475,7 +401,7 @@ func follow_a_local(
     fallback not names.is_empty
     prepare(watched, names)
     names.each(heard.append)
-    var qualified = qualified_of(written, where)
+    var qualified = whole.qualified_type_of(written, where)
     var followed = "_live_followed_{piece}_{name}"
     lines.append("var {followed} = List<{qualified}>()")
     lines.append("")
@@ -584,7 +510,7 @@ func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile):
     var length = written.length
     var given = written.slice(start + 1, length - 1)
     crash given.class == String
-    var qualified = qualified_of(given, where)
+    var qualified = whole.qualified_type_of(given, where)
     return "Spite.TreeNode<{qualified}>"
 }
 
@@ -703,12 +629,11 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
 }
 
 func attribute_type(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
-    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(tree)
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
-            return generated.type_of_an_attribute(declaration)
+            return whole.type_of_an_attribute(declaration, tree)
         }
         index = index + 1
     }
@@ -747,24 +672,6 @@ func class_tree_of(
     fallback class_file
     fallback not library.holds(class_file.path)
     return symbols.file_for(class_file.path)
-}
-
-# ../../../documentation/markup.md#another-objects-attribute
-func qualified_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var parts = written.split(", ")
-    var qualified = List<String>()
-    var index = 0
-    while index < parts.count {
-        var part = parts[index]
-        var class_file = class_file_of(part, where)
-        if class_file and not library.holds(class_file.path) {
-            qualified.append(class_file.namespace)
-        } else {
-            qualified.append(part)
-        }
-        index = index + 1
-    }
-    return qualified.join(", ")
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
