@@ -150,7 +150,7 @@ func gather_a_conversion(
 
 func gather_a_call(call: Values.Call, found: List<String>, found_keys: Dictionary<String, Boolean>): Boolean {
     var key = call.function.key()
-    if call.function.name == "_read_value" {
+    if call.function.name == "_read_value" and not call.function.has_a_body() {
         return gather_a_place("items:{call.function.owner}", found, found_keys)
     }
     fallback bodies.contains(key)
@@ -665,7 +665,7 @@ func visit_a_call(call: Values.Call) {
     called_keys[key] = true
     var arguments = places_of(call.arguments)
     hand_the_parameters(key, call.arguments)
-    if call.function.name == "_write_value" {
+    if call.function.name == "_write_value" and not call.function.has_a_body() {
         var stored = arguments.last()
         var items = place("items:{call.function.owner}")
         if stored {
@@ -676,7 +676,7 @@ func visit_a_call(call: Values.Call) {
     }
     visited = -1
     fallback is_a_function(call.value_type)
-    if call.function.name == "_read_value" {
+    if call.function.name == "_read_value" and not call.function.has_a_body() {
         visited = place("items:{call.function.owner}")
         return
     }
