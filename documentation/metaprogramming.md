@@ -587,6 +587,10 @@ if phase.returns == Boolean {
 }
 ```
 
+A walk over a class's functions meets every function that it has, with the getters, setters, `equals`, `copy` and `deep_copy` the compiler writes. `phase.arguments.count`
+and `phase.arguments.is_empty` are decided in each copy as well, so `fallback phase.arguments.is_empty` at the top keeps only the functions called without
+arguments.
+
 ### Templates over arguments
 
 With an `Argument`, you compute the arguments of a call. Call it in the plural, as the arguments:

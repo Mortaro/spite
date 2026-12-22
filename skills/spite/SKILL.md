@@ -285,7 +285,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `FunctionDeclaration` (`run_phase_each(phase: ...)` walks the `<phase>_each` functions its name says, called as
   `system.phase_each(...)`, which the copy for `update_each` fills to `update_each`, refused if the class also has a
   `phase_each` of its own; used whole, `phase` is that function's `FunctionDeclaration` and a member
-  parameter its member's declaration, with `.name` the text) or `Argument` (spread as
+  parameter its member's declaration, with `.name` the text; a walk over functions meets every one, the compiler's getters,
+  setters, `equals`, `copy` and `deep_copy` too, and `phase.returns == T`, `phase.arguments.count` and `.is_empty` are
+  decided in each copy, so `fallback phase.arguments.is_empty` keeps the ones called bare) or `Argument` (spread as
   `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
   (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
