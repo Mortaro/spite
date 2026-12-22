@@ -1,0 +1,92 @@
+# ../../../documentation/optimizations.md#a-function-nothing-reaches-any-more-is-not-written
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var copied = Dictionary<String, Boolean>()
+var reached = Dictionary<String, Boolean>()
+var reached_copies = Dictionary<String, Boolean>()
+var waiting = List<LowIntermediaryRepresentation.LowFunction>()
+var waiting_copies = List<LowIntermediaryRepresentation.LowFunction>()
+
+func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func transformed() {
+    program.lowered_functions.each(note_a_function)
+    crash by_key.contains(program.entry)
+    var copies = LowIntermediaryRepresentation.AloneCopies(program)
+    copies.find()
+    copied = copies.copied
+    var named = program.keys_the_runtime_names()
+    named.each(reach)
+    while not waiting.is_empty() or not waiting_copies.is_empty() {
+        follow_a_function()
+        follow_a_copy()
+    }
+    program.lowered_functions.each(count_alone_where_only_a_copy_is_reached)
+    var every = program.lowered_functions
+    program.left_out_functions = every.filter(is_unreached)
+    program.lowered_functions = every.filter(is_reached)
+}
+
+func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    by_key[function.key] = function
+}
+
+func follow_a_function() {
+    var function = waiting.remove_last()
+    fallback function
+    follow(function, function.counts_alone)
+}
+
+func follow_a_copy() {
+    var function = waiting_copies.remove_last()
+    fallback function
+    follow(function, true)
+}
+
+# ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
+func follow(function: LowIntermediaryRepresentation.LowFunction, counts_alone: Boolean) {
+    var names = LowIntermediaryRepresentation.NamedFunctions(function)
+    names.pointed_at.each(reach)
+    if counts_alone {
+        names.called.each(reach_from_alone_code)
+    } else {
+        names.called.each(reach)
+    }
+}
+
+func reach_from_alone_code(key: String) {
+    if not copied.contains(key) {
+        reach(key)
+        return
+    }
+    fallback not reached_copies.contains(key)
+    var function = by_key[key]
+    fallback function
+    reached_copies[key] = true
+    waiting_copies.append(function)
+}
+
+func reach(key: String) {
+    fallback not reached.contains(key)
+    var function = by_key[key]
+    fallback function
+    reached[key] = true
+    waiting.append(function)
+}
+
+func count_alone_where_only_a_copy_is_reached(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback reached_copies.contains(function.key) and not reached.contains(function.key)
+    function.counts_alone = true
+}
+
+func is_reached(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    return reached.contains(function.key) or reached_copies.contains(function.key)
+}
+
+func is_unreached(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var kept = is_reached(function)
+    return not kept
+}

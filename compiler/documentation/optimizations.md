@@ -7087,6 +7087,49 @@ func Serve() {
 }
 ```
 
+## A function nothing reaches any more is not written
+
+A small function is written into the code that calls it, and once every call of it is gone the function itself is
+left over. So once every other low pass has run, the compiler starts at the program's entry, follows every name the
+written code still holds, and leaves out each function it never came to (mortaro/spite#1164). It follows the calls, the
+functions whose address the code takes (a function value, a class's row in a table of calls, a callback handed to a
+foreign library, work handed to a thread) and the start of every thread. It starts from the entry and from what the
+runtime itself names: the handler of a native fault, the gate a crash goes through and the reload's own functions
+(`LoweredProgram.keys_the_runtime_names`).
+
+A function that [counts plainly in code one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly) is
+written twice, once for that code and once for the rest. When only code one thread runs still calls it, the copy that
+counts atomically has no caller, and only the plain one is written, under the function's own name.
+
+**When it applies:** to every function of an ordinary or a release build, the standard library's included.
+
+**When it does not:** a function whose address is taken anywhere in code that is reached is kept, called or not, since
+the compiler does not guess what a holder of the address does with it. A `--hot-reload` build, the REPL and a
+development build keep every function they build, since a later line may call any of them.
+
+**What a program can observe:** nothing it prints. A crash inside code written into its caller still names the function
+it was written in, with its file and line
+([failure.md](../../documentation/failure.md#what-a-crash-reports)). The
+function is not in the `.functions` map either, nor in `--low-ir`; `--optimization-report` still lists its drops. The
+executable is smaller: what nothing reaches is half the code of a program that prints one line, a third of the test
+runner's and an eighth of the compiler's.
+
+```spite
+var console = Console()
+
+func Doubling() {
+    var twice = doubled(21)
+    console.print(twice)
+}
+
+func doubled(number: Integer): Integer {
+    return number * 2
+}
+```
+
+`doubled` is written into `Doubling`, and the executable holds no function of its own for it
+(`tests/a_function_inlined_everywhere_is_not_written`).
+
 ## Identical functions are folded into one
 
 Once every other low pass has run, the compiler compares the functions it is about to write, instruction by

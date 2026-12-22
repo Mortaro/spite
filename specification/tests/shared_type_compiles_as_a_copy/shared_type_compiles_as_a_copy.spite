@@ -8,21 +8,22 @@ var program = Program()
 var written = ""
 
 func SharedTypeCompilesAsACopy() {
+    var path = program.executable_path()
+    crash path
+    var times = path.length()
     var button = Framework.Button()
     var label = Framework.Label()
-    var shared = shown(button)
-    var copied = shown_by_copy(button)
+    var shared = shown(button, times)
+    var copied = shown_by_copy(button, times)
     console.print(shared, copied)
-    var shared_label = shown(label)
-    var copied_label = shown_by_copy(label)
+    var shared_label = shown(label, times)
+    var copied_label = shown_by_copy(label, times)
     console.print(shared_label, copied_label)
-    var picked_shared = picked(button, label, false)
-    var picked_copy = picked_by_copy(button, label, false)
+    var picked_shared = picked(button, label, times)
+    var picked_copy = picked_by_copy(button, label, times)
     var picked_shared_text = picked_shared.render()
     var picked_copy_text = picked_copy.render()
     console.print(picked_shared_text, picked_copy_text)
-    var path = program.executable_path()
-    crash path
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var text_path: Path? = low_path
@@ -48,24 +49,36 @@ func SharedTypeCompilesAsACopy() {
     console.print("same:", shared_body == copied_body, picked_body == picked_copy_body)
 }
 
-func shown(component: Framework.Component): String {
+func shown(component: Framework.Component, times: Integer): String {
+    if times > 0 {
+        return shown(component, times - 1)
+    }
     return component.render()
 }
 
-func shown_by_copy(component: Drawn): String {
+func shown_by_copy(component: Drawn, times: Integer): String {
+    if times > 0 {
+        return shown_by_copy(component, times - 1)
+    }
     return component.render()
 }
 
-func picked(first: Framework.Component, second: Framework.Component, takes_the_first: Boolean): Framework.Component {
-    if takes_the_first {
+func picked(first: Framework.Component, second: Framework.Component, times: Integer): Framework.Component {
+    if times < 0 {
         return first
+    }
+    if times > 0 {
+        return picked(first, second, times - 1)
     }
     return second
 }
 
-func picked_by_copy(first: Drawn, second: Drawn, takes_the_first: Boolean): Drawn {
-    if takes_the_first {
+func picked_by_copy(first: Drawn, second: Drawn, times: Integer): Drawn {
+    if times < 0 {
         return first
+    }
+    if times > 0 {
+        return picked_by_copy(first, second, times - 1)
     }
     return second
 }
@@ -86,9 +99,17 @@ func body_with_stops_alike(function_name: String): String {
             var sited = line.split(" | site: ")
             var instruction = sited[0]
             crash instruction
-            body.append(instruction)
+            var named_alike = instruction.replace("_by_copy", "")
+            var words = named_alike.split(" ")
+            var kept_words = words.filter(is_no_line_number)
+            var line_alike = kept_words.join(" ")
+            body.append(line_alike)
         }
         index = index + 1
     }
     return body.join("\n")
+}
+
+func is_no_line_number(word: String): Boolean {
+    return not word.starts_with("line=")
 }

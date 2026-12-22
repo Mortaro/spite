@@ -41,16 +41,12 @@ func reach(key: String) {
 }
 
 func follow_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
-    var block_index = 0
-    while block_index < function.blocks.count() {
-        var block = function.blocks[block_index]
-        block.instructions.each(follow_an_instruction)
-        block_index = block_index + 1
-    }
+    var names = LowIntermediaryRepresentation.NamedFunctions(function)
+    var named = names.every()
+    named.each(follow_a_name)
 }
 
-func follow_an_instruction(instruction: Compiler.Instruction) {
-    var called = called_key(instruction)
+func follow_a_name(called: String) {
     fallback not called.is_empty()
     var function = by_key[called]
     fallback function
@@ -58,19 +54,6 @@ func follow_an_instruction(instruction: Compiler.Instruction) {
         count_atomically(function)
     }
     reach(called)
-}
-
-func called_key(instruction: Compiler.Instruction): String {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return instruction.function
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        return instruction.function
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
-        return instruction.entry
-    }
-    return ""
 }
 
 func count_atomically(function: LowIntermediaryRepresentation.LowFunction) {

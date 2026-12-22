@@ -36,35 +36,8 @@ func run(profile: List<String>, built: Dictionary<String, Boolean>) {
 
 func note_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) {
     lowered[function.key] = true
-    var called = List<String>()
-    var block_index = 0
-    while block_index < function.blocks.count() {
-        var block = function.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count() {
-            var instruction = block.instructions[index]
-            var key = called_by(instruction)
-            if not key.is_empty() and not called.contains(key) {
-                called.append(key)
-            }
-            index = index + 1
-        }
-        block_index = block_index + 1
-    }
-    callees[function.key] = called
-}
-
-func called_by(instruction: Compiler.Instruction): String {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return instruction.function
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        return instruction.function
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
-        return instruction.entry
-    }
-    return ""
+    var names = LowIntermediaryRepresentation.NamedFunctions(function)
+    callees[function.key] = names.every()
 }
 
 # ../../documentation/development_builds.md#what-is-written-whole-at-the-start
