@@ -451,12 +451,16 @@ func decimal_rank(taken: Model.Type): Integer {
     return 0
 }
 
-func bound_inside_a_known(written: Compiler.Type?, name: String, given: Model.Type): Model.Type? {
+func bound_inside_a_known(
+    written: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    name: String,
+    given: Model.Type,
+): Model.Type? {
     fallback not given.is_nothing
     return bound_inside(written, name, given)
 }
 
-func bound_inside(written: Compiler.Type?, name: String, given: Model.Type): Model.Type? {
+func bound_inside(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String, given: Model.Type): Model.Type? {
     if names_the_generic(written, name) {
         return given.present()
     }
@@ -531,12 +535,12 @@ func bound_inside_a_function(
     return bound_inside(answered.type_reference, name, signature.answer)
 }
 
-func bound_to_nothing(written: Compiler.Type?, name: String): Model.Type? {
+func bound_to_nothing(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Model.Type? {
     fallback names_the_generic(written, name)
     return Model.Type('nothing', "")
 }
 
-func names_the_generic(written: Compiler.Type?, name: String): Boolean {
+func names_the_generic(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
     if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
         var joined = written.path.join(".")
         return joined == name

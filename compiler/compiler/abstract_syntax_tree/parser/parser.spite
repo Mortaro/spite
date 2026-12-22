@@ -277,7 +277,7 @@ func generic_declaration(): AbstractSyntaxTree.Shapes.Declarations.GenericDeclar
         return empty_generic(start.line)
     }
     var name_token = advance()
-    var bound: Compiler.Type? = null
+    var bound: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         bound = type_reference()
@@ -288,7 +288,7 @@ func generic_declaration(): AbstractSyntaxTree.Shapes.Declarations.GenericDeclar
 }
 
 func empty_generic(line: Integer): AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-    var no_bound: Compiler.Type? = null
+    var no_bound: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var written = AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration("", no_bound)
     written.line = line
     return written
@@ -468,7 +468,7 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
         return empty_type_member
     }
     var name = advance()
-    var result: Compiler.Type? = null
+    var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         result = type_reference()
@@ -478,14 +478,14 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
 }
 
 func get_empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
-    var no_result: Compiler.Type? = null
+    var no_result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     return AbstractSyntaxTree.Shapes.Types.TypeMember("", no_result)
 }
 
 func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     var start = advance()
     var name = name_expected()
-    var declared: Compiler.Type? = null
+    var declared: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         declared = type_reference()
@@ -520,7 +520,7 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     } else {
         keep_unfit('function_parameters')
     }
-    var result: Compiler.Type? = null
+    var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         result = type_reference()
@@ -700,7 +700,7 @@ func statement(): Compiler.WrittenStatement {
 func variable_statement(): Compiler.WrittenStatement {
     var start = advance()
     var name = name_expected()
-    var declared: Compiler.Type? = null
+    var declared: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         declared = type_reference()
@@ -1621,11 +1621,11 @@ func text_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression {
     return text
 }
 
-func type_reference(): Compiler.Type {
+func type_reference(): AbstractSyntaxTree.Shapes.Types.NamedType {
     return type_at('type')
 }
 
-func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): Compiler.Type {
+func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): AbstractSyntaxTree.Shapes.Types.NamedType {
     var quiet = quiet_type()
     if quiet {
         return quiet
@@ -1634,7 +1634,7 @@ func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): Compiler.Type {
     return AbstractSyntaxTree.Shapes.Types.NamedType(no_path, no_arguments)
 }
 
-func quiet_type(): Compiler.Type? {
+func quiet_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
     var token = current()
     var kind = token.kind
     if kind == 'class_name' or kind == 'generic_name' or kind == 'name' {
@@ -1643,7 +1643,7 @@ func quiet_type(): Compiler.Type? {
     return null
 }
 
-func named_type_after(): Compiler.Type {
+func named_type_after(): AbstractSyntaxTree.Shapes.Types.NamedType {
     var first = advance()
     var path = List<String>()
     path.append(first.text)
