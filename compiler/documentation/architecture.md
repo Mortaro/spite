@@ -516,7 +516,7 @@ replaces code and state the build cannot see:
 | `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
 | `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
 | `frees_every_cycle_at_the_end` | `lowering.spite` | true |
-| `passes_foreign_faults` | `lowering.spite` (the fault handler) | false: a fault is reported, never passed back to a foreign caller |
+| `runs_swapped_code` | `lowering.spite` (the fault handler) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
 
@@ -879,7 +879,8 @@ called from C takes first, the entry, a thread primitive's and a C runtime routi
 import, what runs right before a foreign call (its arguments follow the convention table,
 [below](#a-foreign-call-follows-the-convention-table)), and the bytes a crash rescue runs
 first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
-from and whether imports and library functions share one table. The emitter holds the system, never its state, so
+from, whether imports and library functions share one table, and whether the system walks frames by tables and how
+they are written ([below](#the-unwind-data-of-swapped-code)). The emitter holds the system, never its state, so
 nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
 its labels (a text the crash reports share written once), the foreign slots and their names, the read-only labels
 from a page on, the pointers and slots filled, and the code's references to them patched. An executable format
@@ -982,6 +983,19 @@ A plan that swaps code chooses `Slotted` and `OwnSlots`, a held development buil
 the same plain translation, mortaro/spite#946), and every other plan `Direct` and `Registers`, which write the bytes
 a release build wrote before.
 
+### A thread reserves the stack its frames need
+
+A `ValueAllocation` also says how much stack a thread reserves (`reserved_stack`, D4530, mortaro/spite#1179): 64 MiB
+where values live in registers, and 1 GiB where each has its own slot, whose frames were measured up to a hundred
+times as big (17 KB for a function of 300 values, which reached 3,800 calls deep in 64 MiB). Reserved stack is address
+space: a page takes memory once the thread touches it.
+
+A Windows executable names the number in its header (`SizeOfStackReserve`), which the first thread and every thread
+started with no size of its own get, a foreign library's too. A Linux build maps it for each thread it starts
+([below](#the-linux-target)). The first thread's stack is the kernel's, which keeps only 128 MiB free under it, so a
+build that reserves more maps the first thread a region like the others' and moves to it before the entry runs; where
+the system refuses the region the thread stays on the kernel's stack.
+
 ### The allocator keeps its blocks plainly or walkably
 
 The small-block allocator each target writes (`small_blocks.spite`) keeps its chunks and large blocks through a
@@ -1066,7 +1080,7 @@ on Linux too, and `fs` is left to the C library (D4849). The start routine
 `arch_prctl(ARCH_SET_GS)`: its identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and
 leaves with what the entry answers.
 Before that it raises its own stack limit (`RLIMIT_STACK`, read with `getrlimit` and written with `setrlimit`) to the
-64 MiB a Windows build reserves for every thread and a Linux build maps for each thread it starts, never above the
+64 MiB a release build [reserves for every thread](#a-thread-reserves-the-stack-its-frames-need), never above the
 hard limit and never lowering a higher one: the first thread's stack grows to the limit as it is used, so a deep
 expression needs the same room on both systems, not the 8 MiB a shell usually gives (#918).
 A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
@@ -1109,7 +1123,7 @@ primitives it is made of are low instructions (D4432): `StartThread`, `JoinThrea
 `ThreadPrimitive` (`lock`, `unlock`, `wait_on_condition`, `wake_one_on_condition`, `wake_all_on_condition`,
 `let_the_thread_go`, `clock_ticks`, `clock_frequency`, `processor_count` and `pause`). Each target gives them its
 system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `CreateThread` maps one region per thread (a guard
-page, a 64 MiB stack as a Windows build reserves, a 256 KiB signal stack and the thread's 8 KiB block, its record at
+page, the stack [each build reserves](#a-thread-reserves-the-stack-its-frames-need), a 256 KiB signal stack and the thread's 8 KiB block, its record at
 `0x1F00`) and starts it with `clone` (`CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|
 CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` is zero, for the C library's state
 to come, and it puts its block in `gs` itself, keeps its identity at `0x48`, sets its signal stack, calls the entry
@@ -1242,7 +1256,7 @@ that reaches the bottom of a thread with no Spite frame on the way. All three ca
 (`fault_report_writing.spite`), which steps a copy of the faulting context out frame by frame with the same tables
 (`RtlLookupFunctionEntry`, `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
 Spite function (an entry of the program's own image that names `_frame_handler`), since `rbp` in a resumable
-function is its heap frame. Code a reload swapped in has no entries: an address inside a reload's place record
+function is its heap frame. On Linux code a reload swapped in has no entries: an address inside a reload's place record
 (hot_reload.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
 the same frames (mortaro/spite#874). A stop's
@@ -1255,6 +1269,20 @@ maps the `.functions` file to read it in place, so no report allocates
 `fault_report_writing.spite`, one for every target. An
 unwinding by Microsoft's C++ runtime carries the thrown exception's record inside its own, and the report names
 that one.
+
+### The unwind data of swapped code
+
+Windows ends a program without a word when a fault, left to a foreign library, meets a frame it knows nothing of, so
+the code of a reload brings the same data as the executable's; Linux walks frames by their frame pointers and needs
+none (`SystemEmitting.unwinds_by_tables`). The reload library (`reload_library.spite`) writes an
+unwind record for the functions it copies: the address of the record before it, where its code starts and ends, how
+many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
+reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
+`table.unwind`. At its start the program names `_swapped_function_entry` to the system
+(`RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
+room; the system asks it for an address no loaded file holds, and it walks the records and answers the entry, or
+nothing. A foreign fault then finds `_frame_handler` at a swapped function's frame as at any other
+(mortaro/spite#1178), and the walk of a report steps out of a swapped resumable function too.
 
 ## How the compiler is built
 

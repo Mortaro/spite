@@ -6,6 +6,7 @@ var system_imports = List<List<String>>()
 var system_fixups = List<Generators.X64.Fixup>()
 var fault_unblocking = List<Integer>()
 var imports_share_one_table = false
+var unwinds_by_tables = true
 
 # ../../../documentation/hot_reload.md#system-functions-a-reload-adds
 func reload_library_of(from_the_library: Boolean): String {
@@ -25,6 +26,17 @@ func entry_offset(state: Generators.X64.EmitterState): Integer {
     var found = state.function_offsets[state.program.entry]
     crash found.class == Integer
     return found
+}
+
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func unwind_tables_of(
+    tables: Generators.X64.UnwindTables,
+    text_address: Integer,
+    table_address: Integer,
+    handler_address: Integer,
+): Buffer {
+    var information = UnwindInformation(tables)
+    return information.written(text_address, table_address, handler_address)
 }
 
 # ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
