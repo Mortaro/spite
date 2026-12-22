@@ -1299,6 +1299,15 @@ takes the fix in the file as it is written, and the tags around it stay tags (`f
 statement that holds a tag, and an `if` that only guards the statements after it, which would move them, are told
 as errors instead, except the ones below.
 
+### A fix of one value reaches a tag
+
+A fix found after building that only rewrites one value, a call, a member, a comparison or a literal, is written into
+that value's own place in the file even on a line that holds a tag: in a prop, a brace or a statement among the tags.
+Only that value's text changes, and the tag around it stays as its author wrote it, so
+`<Label count={_count.sum(1)} text={'calm'} />` becomes `<Label count={_count + 1} text="calm" />`.
+The value is found by its line and column in the file as it is written; one the compiler wrote itself has no such
+place and stays the error.
+
 ### A loop a member template replaces is rewritten in a file that holds tags
 
 A `while` that only walks a list for what a member template does in one line

@@ -12,11 +12,12 @@ func fixed(
     refused: Validators.Answer,
     asked: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    var answer = rule.check_a_rewrite(context, refused)
-    fallback answer.is_fixable()
-    var tree = sites.tree_of(context)
-    crash tree
     crash binary.left
+    var answer = rule.check_a_rewrite(context, binary.left, refused)
+    fallback answer.is_fixable()
+    var tree = sites.tree_of_a_value(context, binary.left)
+    crash tree
+    sites.reach_the_value(context, binary.left)
     var written_printer = Printers.Spite.ExpressionPrinter(binary)
     var written = written_printer.text()
     replacements.add(binary.left, asked)

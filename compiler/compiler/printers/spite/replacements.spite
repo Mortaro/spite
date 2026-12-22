@@ -2,6 +2,8 @@ singleton
 
 var written = List<Compiler.Expression>()
 var replacing = List<Compiler.Expression>()
+var twins = List<Compiler.Expression>()
+var built = List<Compiler.Expression>()
 var expanding = List<Compiler.Expression>()
 var depth = 0
 
@@ -13,17 +15,18 @@ func add(old: Compiler.Expression, new: Compiler.Expression) {
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func replacement_of(expression: Compiler.Expression): Compiler.Expression? {
+    var asked = built_of(expression)
     var expanded = 0
     while expanded < depth {
         var inside = expanding[expanded]
         crash inside
-        fallback inside !== expression
+        fallback inside !== asked
         expanded = expanded + 1
     }
     var index = 0
     while index < written.count() {
         var old = written[index]
-        if old === expression {
+        if old === asked {
             return replacing[index]
         }
         index = index + 1
@@ -31,12 +34,58 @@ func replacement_of(expression: Compiler.Expression): Compiler.Expression? {
     return null
 }
 
+# ../../../../documentation/markup.md#how-it-is-written
+func add_a_twin(built_expression: Compiler.Expression, twin: Compiler.Expression) {
+    twins.append(twin)
+    built.append(built_expression)
+}
+
+# ../../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_of(built_expression: Compiler.Expression): Compiler.Expression? {
+    var index = 0
+    while index < built.count() {
+        var held = built[index]
+        if held === built_expression {
+            return twins[index]
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_a_twin(expression: Compiler.Expression): Boolean {
+    var index = 0
+    while index < twins.count() {
+        var twin = twins[index]
+        if twin === expression {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func built_of(expression: Compiler.Expression): Compiler.Expression {
+    var index = 0
+    while index < twins.count() {
+        var twin = twins[index]
+        if twin === expression {
+            var found = built[index]
+            crash found
+            return found
+        }
+        index = index + 1
+    }
+    return expression
+}
+
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func enter(expression: Compiler.Expression) {
+    var asked = built_of(expression)
     if depth < expanding.count() {
-        expanding[depth] = expression
+        expanding[depth] = asked
     } else {
-        expanding.append(expression)
+        expanding.append(asked)
     }
     depth = depth + 1
 }
