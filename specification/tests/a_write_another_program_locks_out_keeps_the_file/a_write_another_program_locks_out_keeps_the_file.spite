@@ -1,0 +1,67 @@
+var console = Console()
+var program = Program()
+
+var file = File(".spite/locked_by_another.txt")
+var second_starts = File(".spite/locked_by_another_starts.txt")
+var second_holds = File(".spite/locked_by_another_holds.txt")
+var second_lets_go = File(".spite/locked_by_another_lets_go.txt")
+
+var _most_tries = 1000
+
+# ../../../documentation/standard_library.md#a-write-that-is-refused-changes-nothing
+func AWriteAnotherProgramLocksOutKeepsTheFile() {
+    if second_starts.exists() {
+        crash second_starts.remove()
+        hold_the_file()
+        return
+    }
+    leave_nothing_behind()
+    crash file.write_string("content")
+    crash second_starts.write_string("start")
+    var path = program.executable_path()
+    crash path.class == String
+    var no_arguments = List<String>()
+    var second = Process(path, no_arguments)
+    crash second.start()
+    wait_for(second_holds)
+    var shorter = file.write_string("two")
+    var emptied = file.write_string("")
+    crash second_holds.remove()
+    crash second_lets_go.write_string("go")
+    wait_for(second_holds)
+    var found = file.read_as_string()
+    crash found.class == String
+    var is_kept = not shorter and not emptied and found == "content"
+    var is_replaced = shorter and emptied and found.is_empty
+    console.print("the file holds what the answers say", is_kept or is_replaced)
+    leave_nothing_behind()
+    crash file.remove()
+}
+
+func hold_the_file() {
+    var held = file.lock()
+    crash held
+    crash second_holds.write_string("held")
+    wait_for(second_lets_go)
+    held.unlock()
+    crash second_holds.write_string("let go")
+}
+
+func wait_for(marker: File) {
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var tries = 0
+    while not marker.exists() {
+        crash tries < _most_tries
+        program.sleep(ten_milliseconds)
+        tries = tries + 1
+    }
+}
+
+func leave_nothing_behind() {
+    if second_holds.exists() {
+        crash second_holds.remove()
+    }
+    if second_lets_go.exists() {
+        crash second_lets_go.remove()
+    }
+}

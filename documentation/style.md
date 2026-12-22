@@ -339,8 +339,10 @@ func Game() {
 
 When the compiler moves a file or a page, the links to it [follow](classes_and_files.md#what-a-moved-file-names-follows-it).
 
-It is checked when that repository lies beside your program's folder or beside a folder above it. The standard library links only this way. Links in
-packages you load are not checked.
+The compiler looks for the page in the folders above the file, by its path in the repository (`documentation/style.md` here), and takes it from the
+outermost one that has it, so a package with a `documentation` folder of its own still links to Spite's pages. If the page is nowhere but one of those
+folders has a `documentation`, the link is an error; without such a folder it isn't checked. The standard library links only this way. Links in packages
+you load are not checked.
 
 In the folder that `--final-classes` writes, the comments link to the `.spite` file each part came from. That is allowed only there.
 

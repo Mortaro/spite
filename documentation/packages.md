@@ -426,6 +426,7 @@ func Game() {
 - **The repository** is an address on the internet, or a path to one on your disk that starts with `./` or `../`. It has to be the repository's own top
   folder.
 - **The commit** has 7 to 40 digits, as git shows them. A branch or a tag is an error, since it would move.
+- **No part starts with `-`**, neither the repository, the commit nor the folder, since git would read it as an option.
 - **Nothing leads out of the repository**: not the folder, nor a `load` or `preload` in its files, nor a symbolic link. A pin follows no links; each is
   written as a small text file with the place it leads to.
 - **The first compile fetches it** into `.spite/git/`, using the `git` on your machine. Later ones need no network.
