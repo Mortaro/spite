@@ -234,6 +234,23 @@ func proven_presence_of(operators: Operators, tested: Compiler.Value, member: Mo
 }
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
+func note_a_tested_item(condition: Compiler.Expression?) {
+    var tested = condition
+    if tested.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and tested.is_a_type_test {
+        var asked = tested.left
+        crash asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        tested = asked.target
+    }
+    fallback tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    var written = printer.text()
+    var called_since = context.scope.stamp_of(written) < context.logged_calls.count
+    if called_since and context.scope.narrowed_type_of(written) {
+        context.rechecked_path = written
+    }
+}
+
+# ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func reads_a_class_again(condition: Compiler.Expression?): Boolean {
     fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.is_a_type_test
     var left = condition.left

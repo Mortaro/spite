@@ -453,7 +453,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   functions and constructors, and the answers of program functions. Places a list flows between are one group
   (a union-find). A group is lost when one of its lists goes where the flow cannot follow: an item or argument a
   collection function stores (anything but the receiver of a function that never hands it on, or an argument it only
-  reads, as `equals` does), a `type`, a conversion that is not a presence test, a value call's, shape call's or
+  reads, as `equals` does), a `type`, a conversion that is not a presence test (a class test such as
+  `x.class == List<String>` only reads the class, so it keeps the list), a value call's, shape call's or
   foreign call's answer, the parameters and answer of a function taken as a value, filling a `type`'s member or never
   called in the program; only a fresh list (`List<String>()`, `copy()`), `null` or a list of the group is written into
   it. The `equals`, `copy` and `deep_copy` the compiler writes into every class only read the lists or make fresh ones, so
@@ -1974,7 +1975,9 @@ what they call, so it runs in every build.
   the function makes leaves it, the object its outer `var` holds outlives every object it made, so that back
   reference is never read once its object is freed, but by a `drop()` as the function's names go (D2609).
 - **How**: each function of the program is read for the stores it makes: `x.a = y`, `x.f.append(y)` (and
-  `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. A
+  `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. The
+  accessors, `equals`, `copy` and `deep_copy` the compiler writes into every class are not read: a setter's
+  `a = value` would count as a store made apart from any link, and keep every back reference counted. A
   call of a program function adds that function's own stores, with `this` and its parameters replaced by the call's
   receiver and arguments, so `team.recruit(player)` beside `player.play_for(team)` links the two as
   `team.players.append(player)` beside `player.team = team` would (D1396). When two classes declare the name, the
