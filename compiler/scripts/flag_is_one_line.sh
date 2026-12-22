@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that a flag of the compiler is one line (mortaro/spite#306, command_line/contract.md): builds a copy of this
+# Shows that a flag of the compiler is one line (mortaro/spite#306, documentation/settings_and_plan.md): builds a copy of this
 # source with one more setting in spite/environment.spite, and checks that the copy reads it and the installed compiler does not.
 # It builds a whole compiler, so it is a script and not a test of specification/.
 #

@@ -73,7 +73,7 @@ fixed=""
 while [ $round -le 4 ]; do
     echo "release: build $round of compiler/ by $previous"
     rm -f "$work/spite_$round.exe" "$work/spite_$round.functions"
-    # each round on a cache of its own: compilers of one source share a cache folder (compiler/cache/contract.md)
+    # each round on a cache of its own: compilers of one source share a cache folder (documentation/cache.md)
     release=$(bash "$root/scripts/release_flag.sh" "$previous")
     (cd "$root/compiler" && CACHE_PATH="$work/cache_$round" "$previous" $release --build --executable-path="../.spite/release/spite_$round.exe") ||
         fail "build $round failed"

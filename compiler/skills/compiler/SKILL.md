@@ -7,7 +7,8 @@ description: Patterns for changing the Spite compiler itself, in compiler/ of th
 
 The compiler is a Spite program, so [the language skill](../../../skills/spite/SKILL.md) applies to every line of it. This
 page adds what only the compiler's source follows. How it works is explained for people in
-[compiler/documentation/](../../documentation/architecture.md): read the page of the stage you change.
+[compiler/documentation/](../../documentation/README.md): read the page of the stage you change. Each ends with a table of
+where to look in the code.
 
 ## Where a change goes
 
@@ -20,6 +21,45 @@ page adds what only the compiler's source follows. How it works is explained for
 - **A printer writes text.** No other stage does.
 - **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation.
 - **Whatever goes wrong silently is a bug.** Give a compile error, or a crash that names its cause. Never guess.
+- **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
+  list in `build_plan/`, or hand the stage a setting or an implementation
+  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). `scripts/no_mode_in_stages.sh`
+  must say 0.
+
+## How the code is laid out
+
+`folder_layout/` refuses a build that breaks this. The whole table is in
+[the folders](../../documentation/architecture.md#the-folders).
+
+| You add | Where |
+|---|---|
+| a flag | one `var` line in `compiler/spite/environment.spite`; a group there only when more must be said about it |
+| a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
+| a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |
+| a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `build_plan/proof_list.spite` |
+| a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `build_plan/high_pass_list.spite` |
+| a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `build_plan/low_pass_list.spite` |
+| a text the compiler prints from its data | `printers/<name>/printer.spite`, class `Printer(input)` with `text()` |
+
+- **A class too big for one file** keeps its fields in one `...State` object, and each concern is a class of its own that takes
+  that object. A concern never takes the entry class (a reference cycle) and never holds another concern: it makes the one it
+  needs as a local over the same state.
+- **Copy with `copy()`**, never field by field. Give a list field you write into its own `copy()`, and write beside it only
+  what the copy changes ([copies](../../documentation/architecture.md#a-copy-carries-every-field)).
+- **Number per function.** A made-up name or a list of sites never counts across functions, so a function is built the same
+  whatever was built before it.
+- **A node the desugar makes** is marked `is_desugared` and never placed in the file's tree.
+- **An instruction does one job.** A run-time halt is a `Check` or a `Stop` of its own.
+
+## Changing what the cache keeps
+
+A wrong cache entry gives a wrong build with no message, so ([the cache](../../documentation/cache.md)):
+
+- A shape of the tree that gains an attribute gains a line in `cache/file_entry/tree_writing.spite` and in
+  `tree_reading.spite`, and the format's version in `cache/file_reading.spite` goes up.
+- A rule or fix of a file asks about another class or the file's place only through `Symbols.FileQuestions`.
+- A setting that changes what a cached stage answers goes into that stage's key.
+- Nothing kept may hold an absolute path.
 
 ## Optimisations
 
