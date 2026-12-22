@@ -6040,7 +6040,8 @@ writes how: `rest(milliseconds)` never returns before the time asked and as litt
 high-resolution clock allows, and `rested_or_prompted(event, milliseconds)` also returns when the prompt event is
 prompted, a prompt sent before the wait being kept for it, never lost. Windows writes them in the calling function
 with a high-resolution waitable timer made and closed per rest, as before (one handle, nothing allocated), its
-state in the call's own outgoing room; Linux answers them with `nanosleep`, started again after a signal interrupts
+state in the call's own outgoing room (the timer at `[rsp+40h]`, its due time at `[rsp+38h]`), and with `Sleep` when the
+system makes no timer; Linux answers them with `nanosleep`, started again after a signal interrupts
 it, and a futex word, so a prompt wakes a sleeping Linux program too. The sleep keeps its deadline on the clock
 (`clock_ticks`), so a wait the system ends early or a prompt in the middle never shortens it, and the time left is
 rounded up to the next millisecond.
