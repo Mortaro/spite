@@ -552,7 +552,8 @@ printed them, and the count, `N errors, K from before: <places>` naming the plac
 answer and still there (`answer_lines`, for an answer in full; `cleared_lines`, for a swap that built, after errors
 were told). An answer whose compile finds no error after an answer that did ends `no errors`. The compile in full
 checks the whole program, so an error in another file that followed from the changed one is voided like the changed
-file's own (D5233, D5236).
+file's own (D5233, D5236). An error in a line typed into the REPL has that line as its place, not a file: it is
+told in that line's answer alone, never counted, kept or voided.
 
 ## A failing answer never ends or restarts the server
 
