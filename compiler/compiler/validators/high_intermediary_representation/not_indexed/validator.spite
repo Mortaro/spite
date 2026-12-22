@@ -24,6 +24,46 @@ func check_a_write(
     )
 }
 
+# ../../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func check_a_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    member: Model.FunctionModel?,
+    indexed: Model.Type,
+): Validators.Answer {
+    fallback not member or member.parameters.count != get_at_parameters
+    return refused_through_a_type(context, indexed, "indexing", "get_at: Function<Integer, String?>")
+}
+
+# ../../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func check_a_write_through_a_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    member: Model.FunctionModel?,
+    indexed: Model.Type,
+): Validators.Answer {
+    fallback not member or member.parameters.count != set_at_parameters
+    return refused_through_a_type(
+        context,
+        indexed,
+        "assigning through an index on",
+        "set_at: Function<Integer, String, Nothing>",
+    )
+}
+
+func refused_through_a_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    indexed: Model.Type,
+    doing: String,
+    example: String,
+): Validators.Answer {
+    var present = indexed.present()
+    var shown = context.shown(present)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(
+        context,
+        "{doing} a '{shown}' needs the type to name the function '[ ]' calls, like '{example}': add it to the type, or test the value's class first",
+    )
+}
+
 func check_a_member(
     context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel?,

@@ -763,6 +763,10 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     if known_generic {
         return known_generic
     }
+    var through_a_type = item_through_a_type(index, target)
+    if through_a_type {
+        return through_a_type
+    }
     var owner = values.present_class_of(target)
     var named = name_index_of(index.index)
     if named and lists_reflection(owner) {
@@ -816,6 +820,46 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
         return HighIntermediaryRepresentation.Values.Conversion(declared_type, 'proven', read, shown_path)
     }
     return proven_by_its_path(read, index)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func item_through_a_type(
+    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    target: Compiler.Value,
+): Compiler.Value? {
+    var typed = value_of_a_type(target, "get_at")
+    fallback typed
+    var shape = context.program.shape_keyed(typed.value_type.name)
+    crash shape
+    var member = shape.member_named("get_at")
+    var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
+    var not_indexed_answer = not_indexed.check_a_type(context, member, target.value_type)
+    context.tell(not_indexed_answer)
+    if not member {
+        return values.unbuilt()
+    }
+    var parameter = member.parameters[0]
+    crash parameter
+    var fitting = Fitting(context, values)
+    var position = fitting.fitted_value_of(index.index, parameter.parameter_type)
+    var arguments = [position]
+    var read = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, typed, arguments)
+    return proven_by_its_path(read, index)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func value_of_a_type(value: Compiler.Value, name: String): Compiler.Value? {
+    var kind = value.value_type.kind
+    fallback kind == 'shape' or kind == 'union'
+    if kind == 'union' {
+        var through = values.union_shape_of(value.value_type, name)
+        var as_shape = Model.Type('shape', through.key)
+        return HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', value, "")
+    }
+    if value.value_type.is_nullable {
+        values.note_a_maybe_null_type(value.value_type)
+    }
+    return value
 }
 
 func lists_bound_attributes(
