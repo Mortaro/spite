@@ -1332,7 +1332,7 @@ kind.
 |---|---|
 | `connect(address: IpAddress, port)` | connects, shakes hands and checks the server's certificate against the name the address was read from (`var read: IpAddress? = "example.com"`), or against the address itself when it was written as one; `false` when nobody answers or the certificate is refused |
 | `connect_locally(port)` | connects to `127.0.0.1` and checks the name `localhost` |
-| `trust(certificate: Tls.Certificate)` | trusts a server that presents exactly that certificate, beside the system's own authorities: a self-signed one, for tests and development; its name is still checked. An authority's certificate given here vouches for nothing it signed: its servers are refused unless the system trusts the authority, on both systems |
+| `trust(certificate: Tls.Certificate)` | trusts a server that presents exactly that certificate, beside the system's own authorities: a self-signed one, for tests and development; its name is still checked. An authority's certificate given here vouches for nothing it signed: its servers are refused unless the system trusts the authority, on both systems. One difference stays: an authority the system trusts as well, given here too, still vouches for its servers on Windows, while Linux refuses them, the safer side |
 | `refusal: String` | get-only: why the last `connect` failed, in words (`nobody answered at 127.0.0.1 port 47503`, `the certificate localhost sent is not trusted: ...`, `the certificate the server sent is not for 127.0.0.1`, `... has expired or is not valid yet`, `the TLS handshake with ... failed: ...`); `""` after one that succeeded |
 
 A `Tls.Client` and a `Tls.Connection` have the reads and writes of a `Tcp.Client` and a `Tcp.Connection`
