@@ -621,7 +621,8 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         folder = beside(loading_folder, written)
     }
     var libraries = Mapping.LibraryFile()
-    var stays_inside = pinned_copies.bring(folder, class_file.path)
+    var pins = pins_of(loaded, written, class_file)
+    var stays_inside = pinned_copies.bring(pins, folder, class_file.path)
     var exists = false
     var folder_path: Path? = folder
     if folder_path {
@@ -629,7 +630,6 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         exists = loaded_folder.exists()
     }
     var finding = CommandLine.Attempt(folder, exists)
-    var pins = Validators.Mapping.GitLoad.Validator()
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
     pins_answer.tell()
     pins_answer = pins.check_a_load_from_a_copy(stays_inside)
@@ -663,11 +663,10 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     relative_answer.tell()
     var loading_folder = folder_of(class_file.path)
     var written_place = "{loading_folder}/{written}"
-    var stays_inside = pinned_copies.bring(written_place, class_file.path)
+    var pins = pins_of(loaded, written, class_file)
+    var stays_inside = pinned_copies.bring(pins, written_place, class_file.path)
     var written_exists = is_on_the_disk(written_place)
     var finding = CommandLine.Attempt(written_place, written_exists)
-    var pins = Validators.Mapping.GitLoad.Validator()
-    pins.keyword = loaded.keyword
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
     pins_answer.tell()
     pins_answer = pins.check_a_load_from_a_copy(stays_inside)
@@ -698,6 +697,19 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     named_answer.tell()
     map.take_out_a_preload(disk_place)
     preloads.add(volume, file_name)
+}
+
+func pins_of(
+    loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement,
+    written: String,
+    class_file: Mapping.ClassFile,
+): Validators.Mapping.GitLoad.Validator {
+    var pins = Validators.Mapping.GitLoad.Validator()
+    pins.keyword = loaded.keyword
+    pins.written = written
+    pins.loaded_from = class_file.path
+    pins.line = loaded.line
+    return pins
 }
 
 func is_on_the_disk(place: String): Boolean {

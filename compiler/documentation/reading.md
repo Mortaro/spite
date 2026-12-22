@@ -97,6 +97,9 @@ or is gone, or a `.spite` file that isn't listed, is an error. The record is rem
 stopped in between leaves none, and the next one starts the copy afresh. Files are checked out of an index of the whole
 commit, because the line endings come from `.gitattributes` files that may lie above the folder. The repository's hooks are turned off for it.
 
+**No symbolic link is written as one** (`core.symlinks=false`), so inside a copy the text of a path, with its `..` taken out, is its
+real place on every system. A `load` or `preload` through a name that is a link in the commit is refused by git's own list of names.
+
 ## Where to look
 
 | What | In `compiler/compiler/` |

@@ -4,6 +4,7 @@ var program = Program()
 var pins = Validators.Mapping.GitLoad.Validator()
 var record: CopyRecord? = null
 var committed = Dictionary<String, String>()
+var links = Dictionary<String, String>()
 var place = GitPath()
 var git_folder = ""
 var full_commit = ""
@@ -19,6 +20,7 @@ var loading_folder: String
 var _hash_modulus: Long = 1000000007
 var _lowercase_z_code = 122
 var _longest_question = 16000
+var _symbolic_link_mode = "120000 "
 
 func PinnedCopy(starting_pins: Validators.Mapping.GitLoad.Validator, pinned: GitPath, starting_loading_folder: String) {
     pins = starting_pins
@@ -30,6 +32,8 @@ func PinnedCopy(starting_pins: Validators.Mapping.GitLoad.Validator, pinned: Git
 
 func ask_with(starting_pins: Validators.Mapping.GitLoad.Validator) {
     pins = starting_pins
+    pins.repository = repository
+    pins.commit = commit
     crash record
     record.pins = pins
 }
@@ -153,6 +157,9 @@ func write_each(writing: CopyRecord, scopes: List<String>) {
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func write_what_is_under(writing: CopyRecord, scope: String) {
     read_the_names()
+    var link = link_on_the_way_to(scope)
+    var pins_answer = pins.check_a_symbolic_link(link)
+    pins_answer.tell()
     var names = names_under(scope)
     fallback not names.is_empty
     remove_a_file("{copy_folder}.files")
@@ -162,8 +169,8 @@ func write_what_is_under(writing: CopyRecord, scope: String) {
         whole = "."
     }
     check_out([whole])
-    var links = CopyLinks(copy_folder, committed)
-    var linked = links.linked_from(names)
+    var comment_links = CopyLinks(copy_folder, committed)
+    var linked = comment_links.linked_from(names)
     check_out(linked)
     remove_a_file("{copy_folder}.index")
     names.each(writing.note_a_written_file)
@@ -171,6 +178,20 @@ func write_what_is_under(writing: CopyRecord, scope: String) {
     writing.note_a_scope(scope)
     var saved = writing.save()
     tell_unwritten(saved)
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func link_on_the_way_to(scope: String): String? {
+    var every = links.keys
+    var index = 0
+    while index < every.count {
+        var link = every[index]
+        if is_under(scope, link) {
+            return link
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func names_under(scope: String): List<String> {
@@ -216,6 +237,8 @@ func note_a_committed_file(entry: String?) {
     var name = entry.slice(tab + 1, length)
     crash name.class == String
     committed[name] = name
+    fallback entry.starts_with(_symbolic_link_mode)
+    links[name] = name
 }
 
 func read_the_index() {
@@ -251,6 +274,8 @@ func check_out_the_asked(asked: List<String>) {
         "core.hooksPath={absolute}.no_hooks"
         "-c"
         "core.sparseCheckout=false"
+        "-c"
+        "core.symlinks=false"
         "--literal-pathspecs"
         "--git-dir={git_folder}"
         "--work-tree={absolute}"
