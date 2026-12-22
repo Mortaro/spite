@@ -508,6 +508,7 @@ its read is the error everywhere.
   and so does `crash glyphs[code - 32]`, or any index with no call in it, with no copy into a local first;
   `crash names.count == 3` (or `>= 3`, or `> 2`) proves `names[0]` to `names[2]`, so does
   `var names = ["a", "b", "c"]`, `crash not names.is_empty` proves `names[0]` (a list's, never a dictionary's),
+  as `if` and `while not names.is_empty` do for their body until it takes an item,
   and `while index < names.count` proves `names[index]` in the loop body, so the compiler deletes a `crash names[index]`
   inside that loop and prints a `fixed:` line). `[]` calls `get_at(index)`, which is only ever called through `[]`:
   `names.get_at(0)` is an error naming `names[0]` (passing `counts.get_at` as a value is fine). Every `[]` answers a `T?`, but for a `get_at` answering its own class (`Json`'s `json["key"]` is a `Json`). A
