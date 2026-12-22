@@ -29,6 +29,7 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     }
     add_the_roots(reach, waits.started_in_parallel)
     add_the_roots(reach, waits.started)
+    add_what_helpers_run(reach, waits)
     reach.follow_every_root()
     add_the_bands(reach, waits.started_in_parallel)
     add_the_bands(reach, waits.started)
@@ -56,6 +57,20 @@ func add_the_roots(reach: ThreadReach, keys: List<String>) {
     while index < keys.count() {
         var key = keys[index]
         if not high.band_fresh_classes.contains(key) {
+            reach.add_a_root(key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#no-other-thread-counts-a-class
+func add_what_helpers_run(reach: ThreadReach, waits: HighIntermediaryRepresentation.Waits) {
+    fallback waits.helps_blocking_calls()
+    var index = 0
+    while index < high.built_functions.count() {
+        var built = high.built_functions[index]
+        var key = built.function.key()
+        if waits.blocks(key) {
             reach.add_a_root(key)
         }
         index = index + 1

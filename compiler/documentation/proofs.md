@@ -3034,7 +3034,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   function is taken as a value, and a union or shape whose members are not known counts every class; a `type` the
   program knows and nothing fills counts none ([below](#a-type-nothing-fills-holds-nothing)). The function a
   `ForeignCallback` hands to C is such code too, with what
-  [a callback counts](#a-callback-counts-only-the-classes-it-reaches).
+  [a callback counts](#a-callback-counts-only-the-classes-it-reaches). So is every library function that blocks
+  (`Waits.blocks`: a file read or written, a socket, a line typed), in a program with started work: it runs whole on
+  [a helper thread](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait) while the program's thread
+  goes on, and it counts its `File`, its path and the bytes it is handed there.
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -3048,7 +3051,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
-  representation).
+  representation), tests/a_helper_thread_counts_with_a_lock (a file written while other work goes on).
 
 ### A band counts of its own object only what it reads
 
