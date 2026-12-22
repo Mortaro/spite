@@ -359,7 +359,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built for a call that may assign an attribute a proof reads (`Path.Changes.may_assign_there`).
 - **Rule**: a call may take a proof back only when it can reach an object of the class that owns the attribute it
   may assign. What the call is handed decides it: the types of every value in the call (its receiver, its arguments
-  and what they are read from) and the singletons that the functions it reaches make. A type reaches the class when it
+  and what they are read from) and the singletons that the functions it reaches make, or that an object they make holds
+  (`CallReach.holders_through_singletons`): a fresh object is never the proven one, but a singleton it holds may hold it. A type reaches the class when it
   is that class or holds it through its attributes or the types it is bound to, singletons included, followed until
   nothing new is found (`CallReach.holders_of_class`, kept per class). The cheap answer comes first: when nothing
   the call holds is or holds that class, it can't change the object, whatever it writes elsewhere. A list of another
@@ -373,7 +374,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: `high_intermediary_representation/call_reach.spite`, asked by `Path.Changes.may_assign_there`.
 - **Checked by**: tests/a_call_that_cannot_reach_a_list_keeps_its_proof,
   conformance/a_call_handed_an_alias_of_a_list_undoes_its_proof,
-  conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof.
+  conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
+  conformance/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
+  conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` holds function values, which reach
+  anything), conformance/a_getter_wrapper_that_changes_a_list_undoes_its_proof (a wrapped getter makes its wrapper's
+  singleton).
 ### An item that may have moved is proven again
 
 - **Status**: built (mortaro/spite#1203, D5361).
