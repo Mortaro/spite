@@ -35,6 +35,24 @@ is the entry constructor, and it takes no arguments
 The entry class can't have `generic` lines, since nobody is there to fill them in. Like in any constructor, `fallback` isn't
 allowed. When the constructor grows, split it into functions, and it reads like a table of contents.
 
+### A program that never runs anything
+
+Only the constructor starts a program. A function called `main` doesn't, so a program without a constructor is an error:
+
+```gdscript title=turns/turns.spite entry error
+var console = Console()
+
+func main() {
+    console.print("never shown")
+}
+```
+```diagnostic
+nothing in this program ever runs: a program runs by constructing its class, and 'Turns' has no constructor
+```
+
+You need no constructor when an attribute starts the work, as in `var level = Level()`, or when the folder is only loaded by other
+programs. `--validate-unreached` and `--repl` never ask for one.
+
 ## Run-time settings: `Environment`
 
 `Environment` is a class of the standard library. A program adds its own settings to it, one `var` with a default for each, in the file
@@ -83,8 +101,8 @@ finds:
 
 `spite` gives the program no flags, so with `spite` use the environment: `WORKER_COUNT=4 spite`.
 
-The default also says the type. A setting may be a value of an enum that `Environment` declares, if you write the type: `var mood: Mood =
-'calm'`. Wrong values never pass silently. A flag nobody declared, a word without a name or `--worker-count=many` stops the program with
+The default also says the type. For any other type, write it: a setting may be a value of an enum, `var mood: Mood = 'calm'`, or of any class that
+[a text converts to](classes_and_files.md#constructors-conversions-and-presets), `var paint: Color = "#ffffff"`. Wrong values never pass silently. A flag nobody declared, a word without a name or `--worker-count=many` stops the program with
 exit code 1 and a line that says what to write.
 
 Put the file in `spite/`, not beside the program's other files. There it would be a class of your own, and the compiler moves it for you.
@@ -112,7 +130,7 @@ skipped.
 `Environment` and the program's `Build` may not have a setting of the same name, because one command line can hold both:
 
 ```gdscript title=spite/environment.spite
-var workers: Long = 1
+var workers = List<String>()
 ```
 ```gdscript title=setting_type_error/setting_type_error.spite entry error
 var console = Console()
@@ -124,10 +142,10 @@ func SettingTypeError() {
 }
 ```
 ```diagnostic
-so it is declared with only a literal default, and the literal is its type
+so it is declared with a default, and its type is one a text converts to
 ```
 
-A setting may have the name of an option of the compiler. `--check` given to `spite` and `--check` given to your program are different
+A setting may have the name of an option of the compiler. `--release` given to `spite` and `--release` given to your program are different
 things.
 
 ## Compile-time settings: `Build`

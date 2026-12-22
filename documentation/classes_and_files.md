@@ -42,9 +42,9 @@ These words can't be names: `var func return if else while switch type enum unio
 this`. `load`, `preload` and `singleton` are special only where they are used.
 
 If you write a word from another language, such as `let`, `const`, `do` or `class`, the compiler says what Spite has instead, or
-corrects it.
+corrects it. Such a word is still free as a name, and so are the names of library classes.
 
-Every object already has `class`, `attributes`, `functions`, `instances` and `memory` ([reflection.md](reflection.md)), so nothing of
+Every object already has `class`, `attributes`, `functions` and `instances` ([reflection.md](reflection.md)), so nothing of
 yours may have one of these names.
 
 ## A misnamed file or folder is renamed
@@ -57,12 +57,23 @@ it, and compiles again:
 `toolHelper`, `tool-helper`, `tool helper` and `tool__helper` all become `tool_helper` as well. You get an error and rename it
 yourself when the compiler can't be sure: the name still wouldn't be right (`2kit`), something else already has the new name, the
 file isn't part of your program, or a `load` names a path through the folder (`load "BadFolder/inner"`). The program's own folder is
-never renamed.
+never renamed, and neither is its entry file. If `x_y.spite` and `xy.spite` stand side by side, both name the class `Xy`, which is an
+error.
+
+### What a moved file names follows it
+
+When the compiler moves or renames a file, it also corrects every path that this changes: links to a page in comments, `load` and
+`preload` lines, and links in markdown pages. The line about the move counts them:
+
+    game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
+
+It looks at the files of your program, and at the markdown pages in its folder and in the same repository, as long as git doesn't ignore
+them. Loaded packages and generated files are never changed.
 
 ## Capitals in a row are one word
 
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`. So the file of `XYPlot` is `xy_plot.spite`. In code you may
-write `XYPlot` or `XyPlot`. The text functions `snake_case()` and `pascal_case()` follow the same rule
+write `XYPlot` or `XyPlot`. The formatter writes the constructor as `func XyPlot()`. The texts `snake_case` and `pascal_case` follow the same rule
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)):
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
@@ -214,7 +225,7 @@ a file holds declarations and nothing else
 
 `var health = 100` is an `Integer`, because its default is one. The default may also be a list, a constructor, another attribute above
 it, or a call of a function that says what it returns: `var texture = _source.with_layer("a").texture()` has the type `texture()`
-returns.
+returns. A list takes the type of its first entry: `var starts = [Vector3(0.0, 1.0, 0.0)]` is a `List<Vector3<Float>>`.
 
 Write the type when the default can't say it: `var target: Pet? = null`, or an attribute without a default.
 
@@ -483,6 +494,33 @@ func DefaultCircle() {
 the default of '_first' reads '_second', whose default reads '_first': the defaults are given in the order their reads need, and these need each other in a circle, so none of them can come first: give one of them a default that reads or writes none of the others
 ```
 
+### Defaults run first in every constructor
+
+When an object is made, the arguments are worked out first, then the attributes get their defaults, and then the constructor's own
+lines run. So the constructor can read every default:
+
+```gdscript title=defaults_first/defaults_first.spite entry
+var console = Console()
+
+var greeting = shown("the default")
+
+func DefaultsFirst() {
+    console.print("the constructor, after {greeting}")
+}
+
+func shown(text: String): String {
+    console.print(text)
+    return text
+}
+```
+```output
+the default
+the constructor, after the default
+```
+
+The same holds for a class without a constructor and for an object that a
+[conversion or a preset](#constructors-conversions-and-presets) makes.
+
 ### A constructed object is kept and used
 
 `Report(text)` as a statement of its own makes an object and throws it away. Write a function instead:
@@ -580,8 +618,11 @@ func Distances() {
 ```
 
 **A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It
-always answers its class's `?`, and one written without it is a compile error: `Meters(from: String): Meters?` answers
-`null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
+always answers its class's `?`: `Meters(from: String): Meters?` answers `null` for text that isn't a number, and the
+caller narrows it. The compiler writes that answer when it is missing: `: Meters` becomes `: Meters?`, and so does no
+answer at all on a function whose `return`s give a value (`fixed: the conversion 'Meters(from: String)' answers its
+class's '?', whether or not it can fail; wrote ': Meters?'`). A function named after its class that takes `from` and
+returns nothing is an error at its own line: a constructor names its parameter otherwise. A value's text, truth and bytes always exist, so
 `String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
 `var walked: Meters = "far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null
 for it`). Text held in a local, or with a hole in it, is read at run time. A conversion that does more than work out its
@@ -619,6 +660,21 @@ other presets or a constructor call on literals: it does no work but building. T
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
 `Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
+
+A preset is a function, so it is called: `Float.Pi` where a value belongs is rewritten to `Float.Pi()`. Where a type
+belongs, or with an argument, it is an error that says what the name is:
+
+```gdscript title=preset_type/preset_type.spite entry error
+var console = Console()
+
+func PresetType() {
+    var angle: Float.Pi = 1.5
+    console.print(angle)
+}
+```
+```diagnostic
+'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
+```
 
 A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
@@ -674,8 +730,8 @@ list would otherwise carry the attribute.
 ([optimizations.md](optimizations.md#a-singleton-is-made-on-first-use-by-a-function-of-its-own)). You need no lock when work runs at
 once ([concurrency.md](concurrency.md#no-lock-to-write)).
 
-**At the end, `drop()` runs**, the newest singleton first. One that uses another as it goes is let go before the other, so a `drop()` may
-use any singleton. If two use each other while going, the second one stops the program and names the circle.
+**At the end, `drop()` runs**, first for your program's and its packages' singletons, then for the library's, and the newest first in each.
+One that uses another as it goes is let go before the other, so a `drop()` may use any singleton. If two use each other while going, the second one stops the program and names the circle.
 
 **Singletons may know each other.** `Flow` may have `var grid = Grid()` while `Grid` has `var flow = Flow()`, as long as neither uses
 the other while it is being made. That would be a half-made object, so it is an error.

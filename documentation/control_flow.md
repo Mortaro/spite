@@ -48,7 +48,8 @@ func letter_for(grade: Integer): String {
 Conditions are joined with `and`, `or` and `not`. The right side is only looked at when the left side hasn't decided.
 
 An `if` also teaches the compiler something. After `if found { ... }` on a value that may be null, `found` is there inside the block.
-After `if not found { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)).
+After `if not found { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)). The `else` of an
+`if not found` knows it too.
 
 An `if` that does nothing but leave the function without an answer is a `fallback`, and the compiler writes it that way
 ([failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback)).
@@ -70,6 +71,16 @@ To ask only whether a value is there, whatever it is, [ask for its class](#prese
 What decides is the conversion `Boolean(from: value)`. It works for your own collections as soon as they have an `is_empty`. For another
 class, write one in `spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`. It may only read
 ([classes_and_files.md](classes_and_files.md#a-conversion-taking-a-type)).
+
+### The left of `and` is there for the right
+
+Whatever the left side of an `and` has checked is known on its right, in every condition, however long it is:
+
+```gdscript
+if stall and stall.animal and stall.animal.class == Dog {
+    console.print(stall.animal.name)
+}
+```
 
 ### One decision at a time
 
@@ -222,7 +233,7 @@ It does the same for a loop that calls one of your functions, `names.each(show)`
 changes. Write what ends it: `while running`, with `running = false` where it stops.
 
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
-([failure.md](failure.md#narrowing-a-path)).
+([failure.md](failure.md#narrowing-a-path)). Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
 ## `switch` over a union
 
@@ -413,6 +424,39 @@ this switch over 'light' has no case for 'amber'
 Numbers and texts have too many values to list, so for those you write `if`s. The other way round, three `if`s in a row that compare one
 value with values of its enum should be a `switch`. The compiler writes it, or tells you which values you left out.
 
+### A switch with one exception is an if only when it names every value
+
+The compiler writes a `switch` in which all cases but one do the same as an `if`, but only when it names every value. If one is missing, you
+get the error about it instead, since an `else` would hide it:
+
+```gdscript title=one_exception_and_a_value_left_out/one_exception_and_a_value_left_out.spite entry error
+enum Kind {
+    'sword'
+    'bow'
+    'staff'
+    'potion'
+}
+
+var console = Console()
+
+func OneExceptionAndAValueLeftOut() {
+    var blade = family('sword')
+    var drink = family('potion')
+    console.print(blade, drink)
+}
+
+func family(kind: Kind): Integer {
+    switch kind {
+        'sword': return 1
+        'bow': return 2
+        'staff': return 2
+    }
+}
+```
+```diagnostic
+this switch over 'kind' has no case for 'potion'
+```
+
 ## `value.class == Class`
 
 This asks whether a value is of a class. Inside the `if`, it is:
@@ -462,7 +506,7 @@ a cat's fins 0
 ```
 
 The test is written on `.class`, since a class is compared with a class. A test that can only have one answer, such as asking a `Cat` whether
-it is a `Fish`, is an error.
+it is a `Fish`, is an error, or the compiler removes it.
 
 `if creature.class == Cat or creature.class == Fish { }` works as well. Inside, you can do what both can.
 
@@ -570,7 +614,6 @@ func show(scores: Dictionary<String, Integer>, name: String) {
 ```
 ```output
 ana has 0
-ana has no points
 cy has no points
 ```
 
@@ -656,6 +699,8 @@ plain
 
 Inside the `if`, the value can be used as that type. The question is usually answered while compiling, and the branch that can't happen isn't in
 the program.
+
+On a value that may be `null`, asking whether it fits its own union asks whether it is there: `pet.class.satisfies_type(Animal)` on an `Animal?`.
 
 If you write `value.class == Named` with a type or a union, the compiler writes the question for you where it can. For the same reason, a
 `type` can't be a case of a `switch`.
