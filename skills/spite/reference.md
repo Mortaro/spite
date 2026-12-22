@@ -413,7 +413,8 @@ its read is the error everywhere.
   holds the text. Bytes become text with `buffer.read_as_string()` (`null` unless UTF-8).
 - No cast syntax: the right side is cast toward the left. `"age {3}"` is `"age 3"`; `var total: Integer = "12"` reads
   it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
-  declared in `Color`, wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
+  declared in `Color` (only a function named after a class is one: `func distance(from: Integer): Integer` is an ordinary
+  function), wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
   it, and the cast answers what the conversion answers (a `T?` is narrowed before a plain `T`); a generic class's
   conversion names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A conversion may take a `type`, or
   name generic arguments that are `type`s (`func String(from: List<Printable?>)`), and then converts every value that
