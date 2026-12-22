@@ -1486,9 +1486,6 @@ func note_an_answered_class_test(
     fallback site
     if test.class == HighIntermediaryRepresentation.Values.WholeNumber {
         site.holds = test.number != 0
-    } else {
-        var present_type = tested.value_type.present()
-        fallback binary.operator == 'equal_equal' or is_an_unrelated_class(present_type, member)
     }
     context.note_a_check_site(site)
 }
@@ -1746,7 +1743,9 @@ func same_answer(
 
 func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var boolean = context.boolean()
+    var work_before = context.pending.count
     var left = side_condition_of(binary.left)
+    var left_ran_nothing = context.pending.count == work_before
     if left.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var decides_an_and = binary.operator == 'and' and left.number == 0
         var decides_an_or = binary.operator == 'or' and left.number != 0
@@ -1761,13 +1760,15 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     var right = right_condition_of(binary, left)
     var right_work = context.pending
     context.pending = outer_pending
+    if left_ran_nothing {
+        note_a_quiet_join(binary, left, sites_before)
+    }
     if not right_work.is_empty {
         return logic_in_order(binary, left, right, right_work)
     }
     var operator = operator_of(binary.operator)
     var folded = folded_logic(left, right, operator)
     if folded {
-        note_a_quiet_join(binary, left, sites_before)
         return folded
     }
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, operator, left, right, null)
