@@ -3563,12 +3563,14 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   can let the object go. A loop between them is crossed only when the loop names the local just to write it
   (`tally.count = round`, `first = round` for a local read from a list item); any other mention in the loop may be
   its next pass reading the write.
-- **Falls back**: not refused for a library class's answer or a loop that reads the local.
+- **Falls back**: not refused for a library class's answer, a loop that reads the local, a class with a `drop()`, or an
+  attribute whose class writes its own setter (the setter the compiler writes for every attribute does not count).
 - **Lives in**: the proof `proofs/lost_writes`, judging every assignment the builder recorded (a `StatementSite`),
   and `validators/high_intermediary_representation/lost_write`, handed whether anything lets the object go.
 - **Checked by**: conformance/lost_writes, conformance/lost_write_in_a_branch, conformance/lost_write_in_a_loop,
   conformance/lost_item_in_a_loop, conformance/lost_write_answered_elsewhere, conformance/lost_write_after_a_new_object,
-  conformance/lost_write_made_by_a_function, conformance/memory_replaced_depth_5 (an item answered through five calls);
+  conformance/lost_write_made_by_a_function, conformance/lost_writes_copy_kept, conformance/lost_writes_made_object,
+  conformance/attribute_list_in_a_local, conformance/memory_replaced_depth_5 (an item answered through five calls);
   tests/lost_writes_read_later keeps writes that are read.
 
 ### A name read from a list, assigned and never read, is an error
@@ -3622,8 +3624,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
-  by name for every class, while a call `x.name()` counts only for an attribute holding a function, so an
-  uncalled `list.count()` cannot hide a program's unread `count`; that is a function the unreached check skips (a generic class's, one taking a
+  by name for every class, unless `x`'s class is written where it is declared (a parameter's or local's type, a
+  local made by a constructor or a list literal, an attribute of the file), when it counts for that class alone,
+  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a call `x.name()`
+  counts only for an attribute holding a function; that is a function the unreached check skips (a generic class's, one taking a
   function, a shape or a walked member), an attribute default of a class never made, and a
   whole function from which the builder folded a branch away (it records each one, `Context.folded_functions`).
   Standard library code the builder neither built nor folded counts no `x.name`: it never runs, and the library's

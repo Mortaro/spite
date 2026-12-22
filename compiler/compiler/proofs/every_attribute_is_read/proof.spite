@@ -14,6 +14,8 @@ var reading_counts_names = false
 var reading_the_library = false
 var reading_a_template = false
 var reached_namespaces = List<String>()
+var reading_function = ""
+var receiver_classes = Dictionary<String, String>()
 var folders = Mapping.FolderMap()
 var program = Model.ProgramModel()
 var table = Symbols.SymbolTable(folders)
@@ -283,9 +285,11 @@ func count_the_reads(walk: AbstractSyntaxTree.Walk) {
         var reach = TemplateReach(program)
         reached_namespaces = reach.namespaces_reached_from(walk.file)
     }
+    note_the_receiver_classes(walk)
     var index = 0
     while index < walk.expressions.count {
         var found = walk.expressions[index]
+        reading_function = found.function_name
         note_how_names_count(found.function_name, is_the_librarys)
         count_a_read(namespace, found.expression, found.is_called, 1)
         index = index + 1
@@ -345,6 +349,11 @@ func count_a_read(namespace: String, expression: Compiler.Expression?, is_called
 # ../../../documentation/proofs.md#unused-is-an-error
 func note_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, step: Integer) {
     fallback not reading_the_library and not is_a_walked_value(member)
+    var receiver = namespace_of_the_receiver(member)
+    if receiver.class == String {
+        note_a_path_read(receiver, member.name, step)
+        return
+    }
     if not reading_a_template {
         note_a_path_read("*", member.name, step)
         return
@@ -493,6 +502,93 @@ func loaded_folder_of(map: Mapping.FolderMap, path: String): String {
         index = index + 1
     }
     return ""
+}
+
+# ../../../documentation/proofs.md#unused-is-an-error
+func note_the_receiver_classes(walk: AbstractSyntaxTree.Walk) {
+    receiver_classes = Dictionary<String, String>()
+    var index = 0
+    while index < walk.file.declarations.count {
+        var declaration = walk.file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            note_a_receiver_class("", declaration.name, declaration.declared_type, declaration.value)
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            var function_name = declaration.declared_key()
+            var parameter_index = 0
+            while parameter_index < declaration.parameters.count {
+                var parameter = declaration.parameters[parameter_index]
+                note_a_receiver_class(function_name, parameter.name, parameter.declared_type, null)
+                parameter_index = parameter_index + 1
+            }
+        }
+        index = index + 1
+    }
+    var statement_index = 0
+    while statement_index < walk.statements.count {
+        var found = walk.statements[statement_index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+            note_a_receiver_class(found.function_name, statement.name, statement.declared_type, statement.value)
+        }
+        statement_index = statement_index + 1
+    }
+}
+
+func note_a_receiver_class(function_name: String, name: String, declared: Compiler.Type?, value: Compiler.Expression?) {
+    var key = "{function_name}|{name}"
+    if receiver_classes.contains(key) {
+        receiver_classes[key] = ""
+        return
+    }
+    receiver_classes[key] = class_name_of(declared, value)
+}
+
+func class_name_of(declared: Compiler.Type?, value: Compiler.Expression?): String {
+    if declared.class == AbstractSyntaxTree.Shapes.Types.NamedType and declared.path.count == 1 {
+        crash declared.path.first.class == String
+        return declared.path.first
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return "List"
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var callee = value.callee
+        if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+            return callee.name
+        }
+    }
+    return ""
+}
+
+# ../../../documentation/proofs.md#unused-is-an-error
+func namespace_of_the_receiver(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String? {
+    var target = member.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var named = receiver_classes["{reading_function}|{target.name}"]
+    if named.class != String {
+        named = receiver_classes["|{target.name}"]
+    }
+    fallback named.class == String and not named.is_empty
+    var found: String? = null
+    var index = 0
+    while index < program.order.count {
+        var model = program.order[index]
+        if class_part_of(model.shown) == named {
+            fallback found.class != String or found == model.file.namespace
+            found = model.file.namespace
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func class_part_of(shown: String): String {
+    var parts = shown.split("<")
+    crash parts.first.class == String
+    var names = parts.first.split(".")
+    crash names.last.class == String
+    return names.last
 }
 
 func is_read(owner: String, attribute: Model.AttributeModel, folder: String): Boolean {
