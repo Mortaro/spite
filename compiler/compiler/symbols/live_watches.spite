@@ -50,6 +50,7 @@ func watch_the_paths(paths: List<String>) {
             reader.live_passed = written.live_passed
             reader.live_passed_tags = written.live_passed_tags
             type_the_passed_lists(reader)
+            type_the_given_values(reader)
             watch_the_telling_setters(reader)
             if not reader.live_watches.is_empty() {
                 watch_for(reader)
@@ -86,6 +87,104 @@ func type_a_passed_list(
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
     var made = generated.parsed_expression("List<{qualified}>()", declaration.line)
     declaration.value = made
+}
+
+# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
+func type_the_given_values(reader: AbstractSyntaxTree.Shapes.SourceFile) {
+    var index = 0
+    while index < reader.declarations.count() {
+        var declaration = reader.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body and declaration.name.starts_with("_live_") {
+            type_a_given_value(reader, declaration.body.statements)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
+func type_a_given_value(reader: AbstractSyntaxTree.Shapes.SourceFile, statements: List<Compiler.WrittenStatement>) {
+    var given = statements.find(is_a_given_value)
+    fallback given and given.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not given.declared_type
+    var standing = statements.find(is_the_standing_site)
+    fallback standing and standing.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback standing.value and standing.value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var last = statements.last()
+    fallback last and last.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fallback last.target and last.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var site_type = attribute_type(reader, standing.value.name)
+    var tag = bare(site_type)
+    var tagged = class_tree_of(tag, reader)
+    fallback tagged
+    var written = type_a_write_takes(tagged, last.target.name)
+    fallback not written.is_empty()
+    var qualified = qualified_type_of(written, tagged)
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
+    var made = generated.parsed_declarations("var live_value: {qualified}", given.line)
+    var first = made.first()
+    fallback first and first.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    given.declared_type = first.declared_type
+}
+
+func is_a_given_value(statement: Compiler.WrittenStatement): Boolean {
+    return statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == "live_value"
+}
+
+func is_the_standing_site(statement: Compiler.WrittenStatement): Boolean {
+    return statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == "live_standing"
+}
+
+# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
+func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
+    var index = 0
+    while index < tagged.declarations.count() {
+        var declaration = tagged.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == "set_{name}" {
+            var parameter = declaration.parameters.first()
+            if parameter and parameter.declared_type and declaration.parameters.count() == 1 {
+                var printer = Printers.Spite.TypePrinter(parameter.declared_type)
+                return printer.text()
+            }
+        }
+        index = index + 1
+    }
+    return attribute_type(tagged, name)
+}
+
+# ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
+func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var made = List<String>()
+    var start = 0
+    var index = 0
+    while index < written.length() {
+        var character = written.slice(index, index + 1)
+        crash character
+        if character == "<" or character == ">" or character == "," or character == " " or character == "?" {
+            var name = written.slice(start, index)
+            crash name
+            var qualified = qualified_name_of(name, where)
+            made.append(qualified)
+            made.append(character)
+            start = index + 1
+        }
+        index = index + 1
+    }
+    var length = written.length()
+    var rest = written.slice(start, length)
+    crash rest
+    var qualified_rest = qualified_name_of(rest, where)
+    made.append(qualified_rest)
+    return made.join("")
+}
+
+func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    if name.is_empty() {
+        return name
+    }
+    var class_file = class_file_of(name, where)
+    if class_file and not library.holds(class_file.path) {
+        return class_file.namespace
+    }
+    return name
 }
 
 # ../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
