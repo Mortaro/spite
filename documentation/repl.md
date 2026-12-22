@@ -297,7 +297,8 @@ combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.s
 3 errors, 2 from before: combat/arrow.spite:8, world/map.spite:40
 ```
 
-`void:` names the errors that are gone. The last line always says everything that is left, or `no errors`.
+`void:` names the errors that are gone. The last line always says everything that is left, or `no errors`. The answer to a line that you type or send to the port
+has every error in full, also the old ones.
 
 ### Changing a class's attributes
 

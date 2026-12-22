@@ -397,7 +397,8 @@ func Holder(start: Integer) {
 ```
 
 becomes `var values: List<Integer>`. It does this for numbers, texts, enum values, `null` and empty collections. A default that makes an
-object of yours, such as `Pet()`, stays, since making it may do something.
+object of yours, such as `Pet()`, stays, since making it may do something. So does one that is converted to the written type:
+`var gate: Gate? = "north"` runs your `Gate(from: String)`.
 
 ### Defaults are given in the order their reads need
 

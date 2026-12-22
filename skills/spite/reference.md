@@ -7,7 +7,7 @@ statement or declaration); the other errors come as `path:line: error: message (
 soon as it is found and the whole list every time (no cut-off); the same mistake again elsewhere is one short line
 ending `(as above)`, errors a fix resolved are named in one `void: <places>` line, and the last line counts what is
 left (`3 errors`); a hot reload's answer does the same across saves (`3 errors, 2 from before: <places>`, or
-`no errors`). A later stage
+`no errors`), and a REPL line's answer always has them in full. A later stage
 waits for the earlier one to be clean, so fix the list and compile again. Every compile first rewrites your files into the one
 style (`formatted path` is printed), so what you read back may differ from what you wrote (a UTF-8 byte order mark at the
 very start of a file is removed with a `fixed:` line; one anywhere else is an error). A file must be UTF-8: a byte that is not, such as a Latin-1 `é` a script saved, is an error at its line naming the byte, its offset in the file and its column, so write files from scripts as UTF-8. Where a mistake has
@@ -305,7 +305,8 @@ func is_alive(): Boolean {
 - A function whose whole body answers a same-named member of an attribute a caller can reach is an error (`'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called`), and so is a `get_` function reading another object's stored attribute under any name (`lefts.count`; a getter that works its answer out, `name.upper_case`, is not one). An attribute private with no getter (`_connection`), a differently named question (`is_atomic`), a call passing anything but its own parameters, and the functions the language calls by name (`equals`, `drop`) are allowed.
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`), and so is one whose value was worked out
-  while compiling when a fix took out all that read it. Assigning is not reading, and no
+  while compiling when a fix took out all that read it. One whose written type converts its value stays as written with no
+  error (`var north: Gate? = "north"` runs `Gate(from: String)`, which may do more than build a value). Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
@@ -1657,7 +1658,7 @@ holds) and `var read: Order? = json` (made without arguments, each public attrib
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
 JSON; an attribute is filled past its setter, so check after the read what a setter would check; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
-dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`, D5280; `Json()` is empty and a text is held by writing `json.value = text`),
+dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain
 like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
 missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end

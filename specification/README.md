@@ -91,7 +91,8 @@ Each test is compiled in a fresh copy of its folder, `.copies/<name>`, so nothin
 
 The compiler prints an error as soon as it finds it, so the order may change. A refused program passes when it gives the errors of `expected_errors.txt`, in
 whatever order. An error that a later `void:` line takes back doesn't count. For a program that builds, the file lists every `fixed:`, `formatted` and
-`note:` line, so a new note is a difference as well.
+`note:` line, so a new note is a difference as well. The runner then compiles such a program once more, as the fixes left it. That compile may tell its notes again,
+but it must change nothing and find no error.
 
 ### An output that changes from run to run
 

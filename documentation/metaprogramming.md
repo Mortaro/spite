@@ -576,6 +576,17 @@ running render_each for render at place 1
 question, `phase.name` is its name, `phase.hole` what stands in the gap and `phase.index` its place. A name that fits nothing is an error with the names
 that would.
 
+`phase.returns` is the class of what it returns, or `Nothing`. An `if` on it is decided for each copy, so functions that return something and functions that don't can
+share one template:
+
+```gdscript
+if phase.returns == Boolean {
+    fallback system.phase()
+} else {
+    system.phase()
+}
+```
+
 ### Templates over arguments
 
 With an `Argument`, you compute the arguments of a call. Call it in the plural, as the arguments:
