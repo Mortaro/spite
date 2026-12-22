@@ -659,8 +659,8 @@ appended to it where it is, with the [one-piece join](#text-joined-in-one-piece)
 the room is grown once if they do not fit (at least doubled, so a loop of appends copies each byte a constant
 number of times), and the bytes are copied in. When something else holds the text too, it is copied first, with
 twice its length as room, and the name is given the copy, so what the other holder sees never changes. The test and
-the copy are `String._ready_to_grow`, which the compiler writes itself (`high_intermediary_representation/building/held_once_forms.spite`,
-D1735).
+the copy are `String._ready_to_grow`, which the high pass `high_optimization_passes/appended_texts` writes itself (D1735). The
+pass runs in every build, after the constant texts are settled, so every proof before it reads the plain assignment.
 
 ```
 func words(count: Integer): String {
@@ -675,7 +675,7 @@ func words(count: Integer): String {
 ```
 
 When it does not apply: a piece that names the text itself (`text = "{text}{text}"`), which is an ordinary join, a
-`String?` or a symbol, and an assignment to an attribute or a list slot. What a user can observe: the time, and
+`String?` or a symbol, an assignment to an attribute or a list slot, and a program that replaces `String.sum`. What a user can observe: the time, and
 the text's room, which can be up to twice its length.
 
 ## Short text lives inside its `String`

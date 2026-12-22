@@ -241,6 +241,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    `index_of$set`, `append$set`), which keep a hash index in the list.
    `constant_texts` goes first: a split only searched is found by its `List.contains`, which `indexed_lists` would
    have replaced, and what `set_lists` proves covers the functions `constant_texts` wrote.
+   Right after it, in every build, `appended_texts`: a text local given itself joined with more is appended to where it
+   is ([optimizations.md](optimizations.md#text-appended-to-itself-grows-in-place)).
    The same walk marks each `count`, `is_empty`, `remove_first`, `first`, `get_at` and `clear` of a list used only
    as a queue (`Call.is_on_a_queue`), and the pass `queued_lists`, right after `indexed_lists`, calls the functions
    it writes for them (`remove_first$queue` and the rest), which keep where the list starts in a slot of their own

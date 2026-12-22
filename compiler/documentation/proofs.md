@@ -1751,8 +1751,8 @@ what they call, so it runs in every build.
   a parameter or a local) writes a text one local of one function holds: the local starts from a text nothing else
   holds (made there, a join, a literal, or the answer of a function that answers only such texts), and until the
   statement of its last write nothing hands it on (stores, answers or passes it to a call that keeps or writes it).
-  A text appended to in place after `_ready_to_grow` counts as held once, since that call copies it otherwise. What
-  a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
+  A text a later pass [appends to in place](optimizations.md#text-appended-to-itself-grows-in-place) is still a plain
+  join here. What a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
   followed through every call until nothing changes. A text's `Buffer` is never kept: it is only read where it is,
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
   it is handed is never taken as a value or called through a shape. When anything breaks the rule the whole program

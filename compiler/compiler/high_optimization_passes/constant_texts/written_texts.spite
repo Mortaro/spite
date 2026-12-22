@@ -17,7 +17,6 @@ var shape_members = List<String>()
 var mutated_names = List<String>()
 var walked_key = ""
 var walked_parameters = List<String>()
-var guarded = ""
 var counting = ""
 var held_by_nothing = 0
 var held_alone = 1
@@ -114,7 +113,6 @@ func start_walking(function: HighIntermediaryRepresentation.HighFunction) {
     function.function.parameters.each(note_a_parameter)
     aliases = Dictionary<String, Compiler.Value>()
     mutated_names = List<String>()
-    guarded = ""
     walked_line = 0
 }
 
@@ -196,27 +194,19 @@ func is_text_bytes(value: Compiler.Value): Boolean {
     return false
 }
 
-func is_ready_to_grow(function: Model.FunctionModel): Boolean {
-    return function.is_synthetic and function.owner == "String" and function.name == "_ready_to_grow"
-}
-
 func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
-    guarded = ""
     block.statements.each(walk_statement)
-    guarded = ""
 }
 
 func walk_statement(statement: Compiler.Statement) {
     walked_line = statement.line
-    var guarding = guarded
-    guarded = ""
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: walk_a_declaration(statement)
         HighIntermediaryRepresentation.Statements.Assign: walk_an_assignment(statement)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_an_attribute_write(statement)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_shape_write(statement)
-        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement, guarding)
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement)
         HighIntermediaryRepresentation.Statements.If: walk_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: walk_a_while(statement)
         HighIntermediaryRepresentation.Statements.Return: kept(statement.value)
@@ -242,22 +232,11 @@ func walk_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assi
         )
     }
     kept(assigned.value)
-    fallback assigned.value
-    if assigned.value.class == HighIntermediaryRepresentation.Values.Call and is_ready_to_grow(assigned.value.function) {
-        guarded = assigned.name
-    }
 }
 
-func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, guarding: String) {
+func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     kept(evaluated.waited)
     fallback evaluated.value
-    if evaluated.value.class == HighIntermediaryRepresentation.Values.Call and not guarding.is_empty {
-        var is_the_append = evaluated.value.function.name == "_append_text"
-        if evaluated.value.receiver and is_the_append and uses.is_the_local(evaluated.value.receiver, guarding) {
-            evaluated.value.arguments.each(kept_present)
-            return
-        }
-    }
     read(evaluated.value)
 }
 
@@ -279,7 +258,6 @@ func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assig
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
-    var opened = false
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
@@ -288,15 +266,10 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         walk_block(current.then_branch)
         link = current.else_if()
         if link {
-            guarded = ""
             walked_line = link.line
-            opened = true
         } else {
             walk_block(current.else_branch)
         }
-    }
-    if opened {
-        guarded = ""
     }
 }
 
@@ -484,8 +457,7 @@ func mutation(value: Compiler.Value) {
         mutation(value.object)
         return
     }
-    var is_readied = value.class == HighIntermediaryRepresentation.Values.Call and is_ready_to_grow(value.function)
-    if is_text(value.value_type) and not is_readied {
+    if is_text(value.value_type) {
         fail(
             "a text that is not held by a local alone is written in place, so it may be written while another holds it",
         )
@@ -668,7 +640,7 @@ func is_fresh(value: Compiler.Value): Boolean {
         return true
     }
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        if value.is_a_join or is_ready_to_grow(value.function) {
+        if value.is_a_join {
             return true
         }
         return answers_fresh(value.function)
@@ -852,7 +824,6 @@ func check_the_holding_in_an_if(branch: HighIntermediaryRepresentation.Statement
 
 func check_a_holding_from(statements: List<Compiler.Statement>, declared_at: Integer, name: String) {
     counting = name
-    guarded = ""
     var after = declared_at + 1
     var ended = held_through(statements, after, held_alone)
     crash ended >= held_by_nothing

@@ -1,0 +1,98 @@
+var console = Console()
+var program = Program()
+
+var _label = "row"
+var _separator = ", "
+
+func ATextAppendedToItselfGrowsInPlaceWhateverIsAdded() {
+    var from_an_attribute = _with_an_attribute(3)
+    var from_an_operation = _with_an_operation(4)
+    var from_a_sum = _with_a_sum(2)
+    var from_itself = _with_itself(3)
+    var held_twice = _held_twice()
+    console.print(from_an_attribute)
+    console.print(from_an_operation)
+    console.print(from_a_sum)
+    console.print(from_itself)
+    console.print(held_twice)
+    var functions = _high_ir().split("\nfunction ")
+    _tell(functions, "_with_an_attribute")
+    _tell(functions, "_with_an_operation")
+    _tell(functions, "_with_a_sum")
+    _tell(functions, "_with_itself")
+}
+
+func _with_an_attribute(count: Integer): String {
+    var text = ""
+    var index = 0
+    while index < count {
+        text = "{text}{_label} "
+        index = index + 1
+    }
+    return text
+}
+
+func _with_an_operation(count: Integer): String {
+    var text = ""
+    var index = 0
+    while index < count {
+        text = "{text}{index * 10};"
+        index = index + 1
+    }
+    return text
+}
+
+func _with_a_sum(count: Integer): String {
+    var text = "start"
+    var index = 0
+    while index < count {
+        text = text + _separator
+        index = index + 1
+    }
+    return text
+}
+
+func _with_itself(count: Integer): String {
+    var text = "ab"
+    var index = 0
+    while index < count {
+        text = "{text}{text}"
+        index = index + 1
+    }
+    return text
+}
+
+func _held_twice(): String {
+    var text = "{_label}s"
+    var held = text
+    text = "{text}{_label}{held}"
+    return "{held} {text}"
+}
+
+func _tell(functions: List<String>, name: String) {
+    var index = 0
+    while index < functions.count {
+        var written = functions[index]
+        var header = written.split("(").first
+        crash header.class == String
+        if header.ends_with(".{name}") {
+            var grows = written.contains("String._ready_to_grow(")
+            console.print(name, "grows in place:", grows)
+        }
+        index = index + 1
+    }
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
