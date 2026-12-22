@@ -108,21 +108,19 @@ func type_a_given_value(reader: AbstractSyntaxTree.Shapes.SourceFile, statements
     var standing = statements.find(is_the_standing_site)
     fallback standing and standing.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     fallback standing.value and standing.value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var last = statements.last
-    fallback last and last.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
-    fallback last.target and last.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback statements.last and statements.last.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fallback statements.last.target and statements.last.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var site_type = attribute_type(reader, standing.value.name)
     var tag = bare(site_type)
     var tagged = class_tree_of(tag, reader)
     fallback tagged
-    var written = type_a_write_takes(tagged, last.target.name)
+    var written = type_a_write_takes(tagged, statements.last.target.name)
     fallback not written.is_empty
     var qualified = qualified_type_of(written, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
     var made = generated.parsed_declarations("var live_value: {qualified}", given.line)
-    var first = made.first
-    fallback first and first.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    given.declared_type = first.declared_type
+    fallback made.first and made.first.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    given.declared_type = made.first.declared_type
 }
 
 func is_a_given_value(statement: Compiler.WrittenStatement): Boolean {

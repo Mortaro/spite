@@ -110,13 +110,9 @@ func walked_attribute_of(
     if key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         names_the_walked = not walked.is_empty and key.name == walked
     }
-    if not names_the_walked or indexed.kind != 'object' or not context.has_a_class(indexed) {
-        return ""
-    }
+    fallback names_the_walked and indexed.kind == 'object' and context.has_a_class(indexed)
     var model = context.class_of(indexed)
-    if not model.attribute_named(binding.member) {
-        return ""
-    }
+    fallback model.attribute_named(binding.member)
     var printer = Printers.Spite.ExpressionPrinter(index.target)
     var target = printer.text()
     return ": the attribute '{walked}' stands for is written '{target}.attributes[{walked}].value'"
