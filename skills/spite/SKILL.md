@@ -560,7 +560,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   from a list), between values of two `type`s (it compares the objects they hold), and a `T?` side needs none (two missing are the same); on a number, `Boolean`, `String` or enum it
   is an error naming `==`, and `a.is_same_instance(b)` written is refused naming `a === b`. A `Dictionary` keyed by an object still keys by identity.
 - Only a generic class takes `<Type>`: `Phase<Integer>` on an enum, a union, a `type` or a number is an error. The
-  entry class is never generic; put what needs `generic` lines in a class it makes.
+  entry class is never generic; put what needs `generic` lines in a class it makes. A union declared in a generic class
+  may use its generics (`List<$left>`): each filled class has its own union.
 - A union or `type` that two classes of a folder declare alike is moved by the compiler to the folder's class
   (`farm/farm.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Farm.Pet`.
 - A union lists classes directly: a `type` or another union as a member is an error at its line; a class written
