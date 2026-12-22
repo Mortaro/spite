@@ -41,7 +41,9 @@ func start(starting_folder: String) {
 
 func add(problem: Problem) {
     raised = raised + 1
-    problem.line = generated.shown_at(problem.file_path, problem.line)
+    var written_line = generated.shown_at(problem.file_path, problem.line)
+    var is_in_a_piece = written_line != problem.line
+    problem.line = written_line
     problem.function_name = generated.named_at(problem.file_path, problem.function_name)
     var place = "{problem.file_path}:{problem.line}"
     if problem.line <= 0 {
@@ -53,6 +55,7 @@ func add(problem: Problem) {
         problem.typed_line = typed.shown_at(problem.file_path, problem.line)
     }
     problems.append(problem)
+    fallback not is_in_a_piece or not fixes.has_fixed(problem.file_path, problem.line)
     show(problem)
 }
 
