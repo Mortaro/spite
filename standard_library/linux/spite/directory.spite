@@ -20,24 +20,15 @@ var _entry_name_offset = 19
 var _interrupted = -4
 
 func exists(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        if place {
-            var found = place._preloaded_folder_index()
-            if found.class == Integer {
-                return true
-            }
-            return false
-        }
+    var on_a_volume = _found_on_a_volume()
+    if on_a_volume.class == Boolean {
+        return on_a_volume
     }
     return _is_a_folder_at(path)
 }
 
 func create(): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
+    fallback not _is_on_a_volume()
     var created = _system.make_directory(path, _new_folder_mode)
     return created == 0 or exists()
 }

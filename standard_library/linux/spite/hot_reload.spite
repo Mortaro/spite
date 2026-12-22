@@ -11,17 +11,12 @@ var _no_offset: Long = 0
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
 func reserve_the_room(): Boolean {
-    if next_address != 0 {
-        return true
-    }
-    var wanted: Long = _room_start
-    var size: Long = _room_size
+    return _reserved_the_room(_room_start)
+}
+
+func _reserved_at(wanted: Long, size: Long): Long {
     var flags = _private_and_anonymous + _fixed_unless_taken
-    var reserved = _system.map_memory(wanted, size, _no_access, flags, _no_file, _no_offset)
-    fallback reserved == wanted
-    next_address = wanted
-    room_end = wanted + size
-    return true
+    return _system.map_memory(wanted, size, _no_access, flags, _no_file, _no_offset)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts

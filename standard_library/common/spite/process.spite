@@ -18,9 +18,7 @@ func Process(starting_command: String, starting_arguments: List<String>) {
 }
 
 func run(): Integer? {
-    if _has_volumes() {
-        fallback _runs_on_the_disk()
-    }
+    fallback _runs_on_the_disk()
     _output = null
     _errors = null
     _was_stopped = false
@@ -104,6 +102,9 @@ func _settings_prefix(): String {
 func _has_volumes(): Boolean
 
 func _runs_on_the_disk(): Boolean {
+    if not _has_volumes() {
+        return true
+    }
     var command_path: Path? = command
     fallback not command_path or not command_path.is_on_a_volume
     fallback not working_directory or not working_directory.is_on_a_volume

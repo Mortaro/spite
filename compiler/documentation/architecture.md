@@ -754,8 +754,10 @@ later tree.
 ## The targets
 
 A target is a folder of `generators/` (`windows_x64`, `linux_x64`), chosen once by which one `compiler/compiler.spite`
-makes (`made_generator`, from `--target-operating-system`; the outputs stage takes either as an `Outputs.Generator`);
-no other code asks which system it builds for (D1709). Every piece of logic is written once, in the low IR or in
+asks the plan for (`made_generator`, from `--target-operating-system`). There is one generator, `x64/generator.spite`'s
+`X64.Generator` (the outputs stage takes it as an `Outputs.Generator`); the plan hands it the target, an `X64.Target`
+(`windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite`) that names the system's convention, what it refuses,
+its `SystemEmitting` and its executable writer. No other code asks which system it builds for (D1709). Every piece of logic is written once, in the low IR or in
 `generators/x64`, and a target's folder holds only what truly differs per system (D5058): its calling convention
 (a table), its system calls, its executable format and how it is loaded, and its unwinding and crash handling.
 `generators/x64` holds the instruction encoding (`Encoder`, `Fixup`, the divisions by a constant `Magic` and
@@ -766,13 +768,14 @@ the shared emitter through one contract, `X64.SystemEmitting` (`x64/x64.spite`),
 (`windows_x64/windows_emitting.spite`, `linux_x64/linux_emitting.spite`) and hands the emitter once
 (`Emitter.take_the_system`): the start routine and the system routines a Linux build writes, the step a function
 called from C takes first, the entry, a thread primitive's and a C runtime routine's system name, a system library's
-import, how a foreign call's arguments are passed and what runs right before it, and the bytes a crash rescue runs
+import, what runs right before a foreign call (its arguments follow the convention table,
+[below](#a-foreign-call-follows-the-convention-table)), and the bytes a crash rescue runs
 first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
 from and whether imports and library functions share one table. The emitter holds the system, never its state, so
 nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
 its labels (a text the crash reports share written once), the foreign slots and their names, the read-only labels
 from a page on, the pointers and slots filled, and the code's references to them patched. An executable format
-writes only what is its own around it: its headers, its import tables (Windows' import descriptors, Linux's table of
+writes only what is its own around it, through the same `DataLayout`'s bytes (`word`, `dword`, `qword`, `write_padded`): its headers, its import tables (Windows' import descriptors, Linux's table of
 routine addresses) and Windows' unwind tables. A hot-reload build's manifest and reload library are shared too
 (`x64/reload_host_writing.spite`, `x64/reload_library.spite`): they read the writer through `X64.ExecutableLayout`,
 its `DataLayout` and `add_the_imports`, which lists its import cells in the manifest. What a target still owns
@@ -845,8 +848,10 @@ describes, the hot-reload manifest and reload library, lives in `generators/x64`
 
 `compiler/scripts/one_copy_per_system.py` keeps it that way: it fails when a file of `windows_x64` and one of
 `linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more)
-than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. A step that moves
-shared code lowers the most in the same commit.
+than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. The commit hook
+(`compiler/scripts/hooks/pre-commit`) runs it before every commit: past the most, the commit is refused with every shared
+run named by file and line; below it, the lower count is written back into the script and goes into the commit, so the
+most only goes down.
 
 ### A call shape and a value allocation are chosen by the plan
 

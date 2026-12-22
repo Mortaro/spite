@@ -240,7 +240,7 @@ first call writes it.
 
 ### One first call at a time
 
-The stub (`Generators.WindowsX64.FirstCalls`, one routine in the routines area) keeps every register, takes
+The stub (`Generators.X64.FirstCalls`, one routine in the routines area) keeps every register, takes
 `first_call.lock` for its thread, and calls the generated `ReloadPoint.first_call` with the function's start. That
 asks the compile server (`first <room> <start> id=<id>`), which writes the function and what it calls, along the
 calls, up to 2000 functions, as one reload library (`CommandLine.CompileServer.FirstCalls`); the program swaps it in
