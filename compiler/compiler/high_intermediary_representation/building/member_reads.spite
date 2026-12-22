@@ -46,9 +46,8 @@ func note_a_read(
     path: String,
     narrowed_type: Model.Type,
 ): HighIntermediaryRepresentation.NarrowedRead {
-    var reads = Reads(context, values)
     var attribute = attribute_read_by(read)
-    var noted = reads.read_since_its_check(path, attribute, narrowed_type)
+    var noted = KeptReads(context).read_since_its_check(path, attribute, narrowed_type)
     noted.member_read = read
     noted.object = read.receiver
     noted.path_value = read
@@ -61,9 +60,8 @@ func note_a_copy_read(internal_name: String) {
     var copied = context.scope.copied_values[internal_name]
     var read = member_read_in(copied)
     fallback read
-    var reads = Reads(context, values)
     var attribute = attribute_read_by(read)
-    var noted = reads.copy_read_of(internal_name, attribute)
+    var noted = KeptReads(context).copy_read_of(internal_name, attribute)
     noted.member_read = read
     noted.object = read.receiver
     context.narrowed_reads.append(noted)

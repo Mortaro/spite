@@ -77,7 +77,7 @@ func build(): HighProgram {
         return program
     }
     context.copied_originals.each(program.replaced_functions.append)
-    context.synthetic_functions.each(add_a_synthetic)
+    add_the_synthetics()
     context.fills.each(add_a_synthetic)
     program.makes_work = context.makes_work
     program.narrowed_reads = context.narrowed_reads
@@ -245,7 +245,6 @@ func continue_from(high: HighProgram) {
 # ../../documentation/development_builds.md#reflection-and-dispatch-behind-a-stub
 func build_the_needed(): List<HighFunction> {
     var first = program.built_functions.count
-    var synthetic_start = context.synthetic_functions.count
     var keeps_going = true
     while keeps_going {
         build_the_waiting_functions()
@@ -256,12 +255,7 @@ func build_the_needed(): List<HighFunction> {
         keeps_going = has_more or not context.late_askers.is_empty
     }
     default_order.judge(program)
-    var index = synthetic_start
-    while index < context.synthetic_functions.count {
-        var synthetic = context.synthetic_functions[index]
-        add_a_synthetic(synthetic)
-        index = index + 1
-    }
+    add_the_synthetics()
     program.makes_work = context.makes_work
     program.in_flight_sites = context.in_flight_sites
     var built = List<HighFunction>()
@@ -326,10 +320,7 @@ func fill_the_reflection() {
     context.wrappings_described = context.wrapping_count
     if features != context.fill_features or reaches_changed or calls_changed or written_calls_changed or wrappers_changed {
         context.fill_features = features
-        repeated.reaches_changed = reaches_changed
-        repeated.calls_changed = calls_changed
-        repeated.wrappers_changed = wrappers_changed
-        describe_again(reflection, repeated)
+        describe_again(reflection)
     }
     var index = 0
     while index < context.filled.count {
@@ -350,10 +341,7 @@ func fill_the_reflection() {
     var reaches_settled_again = reflection.wrappers.settle_the_reaches(program.built_functions)
     var calls_settled_again = reflection.wrappers.settle_the_calls(program.built_functions)
     if reaches_settled_again or calls_settled_again {
-        repeated.reaches_changed = reaches_settled_again
-        repeated.calls_changed = calls_settled_again
-        repeated.wrappers_changed = false
-        describe_again(reflection, repeated)
+        describe_again(reflection)
     }
 }
 
@@ -366,15 +354,8 @@ func written_calls_grew(features: String): Boolean {
 }
 
 # ../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
-func describe_again(reflection: Building.Reflection, repeated: Building.RepeatedFills) {
-    var index = 0
-    while index < context.filled.count {
-        var known = context.filled[index]
-        if repeated.is_out_of_date(index) {
-            refill(known)
-        }
-        index = index + 1
-    }
+func describe_again(reflection: Building.Reflection) {
+    context.filled.each(refill)
     var described = 0
     while described < context.describers.count {
         reflection.wrappers.redescribe(described)
@@ -480,6 +461,15 @@ func need_the_settings_check() {
     fallback check
     context.need(check)
     program.settings_check = check
+}
+
+# ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func add_the_synthetics() {
+    while context.synthetics_in_the_program < context.synthetic_functions.count {
+        var synthetic = context.synthetic_functions[context.synthetics_in_the_program]
+        add_a_synthetic(synthetic)
+        context.synthetics_in_the_program = context.synthetics_in_the_program + 1
+    }
 }
 
 func add_a_synthetic(function: HighFunction) {
@@ -883,7 +873,6 @@ func build_defaults(class_key: String) {
         null_defaults_answer.tell()
     }
     start(owner, function)
-    var values = Building.Values(context)
     var body = Statements.Block(0)
     var groups = List<Statements.Block>()
     var index = 0

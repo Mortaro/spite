@@ -479,7 +479,7 @@ object's watchers run the parent's pieces, and the parent takes this component a
 piece therefore works out its value first and then gives it to the tag that stands at that moment: the tag made
 anew gets the newest value, the one thrown away is never drawn into, and a component whose tag went away in between
 is left as it is. In `_live_0()` this is a local holding the value, declared with the type the write takes: the
-parameter of the tag's setter for that prop when it has one, else the attribute's declared type. Nothing is read
+parameter of the setter the tag's file writes for that prop when it has one, else the attribute's own type. Nothing is read
 from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
 the brace is read as the prop wants it, as it is when the tag is first made.
 
@@ -595,7 +595,7 @@ switch mood {
 
 becomes `<Row title={row_title} shade={row_shade} />`, `get_row_shade` answers `switch mood { 'calm': return 1
 'busy': return 2 'quiet': return 3 }`, one case per line, and the message says `the cases made the same 'Row'`.
-When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#switch-over-a-union)
+When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value)
 asks for (`if mood == 'busy' { return _busy_title }`, then `return _rest_title`), and a case answering what `_:`
 answers is left to `_:`.
 
