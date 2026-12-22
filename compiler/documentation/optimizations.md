@@ -1437,8 +1437,8 @@ latest at the next drop point.
 ## Counts are atomic only in a program with threads
 
 Taking and letting go of a count is a plain addition and subtraction on the object's count, unless the program can
-run code on another thread: one that makes work (a `Parallel`, a banded loop or a `Concurrent`) or makes a
-`ForeignCallback`, which C may call from a thread of its own. Only such a program takes a count with a locked
+run code on another thread: one that starts a `Parallel` (a banded loop included), makes work and calls a function
+that waits (a thread of the pool runs it), or makes a `ForeignCallback`, which C may call from a thread of its own. Only such a program takes a count with a locked
 addition (`lock inc`) and lets one go with a locked subtraction; the allocator's own lists take their lock only there
 too. Whether threads can enter is asked once, before anything is lowered
 ([Whether threads can enter is asked before lowering](#whether-threads-can-enter-is-asked-before-lowering)), and the
@@ -1453,16 +1453,18 @@ func Counts() {
 ```
 
 Nothing here starts a thread, so the text's count is taken and let go with plain arithmetic. What a user can
-observe: the time. A program that makes a `Concurrent` and no `Parallel` counts atomically too: it makes work, so a
-call of its that waits may be helped onto a thread of the pool.
+observe: the time. A program that makes a `Concurrent` and no `Parallel` runs its tasks on its own thread and counts
+plainly, unless it calls a function that waits, which a thread of the pool may run for it.
 
 ## Whether threads can enter is asked before lowering
 
 A program's functions are lowered each alone, in parallel, before they are joined, so a mark one function's lowering
 left (a callback it writes, a thread it starts) would reach the others only after they were written. The answer is
-therefore asked of the built program before any function is lowered: threads can enter when it makes work (started
-work or a banded loop, `HighProgram.makes_work`) or reaches a `ForeignCallback` (`Waits.has_callbacks`), and a
-hot reload keeps the running program's answer (`threads_like_the_running`). `Lowering.answer_whether_threads_enter`
+therefore asked of the built program before any function is lowered (`Waits.lets_threads_enter`): threads can enter
+when it starts a `Parallel` or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
+(`Waits.has_callbacks`), or makes work and calls a function that waits, which a thread of the pool may then run for it
+(`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). A program whose only work
+is a `Concurrent` that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
 gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
 it before it is answered stops the compiler, and lowering a thread's start or a callback where the answer is no stops
 it too (`FunctionLoweringState.note_it_uses_threads`), so a missed way in is a compiler crash, never a plain count
