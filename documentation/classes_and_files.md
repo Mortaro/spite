@@ -551,7 +551,8 @@ fixed: the default of 'values' was made and then replaced by the constructor on 
 ```
 
 It applies when the default makes nothing else (a number, a text, `true`, `false`, an enum value, `null` for a `T?`,
-or an empty `List` or `Dictionary`), no other default reads it, directly or through a function of its object it
+or an empty `List` or `Dictionary`, and no conversion of the written type: `var gate: Gate? = "north"` keeps its
+default, since it runs `Gate(from: String)`), no other default reads it, directly or through a function of its object it
 calls or names, and the constructor assigns it among its first plain assignments,
 before any statement that reads it, names `this` or calls a function of its own class. A default whose making can
 do more, such as `Pet()`, stays and runs as written; write the attribute without a default yourself when the

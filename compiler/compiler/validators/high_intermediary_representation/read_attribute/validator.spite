@@ -2,6 +2,7 @@ var reading = AbstractSyntaxTree.UnusedNames.Reads()
 var write_blocks = List<List<Compiler.WrittenStatement>>()
 var write_lines = List<Integer>()
 var holds_a_singleton = false
+var written_type: Compiler.Type? = null
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check(
@@ -33,7 +34,8 @@ func may_go(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     path: String,
 ): Boolean {
-    var makes_nothing = not declaration.value or reading.does_nothing(declaration.value)
+    written_type = declaration.declared_type
+    var makes_nothing = not declaration.value or reading.does_nothing(declaration.value, written_type)
     fallback table.may_write_a_later_fix(path) and makes_nothing
     var tree = table.files[path]
     fallback tree and not is_generic(tree)
@@ -131,7 +133,7 @@ func write_may_go(
     name: String,
 ): Boolean {
     fallback found.holder
-    fallback reading.does_nothing(write.value) and found.holder.statements.count > 1
+    fallback reading.does_nothing(write.value, written_type) and found.holder.statements.count > 1
     fallback not names_a_local(walk, found.function_name, name)
     write_blocks.append(found.holder.statements)
     write_lines.append(write.line)

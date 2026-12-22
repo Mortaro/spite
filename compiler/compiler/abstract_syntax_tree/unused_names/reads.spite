@@ -1,3 +1,5 @@
+var scalars = Model.Scalars()
+
 var function_name = ""
 var reads = List<String>()
 var read_lines = List<Integer>()
@@ -157,8 +159,10 @@ func next_declaration_line(local: AbstractSyntaxTree.Shapes.Statements.VariableS
     return nearest
 }
 
-func does_nothing(value: Compiler.Expression?): Boolean {
+# ../../../../documentation/style.md#nothing-unused
+func does_nothing(value: Compiler.Expression?, written: Compiler.Type?): Boolean {
     fallback value
+    fallback not may_convert(value, written)
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return true
     }
@@ -167,6 +171,25 @@ func does_nothing(value: Compiler.Expression?): Boolean {
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
         return holds_no_hole(value)
+    }
+    return false
+}
+
+# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func may_convert(value: Compiler.Expression, written: Compiler.Type?): Boolean {
+    fallback written and written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var name = written.path.last
+    crash name.class == String
+    var is_plain = name == "String" or name == "Boolean" or scalars.is_a_scalar(name)
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        var is_a_number = value.kind == 'integer_literal' or value.kind == 'decimal_literal'
+        return is_a_number and not is_plain
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return name != "String"
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return not is_plain
     }
     return false
 }

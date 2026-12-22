@@ -155,7 +155,7 @@ func may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     fallback not reading.is_read_while_declared(statement)
-    fallback reading.does_nothing(statement.value)
+    fallback reading.does_nothing(statement.value, statement.declared_type)
     return not is_written(statement.name) or every_write_may_go(statement.name)
 }
 
@@ -190,7 +190,23 @@ func write_may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     var statement = found.statement
     fallback found.holder
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
-    return reading.does_nothing(statement.value) and found.holder.statements.count > 1
+    var written = declared_type_of(statement.target)
+    return reading.does_nothing(statement.value, written) and found.holder.statements.count > 1
+}
+
+# ../../../../../documentation/style.md#nothing-unused
+func declared_type_of(target: Compiler.Expression?): Compiler.Type? {
+    fallback target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var index = 0
+    while index < reading.declared.count {
+        var local = reading.declared[index]
+        if local.name == target.name {
+            return local.declared_type
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func is_a_write_of(found: AbstractSyntaxTree.Walk.Found.Statement, name: String): Boolean {
