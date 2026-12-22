@@ -21,6 +21,7 @@ func answered(
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     class_name: String,
 ): Diagnostics.Problem {
+    var added = ""
     var written = function.result
     if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
         written.is_nullable = true
@@ -29,6 +30,7 @@ func answered(
         var own = AbstractSyntaxTree.Shapes.Types.NamedType([function.name], no_arguments)
         own.is_nullable = true
         function.result = own
+        added = function.name
     }
     crash function.result
     var answer_printer = Printers.Spite.TypePrinter(function.result)
@@ -45,5 +47,6 @@ func answered(
     problem.class_name = class_name
     problem.function_name = function.declared_key()
     problem.is_fix = true
+    problem.adds(added)
     return problem
 }

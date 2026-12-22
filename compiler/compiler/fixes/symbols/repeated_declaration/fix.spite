@@ -1,3 +1,6 @@
+var writer = Fixes()
+
+var code = Printers.Spite.WrittenCode()
 var empty_map = Mapping.FolderMap()
 var table = Symbols.SymbolTable(empty_map)
 var moved_names = Dictionary<String, Dictionary<String, String>>()
@@ -5,6 +8,7 @@ var found_problems = List<Diagnostics.Problem>()
 var changed_trees = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var rule = Validators.Mapping.RepeatedDeclaration.Validator()
 var moving = List<Symbols.Repetition>()
+var copy_texts = List<String>()
 
 func Fix(starting_table: Symbols.SymbolTable) {
     table = starting_table
@@ -58,6 +62,8 @@ func names_moved_from(path: String): Dictionary<String, String> {
 }
 
 func move(repeat: Symbols.Repetition) {
+    copy_texts = List<String>()
+    repeat.declarations.each(note_a_copy)
     if not repeat.entry_holds_a_copy {
         land(repeat)
     }
@@ -65,10 +71,17 @@ func move(repeat: Symbols.Repetition) {
     while index < repeat.trees.count {
         var tree = repeat.trees[index]
         if tree.path != repeat.entry_path {
-            remove_the_copy(tree, repeat)
+            var copied = copy_texts[index]
+            crash copied.class == String
+            remove_the_copy(tree, repeat, copied)
         }
         index = index + 1
     }
+}
+
+func note_a_copy(declaration: Compiler.Declaration) {
+    var text = code.of_a_declaration(declaration)
+    copy_texts.append(text)
 }
 
 func land(repeat: Symbols.Repetition) {
@@ -83,7 +96,8 @@ func land(repeat: Symbols.Repetition) {
     entry.declarations.append(landing)
     var copies = repeat.trees.count
     var text = "the {repeat.kind} '{repeat.name}' repeats in {copies} classes inside this class, so it lives here"
-    answer(entry, 1, text)
+    var landed = code.of_a_declaration(landing)
+    answer(entry, 1, text, "", landed)
 }
 
 func name_for_the_entry(
@@ -138,7 +152,7 @@ func member_for_the_entry(
     return reached.namespace
 }
 
-func remove_the_copy(tree: AbstractSyntaxTree.Shapes.SourceFile, repeat: Symbols.Repetition) {
+func remove_the_copy(tree: AbstractSyntaxTree.Shapes.SourceFile, repeat: Symbols.Repetition, copied: String) {
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
@@ -148,17 +162,18 @@ func remove_the_copy(tree: AbstractSyntaxTree.Shapes.SourceFile, repeat: Symbols
             var written = rule.written_from(table, tree.namespace, repeat.entry_namespace, repeat.name)
             var copies = repeat.trees.count
             var text = "the {repeat.kind} '{repeat.name}' repeats in {copies} classes inside '{repeat.entry_namespace}'; moved it there, and this class names it '{written}'"
-            answer(tree, line, text)
+            answer(tree, line, text, copied, "")
             return
         }
         index = index + 1
     }
 }
 
-func answer(tree: AbstractSyntaxTree.Shapes.SourceFile, line: Integer, text: String) {
+func answer(tree: AbstractSyntaxTree.Shapes.SourceFile, line: Integer, text: String, removed: String, added: String) {
     var problem = Diagnostics.Problem(tree.path, line, text)
     problem.class_name = tree.namespace
     problem.is_fix = true
+    problem.rewrites(removed, added)
     found_problems.append(problem)
     changed_trees.append(tree)
 }
@@ -174,6 +189,8 @@ func rewrite_the_names() {
         var written = names_written_by(tree, moved)
         var rewriter = Rewriter()
         rewriter.rewrite(tree, written)
+        var rewriting = rewriter.rewriting(path)
+        writer.later_rewritings.append(rewriting)
         index = index + 1
     }
 }

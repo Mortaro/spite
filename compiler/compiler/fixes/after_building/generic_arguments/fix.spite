@@ -14,7 +14,11 @@ func fixed(
     fallback answer.is_fixable
     var tree = state.symbols.files[place.path]
     crash tree
+    var before_printer = Printers.Spite.TypePrinter(named)
+    var before = before_printer.text()
     named.arguments.clear()
+    var after_printer = Printers.Spite.TypePrinter(named)
+    var after = after_printer.text()
     var problem = Diagnostics.Problem(
         place.path,
         place.line,
@@ -23,5 +27,6 @@ func fixed(
     problem.class_name = place.class_name()
     problem.function_name = place.function_name()
     problem.is_fix = true
+    problem.rewrites(before, after)
     writer.found_later(tree, problem)
 }

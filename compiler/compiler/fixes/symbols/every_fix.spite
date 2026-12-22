@@ -105,6 +105,20 @@ func doubled_paths_of(table: Symbols.SymbolTable, path: String): List<Diagnostic
     var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(table, tree, class_file.simple_name)
     var shortened = doubled.shortened(tokens, text)
     fallback not doubled.found_problems.is_empty
+    var before = AbstractSyntaxTree.Words()
+    before.read_a_file(text)
+    var after = AbstractSyntaxTree.Words()
+    after.read_a_file(shortened)
+    var rewritings = List<Diagnostics.Rewriting>()
+    var index = 0
+    while index < doubled.found_problems.count {
+        var problem = doubled.found_problems[index]
+        problem.rewritings.each(rewritings.append)
+        index = index + 1
+    }
+    var words_answer = writer.check_the_words(path, before, after, doubled.found_problems, rewritings)
+    words_answer.tell()
+    fallback not words_answer.is_a_mistake
     writer.save(path, shortened)
     return doubled.found_problems
 }

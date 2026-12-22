@@ -1,3 +1,4 @@
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.SameTagBranches.Validator()
 var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
@@ -7,6 +8,7 @@ var function_name = ""
 var taken = List<String>()
 var joined = List<String>()
 var found = List<Diagnostics.Problem>()
+var getter_texts = List<String>()
 
 # ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
 func fixed(
@@ -110,6 +112,8 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
     crash kept.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     crash kept.markup
     var parts = rule.parts_word
+    var before = code.of_a_statement(statement)
+    getter_texts = List<String>()
     var index = 0
     while index < rule.differing.count {
         var prop = rule.differing[index]
@@ -135,6 +139,12 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
         index = index + 1
     }
     kept.line = statement.line
+    var tag_text = code.of_a_statement(kept)
+    getter_texts.append(tag_text)
+    var after = getter_texts.join("\n")
+    var last_told = found.last
+    crash last_told
+    last_told.rewrites(before, after)
     return kept
 }
 
@@ -148,6 +158,7 @@ func add_the_getter(prop: String, name: String, type_text: String, line: Integer
     }
     lines.append("}")
     var text = lines.join("\n")
+    getter_texts.append(text)
     var lexer = AbstractSyntaxTree.Lexer(text, line)
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
