@@ -276,7 +276,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
    After it, `late_defaults` takes the large defaults of ordinary classes out of `_attribute_defaults` and turns each
-   read of such an attribute into a call of a made function that makes it once
+   read of such an attribute into a call of a made function that makes it once, leaving where the default stood a
+   making of each singleton it would make first
    ([optimizations.md](optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read)). It runs after the bands
    are cut and before every study of what a call assigns, so those studies see that the first read writes.
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
