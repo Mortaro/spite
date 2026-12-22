@@ -1,0 +1,83 @@
+var console = Console()
+
+var stalls = List<Stall>()
+var held: Stall? = null
+
+func AConditionProvesPresenceForWhatFollows() {
+    var rex = Dog("Rex")
+    var tom = Cat("Tom")
+    var first = Stall(rex, "t", 3)
+    var second = Stall(tom, "", 0)
+    first.next = second
+    stalls.append(first)
+    stalls.append(second)
+    held = first
+    var one = stalls[0]
+    if one and one.animal and one.animal.name == "Rex" {
+        console.print("1 two links, ==")
+    }
+    if one and one.animal and one.animal.class == Dog {
+        console.print("2 two links, .class")
+    }
+    if one and one.animal and one.animal.sound() == "woof" {
+        console.print("3 two links, a call")
+    }
+    if one and one.next and one.next.animal and one.next.animal.class == Cat {
+        console.print("4 three links, .class")
+    }
+    if held and held.animal and held.animal.class == Dog {
+        console.print("5 an attribute")
+    }
+    if first_stall and first_stall.animal and first_stall.animal.class == Dog {
+        console.print("6 a getter")
+    }
+    if stalls[0] and stalls[0].animal and stalls[0].animal.class == Dog {
+        console.print("7 a list read")
+    }
+    if one and one.tag and one.tag.length == 1 {
+        console.print("8 a text")
+    }
+    if one and one.count and one.count > 2 {
+        console.print("9 a number")
+    }
+    if one and one.next and one.next.class == Stall {
+        console.print("10 a class")
+    }
+    if one and one.animal {
+        console.print("11 a member read", one.animal.name)
+    }
+    if not one or not one.animal or one.animal.class == Cat {
+        console.print("12 or not: no dog")
+    } else {
+        console.print("12 or not: a dog", one.animal.name)
+    }
+    var walking = one
+    while walking and walking.animal and walking.animal.class == Dog {
+        console.print("13 while", walking.animal.name)
+        walking = walking.next
+    }
+    var found_name = dog_name(one)
+    var missing_name = dog_name(stalls[1])
+    crash found_name
+    console.print("14 fallback", found_name, missing_name.class == Null)
+    crash one and one.animal and one.animal.class == Dog
+    console.print("15 crash", one.animal.name)
+    var union_named = union_name(one)
+    console.print("16 its own union", union_named)
+}
+
+func dog_name(stall: Stall?): String? {
+    fallback stall and stall.animal and stall.animal.class == Dog
+    return stall.animal.name
+}
+
+func union_name(stall: Stall): String {
+    if stall.animal.class.satisfies_type(Stall.Animal) {
+        return stall.animal.name
+    }
+    return "none"
+}
+
+func get_first_stall(): Stall? {
+    return stalls[0]
+}

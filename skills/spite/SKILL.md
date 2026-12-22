@@ -345,6 +345,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
   `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
   error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
+- In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
+  narrowing, whatever the right side reads, calls or asks of the path.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused

@@ -642,7 +642,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/template_function_clash | covered | conformance/template_function_clash |  |
 | diagnostics/template_walk | covered | conformance/template_walk |  |
 | diagnostics/terminal_if | covered | conformance/terminal_if |  |
-| diagnostics/text_is_to_string | covered | conformance/text_is_to_string |  |
 | diagnostics/text_items_passed | removed (D1707) | - |  |
 | diagnostics/text_to_number | covered | conformance/text_to_number |  |
 | diagnostics/type_mistakes | covered | conformance/type_mistakes |  |

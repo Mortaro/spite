@@ -47,7 +47,9 @@ func fixed_a_binary(
 ): Compiler.Expression {
     if binary.operator == 'and' or binary.operator == 'or' {
         binary.left = fixed(context, values, binary.left)
+        narrow_by_the_left(context, binary)
         binary.right = fixed(context, values, binary.right)
+        context.scope.leave()
         return binary
     }
     context.note_a_built_comparison(binary)
@@ -82,6 +84,25 @@ func fixed_a_binary(
     var tree = sites.tree_of_known_code(context)
     crash tree
     return rewritten_in(context, tree, binary)
+}
+
+# ../../../../../documentation/control_flow.md#the-left-of-and-is-there-for-the-right
+func narrow_by_the_left(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var facts_state = HighIntermediaryRepresentation.Building.StatementsState()
+    facts_state.start_from(context)
+    var facts = HighIntermediaryRepresentation.Building.Statements(facts_state)
+    facts.state.facts_paths = List<String>()
+    facts.state.facts_types = List<Model.Type>()
+    if binary.operator == 'and' {
+        facts.read_facts(binary.left)
+    } else {
+        facts.read_a_negated_fact(binary.left)
+    }
+    context.scope.enter()
+    facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class

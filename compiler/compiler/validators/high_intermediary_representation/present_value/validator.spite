@@ -1,4 +1,5 @@
 var answer = Validators.Answer()
+var asks_plainly = false
 
 # ../../../../documentation/proofs.md#narrowing-a-t
 func check(
@@ -18,6 +19,7 @@ func check(
         return answer
     }
     var shown = context.shown(site.value_type)
+    asks_plainly = is_asked_plainly(context, site.value_type)
     if site.kind == "fit" {
         check_an_unproven_fit(context, site)
     }
@@ -197,14 +199,30 @@ func refuse_a_needed_value(
     )
 }
 
+# ../../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func is_asked_plainly(context: HighIntermediaryRepresentation.Building.Context, tested: Model.Type): Boolean {
+    var present = tested.present()
+    fallback present.kind == 'object'
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
+    var cast = operators.boolean_cast_of(present)
+    return cast.class == Null
+}
+
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func narrowing_advice(shown: String): String {
+    if asks_plainly {
+        return "narrow it first with 'if value \{ }', 'fallback value' or 'crash value'"
+    }
     var present = present_of(shown)
     return "narrow it first with 'if value.class == {present} \{ }', 'fallback value.class == {present}' or 'crash value.class == {present}'"
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func narrowing_lines(path: String, hint: String, shown: String): String {
+    if asks_plainly {
+        return "narrow it first with 'crash {path}', 'fallback {path}' or 'if {path} \{ }'{hint}"
+    }
     var present = present_of(shown)
     return "narrow it first with 'crash {path}.class == {present}', 'fallback {path}.class == {present}' or 'if {path}.class == {present} \{ }'{hint}"
 }

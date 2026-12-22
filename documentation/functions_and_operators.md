@@ -386,8 +386,7 @@ A `T?` fits a `type` unnarrowed only when null can answer everything the `type` 
 `"[{found.value}]"`, or one on a `T?` of a `type` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), since
 a hole asks only for the text. Where a `type` that asks for more is wanted, the value is narrowed first, or proven present
 ([proofs.md](proofs.md#a-value-proven-present-is-a-t)): `var singer: Singer = maybe_rock` with a `Rock?` is "this value may be null (it is a
-Rock?), but a Singer is needed: narrow it first with 'if value.class == Rock { }', 'fallback value.class == Rock' or 'crash value.class ==
-Rock'".
+Rock?), but a Singer is needed: narrow it first with 'if value { }', 'fallback value' or 'crash value'".
 
 ### `null` only goes where a `T?` is wanted
 
@@ -1091,7 +1090,7 @@ A value worked out from an object's state is read like an attribute, so it is wr
 `vector.normalized`).
 
 A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
-getter or an attribute is rewritten to the read, and an old verb is read by its value's name (`text.trim()` becomes
+getter or an attribute is rewritten to the read, and a verb is read by its value's name (`text.trim()` becomes
 `text.trimmed`, and `speed.negated` the operator, `-speed`):
 
 ```gdscript title=computed_attribute_doc/hero.spite
@@ -1137,7 +1136,7 @@ form can be written), so every program says the same thing the same way and a re
 | `a.equals(b)` / `not a.equals(b)` | `a == b` / `a != b` |
 | `a.is_same_instance(b)` / `not a.is_same_instance(b)` | `a === b` / `a !== b` |
 | `a.less_than(b)` / `a.greater_than(b)` | `a < b` / `a > b` |
-| `a.get_negated()`, and the old `a.negated` | `-a` |
+| `a.get_negated()` / `a.negated()` | `-a` |
 
 ```gdscript title=operator_by_name/money.spite
 var cents: Integer

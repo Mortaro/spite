@@ -847,13 +847,17 @@ build still judge that program.
 
 Nothing stays in memory after the program ends (D5239): the server, its start loop and its watcher end with it,
 however it ends, killed included (mortaro/spite#740, D3853). The run starts `<program>.compile_server_watch.ps1`
-(PowerShell, hidden) beside the program, which waits for the program's process and, once it is gone, writes the
+(PowerShell, hidden) beside the program, which waits for the program's process (5 seconds at most for it to appear
+once the start is written, so a program killed before it was seen is not waited for) and, once it is gone, writes the
 stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server.cmd`) and stops every process with
 `--compile-server=<id>` on its command line. A run that ends by itself writes the stop file and tells the server
-`stop` as well. Whatever the next start needs is on disk before the program's first line: the executable, its
-manifest and the kept build's key are written by the start, and the digests and the manifest right after it, while
-the program runs, so ending writes nothing. A run ended early leaves only what it finished; the next run starts the
-kept build when it is whole on disk and builds again otherwise.
+`stop` as well. The executable is written before the program's first line; the digests, the manifest and the kept
+build come right after it, while the program runs, and the server writes `<program>.development_start_kept` once
+they are on disk. A program that ends sooner (a short one ends in a second) has the watcher wait for that file, for
+as long as the start's own compiler runs (until `development_start_ended`) and two minutes at most, so even a short
+run leaves a kept build; the server only finishes writing, it answers nothing more. A run ended before that leaves only what it finished; the next run starts
+the kept build when it is whole on disk and builds again otherwise (`tests/hot_reload_says_why_it_built_again` runs a
+program that ends at once).
 `tests/hot_reload_server_ends_with_a_killed_run` kills the program and its run and counts what is left.
 
 ## The checks run after the swap
