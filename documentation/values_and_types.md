@@ -1238,8 +1238,8 @@ shares a function/attribute of the same shape, it can be called directly on the 
 A union is declared in the class that consumes it, and another class names it through that class (`Shelter.Pet`,
 [classes and files](classes_and_files.md#naming-another-classs-union-or-type)); it does not declare a copy of its own.
 Two classes of a program that declare one name with one content
-have it moved to the class of the folder holding both, its file named like the folder (`bunda/bunda.spite`): every
-class inside the folder names it `Pet`, and a class outside writes `Bunda.Pet` (see
+have it moved to the class of the folder holding both, its file named like the folder (`crate/crate.spite`): every
+class inside the folder names it `Pet`, and a class outside writes `Crate.Pet` (see
 [classes and files](classes_and_files.md#a-union-or-type-two-classes-declare)). Two with other names or members stay apart: a
 `Shelter.Pet` passes where a `Groomer.Pet` is wanted when every member of it is a member of `Groomer.Pet`, at no cost.
 A caller that only hands a value on passes the member itself (`groomer.groom(cat)`) and declares nothing. Copies
@@ -1351,35 +1351,35 @@ NORTH
 ```
 
 A class written with its codegen values
-(`Bunda<Cu>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
+(`Crate<Jar>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
 like any other: a `switch` names it with its values, tells two copies of one generic apart, narrows the value to
 that copy, and wants a case for each.
 
-```gdscript title=union_copies/bunda.spite
+```gdscript title=union_copies/crate.spite
 generic $filling
 
 var filling = $filling()
 ```
-```gdscript title=union_copies/cu.spite
+```gdscript title=union_copies/jar.spite
 var size = 1
 ```
 ```gdscript title=union_copies/glow.spite
 var shine = 7
 ```
 ```gdscript title=union_copies/union_copies.spite entry
-union Butt {
-    Bunda<Cu>
-    Bunda<Glow>
+union Packed {
+    Crate<Jar>
+    Crate<Glow>
     List<Integer>
 }
 
 var console = Console()
 
 func UnionCopies() {
-    var held = List<Butt>()
-    var plain = Bunda<Cu>()
+    var held = List<Packed>()
+    var plain = Crate<Jar>()
     held.append(plain)
-    var bright = Bunda<Glow>()
+    var bright = Crate<Glow>()
     held.append(bright)
     var numbers = List<Integer>()
     numbers.append(4)
@@ -1387,10 +1387,10 @@ func UnionCopies() {
     held.each(show)
 }
 
-func show(value: Butt) {
+func show(value: Packed) {
     switch value {
-        Bunda<Cu>: console.print("a cu of size", value.filling.size)
-        Bunda<Glow>: console.print("a glow of shine", value.filling.shine)
+        Crate<Jar>: console.print("a jar of size", value.filling.size)
+        Crate<Glow>: console.print("a glow of shine", value.filling.shine)
         List<Integer>: show_numbers(value)
     }
 }
@@ -1401,7 +1401,7 @@ func show_numbers(numbers: List<Integer>) {
 }
 ```
 ```output
-a cu of size 1
+a jar of size 1
 a glow of shine 7
 numbers 1
 ```

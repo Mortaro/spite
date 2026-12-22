@@ -338,10 +338,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
   function that only calls it counts as called where it is handed: `apply(this.listener)` undoes a proof the listener
   may change, so a read of it past that line is refused until you prove it again.
-- Narrow a path itself, never a local copied from it: `var cu = bunda.cu` then `fallback cu` is rewritten to
-  `fallback bunda.cu` unless something may change `bunda.cu` before a read of `cu`. A call handed anything on the
-  path (`clean(bunda)`, `bunda.clean()`) always counts as one that may, so that copy stays, and so does a second
-  `fallback bunda.cu` after it; `clean(cu)`, and an own `clean()` after copying an own attribute (`this` is not
+- Narrow a path itself, never a local copied from it: `var jar = crate.jar` then `fallback jar` is rewritten to
+  `fallback crate.jar` unless something may change `crate.jar` before a read of `jar`. A call handed anything on the
+  path (`clean(crate)`, `crate.clean()`) always counts as one that may, so that copy stays, and so does a second
+  `fallback crate.jar` after it; `clean(jar)`, and an own `clean()` after copying an own attribute (`this` is not
   counted), are followed like any call.
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
   (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
@@ -543,10 +543,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Only a generic class takes `<Type>`: `Phase<Integer>` on an enum, a union, a `type` or a number is an error. The
   entry class is never generic; put what needs `generic` lines in a class it makes.
 - A union or `type` that two classes of a folder declare alike is moved by the compiler to the folder's class
-  (`bunda/bunda.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Bunda.Pet`.
+  (`crate/crate.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Crate.Pet`.
 - A union lists classes directly: a `type` or another union as a member is an error at its line; a class written
-  with its codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other, and a
-  `switch` names each copy with its values (`Bunda<Cu>:` and `Bunda<Glow>:` are two cases). Write the
+  with its codegen values (`Crate<Jar>`, `List<Integer>`) is a class of its own and a member like any other, and a
+  `switch` names each copy with its values (`Crate<Jar>:` and `Crate<Glow>:` are two cases). Write the
   inner union's classes into the outer one; for a `type`, list the classes that fit, or take the `type` itself where
   any class that fits will do (a function taking one is copied per class). Every member
   error points at the member's own line, and a union in a generic class nothing makes is checked all the same.

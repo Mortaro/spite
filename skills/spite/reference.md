@@ -708,8 +708,8 @@ its read is the error everywhere.
   values with one number are an error. Number them only where a C library, a file format or the network fixes the
   numbers; unnumbered values count from 0.
 - A union is declared in the class that consumes it. One name and content declared by two classes of a root is moved
-  by the compiler to the class of the lowest folder holding both (`bunda/bunda.spite`, the class `Bunda`, its file
-  created if missing), and every use is rewritten: plain `Pet` in every class inside that folder, `Bunda.Pet` outside
+  by the compiler to the class of the lowest folder holding both (`crate/crate.spite`, the class `Crate`, its file
+  created if missing), and every use is rewritten: plain `Pet` in every class inside that folder, `Crate.Pet` outside
   it. Any other class names a union or `type` through the class that declares it: `Sibling.Pet` in the
   same folder, `Folder.Class.Pet` from anywhere else; bare only in the declaring class and the classes nested in it;
   written bare elsewhere it is an error naming that
@@ -723,8 +723,8 @@ its read is the error everywhere.
   must cover every member and narrows `enemy` inside each case; a function or attribute every member has can be
   used on the union directly. Any class is a member, `String`, a number and `Boolean` included: the
   compiler keeps the class with the value, so `switch`, class comparisons and narrowing work on them as on objects. A class written with its
-  codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
-  it with its values (`Bunda<Cu>: ...`), tell `Bunda<Cu>` from `Bunda<Glow>`, narrow to that copy and need a case
+  codegen values (`Crate<Jar>`, `List<Integer>`) is a class of its own and a member like any other: `switch` cases name
+  it with its values (`Crate<Jar>: ...`), tell `Crate<Jar>` from `Crate<Glow>`, narrow to that copy and need a case
   each. A `type` is never a member
   either, refused at its line (`'Named' cannot be a member of union 'Placed': a union lists classes, and 'Named' is a
   type, a shape a class fits; ...`): list the classes that fit, or take the `type` itself where any class that fits
@@ -829,9 +829,9 @@ its read is the error everywhere.
   `value.class == Null` works but is rewritten (`fixed:`) to `if not value` in an `if` or `while`; write that form. Two `T?` values compare without narrowing, and two missing ones are equal.
   Narrow the name or the path itself (`fallback target`, `fallback target.weapon`), never a local copied from it,
   which is an error (rewritten with a `fixed:` line in a program's own file). A local read past a call handed anything on
-  the copied path, as an argument or the receiver (`clean(bunda)` or `bunda.clean()` after `var cu = bunda.cu`), keeps a
-  value and stays as written in every program, whatever the call reaches; a call handed only the local (`clean(cu)`), or only
-  `this` (an own `clean()` after `var cu = this.cu`), is followed like any call. Only a path with no call in it narrows: after `if thing.pop().held`, a second `thing.pop().held`
+  the copied path, as an argument or the receiver (`clean(crate)` or `crate.clean()` after `var jar = crate.jar`), keeps a
+  value and stays as written in every program, whatever the call reaches; a call handed only the local (`clean(jar)`), or only
+  `this` (an own `clean()` after `var jar = this.jar`), is followed like any call. Only a path with no call in it narrows: after `if thing.pop().held`, a second `thing.pop().held`
   calls again and is still a `T?`, so write `var held = thing.pop().held` and narrow `held` (a local holding a call's
   answer is not a copy). A getter path (`thing.reading`) narrows while `get_reading` only reads, until a call or a
   write may assign what it reads; a getter that may write anything is refused on its second read

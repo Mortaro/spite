@@ -107,8 +107,8 @@ mine
 - From outside its class, an enum, a union or a `type` is named through its owner: `Player.Job`, `Shelter.Pet` from a
   class of the same folder, `Game.Shelter.Pet` from anywhere else; the plain name alone is the owner's and its
   nested classes' ([classes_and_files.md](classes_and_files.md#naming-another-classs-union-or-type)). A folder's
-  class, its file named like it (`bunda/bunda.spite`), holds what the folder shares: every class inside the folder
-  names it plainly, `Pet`, and a class outside writes `Bunda.Pet`. Two classes that declare one
+  class, its file named like it (`crate/crate.spite`), holds what the folder shares: every class inside the folder
+  names it plainly, `Pet`, and a class outside writes `Crate.Pet`. Two classes that declare one
   name with one content have it moved there by the compiler, which creates the file when the folder has none; a
   class outside the folder that declared a copy too has all of them moved up to the folder holding both.
   Two declarations that stay apart, a library's and a

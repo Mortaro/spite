@@ -161,8 +161,8 @@ game.spite:4: fixed: 'Framework.Framework.Component' names 'Framework' twice, an
 ```
 
 The program's entry class is the program's root: `game/game.spite` is `Game`, and every other class of the program
-is nested in it, `game/ui/ui.spite` is `Game.Ui` and `game/bunda/cu.spite` is `Game.Bunda.Cu`. Nothing is written
-with that prefix: a bare name looks from the inside out, so `Game.Bunda.Cu` writes `String`, `Player` and `Ui`
+is nested in it, `game/ui/ui.spite` is `Game.Ui` and `game/crate/jar.spite` is `Game.Crate.Jar`. Nothing is written
+with that prefix: a bare name looks from the inside out, so `Game.Crate.Jar` writes `String`, `Player` and `Ui`
 plainly. Every loaded folder is a root class of its own too: `kal/kal.spite` is `Kal` and `kal/physics.spite` is
 `Kal.Physics`, and a loaded folder with no file of its own gets an implied class of its name, as any folder does
 (`load "package"` holding `package/engine/` makes `Package.Engine`), so its classes are reached as `Engine` or
@@ -353,11 +353,11 @@ write: `'Pet' is declared by the class 'Shelter' and belongs to it: outside that
 
 Declare a union or a `type` in the class that takes, holds or switches on it, and leave it there. When two classes
 of one folder declare the same union, with the same name and the same members (in any order), the compiler
-moves it for you: it goes to the folder's class, its file named like the folder (`bunda/bunda.spite`, the class
-`Bunda`), it creates that file if the folder has none, and every class inside the folder names the union plainly,
+moves it for you: it goes to the folder's class, its file named like the folder (`crate/crate.spite`, the class
+`Crate`), it creates that file if the folder has none, and every class inside the folder names the union plainly,
 `Snack`, as before. Each move is a `fixed:` line.
 A union declared by classes in different folders goes to the lowest folder that holds every copy, and a class
-outside it names it through that folder's class like any other class's, `Bunda.Pet`. Only the same name
+outside it names it through that folder's class like any other class's, `Crate.Pet`. Only the same name
 with the same content counts: the same members under another name are another union, since they may mean another
 thing, and a union with fewer members is a different one too. A `type` moves the same way: two classes of one
 folder declaring a `type` of one name, with the same fields and functions of the same types (in any order),
@@ -366,7 +366,7 @@ written in two folders that each hold their own `Board` is two types, and each f
 
 Nothing moves between the program, a package and the library; each keeps its own. The compiler refuses, with
 every declaring class named, what it cannot move: two different unions of one name landing in one class, a
-name that already means a class there (a union `Bunda` repeated inside `bunda/`), a landing class that is generic,
+name that already means a class there (a union `Crate` repeated inside `crate/`), a landing class that is generic,
 a copy in files the compiler does not write (the library, a pinned package, or any package loaded by the leading `load`
 lines of the entry function, which count as library: a pair of classes in one of those that repeats a union is told to
 move it by hand), and a root class whose new file

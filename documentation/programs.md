@@ -418,8 +418,8 @@ func Game() {
 
 | Written | Its volume | What the volume holds |
 |---|---|---|
-| `preload "bunda"` | `Volume("bunda")` | the whole tree of `bunda` |
-| `preload "bunda/cu.spite"` | `Volume("bunda")` | only `cu.spite` |
+| `preload "crate"` | `Volume("crate")` | the whole tree of `crate` |
+| `preload "crate/jar.spite"` | `Volume("crate")` | only `jar.spite` |
 | `preload "../dependency/bin/tool.exe"` | `Volume("bin")` | only `tool.exe` |
 | `preload "github.com/x/art@a3f2c91/textures"` | `Volume("textures")` | the tree of `textures` at that commit |
 
