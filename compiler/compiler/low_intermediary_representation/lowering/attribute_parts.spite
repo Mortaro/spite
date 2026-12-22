@@ -18,7 +18,15 @@ func loaded(
     var place = part.place_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
     var signed = lowering.is_signed(attribute.attribute_type)
-    var loaded_value = LowIntermediaryRepresentation.Instructions.Load(target, held, place, width, signed, region, false)
+    var loaded_value = LowIntermediaryRepresentation.Instructions.Load(
+        target,
+        held,
+        place,
+        width,
+        signed,
+        region,
+        false,
+    )
     lowering.emit(loaded_value)
     return lowering.single(target)
 }
@@ -217,8 +225,8 @@ func keep_the_defaults(part: HighIntermediaryRepresentation.Layout.Part) {
         filled = filled + 1
     }
     var index = 0
-    while index < part.attributes.count {
-        var attribute = part.attributes[index]
+    while index < part.held_attributes.count {
+        var attribute = part.held_attributes[index]
         var place = part.place_of(attribute)
         var count = state.layout.width_in_bytes(attribute.attribute_type)
         var bits = part.default_of(attribute)
@@ -280,11 +288,7 @@ func write_the_maker(part: HighIntermediaryRepresentation.Layout.Part) {
     machine.finish()
 }
 
-func made_copy(
-    machine: MachineWriting,
-    part: HighIntermediaryRepresentation.Layout.Part,
-    defaults: Integer,
-): Integer {
+func made_copy(machine: MachineWriting, part: HighIntermediaryRepresentation.Layout.Part, defaults: Integer): Integer {
     var size = machine.constant_of(part.size)
     var made = machine.writing.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(made, size, 0, 0)

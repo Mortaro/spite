@@ -11,7 +11,7 @@ var rare = List<Integer>()
 var widths = List<Integer>()
 var together = 0
 var layout: HighIntermediaryRepresentation.Layout
-var attributes: List<Model.AttributeModel>
+var choices: List<Model.AttributeModel>
 var sites: List<MakingSite>
 
 var _whole_share = 64
@@ -29,7 +29,7 @@ func PartChoice(
     starting_sites: List<MakingSite>,
 ) {
     layout = starting_layout
-    attributes = starting_attributes
+    choices = starting_attributes
     sites = starting_sites
 }
 
@@ -41,8 +41,8 @@ func groups(): List<List<Model.AttributeModel>> {
         return none
     }
     var index = 0
-    while index < attributes.count {
-        var attribute = attributes[index]
+    while index < choices.count {
+        var attribute = choices[index]
         var width = layout.width_in_bytes(attribute.attribute_type)
         widths.append(width)
         index = index + 1
@@ -79,15 +79,15 @@ func attributes_of(group: List<Integer>): List<Model.AttributeModel> {
 }
 
 func attribute_at(index: Integer): Model.AttributeModel {
-    var attribute = attributes[index]
+    var attribute = choices[index]
     crash attribute
     return attribute
 }
 
 func number_the_attributes() {
     var index = 0
-    while index < attributes.count {
-        var attribute = attributes[index]
+    while index < choices.count {
+        var attribute = choices[index]
         numbers["{attribute.owner}.{attribute.name}"] = index
         index = index + 1
     }
@@ -125,13 +125,13 @@ func note_a_site(site: MakingSite) {
 func settings_of(moment: Moment): List<Boolean> {
     var found = List<Boolean>()
     var index = 0
-    while index < attributes.count {
+    while index < choices.count {
         found.append(false)
         index = index + 1
     }
     var set = 0
-    while set < moment.attributes.count {
-        var key = moment.attributes[set]
+    while set < moment.set_attributes.count {
+        var key = moment.set_attributes[set]
         var number = numbers[key]
         if number.class == Integer {
             found[number] = true
@@ -157,7 +157,7 @@ func shown_moments(moments: List<Moment>, settings: List<List<Boolean>>): String
 
 func note_the_rare() {
     var index = 0
-    while index < attributes.count {
+    while index < choices.count {
         if expected_with(index) * 4 <= together * _whole_share {
             rare.append(index)
         }
@@ -193,9 +193,7 @@ func expected_with(attribute: Integer): Integer {
 }
 
 func weighed(chance: Integer, kind: Integer): Integer {
-    if kind < 0 {
-        return 0
-    }
+    fallback not kind < 0
     return chance.minimum(_whole_share) * number_in(weights, kind)
 }
 
