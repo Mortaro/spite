@@ -1309,6 +1309,13 @@ A number a preset spells digit for digit (`size={3.1415927}` is written `size={F
 arguments decide (`position={Vector3(1.0, 2.0, 3.0)}`) are written the same way. The value is found by its line and
 column in the file as it is written; one the compiler wrote itself has no such place and stays the error.
 
+### A local that only returns its tag
+
+A local that holds a tag and is returned on the next line, `var badge = <Badge text="kept" />` before `return badge`,
+is written as `return <Badge text="kept" />` in the file as it is written, as a local holding any other value is
+(`fixed: 'badge' was declared only to be returned on the next line; wrote its tag after 'return'`). One with a
+written type is left as it is.
+
 ### A loop a member template replaces is rewritten in a file that holds tags
 
 A `while` that only walks a list for what a member template does in one line

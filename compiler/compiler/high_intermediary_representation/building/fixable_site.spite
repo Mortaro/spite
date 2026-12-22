@@ -134,6 +134,37 @@ func returns_a_plain_local(block: List<Compiler.WrittenStatement>, line: Integer
     return true
 }
 
+# ../../../../documentation/markup.md#a-local-that-only-returns-its-tag
+func returns_a_held_tag(block: List<Compiler.WrittenStatement>, line: Integer): Boolean {
+    var index = position_as_written(block, line)
+    fallback index > 0
+    var before = block[index - 1]
+    var returned = block[index]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.markup
+    fallback not before.declared_type
+    fallback returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not returned.markup
+    var value = returned.value
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.name == before.name
+}
+
+# ../../../../documentation/markup.md#a-local-that-only-returns-its-tag
+func tag_held_before(
+    context: Context,
+    line: Integer,
+    name: String,
+): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
+    fallback not fixes_the_built_tree(context)
+    var tree = tree_as_written(context)
+    fallback tree
+    var block = block_as_written(context, tree, line)
+    fallback block and returns_a_held_tag(block, line)
+    var index = position_as_written(block, line)
+    var before = block[index - 1]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and before.name == name
+    return before
+}
+
 # ../../../../documentation/metaprogramming.md#asking-what-a-generic-was-given
 # ../../../../documentation/markup.md#how-it-is-written
 func tree_of_known_code(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
