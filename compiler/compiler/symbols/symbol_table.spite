@@ -58,7 +58,7 @@ var scanned_for_mentions = List<String>()
 var unread_with_attributes = List<String>()
 var waiting_scans = List<Mapping.ClassFile>()
 var file_reading = Cache.FileReading()
-var read_digests = Dictionary<String, String>()
+var read_digests = ReadDigests()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -245,16 +245,6 @@ func is_never_rewritten(path: String): Boolean {
     return library.holds(path) or is_a_pinned_copy or typed_texts.contains(path) or map.is_past_the_root(path)
 }
 
-# ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
-func note_the_read_digest(path: String, bytes: Buffer) {
-    fallback plan.swaps
-    var digest = Model.Digest()
-    var bytes_count = bytes.count()
-    digest.add_bytes(bytes, 0, bytes_count)
-    var forward = path.replace("\\", "/")
-    read_digests[forward] = digest.digest_text()
-}
-
 func text_of_the_class(path: String): String {
     var generated = generated_texts[path]
     if generated {
@@ -271,7 +261,9 @@ func text_of_the_class(path: String): String {
     var text: String? = null
     if bytes {
         text = bytes.read_as_string()
-        note_the_read_digest(path, bytes)
+        if plan.swaps {
+            read_digests.note(path, bytes)
+        }
     }
     var readable_answer = Validators.Mapping.ReadableFile.Validator().check(path, bytes, text)
     readable_answer.tell()
