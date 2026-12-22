@@ -9,7 +9,8 @@ Spite is a small language with one way to do each thing. The compiler is also it
 never warns, and every error names the fix. So the fastest way to write correct Spite is to write the plain
 version, compile, and do exactly what the compiler says. Where a mistake has exactly one fix, the compiler makes it
 in your file and prints a `fixed:` line. Fixes never undo each other: one that meets a piece another fix rewrote
-waits, and the file is fixed again in the same compile, so a fixed file means what you wrote.
+waits, and the file is fixed again in the same compile, so a fixed file means what you wrote. A fix that would change more words
+than it says is not written at all, and told as `compiler fault: this fix would also ...`: change that line yourself.
 
 The whole language, every rule the compiler enforces and the habits from other languages it rejects, is in
 [reference.md](reference.md) beside this file. Read it before writing more than a few lines of Spite: each habit
@@ -317,7 +318,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. `wrapped(passed_arguments(call))` spreads a template over arguments,
   `passed_argument(argument: Argument, call: Call<T>): argument.class`, one copy per argument of the wrapped function. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
-  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default; a getter that only answers its storage is read in place, so a wrapper on it never runs, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
+  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter or getter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`, `Seat.functions["get_gold"]`): a setter's wrapper runs on every write but a default, a getter's on every read; a getter nobody wraps is still read in place, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
   nothing more. [metaprogramming.md](https://github.com/mortaro/spite/blob/master/documentation/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
@@ -349,10 +350,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
   function that only calls it counts as called where it is handed: `apply(this.listener)` undoes a proof the listener
   may change, so a read of it past that line is refused until you prove it again.
-- Narrow a path itself, never a local copied from it: `var cu = bunda.cu` then `fallback cu` is rewritten to
-  `fallback bunda.cu` unless something may change `bunda.cu` before a read of `cu`. A call handed anything on the
-  path (`clean(bunda)`, `bunda.clean()`) always counts as one that may, so that copy stays, and so does a second
-  `fallback bunda.cu` after it; `clean(cu)`, and an own `clean()` after copying an own attribute (`this` is not
+- Narrow a path itself, never a local copied from it: `var lid = crate.lid` then `fallback lid` is rewritten to
+  `fallback crate.lid` unless something may change `crate.lid` before a read of `lid`. A call handed anything on the
+  path (`clean(crate)`, `crate.clean()`) always counts as one that may, so that copy stays, and so does a second
+  `fallback crate.lid` after it; `clean(lid)`, and an own `clean()` after copying an own attribute (`this` is not
   counted), are followed like any call.
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
   (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, or `reading` in its own
@@ -409,7 +410,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
   a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = TreeNode(this)` (no tree type written: the compiler gives every
-  such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Slop.Component>(this)`) places its tags
+  such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Ui.Component>(this)`) places its tags
   through `node` instead (`holder.node.append_child(child)`, no `parent`/`children`), and `node.find_first_parent(Kind)`,
   `find_all_children(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
   placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, and where that `Kind` is always the same
@@ -483,9 +484,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   only `null` needs `var base: Thing = ...`.
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
   `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
-  is held by `json.value = text`, D5280), and chained lookups
-  `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
-  `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.
+  is held by `json.value = text`), and chained lookups
+  `json["player"]["name"]` that answer a `Json` with a null value when missing. A class
+  with special needs writes `Json(from: X)` in the program's reopen of `Json`.
 - Between Spite programs and for saves, `var bytes: Buffer = value` and `var read: T? = bytes` carry every value a message holds
   with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
@@ -555,10 +556,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Only a generic class takes `<Type>`: `Phase<Integer>` on an enum, a union, a `type` or a number is an error. The
   entry class is never generic; put what needs `generic` lines in a class it makes.
 - A union or `type` that two classes of a folder declare alike is moved by the compiler to the folder's class
-  (`bunda/bunda.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Bunda.Pet`.
+  (`farm/farm.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Farm.Pet`.
 - A union lists classes directly: a `type` or another union as a member is an error at its line; a class written
-  with its codegen values (`Bunda<Cu>`, `List<Integer>`) is a class of its own and a member like any other, and a
-  `switch` names each copy with its values (`Bunda<Cu>:` and `Bunda<Glow>:` are two cases). Write the
+  with its codegen values (`Crate<Rope>`, `List<Integer>`) is a class of its own and a member like any other, and a
+  `switch` names each copy with its values (`Crate<Rope>:` and `Crate<Lamp>:` are two cases). Write the
   inner union's classes into the outer one; for a `type`, list the classes that fit, or take the `type` itself where
   any class that fits will do (a function taking one is copied per class). Every member
   error points at the member's own line, and a union in a generic class nothing makes is checked all the same.

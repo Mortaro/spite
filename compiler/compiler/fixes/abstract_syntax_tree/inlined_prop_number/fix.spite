@@ -1,3 +1,4 @@
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.InlinedPropNumber.Validator()
 var name = ""
 var whole_reads = 0
@@ -48,6 +49,7 @@ func fix_when_fixable(
     crash attribute.value
     var printer = Printers.Spite.ExpressionPrinter(attribute.value)
     var number = printer.text()
+    var removed = code.of_a_declaration(attribute)
     prop.value = attribute.value
     var place = 0
     while place < file.declarations.count {
@@ -62,6 +64,7 @@ func fix_when_fixable(
     var problem = Diagnostics.Problem(file.path, prop.line, text)
     problem.class_name = class_name
     problem.is_fix = true
+    problem.rewrites("{removed}\n{attribute.name}", number)
     found.append(problem)
 }
 

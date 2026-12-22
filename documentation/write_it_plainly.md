@@ -58,33 +58,23 @@ big it is. When the proof a faster form needs does not hold, the compiler writes
 The class you write is the meaning: which values belong together and what you can do with them. It is not a
 memory layout, and the compiler is not bound to keep it as one. Behind the scenes it may:
 
-- **split one class into several**, when some fields are read together in hot loops and others rarely, or when two
-  groups of fields are written by different work;
-- **merge objects into their owner**, when an object only ever belongs to one other;
-- **store the same list two ways in two places**, when one part of the program walks a `List<Monster>` field by
-  field and another reads whole monsters, and converting between the two costs less than either form alone;
-- **reshape a whole program**, so that a plain script that reads a file record by record runs as a pipeline of
-  passes over columns, the way an entity system would lay it out, if that is what is fastest.
+- **store a list field by field**, one array for each attribute, when the loops over a `List<Monster>` read only a few of
+  them;
+- **merge an object into its owner**, when it only ever belongs to one other;
+- **leave an attribute out**, when nothing reads it or it always holds what it starts with;
+- **turn a dictionary into plain names**, when it is written out in the code and only read by keys written in the code;
+- **skip a list altogether**, when it is made only to be walked once.
 
-So no decision is made "for a class" as a whole. It is made for each place a value is used: what is read there,
-what is written, how often, and what the rest of the program needs to see. Two lists of the same class can sit in
-memory in different shapes, and one object can be a different shape at different points of the program. What
-stays the same everywhere is what the program computes.
-
-The same goes for a collection's types. `Dictionary<Player, Party>` says what you mean: find a party from a
-player. It does not say how. The compiler may hash players by identity, number them and keep a plain array, sort a
-small table, or find that the dictionary is only ever read with three known keys and fold it away. Whatever it
-picks, every lookup answers what yours would.
+What stays the same everywhere is what the program computes. [Where objects live](optimizations.md#where-objects-live) has
+the whole list, and says when each one applies.
 
 This is why you should not shape a class for speed. Group fields by what they mean; the compiler groups them by
 how they are used.
 
-## No runtime, so it runs anywhere
+## No runtime beside your program
 
 All of that happens while compiling. Nothing ships beside your program to do it while it runs: no scheduler, no
-collector, no interpreter, no registry. That is what lets one language reach from an operating system kernel to a
-web page: a microcontroller with a few kilobytes has no room for a runtime, and a WebAssembly module downloaded
-with a page should not carry one. A program that uses no threads has no thread code in it; a program that never
+collector, no interpreter, no registry. A program that uses no threads has no thread code in it; a program that never
 waits has no waiting machinery. Where only the run can know something (how long a list read from a file is), the
 compiler may leave one choice to the run, a branch between two forms it compiled, and
 [Optimisations](optimizations.md) says so wherever it does.
@@ -108,7 +98,7 @@ func step() {
 - **Keep an item's identity in its list.** An item nobody keeps a reference to outside its list can be stored
   however is fastest, field by field if that is what the loops read.
 - **Do not split, pack or pad classes by hand.** Write the class with the fields it means to have. The compiler
-  splits it, packs it or aligns it where the loops say it pays.
+  packs it and leaves out what nothing uses.
 - **Measure only a production build**, and read `--optimization-report` to see where a proof did not hold
   ([compiler.md](compiler.md#read-what-was-not-optimised)). A fallback is the plain form, never a wrong answer;
   the report names what stopped the proof, so you can change that one thing.

@@ -35,6 +35,7 @@ func bridge_every_class() {
 func build(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
+    find_the_wrapped_functions()
     var entry_class = context.program.class_named(context.program.entry)
     crash entry_class
     context.need_defaults(entry_class.key)
@@ -159,6 +160,66 @@ func recompare_the_comparers() {
 }
 
 # ../../documentation/architecture.md#checking-the-functions-nobody-calls
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func find_the_wrapped_functions() {
+    var symbols = context.resolver.state.symbols
+    fallback not symbols.wrapping_classes.is_empty
+    var before = Building.Checkpoint(context, program)
+    var built_defaults = defaults_built
+    var askers = context.late_askers
+    var problem_count = gathering.problems.count
+    var place_count = gathering.told_places.count
+    var failed_count = gathering.failed_checks.count
+    var raised = gathering.raised
+    var reading_broke = gathering.reading_broke
+    var went_on = gathering.goes_on
+    gathering.goes_on = true
+    symbols.wrapping_classes.each(make_a_wrapping_class)
+    var keeps_going = true
+    while keeps_going {
+        build_the_waiting_functions()
+        build_the_waiting_defaults()
+        keeps_going = not context.waiting.is_empty or defaults_built < context.made_classes.count
+    }
+    var wrapped = context.wrappers_of.keys
+    context.wrappers_of = Dictionary<String, List<String>>()
+    context.unwrapped_bodies = Dictionary<String, Model.FunctionModel>()
+    context.wrapping_count = 0
+    context.late_askers = askers
+    gathering.goes_on = went_on
+    gathering.problems.truncate(problem_count)
+    gathering.told_places.truncate(place_count)
+    gathering.failed_checks.truncate(failed_count)
+    gathering.raised = raised
+    gathering.reading_broke = reading_broke
+    before.put_back()
+    defaults_built = built_defaults
+    wrapped.each(mark_a_wrapped_function)
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func make_a_wrapping_class(key: String) {
+    var model = context.program.class_named(key)
+    fallback model and model.is_singleton
+    context.need_defaults(key)
+    var values = Building.Values(context)
+    var constructor = values.constructor_of(model)
+    fallback constructor
+    context.need(constructor)
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func mark_a_wrapped_function(key: String) {
+    var parts = key.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    var owner = context.program.class_named(parts.join("."))
+    fallback owner
+    var function = owner.function_named(name)
+    fallback function
+    function.has_a_wrapper = true
+}
+
 func check_the_unreached() {
     var before = Building.Checkpoint(context, program)
     context.checks_the_unreached = true
@@ -858,7 +919,7 @@ func finish_after_the_defaults(function: Model.FunctionModel, defaults: Statemen
     program.built_functions.append(made)
 }
 
-# ../../documentation/development_builds.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
+# ../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_class = owner
     context.current_function = function
@@ -1005,7 +1066,7 @@ func joined_groups(groups: List<Statements.Block>): Statements.Block {
     return joined
 }
 
-# ../../../documentation/json.md#how-it-is-written
+# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-calls-the-library
 func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
     var values = Building.Values(context)
     var literals = Building.Literals(values.context, values)

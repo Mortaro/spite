@@ -273,10 +273,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A call handed what holds a path may change it
 
 - **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).
-- **Rule**: when a rule decides a written proof is needless (a copy made to narrow, a check after a call), a call handed an object on the path, as an argument or the receiver, counts as one that may change the path, whatever it reaches: after `var cu = bunda.cu`, `clean(bunda)` and `bunda.clean()` keep the copy, and so does a function value bound to `bunda`. `this` is never such a holder (D2706): after `var cu = this.cu`, an own call such as `clean()` is followed by what it can write, like any call. A call handed only the copy (`clean(cu)`), or nothing on the path, is followed as [a call keeps a proof](#a-call-keeps-a-proof-it-cannot-change) follows it. The refusal of a narrowed read past a call is unchanged: it still follows the call.
+- **Rule**: when a rule decides a written proof is needless (a copy made to narrow, a check after a call), a call handed an object on the path, as an argument or the receiver, counts as one that may change the path, whatever it reaches: after `var lid = crate.lid`, `clean(crate)` and `crate.clean()` keep the copy, and so does a function value bound to `crate`. `this` is never such a holder (D2706): after `var lid = this.lid`, an own call such as `clean()` is followed by what it can write, like any call. A call handed only the copy (`clean(lid)`), or nothing on the path, is followed as [a call keeps a proof](#a-call-keeps-a-proof-it-cannot-change) follows it. The refusal of a narrowed read past a call is unchanged: it still follows the call.
 - **Buys**: a file loaded by several programs settles. What a call reaches depends on the program (shape fillers, function values, a generic bound by reflection), so the same `unmount` was a needless copy in one program and a kept one in another, and the fix one wrote the other refused.
 - **How**: `NarrowedRead.path_value` holds the read's path (the copied value for a copy); `KeptCopies.is_handed_what_holds_it` collects the objects along it and compares them with what each call between the copy and the read is handed (`Writes.is_the_same_place`).
-- **Falls back**: `this` handed to a call, and a holder that reaches the call without being handed (through `this`, a singleton, an alias such as `var other = bunda`, or an object it is stored in) is left to the program's own reach. That is never unsafe: the rule only ever keeps a copy or a check the program's reach would drop, and a fix it still makes is re-checked by every program that loads the file.
+- **Falls back**: `this` handed to a call, and a holder that reaches the call without being handed (through `this`, a singleton, an alias such as `var other = crate`, or an object it is stored in) is left to the program's own reach. That is never unsafe: the rule only ever keeps a copy or a check the program's reach would drop, and a fix it still makes is re-checked by every program that loads the file.
 - **Lives in**: `proofs/proven_checks/kept_copies.spite`, shared by the copy fixer (`keeps_a_value`) and the repeated-check refusal (`is_a_new_proof`).
 - **Checked by**: tests/copy_kept_across_a_call_handed_its_holder, conformance/copy_to_narrow_across_a_call_handed_only_the_copy, conformance/copy_to_narrow_across_an_own_call, tests/copy_kept_across_a_call_that_may_assign_it.
 
@@ -2598,17 +2598,30 @@ every build.
 - **How**: `model/back_references.spite` (`note_the_closing_slots`) reads the stores of each function for two that
   close each other through the same attribute, both on objects the function makes itself. The pair counts when each
   object has one name, both names are declared once and in the same block (`model/declaration_blocks.spite`), and the
-  pair stays in its function as `model/made_pair_walk.spite` reads it (the same walk D2580 uses). The function's key
-  and the closing object's name are recorded; lowering (`low_intermediary_representation/lowering/statements.spite`,
-  `note_a_closing_slot`, `clear_the_closing_slot`) stores `null` into that attribute wherever the local is let go: at
-  its block's end and at every return that leaves the block.
+  pair stays in its function as `model/made_pair_walk.spite` reads it (the same walk D2580 uses). An object of the
+  pair read for its `attributes` or `functions` leaves, since a walk over them hands out every value it holds. The
+  closing object's name is recorded under the written function (`keep_the_closing_slots`); lowering
+  (`low_intermediary_representation/lowering/statements.spite`, `note_a_closing_slot`, `clear_the_closing_slot`)
+  stores `null` into that attribute wherever the local is let go: at its block's end and at every return that leaves
+  the block.
+- **A copy of a function clears the same slot**: the compiler copies a function per attribute a walk hands it, per
+  type of a parameter and per known argument, and a copy may itself be copied. Each keeps the declaration it was
+  copied from, so `closing_slot_of` finds the slot through that declaration, whenever the copy was made: the order the
+  pair is freed in never depends on what else the program asks for (#1168). The slot is given only when the copy's
+  local holds the class the slot was read for. A function a hot reload replaced has another declaration and is read
+  again (`read_again`).
 - **Buys**: the pair is freed with no `drop()` skipped and nothing written by the program.
 - **Costs**: one store and one release where the local goes, written while compiling; nothing else at run time.
 - **Missing**: a pair linked through calls of another function, made in different blocks, held under two names, or
   one of whose objects leaves the function keeps its counts and leaks, which `--debug-memory` names at exit.
 - **Lives in**: `model/back_references.spite`, `model/declaration_blocks.spite`, `model/made_pair_walk.spite`,
   `low_intermediary_representation/lowering/statements.spite` and `counting.spite` (`release_held`).
-- **Checked by**: tests/partner_pair_cleared_when_it_goes.
+- **Checked by**: tests/partner_pair_cleared_when_it_goes, tests/a_pair_in_a_walked_function_with_a_deep_copy_before and
+  tests/a_pair_in_a_walked_function_with_a_deep_copy_after (each `_in_development` too),
+  tests/a_pair_in_a_copy_made_for_another_type, tests/a_pair_handed_out_through_its_attributes_keeps_its_partner,
+  tests/a_pair_answered_through_its_attributes_keeps_its_partner,
+  tests/a_pair_put_into_a_list_through_its_attributes_keeps_its_partner,
+  tests/hot_reload_keeps_a_pair_the_new_body_hands_out.
 
 ### A function value bound to its own owner holds it back
 
@@ -3545,7 +3558,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
   JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
   is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
-- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Debuggable`, which most
+- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Shown`, which most
   programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
   callback among them, counts every class with a lock.
 - **Falls back**: every class is counted, as for a union whose members are not known, when the program has no `type` of

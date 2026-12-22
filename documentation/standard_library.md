@@ -850,10 +850,11 @@ each line when it happens rather than when the program ends. A `write` whose `en
 next read of input or the end of the program. There is no `flush()` to call.
 
 A line break is one line feed, `\n`, on every system: nothing is turned into `\r\n`, so a program writes the same
-bytes on Windows and on Linux, to a terminal, a file or a pipe (D4803), and `read_line()` takes a line ended either way.
+bytes on Windows and on Linux, to a terminal, a file or a pipe, and `read_line()` takes a line ended either way.
 
 A printed line is the one write that answers nothing: if the system refuses it (a closed pipe, a terminal that
-went away), the line is lost, since the place a failure would be reported is the output that just failed.
+went away), the line is lost and the program goes on, on every system, since the place a failure would be reported is
+the output that just failed.
 
 `print`, `write` and `error` are ordinary functions of `Console`, taking
 `...values: List<Printable>`, where a value is `Printable` when its class has a text, `String(from:)`. Every number,
@@ -1208,8 +1209,8 @@ Every read answers a buffer of its own, as a `Udp.Datagram`'s does, and the numb
 
 ## TLS
 
-TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS
-(D4805): Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
+TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS:
+Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
 dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 A `Tls.Server` listens and accepts as a `Tcp.Server` does and presents a `Tls.Certificate`; a `Tls.Client` connects,
 checks the server's certificate against the name it asked for and refuses one that does not hold; after that each
@@ -1646,7 +1647,7 @@ numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the 
 position the format puts them.
 
 A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way, with its size said in
-bytes (D5051): `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
+bytes: `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
 so never fewer than `filled_bytes`), `is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
@@ -1668,8 +1669,8 @@ generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
 
-A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten
-(D4764): `var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
+A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten:
+`var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
 and `bytes.append(second_byte)`, printed as `fixed: these items are bytes, and there is no List<Byte>: bytes are a
 Buffer; made 'bytes' a 'Buffer()' and appended each byte`. Anywhere else (an argument, a returned value, a walk or a
 library file) it stays the error above.
@@ -1684,7 +1685,7 @@ while compiling. A `byte` and a `tiny` are one byte and have no order. A buffer 
 function, and the compiler sizes it and reads back what was written
 ([foreign_libraries.md](foreign_libraries.md#rooms)).
 
-**Every read says where.** A buffer has no reading or writing position of its own (D5051): each read names its
+**Every read says where.** A buffer has no reading or writing position of its own: each read names its
 position, `read_<number>_at(position)` or `buffer[position]`, each write too, `write_<number>_at`, `buffer[position] =
 byte`, or adds at the end, `append_<number>`, and a program walking a message keeps its own, `var at = 0`, moved past
 what it read. There is one way to read a number. `slice(start)` is the bytes from `start` on, a buffer of their own, so

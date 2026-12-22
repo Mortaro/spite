@@ -14,6 +14,7 @@ var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
 var calls_of = Dictionary<String, Integer>()
 var additions: LowIntermediaryRepresentation.LoweringAdditions = LowIntermediaryRepresentation.NoAdditions()
+var primitives = LowIntermediaryRepresentation.SystemPrimitives()
 var layout: HighIntermediaryRepresentation.Layout
 
 var _access_violation_code: Long = 3221225477
@@ -25,7 +26,6 @@ var _continue_searching = 0
 var _frame_continues_the_search = 1
 var _unwinding_flags = 6
 var _foreign_slots_size = 16
-var _thread_storage_out_of_indexes: Long = 4294967295
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -391,7 +391,7 @@ func write_the_whole_class_objects() {
     class_objects.write_the_whole(high)
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func lower_the_built_functions() {
     var units = high.built_functions.map(lowered_alone)
     var joining = UnitJoin(program, singleton_slots)
@@ -405,7 +405,7 @@ func lower_the_built_functions() {
     }
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermediaryRepresentation.LoweredUnit {
     var unit = LowIntermediaryRepresentation.LoweredUnit()
     var maker_state = FunctionLoweringState()
@@ -422,7 +422,7 @@ func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermed
     return unit
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIntermediaryRepresentation.LoweredUnit {
     var unit = LowIntermediaryRepresentation.LoweredUnit()
     var function_key = function.function.key()
@@ -703,7 +703,7 @@ func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
 func take_the_deferred_slot(lowering: FunctionLowering) {
     var machine = MachineWriting(lowering)
     var no_arguments = machine.none_listed()
-    var slot = machine.imported("TlsAlloc", no_arguments)
+    var slot = machine.answered_by_the_system("thread_slot", no_arguments)
     var label = machine.data_at(program.deferred_slot)
     machine.stored(label, 0, slot)
 }
@@ -720,9 +720,9 @@ func take_the_foreign_slots(lowering: FunctionLowering) {
 func take_a_foreign_slot(lowering: FunctionLowering, slots: Integer, offset: Integer) {
     var no_arguments = List<Integer>()
     var slot = lowering.new_register()
-    var allocated = LowIntermediaryRepresentation.Instructions.ImportCall(slot, "TlsAlloc", no_arguments, "", 0)
+    var allocated = LowIntermediaryRepresentation.Instructions.SystemPrimitive(slot, "thread_slot", no_arguments)
     lowering.emit(allocated)
-    var none_left = lowering.constant(_thread_storage_out_of_indexes)
+    var none_left = lowering.constant(primitives.no_thread_slot_left)
     var failed = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(failed, 'equal', slot, none_left, true)
     lowering.emit(compared)
@@ -732,7 +732,7 @@ func take_a_foreign_slot(lowering: FunctionLowering, slots: Integer, offset: Int
     lowering.emit(tested)
     lowering.switch_to(stopping)
     var label = lowering.text_label(
-        "spite: the program stopped: the system had no thread slot left for the foreign-call site (TlsAlloc failed)\n",
+        "spite: the program stopped: the system had no thread slot left for the foreign-call site\n",
     )
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
@@ -957,13 +957,7 @@ func listen_for_faults(lowering: FunctionLowering) {
     lowering.emit(found_filter)
     var filtering = List<Integer>()
     filtering.append(filter)
-    var filtered = LowIntermediaryRepresentation.Instructions.ImportCall(
-        -1,
-        "SetUnhandledExceptionFilter",
-        filtering,
-        "",
-        0,
-    )
+    var filtered = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "last_fault_handler", filtering)
     lowering.emit(filtered)
     var guarding = MachineWriting(lowering)
     guarding.keep_room_for_a_report()

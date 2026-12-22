@@ -13,7 +13,7 @@ var _stop_routines = [
 var _uncounted = ["_prompt_alarm", "_fault_handler", "_frame_handler", "_unhandled_fault", "_report_the_fault"]
 var _thread_starts = ["_start", "_pool_worker"]
 var _called_from_c = "_called_from_c_"
-var _waiting_primitives = ["pause", "lock", "wait_on_condition"]
+var _waiting_primitives = ["pause", "lock", "wait_on_condition", "rest", "rested_or_prompted"]
 
 func WaitBrackets(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -65,7 +65,7 @@ func bracket_a_block(block: LowIntermediaryRepresentation.LowBlock, entered_from
 }
 
 func waits_outside(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive {
         return _waiting_primitives.contains(instruction.primitive)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall {

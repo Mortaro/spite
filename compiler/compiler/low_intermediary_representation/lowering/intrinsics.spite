@@ -218,7 +218,7 @@ func read_memory(
 func command_line_address(): Lowered {
     var no_arguments = List<Integer>()
     var address = lowering.new_register()
-    var asked = LowIntermediaryRepresentation.Instructions.ImportCall(address, "GetCommandLineW", no_arguments, "", 0)
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(address, "command_line", no_arguments)
     lowering.emit(asked)
     return lowering.single(address)
 }
@@ -454,7 +454,7 @@ func processor_count(): Lowered {
     var arguments = List<Integer>()
     arguments.append(every_group)
     var answered = lowering.new_register()
-    var asked = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(answered, "processor_count", arguments)
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(answered, "processor_count", arguments)
     lowering.emit(asked)
     var low_half = lowering.constant(_low_32_bits_mask)
     var count = lowering.new_register()
@@ -1179,7 +1179,7 @@ func close_library(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var freeing = List<Integer>()
     freeing.append(handle)
     var freed = lowering.new_register()
-    var closed = LowIntermediaryRepresentation.Instructions.ImportCall(freed, "FreeLibrary", freeing, "", 0)
+    var closed = LowIntermediaryRepresentation.Instructions.SystemPrimitive(freed, "library_closed", freeing)
     lowering.emit(closed)
     var failed = lowering.new_register()
     var compared_freed = LowIntermediaryRepresentation.Instructions.Compare(failed, 'equal', freed, zero, true)

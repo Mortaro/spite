@@ -502,8 +502,8 @@ branch is never compiled: `copy_told` is the plain write `kept.told = fresh.told
 lookup that finds nothing (`functions["reset_{name}"]` for an attribute with no `reset_` function), where it is the
 branch kept.
 
-A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
-(D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
+A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it:
+a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
 the functions a class writes, the `equals`, `copy` and `deep_copy` it is given and the setters and getters the
 compiler writes, as a lookup by a name known only while running does, so a class never has an empty `.functions`.
 
@@ -721,9 +721,7 @@ inside `Tag`'s own functions, and outside it is refused with the same words, `fu
 The state the compiler writes into a class for its tags (`_live_count_0`, `_live_site_box_3`, the `_live_reload` and
 `_live_shape` of a build that swaps code) is not an attribute the program declared, so neither `.attributes` nor a walk
 over them lists it, in any build: a walk over a component's attributes sees what its file writes, whatever the build
-adds for its tags. A build that swaps code keeps a handle for each tag of an assembly, and a framework that walks the
-attributes of every component made a function per tag per walk for it: a game with 112,000 tags in its map blocks never
-finished its first hot-reload build (mortaro/spite#857).
+adds for its tags.
 
 The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
 `_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is. A class whose
@@ -1222,7 +1220,7 @@ A function named without calling it (`troll.alive`) given where a `Function` is 
 What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
 rewritten for you (`fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote
 'function.declaration.returns'`). In the same way, whether an attribute's class is a singleton is
-`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it (D4764). In a walk or a generic class,
+`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it. In a walk or a generic class,
 code written once for each function or attribute it is made for, neither is rewritten and each stays the error naming
 the right read.
 
@@ -1816,7 +1814,7 @@ that get past what is asked of it right after it. A name in `[]` is decided from
 `Gear.nested_classes["Wheel"]` and `Class.instances["Wheel"]` read the files named `wheel.spite` and no other;
 `Gear.nested_classes[1]`, `first` and `is_empty` read the folder's classes in their order only up to the one that
 answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
-all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
+all. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
 `--validate-unreached` reads every file.
 

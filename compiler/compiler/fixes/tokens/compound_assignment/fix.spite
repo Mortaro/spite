@@ -41,11 +41,14 @@ func fix_the_assignment(
     tokens.insert(index, assigned)
     var place = index + 1
     var copied = start
+    var written_again = List<String>()
     while copied < index {
         var original = tokens[copied]
         crash original
         var copy = AbstractSyntaxTree.Tokens.Token(original.kind, original.lexeme, original.text, original.line, -1)
         tokens.insert(place, copy)
+        var word = original.as_written()
+        written_again.append(word)
         place = place + 1
         copied = copied + 1
     }
@@ -55,9 +58,12 @@ func fix_the_assignment(
     if second.kind == 'equals' {
         wrap_the_value(tokens, place)
     } else {
+        written_again.append("1")
         var one = AbstractSyntaxTree.Tokens.Token('integer_literal', "1", "1", operator.line, -1)
         tokens.insert(place, one)
     }
+    var added = written_again.join(" ")
+    problem.adds(added)
 }
 
 func wrap_the_value(tokens: List<AbstractSyntaxTree.Tokens.Token>, place: Integer) {

@@ -1,3 +1,4 @@
+var code = Printers.Spite.WrittenCode()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
@@ -72,6 +73,8 @@ func replace(
     var written = List<Compiler.WrittenStatement>()
     written.append(replacement)
     walk.mark_replaced(found, written)
+    var guard_text = code.of_a_statement(guard)
+    var written_text = code.of_a_statement(replacement)
     var replaced = 0
     var index = 0
     while index < found.holder.statements.count {
@@ -88,6 +91,7 @@ func replace(
     problem.function_name = found.function_name
     problem.is_fix = true
     problem.removes_code = drops_the_default
+    problem.rewrites(guard_text, written_text)
     found_problems.append(problem)
 }
 
@@ -127,6 +131,8 @@ func hoist_the_guard(
     written.append(hoisted)
     written.append(alone)
     walk.mark_replaced(found, written)
+    var statement_text = code.of_a_statement(statement)
+    var written_text = code.of_statements(written)
     insert_above(found.holder.statements, statement.line, hoisted, alone)
     var problem = Diagnostics.Problem(
         walk.file.path,
@@ -142,6 +148,7 @@ func hoist_the_guard(
     if only.value {
         problem.removes_code = true
     }
+    problem.rewrites(statement_text, written_text)
     found_problems.append(problem)
 }
 

@@ -372,11 +372,13 @@ func took_the_typed_line(): Boolean {
     mismatch = "the line does not compile"
     var tree = parsed_a_text(typed_path, typed_text, kept_tree, owner)
     fallback tree
-    var members = Symbols.WrittenMembers()
+    var members = Symbols.Written.Members()
     members.remove_the_written(tree)
     mismatch = "the typed functions changed"
-    fallback shape_of(kept_tree) == shape_of(tree)
+    fallback only_adds_functions(kept_tree, tree)
+    new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
     fallback pairs_a_tree(owner, typed_path, tree)
+    read_the_new_functions(owner, typed_path)
     var symbols = high.context.resolver.state.symbols
     symbols.typed_texts[typed_path] = typed_text
     fresh_typed_tree = tree
@@ -912,6 +914,7 @@ func take_the_new_declaration(function: Model.FunctionModel) {
     var now = replaced[place_of(declaration)]
     crash now
     function.declaration = now
+    high.model.back_references.read_again(function)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -1144,7 +1147,7 @@ func keeps_the_program_facts(
     mismatch = "{reached} calls, reads, writes or makes other things than before, and the new code asks what a function does"
     fallback high.context.facts_asked.count == facts_count
     mismatch = "{reached} calls, reads, writes or makes other things than before, and the new code makes a class the program never made"
-    fallback high.context.made_classes.count == made_count
+    fallback makes_only_what_the_program_makes(made_count)
     var old_waits = high.waits
     crash high.assignments
     crash old_waits
@@ -1155,7 +1158,7 @@ func keeps_the_program_facts(
     assignments.read_again(rebuilt)
     read_the_fused_again(assignments, rebuilt)
     mismatch = "{reached} calls, reads, writes or makes other things than before, and its chain makes a class the program never made"
-    fallback high.context.made_classes.count == made_count
+    fallback makes_only_what_the_program_makes(made_count)
     var assigned = clock.now()
     var started_before = List<String>()
     old_waits.started.each(started_before.append)
@@ -1202,6 +1205,21 @@ func read_the_fused_again(
     fallback not fused_now.is_empty
     assignments.read_again(fused_now)
     gone.each(assignments.drops_gone_wide.append)
+}
+
+# ../../../documentation/hot_reload.md#a-class-a-library-made-counts-as-made
+func makes_only_what_the_program_makes(made_count: Integer): Boolean {
+    crash high.context
+    crash command_line.reload_host
+    var made = high.context.made_classes
+    var index = made_count
+    while index < made.count {
+        var key = made[index]
+        fallback not high.never_made_classes.contains(key)
+        fallback command_line.reload_host.stubs.contains("_make_{key}")
+        index = index + 1
+    }
+    return true
 }
 
 # ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
@@ -1389,9 +1407,34 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+# ../../../documentation/hot_reload.md#a-typed-function-is-swapped-in
+func only_adds_functions(kept: AbstractSyntaxTree.Shapes.SourceFile, typed: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var kept_lines = List<String>()
+    var index = 0
+    while index < kept.declarations.count {
+        var kept_declaration = kept.declarations[index]
+        var kept_line = shape_line(kept_declaration)
+        kept_lines.append(kept_line)
+        index = index + 1
+    }
+    index = 0
+    while index < typed.declarations.count {
+        var declaration = typed.declarations[index]
+        var line = shape_line(declaration)
+        var place = kept_lines.index_of(line)
+        if place {
+            kept_lines.remove_at(place)
+        } else {
+            fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+        }
+        index = index + 1
+    }
+    return kept_lines.is_empty
+}
+
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var members = Symbols.WrittenMembers()
+    var members = Symbols.Written.Members()
     var lines = List<String>()
     var index = 0
     while index < tree.declarations.count {
@@ -1459,7 +1502,7 @@ func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTre
                 crash kept_function.declaration
                 replaced[place_of(kept_function.declaration)] = declaration
             } else {
-                fallback declaration.name.starts_with("_")
+                fallback declaration.name.starts_with("_") or library.is_typed_lines(path)
                 note_a_new_function(path, declaration)
             }
         }
