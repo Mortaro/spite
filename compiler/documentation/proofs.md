@@ -2248,7 +2248,8 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **How**: `model/own_function_values.spite` reads every class's attributes for such a default (the class not a
   singleton, not generic) and every mention of the attribute's name in the program (any class, so a name another
   class also uses counts too); a mention that is not a call, a narrowing or a `null` store, or any listing of
-  `.attributes` not indexed by a declaration, keeps the count. The owner gets a back slot (`layout.spite`); the default
+  `.attributes` not indexed by a declaration, or [a read without its name](#an-attribute-read-without-its-name),
+  keeps the count. The owner gets a back slot (`layout.spite`); the default
   is made a `Spite.FunctionValueHoldingItsOwnerBack` (`builder.spite`, `hold_the_owner_back`), whose address is the
   entry `<function>$held` (`low_intermediary_representation/lowering/held_owner_entries.spite`): it reads the owner
   with `_back_counted`, stops the program naming the function if the owner was freed, calls the function and lets the
@@ -2264,6 +2265,24 @@ are walked, and only the program's own functions are told of. It runs in every b
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
 - **Checked by**: tests/fn_own_function_attribute_cycle, tests/own_function_default_holds_its_owner_back.
+
+### An attribute read without its name
+
+- **Status**: built (mortaro/spite#1151, D5221).
+- **Rule**: a proof that knows an attribute's readers by its name also asks who reads it without the name. A bare
+  `attributes` inside a class (`attributes.each(visit)`), not indexed by a declaration, reads any attribute of that
+  class. A member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the
+  library's `lamps.map_acts()`) reads the attribute its caller's name spells, and one spread over every attribute
+  (`fill_attributes(...)`) reads any.
+- **How**: `model/own_function_values.spite` (`note_a_bare_listing`, `is_read_without_its_name`) notes the classes with
+  a bare listing. `model/attribute_templates.spite` spells the names each template can be called by for an attribute
+  (`take_act`, and without `get_` or `set_`) and looks for them among the names the program writes; a template named
+  in the plural counts by its first letter.
+- **Buys**: nothing; without it a function value read so outlived its owner, and calling it stopped the program.
+- **Falls back**: the attribute keeps its count.
+- **Lives in**: `model/own_function_values.spite`, `model/attribute_templates.spite`.
+- **Checked by**: tests/a_function_value_read_without_its_name_holds_its_owner,
+  tests/a_walk_keeps_a_function_value_and_its_owner.
 
 ### A function subscribed to an observer holds its owner back
 
