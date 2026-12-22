@@ -14,21 +14,7 @@ func Window(title: String, width: Integer, height: Integer) {
     _is_open = true
 }
 
-func get_is_open(): Boolean {
-    return _is_open
-}
-
-func get_is_pointer_locked(): Boolean {
-    return _is_pointer_locked
-}
-
-func get_title(): String {
-    return _title
-}
-
-func set_title(title: String) {
-    _title = title
-    fallback _is_open
+func _retitle_natively(title: String) {
     messages.retitle(native_window, title)
 }
 
@@ -85,26 +71,14 @@ func wait_for_events(): List<Window.Event> {
     return messages.taken(native_window)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#pointer-lock
-func lock_pointer() {
-    fallback _is_open
+func _lock_the_pointer_natively() {
     messages.lock_pointer(native_window)
-    _is_pointer_locked = true
 }
 
-func unlock_pointer() {
-    fallback _is_open
+func _unlock_the_pointer_natively() {
     messages.unlock_pointer(native_window)
-    _is_pointer_locked = false
 }
 
-func close() {
-    fallback _is_open
-    _is_open = false
-    _is_pointer_locked = false
+func _close_natively() {
     messages.close(native_window)
-}
-
-func drop() {
-    close()
 }
