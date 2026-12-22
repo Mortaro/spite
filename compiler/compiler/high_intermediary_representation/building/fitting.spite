@@ -239,12 +239,6 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
     var read_in_place = wanted.kind == 'scalar' or wanted.kind == 'enumeration'
     var is_a_literal = is_a_written_literal(value)
     fallback not reads_text or not read_in_place or wanted.is_nullable or is_a_literal
-    if reads_text and wanted.kind == 'enumeration' {
-        if is_a_literal {
-            return text_literal_read_into_an_enum(value, wanted)
-        }
-        return text_read_into_an_enum(value, wanted)
-    }
     if given.kind == 'enumeration' and wanted.kind == 'scalar' and wanted.name == "Integer" {
         var integer = context.scalar_type("Integer")
         var widened = HighIntermediaryRepresentation.Values.Conversion(integer, 'widen', value, "")
@@ -299,12 +293,7 @@ func converted_by_a_conversion(value: Compiler.Value, wanted: Model.Type): Compi
 
 # ../../../../documentation/values_and_types.md#enums
 func converted_by_its_owner(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
-    var literals = Literals(context, values)
-    var segments = wanted.name.split(".")
-    var last = segments.count - 1
-    segments.remove_at(last)
-    var owner_key = segments.join(".")
-    var owner = context.program.class_named(owner_key)
+    var owner = owner_of(wanted)
     fallback owner
     var made_type = wanted.present()
     var conversion = owner.conversion_into(made_type.name, value.value_type)
@@ -313,6 +302,34 @@ func converted_by_its_owner(value: Compiler.Value, wanted: Model.Type): Compiler
         conversion = defaults.enum_read_from_bytes(owner, made_type, value.value_type)
     }
     fallback conversion
+    var called_conversion = called_in(owner, conversion, value)
+    note_a_literal_conversion(value, called_conversion, wanted)
+    return fitted(called_conversion, wanted)
+}
+
+# ../../../../documentation/values_and_types.md#enums
+func text_of_an_enum(value: Compiler.Value): Compiler.Value? {
+    var owner = owner_of(value.value_type)
+    fallback owner
+    var conversion = owner.conversion_into("String", value.value_type)
+    fallback conversion
+    return called_in(owner, conversion, value)
+}
+
+func owner_of(declared: Model.Type): Model.ClassModel? {
+    var segments = declared.name.split(".")
+    var last = segments.count - 1
+    segments.remove_at(last)
+    var owner_key = segments.join(".")
+    return context.program.class_named(owner_key)
+}
+
+func called_in(
+    owner: Model.ClassModel,
+    conversion: Model.FunctionModel,
+    value: Compiler.Value,
+): HighIntermediaryRepresentation.Values.Call {
+    var literals = Literals(context, values)
     context.need(conversion)
     var receiver = literals.this_value()
     if conversion.is_synthetic {
@@ -324,9 +341,7 @@ func converted_by_its_owner(value: Compiler.Value, wanted: Model.Type): Compiler
     }
     var given = List<Compiler.Value>()
     given.append(value)
-    var called_conversion = HighIntermediaryRepresentation.Values.Call(conversion, receiver, given, "", "")
-    note_a_literal_conversion(value, called_conversion, wanted)
-    return fitted(called_conversion, wanted)
+    return HighIntermediaryRepresentation.Values.Call(conversion, receiver, given, "", "")
 }
 
 # ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
@@ -386,22 +401,6 @@ func note_a_literal_conversion(
 }
 
 # ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
-func text_literal_read_into_an_enum(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
-    var literals = Literals(context, values)
-    var enumeration = values.enum_model_of(wanted)
-    var literal = shown_literal_of(value)
-    var name = ""
-    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
-        name = value.text
-    }
-    var rule = Validators.HighIntermediaryRepresentation.LiteralConversion.Validator()
-    var rule_answer = rule.check_an_enum_name(context, literal, name, enumeration)
-    context.tell(rule_answer)
-    var found = literals.enum_value(name, wanted)
-    return fitted(found, wanted)
-}
-
-# ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
 func number_literal_read_into_an_enum(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
     var enumeration = values.enum_model_of(wanted)
     var number: Long = 0
@@ -413,17 +412,6 @@ func number_literal_read_into_an_enum(value: Compiler.Value, wanted: Model.Type)
     var rule_answer = rule.check_an_enum_number(context, literal, number, enumeration)
     context.tell(rule_answer)
     return HighIntermediaryRepresentation.Values.WholeNumber(wanted, number, false)
-}
-
-func text_read_into_an_enum(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
-    var literals = Literals(context, values)
-    var enumeration = values.enum_model_of(wanted)
-    literals.need_text_constants()
-    var string_model = context.class_of(value.value_type)
-    var equals = string_model.function_named("equals")
-    crash equals
-    context.need(equals)
-    return HighIntermediaryRepresentation.Values.EnumFromText(wanted, enumeration, value)
 }
 
 # ../../../../documentation/reflection.md#a-function-value-is-a-spitefunction
