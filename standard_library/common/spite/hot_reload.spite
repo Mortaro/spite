@@ -351,7 +351,7 @@ func _read_long(at: Long): Long
 func _write_a_slot(slot: Long, value: Long)
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
-func _swapped_in(path: String, address: Long): String {
+func swap_in(path: String, address: Long): String {
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
@@ -406,10 +406,11 @@ func _imports_answered(bytes: Buffer, imports_at: Integer): String
 func _settle_the_new_code(address: Long, size: Integer)
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
-func _reserved_the_room(wanted: Long): Boolean {
+func reserve_the_room(): Boolean {
     if next_address != 0 {
         return true
     }
+    var wanted = _room_start()
     var size: Long = _room_size
     var reserved = _reserved_at(wanted, size)
     fallback reserved == wanted
@@ -417,6 +418,8 @@ func _reserved_the_room(wanted: Long): Boolean {
     room_end = wanted + size
     return true
 }
+
+func _room_start(): Long
 
 func _reserved_at(wanted: Long, size: Long): Long
 
