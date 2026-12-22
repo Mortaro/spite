@@ -37,6 +37,8 @@ change is checked by the tests it touches and not by one long run of everything.
     tests/<name>/expected_output_on_linux.txt what it prints on Linux, where that differs (optional)
     tests/<name>/same_bytes_in_another_folder.txt   built again in a deeper folder, and its .exe, .crashes and
                                               .functions must be the same bytes (optional, empty)
+    tests/<name>/measures_the_build.txt       why the program answers differently in a development build, and in
+                                              which lines (optional, read by `--both` only)
     conformance/<name>/<name>.spite           a program that must fail to compile
     conformance/<name>/expected_errors.txt    the errors it must fail with, word for word
 
@@ -169,6 +171,25 @@ expected files are not read. Each
 list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and
 classes, singletons and the order they are made in, crash reports, and refusals, which every build tells before a
 program starts, the judging proofs' included (D4671).
+
+### What a test may answer differently
+
+`--both` compares every line but for three things:
+
+- `allocations: 12 frees: 12`: how many there are is the build's business, so only whether both numbers are the same is
+  compared.
+- A line that `expected_output.txt` writes with `...`: any text is accepted there, in both builds.
+- What `measures_the_build.txt` declares, for a program that asks about its own build: whether a class was left out, how
+  long a list took, how many objects live. Its first line says why. Each line after it is a line of the output that
+  measures, with `...` for any text, and every such line is left out of the comparison:
+
+      a development build keeps every function
+      the shout is compiled ...
+
+  Everything else the program prints is still compared, so write each line as narrow as it can be. With the reason
+  alone, only the exit codes are compared: use that only where no line can be named.
+
+A program that answers differently for any other reason has found a bug in the compiler, never a test to declare.
 
 ### A fixed program is compiled again
 
