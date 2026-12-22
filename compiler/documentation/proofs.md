@@ -3595,7 +3595,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   parameters and answers name. An `x.name` on `.attributes[...]` is a
   `Spite.Attribute`'s own value and counts for no attribute. A member of a shape a class fills is read. In a folder the
   program loads only singleton bindings are checked, counting reads from inside that folder.
-- **Falls back**: an unread attribute is refused (`the attribute 'label' is never read: remove it`).
+- **Falls back**: an unread attribute is refused (`the attribute 'label' is never read: remove it`); an unread
+  singleton binding's words add the other way out, since its making may do more than set its own attributes
+  (D5400): `the attribute 'watcher' is never read: remove it, or read something of it if what making it does must stay`.
 - **Lives in**: `validators/abstract_syntax_tree/unused_names`, and the proof `proofs/every_attribute_is_read`
   for attributes, which hands what it found, and whether its fix removed it, to
   `validators/high_intermediary_representation/read_attribute`.
@@ -3603,7 +3605,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   loaded_singleton_unread, template_unused_attribute, template_unused_function,
   attribute_hidden_by_an_uncalled_read, attribute_hidden_by_an_uncalled_library_read,
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
-  attribute_hidden_by_a_program_template, unread_attribute_in_development;
+  attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept.
 

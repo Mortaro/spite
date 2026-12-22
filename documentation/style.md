@@ -446,7 +446,7 @@ func classify(attribute: AttributeDeclaration) {
 }
 ```
 ```diagnostic
-the attribute 'world' is never read: remove it
+the attribute 'world' is never read: remove it, or read something of it if what making it does must stay
 ```
 
 **A package's public attributes are judged where their readers are.** A public attribute is data a class offers
@@ -455,7 +455,9 @@ to code it cannot see, so a folder the program `load`s is not held to what this 
 The check covers the program's own folder and the standard library (always compiled whole, so its reads are the
 same in every program). A singleton binding is checked everywhere, loaded
 packages included: `var world = World()` offers nothing another class could not bind itself, so an unread
-one is the error above wherever it is.
+one is the error above wherever it is. Its words give both ways out, since making a singleton may do more than
+set its own attributes (`var watcher = Watcher()` whose constructor adds wrappers): removing the line removes that
+too, so read something of it where what its making does must stay.
 
 A read is a read of one class's attribute: `tag.label` reads `Tag.label`, so a `label` the entry declares and
 never reads is the error above even when another class's `label` is read everywhere. The standard library's own
