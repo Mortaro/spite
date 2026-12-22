@@ -235,12 +235,7 @@ func proven_presence_of(operators: Operators, tested: Compiler.Value, member: Mo
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_a_tested_item(condition: Compiler.Expression?) {
-    var tested = condition
-    if tested.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and tested.is_a_type_test {
-        var asked = tested.left
-        crash asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-        tested = asked.target
-    }
+    var tested = tested_item_of(condition)
     fallback tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
     var printer = Printers.Spite.ExpressionPrinter(tested)
     var written = printer.text()
@@ -248,6 +243,16 @@ func note_a_tested_item(condition: Compiler.Expression?) {
     if called_since and context.scope.narrowed_type_of(written) {
         context.rechecked_path = written
     }
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func tested_item_of(condition: Compiler.Expression?): Compiler.Expression? {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.is_a_type_test {
+        var asked = condition.left
+        crash asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        return asked.target
+    }
+    return condition
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change

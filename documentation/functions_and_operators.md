@@ -427,7 +427,9 @@ a Sword cannot be used where a Health is needed: a value is cast to the class a 
 So a `List<Health>` goes where a `List<Stocked>` is wanted whenever the body only does what a `List<Health>` can:
 `items.count` and reading its items fit, appending a `Sword` does not. Writing through a `type` is checked the
 same way: with `type Node { next: Node }`, `link(first, second)` writing `first.next = second` compiles for two
-`A` objects and is refused for an `A` and a `B`, since `A.next` holds an `A`. A class naming itself
+`A` objects and is refused for an `A` and a `B`, since `A.next` holds an `A`. A generic bound to a narrower `type`
+goes the same way: `String(from: Attribute<Console.Shown?>)` takes an `Attribute<Console.Printable>` through a copy,
+since every printable value is shown, and a copy writing a shown value into it would be refused. A class naming itself
 (`var parent: Person?` in `person.spite`) is a plain class and needs no copy.
 
 Inside a copy the class is known, so `if pet.class == Dog` is decided and a `switch pet` runs only the case naming

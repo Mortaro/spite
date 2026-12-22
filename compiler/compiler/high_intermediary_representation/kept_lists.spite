@@ -119,18 +119,23 @@ func is_the_programs(owner: String): Boolean {
 
 func walk_a_function(function: HighFunction) {
     fallback is_the_programs(function.function.owner)
-    fallback not only_reads_or_copies(function.function)
+    fallback not only_reads_or_copies(function)
     current_key = function.function.key()
     walk_a_block(function.body)
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
-func only_reads_or_copies(function: Model.FunctionModel): Boolean {
-    fallback function.declaration
+func only_reads_or_copies(function: HighFunction): Boolean {
+    var model = function.function
+    var helpers = ["_copy_of_this", "_deep_copy_of_this", "_deep_copy_in", "_settle_back_in", "_equals_unguarded"]
+    if not function.is_from_the_source and helpers.contains(model.name) {
+        return true
+    }
+    fallback model.declaration
     var written = Symbols.WrittenMembers()
-    fallback written.is_a_written_member(function.declaration)
+    fallback written.is_a_written_member(model.declaration)
     var names = ["equals", "copy", "deep_copy"]
-    return names.contains(function.name)
+    return names.contains(model.name)
 }
 
 func walk_a_block(block: Statements.Block?) {

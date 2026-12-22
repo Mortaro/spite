@@ -625,8 +625,9 @@ func note_a_loop_copy(condition: Compiler.Expression?) {
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        var printer = Printers.Spite.ExpressionPrinter(condition)
+    var tested = TypeTests(state.values.context, state.values).tested_item_of(condition)
+    if tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        var printer = Printers.Spite.ExpressionPrinter(tested)
         var written = printer.text()
         var site = CheckSite("proven read", state.context)
         site.written = written
@@ -643,7 +644,7 @@ func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) 
         }
         site.is_narrowed_outside = state.context.scope.frame_of(written) < since or called_since and not is_a_loop_proof
         state.context.note_a_check_site(site)
-        note_a_tested_item(condition)
+        note_a_tested_item(tested)
     }
 }
 

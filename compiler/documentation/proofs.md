@@ -457,8 +457,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `x.class == List<String>` only reads the class, so it keeps the list), a value call's, shape call's or
   foreign call's answer, the parameters and answer of a function taken as a value, filling a `type`'s member or never
   called in the program; only a fresh list (`List<String>()`, `copy()`), `null` or a list of the group is written into
-  it. The `equals`, `copy` and `deep_copy` the compiler writes into every class only read the lists or make fresh ones, so
-  they are not walked. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, mortaro/spite#675)
+  it. The `equals`, `copy` and `deep_copy` the compiler writes into every class, and the helpers they call
+  (`_copy_of_this`, `_deep_copy_of_this`, `_deep_copy_in`, `_settle_back_in`, `_equals_unguarded`), only read the lists,
+  share them into a copy of the same attribute, or make fresh ones, so they are not walked. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, mortaro/spite#675)
   is then reached by each call of a collection function that changes a list and tells its subscribers whose receiver
   or argument is a place of its group, not by every `notify` of the list's observer: an `append` on another
   `List<String>` anywhere else in the program reaches no live piece ([markup.md](../../documentation/markup.md#a-list-a-brace-reads)).
@@ -1328,7 +1329,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **How**: the study (`building/facts.spite`) gives every singleton a slot of its own (`s:<class>`), reached by
   naming the singleton, by an attribute or a local holding it, and through every call that writes one; a program
   class whose writers can all be built asks the proof whether one of them writes its object or any singleton
-  (the fact `keeps_state`), with or without attributes of its own (D1135).
+  (the fact `keeps_state`), with or without attributes of its own (D1135). The getters and setters the compiler
+  writes for every attribute are not asked (`is_a_writer`): a setter writes the object only when the program calls
+  it, and that write is the caller's, as an attribute written from outside always was.
 - **Missing**: it is a filled reflection value, not a folded constant, so an `if` on it builds both branches.
 - **Falls back**: true when a bound singleton has attributes, when a function of a program class cannot be built,
   and for a library class with attributes.
@@ -2133,7 +2136,9 @@ what they call, so it runs in every build.
   - `a` is stored only by a constructor of `C` from its parameter, or `null` by `_attribute_defaults`;
   - in `drop()` of `P` and of `C`, `this` is only read for its attributes, never `L` or `a`, and stored into, so
     nothing a freeing runs reads a child of the object being freed or its back attribute;
-  - no listing of `.attributes` reads an object at run time (the reach of D2597).
+  - no listing of `.attributes` in the program's own classes reads an object at run time (the reach of D2597), the
+    same walk `model/own_function_values.spite` reads: the library's listings, like `Console.Description` showing a
+    value's attributes for `debug`, only read a value to show it and keep nothing.
   Every `C` read in a function is then held by its owner until the function returns, and the only lasting holder of a
   `C` is its owner's list, so when the owner goes its children go with it. A `copy()` or `deep_copy()` reaching either
   class reads the list or stores a `C`, so it breaks the proof. An attribute asked about before the proof ran keeps its

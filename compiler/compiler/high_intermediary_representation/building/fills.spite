@@ -619,11 +619,22 @@ func every_writer_can_be_built(model: Model.ClassModel): Boolean {
     var index = 0
     while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
-        var is_written = not declared.is_a_constructor() and declared.name != "drop" and not declared.is_synthetic
+        var is_written = is_a_writer(declared)
         fallback not is_written or declarations.can_be_built(declared)
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/proofs.md#whether-a-class-keeps-state
+func is_a_writer(declared: Model.FunctionModel): Boolean {
+    fallback not declared.is_a_constructor() and declared.name != "drop" and not declared.is_synthetic
+    var declaration = declared.declaration
+    if declaration.class == Null {
+        return true
+    }
+    var written = Symbols.WrittenMembers()
+    return not written.is_a_written_member(declaration)
 }
 
 func writes_its_object(model: Model.ClassModel): HighIntermediaryRepresentation.Values.Function.Fact {
@@ -631,7 +642,7 @@ func writes_its_object(model: Model.ClassModel): HighIntermediaryRepresentation.
     var index = 0
     while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
-        var is_written = not declared.is_a_constructor() and declared.name != "drop" and not declared.is_synthetic
+        var is_written = is_a_writer(declared)
         var is_asked = is_written and declarations.can_be_built(declared)
         if is_asked {
             functions.append(declared)
