@@ -10,11 +10,8 @@ func check(
     var call_line = read.call_lines[index]
     crash call_line
     if index < read.end {
-        return mistake_inside(
-            read.path,
-            read.line,
-            read.owner,
-            read.function_name,
+        return mistake_about(
+            read,
             "'{read.shown}' was proven before line {call_line}, where {called} may assign '{changed}' again, so this read would use what the call left there, unproven: prove '{read.shown}' again after that line",
         )
     }
@@ -37,11 +34,8 @@ func check_a_shrink(
     var call_line = read.call_lines[index]
     crash call_line
     if index < read.end {
-        return mistake_inside(
-            read.path,
-            read.line,
-            read.owner,
-            read.function_name,
+        return mistake_about(
+            read,
             "'{read.shown}' was proven before line {call_line}, where {called} may shrink what it reads, so this read may fall outside it: prove '{read.shown}' again after that line",
         )
     }
@@ -69,11 +63,8 @@ func check_a_write(
     var write_line = read.call_lines[index]
     crash write_line
     if index < read.end {
-        return mistake_inside(
-            read.path,
-            read.line,
-            read.owner,
-            read.function_name,
+        return mistake_about(
+            read,
             "'{read.shown}' was proven before line {write_line}, where a write through another object may assign '{changed}' again, so this read would use what that write left there, unproven: prove '{read.shown}' again after that line",
         )
     }
@@ -113,11 +104,8 @@ func check_a_getter_change(
     var line = read.call_lines[index]
     crash line
     if index < read.end {
-        return mistake_inside(
-            read.path,
-            read.line,
-            read.owner,
-            read.function_name,
+        return mistake_about(
+            read,
             "'{read.shown}' was proven before line {line}, where {changer} may assign '{changed}', which '{read.getter_name}' reads, so this read would call it again unproven: prove '{read.shown}' again after that line",
         )
     }
@@ -137,6 +125,24 @@ func check_a_getter_write(
     index: Integer,
 ): Validators.Answer {
     return check_a_getter_change(read, "this write", changed, index)
+}
+
+# ../../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
+func mistake_about(read: HighIntermediaryRepresentation.NarrowedRead, text: String): Validators.Answer {
+    var told = text
+    if is_the_compilers(read.shown) {
+        told = "the code the compiler writes for this markup reads '{read.shown}' after a call that may assign it again, and nothing the program writes can prove it: this is an error of the compiler, not of the program ({text})"
+    }
+    return mistake_inside(read.path, read.line, read.owner, read.function_name, told)
+}
+
+func is_the_compilers(shown: String): Boolean {
+    var parts = shown.split(".")
+    return parts.any(is_a_markup_member)
+}
+
+func is_a_markup_member(part: String): Boolean {
+    return part.starts_with("_live_") or part.starts_with("_jsx_")
 }
 
 func mistake_inside(

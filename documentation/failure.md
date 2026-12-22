@@ -1257,6 +1257,11 @@ Markup's own lines are written after the end of the file; a crash, a frame, a `.
 for, never one past its end. The place is only what a report shows: the compiler optimises such a function as it did
 before it had one, so two of them with the same code are still one function, named by the place of the one kept.
 
+An error the compiler finds in code it wrote itself for markup, about a member nobody wrote (`_live_…`, `_jsx_…`),
+says so: it names the line of the brace it was written for, says it is an error of the compiler, not of the
+program, and keeps the rule's own words in parentheses, since no line the program could add would prove what the
+compiler's code reads.
+
 ### A crash names the same file on every machine
 
 The `<path>` of a crash line, of a `spite.fallback` and `spite.frame` line, of a native fault and of the `.crashes` map
