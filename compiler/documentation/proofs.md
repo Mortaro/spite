@@ -3504,7 +3504,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   singleton that takes its lock for the whole call (not a constructor, not one that reads first and lets the lock
   go), and every piece that takes that lock only reads the singleton (it reads first) and assigns none of its
   attributes, the pieces skip the lock: the starter holds it until the join, so every other thread still waits.
-  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order:
+  Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order
+  (a function of the locked singleton, or one of another class that uses an attribute of it something assigns after
+  it is made, which [takes the lock for that use](#no-attribute-is-read-past-the-lock)):
   the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
   starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
   it reach the band's root, through every call the waits graph knows: functions of other locks, function values by
@@ -3521,7 +3523,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
   band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
   `fallback` keep their bands), band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
-  reaches the band only through another singleton's function), band_in_a_fixer_names_who_holds_the_lock (the report names the
+  reaches the band only through another singleton's function),
+  band_reading_a_held_singleton_from_outside_runs_in_order (a pass reads the held singleton's attribute from another
+  class), band_in_a_fixer_names_who_holds_the_lock (the report names the
   function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
   band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
