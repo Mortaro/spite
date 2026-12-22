@@ -240,11 +240,14 @@ func banded_loop(
     if least < fewest_banded_items {
         least = fewest_banded_items
     }
-    var walks = Owned.Walks(program, proof.walked_classes)
-    walks.walked_edges = proof.walked_edges
+    var walks = Owned.Walks(program, proof.walked_classes, proof.walked_edges)
     var element_written = false
     if element.kind == 'object' {
         element_written = walks.class_reaches(element.name)
+    }
+    if element_written and proof.reads_what_another_writes(walks.collected) {
+        note_in_order(loop, list_class, "a pass may read what another pass writes")
+        return null
     }
     if element_written {
         walks.checks_the_walk(element.name)

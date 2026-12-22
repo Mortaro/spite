@@ -3306,6 +3306,21 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/singleton_forms, tests/singleton_lock_calls, tests/lone_atomic_counter,
   tests/steady_singleton_reads (output only).
 
+### A pass that reads what another pass writes runs in order
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1308).
+- **Rule**: the walk at run time finds an object two items hold, by its count. It can't find an object a pass
+  reaches without its own item: through the walked list itself (`members[0].part.amount`), through a back reference,
+  which holds no count, or through a name declared before the loop, which may borrow its object. So
+  when the passes write an attribute or a list's items through their item (`Part.amount`), and also read that
+  same attribute or those items through something shared, the loop runs in order if a pass reads a shared value
+  that could be an element, or reads through such a back reference or name to a class an item reaches. An
+  attribute the passes only read, or only write, never puts a loop in order by this rule.
+- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
+  `position_loops.spite`.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order.
+
 ### A pass that writes its own object first gets a copy per band
 
 - **Status**: built for loops over a list's positions (mortaro/spite#788, D4902).
