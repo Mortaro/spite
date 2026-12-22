@@ -121,11 +121,24 @@ func add(wrapped: Model.FunctionModel, holder: Model.ClassModel, wrapper: Model.
         listed = known
     }
     fallback not listed.contains(entry)
+    note_a_late_wrapper(wrapped)
     wrapped.has_a_wrapper = true
     listed.append(entry)
     context.wrappers_of[key] = listed
     context.wrapping_count = context.wrapping_count + 1
     wrap_again_if_built(wrapped)
+}
+
+# ../../../../compiler/documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func note_a_late_wrapper(wrapped: Model.FunctionModel) {
+    fallback context.wrappers_are_found and wrapped.may_be_wrapped and not wrapped.has_a_wrapper
+    fallback context.program.is_an_accessor_its_attribute_calls(wrapped)
+    if context.late_wrappers_start_again {
+        context.wrapped_late.append(wrapped.key())
+        return
+    }
+    var rule_answer = rule.check_a_late_wrapper(context, wrapped)
+    context.tell(rule_answer)
 }
 
 # ../../../../documentation/metaprogramming.md#what-a-wrapped-call-does

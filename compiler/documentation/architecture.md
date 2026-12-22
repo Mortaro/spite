@@ -744,6 +744,13 @@ puts back everything else it built, as the check of the functions nobody calls d
 call wherever it is read (`Accessors.reads_its_storage`); every other getter is read in place, exactly as in a program
 that wraps nothing.
 
+A wrapper that first pass did not see (one added from a function that waits for late answers, say) is never skipped:
+when `Wrappings.add` meets an accessor without `has_a_wrapper`, it marks it and the build stops, puts the program model
+back as it was before the build (`Building.ModelCheckpoint`), and builds again with a fresh context, at most
+`most_wrapping_rounds` times; each round marks at least one more accessor. In the last round, and in a build that
+continues another (a reload, a pass that builds more functions), such a wrapper is the error `compiler fault: the
+wrapper added here to '<function>' was found after code that may read or write its attribute in place was built`.
+
 ### A getter's written name
 
 A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
