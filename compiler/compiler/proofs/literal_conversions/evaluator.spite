@@ -15,6 +15,7 @@ var total_steps = 0
 var depth = 0
 var counts_for_the_program = true
 var counts_its_steps = true
+var only_in_a_development_build = ["_takes_off_the_front", "_has_room_again"]
 
 var _most_steps_of_a_literal = 1000000
 var _most_steps_of_a_program = 20000000
@@ -333,6 +334,9 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
     var reads_a_decimal = function.owner == "Double" or function.owner == "Float"
     if reads_a_decimal and function.name == "_decimal_of" {
         return decimal_read(function.owner, arguments)
+    }
+    if only_in_a_development_build.contains(function.name) {
+        return numbers.whole_held(0)
     }
     var key = function.key()
     var found = built_functions[key]

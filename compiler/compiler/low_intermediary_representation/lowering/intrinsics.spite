@@ -38,6 +38,8 @@ func lowered(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         return resize_room(call)
     } else if key == "Buffer._use_foreign_storage" {
         return use_foreign_storage(call)
+    } else if key == "Buffer._move_the_start" {
+        return move_the_start(call)
     } else if key == "DynamicLibrary._open_library" {
         return open_library(call)
     } else if key == "DynamicLibrary._close_library" {
@@ -958,6 +960,17 @@ func use_foreign_storage(call: HighIntermediaryRepresentation.Values.Call): Lowe
     store_the_storage(buffer, address)
     store_a_count("reserved_bytes", buffer, size)
     store_a_count("filled_bytes", buffer, size)
+    return lowering.single(-1)
+}
+
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+func move_the_start(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var lowered_buffer = lowering.lower_value(call.receiver)
+    var buffer = lowered_buffer.value
+    var by = argument(call, 0)
+    var storage = lowering.storage_of(buffer)
+    var moved = lowering.address_plus(storage, by)
+    store_the_storage(buffer, moved)
     return lowering.single(-1)
 }
 

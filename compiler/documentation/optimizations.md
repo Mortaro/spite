@@ -3256,6 +3256,28 @@ queue of a million numbers in at most three times what ten queues of a hundred t
 the plain list took 85 seconds for the long one, and checks that a list read by `each` or held in another list
 answers as before.
 
+## A development build's list keeps where its front is
+
+A development build makes no proof over the whole program, so it finds no
+[list used as a queue](#a-list-used-as-a-queue-keeps-where-it-starts). There every list keeps where its front is:
+`remove_first` lets go of the first item and moves the start of the room on by one item, and no item moves.
+
+**How:** a list reads its room's address at every access, so moving that address costs the other reads and writes
+nothing. `remove_at` asks `List._takes_off_the_front` first, which answers yes for the first of two or more items:
+it moves the address (`Buffer._move_the_start`, which the lowering writes), notes the bytes left behind in
+`Buffer._skipped_bytes` and counts one item less in the list and in its room. A list with no room left asks
+`List._has_room_again` before it grows: it puts the address back at the start, moves the items there and goes on
+without growing when they and the new one fill at most half of the room, so a queue moves each item at most once for
+every item it took. Freeing the room gives back the address it started at. The builder writes both questions
+(`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
+walk over the program is added and a reload asks for nothing new.
+
+**What it costs:** one slot more in each `Buffer` of a development build. A release build asks neither question, and
+its `Buffer` has no such slot: it keeps the proven queue above, and any other list moves its items.
+
+**What a program can observe:** only time and memory. `tests/a_list_keeps_its_front_in_every_build` drains a list of a
+hundred thousand items in both builds, and inserts, grows, copies, walks and clears lists taken from before.
+
 ## A list used as a priority queue is kept as a heap
 
 A `List` the program appends to and takes its smallest item from, by a plain scan for the smallest key, is

@@ -1206,8 +1206,9 @@ func _read_value(index: Integer): $element_type
 func _write_value(index: Integer, value: $element_type)
 ```
 
-The list keeps the count of the items it holds and the room they are in. What it answers is in
-[collections.md](collections.md).
+The list keeps the count of the items it holds and the room they are in. In a development build `remove_first` moves the
+start of that room on by one item instead of moving the items, and the room in front is used again before the list
+grows. What it answers is in [collections.md](collections.md).
 
 ### The dictionary
 

@@ -3,6 +3,7 @@ var filled_bytes = 0
 var reserved_bytes = 0
 
 var _is_foreign = false
+var _skipped_bytes = 0
 var _highest_continuation_byte = 191
 var _lowest_two_byte_lead = 194
 var _highest_two_byte_lead = 223
@@ -457,6 +458,22 @@ func read_string_at(at: Integer, wanted: Integer): String? {
 }
 
 func _use_foreign_storage(address: Long, size: Integer)
+
+func _move_the_start(by: Integer)
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _skip_bytes(count: Integer) {
+    _move_the_start(count)
+    _skipped_bytes = _skipped_bytes + count
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _start_over(): Integer {
+    var skipped = _skipped_bytes
+    _move_the_start(0 - skipped)
+    _skipped_bytes = 0
+    return skipped
+}
 
 func _read_byte_at(at: Integer): Byte
 
