@@ -1,0 +1,678 @@
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var places = Dictionary<String, Integer>()
+var flows_to = List<List<Integer>>()
+var comes_from = List<List<Integer>>()
+var is_an_origin = List<Boolean>()
+var holds_a_written_one = List<Boolean>()
+var holds_one = List<Boolean>()
+var written = List<Integer>()
+var members_through_types = List<String>()
+var called = Dictionary<String, Boolean>()
+var opened = Dictionary<String, Boolean>()
+var made_count = 0
+var current_key = ""
+var current_statements = List<Compiler.Statement>()
+var current_reassigned = List<String>()
+var declared = Answers()
+var unshared_until = Dictionary<String, Integer>()
+var unshared_in = Dictionary<String, Integer>()
+var block_count = 0
+var edges = Dictionary<String, Boolean>()
+var is_a_held_class = Dictionary<String, Boolean>()
+var no_place = -1
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var new_values: NewValues
+var model: Model.ProgramModel
+
+func Origins(
+    starting_held_classes: List<String>,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_new_values: NewValues,
+    starting_model: Model.ProgramModel,
+) {
+    var index = 0
+    while index < starting_held_classes.count() {
+        var held = starting_held_classes[index]
+        is_a_held_class[held] = true
+        index = index + 1
+    }
+    bodies = starting_bodies
+    new_values = starting_new_values
+    model = starting_model
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func study(live: List<String>) {
+    var held_classes = is_a_held_class.keys()
+    held_classes.each(make_the_unknown_place)
+    live.each(follow_a_function)
+    live.each(open_an_unseen_function)
+    join_the_members_through_types()
+    mark_the_written()
+    mark_the_reached()
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func is_never_written(value: Compiler.Value?, function_key: String): Boolean {
+    fallback value
+    var asked = ""
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        asked = local_place(function_key, value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        asked = attribute_place(value.attribute)
+    }
+    fallback not asked.is_empty() and places.contains(asked)
+    var index = places[asked]
+    crash index
+    return holds_one[index] == true and holds_a_written_one[index] != true
+}
+
+func local_place(function_key: String, name: String): String {
+    return "{function_key}|{name}"
+}
+
+func attribute_place(attribute: Model.AttributeModel): String {
+    return "attribute:{attribute.owner}.{attribute.name}"
+}
+
+func unknown_place(held: String): Integer {
+    return place("anywhere:{held}")
+}
+
+func make_the_unknown_place(held: String) {
+    var index = unknown_place(held)
+    is_an_origin[index] = true
+}
+
+func place(key: String): Integer {
+    if places.contains(key) {
+        var known = places[key]
+        crash known
+        return known
+    }
+    var index = flows_to.count()
+    places[key] = index
+    var no_places = List<Integer>()
+    flows_to.append(no_places)
+    var no_sources = List<Integer>()
+    comes_from.append(no_sources)
+    is_an_origin.append(false)
+    holds_a_written_one.append(false)
+    holds_one.append(false)
+    return index
+}
+
+func made_place(): Integer {
+    made_count = made_count + 1
+    var index = place("made:{made_count}")
+    is_an_origin[index] = true
+    return index
+}
+
+func flow(from: Integer, into: Integer) {
+    fallback from >= 0 and into >= 0 and from != into
+    var edge = "{from}>{into}"
+    fallback not edges.contains(edge)
+    edges[edge] = true
+    var successors = flows_to[from]
+    crash successors
+    successors.append(into)
+    var sources = comes_from[into]
+    crash sources
+    sources.append(from)
+}
+
+func is_held(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' and is_a_held_class.contains(of_type.name)
+}
+
+func follow_a_function(key: String) {
+    var function = bodies[key]
+    crash function
+    current_key = key
+    current_reassigned = new_values.assignments.names_assigned_in(function.body)
+    declared = Answers()
+    declared.look_in_a_block(function.body)
+    unshared_until.clear()
+    unshared_in.clear()
+    follow_a_block(function.body)
+}
+
+func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var around = current_statements
+    current_statements = block.statements
+    block_count = block_count + 1
+    var here = block_count
+    var index = 0
+    while index < block.statements.count() {
+        forget_what_is_shared_at(here, index)
+        var statement = block.statements[index]
+        follow_a_statement(statement, here, index)
+        index = index + 1
+    }
+    current_statements = around
+}
+
+func forget_what_is_shared_at(here: Integer, index: Integer) {
+    var names = unshared_until.keys()
+    var at = 0
+    while at < names.count() {
+        var name = names[at]
+        var until = unshared_until[name]
+        crash until
+        if unshared_in[name] == here and index >= until {
+            unshared_until.remove_at(name)
+        }
+        at = at + 1
+    }
+}
+
+func follow_a_statement(statement: Compiler.Statement, here: Integer, at: Integer) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: follow_a_declaration(statement, here, at)
+        HighIntermediaryRepresentation.Statements.Assign: follow_into_a_local(statement.name, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: follow_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: follow_a_write_through_a_type(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: follow_both(statement.value, statement.waited)
+        HighIntermediaryRepresentation.Statements.If: follow_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: follow_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Stop: follow_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: follow_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Return: follow_an_answer(statement.value)
+    }
+}
+
+func follow_a_declaration(declare: HighIntermediaryRepresentation.Statements.Declare, here: Integer, at: Integer) {
+    follow_into_a_local(declare.name, declare.value)
+    fallback declare.value and is_held(declare.value.value_type)
+    var held = declare.value.value_type.name
+    var is_the_only_one = declare.hides == "" and not declared.declared_twice.contains(declare.name)
+    fallback is_the_only_one and not current_reassigned.contains(declare.name)
+    fallback new_values.is_new(declare.value, held)
+    unshared_until[declare.name] = first_whole_use(declare.name, held, at + 1)
+    unshared_in[declare.name] = here
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func first_whole_use(name: String, held: String, from: Integer): Integer {
+    var index = from
+    while index < current_statements.count() {
+        var statement = current_statements[index]
+        var only = [statement]
+        var parts = PartsOfAName(new_values.lending)
+        if uses.in_statement(statement, name) != parts.counted_from(only, 0, name, held) {
+            return index
+        }
+        index = index + 1
+    }
+    return index
+}
+
+func follow_into_a_local(name: String, value: Compiler.Value?) {
+    var from = follow(value)
+    fallback from >= 0
+    var into = place(local_place(current_key, name))
+    flow(from, into)
+}
+
+func follow_an_answer(value: Compiler.Value?) {
+    var from = follow(value)
+    fallback from >= 0
+    var into = place("answer:{current_key}")
+    flow(from, into)
+}
+
+func follow_an_attribute_write(assigned: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var object = follow(assigned.object)
+    if is_a_held_class.contains(assigned.attribute.owner) {
+        note_a_written_part(assigned.object, object, assigned.attribute.owner)
+    }
+    var from = follow(assigned.value)
+    fallback from >= 0
+    var into = place(attribute_place(assigned.attribute))
+    flow(from, into)
+    if has_an_accessor(assigned.attribute) {
+        let_go_anywhere(from, assigned.value)
+    }
+}
+
+func note_a_written_part(object: Compiler.Value?, at: Integer, held: String) {
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        fallback not unshared_until.contains(object.name)
+    }
+    if at >= 0 {
+        written.append(at)
+        return
+    }
+    var unknown = unknown_place(held)
+    written.append(unknown)
+}
+
+func has_an_accessor(attribute: Model.AttributeModel): Boolean {
+    var owner = model.class_named(attribute.owner)
+    fallback owner
+    if owner.function_named("get_{attribute.name}") {
+        return true
+    }
+    if owner.function_named("set_{attribute.name}") {
+        return true
+    }
+    return false
+}
+
+func follow_a_write_through_a_type(assigned: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    members_through_types.append(assigned.member)
+    var object = follow(assigned.object)
+    let_go_anywhere(object, assigned.object)
+    var from = follow(assigned.value)
+    let_go_anywhere(from, assigned.value)
+    var held_classes = is_a_held_class.keys()
+    held_classes.each(note_that_any_is_written)
+}
+
+func note_that_any_is_written(held: String) {
+    var unknown = unknown_place(held)
+    written.append(unknown)
+}
+
+func let_go_anywhere(from: Integer, value: Compiler.Value?) {
+    fallback value and from >= 0
+    var unknown = unknown_place(value.value_type.name)
+    flow(from, unknown)
+}
+
+func follow_and_let_go(value: Compiler.Value?) {
+    var from = follow(value)
+    let_go_anywhere(from, value)
+}
+
+func follow_both(left: Compiler.Value?, right: Compiler.Value?) {
+    follow_alone(left)
+    follow_alone(right)
+}
+
+func follow_alone(value: Compiler.Value?) {
+    if follow(value) < 0 {
+        return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        follow_both(current.condition, current.decided_condition)
+        follow_a_block(current.then_branch)
+        link = current.else_if()
+        if not link {
+            follow_a_block(current.else_branch)
+        }
+    }
+}
+
+func follow_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    follow_alone(loop.condition)
+    follow_a_block(loop.body)
+}
+
+func follow_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    follow_each_away(stop.shown)
+    follow_an_answer(stop.then)
+}
+
+func follow_each_away(values: List<Compiler.Value>) {
+    var index = 0
+    while index < values.count() {
+        var value = values[index]
+        follow_and_let_go(value)
+        index = index + 1
+    }
+}
+
+func from_anywhere(of_type: Model.Type): Integer {
+    if is_held(of_type) {
+        return unknown_place(of_type.name)
+    }
+    return no_place
+}
+
+func follow(value: Compiler.Value?): Integer {
+    if not value {
+        return no_place
+    }
+    switch value {
+        HighIntermediaryRepresentation.Values.LocalRead: return follow_a_local(value)
+        HighIntermediaryRepresentation.Values.ThisRead: return follow_this(value)
+        HighIntermediaryRepresentation.Values.AttributeRead: return follow_a_read(value)
+        HighIntermediaryRepresentation.Values.Conversion: return follow_a_conversion(value)
+        HighIntermediaryRepresentation.Values.MakeObject: return follow_a_making(value)
+        HighIntermediaryRepresentation.Values.Call: return follow_a_call(value)
+        HighIntermediaryRepresentation.Values.ShapeCall: return follow_a_call_through_a_type(value)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return follow_a_value_call(value)
+        HighIntermediaryRepresentation.Values.Function.Value: return follow_a_function_value(value)
+        HighIntermediaryRepresentation.Values.ForeignCall: return follow_a_foreign_call(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: return follow_a_chain(value)
+        HighIntermediaryRepresentation.Values.NumberRoom: return follow_a_number_room(value)
+        HighIntermediaryRepresentation.Values.Negation: return follow_a_part(value.negated)
+        HighIntermediaryRepresentation.Values.Class.Membership: return follow_a_part(value.tested)
+        HighIntermediaryRepresentation.Values.PresenceTest: return follow_a_part(value.tested)
+        HighIntermediaryRepresentation.Values.EnumText: return follow_a_part(value.number)
+        HighIntermediaryRepresentation.Values.EnumFromText: return follow_a_part(value.text)
+        HighIntermediaryRepresentation.Values.Class.OfValue: return follow_a_part(value.described)
+        HighIntermediaryRepresentation.Values.Function.Fact: return from_anywhere(value.value_type)
+        HighIntermediaryRepresentation.Values.WholeNumber: return no_place
+        HighIntermediaryRepresentation.Values.DecimalNumber: return no_place
+        HighIntermediaryRepresentation.Values.TextConstant: return no_place
+        HighIntermediaryRepresentation.Values.NullConstant: return no_place
+        HighIntermediaryRepresentation.Values.Class.Object: return no_place
+    }
+}
+
+func follow_a_part(value: Compiler.Value?): Integer {
+    follow_alone(value)
+    return no_place
+}
+
+func follow_a_local(local: HighIntermediaryRepresentation.Values.LocalRead): Integer {
+    if is_held(local.value_type) {
+        return place(local_place(current_key, local.name))
+    }
+    return no_place
+}
+
+func follow_this(this_read: HighIntermediaryRepresentation.Values.ThisRead): Integer {
+    if is_held(this_read.value_type) {
+        return place("this:{current_key}")
+    }
+    return no_place
+}
+
+func follow_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead): Integer {
+    follow_alone(read.object)
+    if not is_held(read.value_type) {
+        return no_place
+    }
+    var index = place(attribute_place(read.attribute))
+    if has_an_accessor(read.attribute) {
+        var unknown = unknown_place(read.value_type.name)
+        flow(unknown, index)
+    }
+    return index
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func follow_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion): Integer {
+    var from = follow(conversion.converted)
+    var answers_one = is_held(conversion.value_type)
+    if from >= 0 and answers_one {
+        return from
+    }
+    let_go_anywhere(from, conversion.converted)
+    return from_anywhere(conversion.value_type)
+}
+
+func follow_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
+    if made.constructor {
+        var key = made.constructor.key()
+        follow_the_arguments(made.arguments, key)
+    } else {
+        follow_each_away(made.arguments)
+    }
+    if not is_held(made.value_type) {
+        return no_place
+    }
+    var index = made_place()
+    if not new_values.is_new(made, made.value_type.name) {
+        note_a_kept_making(made, index)
+    }
+    return index
+}
+
+func note_a_kept_making(made: HighIntermediaryRepresentation.Values.MakeObject, index: Integer) {
+    written.append(index)
+    var defaults = place("this:{made.value_type.name}._attribute_defaults")
+    flow(index, defaults)
+    if made.constructor {
+        var key = made.constructor.key()
+        var constructing = place("this:{key}")
+        flow(index, constructing)
+    }
+}
+
+func follow_the_arguments(arguments: List<Compiler.Value>, key: String) {
+    called[key] = true
+    var function = bodies[key]
+    if not function {
+        follow_each_away(arguments)
+        return
+    }
+    var parameters = function.function.parameters
+    var index = 0
+    while index < arguments.count() {
+        var argument = arguments[index]
+        var from = follow(argument)
+        var parameter = parameters[index]
+        if from >= 0 and parameter and is_held(parameter.parameter_type) {
+            var into = place(local_place(key, parameter.name))
+            flow(from, into)
+        } else {
+            let_go_anywhere(from, argument)
+        }
+        index = index + 1
+    }
+}
+
+func follow_a_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    var key = call.function.key()
+    var receiver = follow(call.receiver)
+    if receiver >= 0 and bodies.contains(key) {
+        var into = place("this:{key}")
+        flow(receiver, into)
+    } else {
+        let_go_anywhere(receiver, call.receiver)
+    }
+    follow_the_arguments(call.arguments, key)
+    if not bodies.contains(key) {
+        note_what_the_compiler_writes(call)
+        return from_anywhere(call.value_type)
+    }
+    if not is_held(call.value_type) {
+        return no_place
+    }
+    if new_values.is_new(call, call.value_type.name) {
+        return made_place()
+    }
+    return place("answer:{key}")
+}
+
+func note_what_the_compiler_writes(call: HighIntermediaryRepresentation.Values.Call) {
+    var name = call.function.name
+    fallback name != "_read_value" and name != "_write_value"
+    if call.receiver and is_held(call.receiver.value_type) {
+        note_that_any_is_written(call.receiver.value_type.name)
+    }
+    call.arguments.each(note_a_value_the_compiler_takes)
+}
+
+func note_a_value_the_compiler_takes(value: Compiler.Value) {
+    if is_held(value.value_type) {
+        note_that_any_is_written(value.value_type.name)
+    }
+}
+
+func follow_a_call_through_a_type(call: HighIntermediaryRepresentation.Values.ShapeCall): Integer {
+    members_through_types.append(call.member.name)
+    follow_and_let_go(call.receiver)
+    follow_each_away(call.arguments)
+    return from_anywhere(call.value_type)
+}
+
+func follow_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall): Integer {
+    follow_alone(call.called)
+    follow_each_away(call.arguments)
+    return from_anywhere(call.value_type)
+}
+
+func follow_a_function_value(taken: HighIntermediaryRepresentation.Values.Function.Value): Integer {
+    follow_and_let_go(taken.receiver)
+    var key = taken.function.key()
+    open(key)
+    return no_place
+}
+
+func follow_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall): Integer {
+    follow_and_let_go(call.library)
+    follow_each_away(call.arguments)
+    call.arguments.each(note_a_value_the_compiler_takes)
+    return from_anywhere(call.value_type)
+}
+
+func follow_a_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Integer {
+    follow_and_let_go(room.made)
+    follow_alone(room.number)
+    return from_anywhere(room.value_type)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func follow_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Integer {
+    var links = [operation]
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    follow_alone(lowest.left)
+    var index = links.count() - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        follow_alone(link.right)
+        index = index - 1
+    }
+    return from_anywhere(operation.value_type)
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}
+
+func open_an_unseen_function(key: String) {
+    var function = bodies[key]
+    crash function
+    if not called.contains(key) or model.is_an_accessor_its_attribute_calls(function.function) {
+        open(key)
+    }
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func open(key: String) {
+    fallback not opened.contains(key)
+    opened[key] = true
+    var function = bodies[key]
+    fallback function
+    if is_a_held_class.contains(function.function.owner) and not function.function.is_a_constructor() {
+        var receiver = place("this:{key}")
+        var unknown_receiver = unknown_place(function.function.owner)
+        flow(unknown_receiver, receiver)
+    }
+    var parameters = function.function.parameters
+    var index = 0
+    while index < parameters.count() {
+        var parameter = parameters[index]
+        if is_held(parameter.parameter_type) {
+            var into = place(local_place(key, parameter.name))
+            var unknown = unknown_place(parameter.parameter_type.name)
+            flow(unknown, into)
+        }
+        index = index + 1
+    }
+    fallback function.function.answer and is_held(function.function.answer)
+    var answered = place("answer:{key}")
+    var given_away = unknown_place(function.function.answer.name)
+    flow(answered, given_away)
+}
+
+func join_the_members_through_types() {
+    fallback not members_through_types.is_empty()
+    var keys = bodies.keys()
+    keys.each(open_when_called_through_a_type)
+    model.order.each(join_the_attributes_of)
+}
+
+func open_when_called_through_a_type(key: String) {
+    var function = bodies[key]
+    crash function
+    if members_through_types.contains(function.function.name) {
+        open(key)
+    }
+}
+
+func join_the_attributes_of(owner: Model.ClassModel) {
+    var index = 0
+    while index < owner.declared_attributes.count() {
+        var attribute = owner.declared_attributes[index]
+        if is_held(attribute.attribute_type) and members_through_types.contains(attribute.name) {
+            var joined = place(attribute_place(attribute))
+            var unknown = unknown_place(attribute.attribute_type.name)
+            flow(joined, unknown)
+            flow(unknown, joined)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func mark_the_written() {
+    var seen = Dictionary<Integer, Boolean>()
+    var waiting = written.copy()
+    var written_origins = List<Integer>()
+    while not waiting.is_empty() {
+        var index = waiting.remove_last()
+        crash index
+        if not seen.contains(index) {
+            seen[index] = true
+            if is_an_origin[index] == true {
+                written_origins.append(index)
+            }
+            var sources = comes_from[index]
+            crash sources
+            sources.each(waiting.append)
+        }
+    }
+    spread(written_origins, holds_a_written_one)
+}
+
+func mark_the_reached() {
+    var origins = List<Integer>()
+    var index = 0
+    while index < is_an_origin.count() {
+        if is_an_origin[index] == true {
+            origins.append(index)
+        }
+        index = index + 1
+    }
+    spread(origins, holds_one)
+}
+
+func spread(starting: List<Integer>, marks: List<Boolean>) {
+    var waiting = starting
+    while not waiting.is_empty() {
+        var index = waiting.remove_last()
+        crash index
+        if marks[index] != true {
+            marks[index] = true
+            var successors = flows_to[index]
+            crash successors
+            successors.each(waiting.append)
+        }
+    }
+}

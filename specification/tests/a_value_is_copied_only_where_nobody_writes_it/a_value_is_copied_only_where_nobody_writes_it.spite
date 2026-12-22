@@ -1,0 +1,133 @@
+type Movable {
+    x: Integer
+}
+
+var console = Console()
+var program = Program()
+
+var marks = List<Mark>()
+var points = List<Point>()
+var low_form = ""
+
+# ../../../compiler/documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func AValueIsCopiedOnlyWhereNobodyWritesIt() {
+    take_from_a_list()
+    edit_in_a_list()
+    write_through_a_type()
+    write_in_a_function_value()
+    stand_beside()
+    trail()
+    cross()
+    read_the_low_form()
+    console.print("copied:")
+    show_where("Marked.place")
+    show_where("Beside.place")
+    show_where("Trailed.before")
+    console.print("shared:")
+    show_where("Edited.place")
+    show_where("Reached.place")
+    show_where("Called.place")
+    show_where("Crossed.place")
+}
+
+func take_from_a_list() {
+    var here = Mark(1, 2)
+    var there = Mark(3, 4)
+    marks.append(here)
+    marks.append(there)
+    var first = Marked(here)
+    var second = Marked(there)
+    var last = marks[1]
+    crash last
+    first.place = last
+    var apart = first.place.distance(second.place)
+    console.print("list {first.place.shown()}, {second.place.shown()}, {apart}")
+}
+
+func edit_in_a_list() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    points.append(there)
+    var first = Edited(here)
+    var second = Edited(there)
+    first.place = second.place
+    var last = points[0]
+    crash last
+    last.x = 7
+    console.print("edit {first.place.shown()}, {second.place.shown()}")
+}
+
+func write_through_a_type() {
+    var here = Pin(1, 2)
+    var there = Pin(3, 4)
+    var first = Reached(here)
+    var second = Reached(there)
+    first.place = second.place
+    slide(there)
+    console.print("type {first.place.shown()}, {second.place.shown()}")
+}
+
+func slide(movable: Movable) {
+    movable.x = 8
+}
+
+func write_in_a_function_value() {
+    var here = Dot(1, 2)
+    var there = Dot(3, 4)
+    var first = Called(here)
+    var second = Called(there)
+    first.place = second.place
+    var changing = lift
+    changing(there)
+    console.print("function {first.place.shown()}, {second.place.shown()}")
+}
+
+func lift(dot: Dot) {
+    dot.y = 9
+}
+
+func stand_beside() {
+    var here = Point(1, 2)
+    var there = Point(3, 4)
+    var first = Beside(here)
+    var second = Beside(there)
+    first.place = second.place
+    second.place = Point(5, 6)
+    console.print("beside {first.place.shown()}, {second.place.shown()}")
+}
+
+func trail() {
+    var trailed = Trailed()
+    trailed.move(1.5)
+    trailed.move(2.0)
+    console.print("trail {trailed.before.shown()}, {trailed.place.shown()}")
+}
+
+func cross() {
+    var here = Triple(1.0, 2.0, 3.0)
+    var there = Triple(4.0, 5.0, 6.0)
+    var first = Crossed(here)
+    var second = Crossed(there)
+    first.place = second.place
+    console.print("cross {first.place.shown()}, {second.place.shown()}")
+}
+
+
+func show_where(attribute: String) {
+    var where = "inside"
+    if low_form.contains(".{attribute}\n") {
+        where = "a pointer"
+    }
+    console.print("{attribute}: {where}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path
+    var low_path = path.replace(".exe", ".low_ir.txt")
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    low_form = written
+}

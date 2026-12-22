@@ -6995,9 +6995,42 @@ nothing else has. It is when it is:
   call of that constructor hands it one of the above.
 
 An object that comes from anywhere else (`body.position = other.position`) refuses the attribute in the whole program,
-since both would hold it. So does a write outside the holder's own constructor and defaults when several threads can
+since both would hold it, unless [a copy cannot be told from sharing](#when-a-copy-cannot-be-told-from-sharing). So does a write outside the holder's own constructor and defaults when several threads can
 reach the holder (a pointer is replaced in one step, a room's numbers one by one), or when the held object's numbers take
 more than 64 bytes, where copying them costs more than counting.
+
+### When a copy cannot be told from sharing
+
+```spite
+first.place = second.place
+```
+
+After this line both holders have one object. If nothing ever writes a part of that object, each may as well have a copy
+of its numbers. `embedded_attributes/origins.spite` follows every object of the held classes through the program, from the place that makes
+it to every name, parameter, answer and attribute it can reach:
+
+- Each place that makes a new object is an origin. So is each class's *anywhere*: list items, function values, values
+  held as a type or a union, and everything else the study cannot follow go into it and come out of it.
+- A write to a part (`second.place.x = 9`, or `x = x + by` in a function of the class) marks every origin that can reach
+  the written place. A write through a type marks *anywhere* for every held class.
+- An object just made may have its parts written until the first statement that uses the name whole.
+- A value may be copied when some origin reaches it and no marked origin does.
+
+`a.distance(b)` marks nothing, so handing two values to one function does not tie them together, and one class can be
+copied in one part of a program and shared in another.
+
+Asking whether two holders have the same object (`===`), keeping the value elsewhere, and a name that must keep the old
+numbers after the attribute is written are reads of the attribute, and refuse it as above. A room can only be copied into a room:
+when the attribute written stays a pointer, so does the one it was read from.
+
+**Tests:** `a_value_is_copied_between_holders`, `a_value_is_copied_only_where_nobody_writes_it`.
+
+### A copy never takes more memory than sharing
+
+Many holders can share one object, and each would now have its own numbers. So a value is copied from any other
+place only when its room fits in the 8 bytes its pointer had (two `Float`s, an enum beside a number). A larger one, up
+to 16 bytes of numbers (three or four `Float`s), is copied only between attributes of one holder, both of them rooms
+(`before = place`): then no object is shared by more than one holder.
 
 ### What a held object may be handed to
 

@@ -920,6 +920,31 @@ func numbers_of(class_key: String): List<Boolean> {
     return bytes
 }
 
+# ../../../documentation/optimizations.md#a-copy-never-takes-more-memory-than-sharing
+func fits_where_its_pointer_is(key: String, held: String): Boolean {
+    var pointer = offsets[key]
+    fallback pointer
+    var numbers = numbers_of(held)
+    var first = numbers.index_of(true)
+    fallback first and first <= pointer
+    var start = pointer - first
+    var step = widest_number_of(held)
+    return start % step == 0 and numbers.count() - first <= slot_size
+}
+
+func number_bytes_of(held: String): Integer {
+    var numbers = numbers_of(held)
+    var count = 0
+    var index = 0
+    while index < numbers.count() {
+        if numbers[index] == true {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
 func widest_number_of(class_key: String): Integer {
     var model = program.class_named(class_key)
     crash model

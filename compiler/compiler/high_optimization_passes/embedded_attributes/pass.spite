@@ -24,8 +24,11 @@ var no_assignments = HighIntermediaryRepresentation.Assignments(high)
 var new_values = NewValues(lending, no_assignments)
 var no_classes = List<String>()
 var handed = HandedParts(no_classes, new_values)
+var origins = Origins(no_classes, bodies, new_values, model)
+var copied_from = Dictionary<String, List<String>>()
 
 var _largest_rewritten_room = 64
+var _largest_copied_room = 16
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -63,6 +66,7 @@ func found(starting_layout: HighIntermediaryRepresentation.Layout): Dictionary<S
         study_a_function(function)
         index = index + 1
     }
+    refuse_what_a_pointer_copies(starting_layout)
     var kept = Dictionary<String, String>()
     var keys = candidates.keys()
     index = 0
@@ -70,12 +74,62 @@ func found(starting_layout: HighIntermediaryRepresentation.Layout): Dictionary<S
         var key = keys[index]
         var held = candidates[key]
         crash held
-        if not refused.contains(key) and starting_layout.has_slot_named(key) and not is_read_through_a_shape(key) {
+        if stays_inside(key, starting_layout) {
             kept[key] = held
         }
         index = index + 1
     }
     return kept
+}
+
+func stays_inside(key: String, starting_layout: HighIntermediaryRepresentation.Layout): Boolean {
+    return not refused.contains(key) and starting_layout.has_slot_named(key) and not is_read_through_a_shape(key)
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func refuse_what_a_pointer_copies(starting_layout: HighIntermediaryRepresentation.Layout) {
+    var into = copied_from.keys()
+    var has_changed = true
+    while has_changed {
+        has_changed = false
+        var index = 0
+        while index < into.count() {
+            var target = into[index]
+            var sources = copied_from[target]
+            crash sources
+            if refuse_both_ways(target, sources, starting_layout) {
+                has_changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func refuse_both_ways(
+    target: String,
+    sources: List<String>,
+    starting_layout: HighIntermediaryRepresentation.Layout,
+): Boolean {
+    var held = candidates[target]
+    crash held
+    var needs_a_room = not starting_layout.fits_where_its_pointer_is(target, held)
+    var has_changed = false
+    var index = 0
+    while index < sources.count() {
+        var source = sources[index]
+        var target_stays = stays_inside(target, starting_layout)
+        var source_stays = candidates.contains(source) and stays_inside(source, starting_layout)
+        if source_stays and not target_stays {
+            refused.append(source)
+            has_changed = true
+        }
+        if target_stays and needs_a_room and not source_stays {
+            refused.append(target)
+            has_changed = true
+        }
+        index = index + 1
+    }
+    return has_changed
 }
 
 func prepare_the_proofs() {
@@ -93,6 +147,8 @@ func prepare_the_proofs() {
         handed.look_in_a_function(function, reassigned)
         index = index + 1
     }
+    origins = Origins(held_classes, bodies, new_values, model)
+    origins.study(live)
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
@@ -556,8 +612,16 @@ func study_a_kept_write(
     var function = current.function
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var is_being_made = function.name == "_attribute_defaults" or function.is_a_constructor()
-    if on_this and is_being_made and function.owner == written.attribute.owner {
-        if not is_new and not is_a_handed_part(given, held) {
+    var fills_a_new_holder = on_this and is_being_made and function.owner == written.attribute.owner
+    if not is_new and fills_a_new_holder {
+        is_new = is_a_handed_part(given, held)
+    }
+    if not is_new and may_be_copied(written, key, held) {
+        study_a_copy(written, key, statements)
+        return
+    }
+    if fills_a_new_holder {
+        if not is_new {
             refused.append(key)
         }
         study_value(given, "", statements)
@@ -568,6 +632,73 @@ func study_a_kept_write(
     }
     used_whole.append(key)
     study_value(given, "", statements)
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func may_be_copied(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    key: String,
+    held: String,
+): Boolean {
+    crash layout
+    var given = without_its_proof(written.value)
+    fallback may_be_rewritten(written.attribute, held)
+    fallback layout.has_slot_named(key)
+    if not layout.fits_where_its_pointer_is(key, held) {
+        fallback layout.number_bytes_of(held) <= _largest_copied_room
+        fallback is_from_the_same_holder(written.object, given)
+    }
+    var function_key = current.function.key()
+    return origins.is_never_written(given, function_key)
+}
+
+func without_its_proof(value: Compiler.Value?): Compiler.Value? {
+    var given = value
+    while given.class == HighIntermediaryRepresentation.Values.Conversion and new_values.only_changes_the_type(given) {
+        given = given.converted
+    }
+    return given
+}
+
+# ../../../documentation/optimizations.md#a-copy-never-takes-more-memory-than-sharing
+func is_from_the_same_holder(holder: Compiler.Value?, given: Compiler.Value?): Boolean {
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var from = given.object
+    if holder.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return from.class == HighIntermediaryRepresentation.Values.ThisRead
+    }
+    fallback holder.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback from.class == HighIntermediaryRepresentation.Values.LocalRead
+    return holder.name == from.name
+}
+
+# ../../../documentation/optimizations.md#when-a-copy-cannot-be-told-from-sharing
+func study_a_copy(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    key: String,
+    statements: List<Compiler.Statement>,
+) {
+    used_whole.append(key)
+    var given = without_its_proof(written.value)
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var source = key_of(given.attribute)
+        used_whole.append(source)
+        note_a_copy(key, source)
+        study_value(given.object, given.attribute.owner, statements)
+        return
+    }
+    study_value(given, "", statements)
+}
+
+func note_a_copy(target: String, source: String) {
+    var sources = copied_from[target]
+    if sources {
+        sources.append(source)
+        return
+    }
+    var first_sources = List<String>()
+    first_sources.append(source)
+    copied_from[target] = first_sources
 }
 
 # ../../../documentation/optimizations.md#what-a-held-object-may-be-written-with
