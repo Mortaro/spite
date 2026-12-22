@@ -607,6 +607,7 @@ func wrote_what_was_found(): Boolean {
     var trees = later_trees.values
     var texts = List<String>()
     var paths = List<String>()
+    var every_one_reads_back = true
     var index = 0
     while index < trees.count {
         var tree = trees[index]
@@ -615,11 +616,14 @@ func wrote_what_was_found(): Boolean {
         var text = printer.text()
         var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
         var reread = reading.run()
-        check_it_reads_back(tree.path, printed, text, reread)
+        if not reads_back(tree.path, printed, text, reread) {
+            every_one_reads_back = false
+        }
         texts.append(text)
         paths.append(tree.path)
         index = index + 1
     }
+    fallback every_one_reads_back
     if later_moves.is_empty {
         var unchanging = Validators.CommandLine.FixThatChangesNothing.Validator()
         var unchanging_answer = unchanging.check(problems, read_texts, paths, texts)
@@ -795,23 +799,24 @@ func write(
     var raised = gathering.raised
     var reread = again.run()
     var is_clean = gathering.raised == raised and again.token_fixes.is_empty
-    check_it_reads_back(path, tree, text, reread)
+    fallback reads_back(path, tree, text, reread)
     fallback keeps_the_code(path, tree, reread, problems)
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
     return true
 }
 
-func check_it_reads_back(
+func reads_back(
     path: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     text: String,
     reread: AbstractSyntaxTree.Shapes.SourceFile,
-) {
+): Boolean {
     var every_declaration = tree.declarations
     tree.declarations = written_by_hand(every_declaration)
-    check_the_text_reads_back(path, tree, text, reread)
+    var is_read_back = text_reads_back(path, tree, text, reread)
     tree.declarations = every_declaration
+    return is_read_back
 }
 
 func written_by_hand(declarations: List<Compiler.Declaration>): List<Compiler.Declaration> {
@@ -828,12 +833,12 @@ func written_by_hand(declarations: List<Compiler.Declaration>): List<Compiler.De
     return kept
 }
 
-func check_the_text_reads_back(
+func text_reads_back(
     path: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     text: String,
     reread: AbstractSyntaxTree.Shapes.SourceFile,
-) {
+): Boolean {
     reread.take_the_singleton_marks(tree)
     var printing_again = Printers.Spite.Printer(reread)
     var again = printing_again.text()
@@ -842,8 +847,10 @@ func check_the_text_reads_back(
     var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
     var safety_answer = safety.check(path, text, again, written_comments, printed_comments)
     safety_answer.tell()
-    safety.check_the_texts(path, tree, reread)
+    var texts_answer = safety.check_the_texts(path, tree, reread)
+    texts_answer.tell()
     reread.forget_the_singleton_marks()
+    return safety_answer.mistakes.is_empty and texts_answer.mistakes.is_empty
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
