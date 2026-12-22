@@ -261,7 +261,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
-  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. The ones the compiler
+  there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. So a function of one
+  parameter named `set_age` beside an attribute `age` is its setter: it takes the attribute's type and answers nothing,
+  anything else is an error; give a function that does more another name. With no parameter or several `set_age` is an
+  ordinary function and `age = 1` only stores; so is a `get_age` with a parameter. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
   after the written ones (a written private `_spark` included, so a walk and its wrappers reach it; naming it,
   `Seat.functions["_spark"]`, is refused outside `Seat`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare

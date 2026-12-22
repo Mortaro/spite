@@ -173,10 +173,8 @@ func check_a_walked_read(
     receiver_type: Model.Type,
     name: String,
 ): Validators.Answer {
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
     fallback not declared.attribute_named(name)
-    fallback not declared.function_named(getter_name)
+    fallback not declared.getter_of(name)
     fallback not declared.function_named(name)
     return check_an_attribute(context, null, receiver_type, name)
 }
@@ -190,9 +188,7 @@ func check_a_spelling(
     fallback not owner.function_named(callee.name)
     var spelled = spelled_member(owner.shown, callee.name)
     fallback not spelled.is_empty
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(spelled)
-    fallback owner.function_named(spelled) or owner.function_named(getter_name)
+    fallback owner.function_named(spelled) or owner.getter_of(spelled)
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of_a_value(context, callee)
     var fixable = Validators.Answer()

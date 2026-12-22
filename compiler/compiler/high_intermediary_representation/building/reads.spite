@@ -1472,7 +1472,7 @@ func handle_member(handle: Compiler.Value, name: String): Compiler.Value {
     if attribute {
         return HighIntermediaryRepresentation.Values.AttributeRead(result, attribute)
     }
-    var getter = owner.function_named("get_{name}")
+    var getter = owner.getter_of(name)
     var shown = context.shown(result.value_type)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
     var unknown_member_answer = unknown_member.check_a_function(context, getter, shown, name)
@@ -1716,7 +1716,7 @@ func union_member_name_of(union_type: Model.Type, name: String): String {
             return name
         }
         var model = context.class_of(held)
-        if model.attribute_named(name) or model.function_named(name) or not model.function_named(getter_name) {
+        if model.attribute_named(name) or model.function_named(name) or not model.getter_of(name) {
             return name
         }
         index = index + 1

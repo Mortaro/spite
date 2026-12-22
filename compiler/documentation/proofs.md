@@ -1594,6 +1594,14 @@ Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
 are walked, and only the program's own functions are told of. It runs in every build.
 
+### A call gives every argument
+
+The same walk compares every call and construction with the function it runs: the ones the compiler writes itself (a
+setter, an operator's function, a walk's copy) never went through the count a written call is judged by. One that
+gives fewer arguments than its function takes would read what a register happens to hold, so the build stops with an
+error that names the function, both counts and the line, and says that the compiler made the mistake. It runs in
+every build.
+
 ### What a function reads and writes
 
 - **Status**: built (mortaro/spite#470).
