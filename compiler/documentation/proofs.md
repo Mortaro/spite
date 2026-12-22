@@ -1887,8 +1887,10 @@ every build.
   `fits_vector`), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
   local given one and never assigned again, is the attribute's value, with no test of the object's slot and no fill
   (`high_optimization_passes/class_object_reads`).
-- **Keeps the order**: a class object is let go at exit, and a `drop()` that reads one after that halts with D1256's
-  words, which depends on when the object was first made. So a class object that a function a `drop()` can reach
+- **Keeps the order**: a class object is let go at exit, after the program's own singletons
+  ([the list let go at exit](architecture.md#the-list-let-go-at-exit)), so their `drop()`s still read it. A `drop()`
+  that runs later, while the library's singletons and the class objects go, halts when it reads one already let go,
+  which depends on when that object was first made. So a class object that a function a `drop()` can reach
   names (through calls, `type` members of the same name, and, once such a function calls a function value, every
   function the program takes as a value), one the fill of such an object names, and one whose fill names such an
   object, is never folded anywhere, so each is made when it was and halts the same way; a `drop()` that reaches
