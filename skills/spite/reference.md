@@ -490,7 +490,7 @@ its read is the error everywhere.
   `position` moves where the value lands, and `boxes[next].amount = refill()` reads `boxes[next]` after `refill()`, in
   a state machine too. A proof of the target that the value's call may take back is refused there: name the object
   first (`var target = keeper.target`, then `target.body = made()`).
-- `List<T>`: `[1, 2, 3]` (where another type is wanted the literal is its own list first, converted like a named one: `var json: Json = ["a"]`, `var bytes: Buffer = ["a"]`; `[]` there is an error), `append`, `prepend`, `insert`, `remove_at`, `remove(value)` (the first element `==` `value`; nothing happens when none is), `remove_last`, `remove_first`, `first`,
+- `List<T>`: `[1, 2, 3]` (where another type is wanted a list or dictionary literal is its own type first, converted like a named one: `var json: Json = ["a"]`, `var json: Json = {"a": 1}`, `var bytes: Buffer = ["a"]`; `[]` there is an error), `append`, `prepend`, `insert`, `remove_at`, `remove(value)` (the first element `==` `value`; nothing happens when none is), `remove_last`, `remove_first`, `first`,
   `last` (both a `T?`, `null` on an empty list, like `[]`: `var first = names.first` then `crash first`), `count`, `contains` (compares with `==`, so on a list of a class it asks the class's `equals`, the given one
   comparing attributes; to search by one member use `any(f)` or `find_by_<member>`; a list of texts or whole numbers only
   appended to, searched, compared with `==` and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
