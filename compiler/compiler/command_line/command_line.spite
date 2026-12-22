@@ -41,6 +41,7 @@ func run() {
     decide_the_plan()
     reloads = plan.reloads
     choose_the_standard_library()
+    take_the_library_as_the_program()
     open_the_cache()
     if not reloads and not only_checks and not may_start_the_kept_build() {
         remove_the_last_build()
@@ -161,6 +162,35 @@ func choose_the_standard_library() {
     library_answer.tell()
     standard_library.folder = found.folder
     standard_library.system = found.system
+}
+
+# ../../../documentation/compiler.md#checking-the-standard-library
+func take_the_library_as_the_program() {
+    var found = LibraryFolder()
+    found.find(bare_flags, program_folder)
+    fallback found.holds_a_folder("{program_folder}/common") and found.holds_a_folder("{program_folder}/{found.system}")
+    var entry_path: Path? = "{program_folder}/{program_name}.spite"
+    crash entry_path
+    var entry_file = File(entry_path)
+    fallback not entry_file.exists()
+    var rule = Validators.CommandLine.LibraryAsProgram.Validator()
+    var answer = rule.check(program_folder, only_checks)
+    answer.tell()
+    standard_library.folder = program_folder
+    standard_library.is_the_program = true
+    var checking = "{program_folder}/.spite/standard_library_check"
+    make_a_folder("{program_folder}/.spite")
+    make_a_folder(checking)
+    var checking_path: Path? = "{checking}/standard_library_check.spite"
+    crash checking_path
+    var checking_file = File(checking_path)
+    if not checking_file.exists() {
+        var written = checking_file.write_string("func StandardLibraryCheck() \{\n}\n")
+        crash written
+    }
+    program_folder = checking
+    program_name = entry_name_of(program_folder)
+    build_values["program"] = program_folder
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
