@@ -1,7 +1,7 @@
 var rule = Validators.AbstractSyntaxTree.InlinedPropNumber.Validator()
 var name = ""
 var whole_reads = 0
-var other_mentions = 0
+var mentions = 0
 var read_at: AbstractSyntaxTree.Shapes.Markup.Attribute? = null
 
 # ../../../../../documentation/values_and_types.md#named-numbers
@@ -37,11 +37,11 @@ func fix_when_fixable(
     fallback attribute.name.starts_with("_")
     name = attribute.name
     whole_reads = 0
-    other_mentions = 0
+    mentions = 0
     read_at = null
-    walk.expressions.each(count_a_plain_mention)
-    file.declarations.each(count_in_a_declaration)
-    var answer = rule.check(attribute, whole_reads, other_mentions)
+    walk.expressions.each(count_a_mention)
+    walk.statements.each(count_in_a_statement)
+    var answer = rule.check(attribute, whole_reads, mentions - whole_reads)
     fallback answer.is_fixable
     var prop = read_at
     crash prop
@@ -65,100 +65,43 @@ func fix_when_fixable(
     found.append(problem)
 }
 
-func count_a_plain_mention(found: AbstractSyntaxTree.Walk.Found.Expression) {
+func count_a_mention(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and expression.name == name {
-        other_mentions = other_mentions + 1
+        mentions = mentions + 1
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == name {
-        other_mentions = other_mentions + 1
+        mentions = mentions + 1
     }
-}
-
-func count_in_a_declaration(declaration: Compiler.Declaration) {
-    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    fallback declaration.body
-    count_in_a_block(declaration.body)
-}
-
-func count_in_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
-    fallback block
-    block.statements.each(count_in_a_statement)
-}
-
-func count_in_a_statement(statement: Compiler.WrittenStatement) {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
-        count_in_an_element(statement.markup)
-        return
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        count_in_an_element(statement.markup)
-        return
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        count_in_a_block(statement.then_branch)
-        count_in_a_block(statement.else_branch)
-        return
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-        count_in_a_block(statement.body)
-        return
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
-        statement.cases.each(count_in_a_case)
-        return
-    }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
-        count_in_a_block(statement)
-    }
-}
-
-func count_in_a_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
-    count_in_a_block(switch_case.body)
 }
 
 # ../../../../../documentation/markup.md#what-a-tag-becomes
+func count_in_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        count_in_an_element(statement.markup)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        count_in_an_element(statement.markup)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        count_in_an_element(statement.markup)
+    }
+}
+
 func count_in_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     fallback element
     element.written_attributes.each(count_in_a_prop)
     element.children.each(count_in_a_child)
 }
 
+func count_in_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    count_in_an_element(child.element)
+}
+
 func count_in_a_prop(prop: AbstractSyntaxTree.Shapes.Markup.Attribute) {
     fallback prop.value
-    if prop.value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and prop.value.name == name {
-        whole_reads = whole_reads + 1
-        read_at = prop
-        return
-    }
-    other_mentions = other_mentions + mentions_in(prop.value)
-}
-
-func count_in_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
-    if child.kind == 'element' {
-        count_in_an_element(child.element)
-        return
-    }
-    if child.kind == 'expression' {
-        other_mentions = other_mentions + mentions_in(child.expression)
-        return
-    }
-    if child.kind == 'statement' {
-        crash child.statement
-        var printer = Printers.Spite.StatementPrinter(child.statement)
-        var written = printer.text()
-        if written.contains(name) {
-            other_mentions = other_mentions + 1
-        }
-    }
-}
-
-func mentions_in(value: Compiler.Expression?): Integer {
-    fallback value
-    var printer = Printers.Spite.ExpressionPrinter(value)
-    var written = printer.text()
-    if written.contains(name) {
-        return 1
-    }
-    return 0
+    fallback prop.value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and prop.value.name == name
+    whole_reads = whole_reads + 1
+    read_at = prop
 }
