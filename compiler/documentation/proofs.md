@@ -362,7 +362,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`getters_on_the_path`, `attributes_of`), `proofs/narrowings_kept_across_calls`
   (`check_the_getters_on_the_path`) and `proofs/proven_checks/kept_copies.spite`
   (`may_a_getter_on_the_path_change`).
-- **Checked by**: tests/a_member_behind_a_type_is_narrowed,
+- **Checked by**: tests/a_member_behind_a_type_is_narrowed, tests/a_member_behind_a_type_is_asked_its_class,
   tests/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; conformance/a_copy_of_a_member_behind_a_type,
   conformance/a_getter_with_an_effect_behind_a_type, conformance/a_write_undoes_what_was_proven_behind_a_type,
   conformance/a_loop_that_empties_a_member_behind_a_type.
