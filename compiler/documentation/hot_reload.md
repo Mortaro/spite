@@ -771,7 +771,9 @@ listens. So a second start costs the same whatever the first run left waiting, a
 memory.
 
 The new server builds the same program the kept executable was built from (the same files, compiler and flags, which
-the run just checked), and every build is deterministic, so what it writes for a waiting function is what the first
+the run just checked; the run also forgets the last run's session and puts back the session's generated
+`session.spite` and `typed_lines.spite` as the kept build wrote them, kept beside it as `<program>.build_session` and
+`<program>.build_typed_lines`), and every build is deterministic, so what it writes for a waiting function is what the first
 run's server would have written. A file saved between the run's check and the server's reading is a program the
 kept executable was not built from: that server holds no build of what runs (`runs_the_files_on_disk`), answers a
 save or a typed line in full, and answers a waiting function's first call that its code cannot be compiled for this

@@ -5,6 +5,8 @@ var program = Program()
 var command_line = CommandLine()
 var library = Mapping.LibraryFile()
 
+var _generated = ["session", "typed_lines"]
+
 func KeptBuild(starting_command_line: CommandLine) {
     command_line = starting_command_line
 }
@@ -15,8 +17,33 @@ func keep() {
     var manifest = text_beside("reload_host")
     fallback not manifest.is_empty()
     write_beside("build_host", manifest)
+    _generated.each(keep_the_generated)
     var built_key = key()
     write_beside("build_key", built_key)
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func keep_the_generated(name: String) {
+    var launch = Launch(command_line)
+    var kept_path = command_line.beside_the_executable("build_{name}")
+    var text = text_at(generated_path(name))
+    if text.is_empty() {
+        launch.remove_a_file(kept_path)
+        return
+    }
+    launch.write_a_file(kept_path, text)
+}
+
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func put_back_the_generated(name: String) {
+    var text = text_beside("build_{name}")
+    fallback not text.is_empty()
+    var launch = Launch(command_line)
+    launch.write_a_file(generated_path(name), text)
+}
+
+func generated_path(name: String): String {
+    return "{command_line.program_folder}/.spite/build/spite/{name}.spite"
 }
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
@@ -68,6 +95,9 @@ func starts_the_kept_build(): Boolean {
     }
     write_beside("build_kept", "started the kept build")
     write_beside("reload_host", manifest)
+    var launch = Launch(command_line)
+    launch.remove_a_file(command_line.beside_the_executable("reload_session"))
+    _generated.each(put_back_the_generated)
     return true
 }
 
@@ -122,6 +152,10 @@ func write_beside(extension: String, text: String) {
 
 func text_beside(extension: String): String {
     var path = command_line.beside_the_executable(extension)
+    return text_at(path)
+}
+
+func text_at(path: String): String {
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
