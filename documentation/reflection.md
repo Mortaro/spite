@@ -616,6 +616,40 @@ outer Shop
 One `fallback` proves the whole path it names and every prefix of it, so `described.outer_class` is a plain value
 too after `fallback described.outer_class.outer_class` ([failure.md](failure.md#narrowing-a-path)).
 
+### A class held is no object of it
+
+`held == Rock` and `held.class == Rock` ask the same of a `held: Class`: which class it is. Neither makes a `Rock`,
+so inside the `if` `held` is still a `Class`, with a class's own members (`held.name`), and `held()` makes the object:
+
+```gdscript title=class_held/rock.spite
+var weight = 7
+```
+```gdscript title=class_held/shelf.spite
+var kind: Class = Rock
+```
+```gdscript title=class_held/class_held.spite entry
+var console = Console()
+
+func ClassHeld() {
+    var shelf = Shelf()
+    var held = shelf.kind
+    if held == Rock {
+        var made = held()
+        if made.class == Rock {
+            console.print(held.name, "makes one weighing", made.weight)
+        }
+    }
+}
+```
+```output
+Rock makes one weighing 7
+```
+
+`held.weight` there is an error: `a Spite.Class has no attribute or function 'weight': 'held' holds a class, and what
+its objects have belongs to an object, which 'held()' makes`. A declaration's class and a function's declared answer
+are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
+`alive.returns.name` inside `if alive.returns == Boolean`.
+
 ## The `Spite` classes
 
 Each class below is ordinary Spite in `common/spite/`. Every member is a get-only attribute named for what it

@@ -1076,7 +1076,8 @@ its read is the error everywhere.
   `describe(attribute, "x")`, makes that function's copy for it. A filter over such a list runs at run time.
   A `Class` known only at run time, called with no arguments (`part()`, an attribute `kind()`, `thing.class()`,
   `argument.class()`), makes an object of it, a `Console.Shown` (the type every class fits); a walk over classes
-  makes the walked class itself.
+  makes the walked class itself. `if part == Rock` leaves `part` a `Class` (`part.name`): `part.weight` is refused, and
+  `var made = part()` with `if made.class == Rock` reads it from an object.
 - A call built before it runs: `var call = Call(MoveSystem.functions["run_each"], system)` (a declaration named
   in the code and an instance of its class, the only way to build one), `call.arguments["position"] = value`, a typed
   field of the class the compiler makes for that declaration, then `call.call()`: the direct call, answering the

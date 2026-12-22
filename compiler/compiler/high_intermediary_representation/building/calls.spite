@@ -114,7 +114,7 @@ func called_on_a_class(receiver: Compiler.Value, name: String, written: List<Com
     var class_object_call_answer = class_object_call.check(context, function, described, name)
     context.tell(class_object_call_answer)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
-    var unknown_member_answer = unknown_member.check_a_member(context, function, receiver.value_type, name)
+    var unknown_member_answer = unknown_member.check_a_member(context, function, receiver.value_type, name, null)
     context.tell(unknown_member_answer)
     if not function {
         return values.unbuilt()
@@ -1088,7 +1088,13 @@ func member_call(
     }
     var receiver_type = context.receiver_type_of(callee.target, receiver.value_type)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
-    var unknown_member_answer = unknown_member.check_a_member(context, function, receiver_type, callee.name)
+    var unknown_member_answer = unknown_member.check_a_member(
+        context,
+        function,
+        receiver_type,
+        callee.name,
+        callee.target,
+    )
     context.tell(unknown_member_answer)
     if not function {
         return values.unbuilt()
@@ -1525,7 +1531,7 @@ func method_call(receiver: Compiler.Value, name: String, arguments: List<Compile
         function = values.made_copy(owner, name, given_count)
     }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
-    var unknown_member_answer = unknown_member.check_a_member(context, function, receiver.value_type, name)
+    var unknown_member_answer = unknown_member.check_a_member(context, function, receiver.value_type, name, null)
     context.tell(unknown_member_answer)
     if not function {
         return values.unbuilt()

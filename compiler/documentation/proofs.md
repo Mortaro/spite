@@ -736,11 +736,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Rule**: `if value == Monster { }` narrows the block to `Monster`, on a name, a member path, or a side of an
   `and`; a null tests false; in a generic class a test that cannot hold folds to false; `!=`, the `else` and a
   leaving `if` narrow nothing ([values_and_types.md](../../documentation/values_and_types.md#unions)).
+  A value that is itself a class (a `Class`, a declaration's `.class`) or a declared answer (`.returns`) narrows to nothing but
+  present: the test says which class it is, not that it is an object of it
+  ([reflection.md](../../documentation/reflection.md#a-class-held-is-no-object-of-it)). So `attribute.class == X` proves nothing of
+  `attribute.value`, since a fact holds only for the path it names; `attribute.value` is an `X` there because each copy of the
+  walk knows its attribute's type and folds the test.
 - **Buys**: a member's attributes and functions are read inside the block.
 - **Falls back**: a member read without the test is refused; use a `switch`.
-- **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `operators.spite` (`class_test_value`, `same_class`).
+- **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`, `is_a_class_itself`), `operators.spite` (`class_test_value`, `same_class`).
 - **Checked by**: tests/class_test, tests/generic_class_test, tests/codegen_class_test, tests/null_class_test_false,
-  tests/tested_classes; conformance/class_test_not_member.
+  tests/tested_classes, tests/a_class_held_is_compared_and_stays_a_class, tests/a_class_tested_in_a_walk_proves_the_value;
+  conformance/class_test_not_member, conformance/a_class_held_has_nothing_of_its_objects.
 
 ### Every path ends in a `return`
 
