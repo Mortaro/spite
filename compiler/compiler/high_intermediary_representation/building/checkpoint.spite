@@ -11,6 +11,8 @@ var model = ModelCheckpoint(no_program)
 var queued_count = 0
 var made_class_count = 0
 var synthetic_count = 0
+var late_copy_count = 0
+var late_copies_written = 0
 var reflected_count = 0
 var shape_link_count = 0
 var crash_sites = Dictionary<String, List<String>>()
@@ -62,6 +64,7 @@ var current_class = Model.ClassModel("", "", no_file, false)
 var current_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var line = 0
 var building_function_name = ""
+var synthetics_in_the_program = 0
 var built_count: Integer
 
 func Checkpoint(starting_context: Context, starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -78,6 +81,8 @@ func remember_the_lists() {
     queued_count = context.queued.count
     made_class_count = context.made_classes.count
     synthetic_count = context.synthetic_functions.count
+    late_copy_count = context.late_copies.count
+    late_copies_written = context.late_copies_written
     reflected_count = context.reflected.count
     shape_link_count = context.shape_links.count
     switch_site_count = context.switch_sites.count
@@ -106,6 +111,7 @@ func remember_the_lists() {
 }
 
 func remember_the_values() {
+    synthetics_in_the_program = context.synthetics_in_the_program
     object_count = context.object_count
     in_flight_sites = context.in_flight_sites
     makes_work = context.makes_work
@@ -150,6 +156,8 @@ func put_back_the_lists() {
     context.queued.truncate(queued_count)
     context.made_classes.truncate(made_class_count)
     context.synthetic_functions.truncate(synthetic_count)
+    context.late_copies.truncate(late_copy_count)
+    context.late_copies_written = late_copies_written
     context.reflected.truncate(reflected_count)
     context.shape_links.truncate(shape_link_count)
     context.switch_sites.truncate(switch_site_count)
@@ -189,6 +197,7 @@ func put_back_the_lists() {
 }
 
 func put_back_the_values() {
+    context.synthetics_in_the_program = synthetics_in_the_program
     context.object_count = object_count
     context.in_flight_sites = in_flight_sites
     context.makes_work = makes_work

@@ -554,8 +554,9 @@ A list of a class answers a family of functions named after the element's member
 passed instead, [below](#passing-a-function-for-each-element)). `chores.count_done()` counts
 the chores whose `done` is true, `items.sum_price()` adds up their prices, and `repositories.map_names()` collects
 their names. A **member** is an attribute or a function that takes no arguments (the two are the same to a
-template, since reading an attribute already goes through its getter), and a template is compiled only for the
-names a program calls. Text has members too: `names.map_upper_cases()` collects every name in capitals,
+template, since reading an attribute already goes through its getter: a `get_done()` the class writes runs for each
+element, as `chore.done` runs it), and a template is compiled only for the names a program calls. A template a
+program adds to `List` itself reads what it writes: `item.attributes[member].value` is the storage, past the getter. Text has members too: `names.map_upper_cases()` collects every name in capitals,
 `names.filter_is_empty()` keeps the empty ones and `names.sort_by_length()` sorts them by length.
 
 | Template | Result | The member must |
@@ -862,7 +863,8 @@ and `filter_files()` keeps the `File` items as a `List<File>` ([metaprogramming.
 Only `filter_`, `count_`, `any_`, `all_` and `remove_where_` take an enum value as their name; the others already
 compare or read a member (`find_by_stage('draft')`, `map_stages()`, `sort_by_stage()`). The compiler never guesses: when two members' enums both list the value, or a member is
 named like a value of another member's enum (a `published` attribute beside `stage`), it is an error saying which
-two it could read. Write the comparison as a `Boolean` member, pass a function, or rename the member.
+two it could read. An attribute and its getter are one member, read through the getter when the class writes one. On a list of a union the members every class has count.
+Write the comparison as a `Boolean` member, pass a function, or rename the member.
 
 ## Passing a function for each element
 

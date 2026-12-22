@@ -1,0 +1,66 @@
+type Shown {
+    class: Class
+}
+
+type Listed {
+    count: Integer
+    get_at: Function<Integer, Shown?>
+}
+
+var console = Console()
+var program = Program()
+
+var finished = false
+var is_let_through = false
+
+func run() {
+    var pause = Duration(1, 'milliseconds')
+    while not is_let_through {
+        program.sleep(pause)
+    }
+    var numbers = Numbers()
+    var crates = Crates()
+    first_items(numbers, crates)
+    finished = true
+}
+
+func first_items(...values: List<Shown?>) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == Shown {
+            describe(value)
+        }
+        index = index + 1
+    }
+}
+
+func describe(value: Shown) {
+    var listed = as_a(value, Listed)
+    fallback listed.class != Null
+    var item_at = listed.get_at
+    var index = 0
+    while index <= listed.count {
+        var item = item_at(index)
+        var described = described_item(item)
+        console.print(value.class.name, index, described)
+        index = index + 1
+    }
+}
+
+func described_item(item: Shown?): String {
+    if item.class == Integer {
+        return "the number {item}"
+    }
+    if item.class.satisfies_type(Shown) {
+        return item.class.name
+    }
+    return "nothing"
+}
+
+func as_a(value: Shown, wanted: Type): Shown? {
+    if value.class.satisfies_type(wanted) {
+        return value
+    }
+    return null
+}

@@ -21,11 +21,11 @@ the library's plain walk fills and checks each from its flag or its variable, ca
 word given by position. The compiler's `Environment` replaces the library's `_refuse_the_undeclared` (a reopening
 replaces a body like any class's) so that it refuses only a word given by position, and hands every flag given through
 `given_flags()`; `known_flag` checks the ones that name no compiler setting against the `Build` the program declares
-(`validators/command_line/known_flag`), since only the program's `spite/build.spite` says which those are (D5056).
+(`validators/command_line/known_flag`), since only the program's own spite/build.spite says which those are (D5056).
 
 - `folder`: always `.`, the folder the compiler runs in (D1775).
 - The compiler's own settings are the typed fields of its `Environment` (`environment.hot_reload`), read and
-  checked by the library's walk; a `Build` option the program's `spite/build.spite` declares is written into the same
+  checked by the library's walk; a `Build` option the program's own spite/build.spite declares is written into the same
   field (`Environment.take_an_option`), and `CommandLine.is_decided` says whether a setting was given or so declared
   (D5055). Nothing reads them as text: `BuildPlan` decides from them, and `Environment.handed_settings()` writes them
   back as flags only for the process a reload or a compile server starts.

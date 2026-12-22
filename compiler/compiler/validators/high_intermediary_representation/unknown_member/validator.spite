@@ -21,6 +21,27 @@ func check_a_function(
     return mistake(context, "{article} {shown} has no attribute or function '{name}'")
 }
 
+# ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func check_a_union_member(
+    context: HighIntermediaryRepresentation.Building.Context,
+    function: Model.FunctionModel?,
+    shown: String,
+    name: String,
+    holders: List<String>,
+): Validators.Answer {
+    fallback not function
+    var names = Model.LanguageNames()
+    if name == names.value_text or holders.is_empty {
+        return check_a_function(context, function, shown, name)
+    }
+    var article = every_rule.article_of(shown)
+    var listed = holders.join(", ")
+    return mistake(
+        context,
+        "only {listed} has '{name}', and {article} {shown} may be another class: read it where its class is proven, like inside 'if value.class == {holders[0]} \{ }' (a call in the path, or a write or call since the test that may change it, undoes the proof)",
+    )
+}
+
 func check_a_member(
     context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel?,

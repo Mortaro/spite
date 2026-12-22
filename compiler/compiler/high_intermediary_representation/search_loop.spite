@@ -55,8 +55,9 @@ func counts_up_to_the_list(condition: Compiler.Value?): Boolean {
 }
 
 func counts_the_list(counted: Compiler.Value?): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback counted and counted.class == Values.Call
-    fallback counted.function.name == "get_count" and counted.arguments.is_empty
+    fallback counted.function.name == library_members.list_count and counted.arguments.is_empty
     fallback counted.function.owner.starts_with("List_of_")
     fallback counted.receiver and is_a_plain_list(counted.receiver)
     list = counted.receiver
@@ -86,8 +87,9 @@ func reads_the_item(statement: Compiler.Statement): Boolean {
 }
 
 func reads_at_the_counter(read: Compiler.Value?): Boolean {
+    var language_names = Model.LanguageNames()
     fallback read and read.class == Values.Call
-    fallback read.function.name == "get_at" and read.arguments.count == 1
+    fallback read.function.name == language_names.get_at_name and read.arguments.count == 1
     var place = read.arguments[0]
     fallback is_the_counter(place)
     fallback read.receiver
@@ -120,13 +122,14 @@ func answers_the_place(statement: Compiler.Statement): Boolean {
 }
 
 func compares_the_item(condition: Compiler.Value?): Boolean {
+    var language_names = Model.LanguageNames()
     fallback condition
     if condition.class == Values.MachineOperation {
         fallback condition.operator == 'equal'
         return is_the_item_and_a_name(condition.left, condition.right)
     }
     fallback condition.class == Values.Call
-    fallback condition.function.key() == "String.equals" and condition.arguments.count == 1
+    fallback condition.function.key() == "String.{language_names.equals_name}" and condition.arguments.count == 1
     var other = condition.arguments[0]
     return is_the_item_and_a_name(condition.receiver, other)
 }

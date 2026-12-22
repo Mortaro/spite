@@ -72,6 +72,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Another run of the program started meanwhile never takes the code that crashed. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   A run started while the last start is still writing its kept build waits for it and says how long.
    Its compile server ends with the program; after a restart a new one reads the program while it runs, and a typed
    line sent before it listens waits for it and says so.
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
@@ -139,7 +140,9 @@ the program`, so fix them all before compiling again. A file that does not read 
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
 mistake, one for each broken statement. A later stage does not run on a broken input: type errors come
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
-be null) once it builds, so a clean list can be followed by a new one. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
+be null) once it builds, so a clean list can be followed by a new one. In a running `--hot-reload` session a public
+attribute nobody reads yet is told with its line but the save still goes in and nothing is removed, so write it, save,
+and read it from the next file; the next start judges it as a release build does. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
 and the values there: open that line, and do not add logging. The REPL is in
 [docs/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
@@ -206,7 +209,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   into a file of its own, never cut at the number); every `var` has a default. Its attributes come in three groups,
   one blank line between them: those holding singletons (`var console = Console()`), public, then private (`_name`);
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
-  so a public default may read a private attribute declared below it.
+  so a public default may read a private attribute declared below it. A making works out its arguments, then the
+  defaults run, then the constructor's body, which sees them.
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
@@ -334,7 +338,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
-  and a `then` never undoes its `else`. A `[]` proof also falls to a shrink through a local or parameter that may be
+  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). A path or `path.class == T` proves every
+  link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
+  none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
   A call through a function value reaches only the functions that can flow into it, a function value handed to a
   function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
@@ -346,11 +353,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback bunda.cu` after it; `clean(cu)`, and an own `clean()` after copying an own attribute (`this` is not
   counted), are followed like any call.
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
-  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
-  `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
+  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, or `reading` in its own
+  class, running `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
   error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
+- `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused
@@ -471,7 +479,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
   only `null` needs `var base: Thing = ...`.
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
-  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
+  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
   is held by `json.value = text`, D5280), and chained lookups
   `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
   `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.
@@ -479,7 +487,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
   classes), and a value held through a `type` of attributes as those attributes (read back as the `type`'s object). Not
-  a union, a function value, or a `type` asking for a function; the reader makes a class with constructor arguments
+  a union, a function value, or a `type` asking for a function or for `class`; the reader makes a class with constructor arguments
   only when its constructor just stores each parameter in a public attribute (`Vector3<Float>`, `Color`). An attribute holding another object crosses as a copy; to name
   an object the other end has, give it a number and write that. What to send, when and to whom is the program's.
 - A `[` on a new line starts a list literal, never an index into the line above: `[Root].each(registry.register)`
@@ -489,7 +497,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
-  item by item (`[Parcel { weight: 3 }, null]`), so a collection class of your own shows its items by having both. `Class.instances` lists the program's classes. The language's own
+  item by item (`[Parcel { weight: 3 }, null]`) and one with `keys` and `values` (both listed in the same order) entry by
+  entry (`{"gold": 2}`), text quoted inside them too, so a collection class of your own shows its items by having them. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
   'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. Only

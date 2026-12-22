@@ -212,7 +212,9 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var test = link
         walk_on_a_line(test.condition, null, test.line)
         var before = so_far.copy()
-        walk_a_block(test.then_branch)
+        if not is_gathering or not test.only_reports_a_crash {
+            walk_a_block(test.then_branch)
+        }
         if is_open {
             joined = joined_with(joined, has_joined)
             has_joined = true
@@ -270,8 +272,6 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Conversion: walk_a_value(value.converted)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: walk_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: walk_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: walk_an_operation(value)
         HighIntermediaryRepresentation.Values.MakeObject: walk_a_making(value)

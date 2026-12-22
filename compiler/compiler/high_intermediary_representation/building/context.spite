@@ -19,6 +19,9 @@ var queued = List<String>()
 var line = 0
 var made_classes = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var synthetics_in_the_program = 0
+var late_copies = List<LateCopy>()
+var late_copies_written = 0
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
 var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var reflected = List<String>()
@@ -30,6 +33,7 @@ var copied_fits = List<String>()
 var type_walks = Dictionary<String, List<Model.FunctionModel>>()
 var type_walkers = Dictionary<String, Model.FunctionModel>()
 var type_walk_holders = Dictionary<String, Model.ClassModel>()
+var hearing_readers = Dictionary<String, String>()
 var declaration_walk_places = Dictionary<String, Integer>()
 var declaration_walk_parameters = Dictionary<String, List<Model.ParameterModel>>()
 var shape_link_classes = Dictionary<String, Model.ClassModel>()
@@ -45,6 +49,7 @@ var guard_sites = List<GuardSite>()
 var orders = NotedOrders()
 var presence_sites = List<PresenceSite>()
 var check_sites = List<CheckSite>()
+var removes_a_plain_check = false
 var loop_sites = List<CheckSite>()
 var first_loop_site = 0
 var literal_sites = List<LiteralSite>()
@@ -60,9 +65,11 @@ var undone_paths = List<String>()
 var undone_lines = List<Integer>()
 var undone_texts = List<String>()
 var undone_depths = List<Integer>()
+var undone_types = List<Model.Type>()
 var logged_calls = List<Compiler.Value>()
 var logged_lines = List<Integer>()
 var let_go_points = List<Integer>()
+var block_end_let_gos = Dictionary<Integer, Integer>()
 var logged_writes = Dictionary<Integer, Compiler.Statement>()
 var left_starts = List<Integer>()
 var left_ends = List<Integer>()
@@ -75,6 +82,7 @@ var rechecked_site: CheckSite? = null
 var loop_condition_since = -1
 var rechecked_paths = List<String>()
 var negated_reading = NegatedReading()
+var chain_without_links: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
 var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
 var block_statements = List<Compiler.WrittenStatement>()
 var block_index = 0
@@ -206,10 +214,23 @@ var built_comparisons = Dictionary<String, Boolean>()
 var undecided_guards = List<String>()
 var undecided_fallback = ""
 var undecided_guard_starts = List<Integer>()
+var getter_templates: Templates? = null
 
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
     resolver = starting_resolver
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func templates_for_getters(): Templates {
+    var held = getter_templates
+    if held {
+        return held
+    }
+    var values = Values(this)
+    var made = Templates(this, values)
+    getter_templates = made
+    return made
 }
 
 # ../desugaring/contract.md#an-argument-cast-is-its-plain-call
@@ -466,7 +487,7 @@ func note_a_taken_function(function: Model.FunctionModel, receiver_type: Model.T
 
 # ../../../documentation/proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared
 func note_where_it_was_taken(index: Integer) {
-    var is_a_default = current_function.name == "_attribute_defaults" and not default_being_built.is_empty
+    var is_a_default = not default_being_built.is_empty
     if not is_a_default {
         taken_outside_defaults[index] = true
         return
@@ -622,6 +643,15 @@ func get_builds_one_of_many_copies(): Boolean {
     return current_function.is_walked or current_function.is_made_for_what_it_is_handed or is_generic
 }
 
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func is_in_the_programs_own_file(): Boolean {
+    var library = Mapping.LibraryFile()
+    var file_path = path()
+    fallback not library.holds(file_path)
+    var generated_text = resolver.state.symbols.generated_texts[file_path]
+    return generated_text.class != String
+}
+
 func path(): String {
     if current_function.declaration {
         return path_of(current_function.declaration)
@@ -675,13 +705,14 @@ func is_a_number(of_type: Model.Type): Boolean {
 }
 
 func need_defaults(class_key: String) {
+    var language_names = Model.LanguageNames()
     fallback not made_classes.contains(class_key)
     made_classes.append(class_key)
     var model = program.class_named(class_key)
     fallback model
     var bridges = TextBridges(this)
     bridges.bridge(model)
-    var dropping = model.function_named("drop")
+    var dropping = model.function_named(language_names.drop_name)
     fallback dropping
     need(dropping)
 }

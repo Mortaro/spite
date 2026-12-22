@@ -114,12 +114,13 @@ func check_a_conversion_parameter(
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     starting_class_name: String,
 ): Validators.Answer {
+    var language_names = Model.LanguageNames()
     var segments = starting_class_name.split(".")
     fallback segments.last.class == String and function.name == segments.last and function.result and function.body
     fallback function.parameters.count == 1 and not function.is_a_conversion()
     var only = function.parameters[0]
-    fallback not walk.function_named("from") and not walk.function_named(only.name)
-    var attribute = walk.attribute_declarations.find_by_name("from")
+    fallback not walk.function_named(language_names.from_name) and not walk.function_named(only.name)
+    var attribute = walk.attribute_declarations.find_by_name(language_names.from_name)
     var same_named = walk.attribute_declarations.find_by_name(only.name)
     fallback not attribute and not same_named
     var names = Validators.AbstractSyntaxTree.LocalNames.Validator()

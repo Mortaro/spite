@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+
+func AFunctionValueLeadsOnlyToWhatFlowsIntoIt() {
+    ring_the_bell()
+    show_a_row()
+    tell_who_is_walked("Door")
+    tell_who_is_walked("Bell")
+    tell_who_is_walked("Timer")
+    tell_who_is_walked("Row")
+    tell_who_is_walked("Box")
+}
+
+func ring_the_bell() {
+    var lamp = Lamp()
+    var bell = Bell()
+    bell.on_ring = lamp.flash
+    var door = Door()
+    door.on_open = bell.ring
+    var timer = Timer()
+    timer.on_end = door.open
+    timer.finish()
+}
+
+func show_a_row() {
+    var row = Row()
+    var box = Box()
+    box.acts.append(row.changed)
+    row.box = box
+    row.tell()
+}
+
+func tell_who_is_walked(name: String) {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var listing_path: Path? = "{stem}.functions"
+    crash listing_path
+    var listing = File(listing_path).read_as_string()
+    crash listing.class == String
+    crash listing.contains("_cycle_walk_by_class")
+    var walk = "_cycle_walk_AFunctionValueLeadsOnlyToWhatFlowsIntoIt.{name}"
+    var is_walked = listing.contains(walk)
+    console.print(name, "is walked for cycles:", is_walked)
+}

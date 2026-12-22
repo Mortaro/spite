@@ -1,0 +1,52 @@
+var symbols: SymbolTable
+
+# ../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func StoredMembers(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# ../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func is_stored(written: String, member: String, from_namespace: String): Boolean {
+    var found = symbols.class_files_of(written, from_namespace)
+    fallback not found.is_empty
+    var index = 0
+    while index < found.count {
+        var class_file = found[index]
+        fallback stores_it(class_file, member)
+        index = index + 1
+    }
+    return true
+}
+
+func stores_it(class_file: Mapping.ClassFile, member: String): Boolean {
+    var parsed = symbols.files[class_file.path]
+    if not parsed {
+        parsed = symbols.tree_to_ask_about(class_file)
+    }
+    fallback parsed
+    var getter = "get_{member}"
+    var is_an_attribute = false
+    var index = 0
+    while index < parsed.declarations.count {
+        var declaration = parsed.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == getter {
+            return answers_a_private(declaration)
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == member {
+            is_an_attribute = true
+        }
+        index = index + 1
+    }
+    return is_an_attribute
+}
+
+func answers_a_private(getter: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback getter.parameters.is_empty
+    fallback getter.body
+    fallback getter.body.statements.count == 1
+    var only = getter.body.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    var answer = only.value
+    fallback answer.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return answer.name.starts_with("_")
+}

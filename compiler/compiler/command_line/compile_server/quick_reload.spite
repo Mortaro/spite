@@ -34,6 +34,8 @@ var fresh_walks = List<AbstractSyntaxTree.Walk>()
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
 var spent = ""
 var whole_uses_threads = false
+var whole_foreign_sites = List<String>()
+var whole_foreign_site_numbers = List<Long>()
 var whole_uses_the_pool = false
 var whole_watches_waits = false
 var whole_gates_crashes = false
@@ -45,6 +47,7 @@ var studies_spent = ""
 var studied_again: String? = ""
 var library = Mapping.LibraryFile()
 var refusals_after_the_swap = ""
+var unread_after_the_swap = ""
 var takes_the_line = false
 var answered_unchanged = false
 var defaults_spent = ""
@@ -53,6 +56,7 @@ var kept_session_text = ""
 var fresh_typed_tree: AbstractSyntaxTree.Shapes.SourceFile? = null
 var kept_fill_texts = Dictionary<String, String>()
 var reflection_grew = false
+var reads_more = false
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
 var grown_types = GrownTypes()
@@ -257,6 +261,8 @@ func answered(address: String): List<String> {
     reflection_grew = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
+    var unread_judge = Proofs.EveryAttributeIsRead.Proof()
+    unread_judge.forget_the_rebuilt()
     command_line.environment.reload_at = address
     command_line.decide_the_plan()
     command_line.read_the_reload_host()
@@ -296,6 +302,9 @@ func answered(address: String): List<String> {
         if not fresh or gathering.has_found_something {
             return full("the changed files do not compile")
         }
+        if reads_more {
+            return full("a brace reads what its class does not tell yet")
+        }
         if not pairs_the_changed_classes(fresh) {
             return full("a class changed more than its function bodies")
         }
@@ -311,6 +320,7 @@ func answered(address: String): List<String> {
     checks.reads_before = high.context.narrowed_reads.count
     gathering.goes_on = true
     var rebuilt = rebuilt_functions()
+    unread_judge.note_the_rebuilt(high, rebuilt)
     var literals = Proofs.LiteralConversions.Proof()
     literals.prove_the_new(high.context, literal_count)
     gathering.goes_on = false
@@ -351,6 +361,7 @@ func answered(address: String): List<String> {
         return full(mismatch)
     }
     lay_out_the_new_classes()
+    unread_judge.note_the_rebuilt(high, refilled)
     refilled.each(rebuilt.append)
     var counts_the_memory = whole_counts_memory or whole_counts_in_states
     if not counts_the_memory and reads_the_live_memory(rebuilt) {
@@ -379,6 +390,7 @@ func answered(address: String): List<String> {
     if not studies_spent.is_empty {
         spent = "{spent}, studied again ({studies_spent})"
     }
+    unread_judge.keep_the_saved(high, changed_paths)
     changed_paths.each(keep_the_new_digest)
     changed_paths.each(keep_the_new_tree)
     if fresh_typed_tree {
@@ -418,6 +430,8 @@ func took_the_typed_line(): Boolean {
     mismatch = "the line does not compile"
     var tree = parsed_a_text(typed_path, typed_text, kept_tree, owner)
     fallback tree
+    var members = Symbols.WrittenMembers()
+    members.remove_the_written(tree)
     mismatch = "the typed functions changed"
     fallback shape_of(kept_tree) == shape_of(tree)
     fallback pairs_a_tree(owner, typed_path, tree)
@@ -581,7 +595,11 @@ func fresh_model(): Model.ProgramModel? {
         command_line.written_flags,
         command_line.bare_flags,
     )
-    return resolution.run()
+    var model = resolution.run()
+    crash high.context
+    var heard = HeardClasses()
+    reads_more = heard.reads_more(high.context.resolver.state.symbols, symbols)
+    return model
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -1173,15 +1191,18 @@ func keep_the_routines(whole: LowIntermediaryRepresentation.LoweredProgram) {
     whole_vector_loops = whole.vector_loops
     whole_counts_memory = whole.counts_memory
     whole_counts_in_states = whole.counts_in_states
+    whole_foreign_sites = whole.foreign_sites
+    whole_foreign_site_numbers = whole.foreign_site_numbers
 }
 
 # ../../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func reads_the_live_memory(rebuilt: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
-        if key == "Program.live_allocations" or key == "Program.live_bytes" {
+        if key == "Program.{library_members.program_live_allocations}" or key == "Program.{library_members.program_live_bytes}" {
             return true
         }
         index = index + 1
@@ -1227,7 +1248,11 @@ func lowered_alone(
     var lowering = LowIntermediaryRepresentation(high)
     lowering.counts_like_the_running = whole_counts_memory
     lowering.counts_in_states_like_the_running = whole_counts_in_states
+    lowering.kept_foreign_sites = whole_foreign_sites
+    lowering.kept_foreign_site_numbers = whole_foreign_site_numbers
     var low = lowering.run()
+    whole_foreign_sites = low.foreign_sites
+    whole_foreign_site_numbers = low.foreign_site_numbers
     high.built_functions = everything
     low.uses_threads = whole_uses_threads
     low.uses_the_pool = whole_uses_the_pool
@@ -1409,6 +1434,7 @@ func keep_the_new_tree(path: String) {
 func pairs_the_changed_trees(): Boolean {
     fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
+    var heard = HeardClasses()
     var index = 0
     while index < changed_paths.count {
         var path = changed_paths[index]
@@ -1418,6 +1444,11 @@ func pairs_the_changed_trees(): Boolean {
         fallback owner
         var tree = parsed_again(path, kept_tree, owner)
         fallback tree
+        var kept_reads = kept_tree.live_watches.join("\n")
+        var now_reads = tree.live_watches.join("\n")
+        fallback kept_reads == now_reads
+        crash high.context
+        fallback heard.reads_alike(high.context.resolver.state.symbols, kept_tree, tree)
         var kept_shape = shape_of(kept_tree)
         var now_shape = shape_of(tree)
         fallback kept_shape == now_shape or only_adds_private_parts(kept_shape, now_shape, "func _")
@@ -1503,7 +1534,7 @@ func parsed_a_text(
     }
     gathering.goes_on = false
     fallback not gathering.has_found_something
-    var members = Symbols.WrittenMembers()
+    var members = Symbols.Written.Members()
     members.write_into(tree)
     return tree
 }
@@ -1524,13 +1555,17 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+# ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var members = Symbols.WrittenMembers()
     var lines = List<String>()
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
-        var line = shape_line(declaration)
-        lines.append(line)
+        if not members.is_a_written_member(declaration) {
+            var line = shape_line(declaration)
+            lines.append(line)
+        }
         index = index + 1
     }
     return lines.join("\n")

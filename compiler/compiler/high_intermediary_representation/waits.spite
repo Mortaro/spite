@@ -1,4 +1,7 @@
 var callees = Dictionary<String, List<String>>()
+var callees_beyond_reports = Dictionary<String, List<String>>()
+var current_beyond_reports = List<String>()
+var is_in_a_report = false
 var waits_itself = List<String>()
 var resumable = List<String>()
 var current = List<String>()
@@ -147,7 +150,7 @@ func reaches_a_write_of(owner_key: String, key: String): Boolean {
             if writes(next, owner_key) {
                 return true
             }
-            add_the_callees(next, waiting)
+            add_the_callees_beyond_reports(next, waiting)
             if not callbacks_added and foreign_callers.contains(next) {
                 callbacks_added = true
                 callback_roots.each(waiting.append)
@@ -155,6 +158,16 @@ func reaches_a_write_of(owner_key: String, key: String): Boolean {
         }
     }
     return false
+}
+
+# ../../documentation/proofs.md#a-crashs-report-changes-no-proof
+func add_the_callees_beyond_reports(key: String, waiting: List<String>) {
+    var called = callees_beyond_reports[key]
+    if called.class == List<String> {
+        called.each(waiting.append)
+    } else {
+        add_the_callees(key, waiting)
+    }
 }
 
 func writes(key: String, owner_key: String): Boolean {
@@ -560,6 +573,8 @@ func read_a_function(function: HighFunction) {
     known_waits.clear()
     current_key = function.function.key()
     current = List<String>()
+    current_beyond_reports = List<String>()
+    is_in_a_report = false
     current_own_reads = List<String>()
     current_makes = List<String>()
     current_touched = List<String>()
@@ -595,6 +610,7 @@ func read_a_function(function: HighFunction) {
         shape_writers.append(key)
     }
     callees[key] = current
+    callees_beyond_reports[key] = current_beyond_reports
     makes[key] = current_makes
     touched_owners[key] = current_touched
     if is_waiting {
@@ -766,7 +782,8 @@ func read_an_evaluation(evaluated: Statements.Evaluate) {
 }
 
 func note_a_clear(call: Values.Call) {
-    fallback call.function.name == "clear" and call.receiver
+    var language_names = Model.LanguageNames()
+    fallback call.function.name == language_names.clear_name and call.receiver
     if held_work.holds(call.receiver.value_type) {
         is_waiting = true
     }
@@ -790,12 +807,20 @@ func read_an_attribute_write(written: Statements.Assign.Attribute) {
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+# ../../documentation/proofs.md#a-crashs-report-changes-no-proof
+func read_a_then_branch(branch: Statements.If) {
+    var was_in_a_report = is_in_a_report
+    is_in_a_report = was_in_a_report or branch.only_reports_a_crash
+    read_a_block(branch.then_branch)
+    is_in_a_report = was_in_a_report
+}
+
 func read_an_if(branch: Statements.If) {
     var link: Statements.If? = branch
     while link {
         var current = link
         read_a_value(current.condition)
-        read_a_block(current.then_branch)
+        read_a_then_branch(current)
         link = current.else_if()
         if not link {
             read_a_block(current.else_branch)
@@ -824,8 +849,6 @@ func read_a_value(value: Compiler.Value?) {
         Values.AttributeRead: read_an_attribute(value)
         Values.Class.OfValue: read_a_value(value.described)
         Values.Class.Membership: read_a_value(value.tested)
-        Values.EnumFromText: read_a_value(value.text)
-        Values.EnumText: read_a_value(value.number)
         Values.ForeignCall: read_a_foreign_call(value)
         Values.Function.Value: read_a_taken_function(value)
         Values.Function.ValueCall: read_a_function_value_call(value)
@@ -904,7 +927,7 @@ func read_a_making(made: Values.MakeObject) {
     var made_model = model.class_named(class_key)
     crash made_model
     if not made_model.is_singleton {
-        current.append(constructor_key)
+        note_a_callee(constructor_key)
     }
     var listed = List<String>()
     var known = constructors[class_key]
@@ -1043,13 +1066,20 @@ func read_a_present(value: Compiler.Value) {
     read_a_value(value)
 }
 
+func note_a_callee(key: String) {
+    current.append(key)
+    if not is_in_a_report {
+        current_beyond_reports.append(key)
+    }
+}
+
 func read_a_call(call: Values.Call) {
     var key = call.function.key()
     if is_a_wait(key) {
         is_waiting = true
     }
     note_a_clear(call)
-    current.append(key)
+    note_a_callee(key)
     if call.receiver and call.receiver.class == Values.ThisRead {
         note_an_own_call(key)
     } else {
@@ -1097,7 +1127,7 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
     var joined = reached.join(",")
     var node = "$value:{joined}"
     callees[node] = reached
-    current.append(node)
+    note_a_callee(node)
     read_a_value(call.called)
     call.arguments.each(read_a_present)
 }
@@ -1107,7 +1137,7 @@ func read_a_shape_call(call: Values.ShapeCall) {
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        current.append("{filler.name}.{call.member.name}")
+        note_a_callee("{filler.name}.{call.member.name}")
         index = index + 1
     }
     read_a_value(call.receiver)

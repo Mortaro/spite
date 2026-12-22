@@ -1,0 +1,46 @@
+var console = Console()
+var build = Build()
+
+var numbers = List<Integer>()
+
+var _doubled_mask = 126
+
+func LibraryFunctionsBoundTheirAnswers() {
+    build.program.split("a").each(note)
+    var given = numbers.count
+    var unbounded = given - 7
+    var bounded = unbounded.clamp(-100, 100)
+    var by_clamp = bounded * 2
+    var by_absolute = bounded.absolute * 2
+    var by_minimum = bounded.minimum(5) * 2
+    var by_maximum = bounded.maximum(5) * 2
+    console.print(by_clamp - bounded == bounded, by_absolute >= by_clamp, by_minimum <= 10, by_maximum >= 10)
+    var by_mask = bounded.bits_and(63) * 2
+    var by_shift = given.shifted_right(4) * 2
+    console.print(by_mask <= _doubled_mask, by_shift <= given)
+    print_report()
+}
+
+func note(_part: String) {
+    numbers.append(1)
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/library_functions_bound_their_answers.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var kept = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var is_kept = line.starts_with("- [") and line.contains("keeps its overflow check")
+        if is_kept and line.contains("* 2`") {
+            console.print(line)
+            kept = kept + 1
+        }
+        index = index + 1
+    }
+    console.print("doublings that keep their check:", kept)
+}

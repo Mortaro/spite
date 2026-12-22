@@ -380,6 +380,53 @@ reading it makes it in every live object first ([hot_reload.md](hot_reload.md#a-
 **What a program can observe:** fewer allocations and time. A default that prints, writes through what it reads, can
 crash or holds a `drop()` is not quiet, so it stays and runs in order; a singleton it uses first is still used there.
 
+## A default nobody reads is not made until it is read
+
+```spite
+var name = ""
+var _packer = Packer()
+
+func identity(): String {
+    return name
+}
+```
+
+`Packer()` makes a table of numbers, buffers and lists. Most objects of this class are only asked their `identity`, so
+the packer is not made with the object: its slot holds null, and the first read of `_packer` makes it. The pass
+`high_optimization_passes/late_defaults` takes the default out of the class's defaults and turns every read of the
+attribute into a call of `_first_read_of__packer`, which is plain high representation:
+
+```spite
+if _packer is null {
+    _packer = Packer()
+}
+return _packer
+```
+
+Inlined, a read costs one test. In a Slop scene of 1,024 walkers, 1,024 geometries each held a codec whose eight
+packers held 328,640 blocks and 31.6 of the scene's 60.0 MB, almost none of it used (#1129).
+
+**When it applies:** to a default that is one making (`Packer()`), in a release build, where
+
+- the making is [quiet](#defaults-the-constructor-replaces-are-never-made) and uses no singleton first, so it makes the
+  same object whenever it runs and nobody can tell when it ran;
+- it names nothing of its holder, holds an object itself (one of plain numbers
+  [lives inside its holder](#an-object-only-its-holder-holds-lives-inside-it)), and makes at least 8 objects counting
+  those its own defaults and constructors make;
+- the attribute is an object that cannot be null, so null in its slot only means "not made yet", and no constructor of
+  its class writes it;
+- it is not read or written through a `type`, and does not point back without a count.
+
+**When it does not apply:** a class there is one of (a singleton, the entry class), where nothing would be saved, and a
+development, hot-reload or `--check` build, which makes the default with the object.
+
+Two threads may read the attribute first at the same time: the write keeps the first object
+(`Assign.Attribute.keeps_the_first`, one compare and exchange) and the other thread lets go of its own. The pass runs
+after the passes that cut loops into bands, so a loop that reads such a default is still cut.
+
+**What a program can observe:** less memory and fewer allocations; `live_bytes()` grows at the first read instead of
+at the making. `copy()`, `==`, reflection and a conversion read the attribute, so they make it and see the same value.
+
 ## A default replaced right after its making is never made
 
 ```spite
@@ -694,9 +741,9 @@ func label(index: Integer, round: Integer): String {
 ```
 
 The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
-A hole is turned into text through a function the compiler writes for every class with a conversion to `String`
-(`text_bridges.spite`); for `Integer` and `Long` that written function is recognised as the library's conversion,
-since a program cannot declare a second `String(from: Integer)`. It applies inside an
+A hole is turned into text by a call of that conversion, `String(from: index)`, and the join reads the number from
+its argument (`lowering/number_texts.spite`, `constant_texts/compared_joins.spite`), since a program cannot declare a
+second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
 number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
 can observe: fewer texts made, and the time.
@@ -730,10 +777,10 @@ the text's room, which can be up to twice its length.
 
 ## Short text lives inside its `String`
 
-A `String` is a 32-byte object that holds its length and a `Buffer` of its bytes, and a `Buffer` holds a pointer
+A `String` is a 24-byte object that holds its length and a `Buffer` of its bytes, and a `Buffer` holds a pointer
 to its storage. Every text is one allocation: the `String`, then its `Buffer`, then the bytes. A written text, a
-join and an append's first text get room for 47 bytes or for the whole text if that is longer; a `String()` (what
-`slice`, `split`, a number's text and the rest of the library start from) gets the room its default
+join and a slice get [the room their bytes need](#a-text-takes-the-room-its-bytes-need); a `String()` whose length is
+not known where it is made (a number's text, a text built piece by piece) gets the room its default
 `Buffer(16)` asks for, at least 47 bytes. Every other `Buffer` (one `Buffer(n)` makes) has room for 47 bytes inside
 itself too, so a short buffer is one allocation and not two. When the bytes outgrow the room, they move to storage
 of their own, and the room inside is not used again.
@@ -750,7 +797,7 @@ func labels(count: Integer): List<String> {
 }
 ```
 
-Each label is one allocation of 32 + 48 + 48 bytes and one free. The `String` and its `Buffer` mark in their own
+Each label is one allocation of 24 + 32 bytes and its characters' room, and one free. The `String` and its `Buffer` mark in their own
 padding (the unused upper bytes of the 32-bit length and count slots) that they were made together. Freeing the
 `String` frees the block; when something still holds the `Buffer` (a program that reopens `String` and hands
 `_buffer` out), the block stays until that holder lets the `Buffer` go, and that release frees it.
@@ -761,11 +808,44 @@ objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a user can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
 
+## A text takes the room its bytes need
+
+A text whose length is known where it is made is made with room for its bytes and their ending zero, rounded up to 8
+bytes, and no more: a name of 7 letters is a block of 72 bytes with its tag, where room for 47 letters made every
+short text one of 112. Programs hold many short texts for long (names, keys, words of a file), so this is most of what a text costs.
+
+```spite
+func initials(names: List<String>): List<String> {
+    var made = List<String>()
+    var index = 0
+    while index < names.count {
+        var first = names[index].slice(0, 1)
+        if first.class == String {
+            made.append("{first}.")
+        }
+        index = index + 1
+    }
+    return made
+}
+```
+
+**When it applies:** to a join, a written text, a text C hands back, and a `String()` whose next line gives it a run
+of bytes with the library's `_append_part` or `_append_bytes` (what `slice`, `split`, `trim`, `substring` and reading
+a text out of a `Buffer` do), where the run's length is a number, a local or one minus the other. A longer slice is
+one allocation for the same reason, where it made the 47 bytes of room first and then storage of its own.
+
+**When it does not apply:** a `String()` filled any other way, and a program that makes a `String` and its `Buffer`
+apart (above). A text that is appended to after it was made moves its bytes to storage of their own, at least twice
+its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes,
+whatever its starting size: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
+
+**What a program can observe:** the memory, and `program.live_bytes()`.
+
 ## A short text that never leaves its function lives in the frame
 
 A text a function makes (a written text, a join, a number's digits, a `slice`) and only reads, compares, looks up
 or hands to calls that keep nothing of it is room in the function's frame instead of a heap block, when its bytes
-fit the room [inside its `String`](#short-text-lives-inside-its-string) (47 bytes): the `String`, its `Buffer`
+fit 47 bytes of room [inside its `String`](#short-text-lives-inside-its-string): the `String`, its `Buffer`
 and the bytes are the same 120 bytes, cleared where the text is made, and nothing is allocated. Whether a join fits
 is known only when it runs, so the compiler writes both: a join whose length fits takes the frame's room, a longer
 one is made on the heap as before. The text marks itself as living in the frame (its flag is 2 where a text made
@@ -1340,8 +1420,8 @@ be null, a held-back function value) is freed by a count that knows it, written 
 (`low_intermediary_representation/lowering/closing_stores.spite`, `suspect_walks.spite`, `trial_deletion.spite`):
 
 - **Where a cycle can be closed.** The graph of which class holds which through a counted link (an attribute that is
-  released, a list's items, a function value's receiver, which is every class one of whose functions is taken as a
-  value, a union's members, the classes fitting a `type`, and anything for a type the compiler cannot narrow) gives
+  released, a list's items, a function value's receiver, which is
+  [the class of a function that flows into the place it is held in](#a-function-value-leads-only-to-what-flows-into-it), a union's members, the classes fitting a `type`, and anything for a type the compiler cannot narrow) gives
   its components; a class is cycle capable when its component has two classes or it holds itself. A store closes a
   cycle when its holder is cycle capable and its value may be a class of the holder's component: an attribute store
   that is not the constructor's first store of a fresh slot and not an attribute default, and `append`, `prepend`,
@@ -1399,6 +1479,38 @@ hot-reloaded build. A program with no closing store carries none of it.
 
 **What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
+
+## A function value leads only to what flows into it
+
+A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
+asked for each place that keeps one: an attribute of a class, or the items of a list class. The answer is the classes
+whose functions [flow into that place](proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it)
+(`FunctionValueReach.stored_at`). A `door.on_open` that is only ever given `bell.ring` leads to `Bell`, and to no other
+class one of whose functions is taken somewhere. Before, one function of a class taken as a value made the class
+reachable from every function value of the program, so classes that can never form a cycle were marked, counted at
+their drop points and walked.
+
+- **A library class that keeps a function it is given** (`Spite.Attribute`, a `List` of functions) is followed the same
+  way, for each class it is made for. An `Observer` leads nowhere, as before: it
+  [holds its subscribers back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back). A library function
+  that only calls what it is handed (`each`, `map`) keeps nothing, so it leads nowhere either.
+- **A function that is called through another one**, because [it also takes
+  null](functions_and_operators.md#a-function-that-also-takes-null-fits) where the place never hands one, leads to the
+  function value behind it, and from there to what flowed into that one.
+- **Where the flow is not known** (a value cast from a union, answered by a foreign call), the place leads to every
+  class one of whose taken functions has the place's parameters and answer, and to every class with a taken function
+  when none has.
+- **What stays wide:** a union or a `type` that a function value fits leads to every class one of whose functions is taken,
+  and so does every place in a prompt or a `--hot-reload` build, where a later line may let another function flow in.
+
+**What a program can observe:** nothing but time and size. A real cycle through a function value is freed where it was.
+
+**Lives in:** `low_intermediary_representation/lowering/closing_stores.spite` (`add_what_is_held`).
+
+**Checked by:** tests/a_function_value_leads_only_to_what_flows_into_it,
+tests/a_function_value_stored_in_another_object_is_freed, tests/an_own_function_value_set_by_index_is_freed,
+tests/a_copied_class_keeping_its_own_function_value_is_freed, tests/function_value_read_through_a_type_is_freed,
+tests/a_cycle_through_a_function_that_also_takes_null_is_freed.
 
 ## A store into an object no object holds closes no cycle
 
@@ -1791,6 +1903,32 @@ objects) take it from the allocation instead.
 program with more than 30000 classes. What a user can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
 
+## A class word takes two bytes
+
+An object whose class word something reads keeps it, and a class number is at most 30000: the word is the object's
+first 2 bytes, and the 6 after it hold attributes. An attribute of 4 bytes goes to offset 4, a `Boolean` or an enum
+to 2 or 3, before any room past the count is taken, so most objects with a word and one small attribute are 8 bytes
+smaller, as if they had none.
+
+```spite
+var name: String
+var line: Integer
+var is_written = false
+```
+
+An object of this class is its class word, `is_written` and `line` in the first 8 bytes, its count and the pointer to
+`name`: 24 bytes, a 32-byte block with its tag, where it was 32 and 40. A `String` and a `Buffer` are laid out the
+same way: a `String` is 24 bytes (its mark at 2, its length at 4), and a `Buffer` 32 (its marks at 2 and 3, its count
+of bytes at 4), so [a text's block](#short-text-lives-inside-its-string) is 16 bytes smaller and a `Buffer`'s 8.
+
+The word is written and read through `LoweredProgram.class_word_write` and `class_word_read`, and `Layout`'s packing
+takes 2 bytes for it instead of 8. The passes that follow a class word (known headers, the frame placement, the
+evaluation while compiling) follow a store of that width.
+
+**When it does not apply:** the same builds as above, which keep every layout and a word of 8 bytes, the `Spite.`
+classes, whose attributes stay where the runtime reads them, and a member several classes keep at one shared offset,
+which is placed past the count. What a user can observe: the memory.
+
 ## A singleton still held at exit outlives its turn
 
 At exit the singletons are let go of newest first, after the ones that use them on their way out
@@ -2026,7 +2164,7 @@ func Inventory() {
 ```
 
 `String` holds the inflection tables (`irregulars`, `uncountables`) beside its buffer and length. This program
-never pluralizes, so no text carries them: a text is 32 bytes, its buffer and its length, and making one runs only
+never pluralizes, so no text carries them: a text is 24 bytes, its buffer and its length, and making one runs only
 those two defaults.
 
 ## Attributes nothing writes are rebuilt where read
@@ -2132,7 +2270,7 @@ nothing but the time.
 changes them by reopening `String` and declaring the attribute again. Every text is a `String`, so the compiler
 never stores them, or any other attribute of `String` but its buffer and its length, in a text: one no use reads
 is left out, and one that is read is rebuilt wherever it is read, as the receiver of a call, in a reflection walk,
-through a union or in a loop. A text is 32 bytes whether the program inflects words or not, and `pluralize()`
+through a union or in a loop. A text is 24 bytes whether the program inflects words or not, and `pluralize()`
 builds the table once per word it inflects, as a function answering the table would. Each read answers a table
 of its own, so changing the table a read answered changes only that copy. A program that writes one of them,
 or whose reopened default is more than literals, is refused, because each text would then carry the tables and
@@ -2949,7 +3087,7 @@ twice the bytes held.
 
 ## An empty list holds no room of its own
 
-A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 88 bytes: its header,
+A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 80 bytes: its header,
 its counts and 48 bytes of room for short contents. Most lists a program makes are never given an item (an empty
 list of parameters, of joins, of notes kept in case): in the compiler's own `--validate-unreached` 6.9 of its 7.7 million live
 lists were empty at the peak, and their buffers were 0.66 of its 2.3 GB of objects. Every list made with `List()`
@@ -4299,6 +4437,32 @@ observer the same way: a call through a function value inside it reaches nothing
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
 lose their proofs.
+
+## A class no piece watches tells nobody
+
+A brace reading through a `type` makes every class of the program with that `type`'s members able to tell its writes
+([markup.md](../../documentation/markup.md#an-object-held-as-a-type)), and which of them are given to the `type` is known
+once the program is built. A class whose `jsx_watch_writes` no reached function calls has nobody in its hidden
+`_jsx_writes`, so `HighIntermediaryRepresentation.UntoldObservers` lists its `_jsx_tell` beside the observers nothing
+subscribes to, and `unsubscribed_observers` leaves out each call of it, then the attribute `_jsx_writes` with its default.
+A write to such a class is the plain store again and its objects are as large as before (mortaro/spite#1195). What runs
+before the pass (`Assignments`, `Building.Facts`) reads such a call as reaching nothing, so it undoes no proof and
+makes nobody wait. A build that inspects the running program keeps it, as it keeps every observer.
+
+## A move in a tree nobody hears walks nothing
+
+Placing an object in a tree, moving it or taking it out runs `TreeNode._tell_the_move`, which walks from the place up to
+the root and through the whole moved branch, looking for a node some piece listens to. A piece listens by subscribing to the
+node's `_watchers`, an `Observer`. When no reached function calls that `Observer`'s `subscribe`, no node can have a
+listener, so `HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside it, and
+`unsubscribed_observers` leaves out each call of it: `append_child`, `insert_child`, `remove_from_parent` and
+`remove_children` walk nothing for a listener, whatever the size of the branch. `unreached_functions` then leaves out the
+walks, and the nodes lose the `_watchers` attribute. It is decided while compiling, per tree type (`TreeNode<Spite.Tree.Placed>`,
+`TreeNode<Slop.Component>`): one brace over a lookup keeps the walks of every tree of its type (mortaro/spite#1210).
+
+The walk stays when leaving it out could be seen: when a class of the program answers its `node` with a `get_node` of
+its own, since the walk calls it, and when the program replaces a function of `TreeNode`, `List`, `Observer` or
+`Buffer`. A build a later save or a prompt can add a listener to (`--development`, `--hot-reload`, `--repl`) keeps it too.
 
 ## A change is made only for an observer someone subscribed to
 
@@ -6284,7 +6448,10 @@ and calls the function directly. A `map` makes its answer list first and fills i
 first element's answer, computed in order; each later position then writes its answer into its own slot
 (`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
 handed to the position-loop banding, and only when it bands does it replace the call; otherwise the call to the
-library's `each` or the compiler's `_map_to_` stays exactly as it was.
+library's `each` or the map member stays exactly as it was. A map is known by the shape of its member's loop, never
+by its name (`map_loops.spite`, mortaro/spite#953): a new list, a walk over the positions (`_read_value`) or a
+range's values (`_reaches`, `step`), the given function's answer appended, the list returned. The member the
+compiler writes for `map` is that loop, and so is one a reopening of `List` writes the same way.
 
 **When it pays.** As for any loop over positions: the function must weigh 256 or more, and the walk runs in bands
 only from the count at which the work per band reaches a million (and never under 64 elements). Below it the driver
@@ -6588,6 +6755,22 @@ pattern selection `equals` fits, and the tables a class keeps while running. A l
 every class of the compiler; making their 580 given `equals` made the compiler's `--validate-unreached` 6 times slower
 (mortaro/spite#674), mostly through [the set proof](#a-list-used-as-a-set-keeps-a-hash-index), which read their
 list comparisons as writes.
+
+## A class lists its functions in one order
+
+A class's functions are listed in six places: the `.functions` an object and a class answer while running, a walk over
+them, a lookup by a name or a pattern, a count, and a list known while compiling. All ask `ListedFunctions.of`, which
+answers the functions the class writes, then each attribute's `get_` and `set_`, then what the class is given
+(`equals`, `copy`, `deep_copy`): the order the class's own text has once the compiler has written its members into it.
+
+A setter or getter that a template stands for (`set_attribute(attribute: AttributeDeclaration, ...)`) has no text, and
+its function is made when something names it. The listing makes it, in its attribute's place. Read from the made
+functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
+its object could list different functions (mortaro/spite#1208).
+
+**What a program can observe:** every listing of a class names the same functions, called or not.
+
+**Checked by:** tests/every_listing_names_the_setters_of_a_template, tests/function_values.
 
 ## A listed equals is built when something calls it
 

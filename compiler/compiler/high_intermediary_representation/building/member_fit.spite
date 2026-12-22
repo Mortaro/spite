@@ -319,25 +319,19 @@ func has_its_own_type(expression: Compiler.Expression?): Boolean {
 }
 
 func own_type_of(expression: Compiler.Expression): Model.Type {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        return context.text()
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        if expression.kind == 'integer_literal' {
-            return whole_type_of(expression.text)
-        }
-        if expression.kind == 'decimal_literal' {
-            return context.scalar_type("Float")
-        }
-        if expression.kind == 'keyword_true' or expression.kind == 'keyword_false' {
-            return context.boolean()
-        }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and expression.kind == 'integer_literal' {
+        return whole_type_of(expression.text)
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
         var operand = expression.operand
         if operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
             return own_type_of(operand)
         }
+    }
+    var literal_arguments = LiteralArguments(context, values)
+    var written_type = literal_arguments.literal_type_of(expression)
+    if written_type {
+        return written_type
     }
     return told(expression)
 }

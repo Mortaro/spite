@@ -1,0 +1,27 @@
+var console = Console()
+var build = Build()
+
+func DesugaredEqualsKeepsWhatCallsNoFunction() {
+    var toolbox = Toolbox()
+    var other = toolbox.copy()
+    var is_equal = toolbox == other
+    console.print("equal", is_equal)
+    var printed_path: Path? = "{build.program}/.spite/desugared_equals/toolbox.spite"
+    crash printed_path
+    var printed = File(printed_path)
+    var text = printed.read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    lines.each(show_the_comparison)
+}
+
+func show_the_comparison(line: String) {
+    fallback line.contains("this === other")
+    var compared = line.split(" and ")
+    compared.each(show_one)
+}
+
+func show_one(compared: String) {
+    var shown = compared.trimmed
+    console.print(shown)
+}

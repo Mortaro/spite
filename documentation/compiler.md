@@ -645,7 +645,8 @@ operator calls is written as that call.
 - `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`.
 
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
-(`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.
+(`shape.class == Circle`), the `==` by which a class's given `equals` compares an attribute that holds a singleton, an
+enum, a union, a `type` or a function value, and the storage `attributes["age"].value`, which the accessors themselves read and write.
 Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append_child(twin_6)`, a
 `_children_of_twin_6` function for its children), a live block as the `_live_*` attributes and functions that keep it
 current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`

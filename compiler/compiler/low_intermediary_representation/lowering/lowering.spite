@@ -6,6 +6,8 @@ var waits: HighIntermediaryRepresentation.Waits? = null
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
 var counts_like_the_running = false
+var kept_foreign_sites = List<String>()
+var kept_foreign_site_numbers = List<Long>()
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
@@ -174,6 +176,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     var freeing = Freeing(high, layout, program, singleton_slots)
     freeing.lower_the_release()
     if program.reports_faults {
+        keep_the_running_sites()
         lower_the_fault_handler()
         lower_the_site_texts()
     }
@@ -305,11 +308,12 @@ func write_the_work() {
 
 # ../../../../documentation/repl.md#the-wire-protocol
 func reads_the_live_memory(): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
-        if key == "Program.live_allocations" or key == "Program.live_bytes" {
+        if key == "Program.{library_members.program_live_allocations}" or key == "Program.{library_members.program_live_bytes}" {
             return true
         }
         index = index + 1
@@ -735,7 +739,7 @@ func lower_the_start() {
         check_the_settings(lowering, high.settings_check)
     }
     var entry_key = high.model.entry
-    var object = lowering_values.make_object(entry_key)
+    var object = made_entry(lowering_values, entry_key)
     additions.start_the_reload_point(this, lowering, object)
     var code = lowering.constant(0)
     if high.entry {
@@ -1182,6 +1186,21 @@ func lower_the_unhandled_fault() {
     program.lowered_functions.append(handling.state.function)
 }
 
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keep_the_running_sites() {
+    var index = 0
+    while index < kept_foreign_sites.count {
+        var kept = kept_foreign_sites[index]
+        var number = kept_foreign_site_numbers[index]
+        crash number.class == Long
+        if not program.foreign_site_numbers.contains(number) {
+            program.foreign_sites.append(kept)
+            program.foreign_site_numbers.append(number)
+        }
+        index = index + 1
+    }
+}
+
 func lower_the_site_texts() {
     var texts_state = FunctionLoweringState()
     texts_state.start_from(layout, program, singleton_slots)
@@ -1258,6 +1277,14 @@ func check_the_settings(lowering: FunctionLowering, check: Model.FunctionModel) 
     lowering.emit(called)
 }
 
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func made_entry(lowering_values: Values, entry_key: String): Integer {
+    if high.entry {
+        return lowering_values.make_object_with(entry_key, "")
+    }
+    return lowering_values.make_object(entry_key)
+}
+
 func call_the_entry(lowering: FunctionLowering, object: Integer, entry: Model.FunctionModel): Integer {
     var arguments = List<Integer>()
     arguments.append(object)
@@ -1302,6 +1329,7 @@ func note_the_program_thread(lowering: FunctionLowering) {
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func frees_cycles_at_the_end(): Boolean {
+    var language_names = Model.LanguageNames()
     if program.header.frees_every_cycle_at_the_end() or program.settings.frees_every_cycle_at_the_end {
         return true
     }
@@ -1311,7 +1339,7 @@ func frees_cycles_at_the_end(): Boolean {
         var key = keys[index]
         var class_model = layout.program.class_named(key)
         if class_model {
-            var dropping = class_model.function_named("drop")
+            var dropping = class_model.function_named(language_names.drop_name)
             if dropping {
                 return true
             }

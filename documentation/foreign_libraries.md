@@ -711,8 +711,9 @@ object that holds a `ForeignCallback` is a compile error at the call: a copy wou
 deep copy would make a second callback C was never given. `copy()` is refused when the class's own attributes
 hold one (`ForeignCallback`, `ForeignCallback?`, or as a type argument, `List<ForeignCallback>`); `deep_copy()`
 also when any class it would reach through attributes, lists, unions or a `type` holds one, stopping at a class
-that declares its own `deep_copy()`. The words name the class and the attribute; make another object, which
-registers its own callback, instead:
+that declares its own `deep_copy()`. The same holds for a copy taken as a function value (`var copier = listener.copy`)
+and for one called on a union with such a class among its members. The words name the class and the attribute; make
+another object, which registers its own callback, instead:
 
 ```text
 error: a copy of Listener would share the C registration in '_ticking': C calls back the one object that registered it, so make another Listener instead of copying this one

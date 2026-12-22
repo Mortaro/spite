@@ -32,6 +32,7 @@ func PieceForms(high: HighIntermediaryRepresentation.HighProgram, starting_text_
 }
 
 func compared_of(operation: String, shape: String): Model.FunctionModel {
+    var language_names = Model.LanguageNames()
     var name = "_{operation}_pieces_{shape}"
     var known = text_model.function_named(name)
     if known {
@@ -44,13 +45,13 @@ func compared_of(operation: String, shape: String): Model.FunctionModel {
     }
     add_the_pieces(made, shape)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    if operation == "equals" {
+    if operation == language_names.equals_name {
         body = equals_body(ending, shape)
     }
     if operation == "starts_with" {
         body = starts_with_body(ending, shape)
     }
-    if operation == "contains" {
+    if operation == language_names.contains_name {
         body = contains_body(ending, shape)
     }
     if operation == "holds" {
@@ -374,12 +375,13 @@ func long_number(number: Long): Compiler.Value {
 }
 
 func code_at(position: Compiler.Value): Compiler.Value {
-    var room = text_model.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var room = text_model.attribute_named(library_members.buffer)
     crash room
     var receiver = forms.own()
     var buffer = HighIntermediaryRepresentation.Values.AttributeRead(receiver, room)
     var buffer_model = context.class_of(room.attribute_type)
-    var reading = buffer_model.function_named("_read_byte_at")
+    var reading = buffer_model.function_named(library_members.buffer_read_byte_at)
     crash reading
     var arguments = List<Compiler.Value>()
     arguments.append(position)

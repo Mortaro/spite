@@ -125,6 +125,7 @@ func drain_a_list(
     list_type: Model.Type,
     list_class: Model.ClassModel,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var table_name = parted.table_name(name)
     var place_name = "{table_name}$place"
     var got_name = "{table_name}$got"
@@ -141,14 +142,14 @@ func drain_a_list(
     var from = number(0)
     declare(each_part, at_name, from)
     var each_item = HighIntermediaryRepresentation.Statements.Block(0)
-    var reading = list_class.function_named("_read_value")
+    var reading = list_class.function_named(library_members.list_read_value)
     crash reading
     var got = read(got_name, list_type)
     var at = read(at_name, integer)
     var at_arguments = List<Compiler.Value>()
     at_arguments.append(at)
     var item = HighIntermediaryRepresentation.Values.Call(reading, got, at_arguments, "", "")
-    var appending = list_class.function_named("append")
+    var appending = list_class.function_named(library_members.list_append)
     crash appending
     var target = read(name, list_type)
     var item_arguments = List<Compiler.Value>()
@@ -157,7 +158,7 @@ func drain_a_list(
     var appended_one = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
     each_item.statements.append(appended_one)
     step(each_item, at_name)
-    var length = list_class.attribute_named("_length")
+    var length = list_class.attribute_named(library_members.length)
     crash length
     var counted_got = read(got_name, list_type)
     var count = HighIntermediaryRepresentation.Values.AttributeRead(counted_got, length)

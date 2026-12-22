@@ -32,6 +32,7 @@ func renew_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var place = 0
     while place < block.statements.count {
         renew_at(block, place)
+        fallback place < block.statements.count
         var statement = block.statements[place]
         renew_inside(statement)
         place = place + 1
@@ -71,14 +72,20 @@ func renew_at(block: HighIntermediaryRepresentation.Statements.Block, place: Int
     }
     var loop = block.statements[loop_place]
     fallback loop and loop.class == HighIntermediaryRepresentation.Statements.While
-    var condition = loop.condition
-    fallback condition and condition.class == HighIntermediaryRepresentation.Values.MachineOperation
-    fallback condition.operator == 'less' and is_a_whole_number(condition.left)
-    fallback is_named(condition.left) and is_steady(condition.right, condition.left, cleared.receiver)
-    fallback nothing_moves_the_places(cleared, condition)
-    fallback refills_with_new_lists(loop.body, cleared, condition.left)
-    crash condition.left and condition.right and clearing
-    block.statements[loop_place] = renewal(loop, condition, condition.left, condition.right, clearing, cleared)
+    fallback loop.condition and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback loop.condition.operator == 'less' and is_a_whole_number(loop.condition.left)
+    fallback is_named(loop.condition.left) and is_steady(loop.condition.right, loop.condition.left, cleared.receiver)
+    fallback nothing_moves_the_places(cleared, loop.condition)
+    fallback refills_with_new_lists(loop.body, cleared, loop.condition.left)
+    crash loop.condition.left and loop.condition.right and clearing
+    block.statements[loop_place] = renewal(
+        loop,
+        loop.condition,
+        loop.condition.left,
+        loop.condition.right,
+        clearing,
+        cleared,
+    )
     block.statements.remove_at(place)
 }
 
@@ -89,13 +96,12 @@ func called_alone(
 ): HighIntermediaryRepresentation.Values.Call? {
     fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback not statement.waited
-    var call = statement.value
-    fallback call and call.class == HighIntermediaryRepresentation.Values.Call
-    fallback call.function.name == name and call.arguments.count == argument_count
-    fallback is_named(call.receiver)
-    var listing = program.model.class_named(call.function.owner)
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.value.function.name == name and statement.value.arguments.count == argument_count
+    fallback is_named(statement.value.receiver)
+    var listing = program.model.class_named(statement.value.function.owner)
     fallback listing and holds_quiet_lists(listing)
-    return call
+    return statement.value
 }
 
 func holds_quiet_lists(listing: Model.ClassModel): Boolean {
@@ -122,9 +128,10 @@ func is_a_quiet_list(model: Model.ClassModel): Boolean {
 }
 
 func may_tell_a_subscriber(of_type: Model.Type): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback of_type.kind == 'object'
     var held = program.model.class_named(of_type.name)
-    fallback held and held.function_named("notify")
+    fallback held and held.function_named(library_members.observer_notify)
     return not program.unsubscribed_observers.contains(held.key)
 }
 
@@ -193,15 +200,14 @@ func refills_with_new_lists(
     fallback body.statements.count == 3
     var making = body.statements[0]
     fallback making and making.class == HighIntermediaryRepresentation.Statements.Declare
-    var made = making.value
-    fallback made and made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback made.arguments.is_empty and not made.constructor and made.foreign_place.is_empty
+    fallback making.value and making.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback making.value.arguments.is_empty and not making.value.constructor and making.value.foreign_place.is_empty
     var appended = called_alone(body.statements[1], "append", 1)
     fallback appended and appended.function.owner == cleared.function.owner
     fallback places.is_the_same(appended.receiver, cleared.receiver)
     var given = appended.arguments[0]
     fallback given and given.class == HighIntermediaryRepresentation.Values.LocalRead
-    fallback given.name == making.name and given.value_type.name == made.value_type.name
+    fallback given.name == making.name and given.value_type.name == making.value.value_type.name
     return steps_by_one(body.statements[2], counter)
 }
 
@@ -221,9 +227,8 @@ func steps_by_one(statement: Compiler.Statement?, counter: Compiler.Value?): Boo
 func adds_one_to(value: Compiler.Value?, counter: Compiler.Value): Boolean {
     fallback value and value.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback value.operator == 'add' and places.is_the_same(value.left, counter)
-    var step = value.right
-    fallback step and step.class == HighIntermediaryRepresentation.Values.WholeNumber
-    return step.number == 1
+    fallback value.right and value.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return value.right.number == 1
 }
 
 func renewal(
@@ -242,6 +247,7 @@ func renewal(
     var rooms = HighIntermediaryRepresentation.Building.RoomForms(context, values)
     var bound_again = rooms.again(bound)
     var counted = rooms.again(counter)
+    crash cleared.receiver
     var renewed = rooms.again(cleared.receiver)
     var finished = rooms.again(bound)
     crash bound_again and counted and renewed and finished

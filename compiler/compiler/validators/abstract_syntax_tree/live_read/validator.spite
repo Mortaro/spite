@@ -52,14 +52,37 @@ func check_the_watched_classes(file: AbstractSyntaxTree.Shapes.SourceFile): Vali
         if written.is_empty {
             text = "a brace of '{class_name}' reads through '{root}', whose type is not written where the compiler can read it: it does not run again when that object is written"
         }
+        if written == "()" {
+            text = "a brace of '{class_name}' reads '{root}', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written"
+        }
         note(file, 0, text)
         index = index + 1
     }
     return gathered
 }
 
+# ../../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func check_a_half_heard_class(path: String, held_as: String, class_name: String, member: String): Validators.Answer {
+    gathered = Validators.Answer()
+    var text = "a brace reads '{member}' through a '{held_as}', and the compiler cannot follow everything its function in '{class_name}' reads: it may not run again when something only that function reads is written"
+    note_in(path, 0, text)
+    return gathered
+}
+
+# ../../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func check_a_deaf_class(path: String, held_as: String, class_name: String): Validators.Answer {
+    gathered = Validators.Answer()
+    var text = "a brace reads through a '{held_as}', and the compiler cannot hear a write to a '{class_name}' given to it: it does not run again when that object is written"
+    note_in(path, 0, text)
+    return gathered
+}
+
 func note(file: AbstractSyntaxTree.Shapes.SourceFile, line: Integer, text: String) {
-    var problem = Diagnostics.Problem(file.path, line, text)
+    note_in(file.path, line, text)
+}
+
+func note_in(path: String, line: Integer, text: String) {
+    var problem = Diagnostics.Problem(path, line, text)
     problem.is_note = true
     gathered.notes.append(problem)
 }
