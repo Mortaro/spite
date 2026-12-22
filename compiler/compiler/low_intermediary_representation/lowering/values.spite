@@ -541,6 +541,15 @@ func lower_operation(operation: HighIntermediaryRepresentation.Values.MachineOpe
     return left
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func compares_integers(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    crash operation.left
+    crash operation.right
+    var meanings = Meanings()
+    var is_left_an_integer = meanings.fits_an_integer(operation.left.value_type)
+    return is_left_an_integer and meanings.fits_an_integer(operation.right.value_type)
+}
+
 func operation_link_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.MachineOperation? {
     fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback value.operator != 'and' and value.operator != 'or' and not value.is_folded
@@ -570,6 +579,7 @@ func operated(
             right.value,
             is_signed,
         )
+        compared.compares_integers = compares_integers(operation)
         lowering.emit(compared)
         counting.discard(left, operand_type)
         crash operation.right

@@ -87,8 +87,9 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
         return
     }
     var format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
-    var wide_true = guard_translating.is_a_wide_lane(selecting.when_true)
-    var wide_false = guard_translating.is_a_wide_lane(selecting.when_false)
+    var only_low_halves_count = not state.read_past_an_integer.contains(target)
+    var wide_true = guard_translating.needs_a_wide_lane(selecting.when_true, only_low_halves_count)
+    var wide_false = guard_translating.needs_a_wide_lane(selecting.when_false, only_low_halves_count)
     if wide_true or wide_false {
         format = 'whole_64'
     }
@@ -96,32 +97,13 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
     var kept = lanes.lane_in(selecting.when_false, format, false)
     var condition = lanes.lane_in(selecting.condition, format, true)
     if not state.failed {
-        var zero = zero_lane(format)
+        var zero = lanes.number_lane(0, format)
         var mask = whole_step('subtract', format, zero, condition)
         var differing = whole_step('bits_xor', format, picked, kept)
         var masked = whole_step('bits_and', format, differing, mask)
         var chosen = whole_step('bits_xor', format, kept, masked)
         lanes.set_lane(target, chosen)
     }
-}
-
-func zero_lane(format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
-    var lanes = Lanes(state)
-    var code = lanes.format_code(format)
-    var key: Long = -1000000000
-    key = key - code
-    if state.broadcast_keys.contains(key) {
-        var held = state.broadcast_keys[key]
-        crash held
-        return held
-    }
-    var lane = lanes.new_lane(format)
-    var step = LowIntermediaryRepresentation.Vector.Step('broadcast', lane)
-    step.format = format
-    step.number = 0
-    state.looping.setup.append(step)
-    state.broadcast_keys[key] = lane
-    return lane
 }
 
 func whole_step(

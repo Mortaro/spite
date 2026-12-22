@@ -1811,6 +1811,44 @@ or appended to by a function the pass calls, still keeps the loop in order.
 
 What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
 
+### A loop in a locked singleton runs in bands under its lock
+
+```spite
+singleton
+
+var names = List<String>()
+var chooser = Chooser("")
+
+func keep_the_chosen(): Integer {
+    var kept = List<String>()
+    var index = 0
+    while index < names.count() {
+        var name = names[index]
+        if chooser.takes(name) {
+            kept.append(name)
+        }
+        index = index + 1
+    }
+    return kept.count()
+}
+```
+
+When a singleton takes its lock, `keep_the_chosen` holds it for its whole call, and its loop still runs in bands:
+the bands work for the call that holds the lock, so they read `names` and `chooser` without taking it again, and
+every other thread waits for the call as before. When a band would take a lock that may be held while the loop
+runs, such as by calling another function of the same singleton, or when a pass changes the singleton, the loop runs
+in order on the thread that started it: a band on another thread could wait for a lock that thread holds. A lock may
+be held while the loop runs when some function that takes it reaches the loop, through any calls, other locks'
+functions and callbacks included. A lock none of whose functions reaches the loop, such as the one a failing
+`fallback` or check reports under, or the console's, keeps the bands: a band waits for it at most while another
+thread finishes such a call, which never waits for the band.
+[proofs.md](proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs) states the rule.
+
+What you can observe: the time and the same output. `--optimization-report` names a loop run in order for this
+under "Loops run in order", and the singleton's line under "Singletons other threads reach" names each function
+whose loop runs its bands under the lock it holds: ``the bands of a loop in `keep_the_chosen` run under the lock it
+holds``.
+
 ### Calls in a row that only compute a number run at once
 
 ```spite

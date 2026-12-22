@@ -1,44 +1,142 @@
 var paths = List<String>()
 var lines = List<Integer>()
 var texts = List<String>()
+var held = Dictionary<String, Boolean>()
+var by_path = Dictionary<String, List<Integer>>()
+var path_order = List<String>()
+var is_in_order = true
 var title: String
 
 func Section(starting_title: String) {
     title = starting_title
 }
 
+# ../../../documentation/architecture.md#the-optimisation-report-sorts-each-section-once
 func add(path: String, line: Integer, text: String) {
-    fallback not holds(path, line, text)
+    var key = "{path}\n{line}\n{text}"
+    fallback not held.contains(key)
+    held[key] = true
+    var place = paths.count()
+    var known = by_path[path]
+    if known {
+        known.append(place)
+    } else {
+        var first = List<Integer>()
+        first.append(place)
+        by_path[path] = first
+        path_order.append(path)
+    }
+    paths.append(path)
+    lines.append(line)
+    texts.append(text)
+    is_in_order = false
+}
+
+# ../../../documentation/architecture.md#the-optimisation-report-sorts-each-section-once
+func put_in_order() {
+    fallback not is_in_order
+    is_in_order = true
+    var sorted_paths = sorted_texts(path_order)
+    var ordered_paths = List<String>()
+    var ordered_lines = List<Integer>()
+    var ordered_texts = List<String>()
+    var path_index = 0
+    while path_index < sorted_paths.count() {
+        var path = sorted_paths[path_index]
+        var places = by_path[path]
+        crash places
+        var by_line = places.sort_by(line_at)
+        var index = 0
+        while index < by_line.count() {
+            var place = by_line[index]
+            var line = lines[place]
+            var text = texts[place]
+            crash line
+            crash text
+            ordered_paths.append(path)
+            ordered_lines.append(line)
+            ordered_texts.append(text)
+            index = index + 1
+        }
+        path_index = path_index + 1
+    }
+    paths = ordered_paths
+    lines = ordered_lines
+    texts = ordered_texts
+    by_path.clear()
     var place = 0
-    while place < texts.count() and comes_before(place, path, line) {
+    while place < paths.count() {
+        var path = paths[place]
+        var known = by_path[path]
+        if known {
+            known.append(place)
+        } else {
+            var first = List<Integer>()
+            first.append(place)
+            by_path[path] = first
+        }
         place = place + 1
     }
-    paths.insert(place, path)
-    lines.insert(place, line)
-    texts.insert(place, text)
+    path_order = sorted_paths
 }
 
-func holds(path: String, line: Integer, text: String): Boolean {
-    var index = 0
-    while index < texts.count() {
-        var held_path = paths[index]
-        var held_line = lines[index]
-        var held_text = texts[index]
-        if held_path == path and held_line == line and held_text == text {
-            return true
+func line_at(place: Integer): Integer {
+    var line = lines[place]
+    crash line
+    return line
+}
+
+# ../../../documentation/architecture.md#the-optimisation-report-sorts-each-section-once
+func sorted_texts(unsorted: List<String>): List<String> {
+    var sorted = unsorted.copy()
+    var spare = unsorted.copy()
+    var width = 1
+    while width < sorted.count() {
+        var start = 0
+        while start < sorted.count() {
+            merge_runs(sorted, spare, start, width)
+            start = start + width * 2
         }
-        index = index + 1
+        var swapped = sorted
+        sorted = spare
+        spare = swapped
+        width = width * 2
     }
-    return false
+    return sorted
 }
 
-func comes_before(place: Integer, path: String, line: Integer): Boolean {
-    var held_path = paths[place]
-    var held_line = lines[place]
-    crash held_path
-    crash held_line
-    if held_path == path {
-        return held_line <= line
+func merge_runs(from: List<String>, into: List<String>, start: Integer, width: Integer) {
+    var middle = start + width
+    var end = start + width * 2
+    if middle > from.count() {
+        middle = from.count()
     }
-    return held_path < path
+    if end > from.count() {
+        end = from.count()
+    }
+    var left = start
+    var right = middle
+    var place = start
+    while place < end {
+        var takes_left = left < middle
+        if takes_left and right < end {
+            var left_text = from[left]
+            var right_text = from[right]
+            crash left_text
+            crash right_text
+            takes_left = not right_text < left_text
+        }
+        if takes_left {
+            var taken_left = from[left]
+            crash taken_left
+            into[place] = taken_left
+            left = left + 1
+        } else {
+            var taken_right = from[right]
+            crash taken_right
+            into[place] = taken_right
+            right = right + 1
+        }
+        place = place + 1
+    }
 }

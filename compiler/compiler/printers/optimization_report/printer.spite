@@ -102,6 +102,7 @@ func add_a_drop_place(site: LowIntermediaryRepresentation.DropSite) {
 }
 
 func add_the_drop_places(written: List<String>) {
+    drops.put_in_order()
     var counted = drops.texts.count()
     written.append("")
     written.append("## {drops.title} ({counted})")
@@ -131,6 +132,7 @@ func add_the_drop_places(written: List<String>) {
 }
 
 func add_a_section(written: List<String>, section: Section) {
+    section.put_in_order()
     var counted = section.texts.count()
     written.append("")
     written.append("## {section.title} ({counted})")
@@ -947,6 +949,15 @@ func add_the_singleton_forms() {
 
 func form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): String {
     var form = lock_form_of(waits, class_key)
+    var holders = waits.holds_the_lock_over_bands(class_key)
+    var index = 0
+    while index < holders.count() {
+        var holder = holders[index]
+        var name = holder.split(".").last()
+        crash name
+        form = "{form}; the bands of a loop in `{name}` run under the lock it holds"
+        index = index + 1
+    }
     if waits.defers_calls_of(class_key) {
         return "{form}; a band writes down its calls that only change it and makes them in order after the join"
     }

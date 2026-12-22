@@ -698,7 +698,8 @@ operand and what it does for the link, from the lowest link up, in the order the
 (`Operators.chained_binary_value`) does so while each link is an ordinary arithmetic operation that reads its left
 side first (no `and` or `or`, no decimal constant, no test of a class or a maybe), the lowering
 (`Values.lower_operation`) while each link is an unfolded operation other than `and` and `or`, and the syntax-tree walk,
-the formatter (`ExpressionPrinter.binary_text`), the rewriting of the passes, the ranges proof, the value walkers of
+the formatter (`ExpressionPrinter.binary_text`, which stops going down at an operand a fix replaces, so the replacement
+is printed), the rewriting of the passes, the ranges proof, the value walkers of
 the passes, proofs and printers (`<walker>_in_a_chain`) and the syntax-tree checks of the builder, the validators and
 the model (`InnerCalls.either_side_holds_a_call`, `ConstructorPaths.mentions_in_a_binary`) for every operation. A check
 that only reads the tree (`Operators.is_a_decimal_constant`) walks its left side in a loop as well. A walker that answers a value for an
@@ -1335,6 +1336,14 @@ a file and never changes its input.
   representations next to the executable, as `<program>.high_ir.txt` and `<program>.low_ir.txt`.
 
 A text that is an identity (a type's key, an instance's name) is not printing: it belongs to the step that owns it.
+
+### The optimisation report sorts each section once
+
+A section of the optimisation report (`printers/optimization_report/section.spite`) keeps its lines in the order they
+were added, with a dictionary of the lines it holds so a repeated line is left out at once, and the line numbers of each
+file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
+the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
+and a sorted insert for every line.
 
 ## Passes
 

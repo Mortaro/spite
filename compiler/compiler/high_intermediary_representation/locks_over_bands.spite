@@ -1,0 +1,255 @@
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+
+var callers = Dictionary<String, List<String>>()
+var roots = List<String>()
+var unguarded = Dictionary<String, Boolean>()
+var held_over_bands = Dictionary<String, List<String>>()
+var in_order = List<String>()
+var in_order_calls = List<String>()
+var in_order_classes = List<String>()
+var reached_while_held = Dictionary<String, Dictionary<String, Boolean>>()
+
+func LocksOverBands(waits: Waits) {
+    note_the_callers(waits)
+    var index = 0
+    while index < waits.started_in_parallel.count() {
+        var root = waits.started_in_parallel[index]
+        if waits.is_a_band(root) and not roots.contains(root) {
+            roots.append(root)
+        }
+        index = index + 1
+    }
+    var root_index = 0
+    while root_index < roots.count() {
+        var root = roots[root_index]
+        run_under_the_starters_lock(waits, root)
+        root_index = root_index + 1
+    }
+    root_index = 0
+    while root_index < roots.count() {
+        var root = roots[root_index]
+        order_what_waits_on_a_held_lock(waits, root)
+        root_index = root_index + 1
+    }
+}
+
+func note_the_callers(waits: Waits) {
+    var keys = waits.callees.keys()
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        var called = waits.callees[key]
+        crash called
+        var called_index = 0
+        while called_index < called.count() {
+            var callee = called[called_index]
+            note_a_caller(callee, key)
+            called_index = called_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func note_a_caller(callee: String, caller: String) {
+    var known = callers[callee]
+    if known {
+        if not known.contains(caller) {
+            known.append(caller)
+        }
+        return
+    }
+    var first = List<String>()
+    first.append(caller)
+    callers[callee] = first
+}
+
+func stem_of(root: String): String {
+    var parts = root.split("$")
+    crash parts.remove_last()
+    return parts.join("$")
+}
+
+func is_a_piece(key: String, stem: String): Boolean {
+    return key == stem or key.starts_with("{stem}$")
+}
+
+func runs_under_its_starters_lock(key: String): Boolean {
+    return unguarded.contains(key)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func starters_of(root: String): List<String> {
+    var found = List<String>()
+    var stem = stem_of(root)
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(root)
+    while not waiting.is_empty() {
+        var key = waiting.remove_last()
+        crash key
+        if not seen.contains(key) {
+            seen[key] = true
+            if is_a_piece(key, stem) {
+                add_the_callers(key, waiting)
+            } else if not found.contains(key) {
+                found.append(key)
+            }
+        }
+    }
+    return found
+}
+
+func run_under_the_starters_lock(waits: Waits, root: String) {
+    var owner_key = waits.owner_of(root)
+    fallback every_starter_holds(waits, root, owner_key)
+    var stem = stem_of(root)
+    var pieces = List<String>()
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(root)
+    while not waiting.is_empty() {
+        var key = waiting.remove_last()
+        crash key
+        if not seen.contains(key) and is_a_piece(key, stem) {
+            seen[key] = true
+            fallback not waits.writes(key, owner_key)
+            if waits.owner_of(key) == owner_key and waits.is_locked(key) {
+                fallback waits.is_reading_first(key)
+                pieces.append(key)
+            }
+            waits.add_the_callees(key, waiting)
+        }
+    }
+    var index = 0
+    while index < pieces.count() {
+        var piece = pieces[index]
+        unguarded[piece] = true
+        index = index + 1
+    }
+    fallback not pieces.is_empty()
+    note_the_holders(owner_key, root)
+}
+
+# ../../../documentation/optimizations.md#a-loop-in-a-locked-singleton-runs-in-bands-under-its-lock
+func note_the_holders(owner_key: String, root: String) {
+    if not held_over_bands.contains(owner_key) {
+        var made = List<String>()
+        held_over_bands[owner_key] = made
+    }
+    var holders = held_over_bands[owner_key]
+    crash holders
+    var starters = starters_of(root)
+    var index = 0
+    while index < starters.count() {
+        var starter = starters[index]
+        if not holders.contains(starter) {
+            holders.append(starter)
+        }
+        index = index + 1
+    }
+}
+
+func holders_of(class_key: String): List<String> {
+    var holders = held_over_bands[class_key]
+    if holders {
+        return holders
+    }
+    return List<String>()
+}
+
+func every_starter_holds(waits: Waits, root: String, owner_key: String): Boolean {
+    var starters = starters_of(root)
+    fallback not starters.is_empty()
+    var index = 0
+    while index < starters.count() {
+        var starter = starters[index]
+        fallback waits.owner_of(starter) == owner_key and holds_its_lock(waits, starter)
+        index = index + 1
+    }
+    return true
+}
+
+func holds_its_lock(waits: Waits, key: String): Boolean {
+    fallback not unguarded.contains(key) and waits.is_locked(key) and not waits.is_reading_first(key)
+    var parts = key.split(".")
+    var name = parts.remove_last()
+    crash name
+    var owner_name = parts.last()
+    crash owner_name
+    return name != owner_name
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
+    var unseen_start = not callers.contains(root)
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(root)
+    while not waiting.is_empty() {
+        var key = waiting.remove_last()
+        crash key
+        if not seen.contains(key) {
+            seen[key] = true
+            var owner_key = waits.owner_of(key)
+            var takes_a_lock = not unguarded.contains(key) and waits.is_locked(key)
+            if takes_a_lock and (unseen_start or can_be_held_over(waits, owner_key, root)) {
+                in_order.append(root)
+                in_order_calls.append(key)
+                in_order_classes.append(owner_key)
+                return
+            }
+            waits.add_the_callees(key, waiting)
+        }
+    }
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func can_be_held_over(waits: Waits, class_key: String, root: String): Boolean {
+    var reached = reached_while_held[class_key]
+    if not reached {
+        var found = reached_from_the_lock(waits, class_key)
+        reached_while_held[class_key] = found
+        return found.contains(root)
+    }
+    return reached.contains(root)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func reached_from_the_lock(waits: Waits, class_key: String): Dictionary<String, Boolean> {
+    var reached = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    var keys = waits.callees.keys()
+    var index = 0
+    while index < keys.count() {
+        var key = keys[index]
+        if waits.owner_of(key) == class_key and waits.is_locked(key) {
+            waiting.append(key)
+        }
+        index = index + 1
+    }
+    var callbacks_added = false
+    while not waiting.is_empty() {
+        var next = waiting.remove_last()
+        crash next
+        if not reached.contains(next) {
+            reached[next] = true
+            waits.add_the_callees(next, waiting)
+            if not callbacks_added and waits.foreign_callers.contains(next) {
+                callbacks_added = true
+                waits.callback_roots.each(waiting.append)
+            }
+        }
+    }
+    return reached
+}
+
+func add_the_callers(key: String, waiting: List<String>) {
+    var calling = callers[key]
+    fallback calling
+    var index = 0
+    while index < calling.count() {
+        var caller = calling[index]
+        waiting.append(caller)
+        index = index + 1
+    }
+}
