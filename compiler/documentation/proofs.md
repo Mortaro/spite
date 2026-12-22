@@ -2267,9 +2267,9 @@ are walked, and only the program's own functions are told of. It runs in every b
   that let-go in a mark of its own.
 - **Reload**: a reload that would stop keeping a pair is refused, since the running program may hold such a parent.
 - **Falls back**: the link reads `null` once the parent is freed, as every back reference does.
-- **Lives in**: `model/kept_parents.spite` (which pairs), `Layout.kept_children`,
+- **Lives in**: `model/parent_pairs.spite` (which pairs), `Layout.kept_children`,
   `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
-  `family_places.spite` (where a place is written) and `family_nearby.spite` (the look that starts at the last place).
+  `family_places.spite` (where a place is written) and `nearby_looks.spite` (the look that starts at the last place).
 - **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
   tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
   tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
