@@ -204,6 +204,9 @@ func can_be_converted(given: Model.Type, wanted: Model.Type): Boolean {
     if is_generic and not given.is_nullable and declares_a_generic_conversion(given, wanted) {
         return true
     }
+    if is_internal and not given.is_nullable and declares_a_generic_conversion(given, wanted) {
+        return true
+    }
     return given_kind and wanted_kind and not given.is_nullable and not is_generic and not is_internal
 }
 
@@ -259,13 +262,16 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
 
 # ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
 func converted_by_a_conversion(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
+    var defaults = DefaultConversions(context, values)
+    if wanted.kind == 'enumeration' and defaults.is_the_buffer(value.value_type) {
+        return enum_read_from_bytes(value, wanted)
+    }
     if wanted.kind == 'enumeration' or wanted.kind == 'union' {
         return converted_by_its_owner(value, wanted)
     }
     fallback wanted.kind == 'object' or wanted.kind == 'scalar'
     var target_type = wanted.present()
     var target = context.class_of(target_type)
-    var defaults = DefaultConversions(context, values)
     var conversion = defaults.conversion_of(target, value.value_type)
     fallback conversion
     var reads_text = value.value_type.kind == 'object' and value.value_type.name == "String"
@@ -287,6 +293,21 @@ func converted_by_a_conversion(value: Compiler.Value, wanted: Model.Type): Compi
         return fitted(present, wanted)
     }
     return fitted(called_conversion, wanted)
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func enum_read_from_bytes(bytes: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    var read_type = wanted.present()
+    var walked = List<Model.Type>()
+    walked.append(read_type)
+    var reader_type = context.resolver.monomorphiser.generic_instance_of("BinaryReader", walked)
+    var collections = Collections(context, values)
+    var reader = collections.made_list(reader_type)
+    var arguments = List<Compiler.Value>()
+    arguments.append(bytes)
+    var calls = Calls(context, values)
+    var read = calls.method_call(reader, "read", arguments)
+    return fitted(read, wanted)
 }
 
 # ../../../../documentation/values_and_types.md#enums
