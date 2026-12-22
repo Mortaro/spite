@@ -1269,11 +1269,35 @@ restarts.
   `Diagnostics.Failure` before it tells an error, prints every such tree and reads each back, writes them only when
   all of them read back, then makes every move `moved_later` kept (a file or folder renamed, the last noted first, so
   what a folder holds moves before the folder), prints the `fixed:` lines and
-  runs the compiler again with the same flags, folder and environment, answering what that run answers (D1833).
-  The number of restarts so far travels in `SPITE_FIX_RESTARTS`; past 8, the compiler names the fix that keeps
-  coming back and crashes.
+  runs the compiler again with the same flags, folder and environment, answering what that run answers (D1833,
+  [below](#one-compiler-runs-the-restarts)). The number of restarts so far travels in `SPITE_FIX_RESTARTS`; past 8, the
+  compiler names the fix that keeps coming back and crashes.
 
 A `fixed:` line names the line the mistake was on in the file that run read.
+
+### One compiler runs the restarts
+
+A fix written once a file is read is read back and fixed again in the same compile (`Fixes.fixed_again`): the next pass
+works on the tree that was read back to check the written file, so nothing is parsed twice, and no later step has read
+the file yet. Every other fix starts the compile over, as a new process with nothing half built.
+
+`Fixes.Restarts` keeps that to one compiler with a program in memory, however many restarts there are:
+
+- **The compiler that was started runs all of them**, one after another, so its exit code, its terminal and Ctrl+C stay
+  the caller's. A compiler it runs finds a file's path in `SPITE_RESTART_REQUEST`. When that compiler needs another
+  start it writes the file and ends; the first one removes the file and runs the next. The file and not an exit code
+  says so, since the program a compile runs may end with any number. A compiler that finds no path, or cannot write the
+  file, runs the others itself.
+- **It lets go of what it built first.** A fix told after reading the program (`Symbols.starts_over`), after building
+  with mistakes found, or after the proofs (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no
+  program, so everything on the way is freed before the next compiler starts (#994).
+
+Three places start over from inside a step and hold what is built until the restarts end, since nothing in the language
+unwinds a step: a mistake that stops a building check while a fix waits (`Failure.stop_every`), a class read for the
+first time while building, and a file someone edited during the compile.
+
+The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server and a round are
+handed an empty path, so a compiler they start runs its own restarts.
 
 `symbols/repeated_declarations.spite` (`Symbols.RepeatedDeclarations`) finds what repeats and decides where each lands
 and whether it can: it needs every file of a root, so the fix runs after `read_the_program`, the first moment every class

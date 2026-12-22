@@ -1,0 +1,89 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/restarted"
+
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func ARestartAfterAFixAnswersWhatTheLastRunAnswers() {
+    make_the_folder()
+    write_the_program("    program.exit(_answer)")
+    var run_flags = ["--release"]
+    tell_a_compile("run", run_flags)
+    write_the_program("    console.print(missing)")
+    var check_flags = ["--check", "--release"]
+    tell_a_compile("check", check_flags)
+}
+
+func tell_a_compile(named: String, flags: List<String>) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var compiling = Process(compiler, flags)
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    var answered = compiling.run()
+    crash answered.class == Integer
+    var output = compiling.read_output_as_string()
+    crash output.class == String
+    var errors = compiling.read_errors_as_string()
+    crash errors.class == String
+    var ran = times(output, "ran 0.5")
+    var fixed = times(errors, ": fixed: ")
+    var refused = times(errors, ": error: ")
+    var left = left_behind()
+    console.print(named, "answered", answered, "ran", ran, "fixed", fixed, "refused", refused, "left", left)
+}
+
+func times(text: String, wanted: String): Integer {
+    var parts = text.split(wanted)
+    return parts.count - 1
+}
+
+func left_behind(): Integer {
+    var made_path: Path? = "{folder}/.spite"
+    crash made_path
+    var made = Directory(made_path)
+    var entries = made.entries()
+    crash entries.class == List<Directory.Entry>
+    var left = 0
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            var is_a_request = entry.path.contains("restart_")
+            if is_a_request or entry.path.ends_with("failed_checks.txt") {
+                left = left + 1
+            }
+        }
+        index = index + 1
+    }
+    return left
+}
+
+func make_the_folder() {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_the_program(ending: String) {
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("var program = Program()")
+    lines.append("")
+    lines.append("var _answer = 75")
+    lines.append("var _ratio: Float = 0.5")
+    lines.append("")
+    lines.append("func Restarted() \{")
+    lines.append("    console.print(\"ran\", _ratio)")
+    lines.append(ending)
+    lines.append("}")
+    lines.append("")
+    var file_path: Path? = "{folder}/restarted.spite"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+}
