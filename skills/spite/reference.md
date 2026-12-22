@@ -43,8 +43,8 @@ spite --player-count=2                  a field the program's spite/build.spite 
 
 **Iterate on the running program, not by rebuilding**. Start it once with a plain `spite` (the development build:
 hot reload, and lines on the first free port from 41000, held from the first try so programs started together never
-share one, printed and written to `.spite/build/<name>.repl_port`;
-D4690) and keep it running. It ends when its constructor returns, unless a client is connected then; `spite
+share one, printed and written to `.spite/build/<name>.repl_port`)
+and keep it running. It ends when its constructor returns, unless a client is connected then; `spite
 --repl-port=4000` stays up after the constructor until a line calls `Program().exit(0)`. The port belongs to that run:
 a run the program starts of its own executable (each test `Test` runs apart) goes on without it (on a given port
 saying `spite: another run of this program serves ...`); a given port another program holds stops the start with
@@ -142,7 +142,7 @@ anywhere is that hiding error, naming both folders and suggesting nothing: give 
 same whole word (`HighBlock`, `HighFunction`, `HighValue`) are moved by the compiler into the folder `high/` and named
 `Block`, `Function`, `Value` (only the program's own classes written in files count, so `spite/function.spite` reopening
 `Function` is fine, and folders never count: `network_client/`, `network_server/`, `network_shared/` side by side are
-fine, D5002). `load "folder"` inside a function loads another package (it takes literal text: a
+fine). `load "folder"` inside a function loads another package (it takes literal text: a
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
 reopens the class: same-named functions, attributes and enums replace (an enum declared again is its whole new
@@ -398,7 +398,7 @@ its read is the error everywhere.
   `Rune(233)` makes one (halting outside Unicode or on a surrogate), `rune.to_string()` its text, which is how it
   prints and sits in `"{rune}"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
   other text halts), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
-- A `String` is immutable (D4090): no function writes into a text, every member answers a new one. A text is an
+- A `String` is immutable: no function writes into a text, every member answers a new one. A text is an
   object, so `second = first` names the same one, and `second = "{second}A"` gives `second` a new text, `first`
   unchanged. Build text by assigning the name again: `text = "{text}{piece}"`, `text = text + piece`, one character
   `text = "{text}{Rune(code)}"`; a join starting with the name it is stored into appends in place while nothing else
@@ -1286,7 +1286,7 @@ its read is the error everywhere.
   that answer nothing, a branch `if wrapped.returns == Nothing` runs `call.call()` and returns.
 - Every call runs through the wrappers: direct, through a function value, a `Call` or a walk. The first in
   `.wrappers` (a `List<Function>` of the wrapper functions) runs first, in the order the compiler reached the appends.
-  Constructors are never wrapped. No decorators or annotations, ever (D4436): only code adds wrappers. A wrapper
+  Constructors are never wrapped. There are no decorators or annotations: only code adds wrappers. A wrapper
   nothing wraps is never compiled, and an unwrapped function costs nothing more.
 - Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), outside a singleton, on a function value, a wrapper without that signature, a target the wrapped class does not
   fit, a wrapper appended to itself.
@@ -1360,7 +1360,7 @@ its read is the error everywhere.
 - A class joins a tree the language keeps by declaring `var node = TreeNode(this)` (a generic library class in
   plain Spite, handed its object; a program writes no tree type: every `TreeNode(this)` written without one is a
   `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
-  its own, `TreeNode<Slop.Component>(this)`; nothing gets `node` without
+  its own, `TreeNode<Ui.Component>(this)`; nothing gets `node` without
   declaring it, and a program's own `TreeNode` is not it). In a class that declares it every tag is placed through `node`, and the
   tag classes declare `node` too: a top-level tag is `node.append_child(child)`, a nested one `holder.node.append_child(child)`
   (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert_child(child, at)` and each run
@@ -1371,9 +1371,7 @@ its read is the error everywhere.
   answer the tree's type; `find_first_parent(Kind)` (from the parent up), `find_first_child(Kind)` answer `Kind?`, and
   `find_all_parents(Kind)`, `find_direct_children(Kind)`, `find_all_children(Kind)` (anywhere below) a `List<Kind>` in tree order, for a class or a `type` written at
   the call (they take `TreeNode.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
-  other branch left out; a class known only while running cannot make the list: error). The class was `Node` and
-  its lookups `closest`, `parents`, `children_of`, `find`, `find_first`, `find_key`, `contains`, `append`, `insert`,
-  `remove` until D4970: rename them by hand, nothing rewrites them, and `Node` is free for a class of your own. Build a
+  other branch left out; a class known only while running cannot make the list: error). Build a
   tree by hand with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()`, `remove_children(start, count)` (up to `count`
   children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
@@ -1468,7 +1466,7 @@ as `var console = Console()`.
 `print`, `error` and `debug` write their line out at once, so a log redirected to a file shows every line as it
 happens; `write` waits for the next line end, the next `read_line()` or the exit. There is no `flush()`: lines from
 two threads never split each other, and everything is out before an exit, a crash report or a read. A line ends
-with `\n` alone on every system, Windows' console and redirected output included (no `\r\n`, D4803); `read_line()` takes either.
+with `\n` alone on every system, Windows' console and redirected output included (no `\r\n`); `read_line()` takes either.
 An address is an `IpAddress` (IPv4 or IPv6 only, the port a number beside it): `var read: IpAddress = "::1"` (a literal address is read while compiling)
 reads one from text or resolves a host name (`var read: IpAddress? = "example.com"`, its first address, IPv4 first, keeping
 the name for HTTP's `host`; `null` when neither), `"example.com".resolve_ip_addresses(): List<IpAddress>` gives every

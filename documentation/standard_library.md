@@ -117,9 +117,7 @@ what '==' calls: write 'word == "tea"'"). Text built in a loop is linear: `text 
 nothing else holds the text, and copy it once, with room to grow, when something does, so a `String` shared by two
 names never changes under the other one. That is how text is built: a piece, a value in a hole, or one character from
 its Unicode number as a [`Rune`](#rune), `text = "{text}{Rune(code)}"`; bytes read from a file or a socket become
-text through `Buffer.read_as_string()`. `append_code`, which once wrote a byte into a text in place, is private to
-`String` (D4090): calling it is refused with how to build text instead, and it is never rewritten, since the old
-call wrote through every name holding the text and a rewrite would change what the program answers (D4114).
+text through `Buffer.read_as_string()`.
 
 ```gdscript title=text_built_anew/text_built_anew.spite entry
 var console = Console()
@@ -846,7 +844,7 @@ each line when it happens rather than when the program ends. A `write` whose `en
 next read of input or the end of the program. There is no `flush()` to call.
 
 A line break is one line feed, `\n`, on every system: nothing is turned into `\r\n`, so a program writes the same
-bytes on Windows and on Linux, to a terminal, a file or a pipe (D4803), and `read_line()` takes a line ended either way.
+bytes on Windows and on Linux, to a terminal, a file or a pipe, and `read_line()` takes a line ended either way.
 
 A printed line is the one write that answers nothing: if the system refuses it (a closed pipe, a terminal that
 went away), the line is lost, since the place a failure would be reported is the output that just failed.
@@ -1196,8 +1194,8 @@ Every read answers a buffer of its own, as a `Udp.Datagram`'s does, and the numb
 
 ## TLS
 
-TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS
-(D4805): Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
+TLS is TCP with the connection encrypted and the server's identity checked, through the operating system's own TLS:
+Schannel on Windows, and OpenSSL's `libssl.so.3` on Linux, which a Linux build opens through the system's own
 dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 A `Tls.Server` listens and accepts as a `Tcp.Server` does and presents a `Tls.Certificate`; a `Tls.Client` connects,
 checks the server's certificate against the name it asked for and refuses one that does not hold; after that each
@@ -1655,8 +1653,8 @@ generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
 
-A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten
-(D4764): `var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
+A literal of bytes that is the whole value of a `var` with no written type has one right form, so it is rewritten:
+`var bytes = [first_byte, second_byte]` becomes `var bytes = Buffer()` followed by `bytes.append(first_byte)`
 and `bytes.append(second_byte)`, printed as `fixed: these items are bytes, and there is no List<Byte>: bytes are a
 Buffer; made 'bytes' a 'Buffer()' and appended each byte`. Anywhere else (an argument, a returned value, a walk or a
 library file) it stays the error above.
