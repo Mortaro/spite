@@ -43,7 +43,7 @@ Where a program goes parallel shows in the low representation by name (D4432): a
 (`wait on the condition r6, giving back the lock r4 while it waits`), wake (`wake one thread waiting on the condition
 r6`), let a thread go, read the clock and pause with instructions of their own. No system's function (`CreateThread`,
 a futex) is named there: each system writes its own form of them
-([the list](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own)).
+([the list](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own)).
 
 Every drop, free and retain also ends with ` | site: ` and where it comes from: the name it lets go (a local, a
 parameter, an attribute, or `a made Badge` for a value nothing names), the line, and why it happens there, for example

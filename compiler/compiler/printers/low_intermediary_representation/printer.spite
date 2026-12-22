@@ -102,7 +102,7 @@ func fields_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.JoinThread: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.ImportCall: instruction.attributes.each(note_field)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: instruction.attributes.each(note_field)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.CompareExchange: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.Stop: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.Exit: instruction.attributes.each(note_field)
@@ -166,7 +166,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.JoinThread: return "join the thread r{instruction.thread}"
         LowIntermediaryRepresentation.Instructions.CompareExchange: return "r{instruction.target} = at r{instruction.address} + {instruction.offset} swap r{instruction.expected} for r{instruction.desired} atomically"
         LowIntermediaryRepresentation.Instructions.ImportCall: return import_call_text(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return thread_primitive_text(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return system_primitive_text(instruction)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return "r{instruction.target} = at r{instruction.address} + {instruction.offset} add {instruction.amount} atomically"
         LowIntermediaryRepresentation.Instructions.VectorLoop: return vector_loop_text(instruction)
         LowIntermediaryRepresentation.Instructions.Select: return "r{instruction.target} = r{instruction.when_true} if r{instruction.condition} else r{instruction.when_false}"
@@ -224,8 +224,8 @@ func import_call_text(calling: LowIntermediaryRepresentation.Instructions.Import
     return "r{calling.target} = the system's {calling.family} {calling.name}({listed})"
 }
 
-# ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
-func thread_primitive_text(calling: LowIntermediaryRepresentation.Instructions.ThreadPrimitive): String {
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
     var listed = calling.arguments
     if calling.primitive == "lock" {
         return "lock r{listed[0]}"

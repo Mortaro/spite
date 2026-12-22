@@ -5674,7 +5674,7 @@ once grew it past 1024 threads).
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
 A thread that cannot be started stops the program, naming `CreateThread`.
 
-## The thread primitives are instructions of their own
+## The system primitives are instructions of their own
 
 What runs at once, how work is split, the pool, the scheduler and their queues are decided once for every system
 (D4431): the high passes choose what runs in parallel, and the shared lowering writes the pool and the scheduler.
@@ -5685,7 +5685,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 |---|---|---|---|
 | `StartThread` | `r5 = a thread running _pool_worker(r3)` | `CreateThread` | `clone` on a stack of its own |
 | `JoinThread` | `join the thread r5` | `WaitForSingleObject` | a futex wait on the thread's identity |
-| `ThreadPrimitive` `lock`, `unlock` | `lock r4`, `unlock r4` | an SRW lock | a futex word |
+| `SystemPrimitive` `lock`, `unlock` | `lock r4`, `unlock r4` | an SRW lock | a futex word |
 | `wait_on_condition` | `wait on the condition r6, giving back the lock r4 while it waits` | `SleepConditionVariableSRW` | a futex sequence |
 | `wake_one_on_condition`, `wake_all_on_condition` | `wake one thread waiting on the condition r6` | `WakeConditionVariable`, `WakeAllConditionVariable` | a futex wake |
 | `let_the_thread_go` | `let the thread r5 go` | `CloseHandle` | the thread's region is given back once it ended |
