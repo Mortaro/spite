@@ -5990,7 +5990,7 @@ A `Parallel` (and each band of a banded loop, which the compiler starts with the
 of the pool that waits for work and wakes it, or, when no thread waits, starts a new one with the block;
 `_pool_worker` is every pool thread's entry, which runs a block's work, marks it done, wakes the joiners, and then
 takes the next queued block or waits for one; `_pool_join` waits until a block is done. The pool is one zeroed
-block of the program's data (its lock, its two conditions, its four counts and the queue), so it is
+block of the program's data (its lock, its two conditions, its five counts and the queue), so it is
 made by nothing: it is empty until the first `Parallel`, and a program that makes no `Parallel` (and no helper
 thread for a blocking call) carries none of it, imports no thread function and allocates nothing for one.
 
@@ -6053,6 +6053,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `clock_ticks`, `clock_frequency` | `the clock's ticks into r7` | `QueryPerformanceCounter`, `QueryPerformanceFrequency` | `clock_gettime` |
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
+| `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
@@ -6583,6 +6584,49 @@ it.
 halts the program with the same message, but the frames it reports are those of its band (the function the band
 runs and the library's `_each_range_` loop), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
+
+## A pass whose weight is a guess is measured on its first item
+
+The [weight of a pass](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) is a guess when a loop inside it ends at
+something only the item knows, such as the length of its own list. Such a loop counts as 8 rounds. So this loop asked
+for 106 fillers before it ran in bands, though each of them works for a tenth of a millisecond, and 64 of them ran on one
+processor:
+
+```spite
+func fill_all(fillers: List<Filler>) {
+    fillers.each(fill)
+}
+```
+
+Below the count a guess asks for, the driver now runs the first item alone, where the loop stands, and reads the
+processor's counter before and after (`counted_ticks`, `measured_start` in
+`high_optimization_passes/banded_loops/position_loops.spite`). `_bands_that_pay` (`lowering/pool_writing.spite`) then answers how many bands
+the rest is worth:
+
+- one band for each 100,000 ticks, about 30 microseconds, of the work left: the first item's time times the items left;
+- never more than there are free processors: the works the pool hasn't finished are taken off. So a loop inside a band finds
+  no processor free and runs in order, instead of starting threads by the hundred;
+- under two bands, the rest runs in order.
+
+An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
+its answer counts.
+
+The same is done for a pass whose weight is known, when it is so heavy that fewer than 64 items pay.
+
+**Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
+proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
+share the work, never what comes out.
+
+**What it costs.** Two readings of the counter, about 60 ticks. The number of processors, a call of the system that takes about
+2,700 ticks on Windows, used to be asked at the start of every such loop, and is now asked only when bands are possible. So a short loop starts
+faster than before.
+
+**When it does not apply:** a pass that weighs less than 256, a pass that
+[appends to a list by chunks](proofs.md#a-list-the-function-made-is-appended-to-by-chunks), and an `each_x()` walk. A list whose first
+two items are light and the others heavy still runs in order. A `--debug-memory` build measures nothing, so what it
+counts is the same in every run.
+
+**What a program can observe:** the time.
 
 ## A counted loop of one banded pass runs its count inside each band
 

@@ -38,6 +38,8 @@ func emit_a_primitive(calling: LowIntermediaryRepresentation.Instructions.System
     place_the_arguments(calling.arguments, no_decimals)
     if calling.primitive == "looked_at_briefly" {
         look_at_a_word_briefly()
+    } else if calling.primitive == "counted_ticks" {
+        count_the_ticks()
     } else {
         system.call_a_primitive(calling.primitive)
     }
@@ -57,6 +59,12 @@ func look_at_a_word_briefly() {
     var again = encoder.jump_if(_jump_if_below)
     encoder.patch_dword(again, looking - (again + 4))
     routine_code.land(found)
+}
+
+# ../../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func count_the_ticks() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("0F 31 48 C1 E2 20 48 0B C2")
 }
 
 func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>) {

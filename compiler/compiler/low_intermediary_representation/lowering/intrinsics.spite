@@ -471,6 +471,31 @@ func processor_count(): Lowered {
     return lowering.single(count)
 }
 
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func ticks_now(): Lowered {
+    var no_arguments = List<Integer>()
+    var answered = lowering.new_register()
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(answered, "counted_ticks", no_arguments)
+    lowering.emit(asked)
+    return lowering.single(answered)
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func bands_that_pay(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    if lowering.state.program.counts_memory {
+        var in_order = lowering.constant(1)
+        return lowering.single(in_order)
+    }
+    var started = argument(call, 0)
+    var left = argument(call, 1)
+    var arguments = [started, left]
+    lowering.state.note_it_uses_the_pool()
+    var bands = lowering.new_register()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(bands, "_bands_that_pay", arguments, -1, false)
+    lowering.emit(asked)
+    return lowering.single(bands)
+}
+
 # ../../../documentation/optimizations.md#a-band-that-finishes-early-takes-the-next-chunk
 func claim_room(): Lowered {
     var room = lowering.new_register()
@@ -796,6 +821,10 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return item_held_once(call)
     } else if call.function.name == "_processor_count$made" {
         return processor_count()
+    } else if call.function.name == "_ticks_now$made" {
+        return ticks_now()
+    } else if call.function.name == "_bands_that_pay$made" {
+        return bands_that_pay(call)
     } else if call.function.name == "_claim_room$made" {
         return claim_room()
     } else if call.function.name == "_singleton_is_made$made" {

@@ -1649,7 +1649,10 @@ other threads waiting ([a band that finishes early takes the next chunk](#a-band
 **When it pays.** Starting a band costs a thread, so the compiler weighs the pass while compiling (a loop counted
 to a literal or to a named constant nothing writes, `while round < _rounds`, weighs that many passes): a pass that
 weighs little never runs in bands (it is bound by memory, not by the processor), and for a heavier pass the loop
-compares the list's count with the smallest count at which bands pay and runs in order below it. A list may hold one
+compares the list's count with the smallest count at which bands pay and runs in order below it. How long an inner loop
+runs is often known only to the item (`while index < parts.count`). A short list of such items is measured: its first item
+runs alone, and when the others would take as long, they run in bands. So 24 heavy items use many processors,
+and 24 light ones stay on one. Nothing is measured in a `--debug-memory` build. A list may hold one
 object twice, and two bands would then write it at once, so the loop first reads each element's reference count and
 runs in order when any element is held anywhere else too.
 
