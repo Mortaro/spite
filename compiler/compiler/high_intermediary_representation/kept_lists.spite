@@ -119,8 +119,18 @@ func is_the_programs(owner: String): Boolean {
 
 func walk_a_function(function: HighFunction) {
     fallback is_the_programs(function.function.owner)
+    fallback not only_reads_or_copies(function.function)
     current_key = function.function.key()
     walk_a_block(function.body)
+}
+
+# ../../PROOFS.md#a-followed-list-tells-only-its-own-changes
+func only_reads_or_copies(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    var written = Symbols.WrittenMembers()
+    fallback written.is_a_written_member(function.declaration)
+    var names = ["equals", "copy", "deep_copy"]
+    return names.contains(function.name)
 }
 
 func walk_a_block(block: Statements.Block?) {
@@ -297,8 +307,8 @@ func walk(value: Compiler.Value?): String {
         Values.ForeignCall: return walk_a_foreign_call(value)
         Values.Negation: return walk_escaped(value.negated)
         Values.NumberRoom: return walk_both_escaped(value.made, value.number)
-        Values.Class.OfValue: return walk_escaped(value.described)
-        Values.Class.Membership: return walk_escaped(value.tested)
+        Values.Class.OfValue: return walk_kept(value.described)
+        Values.Class.Membership: return walk_kept(value.tested)
         Values.EnumFromText: return walk_escaped(value.text)
         Values.EnumText: return walk_escaped(value.number)
         Values.NullConstant: return fresh

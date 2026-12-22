@@ -152,8 +152,12 @@ func first_constructor(): FunctionModel? {
 func is_a_plain_public_attribute(name: String): Boolean {
     fallback not name.starts_with("_") and attribute_named(name)
     var setter = function_named("set_{name}")
-    fallback not setter or setter.is_written_by_the_compiler
-    return true
+    if not setter or setter.is_written_by_the_compiler {
+        return true
+    }
+    fallback setter.declaration
+    var written = Symbols.WrittenMembers()
+    return written.is_a_written_member(setter.declaration)
 }
 
 func is_a_zeroed_kind(held: Type): Boolean {

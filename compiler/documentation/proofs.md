@@ -225,7 +225,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   before the `while`, with nothing logged between, counts too; a copy made right before it the same way. A check
   of the same path still in force at the end of the body proves it for the next pass, so only what comes after that
   check counts there (`NarrowedRead.next_pass_start`, `statements.spite`: `note_what_the_next_pass_starts_proven`):
-  `while target.name != "dragon" { forget_target() crash target }` stands.
+  `while target.name != "dragon" { forget_target() crash target }` stands. A class test is such a check:
+  `fallback items[0].class == String` reads `items[0]` again rather than through the earlier proof
+  (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
   A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_shrink` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
@@ -451,10 +453,12 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   functions and constructors, and the answers of program functions. Places a list flows between are one group
   (a union-find). A group is lost when one of its lists goes where the flow cannot follow: an item or argument a
   collection function stores (anything but the receiver of a function that never hands it on, or an argument it only
-  reads, as `equals` does), a `type`, a conversion that is not a presence test, a value call's, shape call's or
+  reads, as `equals` does), a `type`, a conversion that is not a presence test (a class test such as
+  `x.class == List<String>` only reads the class, so it keeps the list), a value call's, shape call's or
   foreign call's answer, the parameters and answer of a function taken as a value, filling a `type`'s member or never
   called in the program; only a fresh list (`List<String>()`, `copy()`), `null` or a list of the group is written into
-  it. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, spite_compiler#675)
+  it. The `equals`, `copy` and `deep_copy` the compiler writes into every class only read the lists or make fresh ones, so
+  they are not walked. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, spite_compiler#675)
   is then reached by each call of a collection function that changes a list and tells its subscribers whose receiver
   or argument is a place of its group, not by every `notify` of the list's observer: an `append` on another
   `List<String>` anywhere else in the program reaches no live piece ([markup.md](../spite_documentation/markup.md#a-list-a-brace-reads)).
@@ -1337,9 +1341,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built.
 - **Rule**: a function is pure when it does not wait, writes neither its own object (nor anything it holds) nor a
   singleton, and reaches no call of the system (a foreign function, a file, the clock); writing an object it makes
-  itself is not a write a caller sees. One that answers a new object of its own class (a copy) is not read as a value.
-- **Buys**: a function with no parameters that is pure is a computed attribute
-  ([below](#a-function-that-only-reads-is-a-computed-attribute)).
+  itself is not a write a caller sees.
+- **Buys**: a program's `Boolean(from:)` is proven to only read ([below](#a-cast-to-boolean-only-reads)).
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
   `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
   does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
@@ -1352,23 +1355,6 @@ so a program's own cast must not change what it tests. Every `Boolean(from:)` th
 read by hand) is studied as [a pure function](#whether-a-function-is-pure): one that waits, changes its object, a
 singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
 what they call, so it runs in every build.
-
-### A function that only reads is a computed attribute
-
-- **Status**: built (D5007, D5008).
-- **Rule**: a function of the program's own files with no parameters that answers a value and is
-  [pure](#whether-a-function-is-pure) is a getter: the fix renames `name()` to `get_name()` (a verb to its value,
-  `negate` to `get_negated`) and writes every call as a read
-  ([functions_and_operators.md](../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute)).
-  It stays a function when a copy of it is impure or answers a copy of its object, when it is taken as a value or
-  wrapped, when a `type` lists it as a function, when its name is a conversion (`to_*`), an accessor, a tag, a local
-  or a parameter in its file, or an attribute or getter of its class, and when another class keeps a function or a
-  function attribute of that name.
-- **How**: the proof `computed_attributes` (every build, after every other proof, so a development build renames
-  what a release build renames) groups the built copies by declaration, asks
-  `validators/high_intermediary_representation/computed_attribute` of each alone and then against every class of the
-  program, and hands each that passes to `fixes/after_building/computed_attribute`, which reads the program's files
-  as written (`building/computed_reads.spite`), markup included.
 
 ### What a function reads and writes
 
@@ -1989,7 +1975,9 @@ what they call, so it runs in every build.
   the function makes leaves it, the object its outer `var` holds outlives every object it made, so that back
   reference is never read once its object is freed, but by a `drop()` as the function's names go (D2609).
 - **How**: each function of the program is read for the stores it makes: `x.a = y`, `x.f.append(y)` (and
-  `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. A
+  `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. The
+  accessors, `equals`, `copy` and `deep_copy` the compiler writes into every class are not read: a setter's
+  `a = value` would count as a store made apart from any link, and keep every back reference counted. A
   call of a program function adds that function's own stores, with `this` and its parameters replaced by the call's
   receiver and arguments, so `team.recruit(player)` beside `player.play_for(team)` links the two as
   `team.players.append(player)` beside `player.team = team` would (D1396). When two classes declare the name, the

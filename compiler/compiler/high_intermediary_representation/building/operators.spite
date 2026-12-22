@@ -1520,11 +1520,8 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         }
         return there
     }
-    if reads_the_class_of_its_value(binary) and asks_its_own_type(tested, member) {
-        var present = HighIntermediaryRepresentation.Values.PresenceTest(tested)
-        if binary.operator == 'not_equal' {
-            return HighIntermediaryRepresentation.Values.Negation(present)
-        }
+    var present = TypeTests(context, values).presence_asked_by(binary, tested, member)
+    if present {
         return present
     }
     check_a_tested_class(binary, member)
@@ -2245,7 +2242,7 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
     )
 }
 
-# ../../../../spite_documentation/functions_and_operators.md#a-function-that-only-reads-is-a-computed-attribute
+# ../../../../spite_documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func negation_of(operand: Compiler.Value): String {
     var negated = "get_negated"
     if not context.has_a_class(operand.value_type) {

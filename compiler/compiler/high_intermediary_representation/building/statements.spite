@@ -649,13 +649,7 @@ func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) 
 
 # ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
 func note_a_tested_item(condition: Compiler.Expression?) {
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
-    var printer = Printers.Spite.ExpressionPrinter(condition)
-    var written = printer.text()
-    var called_since = state.context.scope.stamp_of(written) < state.context.logged_calls.count
-    if called_since and state.context.scope.narrowed_type_of(written) {
-        state.context.rechecked_path = written
-    }
+    TypeTests(state.values.context, state.values).note_a_tested_item(condition)
 }
 
 # ../../../PROOFS.md#proving-what-is-proven-is-an-error
@@ -700,6 +694,7 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     if tested.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and tested.operator == 'not' {
         tested = tested.operand
     }
+    fallback not TypeTests(state.values.context, state.values).reads_a_class_again(tested)
     fallback is_a_bare_path(tested)
     crash tested
     var printer = Printers.Spite.ExpressionPrinter(tested)
