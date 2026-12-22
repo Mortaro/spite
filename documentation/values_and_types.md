@@ -819,8 +819,8 @@ A value's text is its cast to `String`, `String(from: value)`, written on `Strin
 ([D5010](classes_and_files.md#constructors-conversions-and-presets)): a hole, `console.print` and a `String` place
 all apply it. The library writes one for every class it has, `Null` included, and a program gives its own class a
 text by reopening `String` in the `spite` folder beside it. The cast reads the class from outside, so it uses
-what the class shows (its public attributes and functions). A class that declares `to_string(): String`
-writes its text on itself, and the compiler moves it there as `String(from: X)` with its reads going through
+what the class shows (its public attributes and functions). A class that declares `to_string(): String` has
+its text in the wrong place, and the compiler moves it there as `String(from: X)` with its reads going through
 `from` (`fixed:`), adding `load "../spite"` to the entry when it is missing; one that reads a private member is
 refused, naming it, since `String` cannot reach it:
 
