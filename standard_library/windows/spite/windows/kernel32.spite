@@ -137,6 +137,38 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["create_process_in"] = DynamicLibrary.FunctionDeclaration(
+        "CreateProcessW",
+        [
+            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command_line", Buffer),
+            DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("inherits_handles", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("environment", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("directory", Buffer),
+            DynamicLibrary.Argument("startup", Buffer),
+            DynamicLibrary.Argument("information", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["create_process_with_a_block"] = DynamicLibrary.FunctionDeclaration(
+        "CreateProcessW",
+        [
+            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("command_line", Buffer),
+            DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("inherits_handles", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("environment", Buffer),
+            DynamicLibrary.Argument("directory", Buffer),
+            DynamicLibrary.Argument("startup", Buffer),
+            DynamicLibrary.Argument("information", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["create_waitable_timer"] = DynamicLibrary.FunctionDeclaration(
         "CreateWaitableTimerExW",
         [
@@ -196,6 +228,11 @@ func Kernel32() {
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
         ],
         DynamicLibrary.CInt,
+    )
+    _library.declarations["environment_strings"] = DynamicLibrary.FunctionDeclaration(
+        "GetEnvironmentStringsW",
+        [],
+        DynamicLibrary.CPointer,
     )
     _library.declarations["exit_process"] = DynamicLibrary.FunctionDeclaration(
         "ExitProcess",
@@ -276,6 +313,13 @@ func Kernel32() {
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
         ],
         Nothing,
+    )
+    _library.declarations["free_environment_strings"] = DynamicLibrary.FunctionDeclaration(
+        "FreeEnvironmentStringsW",
+        [
+            DynamicLibrary.Argument("block", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
     )
     _library.declarations["free_virtual"] = DynamicLibrary.FunctionDeclaration(
         "VirtualFree",
@@ -1243,6 +1287,64 @@ func set_console_mode(handle: Long, mode: Integer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["set_console_mode"])
     call.arguments["handle"] = handle
     call.arguments["mode"] = mode
+    return call.call()
+}
+
+func _create_process_in(
+    command: Buffer,
+    inherits_handles: Integer,
+    flags: Integer,
+    directory: Buffer,
+    startup: Buffer,
+    information: Buffer,
+): Integer {
+    var no_value: Long = 0
+    var call = DynamicLibrary.Call(_library.declarations["create_process_in"])
+    call.arguments["application"] = no_value
+    call.arguments["command_line"] = command
+    call.arguments["process_security"] = no_value
+    call.arguments["thread_security"] = no_value
+    call.arguments["inherits_handles"] = inherits_handles
+    call.arguments["flags"] = flags
+    call.arguments["environment"] = no_value
+    call.arguments["directory"] = directory
+    call.arguments["startup"] = startup
+    call.arguments["information"] = information
+    return call.call()
+}
+
+func _create_process_with_a_block(
+    command: Buffer,
+    inherits_handles: Integer,
+    flags: Integer,
+    block: Buffer,
+    directory: Buffer,
+    startup: Buffer,
+    information: Buffer,
+): Integer {
+    var no_value: Long = 0
+    var call = DynamicLibrary.Call(_library.declarations["create_process_with_a_block"])
+    call.arguments["application"] = no_value
+    call.arguments["command_line"] = command
+    call.arguments["process_security"] = no_value
+    call.arguments["thread_security"] = no_value
+    call.arguments["inherits_handles"] = inherits_handles
+    call.arguments["flags"] = flags
+    call.arguments["environment"] = block
+    call.arguments["directory"] = directory
+    call.arguments["startup"] = startup
+    call.arguments["information"] = information
+    return call.call()
+}
+
+func _environment_strings(): Long {
+    var call = DynamicLibrary.Call(_library.declarations["environment_strings"])
+    return call.call()
+}
+
+func _free_environment_strings(block: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["free_environment_strings"])
+    call.arguments["block"] = block
     return call.call()
 }
 
