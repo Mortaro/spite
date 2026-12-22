@@ -795,7 +795,7 @@ func run_in_both_builds(folder: String) {
     fallback release
     var development = answer_of_a_build(folder, development_flags, false)
     fallback development
-    if release != development {
+    if not answers_alike(folder, release, development) {
         fail(
             folder,
             "a release build and a --hot-reload build answer differently\n  release:    {release}\n  hot reload: {development}",
@@ -806,19 +806,72 @@ func run_in_both_builds(folder: String) {
     if release.starts_with(_ran_mark) and not takes_arguments.exists() {
         var started = answer_of_a_start(folder, development_flags)
         fallback started
-        if release != started {
-            release = answer_of_a_build(folder, release_flags, true)
-            fallback release
-        }
-        if release != started {
-            fail(
-                folder,
-                "a release build and a --hot-reload start answer differently\n  release:    {release}\n  started:    {started}",
-            )
-            return
+        if not answers_alike(folder, release, started) {
+            var beside_its_files = answer_of_a_build(folder, release_flags, true)
+            fallback beside_its_files
+            if not answers_alike(folder, beside_its_files, started) {
+                fail(
+                    folder,
+                    "a release build and a --hot-reload start answer differently\n  release:    {beside_its_files}\n  started:    {started}",
+                )
+                return
+            }
         }
     }
     passed = passed + 1
+}
+
+# ../README.md#what-a-test-may-answer-differently
+func answers_alike(folder: String, release: String, development: String): Boolean {
+    if release == development {
+        return true
+    }
+    var release_lines = release.split("\n")
+    var development_lines = development.split("\n")
+    var measured = optional_text(folder, "measures_the_build.txt")
+    var declared = measured.split("\n")
+    if not measured.is_empty() and declared.count() == 1 {
+        return release_lines[0] == development_lines[0]
+    }
+    var expected = optional_text(folder, "expected_output.txt")
+    var expected_lines = expected.split("\n")
+    var release_compared = compared_lines(release_lines, expected_lines, declared)
+    var development_compared = compared_lines(development_lines, expected_lines, declared)
+    return release_compared == development_compared
+}
+
+# ../README.md#what-a-test-may-answer-differently
+func compared_lines(answer: List<String>, expected: List<String>, declared: List<String>): String {
+    var exit = answer[0]
+    crash exit
+    var compared = [exit]
+    var index = 1
+    while index < answer.count() {
+        var line = answer[index]
+        var wanted = expected[index - 1]
+        if counts_allocations(line) {
+            compared.append("allocations: as many frees {frees_what_it_allocates(line)}")
+        } else if wanted and wanted.contains("...") and line_matches(line, wanted) {
+            compared.append(wanted)
+        } else if not is_declared(line, declared) {
+            compared.append(line)
+        }
+        index = index + 1
+    }
+    return compared.join("\n")
+}
+
+# ../README.md#what-a-test-may-answer-differently
+func is_declared(line: String, declared: List<String>): Boolean {
+    var index = 1
+    while index < declared.count() {
+        var pattern = declared[index]
+        if line_matches(line, pattern) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../README.md#the-same-answers-in-both-builds
@@ -1623,10 +1676,15 @@ func line_matches(got: String, wanted: String): Boolean {
 # ../README.md#an-output-that-changes-from-run-to-run
 func frees_what_it_allocates(got: String): Boolean {
     var words = got.split(" ")
+    return counts_allocations(got) and words[1] == words[3]
+}
+
+func counts_allocations(got: String): Boolean {
+    var words = got.split(" ")
     fallback words.count() == 4 and words[0] == "allocations:" and words[2] == "frees:"
     var allocated: Long? = words[1]
     fallback allocated
-    return words[1] == words[3]
+    return true
 }
 
 func cleaned(text: String): String {
