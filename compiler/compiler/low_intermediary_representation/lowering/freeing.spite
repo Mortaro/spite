@@ -1077,7 +1077,7 @@ func hold_the_last_item(storage: Integer, position: Integer, length: Integer, el
 }
 
 func free_the_storage(object: Integer) {
-    var storage = lowering.storage_of(object)
+    var storage = whole_storage_of(object)
     var zero = lowering.constant(0)
     var missing = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(missing, 'equal', storage, zero, true)
@@ -1102,6 +1102,35 @@ func free_the_storage(object: Integer) {
     lowering.emit(freed)
     lowering.jump_to(after)
     lowering.switch_to(after)
+}
+
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+func whole_storage_of(object: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
+    var storage = lowering.storage_of(object)
+    if not lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_skipped_bytes}") {
+        return storage
+    }
+    var owner = lowering.state.layout.program.class_named("Buffer")
+    crash owner
+    var attribute = owner.attribute_named(library_members.buffer_skipped_bytes)
+    crash attribute
+    var offset = lowering.state.layout.offset_of(attribute)
+    var skipped = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(skipped, object, offset, 'bits_32', true, "", false)
+    lowering.emit(loaded)
+    var start = lowering.new_register()
+    var moved_back = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        start,
+        'subtract',
+        storage,
+        skipped,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(moved_back)
+    return start
 }
 
 # ../../../../documentation/foreign_libraries.md#memory-c-hands-out

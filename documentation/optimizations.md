@@ -888,7 +888,8 @@ anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it t
 another list, a thread reaching it) keeps it a plain list, which answers the same, only slower.
 
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
-the plain list took minutes.
+the plain list took minutes. A development build proves nothing about the whole program, so there every list takes from
+its front this way, whatever else is done with it.
 
 ### A list used as a priority queue is kept as a heap
 
