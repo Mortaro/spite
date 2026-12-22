@@ -19,6 +19,9 @@ var hands_on_this = false
 var value_call_arities = List<Integer>()
 var taken = List<String>()
 var uses_files = false
+var writes_files = false
+var file_user = ""
+var file_writer = ""
 var uses_the_console = false
 var locals = List<String>()
 var fresh_locals = List<String>()
@@ -33,9 +36,11 @@ var sleep_key = ""
 var function_key = ""
 var follows_its_parameters = false
 
+var library_names = Symbols.LibraryNames()
+
 func Accesses(starting_program: Model.ProgramModel) {
     program = starting_program
-    var names = Symbols.LibraryNames()
+    var names = library_names
     waiting_keys = names.all_waits()
     sleep_key = names.sleep
 }
@@ -48,8 +53,7 @@ func add(other: Accesses) {
     other.callees.each(note_a_callee)
     other.own_callees.each(note_an_own_callee)
     other.value_call_arities.each(note_an_arity)
-    uses_files = uses_files or other.uses_files
-    uses_the_console = uses_the_console or other.uses_the_console
+    join_the_outside(other)
     waits = waits or other.waits
     join_names(other.own_reads, own_reads)
     join_names(other.own_writes, own_writes)
@@ -60,6 +64,19 @@ func add(other: Accesses) {
     join_keys(other.made_callees, made_callees)
     join_keys(other.outer_callees, outer_callees)
     hands_on_this = hands_on_this or other.hands_on_this
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func join_the_outside(other: Accesses) {
+    uses_files = uses_files or other.uses_files
+    writes_files = writes_files or other.writes_files
+    if file_user.is_empty {
+        file_user = other.file_user
+    }
+    if file_writer.is_empty {
+        file_writer = other.file_writer
+    }
+    uses_the_console = uses_the_console or other.uses_the_console
 }
 
 func join_names(from: Dictionary<String, Boolean>, into: Dictionary<String, Boolean>) {
@@ -82,11 +99,24 @@ func join_keys(from: List<String>, into: List<String>) {
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func note_a_file_use(key: String) {
+    uses_files = true
+    var is_written_by_hand = not function_key.starts_with("File.") and not function_key.starts_with("Directory.")
+    if is_written_by_hand and file_user.is_empty {
+        file_user = function_key
+    }
+    fallback library_names.changes_files(key)
+    writes_files = true
+    if is_written_by_hand and file_writer.is_empty {
+        file_writer = function_key
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func add_outer_effects(other: Accesses) {
     join_names(other.outer_reads, reads)
     join_names(other.outer_writes, writes)
-    uses_files = uses_files or other.uses_files
-    uses_the_console = uses_the_console or other.uses_the_console
+    join_the_outside(other)
 }
 
 func add_own_effects(other: Accesses) {
@@ -104,8 +134,7 @@ func add_effects(other: Accesses) {
     read_names.each(note_a_read)
     var written_names = other.writes.keys
     written_names.each(note_a_write)
-    uses_files = uses_files or other.uses_files
-    uses_the_console = uses_the_console or other.uses_the_console
+    join_the_outside(other)
 }
 
 func note_a_read(name: String) {
@@ -148,13 +177,32 @@ func conflict_with(other: Accesses): String {
         }
         read_index = read_index + 1
     }
-    if uses_files and other.uses_files {
-        return "files"
+    var files = files_conflict_with(other)
+    if not files.is_empty {
+        return files
     }
     if uses_the_console and other.uses_the_console {
         return "the console"
     }
     return ""
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func files_conflict_with(other: Accesses): String {
+    if writes_files and other.uses_files {
+        return "files ({shown_function(file_writer)} changes them, {shown_function(other.file_user)} uses them)"
+    }
+    if other.writes_files and uses_files {
+        return "files ({shown_function(file_user)} uses them, {shown_function(other.file_writer)} changes them)"
+    }
+    return ""
+}
+
+func shown_function(key: String): String {
+    if key.is_empty {
+        return "the standard library"
+    }
+    return "`{key}`"
 }
 
 func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -436,7 +484,7 @@ func note_a_called_key(key: String) {
         waits = true
     }
     if key.starts_with("File.") or key.starts_with("Directory.") {
-        uses_files = true
+        note_a_file_use(key)
     }
     if key.starts_with("Console.") {
         uses_the_console = true

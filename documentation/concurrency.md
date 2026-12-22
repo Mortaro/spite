@@ -299,9 +299,12 @@ read 'forty-two' while frames kept running: true
 - **What follows keeps its order.** Inside a function, `save()` followed by `load()` means the load sees the save.
   So a piece waits where it is written when what follows it might see the difference. That covers the rest of its
   function, and the rest of each function of the same object that called it, up to the end of the frame's pass.
-  The piece waits in place if any of that reads or writes an attribute the piece writes, writes one it reads, or
-  uses files or the console as the piece does. The frame loop's own functions are the exception: what they do after
-  a call on another object sees its changes once its waits end, the next frames included.
+  The piece waits in place if any of that reads or writes an attribute the piece writes, writes one it reads, uses
+  the console as the piece does, or uses files when one of the two writes, removes or moves a file or makes a folder.
+  Two that only read files never wait for each other. The frame loop's own functions are the exception for memory and
+  the console: what they do after a call on another object sees its changes once its waits end, the next frames
+  included. Files are not: when such a piece changes files and the rest of the frame's pass uses files, or the other
+  way round, the piece waits in place, whichever `File` each of them goes through.
 - **A loop keeps waiting.** A piece in a loop that is neither the frame loop nor a counted loop (one that steps a
   counter to a bound) waits where it is written when starting it would leave the loop's pass with nothing to wait
   for. Otherwise the loop would run again at once without end: a server's `while open { take_one() }` keeps waiting
