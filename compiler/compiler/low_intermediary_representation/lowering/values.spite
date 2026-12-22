@@ -23,17 +23,7 @@ func lower_whole_number(number: HighIntermediaryRepresentation.Values.WholeNumbe
 
 func lower_decimal_number(number: HighIntermediaryRepresentation.Values.DecimalNumber): Lowered {
     var lowering = FunctionLowering(state)
-    var bits: Long = 0
-    if number.value_type.name == "Float" {
-        var parsed_float: Float? = number.written
-        crash parsed_float.class == Float
-        bits = parsed_float.bits
-    } else {
-        var parsed: Double? = number.written
-        crash parsed.class == Double
-        bits = parsed.bits
-    }
-    var register = lowering.constant(bits)
+    var register = lowering.constant(number.bits)
     return lowering.single(register)
 }
 
@@ -163,6 +153,11 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     var rebuilder = state.layout.rebuilder_of(attribute)
     if rebuilder {
         return rebuilt_in_place(object_register, rebuilder)
+    }
+    var part = state.layout.part_of(attribute)
+    if part {
+        var parts = AttributeParts(state)
+        return parts.loaded(object_register, attribute, part, region)
     }
     var object = lowering.single(object_register)
     var offset = state.layout.offset_of(attribute)
@@ -472,6 +467,8 @@ func make_object_with(class_key: String, defaults_key: String): Integer {
         var stored_back = LowIntermediaryRepresentation.Instructions.Store(object, back_slot, one, 'bits_64', "", false)
         lowering.emit(stored_back)
     }
+    var parts = AttributeParts(state)
+    parts.start_with_the_defaults(object, class_key)
     if not defaults_key.is_empty {
         var arguments = List<Integer>()
         arguments.append(object)

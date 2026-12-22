@@ -1,0 +1,113 @@
+var console = Console()
+var program = Program()
+
+var _kinds = 17
+var _shown_kinds = 8
+var _most_bytes = 100
+var _sheet_count = 340
+
+# ../../../compiler/documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+func AttributesFewObjectsSetAreKeptInParts() {
+    var sheets = List<Sheet>()
+    var number = 0
+    while number < _sheet_count {
+        var sheet = made(number % _kinds)
+        sheet.thorium = number
+        sheets.append(sheet)
+        number = number + 1
+    }
+    var shown = 0
+    while shown < _shown_kinds {
+        show(sheets, shown)
+        shown = shown + 1
+    }
+    copy_and_change(sheets)
+    console.print("metals {sheets.sum_metals()}, totals {sheets.sum_total()}")
+    read_the_low_form()
+}
+
+func made(kind: Integer): Sheet {
+    if kind == 0 {
+        return <Sheet iron={1} copper={4} zinc={7} />
+    } else if kind == 1 {
+        return <Sheet nickel={8} cobalt={11} silver={14} heat={2.5} />
+    } else if kind == 2 {
+        return <Sheet gold={15} tin={18} lead={2} phase='liquid' />
+    } else if kind == 3 {
+        return <Sheet sulphur={3} carbon={6} boron={9} bands={6} weight={0.25} is_solid={false} />
+    } else if kind == 4 {
+        return <Sheet silicon={10} calcium={13} sodium={16} spin={0.5} grade={200} is_rare={true} />
+    } else if kind == 5 {
+        var nothing = kind - 5
+        return <Sheet potassium={nothing} magnesium={nothing} aluminium={kind} />
+    } else if kind == 6 {
+        var below = -1.0 * (kind - 6)
+        return <Sheet titanium={5} chromium={8} manganese={11} charge={below} />
+    } else if kind == 7 {
+        return <Sheet gallium={12} arsenic={15} selenium={18} weight={1.75} bands={3} />
+    } else if kind == 8 {
+        return <Sheet bromine={19} rubidium={3} strontium={6} />
+    } else if kind == 9 {
+        return <Sheet yttrium={-4} zirconium={10} niobium={13} />
+    } else if kind == 10 {
+        return <Sheet palladium={14} cadmium={17} indium={1} />
+    } else if kind == 11 {
+        return <Sheet antimony={2} tellurium={5} iodine={8} />
+    } else if kind == 12 {
+        return <Sheet barium={9} tungsten={12} platinum={15} />
+    } else if kind == 13 {
+        return <Sheet mercury={16} thallium={19} bismuth={3} />
+    } else if kind == 14 {
+        return <Sheet uranium={4} radium={7} />
+    } else if kind == 15 {
+        return <Sheet osmium={11} iridium={14} rhodium={17} />
+    }
+    return Sheet()
+}
+
+func show(sheets: List<Sheet>, index: Integer) {
+    var sheet = sheets[index]
+    crash sheet
+    var written: Json? = sheet
+    crash written
+    console.print(written.text)
+    console.print("total {sheet.total()}, charge {sheet.charge.bits}, iodine {sheet.iodine}")
+}
+
+func copy_and_change(sheets: List<Sheet>) {
+    var first = sheets[0]
+    crash first
+    var copied = first.copy()
+    var is_the_same = copied == first
+    copied.zinc = 4
+    copied.silver = first.silver + 1
+    copied.iron = 0
+    var is_still_the_same = copied == first
+    console.print("same {is_the_same}, then {is_still_the_same}")
+    console.print(
+        "copied {copied.iron} {copied.copper} {copied.zinc} {copied.silver}, first {first.iron} {first.copper} {first.zinc} {first.silver}",
+    )
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var is_in_parts = text.contains("_own_part_")
+    var making = text.split("function AttributesFewObjectsSetAreKeptInParts.made:")
+    var made_text = making.last
+    crash made_text.class == String
+    var rooms = made_text.split("zeroed_bytes=")
+    var room = rooms[1]
+    crash room.class == String
+    var lines = room.split("\n")
+    var written = lines.first
+    crash written.class == String
+    var bytes: Integer? = written
+    crash bytes.class == Integer
+    console.print("in parts {is_in_parts}, at most {_most_bytes} bytes {bytes <= _most_bytes}")
+}

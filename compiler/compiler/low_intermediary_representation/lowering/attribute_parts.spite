@@ -1,0 +1,299 @@
+# ../../../documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+
+var state = FunctionLoweringState()
+
+func AttributeParts(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+func loaded(
+    object: Integer,
+    attribute: Model.AttributeModel,
+    part: HighIntermediaryRepresentation.Layout.Part,
+    region: String,
+): Lowered {
+    var lowering = FunctionLowering(state)
+    var held = held_part(object, part)
+    var target = lowering.new_register()
+    var place = part.place_of(attribute)
+    var width = lowering.width_of(attribute.attribute_type)
+    var signed = lowering.is_signed(attribute.attribute_type)
+    var loaded_value = LowIntermediaryRepresentation.Instructions.Load(target, held, place, width, signed, region, false)
+    lowering.emit(loaded_value)
+    return lowering.single(target)
+}
+
+func held_part(object: Integer, part: HighIntermediaryRepresentation.Layout.Part): Integer {
+    var lowering = FunctionLowering(state)
+    var held = lowering.new_register()
+    var loaded_part = LowIntermediaryRepresentation.Instructions.Load(
+        held,
+        object,
+        part.slot,
+        'bits_64',
+        true,
+        part.region,
+        false,
+    )
+    lowering.emit(loaded_part)
+    return held
+}
+
+func defaults_of(part: HighIntermediaryRepresentation.Layout.Part): Integer {
+    var lowering = FunctionLowering(state)
+    crash part.label != -1
+    var defaults = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(defaults, part.label)
+    lowering.emit(addressed)
+    return defaults
+}
+
+func start_with_the_defaults(object: Integer, class_key: String) {
+    var parts = state.layout.parts_of(class_key)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        point_at_the_defaults(object, part)
+        index = index + 1
+    }
+}
+
+func point_at_the_defaults(object: Integer, part: HighIntermediaryRepresentation.Layout.Part) {
+    var lowering = FunctionLowering(state)
+    var defaults = defaults_of(part)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(
+        object,
+        part.slot,
+        defaults,
+        'bits_64',
+        part.region,
+        false,
+    )
+    lowering.emit(stored)
+}
+
+# ../../../documentation/optimizations.md#a-write-makes-the-part
+func store(
+    object: Integer,
+    assign: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    part: HighIntermediaryRepresentation.Layout.Part,
+    value: Lowered,
+    region: String,
+) {
+    var default_bits = part.default_of(assign.attribute)
+    if is_never_the_default(assign.value, default_bits) {
+        var own = own_part(object, part)
+        store_into(own, assign.attribute, part, value, region)
+        return
+    }
+    var lowering = FunctionLowering(state)
+    var held = held_part(object, part)
+    var defaults = defaults_of(part)
+    var is_shared = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_shared, 'equal', held, defaults, true)
+    lowering.emit(compared)
+    var asking = lowering.new_block()
+    var writing = lowering.new_block()
+    var making = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_shared, asking, writing)
+    lowering.emit(test)
+    lowering.switch_to(writing)
+    store_into(held, assign.attribute, part, value, region)
+    lowering.jump_to(after)
+    lowering.switch_to(asking)
+    var default_value = lowering.constant(default_bits)
+    var changes_nothing = lowering.new_register()
+    var tested = LowIntermediaryRepresentation.Instructions.Compare(
+        changes_nothing,
+        'equal',
+        value.value,
+        default_value,
+        true,
+    )
+    lowering.emit(tested)
+    var made_or_not = LowIntermediaryRepresentation.Instructions.Branch(changes_nothing, after, making)
+    lowering.emit(made_or_not)
+    lowering.switch_to(making)
+    var fresh = own_part(object, part)
+    store_into(fresh, assign.attribute, part, value, region)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+# ../../../documentation/optimizations.md#a-write-makes-the-part
+func own_part(object: Integer, part: HighIntermediaryRepresentation.Layout.Part): Integer {
+    var lowering = FunctionLowering(state)
+    var known = "{state.current}|{object}|{part.region}"
+    var made_before = state.own_parts[known]
+    if made_before.class == Integer {
+        return made_before
+    }
+    var own = lowering.new_register()
+    var arguments = [object]
+    var called = LowIntermediaryRepresentation.Instructions.Call(own, part.maker, arguments, -1, false)
+    lowering.emit(called)
+    state.own_parts[known] = own
+    return own
+}
+
+func store_into(
+    block: Integer,
+    attribute: Model.AttributeModel,
+    part: HighIntermediaryRepresentation.Layout.Part,
+    value: Lowered,
+    region: String,
+) {
+    var lowering = FunctionLowering(state)
+    var place = part.place_of(attribute)
+    var width = lowering.width_of(attribute.attribute_type)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(block, place, value.value, width, region, false)
+    lowering.emit(stored)
+}
+
+func is_never_the_default(value: Compiler.Value?, default_bits: Long): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return value.number != default_bits
+    }
+    if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return value.bits != default_bits
+    }
+    return false
+}
+
+func let_go(object: Integer, class_key: String) {
+    var parts = state.layout.parts_of(class_key)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        let_go_of_one(object, part)
+        if state.layout.is_back_held(class_key) {
+            point_at_the_defaults(object, part)
+        }
+        index = index + 1
+    }
+}
+
+func let_go_of_one(object: Integer, part: HighIntermediaryRepresentation.Layout.Part) {
+    var lowering = FunctionLowering(state)
+    var held = held_part(object, part)
+    var defaults = defaults_of(part)
+    var is_shared = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_shared, 'equal', held, defaults, true)
+    lowering.emit(compared)
+    var freeing = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_shared, after, freeing)
+    lowering.emit(test)
+    lowering.switch_to(freeing)
+    var freed = LowIntermediaryRepresentation.Instructions.Free(held)
+    lowering.emit(freed)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func write_them_all() {
+    var classes = state.layout.parts.keys
+    var index = 0
+    while index < classes.count {
+        var class_key = classes[index]
+        var parts = state.layout.parts_of(class_key)
+        parts.each(write_one)
+        index = index + 1
+    }
+}
+
+func write_one(part: HighIntermediaryRepresentation.Layout.Part) {
+    keep_the_defaults(part)
+    write_the_maker(part)
+}
+
+func keep_the_defaults(part: HighIntermediaryRepresentation.Layout.Part) {
+    var bytes = Buffer()
+    var filled = 0
+    while filled < part.size {
+        bytes.append(0)
+        filled = filled + 1
+    }
+    var index = 0
+    while index < part.attributes.count {
+        var attribute = part.attributes[index]
+        var place = part.place_of(attribute)
+        var count = state.layout.width_in_bytes(attribute.attribute_type)
+        var bits = part.default_of(attribute)
+        write_the_bits(bytes, place, count, bits)
+        index = index + 1
+    }
+    part.label = state.data_label(bytes)
+    state.name_state(part.label, "defaults.{part.region}")
+}
+
+func write_the_bits(bytes: Buffer, place: Integer, count: Integer, bits: Long) {
+    var left = bits
+    var index = 0
+    while index < count {
+        var low = left.bits_and(255)
+        var byte: Byte? = low
+        crash byte.class == Byte
+        bytes[place + index] = byte
+        left = left.shifted_right(8)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-write-makes-the-part
+func write_the_maker(part: HighIntermediaryRepresentation.Layout.Part) {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    machine.begin(part.maker, 1)
+    var defaults = machine.data_at(part.label)
+    var held = machine.loaded(0, part.slot)
+    var is_own = machine.compared('not_equal', held, defaults)
+    var shared = machine.opened_when(is_own)
+    machine.answered(held)
+    machine.closed(shared)
+    var made = made_copy(machine, part, defaults)
+    if not state.program.uses_threads {
+        machine.stored(0, part.slot, made)
+        machine.answered(made)
+        machine.finish()
+        return
+    }
+    var before = machine.writing.new_register()
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        0,
+        part.slot,
+        defaults,
+        made,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(claimed)
+    var is_first = machine.compared('equal', before, defaults)
+    var beaten = machine.opened_when(is_first)
+    machine.answered(made)
+    machine.closed(beaten)
+    machine.freed(made)
+    machine.answered(before)
+    machine.finish()
+}
+
+func made_copy(
+    machine: MachineWriting,
+    part: HighIntermediaryRepresentation.Layout.Part,
+    defaults: Integer,
+): Integer {
+    var size = machine.constant_of(part.size)
+    var made = machine.writing.new_register()
+    var allocated = LowIntermediaryRepresentation.Instructions.Allocate(made, size, 0, 0)
+    machine.writing.emit(allocated)
+    var place = 0
+    while place < part.size {
+        var word = machine.loaded(defaults, place)
+        machine.stored(made, place, word)
+        place = place + state.layout.slot_size
+    }
+    return made
+}

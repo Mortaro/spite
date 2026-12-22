@@ -7402,6 +7402,76 @@ compiler".
 The vector loop runs while `index` is below both `from.count()` and `into.count()` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
 
+## Attributes few objects set are kept in parts
+
+```spite
+var strength = 0
+var agility = 0
+var fire_guard = 0
+# ... fifty more numbers
+```
+
+A class that describes everything a thing can have holds many numbers, and most of its objects set a few of them. The
+class is written as one, because that is how it reads best. In memory the numbers most objects leave at their default
+are grouped into **parts**: the object holds one pointer for each part, and starts with every pointer at one constant
+block that holds the defaults. An object that sets one of them gets a block of its own for that part, and only for
+that part. An object with 59 numbers that sets 5 of them no longer pays for the other 54.
+
+The decision is made for the whole program while compiling (the high pass
+`high_optimization_passes/attribute_parts`), for a class of the program's own that is no singleton and not the entry
+class, holds at least 8 numbers of 32 bytes together, isn't laid inside another object, inside a list or around an
+object of its own. An attribute can be in a part when
+
+- it is a number, a `Boolean` or an enum that can't be `null`, and its default is a constant;
+- no type (`type Named { ... }`) reaches it, no helper thread adds to it with one locked instruction, and nothing
+  outside the program reads it by its place;
+- the program was seen to set it only on objects it has just made (next section).
+
+A class nobody sets, a class most of whose objects set most of its numbers, and a build with hot reload keep one
+block.
+
+**What it costs:** a read of such a number is two loads instead of one, both from memory other reads of the same
+object use too. Every other attribute is read as before. The first write that changes a default makes the block, so
+the choice below only puts numbers in parts that few objects set.
+
+**What a program can observe:** less memory, and under `--debug-memory` one more allocation for each part an object
+has of its own. `copy()`, `==`, `Json`, `console.debug`, `attributes` and a crash report show one object with all its
+attributes, as it is written.
+
+### How often an attribute is set is read from where objects are made
+
+The pass looks at every place that makes an object of the class (a call of the constructor, a tag) and follows the
+new object as long as it has one name: into the constructor's own writes, the writes after it, and the functions it
+is handed to. Each write counts whole, or a quarter for every `if` around it, together with the other writes of the
+same branch: numbers set in one branch are set together. A place inside a loop, or in a function some loop calls,
+counts as 64 places.
+
+- A write to an object that wasn't just made (`list[index].strength = 3`, a write in a function that any object can
+  be given to) says nothing about how many objects have it, so that attribute stays in the object.
+- A write that hands on the same attribute of another object (what `copy()` does) sets nothing new, and the place
+  isn't counted: a copy has the parts its original has.
+
+### Which attributes share a part
+
+An attribute that at most a quarter of the makings set is **rare**. Parts of 16 to 64 bytes are tried, and each is
+filled one attribute at a time with the one that adds the fewest objects needing that part, so what is set together
+ends up together. The size that saves the most is taken: the bytes no longer in each object, less one pointer for
+each part and less the blocks (each with what the system's heap adds to one) of the objects that need their own. The
+class keeps one block unless that saves at least 32 bytes and a quarter of these numbers' bytes for an average
+object, and unless the program makes at least 64 objects of it by the count above.
+
+### A write makes the part
+
+The block of defaults belongs to all objects of the class, is never written and never counted. A write asks first:
+
+1. the object has a block of its own: the value is written into it;
+2. the value is the default, bit for bit (`-0.0` isn't `0.0`): nothing is written and no block is made;
+3. otherwise a block is made, filled with the defaults, put into the object, and written.
+
+A constant that isn't the default skips the second question. When threads can enter the program, two of them may write
+two numbers of one part at once: the block is put in place with one locked exchange, and the slower thread gives its
+block back and writes into the other's. The blocks are given back with the object, after its `drop()` ran.
+
 ## A sum over a loop is kept in lanes
 
 A loop of the last section that keeps a running total (`total = total + term`, or a chain of such additions and

@@ -1,0 +1,163 @@
+# ../../../documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+
+var library = Mapping.LibraryFile()
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
+var defaults = Dictionary<String, Long>()
+var held_in_lists = List<String>()
+var wanted = Dictionary<String, List<Model.AttributeModel>>()
+
+var _fewest_attributes = 8
+var _fewest_bytes = 32
+
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    fallback starting_high.is_optimized() and starting_high.packs_layouts
+    crash starting_high.layout
+    high = starting_high
+    layout = starting_high.layout
+    find_what_lies_in_lists()
+    high.model.order.each(note_a_wide_class)
+    fallback not wanted.is_empty
+    high.built_functions.each(note_the_defaults_of)
+    var counts = SettingCounts(high, wanted)
+    counts.study()
+    var classes = wanted.keys
+    var index = 0
+    while index < classes.count {
+        var class_key = classes[index]
+        choose_the_parts_of(class_key, counts)
+        index = index + 1
+    }
+    fallback not layout.parts.is_empty
+    high.built_functions.each(leave_out_its_defaults)
+    high.trimmed_defaults.each(leave_out_its_defaults)
+}
+
+func find_what_lies_in_lists() {
+    var lists = layout.inline_strides.keys
+    var index = 0
+    while index < lists.count {
+        var list_key = lists[index]
+        var owner = high.model.class_named(list_key)
+        crash owner
+        var element = owner.bound_types["$element_type"]
+        crash element
+        held_in_lists.append(element.name)
+        index = index + 1
+    }
+}
+
+func note_a_wide_class(model: Model.ClassModel) {
+    fallback high.is_an_ordinary_class(model.key) and not library.holds(model.file.path)
+    fallback not held_in_lists.contains(model.key)
+    var insides = layout.embedded.values
+    fallback not insides.contains(model.key) and not model.declared_attributes.any(is_a_room)
+    var numbers = model.declared_attributes.filter(is_a_plain_number)
+    fallback numbers.count >= _fewest_attributes
+    var bytes = 0
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        bytes = bytes + layout.width_in_bytes(number.attribute_type)
+        index = index + 1
+    }
+    fallback bytes >= _fewest_bytes
+    wanted[model.key] = numbers
+}
+
+func is_a_room(attribute: Model.AttributeModel): Boolean {
+    return layout.is_embedded(attribute)
+}
+
+func is_a_plain_number(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    fallback held.kind == 'scalar' or held.kind == 'enumeration'
+    var key = key_of(attribute)
+    fallback not held.is_nullable and layout.has_slot_named(key) and layout.may_move(attribute)
+    return not high.attributes_through_shapes.contains(key) and not high.lone_atomic_attributes.contains(key)
+}
+
+func note_the_defaults_of(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback wanted.contains(function.function.owner)
+    if function.function.name == "_attribute_defaults" {
+        function.body.statements.each(note_a_default)
+    } else if function.leading_defaults {
+        function.leading_defaults.statements.each(note_a_default)
+    }
+}
+
+func note_a_default(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var key = key_of(statement.attribute)
+    var value = statement.value
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        defaults[key] = value.number
+    } else if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        defaults[key] = value.bits
+    }
+}
+
+func choose_the_parts_of(class_key: String, counts: SettingCounts) {
+    var numbers = wanted[class_key]
+    crash numbers
+    var movable = List<Model.AttributeModel>()
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var key = key_of(number)
+        if defaults.contains(key) and not counts.is_set_by_anyone(key) {
+            movable.append(number)
+        }
+        index = index + 1
+    }
+    var sites = counts.sites_of(class_key)
+    var choice = PartChoice(layout, movable, sites)
+    var groups = choice.groups()
+    fallback not groups.is_empty
+    var parts = List<HighIntermediaryRepresentation.Layout.Part>()
+    var number_of_a_part = 0
+    while number_of_a_part < groups.count {
+        var group = groups[number_of_a_part]
+        var bits = group.map(default_of)
+        var part = HighIntermediaryRepresentation.Layout.Part(class_key, number_of_a_part, group, bits)
+        parts.append(part)
+        number_of_a_part = number_of_a_part + 1
+    }
+    layout.keep_in_parts(class_key, parts)
+}
+
+func default_of(attribute: Model.AttributeModel): Long {
+    var key = key_of(attribute)
+    var bits = defaults[key]
+    crash bits.class == Long
+    return bits
+}
+
+# ../../../documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+func leave_out_its_defaults(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback layout.parts.contains(function.function.owner)
+    if function.function.name == "_attribute_defaults" or high.trimmed_defaults.contains(function) {
+        leave_out_of(function.body)
+    } else if function.leading_defaults {
+        leave_out_of(function.leading_defaults)
+    }
+}
+
+func leave_out_of(block: HighIntermediaryRepresentation.Statements.Block) {
+    block.statements = block.statements.filter(stays)
+}
+
+func stays(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        return not layout.part_of(statement.attribute)
+    }
+    return true
+}
+
+func key_of(attribute: Model.AttributeModel): String {
+    return "{attribute.owner}.{attribute.name}"
+}

@@ -1,0 +1,50 @@
+# ../../../documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+
+var places = Dictionary<String, Integer>()
+var size = 0
+var slot = -1
+var label = -1
+var owner: String
+var number: Integer
+var attributes: List<Model.AttributeModel>
+var defaults: List<Long>
+
+func Part(
+    starting_owner: String,
+    starting_number: Integer,
+    starting_attributes: List<Model.AttributeModel>,
+    starting_defaults: List<Long>,
+) {
+    owner = starting_owner
+    number = starting_number
+    attributes = starting_attributes
+    defaults = starting_defaults
+}
+
+func get_maker(): String {
+    return "_own_part_{number}_of_{owner}"
+}
+
+func get_region(): String {
+    return "{owner}^{number}"
+}
+
+func place_of(attribute: Model.AttributeModel): Integer {
+    var found = places[attribute.name]
+    crash found.class == Integer
+    return found
+}
+
+func default_of(attribute: Model.AttributeModel): Long {
+    var index = 0
+    while index < attributes.count {
+        var held = attributes[index]
+        if held.name == attribute.name {
+            var bits = defaults[index]
+            crash bits.class == Long
+            return bits
+        }
+        index = index + 1
+    }
+    crash
+}

@@ -1,0 +1,436 @@
+# ../../../documentation/optimizations.md#how-often-an-attribute-is-set-is-read-from-where-objects-are-made
+
+var wanted_keys = Dictionary<String, Boolean>()
+var sites = List<MakingSite>()
+var moments_by_target = Dictionary<String, Dictionary<String, Moment>>()
+var handings = Dictionary<String, List<Handing>>()
+var handed_anything = List<Handing>()
+var linked = Dictionary<String, Boolean>()
+var settled = Dictionary<String, Boolean>()
+var copying = Dictionary<String, Boolean>()
+var called_in_loops = Dictionary<String, Boolean>()
+var called_elsewhere = Dictionary<String, Boolean>()
+var set_by_anyone = Dictionary<String, Boolean>()
+var targets = Dictionary<String, String>()
+var current = ""
+var is_making = false
+var is_the_defaults = false
+var share = 64
+var moment = ""
+var moment_count = 0
+var loop_depth = 0
+var high: HighIntermediaryRepresentation.HighProgram
+var wanted: Dictionary<String, List<Model.AttributeModel>>
+
+var _whole_share = 64
+var _share_of_an_if = 4
+var _given = "given "
+var _this_place = -1
+
+func SettingCounts(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_wanted: Dictionary<String, List<Model.AttributeModel>>,
+) {
+    high = starting_high
+    wanted = starting_wanted
+}
+
+func study() {
+    var lists = wanted.values
+    var index = 0
+    while index < lists.count {
+        var numbers = lists[index]
+        numbers.each(want)
+        index = index + 1
+    }
+    high.built_functions.each(read_a_function)
+    var given_targets = moments_by_target.keys.filter(is_given)
+    given_targets.each(judge_what_is_given)
+    index = 0
+    while index < handed_anything.count {
+        var handing = handed_anything[index]
+        set_all_anywhere(handing.given)
+        index = index + 1
+    }
+    sites.each(finish_a_site)
+}
+
+func want(attribute: Model.AttributeModel) {
+    var key = key_of(attribute)
+    wanted_keys[key] = true
+}
+
+func is_given(target: String): Boolean {
+    return target.starts_with(_given)
+}
+
+func set_anywhere(attribute_key: String) {
+    set_by_anyone[attribute_key] = true
+}
+
+func is_set_by_anyone(attribute_key: String): Boolean {
+    return set_by_anyone.contains(attribute_key)
+}
+
+func sites_of(class_key: String): List<MakingSite> {
+    var found = List<MakingSite>()
+    var index = 0
+    while index < sites.count {
+        var site = sites[index]
+        if site.class_key == class_key and not site.copies_another {
+            found.append(site)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func judge_what_is_given(target: String) {
+    var parts = target.split("#")
+    var function_part = parts.first
+    crash function_part.class == String
+    var function_key = function_part.replace(_given, "")
+    var names = function_key.split(".")
+    var name = names.last
+    crash name.class == String
+    var is_called_only_by_name = linked.contains(target) and not called_elsewhere.contains(function_key) and not called_elsewhere.contains(name)
+    fallback not is_called_only_by_name
+    set_all_anywhere(target)
+}
+
+func set_all_anywhere(target: String) {
+    var reached = settled_moments(target).values
+    var index = 0
+    while index < reached.count {
+        var found = reached[index]
+        found.attributes.each(set_anywhere)
+        index = index + 1
+    }
+}
+
+func finish_a_site(site: MakingSite) {
+    add_all(site.moments, site.key, _whole_share)
+    add_all(site.moments, site.constructor_key, _whole_share)
+    site.copies_another = copying.contains(site.key)
+    if called_in_loops.contains(site.function_key) {
+        site.is_in_a_loop = true
+    }
+}
+
+func add_all(into: Dictionary<String, Moment>, target: String, most: Integer) {
+    var reached = settled_moments(target).values
+    var index = 0
+    while index < reached.count {
+        var found = reached[index]
+        var seen = found.share.minimum(most)
+        var own = moment_in(into, found.name, seen)
+        found.attributes.each(own.note)
+        index = index + 1
+    }
+}
+
+func moment_in(moments: Dictionary<String, Moment>, name: String, seen: Integer): Moment {
+    var known = moments[name]
+    if known {
+        known.share = known.share.maximum(seen)
+        return known
+    }
+    var made = Moment(name, seen)
+    moments[name] = made
+    return made
+}
+
+func settled_moments(target: String): Dictionary<String, Moment> {
+    var own = moments_of(target)
+    if settled.contains(target) {
+        return own
+    }
+    settled[target] = true
+    var handed = handings[target]
+    if not handed {
+        return own
+    }
+    var index = 0
+    while index < handed.count {
+        var handing = handed[index]
+        add_all(own, handing.given, handing.share)
+        if copying.contains(handing.given) {
+            copying[target] = true
+        }
+        index = index + 1
+    }
+    return own
+}
+
+func moments_of(target: String): Dictionary<String, Moment> {
+    var known = moments_by_target[target]
+    if known {
+        return known
+    }
+    var made = Dictionary<String, Moment>()
+    moments_by_target[target] = made
+    return made
+}
+
+func read_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    current = function.function.key()
+    targets = Dictionary<String, String>()
+    is_making = function.function.is_a_constructor()
+    is_the_defaults = function.function.name == "_attribute_defaults"
+    share = _whole_share
+    loop_depth = 0
+    start_a_moment()
+    var index = 0
+    while index < function.function.parameters.count {
+        var parameter = function.function.parameters[index]
+        if is_wanted(parameter.parameter_type) {
+            targets[parameter.name] = given_to(current, index)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < function.body.statements.count {
+        var statement = function.body.statements[index]
+        if statement === function.leading_defaults {
+            var outer = is_the_defaults
+            is_the_defaults = true
+            read_a_statement(statement)
+            is_the_defaults = outer
+        } else {
+            read_a_statement(statement)
+        }
+        index = index + 1
+    }
+}
+
+func start_a_moment() {
+    moment_count = moment_count + 1
+    moment = "moment {moment_count}"
+}
+
+func given_to(function_key: String, place: Integer): String {
+    return "{_given}{function_key}#{place}"
+}
+
+func is_wanted(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' and wanted.contains(of_type.name)
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: read_a_naming(statement.name, statement.value, statement.declared_type)
+        HighIntermediaryRepresentation.Statements.Assign: read_a_replacing(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_a_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: look_at_both(statement.object, statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: look_at_both(statement.value, statement.waited)
+        HighIntermediaryRepresentation.Statements.Return: look_at(statement.value)
+        HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: read_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Stop: read_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
+    }
+}
+
+func read_a_stop(statement: HighIntermediaryRepresentation.Statements.Stop) {
+    statement.shown.each(look_at_one)
+    look_at(statement.then)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var outer = share
+    var outer_moment = moment
+    var inner = outer / _share_of_an_if
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current_link = link
+        look_at(current_link.condition)
+        share = inner.maximum(1)
+        start_a_moment()
+        read_a_block(current_link.then_branch)
+        link = current_link.else_if()
+        if not link {
+            start_a_moment()
+            read_a_block(current_link.else_branch)
+        }
+        share = outer
+        moment = outer_moment
+    }
+}
+
+func read_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    loop_depth = loop_depth + 1
+    look_at(loop.condition)
+    read_a_block(loop.body)
+    loop_depth = loop_depth - 1
+}
+
+func read_a_naming(name: String, value: Compiler.Value?, of_type: Model.Type) {
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject and is_wanted(value.value_type) {
+        var site = made_at(value)
+        targets[name] = site.key
+        look_into_a_making(value)
+        return
+    }
+    if is_wanted(of_type) {
+        targets[name] = ""
+    }
+    look_at(value)
+}
+
+func read_a_replacing(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    var target = targets[assigned.name]
+    if target.class == String {
+        targets[assigned.name] = ""
+        hand_anywhere(target)
+    }
+    look_at(assigned.value)
+}
+
+func hand_anywhere(target: String) {
+    fallback not target.is_empty
+    var handing = Handing(target, _whole_share)
+    handed_anything.append(handing)
+}
+
+func made_at(made: HighIntermediaryRepresentation.Values.MakeObject): MakingSite {
+    var constructor_key = ""
+    if made.constructor {
+        constructor_key = made.constructor.key()
+    }
+    var number = sites.count
+    var site = MakingSite("site {number}", made.value_type.name, constructor_key, current, loop_depth > 0)
+    sites.append(site)
+    return site
+}
+
+func read_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    look_at_both(written.object, written.value)
+    var key = key_of(written.attribute)
+    fallback wanted_keys.contains(key) and not is_the_defaults
+    var target = target_of(written.object)
+    if is_the_same_of_another(written) {
+        copying[target] = true
+        return
+    }
+    if target.is_empty {
+        set_by_anyone[key] = true
+        return
+    }
+    var moments = moments_of(target)
+    var own = moment_in(moments, moment, share)
+    own.note(key)
+}
+
+func is_the_same_of_another(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    var value = written.value
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var read_key = key_of(value.attribute)
+    return read_key == key_of(written.attribute)
+}
+
+func target_of(value: Compiler.Value?): String {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        if is_making {
+            return current
+        }
+        return given_to(current, _this_place)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return target_of(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var target = targets[value.name]
+        if target.class == String {
+            return target
+        }
+    }
+    return ""
+}
+
+func look_at_both(first: Compiler.Value?, second: Compiler.Value?) {
+    look_at(first)
+    look_at(second)
+}
+
+func look_at_one(value: Compiler.Value) {
+    look_at(value)
+}
+
+func look_at(value: Compiler.Value?) {
+    fallback value
+    var looking = HighOptimizationPasses.Rewriting(this)
+    crash looking.rewritten_value(value)
+}
+
+func look_into_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    note_the_handed(made.constructor, null, made.arguments)
+    made.arguments.each(look_at_one)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if is_wanted(value.value_type) {
+            made_at(value)
+        }
+        note_the_handed(value.constructor, null, value.arguments)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var handed_key = value.function.key()
+        called_elsewhere[handed_key] = true
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        called_elsewhere[value.member.name] = true
+    }
+    return value
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if loop_depth > 0 {
+        var key = call.function.key()
+        called_in_loops[key] = true
+    }
+    note_the_handed(call.function, call.receiver, call.arguments)
+}
+
+func note_the_handed(function: Model.FunctionModel?, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
+    fallback function
+    var key = function.key()
+    if receiver {
+        note_one_handed(key, _this_place, receiver)
+    }
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        note_one_handed(key, index, argument)
+        index = index + 1
+    }
+}
+
+func note_one_handed(function_key: String, place: Integer, value: Compiler.Value) {
+    fallback is_wanted(value.value_type)
+    var given = given_to(function_key, place)
+    linked[given] = true
+    var target = target_of(value)
+    var handing = Handing(given, share)
+    if target.is_empty {
+        handed_anything.append(handing)
+        return
+    }
+    var known = handings[target]
+    if known {
+        known.append(handing)
+        return
+    }
+    handings[target] = [handing]
+}
+
+func key_of(attribute: Model.AttributeModel): String {
+    return "{attribute.owner}.{attribute.name}"
+}
