@@ -1,8 +1,8 @@
 var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(no_file)
-var part: Compiler.Expression? = null
 var kept: Compiler.Expression? = null
-var holds = false
+var part: Compiler.Expression?
+var holds: Boolean
 var site: CheckSite
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -63,10 +63,8 @@ func operation_holding(inner: Compiler.Expression?): Compiler.Expression? {
     while index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
-        if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-            if expression.operator == 'not' and expression.operand === inner {
-                return expression
-            }
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and expression.operator == 'not' and expression.operand === inner {
+            return expression
         }
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
             var joins = expression.operator == 'and' or expression.operator == 'or'
