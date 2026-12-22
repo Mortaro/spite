@@ -2397,6 +2397,22 @@ every build.
   `model/program_model.spite` (`renew_the_study`).
 - **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
 
+### A link is known by its class and its attribute
+
+- **Status**: built.
+- **Rule**: a link of the study above names two places, each a class and its attribute: `Entry.parent|Entry.children`.
+  A link says something only about the attributes it names, so a menu whose `Entry.add` links `parent` and `children`
+  changes nothing for a `Node` that has attributes of the same names.
+- **How**: every store the study gathers carries the place it writes (`BackReferenceStore.slot`). The class of its
+  holder is the class being read for `this`, the declared class of a parameter, the class an object is made of, and for
+  a local the class of what it was given: an attribute's, or an item's of a list. A store followed into a caller keeps
+  the place its own function knew. A place whose class isn't known (a union, a `type`, the answer of a call) is written
+  `*.parent` and stands for that attribute in every class, both where a link is found and where one is ruled out.
+- **When it does not apply:** two attributes of one class are told apart by their names alone, as they should be; and a
+  link through a `*` place still reaches every class with an attribute of that name.
+
+**Checked by:** tests/a_tree_keeps_its_parents_beside_a_menu, tests/a_tree_keeps_its_parents_alone.
+
 ### The back-reference study finds a store by its ends
 
 - **Status**: built (D4240 to confirm).
@@ -3042,9 +3058,10 @@ refuses nothing (D1781).
   outside a starter's region: no other band, and no other thread, reaches a list a pass made, so the count and the
   index its searches write are the band's own (D2290). The `append` of a loop that
   [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
-  appends to a list its band made, handing that list to the chunks' table only keeps it until the join, and the
-  appends after the join stand in the function around the loop, which counts them when it runs at once itself. So a
-  loop that gathers in bands takes the index from no list of its family (such a family is never a
+  appends to a list its band made, handing that list to the chunks' table only keeps it until the join, asking before
+  the loop whether two lists are the same object only reads their addresses, and the appends after the join stand in
+  the function around the loop, which counts them when it runs at once itself. So a loop that gathers in bands takes
+  the index from no list of its family (such a family is never a
   [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another order). Everything
   else that runs at once still counts: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
@@ -4004,7 +4021,9 @@ everywhere, each for a reason:
   ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
   it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`), so another class's attribute
-  of the same name never hides it. A function no call reaches counts the same way, from the functions
+  of the same name never hides it. A read the builder folds away, as `leaf.size` in `leaf.size.class == Integer`, still
+  counts (`HighFunction.dropped_reads`): the source names the attribute, so removing it would leave a file that no
+  longer compiles. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
@@ -4035,7 +4054,7 @@ everywhere, each for a reason:
   attribute_hidden_by_an_uncalled_call, attribute_hidden_by_a_library_template,
   attribute_hidden_by_a_program_template, unread_attribute_in_development, unread_singleton_made_for_what_it_does;
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
-  attributes_read_only_by_written_code_are_kept.
+  attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
 
 ### A constructed object must be kept and used
 

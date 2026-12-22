@@ -1,0 +1,80 @@
+var console = Console()
+
+var _state: Long = 20251222
+var _added: Long = 12345
+var _multiplier: Long = 1103515245
+var _past_the_exact_wholes: Long = 9007199254740993
+var _last_round = 3999
+var _different = 0
+var _compared = 0
+
+func AShortNumberReadsTheSameAsALongOne() {
+    (0.._last_round).each(compare_one)
+    console.print("compared", _compared, "different", _different)
+    var limits = [
+        "0.1"
+        "0.3"
+        "1.5"
+        "-2.5"
+        "1e22"
+        "1e23"
+        "1e-22"
+        "1e-23"
+        "9007199254740992"
+        "9007199254740993"
+        "9007199254740991e22"
+        "9007199254740991E-22"
+        "0"
+        "-0"
+        "+7"
+        "1e400"
+        "1e-400"
+        "0e99999999999999999999"
+    ]
+    limits.each(show_a_limit)
+}
+
+func compare_one(round: Integer) {
+    var whole = next_number() % _past_the_exact_wholes
+    if round % 3 == 1 {
+        whole = whole % 100000
+    }
+    var power = round % 61 - 30
+    var sign = ""
+    if round % 2 == 1 {
+        sign = "-"
+    }
+    var zeros = "00000000000000000000"
+    compare("{sign}{whole}e{power}", "{sign}{whole}.{zeros}e{power}")
+    var fraction = next_number() % 1000
+    var short_whole = whole % 1000000
+    compare("{sign}{short_whole}.{fraction}", "{sign}{short_whole}.{fraction}{zeros}")
+}
+
+func compare(short_text: String, long_text: String) {
+    var short_number: Double? = short_text
+    var long_number: Double? = long_text
+    crash short_number.class == Double
+    crash long_number.class == Double
+    _compared = _compared + 1
+    if short_number.bits != long_number.bits {
+        _different = _different + 1
+        console.print(short_text, short_number.bits, long_number.bits)
+    }
+}
+
+func next_number(): Long {
+    _state = (_state * _multiplier + _added) % 2147483648
+    var high = _state
+    _state = (_state * _multiplier + _added) % 2147483648
+    return high * 2147483648 + _state
+}
+
+func show_a_limit(text: String) {
+    var number: Double? = text
+    if number.class == Double {
+        console.print(text, number.bits)
+    } else {
+        console.print(text, "none")
+    }
+}
