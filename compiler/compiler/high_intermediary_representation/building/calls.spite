@@ -713,6 +713,12 @@ func is_a_class_object(value_type: Model.Type): Boolean {
 }
 
 func holds_a_class_object(name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = context.current_class.function_named(getter_name)
+    if getter and getter.parameters.is_empty and getter.answer {
+        return is_a_class_object(getter.answer)
+    }
     var held = context.current_class.attribute_named(name)
     fallback held
     return is_a_class_object(held.attribute_type)
