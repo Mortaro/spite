@@ -549,7 +549,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Checked by**: conformance/check_proves_nothing, conformance/known_fact_checked, conformance/proven_element,
   conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/leaving_if_proves_nothing,
   conformance/crash_on_plain_local, conformance/known_fact_inside_its_if, conformance/known_fact_divisor,
-  conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/known_fact_class_again,
+  conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
   conformance/check_always_holds, conformance/check_of_a_returned_local, conformance/check_of_a_copied_local.
 

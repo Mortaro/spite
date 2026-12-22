@@ -848,12 +848,29 @@ func note_a_decided_condition(
     fallback not library.is_written_by_the_compiler(path)
     crash written
     var printer = Printers.Spite.ExpressionPrinter(written)
+    var whole = printer.text()
     var site = CheckSite("decided condition", state.context)
-    site.written = printer.text()
+    var told = class_test_told_of(whole)
+    if told {
+        fallback keyword != "if"
+        site = told
+        site.kind = "decided condition"
+    }
+    site.written = whole
     site.keyword = keyword
     site.holds = holds
     site.source = known_presence_of(written, holds)
-    state.context.note_a_check_site(site)
+    if not told {
+        state.context.note_a_check_site(site)
+    }
+}
+
+# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func class_test_told_of(whole: String): CheckSite? {
+    var last = state.context.check_sites.last
+    fallback last and last.kind == "answered class test" and not last.kept_read
+    fallback last.whole_test == whole and last.line == state.context.line
+    return last
 }
 
 func known_presence_of(written: Compiler.Expression, holds: Boolean): String? {

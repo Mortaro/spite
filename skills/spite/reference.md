@@ -876,6 +876,7 @@ its read is the error everywhere.
   once per class, each copy narrowed to its class, so a use is refused only where one of them does not fit, in that
   class's own words; the `else` narrows nothing. A number (or an enum value) has no header, so its class test is
   answered from its type while compiling: `count.class == Integer` is `true`, and as an `if` it is a decided condition the compiler removes.
+  A test for a class the value can never hold (`letter.class == String` on a `Rune` or a `Rune?`, `!=` too) is refused: remove it.
   A `.class` known while compiling of something holding a call (`thing.pop().class == Thing`, `count.class.name`)
   still makes the call once; only the answer folds.
   In a generic class, `value.class == $wanted_type` tests for the class the codegen value is bound to; `.class` against a
