@@ -3,7 +3,7 @@ var fixes = Fixes()
 # ../../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func check(
     read: HighIntermediaryRepresentation.NarrowedRead,
-    change: HighIntermediaryRepresentation.PathChange,
+    change: HighIntermediaryRepresentation.Path.Change,
 ): Validators.Answer {
     fixes.a_narrowing_was_taken_back()
     if change.kind == 'getter_with_an_effect' {
@@ -36,7 +36,7 @@ func check(
 
 func told_before_the_read(
     read: HighIntermediaryRepresentation.NarrowedRead,
-    change: HighIntermediaryRepresentation.PathChange,
+    change: HighIntermediaryRepresentation.Path.Change,
 ): String {
     switch change.kind {
         'assigned': return "{change.called} may assign '{change.changed}' again, so this read would use what the call left there, unproven"
@@ -50,7 +50,7 @@ func told_before_the_read(
     }
 }
 
-func told_inside_the_loop(change: HighIntermediaryRepresentation.PathChange): String {
+func told_inside_the_loop(change: HighIntermediaryRepresentation.Path.Change): String {
     switch change.kind {
         'assigned': return "{change.called} inside this loop may change '{change.changed}'"
         'written_elsewhere': return "this write through another object inside this loop may change '{change.changed}'"

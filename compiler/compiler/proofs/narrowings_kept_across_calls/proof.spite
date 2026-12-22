@@ -19,7 +19,7 @@ func check(starting: HighIntermediaryRepresentation.HighProgram) {
 # ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     fallback read.copy_line == 0 and not read.is_a_new_check
-    var changes = HighIntermediaryRepresentation.PathChanges(read, assignments, high.model)
+    var changes = HighIntermediaryRepresentation.Path.Changes(read, assignments, high.model)
     if changes.effect and read.watched_lists.is_empty {
         tell(read, changes.effect)
         return
@@ -36,7 +36,7 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     }
 }
 
-func tell(read: HighIntermediaryRepresentation.NarrowedRead, change: HighIntermediaryRepresentation.PathChange) {
+func tell(read: HighIntermediaryRepresentation.NarrowedRead, change: HighIntermediaryRepresentation.Path.Change) {
     var place = "{read.path}|{read.function_key}|{read.line}|{change.index}|"
     fallback not is_told_of_a_step(place, read.shown)
     told_steps.append("{place}{read.shown}")
@@ -64,7 +64,7 @@ func is_told_of_a_step(place: String, shown: String): Boolean {
 
 func is_told_already(
     read: HighIntermediaryRepresentation.NarrowedRead,
-    change: HighIntermediaryRepresentation.PathChange,
+    change: HighIntermediaryRepresentation.Path.Change,
 ): Boolean {
     fallback change.kind == 'assigned' or change.kind == 'moved'
     var call_line = read.call_lines[change.index]
