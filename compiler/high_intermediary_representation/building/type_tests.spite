@@ -206,3 +206,49 @@ func members_fitting(union_type: Model.Type, wanted: Model.Type): List<Model.Typ
     }
     return found
 }
+
+# ../../../../spite_documentation/control_flow.md#presence-is-asked-with-the-class
+func presence_asked_by(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+): Compiler.Value? {
+    var operators = Operators(context, values)
+    fallback operators.reads_the_class_of_its_value(binary)
+    var present = proven_presence_of(operators, tested, member)
+    if operators.asks_its_own_type(tested, member) {
+        present = HighIntermediaryRepresentation.Values.PresenceTest(tested)
+    }
+    fallback present
+    if binary.operator == 'not_equal' {
+        return HighIntermediaryRepresentation.Values.Negation(present)
+    }
+    return present
+}
+
+# ../../../../spite_documentation/failure.md#a-call-may-undo-a-proof
+func proven_presence_of(operators: Operators, tested: Compiler.Value, member: Model.Type): Compiler.Value? {
+    fallback tested.class == HighIntermediaryRepresentation.Values.Conversion and tested.kind == 'proven'
+    fallback tested.converted and operators.asks_its_own_type(tested.converted, member)
+    return operators.proven_check_of(tested)
+}
+
+# ../../../PROOFS.md#a-call-keeps-a-proof-it-cannot-change
+func reads_a_class_again(condition: Compiler.Expression?): Boolean {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.is_a_type_test
+    var left = condition.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback left.target
+    var printer = Printers.Spite.ExpressionPrinter(left.target)
+    var path = printer.text()
+    if left.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        path = "this.{left.target.name}"
+        var internal_name = context.scope.internal_name_of(left.target.name)
+        if internal_name.class == String {
+            path = internal_name
+        }
+    }
+    context.rechecked_path = path
+    context.rechecked_site = null
+    return true
+}

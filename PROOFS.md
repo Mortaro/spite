@@ -225,7 +225,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   before the `while`, with nothing logged between, counts too; a copy made right before it the same way. A check
   of the same path still in force at the end of the body proves it for the next pass, so only what comes after that
   check counts there (`NarrowedRead.next_pass_start`, `statements.spite`: `note_what_the_next_pass_starts_proven`):
-  `while target.name != "dragon" { forget_target() crash target }` stands.
+  `while target.name != "dragon" { forget_target() crash target }` stands. A class test is such a check:
+  `fallback items[0].class == String` reads `items[0]` again rather than through the earlier proof
+  (`TypeTests.reads_a_class_again`), as a bare `fallback items[0]` did before presence was asked with the class.
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
   A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_shrink` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
@@ -454,7 +456,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   reads, as `equals` does), a `type`, a conversion that is not a presence test, a value call's, shape call's or
   foreign call's answer, the parameters and answer of a function taken as a value, filling a `type`'s member or never
   called in the program; only a fresh list (`List<String>()`, `copy()`), `null` or a list of the group is written into
-  it. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, spite_compiler#675)
+  it. The `equals`, `copy` and `deep_copy` the compiler writes into every class only read the lists or make fresh ones, so
+  they are not walked. A function subscribed only to lists of groups not lost (a live piece's `_live_heard_<n>_<k>`, spite_compiler#675)
   is then reached by each call of a collection function that changes a list and tells its subscribers whose receiver
   or argument is a place of its group, not by every `notify` of the list's observer: an `append` on another
   `List<String>` anywhere else in the program reaches no live piece ([markup.md](../spite_documentation/markup.md#a-list-a-brace-reads)).
