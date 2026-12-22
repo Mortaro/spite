@@ -760,6 +760,16 @@ no kept text, so the whole-program studies run again for it
 ([The studies read only the rebuilt functions again](#the-studies-read-only-the-rebuilt-functions-again)), and the
 reload writes it as a function the running program lacks. A removed or retyped private function still goes `full`.
 
+## A typed function is swapped in
+
+A function typed at the REPL lives in the session's typed file, which only the session's lines read, so a typed line
+whose typed file only adds functions to what the server built is answered quickly whatever their names, as a new
+private function of a changed file is: each new one is read into the kept session class and built when a line
+reaches it (`QuickReload.only_adds_functions`, mortaro/spite#1165). A typed function typed again with the same
+signature and another body is a changed body like any other. One typed again with another signature, and a typed
+file that loses a declaration, still go `full`, as does a line whose new function the reflection the program asked
+for would list ([A reload refreshes what reflection answers](#a-reload-refreshes-what-reflection-answers)).
+
 ## A reload asks again which defaults a constructor leaves out
 
 A build that swaps code leaves out the defaults each constructor replaces
@@ -864,6 +874,18 @@ A chain that is already running when a member changes finishes the loop it start
 changed member may append to the list or shorten it, so in a build that swaps code the loop reads the list's count
 once at its start and stops at the smaller of that count and the present one: an appended item waits for the next
 run, so the loop always ends (tests/hot_reload_changes_a_member_of_a_running_chain).
+
+## A class a library made counts as made
+
+The server builds a typed session without the line being answered, so a class only that line's code makes is new
+to its build even when the running program already makes it: the holder of a variable kept at the REPL
+(`Spite.KeptXAsInteger` for `var x = 5`) is made by the line that kept it, which ran from a library, and every later
+line reading `x` would make it "a class the program never made" and cost a whole compile (mortaro/spite#1165). A
+class the rebuilt code makes for the first time in the server's build counts as made when the running manifest lists
+its maker (`_make_<class>`, which the program has only when some code it runs makes the class, from the start or
+from a library) and the server's build did not leave its functions out as never made (`never_made_classes`), so no
+code the server built leaned on it not being made (`QuickReload.makes_only_what_the_program_makes`). Any other class
+made for the first time still answers in full.
 
 ## A drop kept local is asked again after a save
 
