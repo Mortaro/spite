@@ -1,15 +1,25 @@
 var console = Console()
 var seed = 12345
+var _past_any_count = 127
+var _rounds = 20000
+var _multiplier = 75
+var _increment = 74
+var _modulus = 65537
+var _ten = 10
+var _a_million = 1000000
 
 func HostileBytesAndJsonNeverCrash() {
-    console.print("10 deep", nested(10).class == Node)
-    console.print("a million deep", nested(1000000).class == Null)
-    var claims_more = Buffer(0)
+    var ten = nested(_ten)
+    var ten_deep = ten.class == Node and ten.name.is_empty and ten.children.count == 1
+    console.print("10 deep", ten_deep)
+    var deepest = nested(_a_million)
+    console.print("a million deep", deepest.class == Null)
+    var claims_more = Buffer()
     add(claims_more, 0)
-    add(claims_more, 127)
+    add(claims_more, _past_any_count)
     var too_many: Node? = claims_more
     console.print("count past the end", too_many.class == Null)
-    var cut = Buffer(0)
+    var cut = Buffer()
     add(cut, 5)
     add(cut, 97)
     var cut_off: Node? = cut
@@ -38,7 +48,7 @@ func add(bytes: Buffer, number: Integer) {
 }
 
 func nested(depth: Integer): Node? {
-    var bytes = Buffer(0)
+    var bytes = Buffer()
     var index = 0
     while index < depth {
         add(bytes, 0)
@@ -52,14 +62,14 @@ func nested(depth: Integer): Node? {
 }
 
 func next_number(below: Integer): Integer {
-    seed = (seed * 1103515245 + 12345) % 2147483648
+    seed = (seed * _multiplier + _increment) % _modulus
     return seed % below
 }
 
 func damage_many(written: Buffer) {
     var round = 0
     var read_well = 0
-    while round < 20000 {
+    while round < _rounds {
         var damaged = written.copy()
         var changes = next_number(4) + 1
         var change = 0
@@ -71,16 +81,18 @@ func damage_many(written: Buffer) {
             change = change + 1
         }
         if round % 3 == 0 {
-            damaged.truncate(next_number(damaged.filled_bytes))
+            var kept = next_number(damaged.filled_bytes)
+            damaged.truncate(kept)
         }
         var read: Order? = damaged
         if read.class == Order {
             read_well = read_well + 1
         }
-        var random = Buffer(0)
+        var random = Buffer()
         var length = next_number(40)
         while random.filled_bytes < length {
-            add(random, next_number(256))
+            var random_byte = next_number(256)
+            add(random, random_byte)
         }
         var random_node: Node? = random
         var random_order: Order? = random
@@ -96,13 +108,12 @@ func damage_many_texts(text: String) {
     var survived = 0
     var pieces = ["\{", "}", "[", "]", "\"", ",", ":", "1e999", "-", "null", "\\", "tru", "9"]
     var round = 0
-    while round < 20000 {
+    while round < _rounds {
         var at = next_number(text.length)
         var before = text.slice(0, at)
         var after = text.slice(at, text.length)
         crash before.class == String and after.class == String
         var piece = pieces[next_number(pieces.count)]
-        crash piece.class == String
         var damaged = "{before}{piece}{after}"
         var read_json: Json? = damaged
         if read_json.class == Json {

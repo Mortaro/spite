@@ -837,6 +837,11 @@ func check_a_library_holder(library: Compiler.Value) {
 
 func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value {
     var fitting = Fitting(context, values)
+    var listed = index.target
+    if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var known = KnownCalls(context, values)
+        known.check_a_private_function(listed, index.index)
+    }
     var reads = Reads(context, values)
     var templates = Templates(context, values)
     if not context.known_call_replaces.is_empty {
