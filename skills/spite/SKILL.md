@@ -476,7 +476,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   writing it is an error naming the place (`'Anything' is not a type: say what the parameter 'held' holds, ...`); a
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
-  numbers too, and a component is a `Component`. `Class.instances` lists the program's classes. The language's own
+  numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
+  item by item (`[Parcel { weight: 3 }, null]`), so a collection class of your own shows its items by having both. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
   'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
