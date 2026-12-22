@@ -1,0 +1,55 @@
+var console = Console()
+var environment = Environment()
+var program = Program()
+
+var _job_count = 256
+var _tries = 20
+var _longest = 20
+
+# ../../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func EveryBandStoppingAtOnceEndsWithOneReport() {
+    load "../spite"
+    if environment.stops {
+        stop_everywhere()
+        return
+    }
+    var path = program.executable_path()
+    crash path.class == String
+    var ended = 0
+    var reported_once = 0
+    var named_the_callers = 0
+    var index = 0
+    while index < _tries {
+        var process = Process(path, ["--stops=true"])
+        process.keeps_errors_apart = true
+        process.time_limit = Duration(_longest, 'seconds')
+        var code = process.run()
+        if code.class == Integer and code == 1 and not process.was_stopped {
+            ended = ended + 1
+        }
+        var errors = process.read_errors_as_string()
+        crash errors.class == String
+        if errors.split("spite: the program stopped").count == 2 {
+            reported_once = reported_once + 1
+        }
+        if errors.contains("\tstop_everywhere\n") {
+            named_the_callers = named_the_callers + 1
+        }
+        index = index + 1
+    }
+    console.print("ended by itself:", ended, "of", _tries)
+    console.print("one report:", reported_once, "of", _tries)
+    console.print("the loop's function is named:", named_the_callers, "of", _tries)
+}
+
+func stop_everywhere() {
+    var jobs = List<Job>()
+    var index = 0
+    while index < _job_count {
+        var job = Job(index)
+        jobs.append(job)
+        index = index + 1
+    }
+    jobs.each_run()
+    console.print("nothing stopped")
+}
