@@ -1,3 +1,6 @@
+var program = Program()
+var console = Console()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -93,7 +96,7 @@ func holds_either_decimal(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
         next = left_link_of(lowest)
     }
     var found = holds_a_decimal(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link
@@ -158,7 +161,7 @@ func is_a_value_path(expression: Compiler.Expression?): Boolean {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var is_known = context.scope.internal_name_of(expression.name)
         var is_an_attribute = context.current_class.attribute_named(expression.name)
-        return is_known or is_an_attribute
+        return is_known.class == String or is_an_attribute
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return not expression.is_a_class_name and is_a_value_path(expression.target)
@@ -213,7 +216,7 @@ func chained_binary_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     }
     var left_value = values.value_of(lowest.left, null)
     var folded = folded_whole(left_value)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index > 0 {
         var link = links[index]
         crash link
@@ -242,12 +245,12 @@ func written_links_of(
 func decimal_links_of(links: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>): List<Boolean> {
     var decimals = List<Boolean>()
     var holds_below = true
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
         var holds = holds_below and is_decimal_arithmetic(link.operator) and is_a_literal_tree(link.right)
-        if holds and index == links.count() - 1 {
+        if holds and index == links.count - 1 {
             holds = is_a_decimal_bottom(link)
         }
         decimals.append(holds)
@@ -258,7 +261,7 @@ func decimal_links_of(links: List<AbstractSyntaxTree.Shapes.Expressions.BinaryEx
 }
 
 func is_a_decimal_link(decimals: List<Boolean>, index: Integer): Boolean {
-    var held = decimals[decimals.count() - 1 - index]
+    var held = decimals[decimals.count - 1 - index]
     fallback held
     return true
 }
@@ -269,7 +272,7 @@ func chain_link_at(
     decimals: List<Boolean>,
     index: Integer,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    fallback index + 1 < links.count()
+    fallback index + 1 < links.count
     var expression = links[index]
     var operator = expression.operator
     var arithmetic = operator == 'plus' or operator == 'minus' or operator == 'star' or operator == 'slash'
@@ -339,7 +342,7 @@ func finished_binary(
     }
     var swaps = Validators.HighIntermediaryRepresentation.SwappedComparison.Validator()
     var swap_answer = swaps.check(context, binary, left.value_type, right.value_type, values)
-    if swap_answer.is_fixable() {
+    if swap_answer.is_fixable {
         is_left_folded_by_the_chain = false
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_comparison(context, binary, left.value_type, right.value_type, values)
@@ -551,7 +554,7 @@ func folded_operation(operation: HighIntermediaryRepresentation.Values.MachineOp
         next = folded_left_link_of(lowest)
     }
     var folded = folded_whole(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -571,8 +574,8 @@ func folded_left_link_of(
 }
 
 func folded_link(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Long?, right: Long?): Long? {
-    fallback left
-    fallback right
+    fallback left.class == Long
+    fallback right.class == Long
     switch operation.operator {
         'add': return left + right
         'subtract': return left - right
@@ -597,7 +600,7 @@ func codegen_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     }
     if left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var codegen_path = codegen_path_of(left)
-        if not codegen_path.is_empty() {
+        if not codegen_path.is_empty {
             return codegen_member_test(binary, codegen_path)
         }
         return bound_class_test(binary, left)
@@ -615,7 +618,7 @@ func codegen_path_of(expression: Compiler.Expression?): List<String> {
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var path = codegen_path_of(expression.target)
-        if not path.is_empty() {
+        if not path.is_empty {
             path.append(expression.name)
         }
         return path
@@ -630,18 +633,18 @@ func codegen_member_test(
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares
     var first = codegen_path[0]
-    crash first
+    crash first.class == String
     var found = context.current_class.bound_types[first]
     fallback found
     var bound: Model.Type = found
     var index = 1
-    while index < codegen_path.count() {
+    while index < codegen_path.count {
         var member = codegen_path[index]
         bound = codegen_member_of(bound, member)
         index = index + 1
     }
     var path = values.class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     judge_a_type_compared(binary)
     var answer = bound_is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
@@ -693,11 +696,10 @@ func converted_type_of(bound: Model.Type): Model.Type {
         return nothing
     }
     var model = context.class_of(bound)
-    var conversion = model.read_conversion()
-    if not conversion {
+    if not model.read_conversion {
         return nothing
     }
-    var source = conversion.parameters[0]
+    var source = model.read_conversion.parameters[0]
     crash source
     return source.parameter_type
 }
@@ -715,7 +717,7 @@ func bound_class_test(
         judge_a_type_compared(binary)
         return decided_class_test(binary, reflected)
     }
-    var binding = function.binding_or_empty()
+    var binding = function.binding_or_empty
     fallback binding.member_type
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter() {
         judge_a_type_compared(binary)
@@ -740,7 +742,7 @@ func decided_class_test(
     bound: Model.Type,
 ): Compiler.Value? {
     var path = values.tested_class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var answer = bound_is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
@@ -763,7 +765,7 @@ func codegen_test_of(
     var bound = context.current_class.bound_types[left.name]
     fallback bound
     var path = values.class_path_of(binary.right)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     judge_a_type_compared(binary)
     var answer = bound_is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
@@ -780,7 +782,7 @@ func codegen_test_of(
 # ../../../../documentation/reflection.md#known-while-compiling
 func bound_is_the_written(bound: Model.Type, written_class: Compiler.Expression?, path: List<String>): Boolean {
     var arguments = values.type_arguments_of(written_class)
-    if arguments.is_empty() {
+    if arguments.is_empty {
         var written = path.join(".")
         return bound_is(bound, written)
     }
@@ -1007,7 +1009,7 @@ func read_name_of(value: Compiler.Value): String {
 
 func holds_nothing_compared(model: Model.ClassModel): Boolean {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         fallback attribute.is_a_key_slot
         index = index + 1
@@ -1423,7 +1425,7 @@ func union_compares_identity(union_type: Model.Type): Boolean {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var held = united.members[index]
         var is_a_reference = held.kind == 'object' and held.name != "String" and not held.is_nullable
         fallback is_a_reference
@@ -1485,10 +1487,24 @@ func operator_function_name(operator: HighIntermediaryRepresentation.Values.Mach
     }
 }
 
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func asks_its_own_type(tested: Compiler.Value, member: Model.Type): Boolean {
+    fallback tested.value_type.is_nullable
+    var present = tested.value_type.present()
+    if present.is_the_same_as(member) {
+        return true
+    }
+    fallback member.kind == 'shape' or member.kind == 'union'
+    fallback present.kind == 'object' or present.kind == 'scalar'
+    fallback context.has_a_class(present)
+    var fitting = Fitting(context, values)
+    return fitting.satisfies(present, member)
+}
+
 func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     var right = values.class_test_path_of(binary)
-    return compares and not right.is_empty()
+    return compares and not right.is_empty
 }
 
 func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
@@ -1504,11 +1520,15 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         }
         return there
     }
+    var present = TypeTests(context, values).presence_asked_by(binary, tested, member)
+    if present {
+        return present
+    }
     check_a_tested_class(binary, member)
     if tested.value_type.name == "Spite.Class" {
         return same_class(binary, tested, member)
     }
-    if tested.value_type.is_the_declared_answer() {
+    if tested.value_type.is_the_declared_answer {
         return same_answer(binary, tested, member, tested.value_type)
     }
     var copied = copied_class_test(binary, tested.value_type)
@@ -1550,16 +1570,18 @@ func note_an_answered_class_test(
     member: Model.Type,
 ) {
     var tested_type = tested.value_type
-    var is_one_class = tested_type.kind == 'object' and not tested_type.is_nullable and context.has_a_class(tested_type)
+    var present_type = tested_type.present()
+    var is_one_class = tested_type.kind == 'object' and context.has_a_class(present_type)
     fallback binary.operator == 'equal_equal' and is_one_class
+    fallback not tested_type.is_nullable or is_an_unrelated_class(present_type, member)
     var function = context.current_function
-    var binding = function.binding_or_empty()
-    var is_a_walk = not function.bound_parameter().is_empty() or not binding.member.is_empty()
-    var is_generic = not context.current_class.bound_types.is_empty()
+    var binding = function.binding_or_empty
+    var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
+    var is_generic = not context.current_class.bound_types.is_empty
     var path = context.path()
     var library = Mapping.LibraryFile()
     var is_generated = library.is_written_by_the_compiler(path) or library.holds(path)
-    fallback not is_a_walk and not is_generic and not is_generated
+    fallback not is_a_walk and not is_generic and not is_generated and function.typed_copy.class == Null
     var tested_written = binary.left
     var asked = class_tested_of_a_test(binary)
     if asked {
@@ -1572,7 +1594,7 @@ func note_an_answered_class_test(
     if tested_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var internal_name = context.scope.internal_name_of(tested_written.name)
         fact_path = "this.{tested_written.name}"
-        if internal_name {
+        if internal_name.class == String {
             fact_path = internal_name
         }
     }
@@ -1583,11 +1605,16 @@ func note_an_answered_class_test(
     site.source = context.shown(member)
     var whole = Printers.Spite.ExpressionPrinter(binary)
     site.whole_test = whole.text()
-    var last_read = context.narrowed_reads.last()
-    if last_read and last_read.shown == fact_path and last_read.watched_lists.is_empty() {
-        site.kept_read = last_read
+    if context.narrowed_reads.last and context.narrowed_reads.last.shown == fact_path and context.narrowed_reads.last.watched_lists.is_empty {
+        site.kept_read = context.narrowed_reads.last
     }
     context.note_a_check_site(site)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func is_an_unrelated_class(present_type: Model.Type, member: Model.Type): Boolean {
+    fallback member.kind == 'object' and not member.is_nullable and context.has_a_class(member)
+    return context.shown(member) != context.shown(present_type)
 }
 
 func judge_a_test_for_no_member(
@@ -1629,11 +1656,15 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     if asked {
         return asked
     }
+    var left = binary.left
+    if reads_the_class_of_its_value(binary) and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return values.value_of(left.target, null)
+    }
     var tested = values.value_of(binary.left, null)
     var rule = Validators.HighIntermediaryRepresentation.ClassTestOnAValue.Validator()
     var rule_answer = rule.check(context, binary, tested.value_type)
     var asking_answer = rule.check_a_rewrite(context, rule_answer)
-    if asking_answer.is_fixable() {
+    if asking_answer.is_fixable {
         crash binary.left
         var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(binary.left, "class")
         var fixing = Fixes.AfterBuilding.EveryFix()
@@ -1645,6 +1676,20 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     }
     context.tell(rule_answer)
     return tested
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = left.target
+    var target_type = Written.Getters().written_type_of(context, target)
+    if target.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target_type.class == Null {
+        return true
+    }
+    var built = values.value_of(target, null)
+    return not declares_its_class(built.value_type)
 }
 
 func declares_its_class(of_type: Model.Type): Boolean {
@@ -1677,9 +1722,9 @@ func judge_a_type_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 func type_compared_by(written: Compiler.Expression?): Model.Type? {
     fallback not values.names_the_walked_class(written)
     var path = values.class_path_of(written)
-    fallback not path.is_empty()
+    fallback not path.is_empty
     var arguments = values.type_arguments_of(written)
-    fallback arguments.is_empty()
+    fallback arguments.is_empty
     var whole = path.join(".")
     var names = Model.LanguageNames()
     var names_a_kind = whole == names.null_class or whole == names.empty or whole == "List" or whole == "Dictionary"
@@ -1743,7 +1788,7 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     var right = right_condition_of(binary, left)
     var right_work = context.pending
     context.pending = outer_pending
-    if not right_work.is_empty() {
+    if not right_work.is_empty {
         return logic_in_order(binary, left, right, right_work)
     }
     var operator = operator_of(binary.operator)
@@ -1768,7 +1813,7 @@ func logic_in_order(
     context.pending.append(declared)
     var deciding = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
-    while index < right_work.count() {
+    while index < right_work.count {
         var work = right_work[index]
         deciding.statements.append(work)
         index = index + 1
@@ -1801,7 +1846,7 @@ func right_condition_of(
         facts.remember_a_negated_reading(binary.left)
     }
     context.scope.enter()
-    facts.state.condition_start = context.logged_calls.count()
+    facts.state.condition_start = context.logged_calls.count
     facts.log_a_condition_that_calls(binary.left, left, context.line)
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
     facts.stamp_the_facts_before_a_call()
@@ -1902,7 +1947,7 @@ func is_a_quiet_test(test: HighIntermediaryRepresentation.Values.MachineOperatio
         next = quiet_test_left_link_of(lowest)
     }
     var quiet = is_a_quiet_condition(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while quiet and index >= 0 {
         var link = links[index]
         crash link
@@ -1969,7 +2014,7 @@ func linked_member(target: Compiler.Expression?, member: Compiler.Expression): C
     context.scope.enter()
     var chosen = List<Compiler.Expression>()
     var index = 0
-    while index < prefixes.count() {
+    while index < prefixes.count {
         var prefix = prefixes[index]
         var probed = values.value_of(prefix, null)
         if probed.value_type.is_nullable {
@@ -1983,12 +2028,12 @@ func linked_member(target: Compiler.Expression?, member: Compiler.Expression): C
     }
     context.scope.leave()
     context.pending = outer_pending
-    if chosen.is_empty() {
+    if chosen.is_empty {
         return member
     }
     var joined = chosen[0]
     var joined_index = 1
-    while joined_index < chosen.count() {
+    while joined_index < chosen.count {
         var next = chosen[joined_index]
         joined = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, 'and', next)
         joined_index = joined_index + 1
@@ -2030,8 +2075,24 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', there, flag, null)
     }
+    var cast = boolean_cast_of(present_type)
+    if value.value_type.is_nullable and cast and migrates_presence() {
+        tell_a_presence_condition(expression, present_type)
+        return HighIntermediaryRepresentation.Values.PresenceTest(value)
+    }
+    if value.value_type.is_nullable and cast {
+        var held_value = held_once(value)
+        var held_there = HighIntermediaryRepresentation.Values.PresenceTest(held_value)
+        var present_value = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', held_value, "")
+        var cast_value = cast_to_a_boolean(cast, present_value)
+        var both = context.boolean()
+        return HighIntermediaryRepresentation.Values.MachineOperation(both, 'and', held_there, cast_value, null)
+    }
     if value.value_type.is_nullable {
         return HighIntermediaryRepresentation.Values.PresenceTest(value)
+    }
+    if cast {
+        return cast_to_a_boolean(cast, value)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         var checked = proven_check_of(value)
@@ -2047,6 +2108,78 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     var condition_rule_answer = condition_rule.check(context, value.value_type)
     context.tell(condition_rule_answer)
     return value
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func migrates_presence(): Boolean {
+    var asked: String? = program.environment("SPITE_MIGRATE_PRESENCE")
+    return asked.class == String
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func presence_asked_before(written: Compiler.Expression?): Compiler.Value? {
+    fallback migrates_presence()
+    var is_a_name = written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var is_a_member = written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback is_a_name or is_a_member
+    fallback reads_only_present_targets(written)
+    var value = values.value_of(written, null)
+    fallback value.value_type.is_nullable
+    var present_type = value.value_type.present()
+    fallback not context.is_boolean(present_type)
+    var cast = boolean_cast_of(present_type)
+    fallback cast
+    tell_a_presence_condition(written, present_type)
+    return HighIntermediaryRepresentation.Values.PresenceTest(value)
+}
+
+func reads_only_present_targets(written: Compiler.Expression?): Boolean {
+    fallback written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return true
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback reads_only_present_targets(written.target)
+    var target = values.value_of(written.target, null)
+    return not target.value_type.is_nullable
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func tell_a_presence_condition(expression: Compiler.Expression?, present_type: Model.Type) {
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    var shown = context.shown(present_type)
+    var copied = "plain"
+    if context.current_function.typed_copy {
+        copied = "copy"
+    }
+    var path = context.path()
+    console.error(
+        "{path}:{context.line}: migrate presence: [{printer.text()}] is [{shown}] ({copied} {context.current_class.shown})",
+    )
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func boolean_cast_of(present_type: Model.Type): Model.FunctionModel? {
+    fallback present_type.kind == 'object' or present_type.kind == 'scalar'
+    fallback not context.is_boolean(present_type)
+    var boolean = context.boolean()
+    fallback context.has_a_class(boolean)
+    var boolean_class = context.class_of(boolean)
+    var conversions = DefaultConversions(context, values)
+    var cast = conversions.declared_conversion_of(boolean_class, present_type)
+    fallback cast and cast.answer
+    fallback not cast.answer.is_nullable
+    return cast
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func cast_to_a_boolean(cast: Model.FunctionModel, value: Compiler.Value): Compiler.Value {
+    var boolean = context.boolean()
+    context.need(cast)
+    var receiver = values.unused_receiver_of(boolean)
+    var given = List<Compiler.Value>()
+    given.append(value)
+    return HighIntermediaryRepresentation.Values.Call(cast, receiver, given, "", "")
 }
 
 func proven_check_of(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value? {
@@ -2071,9 +2204,10 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
     }
     var operand = values.value_of(unary.operand, expected)
     if operand.value_type.kind == 'object' {
-        judge_an_operator_function(operand, "negate", "'-'", "negate()", 0)
+        var negating = negation_of(operand)
+        judge_an_operator_function(operand, negating, "'-'", "get_negated()", 0)
         var no_arguments = List<Compiler.Value>()
-        return calls.method_call(operand, "negate", no_arguments)
+        return calls.method_call(operand, negating, no_arguments)
     }
     if operand.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var zero: Long = 0
@@ -2106,4 +2240,21 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
         operand,
         written,
     )
+}
+
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func negation_of(operand: Compiler.Value): String {
+    var negated = "get_negated"
+    if not context.has_a_class(operand.value_type) {
+        return negated
+    }
+    var model = context.class_of(operand.value_type)
+    if model.function_named(negated) {
+        return negated
+    }
+    var verb = model.function_named("negate")
+    if verb and verb.parameters.is_empty {
+        return "negate"
+    }
+    return negated
 }

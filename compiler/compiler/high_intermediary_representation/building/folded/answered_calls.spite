@@ -17,19 +17,19 @@ func AnsweredCalls(starting_context: Context, starting_values: Values, starting_
 func known_answer_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Model.KnownValue? {
     var callee = call.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback call.generic_arguments.is_empty() and not call.arguments.is_empty()
+    fallback call.generic_arguments.is_empty and not call.arguments.is_empty
     fallback constants.answered_depth < deepest_call
-    fallback not context.scope.internal_name_of(callee.name)
+    fallback context.scope.internal_name_of(callee.name).class != String
     var function = context.current_class.function_named(callee.name)
     fallback function and function.declaration
     var answered = answered_expression(function.declaration)
     fallback answered
     var parameters = function.declaration.parameters
-    fallback parameters.count() == call.arguments.count()
+    fallback parameters.count == call.arguments.count
     fallback every_parameter_is_plain(parameters)
     var passed = Dictionary<String, Compiler.Expression>()
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         var argument = call.arguments[index]
         crash argument
@@ -47,7 +47,7 @@ func known_answer_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
 func answered_expression(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ): Compiler.Expression? {
-    fallback declaration.body and declaration.body.statements.count() == 1
+    fallback declaration.body and declaration.body.statements.count == 1
     var only = declaration.body.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not only.markup
     return only.value
@@ -55,7 +55,7 @@ func answered_expression(
 
 func every_parameter_is_plain(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>): Boolean {
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         fallback not parameter.is_variadic
         index = index + 1
@@ -93,12 +93,12 @@ func with_a_name(
     if argument {
         return argument
     }
-    fallback not context.scope.internal_name_of(written.name)
+    fallback context.scope.internal_name_of(written.name).class != String
     var function = context.current_function
     fallback written.name != function.bound_parameter()
     var walk_copy = function.walk_copy_or_empty()
     fallback not walk_copy.known_reflections.contains(written.name)
-    if walk_copy.known_arguments {
+    if walk_copy.known_arguments.class == Dictionary<String, Compiler.Model.KnownValue> {
         fallback not walk_copy.known_arguments.contains(written.name)
     }
     return written
@@ -125,14 +125,14 @@ func with_a_call(
     crash written.callee
     var made_callee: Compiler.Expression? = written.callee
     if written.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback not passed.contains(written.callee.name) and not context.scope.internal_name_of(written.callee.name)
+        fallback not passed.contains(written.callee.name) and context.scope.internal_name_of(written.callee.name).class != String
     } else {
         made_callee = with_the_arguments(written.callee, passed)
     }
     fallback made_callee
     var arguments = List<Compiler.Expression>()
     var index = 0
-    while index < written.arguments.count() {
+    while index < written.arguments.count {
         var argument = written.arguments[index]
         var made_argument = with_the_arguments(argument, passed)
         fallback made_argument
@@ -173,7 +173,7 @@ func with_an_operand(
 
 func with_a_text(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Expression? {
     var index = 0
-    while index < written.pieces.count() {
+    while index < written.pieces.count {
         var piece = written.pieces[index]
         fallback not piece.hole
         index = index + 1

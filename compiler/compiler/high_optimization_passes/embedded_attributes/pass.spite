@@ -27,24 +27,24 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     crash starting_high.layout
     var embedded = found(starting_high.layout)
     starting_high.layout.embed(embedded)
-    if not embedded.is_empty() {
+    if not embedded.is_empty {
         starting_high.embedding_live = live
     }
 }
 
 func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
     var none_found = Dictionary<String, String>()
-    if layout.has_back_references() {
+    if layout.has_back_references {
         return none_found
     }
     model.order.each(note_the_candidates_of)
-    if candidates.is_empty() {
+    if candidates.is_empty {
         return none_found
     }
     high.built_functions.each(note_a_body)
     find_the_live_functions()
     var index = 0
-    while index < live.count() {
+    while index < live.count {
         var key = live[index]
         var function = bodies[key]
         crash function
@@ -52,12 +52,12 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
         index = index + 1
     }
     var kept = Dictionary<String, String>()
-    var keys = candidates.keys()
+    var keys = candidates.keys
     index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var held = candidates[key]
-        crash held
+        crash held.class == String
         if not refused.contains(key) and layout.has_slot_named(key) {
             kept[key] = held
         }
@@ -69,7 +69,7 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
 func note_the_candidates_of(holder: Model.ClassModel) {
     fallback is_an_ordinary_holder(holder)
     var index = 0
-    while index < holder.declared_attributes.count() {
+    while index < holder.declared_attributes.count {
         var attribute = holder.declared_attributes[index]
         var held = attribute.attribute_type
         if held.kind == 'object' and not held.is_nullable and is_a_plain_class(held.name, holder.key) {
@@ -80,16 +80,16 @@ func note_the_candidates_of(holder: Model.ClassModel) {
 }
 
 func is_an_ordinary_holder(holder: Model.ClassModel): Boolean {
-    fallback not holder.is_singleton and not holder.key.starts_with("Spite.") and holder.bound_types.is_empty()
+    fallback not holder.is_singleton and not holder.key.starts_with("Spite.") and holder.bound_types.is_empty
     fallback not library.holds(holder.file.path)
     fallback not high.entry or high.entry.owner != holder.key
     return not fills_a_shape(holder.key)
 }
 
 func fills_a_shape(class_key: String): Boolean {
-    var shapes = model.shape_fillers.values()
+    var shapes = model.shape_fillers.values
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var fillers = shapes[index]
         if names_the_class(fillers, class_key) {
             return true
@@ -101,7 +101,7 @@ func fills_a_shape(class_key: String): Boolean {
 
 func names_the_class(fillers: List<Model.Type>, class_key: String): Boolean {
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         if filler.name == class_key {
             return true
@@ -114,9 +114,9 @@ func names_the_class(fillers: List<Model.Type>, class_key: String): Boolean {
 func is_a_plain_class(class_key: String, holder_key: String): Boolean {
     fallback class_key != holder_key and not class_key.starts_with("Spite.") and not fills_a_shape(class_key)
     var held = model.class_named(class_key)
-    fallback held and not held.is_singleton and not held.function_named("drop") and held.bound_types.is_empty()
+    fallback held and not held.is_singleton and not held.function_named("drop") and held.bound_types.is_empty
     fallback not library.holds(held.file.path)
-    fallback not held.declared_attributes.is_empty()
+    fallback not held.declared_attributes.is_empty
     return held.declared_attributes.all(is_a_plain_number)
 }
 
@@ -134,10 +134,10 @@ func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func is_a_root(function: Model.FunctionModel): Boolean {
-    var binding = function.binding_or_empty()
-    fallback not function.is_a_member_template() and not function.is_a_walk_copy() and not function.fused
+    var binding = function.binding_or_empty
+    fallback not function.is_a_member_template() and not function.is_a_walk_copy and not function.fused
     fallback not function.name.starts_with("_fused_")
-    return binding.member.is_empty()
+    return binding.member.is_empty
 }
 
 func add_live(key: String) {
@@ -148,9 +148,9 @@ func add_live(key: String) {
 }
 
 func find_the_live_functions() {
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key
+        crash key.class == String
         var function = bodies[key]
         crash function
         reference_a_block(function.body)
@@ -259,7 +259,7 @@ func reference_value_in_a_chain(operation: HighIntermediaryRepresentation.Values
         next = reference_value_left_link_of(lowest)
     }
     reference_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -317,9 +317,9 @@ func reference_a_value_call(call: HighIntermediaryRepresentation.Values.Function
 
 func reference_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     var name = call.member.name
-    var keys = bodies.keys()
+    var keys = bodies.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if key.ends_with(".{name}") {
             add_live(key)
@@ -336,9 +336,9 @@ func reference_a_class_of(made: HighIntermediaryRepresentation.Values.Class.OfVa
 }
 
 func rule_out_the_class(class_key: String) {
-    var keys = candidates.keys()
+    var keys = candidates.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if key.starts_with("{class_key}.") {
             refused.append(key)
@@ -359,7 +359,7 @@ func study_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     depth = depth + 1
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         study_a_statement(statement, block.statements, index)
         index = index + 1
@@ -407,7 +407,7 @@ func study_a_named_part(
 ) {
     study_value(read.object, "", statements)
     var held = candidates[key]
-    crash held
+    crash held.class == String
     var name = declare.name
     if assigned_here.contains(name) or declare.hides != "" {
         refused.append(key)
@@ -426,7 +426,7 @@ func study_a_named_part(
         return
     }
     var index = after
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if not uses_only_parts(statement, name, held) {
             refused.append(key)
@@ -559,7 +559,7 @@ func parts_in_a_while(loop: HighIntermediaryRepresentation.Statements.While, nam
 func parts_in_statements(statements: List<Compiler.Statement>, name: String, held: String): Integer {
     var counted = 0
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         counted = counted + parts_in_statement(statement, name, held)
         index = index + 1
@@ -619,7 +619,7 @@ func parts_in_in_a_chain(
         next = parts_in_left_link_of(lowest)
     }
     var total = parts_in(lowest.left, name, held)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -651,7 +651,7 @@ func parts_in_a_call(call: HighIntermediaryRepresentation.Values.Call, name: Str
 func parts_in_values(values: List<Compiler.Value>, name: String, held: String): Integer {
     var counted = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         counted = counted + parts_in(value, name, held)
         index = index + 1
@@ -678,7 +678,7 @@ func study_a_kept_write(
     statements: List<Compiler.Statement>,
 ) {
     var held = candidates[key]
-    crash held
+    crash held.class == String
     var function = current.function
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var at_the_top = depth == 1 and function.owner == written.attribute.owner
@@ -712,7 +712,7 @@ func study_a_handed_part(name: String, key: String, held: String) {
     var function = current.function
     var index = 0
     var position = -1
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             position = index
@@ -733,7 +733,7 @@ func study_a_handed_part(name: String, key: String, held: String) {
 func every_call_hands_a_new_one(constructor_key: String, position: Integer, held: String): Boolean {
     var finding = HandedParts(constructor_key, position, held)
     var index = 0
-    while index < live.count() {
+    while index < live.count {
         var key = live[index]
         var function = bodies[key]
         crash function
@@ -789,7 +789,7 @@ func study_a_while(loop: HighIntermediaryRepresentation.Statements.While, statem
 
 func study_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop, statements: List<Compiler.Statement>) {
     var index = 0
-    while index < stop.shown.count() {
+    while index < stop.shown.count {
         var shown = stop.shown[index]
         study_value(shown, "", statements)
         index = index + 1
@@ -841,7 +841,7 @@ func study_value_in_a_chain(
         next = study_value_left_link_of(lowest)
     }
     study_value(lowest.left, "", statements)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -865,7 +865,7 @@ func study_a_read(
 ) {
     var key = key_of(read.attribute)
     var held = candidates[key]
-    if held and held != part_owner {
+    if held.class == String and held != part_owner {
         refused.append(key)
     }
     study_value(read.object, read.attribute.owner, statements)
@@ -889,13 +889,13 @@ func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {
 }
 
 func candidates_hold(class_key: String): Boolean {
-    var held = candidates.values()
+    var held = candidates.values
     return held.contains(class_key)
 }
 
 func study_values(values: List<Compiler.Value>, statements: List<Compiler.Statement>) {
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         study_value(value, "", statements)
         index = index + 1

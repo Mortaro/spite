@@ -8,7 +8,7 @@ var step = "    "
 func add_element(prefix: String, element: AbstractSyntaxTree.Shapes.Markup.Element) {
     var written = List<String>()
     var index = 0
-    while index < element.written_attributes.count() {
+    while index < element.written_attributes.count {
         var attribute = element.written_attributes[index]
         var shown = attribute_text(attribute)
         written.append(shown)
@@ -16,22 +16,22 @@ func add_element(prefix: String, element: AbstractSyntaxTree.Shapes.Markup.Eleme
     }
     var closer = ">"
     var flat_closer = ">"
-    if element.children.is_empty() {
+    if element.children.is_empty {
         closer = "/>"
         flat_closer = " />"
     }
     var opening = "{prefix}<{element.tag}"
     var flat = opening
-    if not written.is_empty() {
+    if not written.is_empty {
         var joined = written.join(" ")
         flat = "{opening} {joined}"
     }
     var inline = inline_text(element)
-    if not inline.is_empty() and fits("{flat}>{inline}</{element.tag}>") {
+    if not inline.is_empty and fits("{flat}>{inline}</{element.tag}>") {
         add("{flat}>{inline}</{element.tag}>")
         return
     }
-    if written.is_empty() or fits("{flat}{flat_closer}") {
+    if written.is_empty or fits("{flat}{flat_closer}") {
         add("{flat}{flat_closer}")
     } else {
         add(opening)
@@ -40,7 +40,7 @@ func add_element(prefix: String, element: AbstractSyntaxTree.Shapes.Markup.Eleme
         shallower()
         add(closer)
     }
-    fallback not element.children.is_empty()
+    fallback not element.children.is_empty
     deeper()
     var filling = AbstractSyntaxTree.Markup.Children(element.children)
     var runs = filling.runs()
@@ -67,7 +67,7 @@ func attribute_text(attribute: AbstractSyntaxTree.Shapes.Markup.Attribute): Stri
 func inline_text(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
     var filling = AbstractSyntaxTree.Markup.Children(element.children)
     var runs = filling.runs()
-    fallback runs.count() == 1 and filling.holds_text()
+    fallback runs.count == 1 and filling.holds_text
     var only = runs[0]
     return run_text(only, filling)
 }
@@ -85,7 +85,7 @@ func add_a_run(run: List<AbstractSyntaxTree.Shapes.Markup.Child>) {
         return
     }
     var filling = AbstractSyntaxTree.Markup.Children(run)
-    if not filling.holds_text() {
+    if not filling.holds_text {
         run.each(add_a_hole)
         return
     }
@@ -104,14 +104,14 @@ func add_a_statement(statement: Compiler.WrittenStatement) {
 func run_text(run: List<AbstractSyntaxTree.Shapes.Markup.Child>, filling: AbstractSyntaxTree.Markup.Children): String {
     var pieces = List<String>()
     var index = 0
-    while index < run.count() {
+    while index < run.count {
         var child = run[index]
         var piece = piece_of(child, filling)
         pieces.append(piece)
         index = index + 1
     }
     var joined = pieces.join("")
-    return joined.trim()
+    return joined.trimmed
 }
 
 func piece_of(child: AbstractSyntaxTree.Shapes.Markup.Child, filling: AbstractSyntaxTree.Markup.Children): String {
@@ -143,12 +143,12 @@ func deeper() {
 }
 
 func shallower() {
-    var end = indent.length() - step.length()
+    var end = indent.length - step.length
     var shorter = indent.slice(0, end)
-    crash shorter
+    crash shorter.class == String
     indent = shorter
 }
 
 func fits(line: String): Boolean {
-    return not breaks_long_lines or indent.length() + line.length() <= widest
+    return not breaks_long_lines or indent.length + line.length <= widest
 }

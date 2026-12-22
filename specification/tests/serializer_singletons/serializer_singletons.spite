@@ -3,20 +3,20 @@ var console = Console()
 func SerializerSingletons() {
     var player = Player()
     player.score = 9
-    var writer = JsonWriter<Player>()
-    var text = writer.write(player)
+    var text_json: Json = player
+    var text = text_json.text
     console.print(text)
-    var reader = JsonReader<Player>()
-    var read = reader.read("\{\"name\": \"bo\", \"console\": \{\"x\": 1}, \"_secret\": 1}")
+    var read: Player? = null
+    var read_json = Json().parse("\{\"name\": \"bo\", \"console\": \{\"x\": 1}, \"_secret\": 1}")
+    if read_json.class == Json {
+        read = read_json
+    }
     crash read
     read.shout()
-    var packer = BinaryWriter<Player>()
-    var bytes = packer.write(player)
-    var byte_count = bytes.count()
-    var unpacker = BinaryReader<Player>()
-    var unpacked = unpacker.read(bytes)
+    var bytes: Buffer = player
+    var byte_count = bytes.filled_bytes
+    var unpacked: Player? = bytes
     crash unpacked
     unpacked.shout()
-    var same = packer.schema() == unpacker.schema()
-    console.print(byte_count, same)
+    console.print(byte_count)
 }

@@ -23,7 +23,7 @@ func fixed(
     file.declarations.each(take_a_name)
     var functions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             functions.append(declaration)
@@ -48,7 +48,7 @@ func fix_in_a_function(function: AbstractSyntaxTree.Shapes.Declarations.Function
     function_name = function.name
     fallback function.body
     var index = 0
-    while index < function.body.statements.count() {
+    while index < function.body.statements.count {
         var statement = function.body.statements[index]
         fallback not rule.narrows_what_follows(statement)
         var made = one_tag_for(statement)
@@ -70,7 +70,7 @@ func fix_in_an_element(statement: Compiler.WrittenStatement) {
 func fix_among_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     fallback element
     var index = 0
-    while index < element.children.count() {
+    while index < element.children.count {
         var child = element.children[index]
         if child.kind == 'element' {
             fix_among_the_children(child.element)
@@ -97,26 +97,25 @@ func one_tag_for(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shape
         first_branch = statement.then_branch
     } else if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
         answer = rule.check_a_switch(statement, file, symbols, taken, joined, class_name, function_name)
-        var first_case = statement.cases.first()
-        if first_case {
-            first_branch = first_case.body
+        if statement.cases.first {
+            first_branch = statement.cases.first.body
         }
     }
-    if answer.is_a_mistake() {
+    if answer.is_a_mistake {
         answer.tell()
     }
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     crash first_branch
     var kept = first_branch.statements[0]
     crash kept.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     crash kept.markup
-    var parts = rule.parts_word()
+    var parts = rule.parts_word
     var index = 0
-    while index < rule.differing.count() {
+    while index < rule.differing.count {
         var prop = rule.differing[index]
         var name = rule.names[index]
         var type_text = rule.type_texts[index]
-        crash prop and name and type_text
+        crash name.class == String and type_text.class == String
         add_the_getter(prop, name, type_text, statement.line)
         var written = kept.markup.written_attributes.find_by_name(prop)
         crash written
@@ -152,9 +151,8 @@ func add_the_getter(prop: String, name: String, type_text: String, line: Integer
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed = parser.parse_file()
-    var getter = parsed.declarations.first()
-    crash getter
-    place_the_getter(getter)
+    crash parsed.declarations.first
+    place_the_getter(parsed.declarations.first)
 }
 
 # ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
@@ -165,7 +163,7 @@ func add_the_cases(lines: List<String>, subject: Compiler.Expression, prop: Stri
     var values = List<String>()
     var rest = ""
     var index = 0
-    while index < rule.elements.count() {
+    while index < rule.elements.count {
         var value = rule.case_values[index]
         var element = rule.elements[index]
         crash value and element
@@ -179,7 +177,7 @@ func add_the_cases(lines: List<String>, subject: Compiler.Expression, prop: Stri
         }
         index = index + 1
     }
-    if not rest.is_empty() {
+    if not rest.is_empty {
         add_the_cases_beside_the_rest(lines, shown_subject, names, values, rest)
         return
     }
@@ -201,20 +199,20 @@ func add_the_cases_beside_the_rest(
     var kept_names = List<String>()
     var kept_values = List<String>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = values[index]
-        crash name and value
+        crash value.class == String
         if value != rest {
             kept_names.append(name)
             kept_values.append(value)
         }
         index = index + 1
     }
-    if kept_names.count() == 1 {
+    if kept_names.count == 1 {
         var only_name = kept_names[0]
         var only_value = kept_values[0]
-        crash only_name and only_value
+        crash only_value.class == String
         var compared = compared_text(shown_subject, only_name)
         lines.append("    if {compared} \{")
         lines.append("        return {only_value}")
@@ -234,12 +232,12 @@ func add_the_exception(
 ) {
     var name = names[exception]
     var value = values[exception]
-    crash name and value
+    crash name.class == String and value.class == String
     var shared = values[0]
     if exception == 0 {
         shared = values[1]
     }
-    crash shared
+    crash shared.class == String
     var compared = compared_text(shown_subject, name)
     lines.append("    if {compared} \{")
     lines.append("        return {value}")
@@ -250,46 +248,46 @@ func add_the_exception(
 func add_a_switch(lines: List<String>, shown_subject: String, names: List<String>, values: List<String>, rest: String) {
     lines.append("    switch {shown_subject} \{")
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = values[index]
-        crash name and value
+        crash value.class == String
         lines.append("        {name}: return {value}")
         index = index + 1
     }
-    if not rest.is_empty() {
+    if not rest.is_empty {
         lines.append("        _: return {rest}")
     }
     lines.append("    }")
 }
 
 func exception_of(values: List<String>): Integer {
-    fallback values.count() >= 3
+    fallback values.count >= 3
     var exception = -1
     var shared = ""
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         var times = times_of(values, value)
         if times == 1 and exception < 0 {
             exception = index
         } else if times == 1 {
             return -1
-        } else if not shared.is_empty() and value != shared {
+        } else if not shared.is_empty and value != shared {
             return -1
         } else {
             shared = value
         }
         index = index + 1
     }
-    fallback not shared.is_empty()
+    fallback not shared.is_empty
     return exception
 }
 
 func times_of(values: List<String>, value: String): Integer {
     var times = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var other = values[index]
         if other == value {
             times = times + 1
@@ -301,14 +299,14 @@ func times_of(values: List<String>, value: String): Integer {
 
 func compared_text(shown_subject: String, name: String): String {
     var first = name.slice(0, 1)
-    if first and first != first.lower_case() {
+    if first.class == String and first != first.lower_case {
         return "{shown_subject}.class == {name}"
     }
     return "{shown_subject} == {name}"
 }
 
 func add_the_links(lines: List<String>, prop: String) {
-    var last = rule.elements.count() - 1
+    var last = rule.elements.count - 1
     var index = 0
     while index < last {
         var condition = rule.conditions[index]
@@ -343,7 +341,7 @@ func value_text(element: AbstractSyntaxTree.Shapes.Markup.Element, prop: String)
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func place_the_getter(getter: Compiler.Declaration) {
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name.starts_with("_") {
             file.declarations.insert(index, getter)

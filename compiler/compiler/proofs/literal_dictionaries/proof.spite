@@ -24,7 +24,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     program = high
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         current = function
         find_in_block(function.body)
@@ -35,7 +35,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
 func find_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         if is_written_out_at(block, index) {
             record()
         }
@@ -177,14 +177,14 @@ func is_written_out(block: HighIntermediaryRepresentation.Statements.Block, inde
     entries = List<Compiler.Value>()
     var position = index + 1
     var stored = true
-    while stored and position < block.statements.count() {
+    while stored and position < block.statements.count {
         var statement = block.statements[position]
         stored = stores_an_entry(statement)
         if stored {
             position = position + 1
         }
     }
-    fallback not keys.is_empty() and position < block.statements.count()
+    fallback not keys.is_empty and position < block.statements.count
     var naming = block.statements[position]
     return names_the_dictionary(naming) and is_only_read_by_its_keys()
 }
@@ -206,7 +206,7 @@ func stores_by_a_call(value: Compiler.Value?): Boolean {
 func stores_constants(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     var receiver = call.receiver
     var is_the_made = receiver.class == HighIntermediaryRepresentation.Values.LocalRead and receiver.name == made_name
-    fallback is_the_made and call.function.owner == dictionary_key and call.arguments.count() == 2
+    fallback is_the_made and call.function.owner == dictionary_key and call.arguments.count == 2
     var key = call.arguments[0]
     var entry = call.arguments[1]
     fallback is_a_key(key) and is_an_entry(entry) and not holds_the_key(key)
@@ -281,7 +281,7 @@ func holds_the_key(key: Compiler.Value): Boolean {
 
 func position_of(key: Compiler.Value): Integer {
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var known = keys[index]
         if is_the_same_key(known, key) {
             return index
@@ -335,7 +335,7 @@ func is_only_read_by_its_keys(): Boolean {
     var mentions = Mentions(this)
     mentions.count_in(current.body)
     missed = mentions.missed
-    var made_reads = keys.count() + 1
+    var made_reads = keys.count + 1
     var only_reads = mentions.named == mentions.reads + mentions.missed
     return only_reads and mentions.made_reads == made_reads and mentions.declared == 1 and mentions.written == 0
 }
@@ -351,7 +351,7 @@ func reads_by_a_key(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     var receiver = call.receiver
     var is_the_dictionary = receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     is_the_dictionary = is_the_dictionary and is_named(receiver, dictionary_name)
-    fallback is_the_dictionary and call.function.owner == dictionary_key and call.arguments.count() == 1
+    fallback is_the_dictionary and call.function.owner == dictionary_key and call.arguments.count == 1
     return call.value_type.is_nullable
 }
 

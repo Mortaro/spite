@@ -88,11 +88,11 @@ func remove_a_left_port_file() {
     fallback left.exists()
     var text = left.read_as_string()
     var written = ""
-    if text {
-        written = text.trim()
+    if text.class == String {
+        written = text.trimmed
     }
     var left_port: Integer? = written
-    if left_port {
+    if left_port.class == Integer {
         var probe = Tcp.Server()
         fallback probe.listen_locally(left_port)
         probe.close()
@@ -112,7 +112,7 @@ func may_start_the_kept_build(): Boolean {
 # ../../documentation/development_builds.md#where-it-lives
 func open_the_cache() {
     var compiler = program.executable_path()
-    fallback compiler
+    fallback compiler.class == String
     var root = CacheRoot()
     var folder = root.folder(flags, program_folder)
     cache.open(folder, compiler, program_folder)
@@ -136,7 +136,7 @@ func take_the_build(model: Model.ProgramModel) {
     var path_before = executable_path()
     var names = environment.flag_names()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         if environment.is_build_option(name) {
             take_an_option(build, name)
@@ -144,7 +144,7 @@ func take_the_build(model: Model.ProgramModel) {
         index = index + 1
     }
     var field_index = 0
-    while field_index < build.declared_attributes.count() {
+    while field_index < build.declared_attributes.count {
         var field = build.declared_attributes[field_index]
         take_from_the_environment(field)
         field_index = field_index + 1
@@ -171,14 +171,14 @@ func take_from_the_environment(field: Model.AttributeModel) {
     fallback not environment.is_build_option(field.name)
     var literal = Validators.NameResolution.Settings.Validator()
     fallback literal.is_a_setting_of_the_program(field)
-    var variable = field.name.upper_case()
+    var variable = field.name.upper_case
     var place = "the environment"
     var value = program.environment(variable)
-    if not value {
+    if value.class != String {
         value = settings_file.value_of_a_setting(field.name)
         place = ".env"
     }
-    fallback value
+    fallback value.class == String
     var known = Validators.CommandLine.KnownFlag.Validator()
     var known_answer = known.check_the_variable(field, variable, value, place)
     known_answer.tell()
@@ -193,7 +193,7 @@ func take_an_option(build: Model.ClassModel, name: String) {
     var literal_answer = literal.check_the_option(attribute)
     literal_answer.tell()
     var written = declared_text(attribute.declaration)
-    var is_off = written.is_empty() or written == "false" or written == "0"
+    var is_off = written.is_empty or written == "false" or written == "0"
     fallback not is_off
     flags[name] = written
 }
@@ -247,7 +247,7 @@ func read_the_host() {
     var reload_rules = Validators.CommandLine.HotReload.Validator()
     var reload_answer = reload_rules.check_a_readable_manifest(path, text)
     reload_answer.tell()
-    crash text
+    crash text.class == String
     var reader = ReloadHostReader()
     var host = reader.read(text)
     reload_host = host
@@ -259,7 +259,7 @@ func note_the_changed_files(host: Model.ReloadHost) {
     var written = List<String>()
     var library = Mapping.LibraryFile()
     var index = 0
-    while index < host.file_paths.count() {
+    while index < host.file_paths.count {
         var path = host.file_paths[index]
         var running = host.file_digests[path]
         var now = digest_of_file(path)
@@ -279,11 +279,11 @@ func digest_of_file(path: String): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    if not bytes {
+    if bytes.class != Buffer {
         return "missing"
     }
     var digest = Model.Digest()
-    var bytes_count = bytes.count()
+    var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
     return digest.digest_text()
 }
@@ -292,9 +292,9 @@ func beside_the_executable(extension: String): String {
     var executable = executable_path()
     var stem = executable
     if executable.ends_with(".exe") {
-        var length = executable.length()
+        var length = executable.length
         var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem
+        crash sliced_stem.class == String
         stem = sliced_stem
     }
     return "{stem}.{extension}"
@@ -316,7 +316,7 @@ func remove_the_last_build() {
 
 func executable_path(): String {
     var given = flags["executable_path"]
-    if given {
+    if given.class == String {
         return given
     }
     var build = build_folder()
@@ -359,7 +359,7 @@ func entry_name_of(folder: String): String {
 func resolved_folder(named: String): String {
     if named == "." {
         var working = program.working_directory()
-        crash working
+        crash working.class == String
         return working.replace("\\", "/")
     }
     return named

@@ -16,7 +16,7 @@ func exists(): Boolean {
         var place = _place_on_a_volume()
         if place {
             var found = place._preloaded_file_index()
-            if found {
+            if found.class == Integer {
                 return true
             }
             return false
@@ -126,16 +126,16 @@ func _tell(handle: Long): Long {
     }
     position._take_written(8)
     var place = position.read_long_little_endian_at(0)
-    fallback place
+    fallback place.class == Long
     return place
 }
 
 func _read_bytes(count: Long, handle: Long): Buffer? {
     var counted: Integer? = count
-    fallback counted
+    fallback counted.class == Integer
     var whole = Buffer(counted)
     var first = _read_into(handle, whole, counted)
-    fallback first
+    fallback first.class == Integer
     whole._take_written(first)
     var got = first
     var ended = false
@@ -143,7 +143,7 @@ func _read_bytes(count: Long, handle: Long): Buffer? {
         var wanted = counted - got
         var chunk = Buffer(wanted)
         var more = _read_into(handle, chunk, wanted)
-        fallback more
+        fallback more.class == Integer
         if more == 0 {
             ended = true
         } else {
@@ -165,25 +165,25 @@ func _read_into(handle: Long, room: Buffer, size: Integer): Integer? {
 }
 
 func _write_from(room: Buffer, _bytes: Long, handle: Long): Long {
-    var size = room.count()
+    var size = room.filled_bytes
     var written = Buffer(4)
     var nothing: Long = 0
     var done = _write_bytes(handle, room, size, written, nothing)
     fallback done != 0
     written._take_written(4)
     var count = written.read_integer_little_endian_at(0)
-    fallback count
+    fallback count.class == Integer
     return count
 }
 
 func _write_text(text: String, handle: Long): Long {
-    var length = text.length()
+    var length = text.length
     var written = Buffer(4)
     var nothing: Long = 0
     _write_file(handle, text, length, written, nothing)
     written._take_written(4)
     var count = written.read_integer_little_endian_at(0)
-    fallback count
+    fallback count.class == Integer
     return count
 }
 
@@ -199,7 +199,7 @@ func _modified_nanoseconds_since_1970(): Long? {
     var found = _file_attributes_of(wide_path, standard_information, data)
     fallback found != 0
     var written = data.read_long_little_endian_at(20)
-    fallback written
+    fallback written.class == Long
     var since_1970 = written - _hundred_nanoseconds_from_1601_to_1970
     return since_1970 * 100
 }

@@ -17,19 +17,18 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     fallback not renewed_the_lists(statement)
     statements.note_a_loop_copy(statement.condition)
     statements.note_a_maybe_boolean(statement.condition, statement.condition)
-    var base = state.context.scope.narrowed.count()
+    var base = state.context.scope.narrowed.count
     var outer_since = state.context.loop_condition_since
     var since = 0
-    var innermost = state.context.loop_bases.last()
-    if innermost {
-        since = innermost
+    if state.context.loop_bases.last.class == Integer {
+        since = state.context.loop_bases.last
     }
     statements.note_a_proven_condition(statement.condition)
     state.context.loop_condition_since = since
     state.context.loop_bases.append(base)
-    var log_start = state.context.logged_calls.count()
+    var log_start = state.context.logged_calls.count
     state.context.loop_log_starts.append(log_start)
-    var reads_start = state.context.narrowed_reads.count()
+    var reads_start = state.context.narrowed_reads.count
     var written_condition = statement.condition
     var build_reads_before = state.context.folded_build_reads
     var condition = operators.condition_of(statement.condition)
@@ -41,7 +40,7 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     statements.note_a_decided_condition(condition, "while", written_condition, build_reads_before)
     var condition_work = state.context.pending
     state.context.pending = List<Compiler.Statement>()
-    var condition_start = state.context.logged_calls.count()
+    var condition_start = state.context.logged_calls.count
     condition_work.each(statements.log_the_calls_of)
     statements.log_a_value(condition, statement.line)
     state.facts_paths = List<String>()
@@ -60,12 +59,12 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var body = statements.loop_body_of(statement.body, paths, types, noted, reads_start)
     ask_the_template_walk(statement)
     statements.extend_the_reads_over_the_loop(base, log_start, reads_start)
-    crash state.context.loop_bases.remove_last()
-    crash state.context.loop_log_starts.remove_last()
-    if state.context.loop_bases.is_empty() {
+    crash state.context.loop_bases.remove_last().class == Integer
+    crash state.context.loop_log_starts.remove_last().class == Integer
+    if state.context.loop_bases.is_empty {
         state.context.loop_reads = List<String>()
     }
-    if condition_work.is_empty() {
+    if condition_work.is_empty {
         var made = HighIntermediaryRepresentation.Statements.While(condition, body, statement.line)
         statements.add(made)
     } else {
@@ -103,7 +102,7 @@ func called_alone(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shap
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
         var value = statement.value
         if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-            var plain = value.arguments.is_empty() and value.generic_arguments.is_empty()
+            var plain = value.arguments.is_empty and value.generic_arguments.is_empty
             if plain {
                 return value
             }
@@ -120,7 +119,7 @@ func renewed_by_a_loop(
     var clearing = written[clear_index]
     fallback clearing
     var list_name = cleared_list_of(clearing)
-    fallback not list_name.is_empty()
+    fallback not list_name.is_empty
     var next_index = clear_index + 1
     var declared = ""
     var between = written[next_index]
@@ -156,10 +155,10 @@ func refills_with_new_lists(
 ): Boolean {
     var condition = loop.condition
     fallback loop.body
-    fallback loop.body.statements.count() == 3
+    fallback loop.body.statements.count == 3
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         var counter = name_of(condition.left)
-        fallback condition.operator == 'less' and not counter.is_empty() and counter != list_name
+        fallback condition.operator == 'less' and not counter.is_empty and counter != list_name
         fallback is_a_fixed_bound(condition.right)
         fallback counter == declared or counts_whole_numbers(counter)
         return refills_in(loop.body, list_name, counter)
@@ -188,7 +187,7 @@ func appends_the_made(statement: Compiler.WrittenStatement, list_name: String, m
     var appended = called_with_one(statement)
     fallback appended
     var callee = appended.callee
-    var passed = appended.arguments.first()
+    var passed = appended.arguments.first
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         var on_the_list = callee.name == "append" and name_of(callee.target) == list_name
         return on_the_list and name_of(passed) == made_name
@@ -200,7 +199,7 @@ func called_with_one(statement: Compiler.WrittenStatement): AbstractSyntaxTree.S
     if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
         var value = statement.value
         if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-            var one = value.arguments.count() == 1 and value.generic_arguments.is_empty()
+            var one = value.arguments.count == 1 and value.generic_arguments.is_empty
             if one {
                 return value
             }
@@ -211,11 +210,11 @@ func called_with_one(statement: Compiler.WrittenStatement): AbstractSyntaxTree.S
 
 func makes_an_empty_item_of(made: Compiler.Expression?, list_name: String): Boolean {
     if made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        fallback made.arguments.is_empty() and not made.generic_arguments.is_empty()
+        fallback made.arguments.is_empty and not made.generic_arguments.is_empty
         var item_type = renewed_item_type_of(list_name)
         fallback item_type
         var path = state.values.class_path_of(made.callee)
-        fallback not path.is_empty()
+        fallback not path.is_empty
         var made_type = state.context.resolver.types.class_type_in(
             path,
             made.generic_arguments,
@@ -359,7 +358,7 @@ func is_one(step: Compiler.Expression?): Boolean {
 
 func type_of_a_name(name: String): Model.Type? {
     var internal_name = state.context.scope.internal_name_of(name)
-    if internal_name {
+    if internal_name.class == String {
         return state.context.scope.type_of(internal_name)
     }
     var attribute = state.context.current_class.attribute_named(name)
@@ -371,6 +370,12 @@ func type_of_a_name(name: String): Model.Type? {
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
 func read_a_present_side(condition: Compiler.Expression?) {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.is_a_type_test {
+        fallback condition.operator == 'equal_equal'
+        var statements = Statements(state)
+        statements.read_a_presence_test(condition)
+        return
+    }
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         read_the_present_sides(condition)
         return
@@ -415,16 +420,17 @@ func read_a_binary_bound(condition: AbstractSyntaxTree.Shapes.Expressions.Binary
         statements.read_a_bound_at_most(condition)
         return
     }
-    var left = condition.left
     var counts = condition.operator == 'equal_equal' or condition.operator == 'greater_or_equal'
     counts = counts or condition.operator == 'greater' or condition.operator == 'not_equal'
-    if counts and left.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        statements.read_a_count_fact(condition, left)
+    if counts and Written.Reads().reads_a_count(condition.left) {
+        crash condition.left
+        statements.read_a_count_fact(condition, condition.left)
         return
     }
     var counted = condition.right
     fallback condition.operator == 'less'
-    if counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+    if Written.Reads().is_a_read(counted) {
+        crash counted
         read_a_count(condition, counted)
     }
     if counted.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -441,7 +447,7 @@ func read_a_windowed_counter(condition: AbstractSyntaxTree.Shapes.Expressions.Bi
     var windows = Windows(state.context, state.values)
     windows.read_a_counter(condition)
     var index = 0
-    while index < windows.proven_paths.count() {
+    while index < windows.proven_paths.count {
         var path = windows.proven_paths[index]
         var present = windows.proven_types[index]
         crash present
@@ -457,9 +463,9 @@ func read_a_lowered_count(
     lowered: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ) {
     fallback lowered.operator == 'minus'
-    var counted = lowered.left
-    if counted.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        read_a_count(condition, counted)
+    if Written.Reads().is_a_read(lowered.left) {
+        crash lowered.left
+        read_a_count(condition, lowered.left)
     }
 }
 
@@ -469,7 +475,7 @@ func read_a_counted_local(
 ) {
     var collections = Collections(state.values.context, state.values)
     var internal_name = state.context.scope.internal_name_of(counted.name)
-    fallback internal_name
+    fallback internal_name.class == String
     var listed = state.context.counted_lists[internal_name]
     fallback listed
     var index_name = ""
@@ -484,7 +490,7 @@ func read_a_counted_local(
         if reach > 63 {
             reach = 63
         }
-        if index_name.is_empty() or reach == 0 {
+        if index_name.is_empty or reach == 0 {
             index_name = whole_index_of(left)
             reach = 0
         }
@@ -493,7 +499,7 @@ func read_a_counted_local(
         var index_printer = Printers.Spite.ExpressionPrinter(left)
         index_name = index_printer.text()
     }
-    fallback not index_name.is_empty()
+    fallback not index_name.is_empty
     var list_value = state.values.value_of(listed, null)
     fallback state.context.has_a_class(list_value.value_type) and not list_value.value_type.is_nullable
     var owner = state.context.class_of(list_value.value_type)
@@ -507,7 +513,7 @@ func read_a_counted_local(
     var printer = Printers.Spite.ExpressionPrinter(listed)
     var list_text = printer.text()
     var counted_at = state.context.counted_starts[internal_name]
-    crash counted_at
+    crash counted_at.class == Integer
     state.facts_paths.append("{list_text}[{index_name}]")
     state.facts_types.append(present)
     note_a_kept_count("{list_text}[{index_name}]", counted_at)
@@ -528,7 +534,7 @@ func note_a_kept_count(path: String, counted_at: Integer) {
 }
 
 func note_a_loop_check(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    while state.facts_checks.count() < state.facts_paths.count() - 1 {
+    while state.facts_checks.count < state.facts_paths.count - 1 {
         state.facts_checks.append("")
     }
     var printer = Printers.Spite.ExpressionPrinter(condition)
@@ -544,24 +550,18 @@ func holds_maybes(listing: Model.ClassModel): Boolean {
     return false
 }
 
-func read_a_count(
-    condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-) {
-    var callee = counted.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        read_a_counted_list(condition, counted, callee)
-    }
+func read_a_count(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, counted: Compiler.Expression) {
+    var callee = Written.Reads().read_named(counted, "count")
+    fallback callee
+    read_a_counted_list(condition, callee)
 }
 
 func read_a_counted_list(
     condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    counted: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
     var collections = Collections(state.values.context, state.values)
     var statements = Statements(state)
-    fallback counted.arguments.is_empty() and callee.name == "count"
     fallback not statements.holds_a_call(callee.target)
     var index_name = ""
     var reach = 0
@@ -575,7 +575,7 @@ func read_a_counted_list(
         if reach > 63 {
             reach = 63
         }
-        if index_name.is_empty() or reach == 0 {
+        if index_name.is_empty or reach == 0 {
             index_name = whole_index_of(left)
             reach = 0
         }
@@ -584,7 +584,7 @@ func read_a_counted_list(
         var index_printer = Printers.Spite.ExpressionPrinter(left)
         index_name = index_printer.text()
     }
-    fallback not index_name.is_empty()
+    fallback not index_name.is_empty
     var listed = state.values.value_of(callee.target, null)
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
@@ -635,7 +635,7 @@ func added_reach_of(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
 
 func literal_reach_of(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): Integer {
     var number: Integer? = literal.text
-    fallback literal.kind == 'integer_literal' and number
+    fallback literal.kind == 'integer_literal' and number.class == Integer
     return number
 }
 
@@ -648,4 +648,107 @@ func fact_value_of(condition: Compiler.Expression, fact_path: String, is_recheck
     var written_value = state.values.value_of(condition, null)
     state.context.rechecked_path = outer_rechecked
     return written_value
+}
+
+func read_a_negated_count(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    counted: Compiler.Expression,
+) {
+    var opposite: AbstractSyntaxTree.Tokens.Token.Kind = 'equal_equal'
+    switch binary.operator {
+        'not_equal': opposite = 'equal_equal'
+        'less': opposite = 'greater_or_equal'
+        'less_or_equal': opposite = 'greater'
+        'equal_equal': opposite = 'not_equal'
+        'end_of_file': return
+        'equal_equal_equal': return
+        'not_equal_equal': return
+        'name': return
+        'class_name': return
+        'generic_name': return
+        'integer_literal': return
+        'decimal_literal': return
+        'text_literal': return
+        'symbol_literal': return
+        'open_brace': return
+        'close_brace': return
+        'open_parenthesis': return
+        'close_parenthesis': return
+        'open_bracket': return
+        'close_bracket': return
+        'comma': return
+        'dot': return
+        'dots': return
+        'dot_dot': return
+        'colon': return
+        'question': return
+        'equals': return
+        'plus': return
+        'minus': return
+        'star': return
+        'slash': return
+        'percent': return
+        'greater': return
+        'greater_or_equal': return
+        'and': return
+        'or': return
+        'not': return
+        'keyword_function': return
+        'keyword_variable': return
+        'keyword_enum': return
+        'keyword_union': return
+        'keyword_type': return
+        'keyword_return': return
+        'keyword_if': return
+        'keyword_else': return
+        'keyword_while': return
+        'keyword_switch': return
+        'keyword_fallback': return
+        'keyword_crash': return
+        'keyword_load': return
+        'keyword_preload': return
+        'keyword_this': return
+        'keyword_null': return
+        'keyword_true': return
+        'keyword_false': return
+        'keyword_generic': return
+        'keyword_singleton': return
+    }
+    crash binary.right
+    var negated = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(counted, opposite, binary.right)
+    var statements = Statements(state)
+    statements.read_a_count_fact(negated, counted)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func read_a_negated_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test
+    var statements = Statements(state)
+    if binary.operator == 'equal_equal' and names_null(binary.right) {
+        crash binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        statements.read_a_fact(binary.left.target)
+        return true
+    }
+    fallback binary.operator == 'not_equal' and not names_null(binary.right)
+    crash binary.left and binary.right
+    var asked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.left, 'equal_equal', binary.right)
+    asked.line = binary.line
+    asked.column = binary.column
+    statements.read_a_fact(asked)
+    return true
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func read_a_present_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test and binary.operator == 'not_equal' and names_null(binary.right)
+    crash binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var statements = Statements(state)
+    statements.read_a_fact(binary.left.target)
+    return true
+}
+
+func names_null(written: Compiler.Expression?): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var names = Model.LanguageNames()
+    return written.name == names.null_class
 }

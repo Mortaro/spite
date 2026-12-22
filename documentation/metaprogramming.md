@@ -39,7 +39,7 @@ func WalksAndTemplates() {
     monsters.append(ghost)
     var living = monsters.filter_alive()
     var total = living.sum_health()
-    var living_count = living.count()
+    var living_count = living.count
     console.print("alive", living_count, "with", total, "health")
 }
 
@@ -94,7 +94,7 @@ result is typed by its reflection parameter answers a different class in each co
 var total = 0
 
 func update_each(amount: Integer, label: String) {
-    total = total + amount + label.length()
+    total = total + amount + label.length
 }
 
 func render_each(scale: Float) {
@@ -167,7 +167,7 @@ class is; a `Type` held in a variable walks its `.attributes` when the program r
 
 ```gdscript title=walk_a_type/walk_a_type.spite entry
 type Shown {
-    to_debug: Function<String>
+    label: Function<String>
     count: Integer
 }
 
@@ -176,7 +176,7 @@ var console = Console()
 func WalkAType() {
     Shown.attributes.each(show)
     var kind: Type = Shown
-    var count = kind.attributes.count()
+    var count = kind.attributes.count
     console.print(kind.name, count)
 }
 
@@ -185,12 +185,12 @@ func show(declared: AttributeDeclaration) {
 }
 ```
 ```output
-to_debug String
+label String
 count Integer
 Shown 2
 ```
 
-A member that is a function is described by what it answers (`to_debug` by `String`), as a template over a type's
+A member that is a function is described by what it answers (`label` by `String`), as a template over a type's
 members sees it.
 
 ### A walker of another object
@@ -267,7 +267,8 @@ corners 4
 A value held as a `type` walks the attributes of the class it holds the same way: `value.attributes.each(visit)`,
 with `value` typed by a `type`, a parameter or a value narrowed by `value.class.satisfies_type(Styling)`, is
 compiled once per class that reaches the type, each copy over that class's attributes, and the copy for the class
-the value holds runs. A class that reaches the type later in the program gets its copy too.
+the value holds runs. A class that reaches the type later in the program gets its copy too. An enum value held as
+the type has no attributes, so its walk visits none.
 
 A template does the same when its body reads the declaration on a value held as a type and on a value of a class:
 `apply_attributes(computed, value)`, with `func apply_attribute(attribute: AttributeDeclaration, computed: Computed,
@@ -340,7 +341,7 @@ func load_each(path: String, into: List<String>) {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text
+    fallback text.class == String
     into.append(path)
     loaded.append(text)
 }
@@ -386,7 +387,7 @@ own class and into others ([reflection.md](reflection.md#what-a-function-reads-a
 var update = Movement.functions["update_each"]
 fallback update
 var written = update.writes.map_names()
-var read_count = update.reads.count()
+var read_count = update.reads.count
 ```
 
 Who calls whom is two lists of declarations too, direct calls only: `update.calls` the functions its code calls,
@@ -594,7 +595,7 @@ func get_attribute(attribute: AttributeDeclaration): attribute.class {
 }
 
 func set_name(new_name: String) {
-    attributes["name"].value = new_name.upper_case()
+    attributes["name"].value = new_name.upper_case
 }
 ```
 ```gdscript title=own_accessors/own_accessors.spite entry
@@ -700,7 +701,7 @@ happened to have; a name that fits nothing (`run_rendr_each`) is an error that l
 copy, `phase.name` is the function's name (`update_each`), `phase.hole` the text that took the place of `phase`
 (`update`), and `phase.index` its place; `phase.argument_count()` stays. Used whole, `phase` is the function's
 declaration, `Mover.functions["update_each"]`: a copy or a list keeps it, a hole shows its name, and
-`phase.upper_case()` is the error `a Spite.FunctionDeclaration has no attribute or function 'upper_case'`. The class can also come from a pattern
+`phase.upper_case` is the error `a Spite.FunctionDeclaration has no attribute or function 'upper_case'`. The class can also come from a pattern
 written as text on a class value: `$system_type.argument_count("<phase>_each")`. No call decides the pattern, whichever
 comes first in the body, so a template always walks the functions its name describes. Another name with `phase` in it,
 in the template or in a function it is passed to, is filled with the hole: in the copy made for `update_all`,
@@ -826,7 +827,7 @@ back. Every other template keeps the member singular, because its name asks a qu
 | `sum_<member>` | singular | "the sum of health": `sum_health()` |
 | `find_by_<member>`, `sort_by_<member>` | singular | "find by name", "sort by health" |
 
-The plural comes from `String.pluralize()`, the rules every English plural follows plus a table of irregular and
+The plural comes from `String.plural`, the rules every English plural follows plus a table of irregular and
 uncountable words a program can add to by reopening `String`: `map_names` is
 `name`, `map_people` is `person`, and `map_health` is `health`, its own plural. A question is never collected:
 `monsters.map_is_alive()` is an error pointing at `filter_is_alive()`, `count_is_alive()`, `any_is_alive()` and
@@ -841,7 +842,7 @@ The plural is never guessed. A collecting template written in the singular is an
 answers every 'name', so it is written in the plural: 'map_names'`), and so is a plural `pluralize()` would not
 spell (`map_persons` for `person` names `map_people`) and a template of your own that answers
 `List<member.class>` declared in the singular (`collect_member` names `collect_members`), and two members whose names share one plural,
-`person` and `people`, are an error asking you to rename one. When `pluralize()` gets a word wrong, add the word to
+`person` and `people`, are an error asking you to rename one. When `plural` gets a word wrong, add the word to
 the program's own `irregulars` or `uncountables` ([standard_library.md](standard_library.md#plural-and-singular)),
 or rename the member.
 
@@ -994,7 +995,7 @@ var console = Console()
 
 func CodegenCountError() {
     var pairs = List<String, Integer>()
-    var pairs_count = pairs.count()
+    var pairs_count = pairs.count
     console.print(pairs_count)
 }
 ```
@@ -1007,7 +1008,7 @@ var console = Console()
 
 func CodegenLiteralError() {
     var flags = List<true>()
-    var flags_count = flags.count()
+    var flags_count = flags.count
     console.print(flags_count)
 }
 ```
@@ -1019,14 +1020,16 @@ a codegen value is a type, and 'true' is a value
 
 A `generic` line may name a `type` after a colon. The class accepts only types that fit it, and a class that does
 not is an error where it is named, saying which function or attribute is missing, rather than an error deep inside the
-generic's body, the first time some function happens to call what the class lacks.
+generic's body, the first time some function happens to call what the class lacks. Here the shelf takes any class
+with a text, `Console.Printable`, which a class fits once `String(from:)` exists for it:
 
-```gdscript title=generic_constraint/shelf.spite
-generic $item_type: Printable
-
-type Printable {
-    to_string: Function<String>
+```gdscript title=spite/string.spite
+func String(from: GenericConstraint.Book): String {
+    return "'{from.title}'"
 }
+```
+```gdscript title=generic_constraint/shelf.spite
+generic $item_type: Console.Printable
 
 var items = List<$item_type>()
 
@@ -1035,9 +1038,9 @@ func add(item: $item_type) {
 }
 
 func describe(): String {
-    var first = items.first()
+    var first = items.first
     crash first
-    return first.to_string()
+    return first
 }
 ```
 ```gdscript title=generic_constraint/book.spite
@@ -1046,15 +1049,12 @@ var title: String
 func Book(new_title: String) {
     title = new_title
 }
-
-func to_string(): String {
-    return "'{title}'"
-}
 ```
 ```gdscript title=generic_constraint/generic_constraint.spite entry
 var console = Console()
 
 func GenericConstraint() {
+    load "../spite"
     var books = Shelf<Book>()
     var book = Book("Dune")
     books.add(book)
@@ -1074,7 +1074,7 @@ var console = Console()
 
 func GenericConstraintError() {
     var sounds = Chorus<Rock>()
-    var count = sounds.singers.count()
+    var count = sounds.singers.count
     console.print(count)
 }
 ```
@@ -1097,11 +1097,11 @@ var weight = 3
 The constraint is optional and names a `type`: one the class declares itself, or another class's named through that
 class (`generic $item_type: Console.Printable`), as anywhere else. What fits is what the `type` would accept anywhere: a class with
 the functions and attributes listed, `String`, a number, an enum, a `List` or `Dictionary` that has what the `type`
-needs (a `count(): Integer` is enough for either), the `type` itself, and another `type` that has each of its
+needs (a `count: Integer` is enough for either), the `type` itself, and another `type` that has each of its
 members typed the same way (`Shelf<Stocked>` with a `Stocked` that lists `price` too; one without it is refused
 like a class, `it has no function 'price'`). Each member is compared by its type as well
 as its name, so a `weight` that answers a `String` does not fit a `type` that needs an `Integer`. A `T?` fits when its `T`
-does and the `type` asks only for what null answers too, `to_string()` and `to_debug()`, each giving `null`:
+does and the `type` asks only for what null answers too, a text, as `Console.Printable` does (`String(from: Null)` is `null`):
 `Shelf<String?>` compiles, and a null item prints as `null`, as printing a null anywhere does. A `T?` is refused
 for a `type` that needs anything else (`it may be null, and null has no function 'label'`), and so is a function
 value. A constraint names a `type`
@@ -1137,7 +1137,7 @@ asks the union's question: `$value_type.satisfies_type(Named)` is true when ever
 because the branch it rules out would not compile.
 
 What the branch ruled out is not compiled at all, and neither is what only it reaches. Below, `Field<Integer>`
-compiles `write` without the `List` branch, never compiles `write_list`, and so never checks its `.count()`
+compiles `write` without the `List` branch, never compiles `write_list`, and so never checks its `.count`
 against an `Integer`; the statements after a taken branch that returns are left out the same way. (A class
 that is not generic has every function compiled and checked by `--check`, so a mistake in one nobody calls is
 reported there: [compiler.md](compiler.md#every-function-is-checked).) One
@@ -1287,7 +1287,7 @@ var inline = $component_type.is_fixed_size
 
 func describe(): String {
     var kept = List<$component_type>()
-    var kept_count = kept.count()
+    var kept_count = kept.count
     if $component_type.is_fixed_size {
         return "fixed size, {kept_count} so far"
     }
@@ -1442,7 +1442,8 @@ A wrapper is compiled once for each function it wraps, as a walker is for each m
   argument, and assigning it replaces the argument the call runs with. `call.call()` runs the next wrapper, or the
   body, with the call's arguments, and answers what it answers.
 - The wrapper answers what the wrapped function answers. It may answer without calling on, which skips the call,
-  or answer something other than what the next one gave, which changes the call's answer.
+  or answer something other than what the next one gave, which changes the call's answer. `wrapped.returns` in the
+  answer reads `wrapped`, so a wrapper that never names it in its body still reads it and keeps the name `wrapped`.
 
 ### What a wrapped call does
 
@@ -1458,7 +1459,11 @@ A wrapper nothing wraps is never compiled, and a function with no wrappers is co
 constructor is not one of a class's `.functions`, so it is never wrapped. A setter the compiler writes
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)) is wrapped like
 a written one: `Seat.functions["set_gold"].wrappers.append(guess)` runs `guess` on every write of `gold`, `seat.gold = 7`
-and a bare `gold = 7` alike, while a default still sets the storage without it.
+and a bare `gold = 7` alike, while a default still sets the storage without it. A getter that only answers its
+storage is still read in place, so a wrapper on it never runs. The reflection classes the wrapping
+itself reads (`Spite.Class`, `Spite.FunctionDeclaration`, `Spite.AttributeDeclaration`, `Spite.Attribute`,
+`Spite.Argument`, `Spite.Function`, `Spite.Call`, `Spite.CallDeclaration`) keep their attributes read and written in
+place, so a wrapper on one of their accessors never runs.
 
 The mistakes are compile errors at the append:
 
@@ -1509,7 +1514,7 @@ at compile time:
   ([reflection.md](reflection.md#known-only-at-run-time)): a class's `.call_declarations`, the constructions its
   source writes, are in a program only when something reads them
   ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
-  [`JsonWriter` and the rest of json.md](json.md) exists only for the types a program uses it with.
+  the walks behind [JSON and bytes](json.md) exists only for the types a program converts.
 - A **wrapper** is compiled only for the functions the program reaches that it wraps, and the appends that add
   it write nothing ([Function wrappers](#function-wrappers)); a function's `.wrappers` list exists only where it is read.
 - A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one

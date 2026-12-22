@@ -30,12 +30,14 @@ func fixed(table: Symbols.SymbolTable) {
     loads.fixed(table)
     var prefixed = PrefixedClasses.Fix()
     prefixed.fixed(table)
+    var text_methods = TextMethod.Fix()
+    text_methods.fixed(table)
     var finding = Symbols.RepeatedDeclarations(table)
     table.repeated_declarations = finding.run()
     var moving = RepeatedDeclaration.Fix(table)
     var problems = moving.fixed(table.repeated_declarations)
     var index = 0
-    while index < problems.count() {
+    while index < problems.count {
         var problem = problems[index]
         var tree = moving.changed_trees[index]
         crash tree
@@ -54,7 +56,7 @@ func fix_the_doubled_paths(table: Symbols.SymbolTable) {
 func fix_the_doubled_paths_in(table: Symbols.SymbolTable, paths: List<String>) {
     var problems = List<Diagnostics.Problem>()
     var index = 0
-    while index < paths.count() {
+    while index < paths.count {
         var path = paths[index]
         if table.may_fix_later(path) {
             var found = doubled_paths_of(table, path)
@@ -62,7 +64,7 @@ func fix_the_doubled_paths_in(table: Symbols.SymbolTable, paths: List<String>) {
         }
         index = index + 1
     }
-    fallback not problems.is_empty()
+    fallback not problems.is_empty
     writer.tell(problems)
     writer.restart(problems)
 }
@@ -73,7 +75,7 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
     var moving = RepeatedDeclaration.Fix(table)
     var problems = moving.fixed(repeats)
     var index = 0
-    while index < problems.count() {
+    while index < problems.count {
         var problem = problems[index]
         var tree = moving.changed_trees[index]
         crash tree
@@ -94,7 +96,7 @@ func doubled_paths_of(table: Symbols.SymbolTable, path: String): List<Diagnostic
     var tokens = lexer.tokens_of()
     var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(table, tree, class_file.simple_name)
     var shortened = doubled.shortened(tokens, text)
-    fallback not doubled.found_problems.is_empty()
+    fallback not doubled.found_problems.is_empty
     writer.save(path, shortened)
     return doubled.found_problems
 }

@@ -14,15 +14,15 @@ func check(
     var answer = Validators.Answer()
     fallback not element.calls_a_function()
     var given = constant_text(prop.value)
-    fallback not given.is_empty()
+    fallback not given.is_empty
     symbols = starting_symbols
     name = prop.name
     defaults = List<String>()
     changes_it = false
     var class_files = symbols.class_files_of(element.tag, namespace)
-    fallback not class_files.is_empty()
+    fallback not class_files.is_empty
     class_files.each(read_a_class_file)
-    fallback not changes_it and defaults.count() == 1
+    fallback not changes_it and defaults.count == 1
     fallback defaults[0] == given
     answer.fix = "remove '{prop.name}', which gives the default '{element.tag}' already has"
     return answer
@@ -35,7 +35,7 @@ func constant_text(value: Compiler.Expression?): String {
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and value.operator == 'minus' {
         var operand = constant_text(value.operand)
-        fallback not operand.is_empty()
+        fallback not operand.is_empty
         return "-{operand}"
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
@@ -73,7 +73,7 @@ func read_a_class_file(class_file: Mapping.ClassFile) {
 func read_a_declaration(declaration: Compiler.Declaration) {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
         var shown = constant_text(declaration.value)
-        if declaration.value and not shown.is_empty() {
+        if declaration.value and not shown.is_empty {
             defaults.append(shown)
         } else {
             changes_it = true

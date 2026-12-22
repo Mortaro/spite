@@ -19,9 +19,9 @@ func check(
 
 func how_it_uses(names: List<String>, writes: List<List<String>>, user: String, used: String): String {
     var at = names.index_of(user)
-    crash at
+    crash at.class == Integer
     var written_names = writes[at]
-    crash written_names
+    crash written_names.class == List<String>
     if written_names.contains(used) {
         return "writes"
     }
@@ -47,11 +47,11 @@ func mistake_at(model: Model.ClassModel, attribute: Model.AttributeModel, text: 
 
 func reaches(start: String, wanted: String, names: List<String>, reads: List<List<String>>): Boolean {
     var position = names.index_of(start)
-    fallback position
+    fallback position.class == Integer
     var read = reads[position]
-    crash read
+    crash read.class == List<String>
     var index = 0
-    while index < read.count() {
+    while index < read.count {
         var name = read[index]
         if name == wanted {
             chain.append(name)
@@ -71,16 +71,16 @@ func reaches(start: String, wanted: String, names: List<String>, reads: List<Lis
 
 func wording(name: String, names: List<String>, writes: List<List<String>>): String {
     var first = chain[0]
-    crash first
+    crash first.class == String
     var how = how_it_uses(names, writes, name, first)
-    if chain.count() == 1 {
+    if chain.count == 1 {
         var verb = plain_verb(how)
         return "the default of '{name}' {how} '{name}' itself, and '{name}' has no value until its default is done: give it a default that does not {verb} it"
     }
     var told = "the default of '{name}' {how} '{first}'"
     var user = first
     var index = 1
-    while index < chain.count() {
+    while index < chain.count {
         var next = chain[index]
         var next_how = how_it_uses(names, writes, user, next)
         told = "{told}, whose default {next_how} '{next}'"
@@ -98,10 +98,10 @@ func check_the_unfilled(
     writes: List<List<String>>,
 ): Validators.Answer {
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var user = model.declared_attributes[index]
         var used = first_unfilled_use(model, reads, index)
-        if user.declaration and not used.is_empty() {
+        if user.declaration and not used.is_empty {
             var how = how_it_uses(names, writes, user.name, used)
             var verb = plain_verb(how)
             return mistake_at(
@@ -117,9 +117,9 @@ func check_the_unfilled(
 
 func first_unfilled_use(model: Model.ClassModel, reads: List<List<String>>, at: Integer): String {
     var used_names = reads[at]
-    crash used_names
+    crash used_names.class == List<String>
     var index = 0
-    while index < used_names.count() {
+    while index < used_names.count {
         var used = used_names[index]
         var attribute = model.attribute_named(used)
         if attribute and has_no_default(attribute) {

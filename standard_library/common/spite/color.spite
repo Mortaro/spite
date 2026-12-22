@@ -16,8 +16,8 @@ func Color(new_red: Float, new_green: Float, new_blue: Float, new_alpha: Float) 
 func Color(from: String): Color? {
     var reader = Color(0.0, 0.0, 0.0, 1.0)
     var channels = reader._channels_of(from)
-    fallback channels
-    crash channels.count() == 4
+    fallback channels.class == List<Float>
+    crash channels.count == 4
     var read_red = channels[0]
     var read_green = channels[1]
     var read_blue = channels[2]
@@ -101,7 +101,7 @@ func to_hsl_string(): String {
     return held._hsl_text()
 }
 
-func to_string(): String {
+func _as_text(): String {
     return to_hexadecimal_string()
 }
 
@@ -409,11 +409,11 @@ func named_hex(name: String): String {
         "#00000000"
     ]
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var candidate = names[index]
         if candidate == name {
             var value = values[index]
-            crash value
+            crash value.class == String
             return value
         }
         index = index + 1
@@ -448,7 +448,7 @@ func _hsl_text(): String {
     var hue = 0.0
     if spread > 0.0 {
         var centered = 2.0 * lightness - 1.0
-        var centered_size = centered.absolute()
+        var centered_size = centered.absolute
         var denominator = 1.0 - centered_size
         saturation = spread / denominator
         hue = _hue_of(highest, spread)
@@ -483,8 +483,8 @@ func _byte_of(channel: Float): Integer {
     crash channel == channel
     var held = channel.clamp(0.0, 1.0)
     var stretched = held * 255.0
-    var fitted: Integer? = stretched.round()
-    crash fitted
+    var fitted: Integer? = stretched.rounded
+    crash fitted.class == Integer
     return fitted
 }
 
@@ -501,7 +501,7 @@ func _byte_hex(channel: Float): String {
 
 func _rounded(value: Float, steps: Float): Float {
     var stretched = value * steps
-    var whole = stretched.round()
+    var whole = stretched.rounded
     return whole / steps + 0.0
 }
 
@@ -515,8 +515,8 @@ func _four(first: Float, second: Float, third: Float, fourth: Float): List<Float
 }
 
 func _channels_of(text: String): List<Float>? {
-    var trimmed = text.trim()
-    var cleaned = trimmed.lower_case()
+    var trimmed = text.trimmed
+    var cleaned = trimmed.lower_case
     if cleaned.starts_with("#") {
         return _read_hex(cleaned)
     }
@@ -524,16 +524,16 @@ func _channels_of(text: String): List<Float>? {
         return _read_function(cleaned)
     }
     var named = named_hex(cleaned)
-    var unnamed = named.is_empty()
+    var unnamed = named.is_empty
     fallback not unnamed
     return _read_hex(named)
 }
 
 func _read_hex(text: String): List<Float>? {
-    var text_length = text.length()
+    var text_length = text.length
     var digits = text.slice(1, text_length)
-    crash digits
-    var count = digits.length()
+    crash digits.class == String
+    var count = digits.length
     fallback count == 3 or count == 4 or count == 6 or count == 8
     var valid = _all_hex(digits)
     fallback valid
@@ -566,7 +566,7 @@ func _hex_pair(digits: String, position: Integer): Integer {
 func _all_hex(digits: String): Boolean {
     var index = 0
     var valid = true
-    var digit_count = digits.length()
+    var digit_count = digits.length
     while valid and index < digit_count {
         var value = _hex_value(digits, index)
         valid = value >= 0
@@ -596,33 +596,33 @@ func _from_bytes(red_byte: Integer, green_byte: Integer, blue_byte: Integer, alp
 
 func _read_function(text: String): List<Float>? {
     var open = text.index_of("(")
-    fallback open
+    fallback open.class == Integer
     var closed = text.ends_with(")")
     fallback closed
     var function_name = text.slice(0, open)
-    crash function_name
+    crash function_name.class == String
     var is_hue = function_name == "hsl" or function_name == "hsla"
     fallback is_hue or function_name == "rgb" or function_name == "rgba"
-    var text_length = text.length()
+    var text_length = text.length
     var inside = text.slice(open + 1, text_length - 1)
-    crash inside
+    crash inside.class == String
     var commas_removed = inside.replace(",", " ")
     var spaced = commas_removed.replace("/", " ")
     var parts = _pieces(spaced)
-    var part_count = parts.count()
+    var part_count = parts.count
     fallback part_count == 3 or part_count == 4
     var first = parts[0]
     var second = parts[1]
     var third = parts[2]
-    crash first
-    crash second
-    crash third
+    crash first.class == String
+    crash second.class == String
+    crash third.class == String
     var alpha_read = 1.0
     if part_count == 4 {
         var fourth = parts[3]
-        crash fourth
+        crash fourth.class == String
         var alpha_share = _fraction(fourth, 1.0)
-        fallback alpha_share
+        fallback alpha_share.class == Float
         var alpha_value: Float = alpha_share
         alpha_read = alpha_value
     }
@@ -630,9 +630,9 @@ func _read_function(text: String): List<Float>? {
         var hue = _number_of(first)
         var saturation = _fraction(second, 100.0)
         var lightness = _fraction(third, 100.0)
-        fallback hue
-        fallback saturation
-        fallback lightness
+        fallback hue.class == Float
+        fallback saturation.class == Float
+        fallback lightness.class == Float
         var hue_degrees: Float = hue
         var saturation_share: Float = saturation
         var lightness_share: Float = lightness
@@ -641,9 +641,9 @@ func _read_function(text: String): List<Float>? {
     var red_read = _fraction(first, 255.0)
     var green_read = _fraction(second, 255.0)
     var blue_read = _fraction(third, 255.0)
-    fallback red_read
-    fallback green_read
-    fallback blue_read
+    fallback red_read.class == Float
+    fallback green_read.class == Float
+    fallback blue_read.class == Float
     var red_share: Float = red_read
     var green_share: Float = green_read
     var blue_share: Float = blue_read
@@ -654,9 +654,9 @@ func _pieces(spaced: String): List<String> {
     var split_pieces = spaced.split(" ")
     var kept = List<String>()
     var index = 0
-    while index < split_pieces.count() {
+    while index < split_pieces.count {
         var piece = split_pieces[index]
-        var empty = piece.is_empty()
+        var empty = piece.is_empty
         if not empty {
             kept.append(piece)
         }
@@ -666,15 +666,15 @@ func _pieces(spaced: String): List<String> {
 }
 
 func _without_unit(part: String): String {
-    var part_length = part.length()
+    var part_length = part.length
     if part.ends_with("%") {
         var sliced = part.slice(0, part_length - 1)
-        crash sliced
+        crash sliced.class == String
         return sliced
     }
     if part.ends_with("deg") {
         var sliced = part.slice(0, part_length - 3)
-        crash sliced
+        crash sliced.class == String
         return sliced
     }
     return part
@@ -686,7 +686,7 @@ func _number_of(part: String): Float? {
 
 func _fraction(part: String, whole: Float): Float? {
     var value = _number_of(part)
-    fallback value
+    fallback value.class == Float
     var share = value / whole
     if part.ends_with("%") {
         share = value / 100.0
@@ -696,17 +696,17 @@ func _fraction(part: String, whole: Float): Float? {
 
 func _from_hue(hue: Float, saturation: Float, lightness: Float, alpha_part: Float): List<Float> {
     var turns = hue / 360.0
-    var whole_turns = turns.floor()
+    var whole_turns = turns.floor
     var sector = (turns - whole_turns) * 6.0
     var centered = 2.0 * lightness - 1.0
-    var centered_size = centered.absolute()
+    var centered_size = centered.absolute
     var lightness_share = 1.0 - centered_size
     var chroma = lightness_share * saturation
     var half_sector = sector * 0.5
-    var half_floor = half_sector.floor()
+    var half_floor = half_sector.floor
     var within_pair = (half_sector - half_floor) * 2.0
     var sector_share = within_pair - 1.0
-    var sector_size = sector_share.absolute()
+    var sector_size = sector_share.absolute
     var middle = chroma * (1.0 - sector_size)
     var red_part = 0.0
     var green_part = 0.0

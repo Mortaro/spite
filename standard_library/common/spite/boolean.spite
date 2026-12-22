@@ -1,18 +1,84 @@
 # https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-numbers
 
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+type Sized {
+    is_empty: Boolean
+}
+
 var _buffer = Buffer(1)
 var _smallest_value: Long = 0
 var _largest_value: Long = 1
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
-func Boolean(from: Json.Value): Boolean? {
-    fallback from.class == Json.Flag
-    return from.is_true
+func Boolean(from: Json): Boolean? {
+    var held = from.value
+    fallback held.class == Boolean
+    return held
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#c-classes
 func Boolean(from: DynamicLibrary.CBool): Boolean? {
     return from._value != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Sized): Boolean {
+    return not from.is_empty
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Null): Boolean {
+    return false
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Tiny): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Byte): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Short): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: UnsignedShort): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Integer): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: UnsignedInteger): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Long): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: UnsignedLong): Boolean {
+    return from != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Float): Boolean {
+    return from != 0.0
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func Boolean(from: Double): Boolean {
+    return from != 0.0
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-numbers
@@ -25,24 +91,15 @@ func get_this(): Byte {
     return _buffer._read_byte_at(0)
 }
 
-func to_buffer(): Buffer {
+func _bytes(): Buffer {
     return _buffer._copy_first_bytes(1)
 }
 
-func to_string(): String {
+func _as_text(): String {
     if get_this() != 0 {
         return "true"
     }
     return "false"
-}
-
-func to_debug(): String {
-    return to_string()
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#every-type-answers-to_json
-func to_json(): String {
-    return to_string()
 }
 
 func equals(other: Boolean): Boolean {

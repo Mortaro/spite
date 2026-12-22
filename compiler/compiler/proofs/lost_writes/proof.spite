@@ -84,8 +84,8 @@ func walk_of(
     var walk = AbstractSyntaxTree.Walk(no_file)
     var at = starting_at
     var last = ending_at
-    if last > written.count() {
-        last = written.count()
+    if last > written.count {
+        last = written.count
     }
     while at < last {
         var statement = written[at]
@@ -140,7 +140,7 @@ func check_an_enclosed_item(
 }
 
 func declared_level(enclosing: List<HighIntermediaryRepresentation.Building.EnclosingBlock>, name: String): Integer {
-    var level = enclosing.count() - 1
+    var level = enclosing.count - 1
     while level >= 0 {
         var outer = enclosing[level]
         crash outer
@@ -159,7 +159,7 @@ func only_written_in_its_loops(
     name: String,
 ): Boolean {
     var current = level
-    while current < enclosing.count() {
+    while current < enclosing.count {
         var block = enclosing[current]
         var holder = block.statements[block.index]
         if holder.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
@@ -174,7 +174,7 @@ func only_written_in_its_loops(
 func only_written(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     var named = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         if is_the_name(found.expression, name) {
             named = named + 1
@@ -183,7 +183,7 @@ func only_written(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     }
     var writes = 0
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if writes_the_name(found.statement, name) {
             writes = writes + 1
@@ -246,7 +246,7 @@ func check_an_outer_replaced_item(
 ) {
     fallback is_a_list_or_a_dictionary(context, read.target)
     var name = assigned_name(statement)
-    var statement_count = written.count()
+    var statement_count = written.count
     var after = walk_of(written, index + 1, statement_count)
     fallback not after.names(name)
     fallback not read_in_an_outer_block(enclosing, level, name)
@@ -264,9 +264,9 @@ func read_in_an_outer_block(
     name: String,
 ): Boolean {
     var current = level
-    while current < enclosing.count() {
+    while current < enclosing.count {
         var block = enclosing[current]
-        var block_count = block.statements.count()
+        var block_count = block.statements.count
         var later = walk_of(block.statements, block.index + 1, block_count)
         if later.names(name) {
             return true
@@ -341,7 +341,7 @@ func check_a_member_answer(
     if holder.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         holder_name = holder.name
     }
-    fallback not holder_name.is_empty()
+    fallback not holder_name.is_empty
     var holder_type = type_of_a_name(context, holder_name)
     fallback holder_type
     var present = holder_type.present()
@@ -350,9 +350,9 @@ func check_a_member_answer(
     var found = AnsweredItem()
     var passed = List<String>()
     answered_item_of(context, model, callee.name, found, passed)
-    fallback not found.attribute.is_empty()
+    fallback not found.attribute.is_empty
     var name = assigned_name(statement)
-    var statement_count = written.count()
+    var statement_count = written.count
     var after = walk_of(written, index + 1, statement_count)
     var between = walk_of(written, declared_at + 1, index)
     var call_printer = Printers.Spite.ExpressionPrinter(call)
@@ -410,16 +410,16 @@ func the_one_returned(walk: AbstractSyntaxTree.Walk): Compiler.Expression? {
     var returned: Compiler.Expression? = null
     var returned_text = ""
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
             var text = returned_text_of(statement.value)
-            if returned_text.is_empty() {
+            if returned_text.is_empty {
                 returned_text = text
                 returned = statement.value
             }
-            fallback text == returned_text and not text.is_empty()
+            fallback text == returned_text and not text.is_empty
         }
         index = index + 1
     }
@@ -487,7 +487,7 @@ func answered_through_an_attribute(
 
 func writer_of(model: Model.ClassModel, attribute: String): String {
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         if writes_an_item_of(function, attribute) {
             return function.name
@@ -504,7 +504,7 @@ func writes_an_item_of(function: Model.FunctionModel, attribute: String): Boolea
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_block(declaration.body)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if assigns_an_item_of(found.statement, attribute) {
             return true
@@ -542,7 +542,7 @@ func check_a_listed_item(
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         name = target.name
     }
-    var statement_count = written.count()
+    var statement_count = written.count
     var after = walk_of(written, index + 1, statement_count)
     fallback not after.names(name)
     var between = walk_of(written, declared_at + 1, index)
@@ -567,7 +567,7 @@ func is_a_list_or_a_dictionary(
 
 func type_of_a_name(context: HighIntermediaryRepresentation.Building.Context, name: String): Model.Type? {
     var internal_name = view.internal_name_of(name)
-    if internal_name {
+    if internal_name.class == String {
         return view.declared_type_of(internal_name)
     }
     var attribute = context.current_class.attribute_named(name)
@@ -608,7 +608,7 @@ func check_a_held_write(
     var origin = origin_of(written, declared_at, index, name)
     fallback is_made_at(context, written, origin)
     fallback is_a_judged_attribute(context, member, name)
-    var statement_count = written.count()
+    var statement_count = written.count
     var after = walk_of(written, index + 1, statement_count)
     fallback not after.names(name)
     var between = walk_of(written, origin + 1, index)
@@ -664,7 +664,7 @@ func is_a_judged_attribute(
     name: String,
 ): Boolean {
     var internal_name = view.internal_name_of(name)
-    fallback internal_name
+    fallback internal_name.class == String
     var held_type = view.declared_type_of(internal_name)
     fallback held_type
     var is_an_object = held_type.kind == 'object' and not held_type.is_nullable
@@ -688,7 +688,7 @@ func check_the_lost_write(
     before_the_write: AbstractSyntaxTree.Walk,
 ) {
     var internal_name = view.internal_name_of(name)
-    crash internal_name
+    crash internal_name.class == String
     var held_type = view.declared_type_of(internal_name)
     crash held_type
     var model = context.class_of(held_type)
@@ -723,14 +723,14 @@ func check_an_enclosed_write(
     var origin = origin_of(outer_block.statements, declared_at, outer_block.index, name)
     fallback is_made_at(context, outer_block.statements, origin)
     fallback is_a_judged_attribute(context, member, name)
-    var statement_count = written.count()
+    var statement_count = written.count
     var after = walk_of(written, index + 1, statement_count)
     fallback not after.names(name)
     fallback not read_in_an_outer_block(enclosing, found_at, name)
     var between = walk_of(outer_block.statements, origin + 1, outer_block.index + 1)
     fallback not lets_it_go(between, name)
     var inner = found_at + 1
-    while inner < enclosing.count() {
+    while inner < enclosing.count {
         var block = enclosing[inner]
         var before_the_holder = walk_of(block.statements, 0, block.index + 1)
         fallback not lets_it_go(before_the_holder, name)
@@ -745,7 +745,7 @@ func lets_it_go(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     var named = 0
     var reached = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         if is_the_name(found.expression, name) {
             named = named + 1
@@ -832,7 +832,7 @@ func class_held_by(
     if holder.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         holder_name = holder.name
     }
-    fallback not holder_name.is_empty()
+    fallback not holder_name.is_empty
     var held_type = type_held_by(context, model, holder_name, studying)
     fallback held_type
     var present = held_type.present()
@@ -846,7 +846,7 @@ func type_held_by(
     name: String,
     studying: List<String>,
 ): Model.Type? {
-    if studying.is_empty() {
+    if studying.is_empty {
         return type_of_a_name(context, name)
     }
     var attribute = model.attribute_named(name)
@@ -863,8 +863,8 @@ func is_a_new_own_call(
     var function = model.function_named(called)
     if not function {
         var initial = called.slice(0, 1)
-        crash initial
-        return initial != initial.lower_case()
+        crash initial.class == String
+        return initial != initial.lower_case
     }
     return answers_new(context, model, function, studying)
 }
@@ -898,7 +898,7 @@ func every_return_is_new(
 ): Boolean {
     var returns = 0
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
@@ -941,7 +941,7 @@ func is_a_made_local(
 
 func declared_in(walk: AbstractSyntaxTree.Walk, name: String): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
         if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
@@ -957,7 +957,7 @@ func only_reached_or_returned(walk: AbstractSyntaxTree.Walk, name: String): Bool
     var named = 0
     var reached = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         if is_the_name(found.expression, name) {
             named = named + 1
@@ -969,7 +969,7 @@ func only_reached_or_returned(walk: AbstractSyntaxTree.Walk, name: String): Bool
     }
     var returned = 0
     index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if returns_the_name(found.statement, name) {
             returned = returned + 1
@@ -981,7 +981,7 @@ func only_reached_or_returned(walk: AbstractSyntaxTree.Walk, name: String): Bool
 
 func calls_through_in(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         if calls_through(found.expression, name) {
             return true

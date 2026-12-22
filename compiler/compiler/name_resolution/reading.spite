@@ -27,7 +27,7 @@ func fill_the_new(
     var outer = state.context
     state.context = model
     var index = 0
-    while index < grown.declarations.count() {
+    while index < grown.declarations.count {
         var declaration = grown.declarations[index]
         if not was_there(declaration, before) {
             add_to_its_file(model, grown, declaration)
@@ -50,7 +50,7 @@ func add_to_its_file(
 
 func was_there(declaration: Compiler.Declaration, before: List<Compiler.Declaration>): Boolean {
     var index = 0
-    while index < before.count() {
+    while index < before.count {
         var earlier = before[index]
         if earlier === declaration {
             return true
@@ -76,7 +76,7 @@ func read_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Unio
     var made = state.context.union_named(declaration.name)
     crash made
     var index = 0
-    while index < declaration.member_names.count() {
+    while index < declaration.member_names.count {
         var member_type = member_type_at(declaration, index)
         made.members.append(member_type)
         index = index + 1
@@ -87,8 +87,8 @@ func read_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Unio
 func member_type_at(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration, index: Integer): Model.Type {
     var line = declaration.member_lines[index]
     var written = declaration.member_names[index]
-    crash line
-    crash written
+    crash line.class == Integer
+    crash written.class == String
     state.line = line
     var named = declaration.member_types[index]
     crash named
@@ -127,12 +127,30 @@ func check_a_union(declaration: Compiler.Declaration) {
     }
 }
 
+# ../../../documentation/classes_and_files.md#a-conversion-taking-a-type
+func read_template_shapes(template: Model.ClassModel) {
+    var outer = state.context
+    state.context = template
+    var index = 0
+    while index < template.file.declarations.count {
+        var declaration = template.file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+            read_shape_members(declaration)
+            var made = template.shape_named(declaration.name)
+            crash made
+            state.program.shapes[made.key] = made
+        }
+        index = index + 1
+    }
+    state.context = outer
+}
+
 func read_shape_members(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration) {
     state.line = declaration.line
     var made = state.context.shape_named(declaration.name)
     crash made
     var index = 0
-    while index < declaration.members.count() {
+    while index < declaration.members.count {
         state.line = declaration.line + index + 1
         var member = declaration.members[index]
         state.read_parameters = List<Model.ParameterModel>()
@@ -194,7 +212,7 @@ func fix_a_written_literal_type(
     declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     declared: Model.Type,
 ) {
-    fallback state.context.bound_types.is_empty()
+    fallback state.context.bound_types.is_empty
     var here = Place(state.context.file.path, declaration.line, state.context.shown, "", state.symbols.walks)
     var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
     fixing.fixed_an_attribute(state, declaration, declared, here)
@@ -311,7 +329,29 @@ func read_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionD
         false,
     )
     made.parameters = parameters
+    made.may_be_wrapped = may_be_wrapped(declaration)
     state.context.declared_functions.append(made)
+}
+
+# ../../../documentation/metaprogramming.md#function-wrappers
+func may_be_wrapped(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback state.symbols.wraps_functions
+    var library = Mapping.LibraryFile()
+    if not library.holds(declaration.path) {
+        return true
+    }
+    var reflection = [
+        "Spite.Attribute"
+        "Spite.AttributeDeclaration"
+        "Spite.Argument"
+        "Spite.Call"
+        "Spite.CallDeclaration"
+        "Spite.CallDeclaration.Argument"
+        "Spite.Class"
+        "Spite.Function"
+        "Spite.FunctionDeclaration"
+    ]
+    return not reflection.contains(state.context.key)
 }
 
 # ../../../documentation/collections.md#passing-a-function-for-each-element
@@ -325,13 +365,13 @@ func is_filled_per_call(declaration: AbstractSyntaxTree.Shapes.Declarations.Func
 func names_an_unbound_generic(written: Compiler.Type?): Boolean {
     fallback written and written.class == AbstractSyntaxTree.Shapes.Types.NamedType
     var first = written.path[0]
-    crash first
+    crash first.class == String
     var is_unbound = first.starts_with("$") and not state.context.bound_types[first]
     if is_unbound {
         return true
     }
     var index = 0
-    while index < written.arguments.count() {
+    while index < written.arguments.count {
         var argument = written.arguments[index]
         if names_an_unbound_generic(argument.type_reference) {
             return true
@@ -354,7 +394,7 @@ func reflection_parameter_named(
     path: List<String>,
 ): Integer {
     var named = path[0]
-    if not named or path.count() < 2 {
+    if named.class != String or path.count < 2 {
         return -1
     }
     var reflections = [
@@ -366,7 +406,7 @@ func reflection_parameter_named(
         "Spite.FunctionDeclaration"
     ]
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         var range = types.range_of(parameter.declared_type)
         if parameter.name == named and reflections.contains(range) {
@@ -385,7 +425,7 @@ func check_an_old_range(parameter: AbstractSyntaxTree.Shapes.Declarations.Parame
 }
 
 func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Types.NamedType) {
-    fallback not written.arguments.is_empty()
+    fallback not written.arguments.is_empty
     var written_path = written.path.join(".")
     var reached = state.symbols.find(written_path, state.context.file.namespace)
     var path = state.symbols.map.key_reached(reached, written_path)
@@ -421,11 +461,11 @@ func generic_argument_text(argument: AbstractSyntaxTree.Shapes.Types.GenericArgu
 
 func advice_for_a_symbol(name: String, owner: String): String {
     var parts = owner.split(".")
-    var last_part = parts.last()
-    crash last_part
+    var last_part = parts.last
+    crash last_part.class == String
     var initial = last_part.slice(0, 1)
-    crash initial
-    var names_a_function = parts.count() == 2 and initial == initial.lower_case()
+    crash initial.class == String
+    var names_a_function = parts.count == 2 and initial == initial.lower_case
     if names_a_function {
         return advice_for_a_function(name, parts)
     }
@@ -447,8 +487,8 @@ func advice_for_a_symbol(name: String, owner: String): String {
 func advice_for_a_function(name: String, parts: List<String>): String {
     var class_part = parts[0]
     var function_part = parts[1]
-    crash class_part
-    crash function_part
+    crash class_part.class == String
+    crash function_part.class == String
     var words = function_part.split("_")
     if words.contains(name) {
         return "write '{name}: Spite.FunctionDeclaration' and call the function as 'value.{function_part}(...)' on a value of '{class_part}'"
@@ -461,7 +501,7 @@ func replaced_name_word(text: String, word: String, replacement: String): String
     var words = text.split("_")
     var renamed = List<String>()
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var each_word = words[index]
         if each_word == word {
             renamed.append(replacement)
@@ -476,7 +516,7 @@ func replaced_name_word(text: String, word: String, replacement: String): String
 func template_index_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Integer {
     var words = declaration.name.split("_")
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         var is_a_word = words.contains(parameter.name) or words.contains("{parameter.name}s")
         if is_a_word and types.is_a_declaration_type(parameter.declared_type) {
@@ -508,7 +548,7 @@ func specialized(
     bind_member(declaration, binding.template_index, member_type, model)
     state.read_parameters = List<Model.ParameterModel>()
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         if index != binding.template_index {
             read_parameter(parameter)
@@ -610,7 +650,7 @@ func holds_a_class(declared: Compiler.Type?): Boolean {
     var united = state.program.union_keyed(taken.name)
     fallback united
     var index = 0
-    while index < united.members.count() {
+    while index < united.members.count {
         var member = united.members[index]
         if member.kind == 'object' and member.name == "Spite.Class" {
             return true
@@ -645,7 +685,7 @@ func read_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter)
 # ../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func parameter_type_of(written: Compiler.Type): Model.Type {
     var attribute_name = attribute_named_by(written)
-    if attribute_name.is_empty() {
+    if attribute_name.is_empty {
         return types.type_of(written)
     }
     var held = defaults.attribute_type_in(state.context, attribute_name)
@@ -663,7 +703,7 @@ func attribute_named_by(written: Compiler.Type): String {
 
 func name_of_a_taken_type(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
     fallback written.names_an_attributes_type
-    var name = written.path.first()
-    crash name
+    var name = written.path.first
+    crash name.class == String
     return name
 }

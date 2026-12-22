@@ -50,7 +50,7 @@ func walk_copy(walker: Model.FunctionModel, item: Model.KnownValue): Model.Funct
 
 func called_with_knowns(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value? {
     var literals = Literals(values.context, values)
-    fallback call.generic_arguments.is_empty()
+    fallback call.generic_arguments.is_empty
     var called = context.current_class.function_named(name)
     fallback called
     var own = literals.this_value()
@@ -70,9 +70,9 @@ func called_on_with_knowns(
         return calls.called(typed, receiver, written)
     }
     var caller = context.current_function
-    var is_in_a_copy = caller.is_a_walk_copy()
-    fallback not written.is_empty()
-    fallback takes_knowns(called) and called.parameters.count() == written.count()
+    var is_in_a_copy = caller.is_a_walk_copy
+    fallback not written.is_empty
+    fallback takes_knowns(called) and called.parameters.count == written.count
     fallback is_in_a_copy or takes_a_described_place(called)
     var library = Mapping.LibraryFile()
     var is_its_own = is_in_a_copy and holder.key == context.current_class.key
@@ -83,7 +83,7 @@ func called_on_with_knowns(
     var kept_arguments = List<Compiler.Expression>()
     var class_place = -1
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var argument = written[index]
         var parameter = called.parameters[index]
         crash parameter
@@ -99,10 +99,10 @@ func called_on_with_knowns(
         }
         index = index + 1
     }
-    var known_names = knowns.keys()
-    fallback not known_names.is_empty()
+    var known_names = knowns.keys
+    fallback not known_names.is_empty
     var made: Model.FunctionModel? = null
-    if known_names.count() == 1 and class_place >= 0 {
+    if known_names.count == 1 and class_place >= 0 {
         made = class_copy(called, holder, class_place, knowns)
     }
     if not made {
@@ -116,9 +116,9 @@ func called_on_with_knowns(
 # ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func knowns_stay(called: Model.FunctionModel, knowns: Dictionary<String, Model.KnownValue>): Boolean {
     crash called.declaration
-    var names = knowns.keys()
+    var names = knowns.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var known = knowns[name]
         crash known
@@ -131,7 +131,7 @@ func knowns_stay(called: Model.FunctionModel, knowns: Dictionary<String, Model.K
 # ../../../../../documentation/reflection.md#known-while-compiling
 func takes_a_described_place(function: Model.FunctionModel): Boolean {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if takes_a_class(parameter.parameter_type) {
             return true
@@ -148,9 +148,9 @@ func class_copy(
     place: Integer,
     knowns: Dictionary<String, Model.KnownValue>,
 ): Model.FunctionModel? {
-    var names = knowns.keys()
+    var names = knowns.keys
     var name = names[0]
-    crash name
+    crash name.class == String
     var known = knowns[name]
     crash known
     var class_key = known.text
@@ -191,7 +191,7 @@ func type_copy_for(
     holder: Model.ClassModel,
     written: List<Compiler.Expression>,
 ): Model.FunctionModel? {
-    fallback takes_knowns(called) and called.parameters.count() == written.count()
+    fallback takes_knowns(called) and called.parameters.count == written.count
     var place = type_place_of(called)
     fallback place >= 0
     var argument = written[place]
@@ -199,7 +199,7 @@ func type_copy_for(
     crash argument
     crash parameter
     var path = values.class_path_of(argument)
-    fallback not path.is_empty() and values.type_arguments_of(argument).is_empty()
+    fallback not path.is_empty and values.type_arguments_of(argument).is_empty
     var wanted = context.resolver.types.declared_type_in(path, context.current_class)
     fallback wanted and wanted.kind == 'shape' and not wanted.is_nullable
     crash called.declaration
@@ -240,7 +240,7 @@ func type_copy_for(
 func type_place_of(function: Model.FunctionModel): Integer {
     var found = -1
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         var reads = Reads(context, values)
         if reads.takes_the_reflection(parameter.parameter_type, "Spite.Type") {
@@ -258,7 +258,7 @@ func type_place_of(function: Model.FunctionModel): Integer {
 func writes_a_class_parameter(function: Model.FunctionModel): Boolean {
     fallback function.declaration
     var index = 0
-    while index < function.declaration.parameters.count() {
+    while index < function.declaration.parameters.count {
         var parameter = function.declaration.parameters[index]
         var read = function.parameters[index]
         if read and names_the_class_class(parameter.declared_type, read.parameter_type) {
@@ -290,8 +290,8 @@ func takes_knowns(function: Model.FunctionModel): Boolean {
     var is_plain = not function.is_a_constructor() and not function.is_a_member_template() and not function.is_synthetic
     var is_a_template = function.template_index() >= 0 or function.reflects_its_answer()
     fallback is_plain and not is_a_template and not function.is_written_by_the_compiler
-    fallback not function.parameters.is_empty() and function.declaration
-    var last = function.parameters.last()
+    fallback not function.parameters.is_empty and function.declaration
+    var last = function.parameters.last
     crash last
     return not last.is_variadic
 }
@@ -333,7 +333,7 @@ func fits_the_parameter(known: Model.KnownValue, parameter: Model.ParameterModel
 
 # ../../../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
 func number_class_of(known: Model.KnownValue): String {
-    if known.text.is_empty() {
+    if known.text.is_empty {
         return "Integer"
     }
     return known.text
@@ -350,7 +350,7 @@ func assigns_in(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var walk = AbstractSyntaxTree.Walk(no_file)
     walk.read_function(declaration)
     var index = 0
-    while index < walk.statements.count() {
+    while index < walk.statements.count {
         var found = walk.statements[index]
         if reads.assigns_the_name(found.statement, name) {
             return true
@@ -397,10 +397,10 @@ func copy_knowing(
 }
 
 func identity_of(function: Model.FunctionModel, knowns: Dictionary<String, Model.KnownValue>): String {
-    var names = knowns.keys()
+    var names = knowns.keys
     var parts = List<String>()
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var known = knowns[name]
         crash known
@@ -430,7 +430,7 @@ func stays_past(
     known: Model.KnownValue,
     passed: List<String>,
 ): Boolean {
-    if not known.has_no_value_to_hold() {
+    if not known.has_no_value_to_hold {
         return true
     }
     var walk = AbstractSyntaxTree.Walk(no_file)
@@ -438,7 +438,7 @@ func stays_past(
     var mentions = 0
     var reads = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         var expression = found.expression
         if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and expression.name == name {
@@ -448,9 +448,26 @@ func stays_past(
             fallback not calls_the_name(expression, name)
             reads = reads + reads_in_a_call(expression, name, known, passed)
         }
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+            reads = reads + read_as_a_member(expression, name)
+        }
         index = index + 1
     }
     return known.kind != 'list' or reads >= mentions
+}
+
+# ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
+func read_as_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, name: String): Integer {
+    var target = member.target
+    var reads = ["count", "is_empty", "first", "last"]
+    var names_it = false
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        names_it = target.name == name
+    }
+    if names_it and reads.contains(member.name) {
+        return 1
+    }
+    return 0
 }
 
 func calls_the_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Boolean {
@@ -496,7 +513,7 @@ func read_as_a_receiver(
 
 # ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func is_folded_over(known: Model.KnownValue, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
-    if not known.lists_functions() or call.arguments.is_empty() {
+    if not known.lists_functions or call.arguments.is_empty {
         return true
     }
     var argument = call.arguments[0]
@@ -512,14 +529,14 @@ func read_as_an_argument(
     known: Model.KnownValue,
     passed: List<String>,
 ): Integer {
-    fallback not known.lists_functions()
+    fallback not known.lists_functions
     var called = context.current_class.function_named(called_name)
-    fallback called and called.parameters.count() == call.arguments.count()
+    fallback called and called.parameters.count == call.arguments.count
     fallback called.declaration
     var called_key = called.key()
     var reads = 0
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var written = call.arguments[index]
         var parameter = called.parameters[index]
         crash parameter
@@ -546,6 +563,6 @@ func stays_in(
 ): Boolean {
     passed.append(place)
     var stays = stays_past(declaration, name, known, passed)
-    crash passed.remove_last()
+    crash passed.remove_last().class == String
     return stays
 }

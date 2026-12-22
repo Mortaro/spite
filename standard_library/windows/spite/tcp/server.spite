@@ -90,7 +90,7 @@ func _close_handle() {
 
 func _first_readable(handles: List<Long>, patience: Duration): Integer {
     var milliseconds = patience.total('milliseconds')
-    var count = handles.count()
+    var count = handles.count
     var watched = Buffer(count * 16)
     var index = 0
     while index < count * 16 {
@@ -100,7 +100,7 @@ func _first_readable(handles: List<Long>, patience: Duration): Integer {
     index = 0
     while index < count {
         var watched_handle = handles[index]
-        crash watched_handle
+        crash watched_handle.class == Long
         watched.write_long_little_endian_at(index * 16, watched_handle)
         watched.write_short_little_endian_at(index * 16 + 8, 256)
         index = index + 1
@@ -113,7 +113,7 @@ func _first_readable(handles: List<Long>, patience: Duration): Integer {
     index = 0
     while ready > 0 and found < 0 and index < count {
         var returned = watched.read_unsigned_short_little_endian_at(index * 16 + 10)
-        crash returned
+        crash returned.class == UnsignedShort
         var returned_integer: Integer? = returned
         if returned_integer != 0 {
             found = index

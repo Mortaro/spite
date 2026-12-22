@@ -11,7 +11,7 @@ var let_go_text = ""
 
 func check(starting: HighIntermediaryRepresentation.HighProgram) {
     high = starting
-    fallback not high.narrowed_reads.is_empty()
+    fallback not high.narrowed_reads.is_empty
     var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
     assignments = HighIntermediaryRepresentation.Assignments(no_program)
     assignments.read_for_narrowings(high)
@@ -21,11 +21,11 @@ func check(starting: HighIntermediaryRepresentation.HighProgram) {
 func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     fallback read.copy_line == 0 and not read.is_a_new_check
     assignments.logged_function_key = read.function_key
-    if not read.getter.is_empty() {
+    if not read.getter.is_empty {
         check_a_getter_read(read)
         return
     }
-    if not read.watched_lists.is_empty() {
+    if not read.watched_lists.is_empty {
         check_an_item_read(read)
         return
     }
@@ -65,13 +65,14 @@ func check_what_reaches_a_getter(
     value: Compiler.Value,
     attributes: List<Model.AttributeModel>,
 ) {
+    fallback not is_the_call(value, read.getter)
     var written = writes.attribute_a_getter_reads(read, index, attributes)
     if written {
         var rule_answer = rule.check_a_getter_write(read, written.name, index)
         rule_answer.tell()
     }
     var attribute_index = 0
-    while attribute_index < attributes.count() {
+    while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         if may_assign_there(read, index, value, attribute) {
             var called = called_there(value)
@@ -111,12 +112,12 @@ func check_what_reaches_a_list(
     } else if read.lets_go_at(index) and assignments.let_go_may_shrink(read.watched_lists) {
         report_a_let_go_shrink(read, index)
     }
-    if read.writes and writes.renews_a_list(read, index) {
+    if read.writes.class == Dictionary<Integer, Compiler.Statement> and writes.renews_a_list(read, index) {
         var rule_answer = rule.check_a_shrinking_write(read, index)
         rule_answer.tell()
     }
     var attribute_index = 0
-    while attribute_index < attributes.count() {
+    while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         if may_assign_there(read, index, value, attribute) {
             var called = called_there(value)
@@ -179,7 +180,7 @@ func check_what_reaches(
         report_a_write(read, index)
     }
     var attribute_index = 0
-    while attribute_index < attributes.count() {
+    while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         if may_assign_there(read, index, value, attribute) {
             report(read, index, value, attribute)
@@ -201,15 +202,15 @@ func report(
     attribute: Model.AttributeModel,
 ) {
     var call_line = read.call_lines[index]
-    crash call_line
+    crash call_line.class == Integer
     var key = "{read.path}|{read.function_key}|{read.shown}|{call_line}|{attribute.name}"
     fallback not told.contains(key)
     told.append(key)
     var called = called_there(value)
     var writer = assignments.writer_reached(attribute)
-    if not is_a_let_go_there and not writer.is_empty() and not is_the_call(value, writer) {
+    if not is_a_let_go_there and not writer.is_empty and not is_the_call(value, writer) {
         var chain = assignments.chain_to_the_writer(attribute)
-        if chain.is_empty() {
+        if chain.is_empty {
             called = "{called}, which reaches '{writer}',"
         } else {
             called = "{called}, through {chain},"

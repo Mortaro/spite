@@ -5,7 +5,12 @@ every class a program can name (`String`, `List`, `Integer`, `File`) is a file t
 `--final-classes` prints each one as the program uses it. Its values are reference counted like every other
 object ([memory.md](memory.md)). When an operation cannot succeed it says so in its type rather than crashing:
 an index or a key that is not there reads as `T?`, a file that cannot be read answers `null`, and text that does
-not parse as a number answers `null`.
+not parse as a number answers `null`. What a value only reads from itself is a computed attribute, read with no
+parentheses: `names.count`, `names.is_empty`, `names.first`, `text.length`, `text.trimmed`, `number.absolute`,
+`vector.normalized`, `matrix.inverse`, `prices.keys`. A function is a call: it changes something (`names.append(x)`),
+reads the system or the clock (`file.read_as_string()`, `clock.now()`), answers a new object to change (`copy()`,
+`deep_copy()`), converts (`to_*`), or takes arguments
+([functions_and_operators.md](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)).
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
 reopen the classes each system does differently, and a program loads the one it is compiled for
@@ -32,8 +37,8 @@ code when a reload or a REPL line first reaches it.
 | Class | What it is | Page |
 |---|---|---|
 | `String` | immutable text | [below](#string) |
-| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root()`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
-| `Radians`, `Degrees` | angles, each converting to the other, with `sine()`, `cosine()` and `tangent()` | [game_maths.md](game_maths.md#angles) |
+| `Integer`, `Long`, `Float`, `Double`, `Boolean`, ... | numbers, as classes, with their maths (`square_root`, `Float.Pi()`, ...) | [values_and_types.md](values_and_types.md#numbers-are-classes), [maths](values_and_types.md#maths-functions) |
+| `Radians`, `Degrees` | angles, each converting to the other, with `sine`, `cosine` and `tangent` | [game_maths.md](game_maths.md#angles) |
 | `Nothing` | the language's one empty union, declared in the library's `Spite` class: it holds no value (what a function that answers nothing returns) | [values_and_types.md](values_and_types.md#nothing) |
 | `List<T>`, `Dictionary<Key, Value>` | containers, and the member templates | [collections.md](collections.md) |
 | `Observer<Value>`, `ListChange<T>`, `DictionaryChange<Key, Value>` | telling readers that something changed, and what a list or a dictionary changed | [collections.md](collections.md#observer-tells-who-subscribed) |
@@ -49,9 +54,8 @@ code when a reload or a REPL line first reaches it.
 | `Instant`, `Duration`, `Date`, `Time`, `DateTime`, `Period`, `TimeZone`, `TimeZones` | exact time, the calendar, time zones as presentation, ISO 8601 text (read with `var read: Instant? = text` and the rest) | [time.md](time.md) |
 | `Environment`, `Build` | run-time and compile-time settings | [programs.md](programs.md) |
 | `Reload` | how many reloads a `--hot-reload` program has swapped in, and which classes they rebuilt | [repl.md](repl.md#knowing-what-a-reload-rebuilt) |
-| `JsonWriter<T>`, `JsonReader<T>` | any value to JSON text and back | [json.md](json.md) |
-| `Buffer` | bytes, and the numbers and text laid out in them, in either byte order, read at a position | [below](#bytes-are-a-buffer) |
-| `BinaryWriter<T>`, `BinaryReader<T>` | any value to compact bytes (a `Buffer`) and back, for Spite programs talking to each other and for files | [json.md](json.md#write-and-read-bytes) |
+| `Json` | a JSON value: any value converts to one and back, `json["key"]` looks up a field, `json.text` writes JSON text and `Json().parse(text)` reads it | [json.md](json.md) |
+| `Buffer` | bytes, and the numbers and text laid out in them, in either byte order, read at a position; any value converts to bytes and back, for Spite programs talking to each other and for files ([json.md](json.md#write-and-read-bytes)) | [below](#bytes-are-a-buffer) |
 | `Vector2`, `Vector3`, `Vector4`, `Matrix3`, `Matrix4`, `Quaternion`, `AxisAlignedBox`, `Plane`, `Frustum`, `Ray`, `RayHit`, `Color`, `CubicBezier`, `Easing`, `Noise` | game maths: points, directions, transforms, rotations, culling and picking, colours in the web's formats, curves, easings and noise | [game_maths.md](game_maths.md) |
 | `Random`, `Random.Bag<T>` | a seeded generator for games (xoshiro256\*\*, the same sequence for a seed on every machine): numbers in a range, chances, positions, shuffled orders, directions and rotations, and a bag that draws each item once; not for secrets | [game_maths.md](game_maths.md#random-numbers) |
 | `IpAddress` | an IPv4 or IPv6 address, read from text, resolved from a host name, written back as text | [below](#ipaddress) |
@@ -143,21 +147,21 @@ var console = Console()
 
 func StringMembers() {
     var line = "  ada, grace, linus  "
-    var names = line.trim().split(", ")
-    var first = names.first()
-    crash first
-    var shouted = first.upper_case()
+    var names = line.trimmed.split(", ")
+    var first = names.first
+    crash first.class == String
+    var shouted = first.upper_case
     var count: Integer = "3"
     var missing = line.index_of("barbara")
-    var first_length = first.length()
+    var first_length = first.length
     var tail = first.slice(1, first_length)
-    crash tail
+    crash tail.class == String
     var second = first[1]
     crash second
     console.print(shouted, count, missing, tail, second)
-    var file_lines = "one\ntwo".lines()
-    var line_count = file_lines.count()
-    var renamed = line.replace("ada", "Ada").trim()
+    var file_lines = "one\ntwo".lines
+    var line_count = file_lines.count
+    var renamed = line.replace("ada", "Ada").trimmed
     console.print(line_count, renamed)
 }
 ```
@@ -168,7 +172,7 @@ ADA 3 null da d
 
 | Member | Result | Notes |
 |---|---|---|
-| `length()`, `is_empty()` | `Integer`, `Boolean` | the length counts bytes of UTF-8 |
+| `length`, `is_empty` | `Integer`, `Boolean` | the length counts bytes of UTF-8 |
 | `slice(start, end)` | `String?` | the bytes from `start` up to `end`; `start == end` is `""`; `null` for a `start` below 0 or after `end`, or an `end` past the length |
 | `text[index]` | `Rune?` | the whole character that starts at byte `index` ([below](#rune)); `null` below 0, past the end, or inside a character of several bytes |
 | `byte_at(index)` | `Integer` | the byte itself; below 0 or past the end halts, naming the index and the length |
@@ -177,13 +181,13 @@ ADA 3 null da d
 | `last_index_of(text)` | `Integer?` | the byte where `text` last starts; `null` when it is absent |
 | `runes()` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
 | `replace(from, to)` | `String` | replaces every occurrence |
-| `trim()`, `upper_case()`, `lower_case()` | `String` | |
+| `trimmed`, `upper_case`, `lower_case` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
-| `lines()` | `List<String>` | the text split at each line break |
-| `pluralize()`, `singularize()` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
-| `snake_case()`, `camel_case()`, `pascal_case()` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
-| `to_string()`, `to_debug()` | `String` | the text itself; the text quoted, with `"`, `\` and a line break escaped |
-| `to_buffer()` | `Buffer` | the text's UTF-8 bytes ([Bytes are a Buffer](#bytes-are-a-buffer)) |
+| `lines` | `List<String>` | the text split at each line break |
+| `plural`, `singular` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
+| `snake_case`, `camel_case`, `pascal_case` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
+| `String(from: text)` | `String` | the text itself (`console.debug` shows it quoted, with `"`, `\` and a line break escaped) |
+| `Buffer(from: text)` | `Buffer` | the text's UTF-8 bytes, written on `Buffer` ([Bytes are a Buffer](#bytes-are-a-buffer)) |
 
 There is no `to_integer()` or `to_float()`: text becomes a number by its conversion, `var count: Integer? = text`
 ([values_and_types.md](values_and_types.md#numbers-are-classes)).
@@ -193,7 +197,7 @@ There is no `to_integer()` or `to_float()`: text becomes a number by its convers
 One character is a `Rune`: `text[index]` answers the one that starts at byte `index`, and `rune.unicode` is its
 Unicode number, which is what a font or a parser looks a character up by. `Rune(233)` makes one, and a number outside
 Unicode (below 0, past `1114111`) or a surrogate (`55296` to `57343`, which UTF-8 never holds) halts, since it is no
-character. `rune.to_string()` is its character as text, so printing a rune or placing it in text, `"{rune}"`, writes the
+character. Its text, `String(from: rune)`, is its character (`var character: String = rune`), so printing a rune or placing it in text, `"[{rune}]"`, writes the
 character; `==` compares the numbers. A text becomes a rune through `Rune(from: String)`, the cast every comparison
 and argument gets: a text of one character is that character's rune, and any other text (empty, or several
 characters) halts, like a cast that cannot fit. So a test of one character is written `letter == "/"` (it compares
@@ -207,11 +211,11 @@ var _e_acute = 233
 func RuneMembers() {
     var word = "café"
     var index = 0
-    while index < word.length() {
+    while index < word.length {
         var rune = word[index]
         crash rune
-        var character = rune.to_string()
-        var width = character.length()
+        var character: String = rune
+        var width = character.length
         console.print(index, character, rune.unicode)
         index = index + width
     }
@@ -231,8 +235,8 @@ func RuneMembers() {
 
 ### Plural and singular
 
-`pluralize()` and `singularize()` inflect English the usual way, so a name and its collection
-read as a pair: `"active_quest".pluralize()` is `"active_quests"` and `"map_names".singularize()` is `"map_name"`.
+`plural` and `singular` inflect English the usual way, so a name and its collection
+read as a pair: `"active_quest".plural` is `"active_quests"` and `"map_names".singular` is `"map_name"`.
 Only the last word changes: the text after the last `_` or space, or from the last capital that follows a lower-case
 letter (`"ActiveQuest"` is `"ActiveQuests"`). The word is inflected in lower case and handed back in the case it came
 in: `"Person"` is `"People"` and `"ACTIVE_QUEST"` is `"ACTIVE_QUESTS"`. A whole last word that is **uncountable**
@@ -244,13 +248,13 @@ otherwise the first ending rule that matches applies (`box` and `boxes`, `enemy`
 `knife` and `knives`, `analysis` and `analyses`, `medium` and `media`, `index` and `indices`, `matrix` and `matrices`,
 `vertex` and `vertices`, `mouse` and `mice`, `ox` and `oxen`, `octopus` and `octopi`, `quiz` and `quizzes`, `status`
 and `statuses`), and a word no rule names takes or loses an `s`. A word already in the number asked for is left
-alone (`"quests".pluralize()` is `"quests"`), and `""` answers `""`.
+alone (`"quests".plural` is `"quests"`), and `""` answers `""`.
 
 The two tables are attributes of `String` itself: `irregulars`, a dictionary from each singular to its plural, and
 `uncountables`, a list. A program adds a word by reopening `String` ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)):
 a file `string.spite` in the `spite` folder beside the program, loaded with `load "../spite"`, that declares `irregulars` or `uncountables` replaces that list whole, so it
 restates the library's words it keeps. The compiler reads the same table where it inflects the name of a member
-(`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".pluralize()`, is
+(`map_sheaves()`, [metaprogramming.md](metaprogramming.md)), and a call on a literal, `"cactus".plural`, is
 worked out while compiling.
 
 ```gdscript title=spite/string.spite
@@ -261,11 +265,11 @@ var console = Console()
 
 func InflectionWords() {
     load "../spite"
-    var sheaf = "sheaf".pluralize()
-    var back = "sheaves".singularize()
-    var people = "person".pluralize()
-    var quests = "ActiveQuest".pluralize()
-    var foot = "foot".pluralize()
+    var sheaf = "sheaf".plural
+    var back = "sheaves".singular
+    var people = "person".plural
+    var quests = "ActiveQuest".plural
+    var foot = "foot".plural
     console.print(sheaf, back, people, quests, foot)
 }
 ```
@@ -278,8 +282,8 @@ brings the library's word back.
 
 ### Snake, camel and pascal case
 
-`snake_case()`, `camel_case()` and `pascal_case()` spell a text's words another way: `"total_count".camel_case()` is `"totalCount"`, `"total_count".pascal_case()` is `"TotalCount"`, and
-`"TotalCount".snake_case()` and `"totalCount".snake_case()` are both `"total_count"`. The three cut the text into
+`snake_case`, `camel_case` and `pascal_case` spell a text's words another way: `"total_count".camel_case` is `"totalCount"`, `"total_count".pascal_case` is `"TotalCount"`, and
+`"TotalCount".snake_case` and `"totalCount".snake_case` are both `"total_count"`. The three cut the text into
 words by one rule:
 
 - `_`, `-`, `.` and a space end a word and are dropped, so a leading, trailing or doubled `_` is gone: `"_kit"` is
@@ -290,19 +294,19 @@ words by one rule:
 - A digit belongs to the word it is in and never starts one: `"vector_2d"` is `Vector2d` in PascalCase and `"2kit"`
   stays `2kit`.
 
-`snake_case()` lowers every word and joins them with `_`. `pascal_case()` raises the first letter of each word and
-lowers the rest; `camel_case()` does the same but lowers the whole first word: `"HTTPHelper"` is `HttpHelper` and
+`snake_case` lowers every word and joins them with `_`. `pascal_case` raises the first letter of each word and
+lowers the rest; `camel_case` does the same but lowers the whole first word: `"HTTPHelper"` is `HttpHelper` and
 `httpHelper`. Only `A` to `Z` change case, so `"café_au_lait"` is `CaféAuLait`. A text with no word (`""`, `"__"`)
-answers `""`. Since an acronym is lowered, the forms do not always come back: `"a_b_c".pascal_case()` is `ABC`, and
-`"ABC".snake_case()` is `abc`.
+answers `""`. Since an acronym is lowered, the forms do not always come back: `"a_b_c".pascal_case` is `ABC`, and
+`"ABC".snake_case` is `abc`.
 
 On a text known while compiling, such as an attribute's name in a walk, the call is worked out while compiling and
-is the text itself, so in each copy of this walk `attribute.name.pascal_case()` costs what the literal `"BuyPrice"`
+is the text itself, so in each copy of this walk `attribute.name.pascal_case` costs what the literal `"BuyPrice"`
 costs ([reflection.md](reflection.md#spiteattribute)):
 
 ```spite
 func describe(attribute: Attribute<Console.Printable>) {
-    var label = attribute.name.pascal_case()
+    var label = attribute.name.pascal_case
     console.print("{label}: {attribute.value}")
 }
 ```
@@ -310,36 +314,36 @@ func describe(attribute: Attribute<Console.Printable>) {
 ## Maths
 
 The maths of a game or a renderer are members of the number classes, spelled out in full
-([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root()`, `arc_tangent_over(run)`,
-`power(exponent)`, `logarithm()`, `ceiling()`, `absolute()`, `minimum(other)`, `is_not_a_number()`. Another language's short
-name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root()`
+([values_and_types.md](values_and_types.md#maths-functions) teaches them): `square_root`, `arc_tangent_over(run)`,
+`power(exponent)`, `logarithm`, `ceiling`, `absolute`, `minimum(other)`, `is_not_a_number`. Another language's short
+name called on a number is renamed to the Spite one with a `fixed:` line: `side.sqrt()` becomes `side.square_root`
 ("Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it"), and so are `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
 `atan2`, `pow`, `exp`, `log`, `ln`, `log2`, `log10`, `ceil`, `trunc`, `fabs`, `min`, `max`, `isnan`, `isinf` and
 `isfinite`, except that `sin`, `cos` and `tan` on a `Float` are refused with words naming `Radians`, since a
 `Float` is no angle ([game_maths.md](game_maths.md#angles)). There is no `fused_multiply_add`: the compiler assumes no fused multiply-add instruction of the machine
 it builds for, so it would be a slow exact routine, a cost a reader would not expect from one multiply and add.
 
-Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root()` is
+Floats keep infinity and not-a-number, so every edge answers the IEEE 754 value (`(-1.0).square_root` is
 not-a-number) and nothing halts. Not-a-number is never dropped on the way: `minimum`, `maximum` and `clamp` answer it
 when an operand is it, where C's `fmin` would answer the other operand as if nothing were wrong. The whole numbers have
-`absolute()`, `minimum`, `maximum` and `clamp` too, and the smallest signed value has no positive counterpart, so its
-`absolute()` halts as its negation does, naming the class: "'zero - value' does not fit in an Integer (0 - -2147483648)".
+`absolute`, `minimum`, `maximum` and `clamp` too, and the smallest signed value has no positive counterpart, so its
+`absolute` halts as its negation does, naming the class: "'zero - value' does not fit in an Integer (0 - -2147483648)".
 
 What each one answers at its edges, on a `Float` or a `Double`:
 
 | Member | At the edges |
 |---|---|
-| `square_root()` | not-a-number below zero; `-0` for `-0` |
-| `arc_sine()`, `arc_cosine()` | not-a-number outside -1 to 1 |
-| `arc_tangent()` | between -pi/2 and pi/2 |
+| `square_root` | not-a-number below zero; `-0` for `-0` |
+| `arc_sine`, `arc_cosine` | not-a-number outside -1 to 1 |
+| `arc_tangent` | between -pi/2 and pi/2 |
 | `rise.arc_tangent_over(run)` | the angle of the point `(run, rise)`, between -pi and pi, in the right quadrant; `0` for `(0, 0)` |
-| `exponential()` | infinity once it overflows |
-| `logarithm()`, `logarithm_base_2()`, `logarithm_base_10()` | minus infinity at `0`, not-a-number below it |
-| `floor()`, `ceiling()`, `truncate()` | a whole value, still a `Float` or `Double`: for `-2.5`, `-3`, `-2` and `-2` |
-| `round()` | half away from zero: `2.5` is `3`, `-2.5` is `-3` |
+| `exponential` | infinity once it overflows |
+| `logarithm`, `logarithm_base_2`, `logarithm_base_10` | minus infinity at `0`, not-a-number below it |
+| `floor`, `ceiling`, `truncated` | a whole value, still a `Float` or `Double`: for `-2.5`, `-3`, `-2` and `-2` |
+| `rounded` | half away from zero: `2.5` is `3`, `-2.5` is `-3` |
 | `minimum(other)`, `maximum(other)` | not-a-number when either side is it |
 | `clamp(low, high)` | not-a-number when any operand is it; `high` wins when `low` is above it |
-| `distance_to(other)` (a `Float`) | the gap either way, `(other - this).absolute()`; not-a-number when either side is it |
+| `distance_to(other)` (a `Float`) | the gap either way, `(other - this).absolute`; not-a-number when either side is it |
 | `linear_interpolate(target, amount)` (a `Float`) | this at `0` and `target` at `1`, not clamped, as a vector's |
 | `sign()` (a `Float`) | `1`, `-1`, or the value itself at `0`, `-0` and not-a-number |
 
@@ -352,7 +356,7 @@ The sine, cosine and tangent are an angle's, a `Radians` or a `Degrees`, and a `
 ([game_maths.md](game_maths.md#angles)); a `Float`'s arcs answer a `Radians`. On a whole number, `clamp(low, high)` also lets `high` win
 when `low` is above it, and `minimum(other)` and `maximum(other)` cast `other` to the receiver's type first, like any
 argument, so a `Byte`'s `minimum(300)` is a compile error, and so is an `Integer` the compiler cannot prove fits a `Byte`. A call whose operands
-are all constants, `Radians(0.5).sine()` or `Double.Pi().cosine()`, is worked out while compiling, with the same answer the
+are all constants, `Radians(0.5).sine` or `Double.Pi().cosine`, is worked out while compiling, with the same answer the
 program would have computed.
 
 ## Paths
@@ -383,7 +387,7 @@ separator goes, so `"./a/b/../c/"` is `a/c`, and a path that starts at the root 
 | `joined(other)` | `Path` | `other` inside this one; a rooted `other` is itself |
 | `is_on_a_volume` | `Boolean` | written `name://...`: a file of a volume, not of the disk, in every program (a program that preloads nothing reads none) ([programs.md](programs.md#preloaded-files)) |
 | `written` | `String` | the text as it was given, untidied; for a `parent` or a `joined` path, its tidied text (a bare drive as its root, `C:/`), so `Directory(path.parent)` opens the parent |
-| `==`, `to_string()` | | two paths are equal when their tidied text is |
+| `==`, text (`String(from:)`) | | two paths are equal when their tidied text is |
 
 `File`, `Directory`, `move_to`, `Environment.load_from_file` and `Process`'s `working_directory` all take a `Path`
 (`FileSystemWatcher`'s `watch_for_changes` takes the `Directory` or `File` made from one). They hand the system the path as it was
@@ -404,7 +408,7 @@ literal text, never a `GitPath` value.
 | `is_remote`, `is_a_url` | `Boolean` | it is fetched: a URL, or a first piece with a dot, as a host has; a URL opens with its protocol |
 | `has_a_repository`, `has_a_commit`, `stays_inside` | `Boolean` | the three things the conversion asks |
 | `read(text)` | | takes the pieces of `text` with nothing asked, for a program that says which piece is wrong |
-| `to_string()` | `String` | the text it was read from |
+| text (`String(from:)`) | `String` | the text it was read from |
 
 ### Long paths
 
@@ -422,7 +426,7 @@ long, so a `Process` started there fails to run.
 | Member | Result | Notes |
 |---|---|---|
 | `path` | `String` | |
-| `to_string()` | `String` | the path, so a `File` prints as its path and a crash on one names it ([failure.md](failure.md#what-a-crash-reports)) |
+| text (`String(from:)`) | `String` | the path, so a `File` prints as its path and a crash on one names it ([failure.md](failure.md#what-a-crash-reports)) |
 | `file_name` | `String` | the last piece of the path: `File("levels/forest.txt").file_name` is `forest.txt` |
 | `read_as_string()` | `String?` | `null` when the file cannot be read, or its bytes are not UTF-8 |
 | `write_string(text)` / `append_string(text)` | `Boolean` | replaces the content / adds to its end |
@@ -452,7 +456,7 @@ func FileTasks() {
     var log_exists = log_file.exists()
     console.print("exists", log_exists)
     var content = log_file.read_as_string()
-    crash content
+    crash content.class == String
     console.print("content", content)
     var removed = log_file.remove()
     console.print("removed", removed)
@@ -467,8 +471,10 @@ removed true
 exists after remove false
 ```
 
-`read_as_string()` is a `String?`: narrow it with `if content { }`, `fallback content` (which returns the function's
-default) or `crash content` (which halts), exactly like any other `T?` ([failure.md](failure.md)). This entry
+`read_as_string()` is a `String?`: ask whether it is there with `if content.class == String { }`, `fallback content.class == String`
+(which returns the function's default) or `crash content.class == String` (which halts), exactly like any other `T?`
+([failure.md](failure.md)); a plain `if content` is its cast, false for an empty text too
+([control_flow.md](control_flow.md#presence-is-asked-with-the-class)). This entry
 constructor uses `crash`, because `fallback` is not allowed in a constructor.
 
 **Bytes.** A cache or an asset file is bytes, not text, and bytes are a `Buffer`: `read_as_buffer()` reads the
@@ -491,13 +497,13 @@ func ByteRecords() {
     var next = Buffer()
     next.append_long_little_endian(_second_record_value)
     var second_at = store.append_buffer(next)
-    crash second_at
+    crash second_at.class == Long
     var read_back = store.read_buffer_at(second_at, 8)
-    crash read_back
+    crash read_back.class == Buffer
     var second = read_back.read_long_little_endian_at(0)
-    crash second
+    crash second.class == Long
     var size = store.byte_count()
-    crash size
+    crash size.class == Long
     console.print("the second record starts at", second_at, "and holds", second, "of", size, "bytes")
 }
 ```
@@ -544,7 +550,7 @@ func MovingFiles() {
     crash keeper.write_string("keep me")
     var replaced = draft.move_to(".spite/documentation_moving/keeper.txt")
     var kept = keeper.read_as_string()
-    crash kept
+    crash kept.class == String
     console.print(replaced, kept)
     crash draft.remove()
     crash keeper.remove()
@@ -595,7 +601,7 @@ func DirectoryTasks() {
     var levels = Directory(".spite/documentation_demo_dir/levels")
     crash levels.create()
     var listed = target.entries()
-    crash listed
+    crash listed.class == List<Entry>
     var has_levels = listed.filter_directories().map_folder_names().contains("levels")
     console.print("has levels", has_levels)
 }
@@ -640,9 +646,9 @@ func DirectoryWalk() {
 
 func walk(folder: Directory) {
     var entries = folder.entries()
-    crash entries
+    crash entries.class == List<Entry>
     var index = 0
-    while index < entries.count() {
+    while index < entries.count {
         var entry = entries[index]
         switch entry {
             Directory: walk_inside(entry)
@@ -703,7 +709,7 @@ func WatchFolder() {
     var changed = watcher.changes()
     var tries = 0
     var twenty_milliseconds = Duration(20, 'milliseconds')
-    while changed.is_empty() and tries < _most_tries {
+    while changed.is_empty and tries < _most_tries {
         program.sleep(twenty_milliseconds)
         changed = watcher.changes()
         tries = tries + 1
@@ -711,7 +717,7 @@ func WatchFolder() {
     var changed_paths = changed.join(", ")
     console.print("changed:", changed_paths)
     var again = watcher.changes()
-    var again_count = again.count()
+    var again_count = again.count
     console.print("changed since:", again_count)
 }
 ```
@@ -739,11 +745,11 @@ var console = Console()
 func ProcessTasks() {
     var listing = Process("echo", ["build", "finished"])
     var code = listing.run()
-    crash code
+    crash code.class == Integer
     console.print("exit code", code)
     var output = listing.read_output_as_string()
-    crash output
-    var trimmed_output = output.trim()
+    crash output.class == String
+    var trimmed_output = output.trimmed
     console.print("output", trimmed_output)
 }
 ```
@@ -790,7 +796,7 @@ read as text only when asked, so a child that writes bytes is never forced throu
 
 The output is the child's bytes as written: a `0x1A` in it is ordinary data, a line ends `\r\n` on Windows and stays two bytes, and bytes that are not UTF-8 make `read_output_as_string()` `null` while `read_output_as_buffer()` still has them. A command that does not exist is not a child that could not start: the shell starts and answers its own exit code (1 on Windows) with its complaint in its error stream, so `run()` answers `null` only for a child that was stopped at its `time_limit`, or when the shell itself could not be started. With both `with_errors` and `keeps_errors_apart`, the error stream is in the output and what is read apart is empty; a stopped child's output until then can still be read. `run_attached()` flushes what the program printed first, so it comes out before what the child writes.
 
-The output includes the child process's own trailing newline, which is why the example above calls `.trim()`.
+The output includes the child process's own trailing newline, which is why the example above calls `.trimmed`.
 What the child writes to its error stream goes to the program's own error stream, unless `with_errors` reads it into the output or `keeps_errors_apart` reads it on its own:
 
 ```gdscript title=process_limits/process_limits.spite entry
@@ -803,15 +809,15 @@ func ProcessLimits() {
     timed.keeps_errors_apart = true
     timed.time_limit = Duration(_patience_seconds, 'seconds')
     var code = timed.run()
-    if not code {
+    if code.class != Integer {
         console.print("stopped", timed.was_stopped)
         return
     }
     var output = timed.read_output_as_string()
     var errors = timed.read_errors_as_string()
-    crash output and errors
-    var trimmed_output = output.trim()
-    var error_bytes = errors.length()
+    crash output.class == String and errors.class == String
+    var trimmed_output = output.trimmed
+    var error_bytes = errors.length
     console.print(code, trimmed_output, "errors:", error_bytes)
 }
 ```
@@ -830,11 +836,11 @@ meanwhile ([which calls wait](#read-and-write-a-file)).
 
 | Member | Does |
 |---|---|
-| `print(...values)` | each value's `to_string()`, separated by a space, then a line break |
+| `print(...values)` | each value's text (`String(from:)`), separated by a space, then a line break |
 | `error(...values)` | like `print`, to the error stream |
 | `write(stream, end, ...values)` | the one writer under both: the values as `print` joins them, then `end`, to `'output'` or `'error'` (a `Console.Stream`); `console.write('output', "", "name? ")` writes a prompt with no line break |
 | `is_a_terminal(stream)` | whether that stream reaches a terminal rather than a file or a pipe |
-| `debug(...values)` | each value's `to_debug()`, separated by a space, then a line break |
+| `debug(...values)` | each value as `Console.Description` shows it, separated by a space, then a line break |
 | `read_line()` | one line of input without its line break (a `\r` before it goes too), however long, as a `String?`: `null` at the end of the input, and for a line whose bytes are not UTF-8 (the next call reads the line after it) |
 
 **You never flush.** The compiler chooses how printed output reaches its destination, and whatever it chooses,
@@ -852,12 +858,16 @@ A printed line is the one write that answers nothing: if the system refuses it (
 went away), the line is lost, since the place a failure would be reported is the output that just failed.
 
 `print`, `write` and `error` are ordinary functions of `Console`, taking
-`...values: List<Printable>`, where `Printable` is a `type` that requires `to_string: Function<String>`. Every number,
-`Boolean`, `String`, enum value and `Class` answers it, and a class of yours
-prints once it declares `to_string()`. Passing one that does not is a compile error naming `to_string`; a `List`
-or `Dictionary` has none either, so `console.print(ages)` is "'Dictionary<String, Integer>' does not fit type
-'Printable': it has no function 'to_string'": show it with `debug` or `join` it first.
+`...values: List<Printable>`, where a value is `Printable` when its class has a text, `String(from:)`. Every number,
+`Boolean`, `String`, enum value and `Class` has one, and so does a `List` or `Dictionary` of such values; a class of yours
+prints once the program's reopen of `String` gives it one ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)).
+Passing one that has none is a compile error naming `String(from:)`.
 
+```gdscript title=spite/string.spite
+func String(from: PrintableDoc.Ticket): String {
+    return "{from.code} for {from.seats}"
+}
+```
 ```gdscript title=printable_doc/ticket.spite
 enum Stage {
     'boarding'
@@ -870,15 +880,12 @@ func Ticket(starting_code: String, starting_seats: Integer) {
     code = starting_code
     seats = starting_seats
 }
-
-func to_string(): String {
-    return "{code} for {seats}"
-}
 ```
 ```gdscript title=printable_doc/printable_doc.spite entry
 var console = Console()
 
 func PrintableDoc() {
+    load "../spite"
     var ticket = Ticket("A12", 3)
     var boarding: Ticket.Stage = 'boarding'
     console.print("next:", ticket, boarding, true, 2.5, ticket.class)
@@ -888,16 +895,19 @@ func PrintableDoc() {
 next: A12 for 3 boarding true 2.5 Ticket
 ```
 
-`debug` is for reading a program's state rather than for its output. It takes
-`...values: List<Debuggable>` (`to_debug: Function<String>`), and every value answers that without writing anything: a
-class shows its name and every attribute, nesting into the attributes that are classes, a `List` shows `[a, b]`, a
-`Dictionary` `{"key": value}`, text is quoted, an enum value is written `'like_this'`, and an absent
-`T?` is `null`, an item of a `List<String?>` or a value of a `Dictionary<String, Integer?>` included (`[null, "kept"]`). An object already being shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends. A value of a `type` or a `union` is shown
-as the class it is, and answers `to_debug()` whether or not the `type` names it, so a `List<Driver>` holding a
-`Holder` and a `Wheel` shows `[Holder { mounted: 0 }, Wheel { turns: 1 }]`, and an attribute that holds a singleton is shown too (`Holder { ledger: Ledger { entries: 4 }, label: "kept" }`). A class that
-declares its own `to_debug()` is shown by it wherever it appears, and a class nothing asks to show gets none:
-the compiler writes the automatic one only for the classes a program debugs. The automatic one leaves out private
-attributes (a name starting with `_`), which are the class's own business; declare `to_debug()` to show them.
+`debug` is for reading a program's state rather than for its output, and it is plain library code over
+reflection (`Console.Description`), with nothing the compiler writes for it. It takes `...values: List<Shown?>`,
+`type Shown { class: Class }`, which every value meets, and like any function taking a `type` it is compiled once per
+class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+Text is quoted, a value with a text (`String(from:)`, [values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom))
+shows that text, so a number, an enum value and a `Dictionary` show as they print, and an absent `T?` is
+`null`. A value with a `count` and a `get_at(index)` (a `List`, or a class of the program with both) shows its items
+one by one, `[Parcel { weight: 3 }, null]`, read through the type `Console.Description.Listed`, then its public
+attributes in braces when it has any (`["salt", "rice"] { label: "pantry" }`). Any other object shows its class name
+and its public attributes, nesting into the ones that are objects;
+private attributes (a name starting with `_`) are the class's own business and stay out. An object already being
+shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends. No class has
+a `to_debug()`: declaring one is an error, and so is calling one.
 
 ```gdscript title=debug_doc/crew.spite
 var captain = ""
@@ -927,7 +937,7 @@ func DebugDoc() {
 }
 ```
 ```output
-Crew { captain: "Ana", sailors: ["Bo"], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
+Crew { captain: "Ana", sailors: [Bo], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
 ```
 
 ### How text looks
@@ -937,7 +947,7 @@ A value can carry a look: `Console.Styled(value, look)` is `Printable`, and `Con
 codes (24-bit color) before the piece and a reset after it; a `Styled` holding another `Styled` keeps the outer look and
 changes only what the inner one sets, and the outer look comes back after the inner piece. Off a terminal (a file, a
 pipe, a test's expected output) nothing but the text is written, decided for each stream by `is_a_terminal`, and a
-`Styled`'s `to_string()` is always its plain text, so `"{styled}"` and a file never hold codes. On Windows the first look
+`Styled`'s text, `String(from:)`, is always its plain text, so a hole and a file never hold codes. On Windows the first look
 written to a terminal turns the console's escape-code processing on.
 
 ```gdscript title=console_looks_doc/console_looks_doc.spite entry
@@ -964,7 +974,7 @@ var console = Console()
 func ConsoleInputDoc() {
     console.write('output', "", "name? ")
     var name = console.read_line()
-    if name {
+    if name.class == String {
         console.print("hello", name)
     } else {
         console.print("no input")
@@ -1009,7 +1019,7 @@ var program = Program()
 
 func ProgramBasics() {
     var missing = program.environment("SPITE_DOCUMENTATION_UNSET_VARIABLE")
-    if missing {
+    if missing.class == String {
         console.print("set to", missing)
     } else {
         console.print("not set")
@@ -1074,7 +1084,7 @@ var console = Console()
 
 func IpAddressForms() {
     var read: IpAddress = "2001:DB8:0:0:0:0:0:7"
-    var is_ipv6 = read.is_ipv6()
+    var is_ipv6 = read.is_ipv6
     console.print("{read} {is_ipv6}")
     var mapped: IpAddress = "::ffff:10.0.0.1"
     var plain: IpAddress = "10.0.0.1"
@@ -1105,9 +1115,9 @@ localhost resolves first to 127.0.0.1
 |---|---|
 | `var read: IpAddress? = "text"` | reads dotted IPv4 (`"192.168.1.20"`) or IPv6 (`"::1"`, `"2001:db8::7"`, `"::ffff:10.0.0.1"`, `"fe80::1%4"`), or resolves a host name (`"localhost"`, `"example.com"`) to its first address, IPv4 first, waiting in place; `null` when the text is neither, or names nothing. An address from a name keeps the name, which `Http.Client` writes as the `host` header and `WebSocket.Client` in its handshake |
 | `"host".resolve_ip_addresses(): List<IpAddress>` | asks the system for every address a host name (or an address written as text) names, the IPv4 ones first; empty when it names none. It waits in place |
-| `is_ipv4(): Boolean`, `is_ipv6(): Boolean` | which kind it is |
+| `is_ipv4: Boolean`, `is_ipv6: Boolean` | which kind it is |
 | `==`, `!=` | the same address or not (its `equals(other)`) |
-| `to_string(): String` | the address as RFC 5952 writes it: lowercase, the longest run of zero groups as `::`, an IPv6 zone after a `%` |
+| `var text: String = address` | its text, `String(from:)`: the address as RFC 5952 writes it: lowercase, the longest run of zero groups as `::`, an IPv6 zone after a `%` |
 | `IpAddress()` | `0.0.0.0` |
 
 An IPv4 address inside `::ffff:` is that IPv4 address, so a datagram a dual-stack server receives from `127.0.0.1`
@@ -1138,14 +1148,14 @@ func TcpEcho() {
     crash peer
     crash client.write_line("ping")
     var heard = peer.read_line()
-    crash heard
+    crash heard.class == String
     crash peer.write_line("{heard} pong")
     var answer = client.read_line()
-    crash answer
+    crash answer.class == String
     console.print(answer)
     client.close()
     var after = peer.read_line()
-    if not after {
+    if after.class != String {
         console.print("the client left:", peer.closed)
     }
     peer.close()
@@ -1217,7 +1227,7 @@ func serve() {
     var peer = server.accept()
     crash peer
     var name = peer.read_line()
-    crash name
+    crash name.class == String
     crash peer.write_line("hello {name}, over TLS from {peer.remote_address}")
     peer.close()
 }
@@ -1237,7 +1247,7 @@ func call() {
     }
     crash client.write_line("ada")
     var line = client.read_line()
-    crash line
+    crash line.class == String
     answer = line
     client.close()
 }
@@ -1256,7 +1266,7 @@ func TlsGreeting() {
     caller.trusted = certificate
     var one_millisecond = Duration(1, 'milliseconds')
     var started = false
-    while caller.answer.is_empty() {
+    while caller.answer.is_empty {
         if not started {
             greeter.serve()
             caller.call()
@@ -1300,7 +1310,7 @@ tells the peer the session ended before it closes the connection.
 | `Tls.Certificate()` | empty: no certificate and no key (a server holding it does not listen) |
 | `make_self_signed(host_name): Boolean` | replaces what it holds with a new private key and a certificate for that name signed with it (RSA 2048, SHA-256, valid for a year), for tests and development; `false` when the system cannot make one |
 | `var read: Tls.Certificate? = text` | reads PEM text: the `CERTIFICATE` blocks (the server's own first, then its chain) and, for a server, its `PRIVATE KEY` (PKCS#8, as `openssl` and Let's Encrypt write it); `null` when there is no certificate, the text is broken, or the system refuses the key |
-| `to_string(): String` | the certificate as PEM, never the key, so a client can be handed it to `trust` |
+| `var text: String = certificate` | its text, `String(from:)`: the certificate as PEM, never the key, so a client can be handed it to `trust` |
 
 **The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
 user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told
@@ -1334,22 +1344,22 @@ func UdpPing() {
     crash server.open_locally(_ping_port)
     var client = Udp.Client()
     crash client.open()
-    var ping = "ping".to_buffer()
+    var ping = Buffer(from: "ping")
     var server_address: IpAddress = "127.0.0.1"
     crash client.send_to(server_address, _ping_port, ping)
     var arrived = server.receive()
     crash arrived
     var text = arrived.read_as_string()
-    crash text
+    crash text.class == String
     var sender = arrived.sender_address
     var sender_port = arrived.sender_port
     console.print("{text} from {sender}")
-    var pong = "pong".to_buffer()
+    var pong = Buffer(from: "pong")
     crash server.send_to(sender, sender_port, pong)
     var answer = client.receive()
     crash answer
     var answer_text = answer.read_as_string()
-    crash answer_text
+    crash answer_text.class == String
     console.print(answer_text)
 }
 ```
@@ -1388,7 +1398,7 @@ datagrams; reliable channels are the program's.
 `Http.Server` and `Http.Client` speak HTTP/1.1 over `Tcp.Client` and `Tcp.Connection`, keeping a connection open for the next exchange. A client writes the requested host and includes a nonstandard port in the `host` header, with IPv6 addresses bracketed before the port.
 A message is an `Http.Request` (`method`, `path`, `version`, `headers`, a body) or an `Http.Response` (`status`,
 `headers`, a body); `header(name)` reads a header whatever its case and `set_header(name, value)` writes one, and
-`reason()` is the response's reason phrase. A body is bytes, one holder with two reads: `read_body_as_string()`
+`reason` is the response's reason phrase. A body is bytes, one holder with two reads: `read_body_as_string()`
 (a `String?`, `null` when the body is not UTF-8) and `read_body_as_buffer()`, written with `write_body_string(text)`
 or `write_body_buffer(buffer)`, so an image or a compressed body is never forced through a `String`.
 
@@ -1444,9 +1454,9 @@ func serve() {
     fallback connection
     var message = connection.receive()
     while message {
-        if message.is_text() {
+        if message.is_text {
             var text = message.read_as_string()
-            crash text
+            crash text.class == String
             fallback connection.send_string("you said {text}")
         } else {
             var bytes = message.read_as_buffer()
@@ -1478,14 +1488,14 @@ func talk() {
     var answer = socket.receive()
     crash answer
     var text = answer.read_as_string()
-    crash text
+    crash text.class == String
     console.print(text)
     socket.close()
 }
 ```
 
 Both sides talk through the same members, the client's and a `WebSocket.Connection`'s, and every message
-received is a `WebSocket.Message`, one holder with two reads: `is_text()`, `read_as_string()` (a `String?`,
+received is a `WebSocket.Message`, one holder with two reads: `is_text`, `read_as_string()` (a `String?`,
 `null` for a binary message) and `read_as_buffer()`.
 
 | Member | Does |
@@ -1547,7 +1557,7 @@ func Viewer() {
     while running {
         var events = window.wait_for_events()
         var index = 0
-        while index < events.count() {
+        while index < events.count {
             var event = events[index]
             crash event
             if event.kind == 'close_asked' {
@@ -1629,12 +1639,13 @@ Wayland leaves a few things to the program, and the library does them the way Wi
 ## Bytes are a `Buffer`
 
 Bytes a program reads or writes are a `Buffer`, whoever hands them over: a `File`, a `Tcp.Connection`, a `Udp.Datagram`, a
-`WebSocket.Message`, an HTTP body, a `Process`'s output, a `BinaryWriter`. A file format or a network message is
+`WebSocket.Message`, an HTTP body, a `Process`'s output, a value converted to bytes. A file format or a network message is
 numbers laid out in bytes, so a `Buffer` reads and writes those numbers, in the byte order the format uses, at the
 position the format puts them.
 
-A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way: `count()`,
-`is_empty()`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
+A `Buffer` is still a run of bytes, and everything a list of bytes does it does the same way, with its size said in
+bytes (D5051): `filled_bytes` (the bytes it holds), `reserved_bytes` (the room set aside, the filled bytes included,
+so never fewer than `filled_bytes`), `is_empty`, `buffer[index]` (a `Byte?`), `buffer[index] = byte`, `append(byte)`, `truncate(count)`, `clear()`,
 `copy()`, with the meanings they have on a list: `truncate(count)` keeps the first `count` bytes and ignores a count
 past the end, `clear()` empties it and keeps the room, and `copy()` is independent of the original. It has not the
 list's templates (`each`, `map_<member>()`): walk it with a `while` and an index. It keeps the bytes themselves in one block, so a
@@ -1650,7 +1661,7 @@ bytes has one class, so there is one way to hold it, and it is the class that ca
 List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: write 'Buffer()' and add
 each byte with 'append(byte)'" at the line that writes it. A list the compiler would make of bytes is refused where it
 is made: a literal whose items are `Byte` values (`[first_byte, second_byte]`) at its line, a call that would answer
-one (`pixels.map_reds()` over a `Byte` attribute, `keys()` of a `Dictionary<Byte, String>`) at the call, and a
+one (`pixels.map_reds()` over a `Byte` attribute, `keys` of a `Dictionary<Byte, String>`) at the call, and a
 generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>` over `List<$held_type>`) at the line
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.
@@ -1666,19 +1677,23 @@ names its order after the number: `_little_endian`, the order of every machine S
 binary format, or `_big_endian`, which puts the most significant byte first (PNG, network order). So a call says what
 it reads, one buffer may hold both orders, each read where its format says, and the order of every read is known
 while compiling. A `byte` and a `tiny` are one byte and have no order. A buffer is made with
-`Buffer()`, and how much room it keeps is the compiler's: it grows as bytes are appended. `Buffer(size)` and
+`Buffer()`, and how much room it keeps is the compiler's: it grows as bytes are appended. `Buffer(reserved_bytes)` and
 `_take_written` are the standard library's own; memory a foreign function writes into is a room declared with that
 function, and the compiler sizes it and reads back what was written
 ([foreign_libraries.md](foreign_libraries.md#rooms)).
 
-**Every read says where.** A buffer has no reading position of its own: each read names its position, and a
-program walking a message keeps its own, `var at = 0`, moved past what it read. There is one way to read a number.
+**Every read says where.** A buffer has no reading or writing position of its own (D5051): each read names its
+position, `read_<number>_at(position)` or `buffer[position]`, each write too, `write_<number>_at`, `buffer[position] =
+byte`, or adds at the end, `append_<number>`, and a program walking a message keeps its own, `var at = 0`, moved past
+what it read. There is one way to read a number. `slice(start)` is the bytes from `start` on, a buffer of their own, so
+a value inside a message is read from where it starts: `var item: Item? = bytes.slice(at)`.
 
 | Member | Result | Notes |
 |---|---|---|
 | `read_<number>_at(position)` | `<number>?` | the number whose bytes start at `position`; `null` unless every byte is in the buffer |
 | `append_<number>(value)` | | adds the number's bytes at the end |
 | `write_<number>_at(position, value)` | | replaces the bytes at `position`; a position whose bytes are not all in the buffer halts |
+| `slice(start)` | `Buffer` | a new buffer of the bytes from `start` to the end; a `start` below 0 or past `filled_bytes` halts |
 | `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there; a negative `count` halts |
 | `append_buffer(other, start, count)` | | copies `count` bytes of `other`, from `start`, to the end (`other` may be the buffer itself); a negative `start` or `count`, or a run not inside `other`, halts |
 | `write_buffer_at(position, other, start, count)` | | replaces the `count` bytes at `position` with `count` bytes of `other` from `start` (`other` may be the buffer itself, the runs overlapping); a run not inside either buffer halts |
@@ -1696,11 +1711,11 @@ exist, and neither does a read that names no order (`read_integer_at`) or one th
 error that says to keep the bytes in a `Buffer`.
 
 A read answers a `T?` because the bytes came from outside: narrow it, or prove it. One bound proves every `_at` read
-under it: after `crash body + 10 <= header.count()`, a read of width `w` at `body + k` with `k + w <= 10` is a plain
-number, and in a loop over the buffer (`while position + 15 < records.count()`, stepping `position` by up to 16) each
+under it: after `crash body + 10 <= header.count`, a read of width `w` at `body + k` with `k + w <= 10` is a plain
+number, and in a loop over the buffer (`while position + 15 < records.filled_bytes`, stepping `position` by up to 16) each
 read inside the window is one load, with no test at all
 ([proofs.md](proofs.md#a-proven-count-or-bound-proves-a-read-of-a-width)). An index built from loop counters,
-`row * stride + column`, is proven by one `crash height * stride <= pixels.count()` before the loops
+`row * stride + column`, is proven by one `crash height * stride <= pixels.count` before the loops
 ([proofs.md](proofs.md#a-proven-count-or-bound-proves-a-read)).
 
 ```gdscript title=byte_numbers/byte_numbers.spite entry
@@ -1716,19 +1731,19 @@ func ByteNumbers() {
     var records = read_records(message)
     console.print("records:", records)
     var missing = message.read_long_big_endian_at(6)
-    console.print("a read past the end is null:", not missing)
+    console.print("a read past the end is null:", missing.class == Null)
 }
 
 func read_records(message: Buffer): Integer {
     var at = 0
     var count = message.read_unsigned_short_big_endian_at(at)
-    crash count
+    crash count.class == UnsignedShort
     at = at + 2
     var first = message.read_integer_big_endian_at(at)
-    crash first
+    crash first.class == Integer
     at = at + 4
     var second = message.read_integer_big_endian_at(at)
-    crash second
+    crash second.class == Integer
     console.print(count, "records:", first, second)
     return count
 }
@@ -1739,14 +1754,14 @@ records: 2
 a read past the end is null: true
 ```
 
-A whole value (a class, a `type`, a list of them) is not read number by number: `BinaryReader<T>` reads it from a
-buffer and `BinaryWriter<T>` writes it into one, the way `JsonReader<T>` and `JsonWriter<T>` do with text
+A whole value (a class, a `type`, a list of them) is not read number by number: it converts to a buffer,
+`var bytes: Buffer = order`, and back, `var read: Order? = bytes`, the way it converts to and from a `Json`
 ([json.md](json.md#write-and-read-bytes)), and a `Buffer` attribute travels by value, as its byte count, then its
 bytes. Their format is Spite's own; a format someone else defined is read with the buffer's numbers, as above.
 
 ## Bytes: base64, compression, hashes and passwords
 
-These classes take and answer a `Buffer`, and `text.to_buffer()` gives a text's bytes as one. `bytes.read_as_string()`
+These classes take and answer a `Buffer`, and `Buffer(from: text)` gives a text's bytes as one. `bytes.read_as_string()`
 turns bytes back into text: it answers a `String?`, `null` when the bytes are not valid UTF-8 (a stray continuation
 byte, a cut sequence, an overlong form, a surrogate or a value past U+10FFFF), so bytes from outside are never
 taken for text they do not spell. Each is written in Spite, so a program that uses none of them

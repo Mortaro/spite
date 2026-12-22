@@ -63,7 +63,7 @@ func UnreachedHolders(starting_cycles: ClosingStores, starting_capable: Dictiona
 # ../../../documentation/optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle
 func mark(starting_high: HighIntermediaryRepresentation.HighProgram, follows_the_calls: Boolean) {
     high = starting_high
-    fallback not capable.is_empty()
+    fallback not capable.is_empty
     var reflected_calls = starting_high.model.class_named("Spite.Call")
     follows_parameters = follows_the_calls and not reflected_calls
     if high.assignments {
@@ -73,7 +73,7 @@ func mark(starting_high: HighIntermediaryRepresentation.HighProgram, follows_the
     }
     mode = 'reading'
     high.built_functions.each(read_a_function)
-    var keys = built.keys()
+    var keys = built.keys
     owns_attributes = not keys.any(sets_by_reflection)
     mode = 'flowing'
     high.built_functions.each(flow_through_a_function)
@@ -103,17 +103,17 @@ func note_a_definition_maker(name: String, plain: Compiler.Value?) {
         makers_of[key] = none_yet
     }
     var makers = makers_of[key]
-    crash makers
+    crash makers.class == List<String>
     makers.append(maker)
 }
 
 # ../../../documentation/optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle
 func mark_the_frame_only_locals() {
     var index = 0
-    while index < declarations.count() {
+    while index < declarations.count {
         var declared = declarations[index]
         var key = declaration_keys[index]
-        crash key
+        crash key.class == String
         if is_held_only_by_frames(key, declared.name) {
             declared.holds_only_frames = true
         }
@@ -124,11 +124,11 @@ func mark_the_frame_only_locals() {
 func is_held_only_by_frames(key: String, name: String): Boolean {
     var makers = makers_of["{key}|{name}"]
     var found = occurrences[key]
-    fallback makers and found
+    fallback makers.class == List<String> and found.class == List<Occurrence>
     var index = 0
-    while index < makers.count() {
+    while index < makers.count {
         var maker = makers[index]
-        fallback not maker.is_empty()
+        fallback not maker.is_empty
         if maker != _made_without_a_constructor {
             fallback not is_kept(maker, 0)
         }
@@ -212,7 +212,7 @@ func note_an_alias(name: String, plain: Compiler.Value) {
     if plain.class == HighIntermediaryRepresentation.Values.AttributeRead {
         read_name = attribute_mark(plain.attribute)
     }
-    fallback not read_name.is_empty()
+    fallback not read_name.is_empty
     var aliased = Occurrence(read_name, true, _alias, 0)
     aliased.target = name
     current_occurrences.append(aliased)
@@ -229,7 +229,7 @@ func makes_an_unheld_object(value: Compiler.Value?): Boolean {
 
 func forget(name: String) {
     var group = together[name]
-    if group {
+    if group.class == List<String> {
         group.each(leave_open)
         return
     }
@@ -238,7 +238,7 @@ func forget(name: String) {
 
 func leave_open(name: String) {
     var at = open.index_of(name)
-    fallback at
+    fallback at.class == Integer
     open.remove_at(at)
 }
 
@@ -252,7 +252,7 @@ func copies_an_unheld(name: String, source: String): Boolean {
         together[source] = started
     }
     var group = together[source]
-    crash group
+    crash group.class == List<String>
     group.append(name)
     together[name] = group
     open.append(name)
@@ -302,7 +302,7 @@ func note_a_maker(stored_mark: String, made: HighIntermediaryRepresentation.Valu
         made_by[stored_mark] = none_yet
     }
     var makers = made_by[stored_mark]
-    crash makers
+    crash makers.class == List<String>
     var constructor_key = made.constructor.key()
     makers.append(constructor_key)
 }
@@ -341,7 +341,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     }
     open = List<String>()
     var index = 0
-    while index < before.count() {
+    while index < before.count {
         var name = before[index]
         if after_then.contains(name) and after_else.contains(name) {
             open.append(name)
@@ -352,9 +352,8 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func always_leaves(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
     fallback block
-    var last = block.statements.last()
-    fallback last
-    return last.class == HighIntermediaryRepresentation.Statements.Return or last.class == HighIntermediaryRepresentation.Statements.Stop
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Return or block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 func read_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
@@ -371,7 +370,7 @@ func read_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var after_body = open
     open = List<String>()
     var index = 0
-    while index < before.count() {
+    while index < before.count {
         var name = before[index]
         if after_body.contains(name) {
             open.append(name)
@@ -471,7 +470,7 @@ func note_a_reader(read_mark: String) {
         readers[read_mark] = none_yet
     }
     var found = readers[read_mark]
-    crash found
+    crash found.class == List<String>
     if not found.contains(current_key) {
         found.append(current_key)
     }
@@ -520,7 +519,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
     var site = CallSite(current_key)
     var index = 0
-    while index < call.arguments.count() {
+    while index < call.arguments.count {
         var argument = call.arguments[index]
         var passed = passed_as(argument)
         site.passed.append(passed)
@@ -572,7 +571,7 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
         key = made.constructor.key()
     }
     var index = 0
-    while index < made.arguments.count() {
+    while index < made.arguments.count {
         var argument = made.arguments[index]
         read_at(argument, false, key, index + 1)
         index = index + 1
@@ -586,13 +585,13 @@ func note_a_site(key: String, call: HighIntermediaryRepresentation.Values.Call, 
         callers[key] = none_yet
     }
     var sites = callers[key]
-    crash sites
+    crash sites.class == List<CallSite>
     sites.append(site)
 }
 
 func takes_a_capable(function: Model.FunctionModel): Boolean {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if cycles.reaches_a_capable(capable, parameter.parameter_type) {
             return true
@@ -629,7 +628,7 @@ func parameter_held_in(holder: Compiler.Value): Integer {
 
 func parameter_index(function: Model.FunctionModel, name: String): Integer {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return index + 1
@@ -658,7 +657,7 @@ func aliases_of(name: String, found: List<Occurrence>): List<String> {
     while grown {
         grown = false
         var index = 0
-        while index < found.count() {
+        while index < found.count {
             var occurrence = found[index]
             var is_an_alias = occurrence.callee == _alias and aliases.contains(occurrence.name)
             if is_an_alias and not aliases.contains(occurrence.target) {
@@ -673,7 +672,7 @@ func aliases_of(name: String, found: List<Occurrence>): List<String> {
 
 func holds_any(aliases: List<String>, found: List<Occurrence>): Boolean {
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var occurrence = found[index]
         if aliases.contains(occurrence.name) and holds(occurrence, aliases) {
             return true
@@ -684,7 +683,7 @@ func holds_any(aliases: List<String>, found: List<Occurrence>): Boolean {
 }
 
 func holds(occurrence: Occurrence, aliases: List<String>): Boolean {
-    if occurrence.callee.is_empty() {
+    if occurrence.callee.is_empty {
         return occurrence.always
     }
     if occurrence.callee == _alias {
@@ -707,20 +706,20 @@ func only_its_owner_holds(holder_mark: String, attribute: Model.AttributeModel):
     fallback owns_attributes
     fallback not stored_otherwise.contains(holder_mark) and not shape_members.contains(attribute.name)
     var makers = made_by[holder_mark]
-    if makers {
+    if makers.class == List<String> {
         fallback not makers.any(keeps_its_object)
     }
     var copy_key = "{attribute.owner}.copy"
     fallback not built.contains(copy_key)
     var reading = readers[holder_mark]
-    if not reading {
+    if reading.class != List<String> {
         return true
     }
     var index = 0
-    while index < reading.count() {
+    while index < reading.count {
         var reader_key = reading[index]
         var found = occurrences[reader_key]
-        crash found
+        crash found.class == List<Occurrence>
         var aliases = aliases_of(holder_mark, found)
         fallback not holds_any(aliases, found)
         index = index + 1
@@ -743,7 +742,7 @@ func is_kept(key: String, index: Integer): Boolean {
         return false
     }
     var found_occurrences = occurrences[key]
-    if not found_occurrences {
+    if found_occurrences.class != List<Occurrence> {
         return true
     }
     keeping[memo_key] = true
@@ -758,7 +757,7 @@ func is_kept(key: String, index: Integer): Boolean {
     var aliases = aliases_of(name, found_occurrences)
     var answer = holds_any(aliases, found_occurrences)
     keeping.remove_at(memo_key)
-    if answer or not assumed or keeping.is_empty() {
+    if answer or not assumed or keeping.is_empty {
         kept[memo_key] = answer
     }
     assumed = assumed or outer_assumed
@@ -771,31 +770,30 @@ func keeps_its_object(constructor_key: String): Boolean {
 
 func is_written_in_place(key: String): Boolean {
     var parts = key.split(".")
-    var last = parts.last()
-    fallback last
-    return last.starts_with("_")
+    fallback parts.last.class == String
+    return parts.last.starts_with("_")
 }
 
 func mark_the_parameter_stores() {
     var index = 0
-    while index < pending_stores.count() {
+    while index < pending_stores.count {
         var stored = pending_stores[index]
         var key = pending_store_keys[index]
         var at = pending_store_parameters[index]
-        crash key
-        crash at
+        crash key.class == String
+        crash at.class == Integer
         if parameter_is_unreached(key, at) {
             stored.closes_no_cycle = true
         }
         index = index + 1
     }
     index = 0
-    while index < pending_calls.count() {
+    while index < pending_calls.count {
         var call = pending_calls[index]
         var key = pending_call_keys[index]
         var at = pending_call_parameters[index]
-        crash key
-        crash at
+        crash key.class == String
+        crash at.class == Integer
         if parameter_is_unreached(key, at) {
             call.closes_no_cycle = true
         }
@@ -816,13 +814,13 @@ func parameter_is_unreached(key: String, index: Integer): Boolean {
         return true
     }
     var sites = callers[key]
-    fallback sites and not sites.is_empty()
+    fallback sites.class == List<CallSite> and not sites.is_empty
     reaching[memo_key] = true
     var outer_assumed = assumed
     assumed = false
     var answer = every_site_passes_an_unheld(sites, index)
     reaching.remove_at(memo_key)
-    if not answer or not assumed or reaching.is_empty() {
+    if not answer or not assumed or reaching.is_empty {
         unreached[memo_key] = answer
     }
     assumed = assumed or outer_assumed
@@ -831,10 +829,10 @@ func parameter_is_unreached(key: String, index: Integer): Boolean {
 
 func every_site_passes_an_unheld(sites: List<CallSite>, index: Integer): Boolean {
     var site_index = 0
-    while site_index < sites.count() {
+    while site_index < sites.count {
         var site = sites[site_index]
         var passed = site.passed[index - 1]
-        fallback passed and passed >= 0
+        fallback passed.class == Integer and passed >= 0
         if passed > 0 {
             fallback parameter_is_unreached(site.caller, passed)
         }

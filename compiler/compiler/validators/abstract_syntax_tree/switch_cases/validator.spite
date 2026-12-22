@@ -34,7 +34,7 @@ func check_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatemen
     rest_seen = false
     rest_is_not_last = false
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         read_case(statement, switch_case)
         index = index + 1
@@ -59,39 +59,38 @@ func check_the_rest_case(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
 
 # ../../../../../documentation/control_flow.md#switch-over-a-union
 func leaves_the_rest_to_the_types(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): Boolean {
-    var last = statement.cases.last()
-    crash last
-    var name = printed_expression(last.value)
-    return name == "_" and case_names.count() >= 2 and not rest_is_not_last
+    crash statement.cases.last
+    var name = printed_expression(statement.cases.last.value)
+    return name == "_" and case_names.count >= 2 and not rest_is_not_last
 }
 
 func check_one_exception(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
-    fallback not rest_seen and case_bodies.count() >= 3
+    fallback not rest_seen and case_bodies.count >= 3
     var exception_index = -1
     var shared = ""
     var index = 0
-    while index < case_bodies.count() {
+    while index < case_bodies.count {
         var body = case_bodies[index]
         var times = times_of(body)
         if times == 1 and exception_index < 0 {
             exception_index = index
         } else if times == 1 {
             return
-        } else if not shared.is_empty() and body != shared {
+        } else if not shared.is_empty and body != shared {
             return
         } else {
             shared = body
         }
         index = index + 1
     }
-    fallback exception_index >= 0 and not shared.is_empty()
+    fallback exception_index >= 0 and not shared.is_empty
     fallback not reads_the_subject(shared)
     var exception = case_names[exception_index]
     var exception_body = case_bodies[exception_index]
-    crash exception and exception_body
+    crash exception.class == String and exception_body.class == String
     var compared = "{subject} == {exception}"
     var first = exception.slice(0, 1)
-    if first and first != first.lower_case() {
+    if first.class == String and first != first.lower_case {
         compared = "{subject}.class == {exception}"
     }
     refuse(
@@ -103,7 +102,7 @@ func check_one_exception(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
 func times_of(body: String): Integer {
     var times = 0
     var index = 0
-    while index < case_bodies.count() {
+    while index < case_bodies.count {
         if case_bodies[index] == body {
             times = times + 1
         }
@@ -126,7 +125,7 @@ func read_case(
     var name = printed_expression(switch_case.value)
     var body = printed_body(switch_case)
     crash switch_case.body
-    var count = switch_case.body.statements.count()
+    var count = switch_case.body.statements.count
     var lowered = count
     if switch_case.written_count >= 0 {
         count = switch_case.written_count
@@ -152,7 +151,7 @@ func read_case(
         return
     }
     var earlier = case_names.index_of(name)
-    if earlier {
+    if earlier.class == Integer {
         var shown = quoted(name)
         var earlier_body = case_bodies[earlier]
         if earlier_body == body {
@@ -171,7 +170,7 @@ func read_case(
 # ../../../../../documentation/control_flow.md#switch-over-a-union
 func check_the_lines_of(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase, only: Compiler.WrittenStatement) {
     var opened = several_lines_opened_by(only)
-    fallback not opened.is_empty()
+    fallback not opened.is_empty
     refuse(
         switch_case.line,
         "the '{opened}' this case opens spans several lines: a case is one line, so move the '{opened}' into a function named for what it does and call it here",
@@ -196,15 +195,15 @@ func several_lines_opened_by(statement: Compiler.WrittenStatement): String {
 
 func holds_a_statement(block: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
     fallback block
-    return not block.statements.is_empty()
+    return not block.statements.is_empty
 }
 
 func check_repeated_bodies(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
     var index = 0
-    while index < case_bodies.count() {
+    while index < case_bodies.count {
         var body = case_bodies[index]
         var name = case_names[index]
-        crash name
+        crash name.class == String
         if rest_seen and body == rest_body {
             refuse(
                 statement.line,
@@ -216,13 +215,13 @@ func check_repeated_bodies(statement: AbstractSyntaxTree.Shapes.Statements.Switc
 }
 
 func check_a_single_case(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
-    fallback rest_seen and case_names.count() == 1
+    fallback rest_seen and case_names.count == 1
     var name = case_names[0]
     var body = case_bodies[0]
-    crash body
+    crash body.class == String
     var compared = "{subject} == {name}"
     var first = name.slice(0, 1)
-    if first and first != first.lower_case() {
+    if first.class == String and first != first.lower_case {
         compared = "{subject}.class == {name}"
     }
     var asks_true = body == "return true" and rest_body == "return false"
@@ -253,7 +252,7 @@ func printed_expression(expression: Compiler.Expression?): String {
 func printed_body(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase): String {
     crash switch_case.body
     var only = switch_case.body.statements[0]
-    if switch_case.body.statements.count() == 1 and only {
+    if switch_case.body.statements.count == 1 and only {
         var single = Printers.Spite.StatementPrinter(only)
         return single.text()
     }
@@ -265,7 +264,7 @@ func refuse(line: Integer, text: String) {
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
 }
 
@@ -285,7 +284,7 @@ func read_a_case_plainly(switch_case: AbstractSyntaxTree.Shapes.Statements.Switc
     var name = printed_expression(switch_case.value)
     var body = printed_body(switch_case)
     crash switch_case.body
-    var count = switch_case.body.statements.count()
+    var count = switch_case.body.statements.count
     if switch_case.written_count >= 0 {
         count = switch_case.written_count
     }
@@ -295,7 +294,7 @@ func read_a_case_plainly(switch_case: AbstractSyntaxTree.Shapes.Statements.Switc
     var only = switch_case.body.statements[0]
     if only {
         var opened = several_lines_opened_by(only)
-        if not opened.is_empty() {
+        if not opened.is_empty {
             reads_plainly = false
         }
     }
@@ -317,7 +316,7 @@ func check_a_question(
     file_path: String,
 ): Validators.Answer {
     read_the_cases(statement, file_path)
-    fallback reads_plainly and rest_seen and case_names.count() == 1
+    fallback reads_plainly and rest_seen and case_names.count == 1
     var body = case_bodies[0]
     fallback body == "return true" and rest_body == "return false"
     var fixable = Validators.Answer()
@@ -331,9 +330,9 @@ func check_an_early_if(
     file_path: String,
 ): Validators.Answer {
     read_the_cases(statement, file_path)
-    fallback reads_plainly and rest_seen and case_names.count() == 1
+    fallback reads_plainly and rest_seen and case_names.count == 1
     var body = case_bodies[0]
-    crash body
+    crash body.class == String
     fallback body.starts_with("return") and rest_body.starts_with("return")
     fallback body != "return true" or rest_body != "return false"
     var fixable = Validators.Answer()
@@ -366,7 +365,7 @@ func shared_index(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatemen
     read_the_cases(statement, file_path)
     var exception = exception_of_the_cases()
     var index = 0
-    while index < case_bodies.count() {
+    while index < case_bodies.count {
         if index != exception {
             return index
         }
@@ -376,27 +375,27 @@ func shared_index(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatemen
 }
 
 func exception_of_the_cases(): Integer {
-    if case_bodies.count() < 3 {
+    if case_bodies.count < 3 {
         return -1
     }
     var exception_index = -1
     var shared = ""
     var index = 0
-    while index < case_bodies.count() {
+    while index < case_bodies.count {
         var body = case_bodies[index]
         var times = times_of(body)
         if times == 1 and exception_index < 0 {
             exception_index = index
         } else if times == 1 {
             return -1
-        } else if not shared.is_empty() and body != shared {
+        } else if not shared.is_empty and body != shared {
             return -1
         } else {
             shared = body
         }
         index = index + 1
     }
-    if shared.is_empty() or reads_the_subject(shared) {
+    if shared.is_empty or reads_the_subject(shared) {
         return -1
     }
     return exception_index
@@ -405,7 +404,7 @@ func exception_of_the_cases(): Integer {
 # ../../../../../documentation/control_flow.md#switch-over-a-union
 func rest_index(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): Integer {
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var name = printed_expression(switch_case.value)
         if name == "_" {
@@ -435,12 +434,12 @@ func repeated_case_index(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
     var names = List<String>()
     var bodies = List<String>()
     var index = 0
-    while index < statement.cases.count() {
+    while index < statement.cases.count {
         var switch_case = statement.cases[index]
         var name = printed_expression(switch_case.value)
         var body = printed_body(switch_case)
         var earlier = names.index_of(name)
-        if earlier {
+        if earlier.class == Integer {
             var earlier_body = bodies[earlier]
             if earlier_body == body {
                 return index

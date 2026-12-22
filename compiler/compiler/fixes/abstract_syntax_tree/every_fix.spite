@@ -42,15 +42,12 @@ func fixed(
     var endings = AfterReturn.Fix()
     var cut = endings.fixed(walk, class_name)
     found.add_all(cut)
-    if not cut.is_empty() {
+    if not cut.is_empty {
         walk = AbstractSyntaxTree.Walk(file)
     }
     var names = LocalNames.Fix()
     var renamed = names.fixed(walk, class_name)
     found.add_all(renamed)
-    var null_tests = NullClassTest.Fix()
-    var narrowed = null_tests.fixed(walk, class_name)
-    found.add_all(narrowed)
     var joins = JoinedText.Fix()
     var joined = joins.fixed(walk, class_name)
     found.add_all(joined)
@@ -60,13 +57,16 @@ func fixed(
     var repeats = RepeatedEntry.Fix()
     var removed_entries = repeats.fixed_the_dictionaries(walk, class_name)
     found.add_all(removed_entries)
+    var text_calls = TextCall.Fix()
+    var written_texts = text_calls.fixed(walk, class_name)
+    found.add_all(written_texts)
     var holes = LoneHole.Fix()
     var written_values = holes.fixed(walk, class_name)
     found.add_all(written_values)
     var switches = SwitchCases.Fix()
     var rewritten_switches = switches.fixed(walk, class_name)
     found.add_all(rewritten_switches)
-    if not rewritten_switches.is_empty() {
+    if not rewritten_switches.is_empty {
         walk = AbstractSyntaxTree.Walk(file)
     }
     var nested = NestedIf.Fix()
@@ -143,7 +143,7 @@ func regrouped(
     singleton_attributes.mark(file)
     var order = DeclarationOrder.Fix()
     var moved = order.fixed(file, class_name)
-    if moved.is_empty() {
+    if moved.is_empty {
         return moved
     }
     var found = Diagnostics.Report()
@@ -168,7 +168,7 @@ func regrouped_text(
         return text
     }
     var problems = regrouped(tree, class_file.simple_name, symbols)
-    if problems.is_empty() {
+    if problems.is_empty {
         return text
     }
     symbols.fixes.note_the_read(class_file.path, text)

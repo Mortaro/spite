@@ -15,24 +15,24 @@ func HotReloadStartTakesAFirstCallAfterAFullReload() {
     remove_a_file("{folder}/badge.spite")
     write_the_inner_program(folder)
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = folder
     running.with_errors = true
     var code = running.run()
-    crash code
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed
+    crash printed.class == String
     stop_the_compile_server(folder)
     var lines = printed.split("\n")
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
-        var plain = line.trim()
-        if not plain.is_empty() and not plain.starts_with("spite") and not plain.contains(": fixed: ") {
+        var plain = line.trimmed
+        if not plain.is_empty and not plain.starts_with("spite") and not plain.contains(": fixed: ") {
             console.print(plain)
         }
         index = index + 1
@@ -70,7 +70,7 @@ func copy_over(folder: String, kept: String, named: String) {
     crash kept_path
     var kept_file = File(kept_path)
     var text = kept_file.read_as_string()
-    crash text
+    crash text.class == String
     var named_path: Path? = "{folder}/{named}"
     crash named_path
     var named_file = File(named_path)
@@ -83,10 +83,10 @@ func stop_the_compile_server(folder: String) {
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told
-    var trimmed = told.trim()
+    fallback told.class == String
+    var trimmed = told.trimmed
     var parts = trimmed.split(" ")
-    fallback parts.count() == 2
+    fallback parts.count == 2
     var id = parts[1]
     var stop_path: Path? = "{folder}/.spite/build/{inner}.compile_server_stop_{id}"
     crash stop_path
@@ -94,7 +94,7 @@ func stop_the_compile_server(folder: String) {
     fallback stop_file.write_string(id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port
+    fallback port.class == Integer
     var socket = Tcp.Client()
     if socket.connect_locally(port) and socket.write_line("stop") {
         socket.close()

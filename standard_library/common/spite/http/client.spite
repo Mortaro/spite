@@ -15,7 +15,7 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     var reused = _take_idle(key)
     if reused {
         var first_line = _ask(reused, host, request)
-        if first_line {
+        if first_line.class == String {
             return _finish(reused, key, request, first_line)
         }
         reused.close()
@@ -25,16 +25,16 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
     fallback connected
     var connection = client._connection
     var answer = _ask(connection, host, request)
-    if not answer {
+    if answer.class != String {
         connection.close()
     }
-    fallback answer
+    fallback answer.class == String
     return _finish(connection, key, request, answer)
 }
 
 func close() {
     var index = 0
-    while index < _idle.count() {
+    while index < _idle.count {
         var idle = _idle[index]
         idle.close()
         index = index + 1
@@ -49,7 +49,7 @@ func drop() {
 
 func _take_idle(key: String): Tcp.Connection? {
     var index = 0
-    while index < _idle_keys.count() {
+    while index < _idle_keys.count {
         var held_key = _idle_keys[index]
         if held_key == key {
             var taken = _idle[index]
@@ -63,24 +63,24 @@ func _take_idle(key: String): Tcp.Connection? {
 }
 
 func _ask(connection: Tcp.Connection, host: String, request: Http.Request): String? {
-    var body_length = request._body.count()
+    var body_length = request._body.filled_bytes
     var host_header = host
     var method = request.method
     var path = request.path
     var head = "{method} {path} HTTP/1.1\r\nhost: {host_header}\r\n"
-    var names = request.headers.keys()
+    var names = request.headers.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = request.headers[name]
-        crash value
+        crash value.class == String
         if name != "host" and name != "content-length" {
             head = "{head}{name}: {value}\r\n"
         }
         index = index + 1
     }
     head = "{head}content-length: {body_length}\r\n\r\n"
-    var bytes = head.to_buffer()
+    var bytes: Buffer = head
     bytes.append_buffer(request._body, 0, body_length)
     var written = connection.write_buffer(bytes)
     fallback written
@@ -89,7 +89,7 @@ func _ask(connection: Tcp.Connection, host: String, request: Http.Request): Stri
 
 func _finish(connection: Tcp.Connection, key: String, request: Http.Request, first_line: String): Http.Response? {
     var response = _read_response(connection, request, first_line)
-    if not response or connection.closed or _idle.count() >= largest_idle {
+    if not response or connection.closed or _idle.count >= largest_idle {
         connection.close()
     } else {
         _idle.append(connection)
@@ -100,20 +100,20 @@ func _finish(connection: Tcp.Connection, key: String, request: Http.Request, fir
 
 func _read_response(connection: Tcp.Connection, request: Http.Request, first_line: String): Http.Response? {
     fallback first_line.starts_with("HTTP/1.")
-    var line_length = first_line.length()
+    var line_length = first_line.length
     fallback line_length >= 12
     var status_text = first_line.slice(9, 12)
-    crash status_text
+    crash status_text.class == String
     var status: Integer? = status_text
-    fallback status
+    fallback status.class == Integer
     var response = Http.Response()
     response.status = status
     var headers_read = _read_headers(connection, response.headers)
     fallback headers_read
     var asked = ""
     var connection_header = response.header("connection")
-    if connection_header {
-        asked = connection_header.lower_case()
+    if connection_header.class == String {
+        asked = connection_header.lower_case
     }
     var keep = not asked.contains("close") and (first_line.starts_with("HTTP/1.1") or asked.contains("keep-alive"))
     var declared = response.header("content-length")
@@ -121,21 +121,21 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     var bodiless = request.method == "HEAD" or status == _no_content_status or status == _not_modified_status or status < _first_success_status
     if bodiless {
         response._body = Buffer(0)
-    } else if encoding {
-        fallback encoding.lower_case() == "chunked"
+    } else if encoding.class == String {
+        fallback encoding.lower_case == "chunked"
         var chunked = _read_chunks(connection)
-        fallback chunked
+        fallback chunked.class == Buffer
         response._body = chunked
-    } else if declared {
+    } else if declared.class == String {
         var length: Integer? = declared
-        fallback length
+        fallback length.class == Integer
         fallback length >= 0 and length <= largest_body
         var body = connection._read_exactly(length)
-        fallback body
+        fallback body.class == Buffer
         response._body = body
     } else {
         var rest = _read_until_closed(connection)
-        fallback rest
+        fallback rest.class == Buffer
         response._body = rest
         keep = false
     }
@@ -149,19 +149,19 @@ func _read_headers(connection: Tcp.Connection, headers: Dictionary<String, Strin
     var count = 0
     while count < _most_header_lines {
         var line = connection.read_line()
-        fallback line
-        if line.is_empty() {
+        fallback line.class == String
+        if line.is_empty {
             return true
         }
         var colon = line.index_of(":")
-        fallback colon and colon > 0
+        fallback colon.class == Integer and colon > 0
         var name = line.slice(0, colon)
-        crash name
-        var line_length = line.length()
+        crash name.class == String
+        var line_length = line.length
         var value = line.slice(colon + 1, line_length)
-        crash value
-        var lowered = name.lower_case()
-        var trimmed = value.trim()
+        crash value.class == String
+        var lowered = name.lower_case
+        var trimmed = value.trimmed
         headers[lowered] = trimmed
         count = count + 1
     }
@@ -173,18 +173,18 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
     var finished = false
     while not finished {
         var size_line = connection.read_line()
-        fallback size_line
+        fallback size_line.class == String
         var size = _hex_value(size_line)
         fallback size >= 0
-        fallback body.count() + size <= largest_body
+        fallback body.filled_bytes + size <= largest_body
         finished = size == 0
         if not finished {
             var chunk = connection._read_exactly(size)
-            fallback chunk
+            fallback chunk.class == Buffer
             body.append_buffer(chunk, 0, size)
             var ending = connection.read_line()
-            fallback ending
-            fallback ending.is_empty()
+            fallback ending.class == String
+            fallback ending.is_empty
         }
     }
     var trailers = Dictionary<String, String>()
@@ -194,15 +194,15 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
 }
 
 func _hex_value(line: String): Integer {
-    var end = line.length()
+    var end = line.length
     var semicolon = line.index_of(";")
-    if semicolon {
+    if semicolon.class == Integer {
         end = semicolon
     }
     var digits = line.slice(0, end)
-    crash digits
-    var trimmed = digits.trim()
-    var trimmed_length = trimmed.length()
+    crash digits.class == String
+    var trimmed = digits.trimmed
+    var trimmed_length = trimmed.length
     if trimmed_length == 0 or trimmed_length > 7 {
         return -1
     }
@@ -231,11 +231,11 @@ func _read_until_closed(connection: Tcp.Connection): Buffer? {
     var body = Buffer(0)
     while not connection.closed {
         var piece = connection.read_as_buffer()
-        if piece {
-            var piece_count = piece.count()
+        if piece.class == Buffer {
+            var piece_count = piece.filled_bytes
             body.append_buffer(piece, 0, piece_count)
         }
-        fallback body.count() <= largest_body
+        fallback body.filled_bytes <= largest_body
     }
     return body
 }

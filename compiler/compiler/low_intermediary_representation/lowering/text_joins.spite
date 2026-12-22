@@ -74,12 +74,12 @@ func counted_length(address: Integer): Integer {
 }
 
 func is_a_join(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.is_a_join and call.arguments.count() == 1
+    fallback call.is_a_join and call.arguments.count == 1
     return is_the_librarys(call, "String.sum")
 }
 
 func is_an_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.receiver and call.arguments.count() == 1
+    fallback call.receiver and call.arguments.count == 1
     return is_the_librarys(call, "String._append_text")
 }
 
@@ -143,13 +143,13 @@ func constant_text(text: String): Lowered {
 
 func constant_text_label(text: String): Integer {
     var known = lowering.state.known_text(text)
-    if known {
+    if known.class == Integer {
         return known
     }
     var layout = lowering.state.layout
     var text_size = layout.size_of("String")
     var bytes_at = text_size + layout.inline_offset()
-    var length = text.length()
+    var length = text.length
     var whole = bytes_at + length + 1
     var word = 8
     var padded = (whole + word - 1) / word * word
@@ -174,11 +174,11 @@ func constant_text_label(text: String): Integer {
     write_the_numbers(bytes, buffer_numbers, text_size, "Buffer")
     var embedded_at = text_size + layout.embedded_flag_offset()
     bytes[embedded_at] = 1
-    var written = text.to_buffer()
+    var written: Buffer = text
     index = 0
     while index < length {
         var code = written[index]
-        crash code
+        crash code.class == Byte
         bytes[bytes_at + index] = code
         index = index + 1
     }
@@ -193,12 +193,12 @@ func constant_text_label(text: String): Integer {
 
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
 func write_the_numbers(bytes: Buffer, held: Dictionary<String, Integer>, start: Integer, class_key: String) {
-    var names = held.keys()
+    var names = held.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var number = held[name]
-        crash number
+        crash number.class == Integer
         var at = start + attribute_offset(class_key, name)
         bytes.write_integer_little_endian_at(at, number)
         index = index + 1
@@ -284,7 +284,7 @@ func whole_text(room: Integer): Integer {
     )
     lowering.emit(stored_storage)
     var capacity = unchecked('subtract', room, one)
-    var capacity_offset = buffer_offset("_capacity")
+    var capacity_offset = buffer_offset("reserved_bytes")
     var stored_capacity = LowIntermediaryRepresentation.Instructions.Store(
         buffer,
         capacity_offset,
@@ -335,10 +335,10 @@ func added_length(): Integer {
     }
     var summed = lowering.constant(known_length)
     var index = 0
-    while index < kinds.count() {
+    while index < kinds.count {
         var kind = kinds[index]
         var length = lengths[index]
-        crash length
+        crash length.class == Integer
         if kind != written_kind {
             var more = unchecked('add', summed, length)
             summed = more
@@ -386,7 +386,7 @@ func note_a_piece(piece: Compiler.Value) {
 }
 
 func note_the_written(text: HighIntermediaryRepresentation.Values.TextConstant) {
-    var length = text.text.length()
+    var length = text.text.length
     fallback length != 0
     var label = lowering.text_label(text.text)
     var length_register = lowering.constant(length)
@@ -407,7 +407,7 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func note_the_pieces(pieces: List<Compiler.Value>) {
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
         holds_on = calls_after(pieces, index)
         note_a_piece(piece)
@@ -419,7 +419,7 @@ func note_the_pieces(pieces: List<Compiler.Value>) {
 func calls_after(pieces: List<Compiler.Value>, index: Integer): Boolean {
     var found = false
     var later = index + 1
-    while later < pieces.count() and not found {
+    while later < pieces.count and not found {
         var piece = pieces[later]
         found = piece.class == HighIntermediaryRepresentation.Values.Call
         later = later + 1
@@ -450,7 +450,7 @@ func note(kind: Integer, value: Integer, length: Integer, label: Integer) {
 
 func write_the_pieces(made: Integer) {
     var lowering_calls = Calls(lowering.state)
-    fallback not kinds.is_empty()
+    fallback not kinds.is_empty
     var length = added_length()
     var start = lowering.constant(0)
     if not is_fresh {
@@ -463,7 +463,7 @@ func write_the_pieces(made: Integer) {
     var position = lowering.new_register()
     copy(position, beginning)
     var index = 0
-    while index < kinds.count() {
+    while index < kinds.count {
         write_a_piece(index, position)
         index = index + 1
     }
@@ -476,10 +476,10 @@ func write_a_piece(index: Integer, position: Integer) {
     var value = values[index]
     var length = lengths[index]
     var label = labels[index]
-    crash kind
-    crash value
-    crash length
-    crash label
+    crash kind.class == Integer
+    crash value.class == Integer
+    crash length.class == Integer
+    crash label.class == Integer
     if kind == number_kind {
         var numbers = NumberTexts(lowering)
         numbers.write_the_digits(value, position, length)
@@ -508,7 +508,7 @@ func source_of(kind: Integer, value: Integer, label: Integer): Integer {
 
 func make_room(made: Integer, start: Integer, added: Integer) {
     var buffer = buffer_of(made)
-    var capacity_offset = buffer_offset("_capacity")
+    var capacity_offset = buffer_offset("reserved_bytes")
     var capacity = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(
         capacity,
@@ -543,7 +543,7 @@ func store_the_length(made: Integer, total: Integer) {
     var stored = LowIntermediaryRepresentation.Instructions.Store(made, length_offset, total, 'bits_32', "", false)
     lowering.emit(stored)
     var buffer = buffer_of(made)
-    var count_offset = buffer_offset("item_count")
+    var count_offset = buffer_offset("filled_bytes")
     var counted = LowIntermediaryRepresentation.Instructions.Store(buffer, count_offset, total, 'bits_32', "", false)
     lowering.emit(counted)
 }

@@ -30,7 +30,7 @@ func thread() {
         find_the_readers()
         changed = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             if thread_the_block(block_index) {
                 changed = true
             }
@@ -46,10 +46,10 @@ func find_the_readers() {
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var instruction_index = 0
-        while instruction_index < block.instructions.count() {
+        while instruction_index < block.instructions.count {
             var instruction = block.instructions[instruction_index]
             operands.read(instruction)
             note_the_readers(block_index)
@@ -61,10 +61,10 @@ func find_the_readers() {
 
 func note_the_readers(block_index: Integer) {
     var index = 0
-    while index < operands.uses.count() {
+    while index < operands.uses.count {
         var register = operands.uses[index]
         var earlier = readers[register]
-        crash earlier
+        crash earlier.class == Integer
         if earlier == -1 {
             readers[register] = block_index
         } else if earlier != block_index {
@@ -77,18 +77,17 @@ func note_the_readers(block_index: Integer) {
 func thread_the_block(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
-    fallback last
-    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-        var onward = decided(block_index, last.block, -1, 0)
-        if retargets(block_index, false, last.block, onward) {
-            last.block = onward
+    fallback block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        var onward = decided(block_index, block.instructions.last.block, -1, 0)
+        if retargets(block_index, false, block.instructions.last.block, onward) {
+            block.instructions.last.block = onward
             return true
         }
         return false
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return thread_a_branch(block_index, last)
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return thread_a_branch(block_index, block.instructions.last)
     }
     return false
 }
@@ -132,7 +131,7 @@ func decided(from_block: Integer, target: Integer, condition: Integer, condition
     }
     var block = function.blocks[target]
     crash block
-    var last_index = block.instructions.count() - 1
+    var last_index = block.instructions.count - 1
     var index = 0
     while index < last_index {
         var instruction = block.instructions[index]
@@ -142,10 +141,9 @@ func decided(from_block: Integer, target: Integer, condition: Integer, condition
         follow(instruction)
         index = index + 1
     }
-    var last = block.instructions.last()
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return chosen_side(last, target)
+    crash block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return chosen_side(block.instructions.last, target)
     }
     return -1
 }
@@ -155,7 +153,7 @@ func chosen_side(branch: LowIntermediaryRepresentation.Instructions.Branch, targ
         return -1
     }
     var value = values[branch.condition]
-    crash value
+    crash value.class == Long
     var chosen = branch.when_false
     if value != 0 {
         chosen = branch.when_true
@@ -169,10 +167,9 @@ func chosen_side(branch: LowIntermediaryRepresentation.Instructions.Branch, targ
 func is_a_decision(target: Integer): Boolean {
     var block = function.blocks[target]
     crash block
-    var last = block.instructions.last()
-    fallback last
-    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
-    var last_index = block.instructions.count() - 1
+    fallback block.instructions.last
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var last_index = block.instructions.count - 1
     var index = 0
     while index < last_index {
         var instruction = block.instructions[index]
@@ -225,16 +222,16 @@ func is_a_plain_step(instruction: Compiler.Instruction): Boolean {
 }
 
 func is_a_release(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
-    return call.function == "_release" and call.arguments.count() == 1 and call.target < 0 and call.presence < 0
+    return call.function == "_release" and call.arguments.count == 1 and call.target < 0 and call.presence < 0
 }
 
 func releases_nothing(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         var released = instruction.arguments[0]
-        crash released
+        crash released.class == Integer
         fallback known[released] == true
         var value = values[released]
-        crash value
+        crash value.class == Long
         return value == 0
     }
     return true
@@ -243,10 +240,10 @@ func releases_nothing(instruction: Compiler.Instruction): Boolean {
 func kept_inside(instruction: Compiler.Instruction, target: Integer): Boolean {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         var reader = readers[register]
-        crash reader
+        crash reader.class == Integer
         fallback reader == -1 or reader == target
         index = index + 1
     }
@@ -255,7 +252,7 @@ func kept_inside(instruction: Compiler.Instruction, target: Integer): Boolean {
 
 func forget_everything() {
     var index = 0
-    while index < touched.count() {
+    while index < touched.count {
         var register = touched[index]
         known[register] = false
         booleans[register] = false
@@ -281,10 +278,10 @@ func forget(register: Integer) {
     var targets = List<Integer>()
     var sources = List<Integer>()
     var index = 0
-    while index < copy_targets.count() {
+    while index < copy_targets.count {
         var copied = copy_targets[index]
         var source = copy_sources[index]
-        crash source
+        crash source.class == Integer
         if copied != register and source != register {
             targets.append(copied)
             sources.append(source)
@@ -359,7 +356,7 @@ func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
     fallback copy.target >= 0 and copy.source >= 0
     if known[copy.source] == true {
         var value = values[copy.source]
-        crash value
+        crash value.class == Long
         learn(copy.target, value)
     }
     if booleans[copy.source] == true {
@@ -379,8 +376,8 @@ func follow_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compar
     fallback known[compare.left] == true and known[compare.right] == true
     var left = values[compare.left]
     var right = values[compare.right]
-    crash left
-    crash right
+    crash left.class == Long
+    crash right.class == Long
     var number: Long = 0
     if compared(compare.comparison, left, right, compare.is_signed) {
         number = 1
@@ -391,10 +388,10 @@ func follow_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compar
 func learn_the_condition(condition: Integer, value: Long) {
     learn(condition, value)
     var index = 0
-    while index < copy_targets.count() {
+    while index < copy_targets.count {
         var copied = copy_targets[index]
         var source = copy_sources[index]
-        crash source
+        crash source.class == Integer
         if source == condition {
             learn(copied, value)
         }

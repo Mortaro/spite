@@ -1,7 +1,7 @@
 # Classes and files
 
 Every `.spite` file is exactly one class, named by PascalCasing the file name: `person.spite` is `Person`,
-`repository_list.spite` is `RepositoryList`. The compiler spells it with `String`'s own `pascal_case()`
+`repository_list.spite` is `RepositoryList`. The compiler spells it with `String`'s own `pascal_case`
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)), so a file and its class follow the one
 casing rule a program uses. This cannot be changed: there is no `class` keyword and no way to
 put two classes in one file. Every other file of the program is another class, and a folder is a class too, the one whose own
@@ -48,7 +48,7 @@ names it, says so, and compiles again:
     BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'
     game.spite:5: fixed: 'load "Engine-Plugin"' named the folder 'Engine-Plugin', which is renamed 'engine_plugin'; changed it to 'load "engine_plugin"' (in Game.Game)
 
-The right spelling is the name's `snake_case()` ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)),
+The right spelling is the name's `snake_case` ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)),
 its words in lowercase, joined by one `_`: `ToolHelper`, `toolHelper`, `tool-helper`,
 `tool helper`, `tool.helper`, `tool__helper` and `tool_helper_` are all `tool_helper`. A class name needs nothing,
 since `ToolHelper` names `tool_helper.spite` either way, and only the last folder of a `load` is read as a root, so
@@ -80,15 +80,15 @@ The program's own folder, the one being compiled, is never renamed.
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
 the capital in front of a lowercase letter starts the next. So the file of `XYPlot` is `xy_plot.spite`, and writing
 `XYPlot` or `XyPlot` names the class of `xy_plot.spite`, which the compiler calls `XyPlot`, its file's name in
-`pascal_case()`. The rule is the library's `snake_case()`, which anyone can call
-([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case()` is `"xy_plot"`.
+`pascal_case`. The rule is the library's `snake_case`, which anyone can call
+([standard_library.md](standard_library.md#snake-camel-and-pascal-case)): `"XYPlot".snake_case` is `"xy_plot"`.
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
 var console = Console()
 
 func CapitalsInARow() {
     var name = "XYPlot"
-    var words = name.snake_case()
+    var words = name.snake_case
     console.print(words)
 }
 ```
@@ -327,7 +327,7 @@ func NamedThroughItsClass() {
     var pet: Shelter.Pet = cat
     shelter.take(pet)
     var name = named(pet)
-    var taken = shelter.taken.count()
+    var taken = shelter.taken.count
     console.print(name, taken)
 }
 
@@ -406,9 +406,9 @@ func TeamRoster() {
     members.append(first_member)
     var second_member = Member()
     members.append(second_member)
-    var members_count = members.count()
+    var members_count = members.count
     console.print("count", members_count)
-    crash members.count() == 2
+    crash members.count == 2
     console.print("first name", members[0].name, "level", members[0].level)
 }
 ```
@@ -511,8 +511,9 @@ constructor leaves one of the library's attributes without a value, the error is
 program's file and names the library's declaration as its second place: `the attribute 'name' has no default, so
 the constructor gives it its value, but the attribute is declared at spite_standard_library://common/spite/volume.spite:3
 and the class is built by this constructor, where the constructor never gives it one`.
-`JsonReader` and `BinaryReader` make the object with its constructor without parameters before they fill it, and
-refuse a class whose constructor takes arguments, so they never leave such an attribute without a value either.
+The conversions the compiler writes from `Json` and from `Buffer` make the object with its constructor without
+parameters before they fill it, and refuse a class whose constructor takes arguments, so they never leave such an
+attribute without a value either.
 
 Inside its group (singletons, public, private), an attribute without a default written above one with a default
 is moved below it (a `fixed:` line), since a file is ordered: the singleton line, generic lines, enums, unions,
@@ -711,7 +712,7 @@ func Meters(starting_amount: Integer) {
 
 func Meters(from: String): Meters? {
     var read: Integer? = from
-    fallback read
+    fallback read.class == Integer
     return Meters(read)
 }
 
@@ -736,7 +737,8 @@ func Distances() {
 
 **A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It
 always answers its class's `?`, and one written without it is a compile error: `Meters(from: String): Meters?` answers
-`null` for text that isn't a number, and the caller narrows it. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
+`null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
+`String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
 `var walked: Meters = "far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null
 for it`). Text held in a local, or with a hole in it, is read at run time. A conversion that does more than work out its
 answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`. A
@@ -750,6 +752,22 @@ yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `va
 alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written. A
 generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
 calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
+
+### A conversion taking a type
+
+A conversion may take a `type`, or name generic arguments that are `type`s, and then it converts every value that
+meets them, compiled once per class it meets, the way a function taking a `type` is
+([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+The library writes emptiness once, `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a `List`,
+a `Dictionary`, a `String` and a program's own collection are false in a condition when empty with nothing more
+written, and a list's text is `func String(from: List<Printable?>)`, for a list of anything that has a text. A
+`type` a generic class declares is named through the class, the same for every copy: `Matrix3` declares `type
+Element` for its `$number_type`, and `func String(from: Matrix3<Matrix3.Element>)` is the text of every matrix. Such
+a conversion is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
+`Matrix3<Float>`'s copy, though `Element` itself names no text. A conversion written for a class exactly comes
+first; where a class meets two `type`s that each have one, neither is the one, and that is an error naming both:
+`'Shelf' meets both 'Sized' and 'Stocked', and each has a Boolean(from:), so neither is the one: write Boolean(from:
+Shelf) for it`.
 
 **A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
 value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
@@ -856,8 +874,8 @@ func Radio() {
     news.messages.append("storm tonight")
     music.messages.append("song")
     news_again.messages.append("roads closed")
-    var news_count = news.messages.count()
-    var music_count = music.messages.count()
+    var news_count = news.messages.count
+    var music_count = music.messages.count
     var music_number = music.number
     console.print(news == news_again, news == music, news_count, music_count, music_number)
 }
@@ -901,8 +919,8 @@ var words = Column<String>()
 func GenericSingleton() {
     numbers.values.append(1)
     again.values.append(2)
-    var number_count = again.values.count()
-    var word_count = words.values.count()
+    var number_count = again.values.count
+    var word_count = words.values.count
     console.print(numbers == again, number_count, word_count)
 }
 ```
@@ -1061,10 +1079,17 @@ Likewise `class`, written bare inside any function, is the instance's own `Class
 
 ## Printing a class
 
-`console.print` writes each value's `to_string()`, so a class prints once it says how, and printing one that does
-not is a compile error naming `to_string`. `console.debug` needs nothing: every class has a `to_debug()` that shows
-its name and attributes ([standard_library.md](standard_library.md#console)).
+`console.print` writes each value's text, `String(from: X)`, so a class prints once the program's reopen of `String`
+says how, and printing one that has none is a compile error naming `String(from:)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)). `console.debug` needs nothing:
+a value with a text shows that text, and any other object shows its class and public attributes by reflection
+([standard_library.md](standard_library.md#console)).
 
+```gdscript title=spite/string.spite
+func String(from: PrintingAClass.Lamp): String {
+    return "the {from.room} lamp"
+}
+```
 ```gdscript title=printing_a_class/lamp.spite
 var lit = false
 var room: String
@@ -1072,15 +1097,12 @@ var room: String
 func Lamp(starting_room: String) {
     room = starting_room
 }
-
-func to_string(): String {
-    return "the {room} lamp"
-}
 ```
 ```gdscript title=printing_a_class/printing_a_class.spite entry
 var console = Console()
 
 func PrintingAClass() {
+    load "../spite"
     var lamp = Lamp("hall")
     console.print(lamp)
     console.debug(lamp)
@@ -1088,7 +1110,7 @@ func PrintingAClass() {
 ```
 ```output
 the hall lamp
-Lamp { lit: false, room: "hall" }
+the hall lamp
 ```
 
 ## Private names

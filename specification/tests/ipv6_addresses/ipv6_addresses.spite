@@ -45,7 +45,7 @@ func reach(server: Tcp.Server, host: String, port: Integer) {
     crash peer
     crash client.write_line("over {host}")
     var line = peer.read_line()
-    crash line
+    crash line.class == String
     console.print("connected to {host}: {connected}, the server read '{line}'")
     client.close()
     peer.close()
@@ -57,7 +57,7 @@ func datagrams(loopback4: IpAddress, loopback6: IpAddress) {
     crash server6.open_at(loopback6, _ipv6_udp_port)
     crash client6.open()
     var text6 = "to ::1"
-    var bytes6 = text6.to_buffer()
+    var bytes6: Buffer = text6
     crash client6.send_to(loopback6, _ipv6_udp_port, bytes6)
     receive(server6)
     var server4 = Udp.Server()
@@ -65,11 +65,11 @@ func datagrams(loopback4: IpAddress, loopback6: IpAddress) {
     crash server4.open_at(loopback4, _ipv4_udp_port)
     crash client4.open_locally(0)
     var text4 = "to 127.0.0.1"
-    var bytes4 = text4.to_buffer()
+    var bytes4: Buffer = text4
     crash client4.send_to(loopback4, _ipv4_udp_port, bytes4)
     receive(server4)
     var text = "ping"
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var unreachable = client4.send_to(loopback6, _ipv6_udp_port, bytes)
     console.print("an IPv4 socket sends to ::1:", unreachable)
 }
@@ -78,7 +78,7 @@ func receive(server: Udp.Server) {
     var arrived = server.receive()
     crash arrived
     var bytes = arrived.read_as_buffer()
-    var count = bytes.count()
+    var count = bytes.filled_bytes
     var sender = arrived.sender_address
     console.print("{count} bytes from {sender}")
 }

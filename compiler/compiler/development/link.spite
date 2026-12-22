@@ -23,11 +23,11 @@ func run(profile: List<String>, built: Dictionary<String, Boolean>) {
     note_the_machinery()
     note_what_the_entry_reaches()
     profile.each(write_whole)
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key
+        crash key.class == String
         var called = callees[key]
-        if called {
+        if called.class == List<String> {
             called.each(write_whole)
         }
     }
@@ -38,13 +38,13 @@ func note_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) {
     lowered[function.key] = true
     var called = List<String>()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             var key = called_by(instruction)
-            if not key.is_empty() and not called.contains(key) {
+            if not key.is_empty and not called.contains(key) {
                 called.append(key)
             }
             index = index + 1
@@ -75,7 +75,7 @@ func note_the_machinery() {
     low.deferred_keys.each(write_whole)
     low.runs_before_the_entry.each(write_whole)
     var index = 0
-    while index < low.lowered_functions.count() {
+    while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var key = function.key
         var is_machinery = key.starts_with(_machinery) and key != _start
@@ -90,12 +90,12 @@ func note_the_machinery() {
 # ../../documentation/development_builds.md#what-is-written-whole-at-the-start
 func note_what_the_entry_reaches() {
     var called = callees[_start]
-    crash called
+    crash called.class == List<String>
     called.each(write_whole)
 }
 
 func write_whole(key: String) {
-    fallback not key.is_empty()
+    fallback not key.is_empty
     fallback lowered[key] == true
     fallback whole[key] != true
     whole[key] = true

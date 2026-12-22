@@ -237,17 +237,17 @@ func minimize(surface: Long) {
 func retitle(surface: Long, title: String) {
     var window = windows[surface]
     fallback window
-    var bytes = title.to_buffer()
-    var size = bytes.count() + 1
+    var bytes: Buffer = title
+    var size = bytes.filled_bytes + 1
     var whole: Long = size
     var address = _system.map_memory(_no_address, whole, _readable_writable, _private_and_anonymous, _no_file, _no_address)
     crash address > 0
     var room = wayland.bytes_at(address, size)
-    crash room
+    crash room.class == Buffer
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var byte = bytes[index]
-        crash byte
+        crash byte.class == Byte
         room[index] = byte
         index = index + 1
     }
@@ -316,7 +316,7 @@ func taken(surface: Long): List<Window.Event> {
 func has_events(surface: Long): Boolean {
     var window = windows[surface]
     fallback window
-    return not window.queue.is_empty()
+    return not window.queue.is_empty
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#pointer-lock
@@ -670,9 +670,9 @@ func _hear_an_output(target: Long, opcode: Integer, arguments: Long) {
     fallback opcode == _output_scale_event
     var bytes = _arguments(arguments, 1)
     _output_scales[target] = _number_at(bytes, 0)
-    var every = windows.values()
+    var every = windows.values
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var window = every[index]
         _scale_from_the_outputs(window)
         index = index + 1
@@ -681,13 +681,13 @@ func _hear_an_output(target: Long, opcode: Integer, arguments: Long) {
 
 func _scale_from_the_outputs(window: Linux.WaylandWindow) {
     fallback window.fractional == 0 and not window.has_preferred_scale
-    fallback not window.outputs.is_empty()
+    fallback not window.outputs.is_empty
     var largest = 1
     var index = 0
-    while index < window.outputs.count() {
+    while index < window.outputs.count {
         var output = window.outputs[index]
         var factor = _output_scales[output]
-        if factor and factor > largest {
+        if factor.class == Integer and factor > largest {
             largest = factor
         }
         index = index + 1
@@ -699,7 +699,7 @@ func _scale_from_the_outputs(window: Linux.WaylandWindow) {
 func _without(outputs: List<Long>, output: Long): List<Long> {
     var kept = List<Long>()
     var index = 0
-    while index < outputs.count() {
+    while index < outputs.count {
         var one = outputs[index]
         if one != output {
             kept.append(one)
@@ -761,7 +761,7 @@ func _deliver_each(surface: Long, events: List<Window.Event>) {
     var window = windows[surface]
     fallback window
     var index = 0
-    while index < events.count() {
+    while index < events.count {
         var event = events[index]
         window.queue.append(event)
         index = index + 1
@@ -770,14 +770,14 @@ func _deliver_each(surface: Long, events: List<Window.Event>) {
 
 func _window_owning(proxy: Long): Linux.WaylandWindow? {
     var surface = _owners[proxy]
-    fallback surface
+    fallback surface.class == Long
     return windows[surface]
 }
 
 func _any_locked(): Boolean {
-    var every = windows.values()
+    var every = windows.values
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var window = every[index]
         if window.is_locked {
             return true
@@ -838,7 +838,7 @@ func _blank_buffer(width: Integer, height: Integer): Long {
 func _shared_file(size: Integer): Integer {
     var folder = _program.environment("XDG_RUNTIME_DIR")
     var place = _default_runtime_folder
-    if folder and not folder.is_empty() {
+    if folder.class == String and not folder.is_empty {
         place = folder
     }
     var file = _system.open(place, _temporary_file, _owner_only)
@@ -905,18 +905,18 @@ func _load_the_cursor() {
     var cursor: Long = naming.call()
     fallback cursor != 0
     var cursor_bytes = wayland.bytes_at(cursor, _cursor_image_size)
-    crash cursor_bytes
+    crash cursor_bytes.class == Buffer
     var images = cursor_bytes.read_long_little_endian_at(_cursor_image_at)
-    crash images
+    crash images.class == Long
     var image_list = wayland.bytes_at(images, _argument_size)
-    crash image_list
+    crash image_list.class == Buffer
     var image = image_list.read_long_little_endian_at(0)
-    crash image
+    crash image.class == Long
     var image_bytes = wayland.bytes_at(image, _cursor_image_size + _bytes_per_pixel)
-    crash image_bytes
+    crash image_bytes.class == Buffer
     var hotspot_x = image_bytes.read_integer_little_endian_at(_hotspot_x_at)
     var hotspot_y = image_bytes.read_integer_little_endian_at(_hotspot_y_at)
-    crash hotspot_x and hotspot_y
+    crash hotspot_x.class == Integer and hotspot_y.class == Integer
     var buffer_of_declared = _cursors.declarations["buffer_of"]
     crash buffer_of_declared
     var getting = DynamicLibrary.Call(buffer_of_declared)
@@ -994,9 +994,9 @@ func _round_trip() {
 func _lose_the_connection() {
     fallback not _is_lost
     _is_lost = true
-    var every = windows.values()
+    var every = windows.values
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var window = every[index]
         var asked = Window.Event('close_asked')
         window.queue.append(asked)
@@ -1018,9 +1018,9 @@ func _bind(name: Integer, interface_name: String, version: Integer): Long {
     }
     fallback bound_interface != 0
     var interface_bytes = wayland.bytes_at(bound_interface, _argument_size)
-    crash interface_bytes
+    crash interface_bytes.class == Buffer
     var name_address = interface_bytes.read_long_little_endian_at(0)
-    crash name_address
+    crash name_address.class == Long
     var asking = wayland.arguments_room(4)
     asking.write_integer_little_endian_at(0, name)
     asking.write_long_little_endian_at(_argument_size, name_address)
@@ -1037,19 +1037,19 @@ func _lower(offered: Integer, wanted: Integer): Integer {
 
 func _arguments(arguments: Long, count: Integer): Buffer {
     var bytes = wayland.bytes_at(arguments, count * _argument_size)
-    crash bytes
+    crash bytes.class == Buffer
     return bytes
 }
 
 func _number_at(bytes: Buffer, index: Integer): Integer {
     var value = bytes.read_integer_little_endian_at(index * _argument_size)
-    crash value
+    crash value.class == Integer
     return value
 }
 
 func _address_at(bytes: Buffer, index: Integer): Long {
     var value = bytes.read_long_little_endian_at(index * _argument_size)
-    crash value
+    crash value.class == Long
     return value
 }
 

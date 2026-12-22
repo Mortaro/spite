@@ -25,7 +25,7 @@ func Listing(
 # ../../../documentation/compiler.md#how-many-errors-are-listed
 func report(): Report {
     var in_the_program = problems.filter(is_in_the_program)
-    var count = in_the_program.count()
+    var count = in_the_program.count
     var index = 0
     while index < count and index < most_in_a_list {
         var problem = in_the_program[index]
@@ -41,9 +41,9 @@ func report(): Report {
     var in_packages = problems.filter(is_in_a_package)
     in_packages.each(add_a_package_problem)
     index = 0
-    while index < left_out_packages.count() {
+    while index < left_out_packages.count {
         var left_out = left_out_counts[index]
-        crash left_out
+        crash left_out.class == Integer
         var package = left_out_packages[index]
         add_a_count("and {left_out} more in {package}")
         index = index + 1
@@ -53,7 +53,7 @@ func report(): Report {
 
 func is_the_program_list_full(): Boolean {
     var in_the_program = problems.filter(is_in_the_program)
-    return in_the_program.count() >= most_in_a_list
+    return in_the_program.count >= most_in_a_list
 }
 
 func is_in_a_package(problem: Problem): Boolean {
@@ -63,12 +63,11 @@ func is_in_a_package(problem: Problem): Boolean {
 func is_in_the_program(problem: Problem): Boolean {
     var library = Mapping.LibraryFile()
     fallback not library.holds(problem.file_path)
-    var root = map.roots.first()
     var folder = program_folder
-    if root {
-        folder = root.path
+    if map.roots.first {
+        folder = map.roots.first.path
     }
-    return problem.file_path.is_empty() or problem.file_path.starts_with(folder)
+    return problem.file_path.is_empty or problem.file_path.starts_with(folder)
 }
 
 func add_a_package_problem(problem: Problem) {
@@ -79,9 +78,9 @@ func add_a_package_problem(problem: Problem) {
     }
     var package = package_of(problem.file_path)
     var place = left_out_packages.index_of(package)
-    if place {
+    if place.class == Integer {
         var earlier = left_out_counts[place]
-        crash earlier
+        crash earlier.class == Integer
         left_out_counts[place] = earlier + 1
     } else {
         left_out_packages.append(package)
@@ -102,9 +101,9 @@ func package_of(path: String): String {
     }
     var longest = ""
     var index = 1
-    while index < map.roots.count() {
+    while index < map.roots.count {
         var root = map.roots[index]
-        if path.starts_with(root.path) and root.path.length() > longest.length() {
+        if path.starts_with(root.path) and root.path.length > longest.length {
             longest = root.path
         }
         index = index + 1
@@ -114,14 +113,14 @@ func package_of(path: String): String {
 
 func shown_folder(folder: String): String {
     var working = program.working_directory()
-    crash working
+    crash working.class == String
     var from = working.replace("\\", "/")
     if not folder.starts_with("{from}/") {
         return folder
     }
-    var length = folder.length()
-    var start = from.length() + 1
+    var length = folder.length
+    var start = from.length + 1
     var inside = folder.slice(start, length)
-    crash inside
+    crash inside.class == String
     return inside
 }

@@ -21,7 +21,7 @@ func RemoveAllUnlinksALinkToAFolder() {
     var note = file("{root}/tree/inner/note.txt")
     crash note.write_string("note")
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     var forward_here = here.replace("\\", "/")
     link("{root}/tree/linked", "{forward_here}/{root}/target")
     var linked = folder("{root}/tree/linked")
@@ -53,9 +53,9 @@ func link(path: String, target: String) {
         var windows_path = path.replace("/", "\\")
         var windows_target = target.replace("/", "\\")
         var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])
-        crash junction.run()
+        crash junction.run().class == Integer
         return
     }
     var symbolic_link = Process("ln", ["-s", target, path])
-    crash symbolic_link.run()
+    crash symbolic_link.run().class == Integer
 }

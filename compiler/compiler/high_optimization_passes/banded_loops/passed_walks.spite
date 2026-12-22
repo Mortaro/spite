@@ -181,7 +181,7 @@ func filled_with_the_first(
     line: Integer,
 ): Compiler.Statement? {
     crash answer_slot
-    var counting = walked.function_named("count")
+    var counting = walked.function_named("get_count")
     fallback counting
     var element = first.element
     var no_values = List<Compiler.Value>()
@@ -243,7 +243,7 @@ func walk_loop(
     body: HighIntermediaryRepresentation.Statements.Block,
     line: Integer,
 ): HighIntermediaryRepresentation.Statements.While? {
-    var counting = walked.function_named("count")
+    var counting = walked.function_named("get_count")
     fallback counting
     needed.append(counting)
     var reached = read(index_name, integer)
@@ -287,33 +287,30 @@ func named_function_of(
     element: Model.Type,
     with_index: Boolean,
 ): HighIntermediaryRepresentation.Values.Function.Value? {
-    fallback call.arguments.count() == 1
-    var passed = call.arguments.first()
-    fallback passed and passed.class == HighIntermediaryRepresentation.Values.Function.Value
-    fallback passed.receiver
-    var function = passed.function
+    fallback call.arguments.count == 1
+    fallback call.arguments.first and call.arguments.first.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback call.arguments.first.receiver
+    var function = call.arguments.first.function
     fallback not function.is_a_constructor()
     var wanted = 1
     if with_index {
         wanted = 2
     }
-    fallback function.parameters.count() == wanted
-    var first = function.parameters.first()
-    fallback first and not first.is_variadic
-    fallback first.parameter_type.is_the_same_as(element)
+    fallback function.parameters.count == wanted
+    fallback function.parameters.first and not function.parameters.first.is_variadic
+    fallback function.parameters.first.parameter_type.is_the_same_as(element)
     if with_index {
-        var second = function.parameters.last()
-        fallback second and not second.is_variadic
-        fallback second.parameter_type.is_the_same_as(integer)
+        fallback function.parameters.last and not function.parameters.last.is_variadic
+        fallback function.parameters.last.parameter_type.is_the_same_as(integer)
     }
-    return passed
+    return call.arguments.first
 }
 
 func answers_nothing(function: Model.FunctionModel): Boolean {
     if not function.answer {
         return true
     }
-    return function.answer.is_nothing()
+    return function.answer.is_nothing
 }
 
 func aliased(place: Compiler.Value?, stem: String, line: Integer): Compiler.Value? {

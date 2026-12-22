@@ -53,14 +53,14 @@ func check_a_rewrite(
     context: HighIntermediaryRepresentation.Building.Context,
     refused: Validators.Answer,
 ): Validators.Answer {
-    fallback refused.is_a_mistake()
+    fallback refused.is_a_mistake
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     var tree = sites.tree_as_written(context)
     fallback tree
     var returned = context.block_statements[context.block_index]
     crash returned
     var block = sites.block_as_written(context, tree, returned.line)
-    fallback block
+    fallback block.class == List<Compiler.WrittenStatement>
     fallback sites.fixes_the_built_tree(context) or sites.returns_a_plain_local(block, returned.line)
     var fixable = Validators.Answer()
     fixable.fix = "return the value itself"
@@ -88,7 +88,7 @@ func converts_only_on_its_own_line(carried: Compiler.Value?): Boolean {
 }
 
 func carried_value_of(built: List<Compiler.Statement>, line: Integer): Compiler.Value? {
-    var index = built.count() - 1
+    var index = built.count - 1
     while index >= 0 {
         var statement = built[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.line == line {

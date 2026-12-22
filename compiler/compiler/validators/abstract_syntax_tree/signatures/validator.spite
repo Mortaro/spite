@@ -39,20 +39,14 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
         )
     }
     if function.name == "to_debug" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by the compiler wherever the object is shown for debugging, so it is declared exactly 'func to_debug(): String'",
-        )
+        var text = "no class declares 'to_debug()': 'console.debug(value)' shows any value from its class and public attributes, and 'String(from: {class_name})' is its text"
+        var problem = Diagnostics.Problem(walk.file.path, function.line, text)
+        gathered.mistakes.append(problem)
     }
     if function.name == "to_json" {
-        check_exact(
-            function,
-            "",
-            "String",
-            "is called by JsonWriter wherever the object is written, so it is declared exactly 'func to_json(): String'",
-        )
+        var json_text = "no class declares 'to_json()': a value's JSON is the cast 'Json(from: {class_name})', written by the compiler from the public attributes, and a class that needs its own writes it in a reopen of Json, the 'spite/json.spite' beside the program"
+        var json_problem = Diagnostics.Problem(walk.file.path, function.line, json_text)
+        gathered.mistakes.append(json_problem)
     }
     if function.name == "less_than" {
         check_a_comparison(function, "'<' and '>='")
@@ -79,8 +73,8 @@ func check_exact(
 }
 
 func takes_only(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, parameter_type: String): Boolean {
-    var parameter_count = function.parameters.count()
-    if parameter_type.is_empty() {
+    var parameter_count = function.parameters.count
+    if parameter_type.is_empty {
         return parameter_count == 0
     }
     return parameter_count == 1 and first_parameter_type(function) == parameter_type
@@ -95,8 +89,11 @@ func check_a_comparison(function: AbstractSyntaxTree.Shapes.Declarations.Functio
     )
 }
 
+# ../../../../../documentation/functions_and_operators.md#every-operator-is-a-function
 func check_get_at(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, result: String) {
-    fallback not result.is_empty() and not result.ends_with("?")
+    fallback not result.is_empty and not result.ends_with("?")
+    var parts = class_name.split(".")
+    fallback result != parts.last
     refuse(
         function.line,
         "'get_at' answers '{result}', but it is what '[ ]' calls, and every '[ ]' answers a 'T?' that is narrowed before use: declare it to answer '{result}?', and answer null when nothing is at the index",
@@ -105,9 +102,9 @@ func check_get_at(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecla
 
 func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback function.name.starts_with("from_")
-    var name_length = function.name.length()
+    var name_length = function.name.length
     var source = function.name.slice(5, name_length)
-    crash source
+    crash source.class == String
     var names = Mapping.Names()
     var source_class = names.class_name_of(source)
     refuse(
@@ -131,21 +128,21 @@ func check_return_value(
     var function = walk.function_named(found.function_name)
     crash function
     var result = result_text(function)
-    fallback not result.is_empty()
+    fallback not result.is_empty
     fallback function.name != class_name and not answers_a_reflected_type(function)
     var article = article_of(result)
     var text = "'{function.name}' returns {article} {result}, so 'return' needs a value"
     var problem = Diagnostics.Problem(walk.file.path, returned.line, text)
     problem.class_name = class_name
     problem.function_name = function.name
-    problem.is_among_the_attributes = function.name.is_empty()
+    problem.is_among_the_attributes = function.name.is_empty
     gathered.mistakes.append(problem)
 }
 
 # ../../../../../documentation/metaprogramming.md#the-wrappers-signature
 func answers_a_reflected_type(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
     var result = function.result
-    fallback result.class == AbstractSyntaxTree.Shapes.Types.NamedType and result.path.count() > 1
+    fallback result.class == AbstractSyntaxTree.Shapes.Types.NamedType and result.path.count > 1
     var first = result.path[0]
     var parameter_names = function.parameters.map_names()
     return parameter_names.contains(first)
@@ -175,8 +172,8 @@ func refuse(line: Integer, text: String) {
 
 func article_of(word: String): String {
     var first = word.slice(0, 1)
-    crash first
-    var lowered = first.lower_case()
+    crash first.class == String
+    var lowered = first.lower_case
     var vowels = "aeiou"
     if vowels.contains(lowered) {
         return "an"
