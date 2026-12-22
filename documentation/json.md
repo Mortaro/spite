@@ -21,7 +21,8 @@ RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dict
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
 `json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
 nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A whole number, a `Boolean`,
-a list or a dictionary converts to one, `var json: Json = 3`, and a decimal to a `Json?`
+a list or a dictionary converts to one, `var json: Json = 3`, an empty list literal included (`var items: Json = []`
+holds an empty `List<Json>`), and a decimal to a `Json?`
 ([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
 ([below](#json-text)), so a text is held only by writing `value` (D5280).
 
