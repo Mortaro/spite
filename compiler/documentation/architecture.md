@@ -1603,12 +1603,15 @@ the list the program lets go of at exit, newest first. Two threads can each be m
 moment, so the push is a compare-exchange on the list's head that reads the head again and retries when another
 push came between, instead of a plain store that would lose one of them.
 
-The list is let go of newest first, but a singleton goes before every singleton it uses on its way out
-(`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
+The program's own singletons go first (`_let_go_the_programs`, one walk over the list from its newest slot), then the
+rest of the list: a development build makes singletons of the library that a release build has no use for, and their
+turns must not move the program's (mortaro/spite#1217). Both walks go newest first, but a singleton goes before every
+singleton it uses on its way out (`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
 holds reaches, through attribute types, generic arguments and union members, and through every function those
 `drop()`s call (`Waits.singletons_reached_from`). At its turn a slot is marked as going (state 4), and
-`_let_go_before_<label>` (`exit_turns.spite`) first lets go of each made slot that uses it, the same way and before
-its own users; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
+`_let_go_before_<label>` (`exit_turns.spite`) first walks the list from its newest slot and lets go of each made slot
+that uses it, the same way and before its own users, so their order is the order they were made in and never the order
+the compiler met them in; a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
 is going is not let go again, so singletons that use each other stop there: the newest goes last, and the other's
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
 attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its

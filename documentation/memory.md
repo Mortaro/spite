@@ -650,6 +650,10 @@ kept 1
 not refused: a call through a function value or a `type`, a C function, and a path back to the object through what
 it already holds (`partner.partner`).
 
+A singleton's `drop()` runs when the program ends: the program's singletons first, newest first, and each before every
+singleton it uses on its way out, so a `drop()` may use any of them. The order is the same in every build
+([classes_and_files.md](classes_and_files.md#singletons)).
+
 ## Self-referential classes and unions just work
 
 A tree, a linked list, or any other recursive structure needs nothing beyond an ordinary field, since a field of
