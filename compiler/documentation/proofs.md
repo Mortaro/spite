@@ -255,10 +255,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A call handed what holds a path may change it
 
 - **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).
-- **Rule**: when a rule decides a written proof is needless (a copy made to narrow, a check after a call), a call handed an object on the path, as an argument or the receiver, counts as one that may change the path, whatever it reaches: after `var cu = bunda.cu`, `clean(bunda)` and `bunda.clean()` keep the copy, and so does a function value bound to `bunda`. `this` is never such a holder (D2706): after `var cu = this.cu`, an own call such as `clean()` is followed by what it can write, like any call. A call handed only the copy (`clean(cu)`), or nothing on the path, is followed as [a call keeps a proof](#a-call-keeps-a-proof-it-cannot-change) follows it. The refusal of a narrowed read past a call is unchanged: it still follows the call.
+- **Rule**: when a rule decides a written proof is needless (a copy made to narrow, a check after a call), a call handed an object on the path, as an argument or the receiver, counts as one that may change the path, whatever it reaches: after `var lid = crate.lid`, `clean(crate)` and `crate.clean()` keep the copy, and so does a function value bound to `crate`. `this` is never such a holder (D2706): after `var lid = this.lid`, an own call such as `clean()` is followed by what it can write, like any call. A call handed only the copy (`clean(lid)`), or nothing on the path, is followed as [a call keeps a proof](#a-call-keeps-a-proof-it-cannot-change) follows it. The refusal of a narrowed read past a call is unchanged: it still follows the call.
 - **Buys**: a file loaded by several programs settles. What a call reaches depends on the program (shape fillers, function values, a generic bound by reflection), so the same `unmount` was a needless copy in one program and a kept one in another, and the fix one wrote the other refused.
 - **How**: `NarrowedRead.path_value` holds the read's path (the copied value for a copy); `KeptCopies.is_handed_what_holds_it` collects the objects along it and compares them with what each call between the copy and the read is handed (`Writes.is_the_same_place`).
-- **Falls back**: `this` handed to a call, and a holder that reaches the call without being handed (through `this`, a singleton, an alias such as `var other = bunda`, or an object it is stored in) is left to the program's own reach. That is never unsafe: the rule only ever keeps a copy or a check the program's reach would drop, and a fix it still makes is re-checked by every program that loads the file.
+- **Falls back**: `this` handed to a call, and a holder that reaches the call without being handed (through `this`, a singleton, an alias such as `var other = crate`, or an object it is stored in) is left to the program's own reach. That is never unsafe: the rule only ever keeps a copy or a check the program's reach would drop, and a fix it still makes is re-checked by every program that loads the file.
 - **Lives in**: `proofs/proven_checks/kept_copies.spite`, shared by the copy fixer (`keeps_a_value`) and the repeated-check refusal (`is_a_new_proof`).
 - **Checked by**: tests/copy_kept_across_a_call_handed_its_holder, conformance/copy_to_narrow_across_a_call_handed_only_the_copy, conformance/copy_to_narrow_across_an_own_call, tests/copy_kept_across_a_call_that_may_assign_it.
 
@@ -3433,10 +3433,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   function is taken as a value, and a union or shape whose members are not known counts every class; a `type` the
   program knows and nothing fills counts none ([below](#a-type-nothing-fills-holds-nothing)). The function a
   `ForeignCallback` hands to C is such code too, with what
-  [a callback counts](#a-callback-counts-only-the-classes-it-reaches). So is every library function that blocks
-  (`Waits.blocks`: a file read or written, a socket, a line typed), in a program with started work: it runs whole on
-  [a helper thread](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait) while the program's thread
-  goes on, and it counts its `File`, its path and the bytes it is handed there.
+  [a callback counts](#a-callback-counts-only-the-classes-it-reaches). Started work counts more than what it calls:
+  [below](#a-helper-thread-counts-beside-started-work-only).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -3450,7 +3448,32 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
-  representation), tests/a_helper_thread_counts_with_a_lock (a file written while other work goes on).
+  representation).
+
+### A helper thread counts beside started work only
+
+- **Status**: built (D5226, Claude's; mortaro/spite#1144, #1200).
+- **Rule**: in a program with started work, a library function that blocks (`Waits.blocks`: a file read or written, a
+  socket, a line typed) runs whole on
+  [a helper thread](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait), its last releases included.
+  Two threads can count one object then, but one of the two always stands in started work:
+  - the caller of the helper goes on only after the helper has let go of everything it was handed (`_pool_join`), so
+    the two never count at once;
+  - meanwhile the program's thread runs started work and nothing else (`_scheduler_wait_for_a_helper` steps the
+    started frames), or, when it was started work that called the helper, any code of the program.
+
+  So a class is counted with a lock when started work can count it, and what only the helper and its caller count is
+  counted plainly, however often the program hands it on. What started work can count is what it calls, and also what
+  runs without a call being written: the `drop()` of a class it counts, the constructors and attribute defaults of a
+  singleton it counts, and the fault report, the same walk as [a callback's](#a-callback-counts-only-the-classes-it-reaches).
+- **Buys**: a program that reads files beside started work and hands many `Path`s on counts them plainly.
+- **Falls back**: every class counts with a lock when started work meets a union or a shape whose members are not
+  known, and in a build that swaps code.
+- **Lives in**: `proofs/no_thread_counts/proof.spite` (`add_what_started_work_runs`).
+- **Checked by**: tests/a_helper_thread_counts_with_a_lock (bytes started work writes are locked, a class it never
+  reaches is not), tests/a_helper_locks_only_what_started_work_counts (a path only the program and its helpers count is
+  plain; a class counted only in a `drop()` started work runs, and one only in a singleton's constructor it runs, are
+  locked).
 
 ### A band counts of its own object only what it reads
 
@@ -3482,7 +3505,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
   JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
   is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
-- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Debuggable`, which most
+- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Shown`, which most
   programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
   callback among them, counts every class with a lock.
 - **Falls back**: every class is counted, as for a union whose members are not known, when the program has no `type` of

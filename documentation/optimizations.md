@@ -88,7 +88,7 @@ under "Setter calls in loops of writes", with why it was kept. What you can obse
 When no reached code calls `subscribe` on an `Observer<Value>` type, nothing can be subscribed to an observer of that
 type, so every `notify` and `unsubscribe` on one is left out, with the value made only to be told (a list's
 `ListChange`, the item it read for it), and a field holding the observer has no slot. A `List<Integer>` no code
-subscribes to is the list it was before lists told their changes: the same code, the same layout and the same
+subscribes to is a plain list: the same code, the same layout and the same
 `--debug-memory` counts ([collections.md](collections.md#a-list-tells-its-changes)). It is decided per observer type: one
 `subscribe` on any `List<Integer>` keeps the telling in every `List<Integer>`. An inspectable build keeps every observer.
 
@@ -141,7 +141,7 @@ func doubled(value: $value_type): String {
 }
 ```
 
-What you can observe: nothing but the time, and a branch that could not be built for a class is no longer refused.
+What you can observe: nothing but the time, and a branch that could not be built for a class is not refused.
 
 ### Walks over classes, values and members are unrolled
 
@@ -395,7 +395,7 @@ one count, the one its holder keeps. The same holds for a local whose last read 
 An attribute a constructor assigns first holds nothing yet, so it is stored without reading what it held and letting
 that go; so is the slot past a list's end that `append` writes. It does not apply to a name read again later, read in
 a `while` condition or inside an `if`, to a class with a `drop()` in what it holds, or to a back reference, a union,
-a shape or a nullable. An object is freed at the same moment as before or earlier; nothing it holds has a `drop()`,
+a shape or a nullable. An object is freed at the same moment as it would be otherwise, or earlier; nothing it holds has a `drop()`,
 so that moment cannot be seen.
 
 ### An object that outlives the function is not counted in it
@@ -454,7 +454,7 @@ so a function nothing the bands run can reach only ever runs while no other thre
 ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly)). A function both call,
 a list's `each` say, is written twice, once with locked counts for the bands and once with plain ones for the rest.
 A program that makes a `ForeignCallback`, keeps work running past the block that started it, or is built for the
-prompt or hot reload counts as before.
+prompt or hot reload counts as usual.
 
 ## Where objects live
 
@@ -527,7 +527,7 @@ func largest_remainder(round: Integer): Integer {
 
 It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count` or
 `list[index]`. A list passed to a call, answered, kept in an attribute, appended to or held by a function that
-waits is made as before, and so is a list of objects or texts. An index outside the list still stops the program with
+waits is made as usual, and so is a list of objects or texts. An index outside the list still stops the program with
 the same report.
 
 ### A list made only to be walked is never made
@@ -546,7 +546,7 @@ func add_all(items: List<Face>) {
 It applies to a list of at most 8 items, made and filled right where it is passed, read by nothing else, and passed
 to a call statement of a function of a class that is not a singleton. The items, the call's receiver and its other
 arguments are names, `this`, attributes of them or literals. A function that also counts, indexes, keeps or hands on
-the list gets the list as before, and so does every call in a build that can be inspected or reloaded. A crash
+the list gets the list as usual, and so does every call in a build that can be inspected or reloaded. A crash
 report names the same functions; the copy shows as `add_all$walked1_0` in the executable's function map.
 
 ### Objects of one class sit together
@@ -713,7 +713,7 @@ words. A hot-reload build does the same, and keeps writable only what a reload m
 
 A crash's words, the place of every piece of code and the lines of every call's frames are written once per
 distinct text, and every place that reads one points at that copy: a function the compiler copied into a thousand
-callers no longer carries its crash words a thousand times. The executable is smaller; what a program prints and
+callers carries its crash words once and not a thousand times. The executable is smaller; what a program prints and
 what a crash reports are the same.
 
 ### A reflection field nothing reads has no slot
@@ -754,7 +754,7 @@ class object held by an attribute that only its class's defaults give (`var held
 assigned again: `keeper.held.name` is `"Monster"`); the names and counts of `attributes` and `functions` fold too
 ([reflection.md](reflection.md#known-while-compiling)). The other dictionaries, a class object read from a list, from
 an attribute something else writes, or from a parameter of a function not compiled for one class, are read at run
-time, and so is every read of a class object code a `drop()` can reach reads, which at exit halts as before when the
+time, and so is every read of a class object code a `drop()` can reach reads, which at exit halts as usual when the
 class object was already let go. Builds that keep everything (`--development`, `--repl`, `--hot-reload`) read them at
 run time too. What you can observe: the time and a smaller executable.
 
@@ -764,8 +764,8 @@ Each class object the program keeps (`Monster`, `Part.owner`, `value.class`) is 
 at an address fixed when it is built. Reading one is that address: nothing is made, tested or locked, whichever
 thread reads it first. One that holds only texts, numbers, flags and other class objects is written whole; one that
 holds a collection (an enum's `values`, a class's `functions`) gets it once, before the entry runs, and lets go of it
-at exit as before. A class object a `drop()` run at exit can reach is still made on its first read, so a read after
-it was let go halts as before; so is every class object of a program whose `drop()` asks the class of a value, and
+at exit as usual. A class object a `drop()` run at exit can reach is still made on its first read, so a read after
+it was let go halts as usual; so is every class object of a program whose `drop()` asks the class of a value, and
 every one in a build that keeps everything (`--development`, `--repl`, `--hot-reload`). What you can observe: under
 `--debug-memory`, no allocation for the class object itself, and its collections counted from the start even when
 the path that reads it never runs.
@@ -858,7 +858,7 @@ searches have read 16 times as many items as it holds (and it holds at least 16)
 the same time however long the list is, and a list searched only a few times never pays for an index. `if not seen.contains(name) {
 seen.append(name) }` is the plain way to write a set: write it, not a `Dictionary` kept beside the list.
 
-The items stay in their order, so `list[index]`, `count` and `each` read them as before, and an item appended
+The items stay in their order, so `list[index]`, `count` and `each` read them as usual, and an item appended
 twice is found at its first place. The compiler follows the list through names, parameters, answers, attributes
 and the lists and dictionaries that hold it, and keeps no index when any of them writes it otherwise (`list[index]
 = `, `insert`, `prepend`, `remove_*`, `clear`, `reverse`, `swap`, `truncate`), hands it to a foreign function, a
@@ -1018,7 +1018,7 @@ evaluating it is its address: no allocation and nothing let go, in a loop or han
 list, a dictionary key, a fallback's report). This holds when the compiler proves that the program writes a text
 only while one local holds it (true of every program that writes text through the library), and it does not apply
 to a literal that starts a text the function then writes into through a private function of `String` (the library's
-own code, or a program reopening `String`), which is made each time as before: no public function writes into a text. Appending in place (`text = "{text}more"`) copies the literal at the first
+own code, or a program reopening `String`), which is made each time as usual: no public function writes into a text. Appending in place (`text = "{text}more"`) copies the literal at the first
 append. It is off in `--development`, `--repl` and `--hot-reload` builds. What you can observe: fewer allocations
 under `--debug-memory`, and two evaluations of one literal answer the same object. `--optimization-report` lists
 each literal still made, and why, under "Text literals made on each evaluation"
@@ -1063,7 +1063,7 @@ func noted(site: String): Boolean {
 ```
 
 When every caller hands `noted` a literal, `last == site` compares two addresses. Wherever the text itself is
-read (printed, joined, measured, sliced or handed to code that takes any `String`) it is the literal, as before. A
+read (printed, joined, measured, sliced or handed to code that takes any `String`) it is the literal, as usual. A
 text that may hold anything else (a join, a slice, a text read from a file, a `String()`, a text that went through
 a union, a function value, a shape or a foreign call) is compared byte by byte. It applies where the literals live in
 the program's data. What you can observe: the time; the answer is the same.
@@ -1228,7 +1228,7 @@ cannot prove is still tested and still halts with the same report.
 
 A division or remainder whose divisor's range holds neither 0 nor -1 (`crash parts > 0` before `amount / parts`) is
 written with no zero test and no -1 path, only the division. A division of 32-bit numbers divides in 32 bits, which is
-faster than 64, whether it is checked or not. A divisor the range cannot prove is tested as before and halts with the
+faster than 64, whether it is checked or not. A divisor the range cannot prove is tested as usual and halts with the
 same report. A divisor tested `!= 0` (`crash parts != 0`, or an `if parts == 0 { return }` before it) is proven too: a
 range cannot leave out a middle value, so the fact is kept beside the range until the divisor is assigned.
 
@@ -1359,7 +1359,7 @@ can observe: a smaller executable; the output is the same.
 The code that reports a failed `crash` runs only once, as the program halts, so it is moved out of the function into a
 function of its own that the guard calls. The passing path is unchanged and the function holding the guard is as small
 as it was without it, so it is inlined. The report reads the same: the frames name the guard's function and its
-callers as before.
+callers as usual.
 
 ### A call that returns at once on a test is tested in place
 
@@ -1731,7 +1731,7 @@ of either loop above do not each own a slice of the list. The list is cut into c
 band takes the next chunk nobody has taken, runs it, and takes another until none is left; a band whose chunks were
 light takes more of them. Every element is still run exactly once, by one band, and the passes were already proven
 to write only what they alone reach, so which band runs an element, and when, changes nothing a program sees. Taking
-a chunk is one locked addition. A short list, or one holding an element twice, runs in order as before.
+a chunk is one locked addition. A short list, or one holding an element twice, runs in order as usual.
 
 What you can observe: the time and the same output.
 
@@ -2048,7 +2048,7 @@ What you can observe: a singleton read through an attribute is made at its first
 holding it is made, which nothing tells apart, since making it does nothing a program sees. A singleton the entry
 class makes on every path is made before the entry function starts, so a function that cannot run before that
 reads its slot without testing that it is made, and the load moves out of loops. A singleton made only on some
-paths is tested as before.
+paths is tested as usual.
 
 ### A singleton that holds nothing is a static object
 
@@ -2140,7 +2140,7 @@ for each call, which is one of the orders they could already run in.
 
 A counted loop that holds a singleton's lock and calls only functions that write none of its state holds the lock
 shared: any number of such loops run at once, each on its own thread. A function that changes the singleton claims
-the lock as before and then waits until no reader is left, so a reader never sees it half-way through a change and a
+the lock as usual and then waits until no reader is left, so a reader never sees it half-way through a change and a
 change never runs beside a reader. Only a singleton some such loop reads makes its changing functions wait for
 readers.
 

@@ -55,8 +55,8 @@ says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is l
 whatever it does not call is not in the executable ([collections.md](documentation/collections.md),
 [metaprogramming.md](documentation/metaprogramming.md)).
 
-Rust has Rustaceans; Spite has morons. A moron is anyone who writes Spite (people, AI agents and the language's own
-author), said with affection, and the language is built so a moron's code still comes out right and fast:
+Rust has Rustaceans; Spite has morons. A moron is anyone who writes Spite, people, AI agents and the language's own
+author alike. It is said with affection, and the language is built so a moron's code still comes out right and fast:
 
 - **You write the plain program; the compiler decides how it runs.** Threads, waiting, memory layout and where every
   value lives are the compiler's choice, proven while compiling, with no runtime shipped beside the program. A plain
@@ -73,8 +73,8 @@ author), said with affection, and the language is built so a moron's code still 
 
 ## Try it
 
-[Getting started](documentation/getting_started.md) installs the compiler (Windows x64 for now, no C toolchain needed) and walks
-through a first program. Then put the two files above in a `battle` folder and run `spite` inside it.
+[Getting started](documentation/getting_started.md) walks through a first program, and says how to get the compiler, which
+runs on Windows on x64 and needs no C toolchain. Then put the two files above in a `battle` folder and run `spite` inside it.
 
 Writing Spite with an AI? Give it the skill in [skills/spite/](skills/spite/SKILL.md), with the whole language on one
 page in [reference.md](skills/spite/reference.md).
@@ -86,7 +86,8 @@ with a link to the next.
 
 **Getting started**
 
-1. [getting_started.md](documentation/getting_started.md): build the compiler, run hello world, a program of two classes.
+1. [getting_started.md](documentation/getting_started.md): run hello world, a program of two classes, and change a program
+   while it runs.
 2. [write_it_plainly.md](documentation/write_it_plainly.md): why you write the plain program and the compiler decides how it
    runs, what it does with it, and how to write code it can make fast.
 
@@ -141,30 +142,20 @@ with a link to the next.
 26. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
     not apply, so you know when to write the check yourself.
 
-[targets.md](documentation/targets.md) is outside this order: it records what is decided about other targets, the web,
-isomorphic classes and the wire format, which the compiler does not build yet.
-
 ## About these pages
 
-Every titled Spite program on these pages is built by the runner of
-[the specification](specification/README.md#the-documentations-programs) with the rest of its programs,
-and run when its output is written under it, which it must print; one marked `error` must fail, and the compiler must
-print every line written under a program as a `diagnostic`. The formal definition of the
-language is the programs of [the specification](specification/README.md): a `tests/<name>` program for
-each behaviour and a `conformance/<name>` program for each refusal, with its exact error text. These pages teach what
-those programs hold; where the two disagree, the programs decide and the page is the bug. The code blocks are fenced as `gdscript` because GitHub cannot highlight Spite yet; the code
-is Spite throughout.
+The programs on these pages are real. They are [built and run](specification/README.md#the-documentations-programs) with the
+tests of the compiler, and must print what stands under them. What defines the language is
+[the specification](specification/README.md), a program for each rule. If a page says something else, the page is wrong.
 
-For whoever writes or changes these pages:
+The code blocks are marked `gdscript` because GitHub doesn't know how to colour Spite. The code is Spite throughout.
 
-- **The pages talk to people learning Spite.** No notes to agents, no implementation status ("not built", "planned"),
-  no decision numbers or open-question bookkeeping in the middle of a page. Each page ends with a link to the next
-  thing to learn. [WHY.md](documentation/WHY.md) is the exception: it says where Spite is going, so it
-  names what is decided and not built yet.
-- **Never name a third-party package.** Packages built on Spite are third-party, even the ones the author maintains.
-  Write examples in Spite's own terms, and record a need found through a package as the language need it is.
-- **No em dashes**, and no two hyphens between spaces standing in for one. A table has one set of columns, so write
-  one row per item rather than two tables side by side.
+If you change a page:
+
+- **Write for someone learning Spite.** Start with what the page is for and a small example. Say what is built, never what is
+  planned, and leave out decision numbers and how things used to be. End with a link to the next page.
+- **Never name a third-party package**, even one the author maintains. Write examples in Spite's own terms.
+- **No em dashes**, and no two hyphens between spaces standing in for one.
 
 ## What is in this repository
 

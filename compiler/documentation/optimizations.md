@@ -418,7 +418,7 @@ packers held 328,640 blocks and 31.6 of the scene's 60.0 MB, almost none of it u
 - it is not read or written through a `type`, and does not point back without a count.
 
 **When it does not apply:** a class there is one of (a singleton, the entry class), where nothing would be saved, and a
-development, hot-reload or `--check` build, which makes the default with the object.
+development, hot-reload or `--validate-unreached` build, which makes the default with the object.
 
 Two threads may read the attribute first at the same time: the write keeps the first object
 (`Assign.Attribute.keeps_the_first`, one compare and exchange) and the other thread lets go of its own. The pass runs
@@ -1512,7 +1512,7 @@ their drop points and walked.
   [holds its subscribers back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back). A library function
   that only calls what it is handed (`each`, `map`) keeps nothing, so it leads nowhere either.
 - **A function that is called through another one**, because [it also takes
-  null](functions_and_operators.md#a-function-that-also-takes-null-fits) where the place never hands one, leads to the
+  null](../../documentation/functions_and_operators.md#a-function-that-also-takes-null-fits) where the place never hands one, leads to the
   function value behind it, and from there to what flowed into that one.
 - **Where the flow is not known** (a value cast from a union, answered by a foreign call), the place leads to every
   class one of whose taken functions has the place's parameters and answer, and to every class with a taken function
@@ -2808,6 +2808,23 @@ func Lists() {
 ```
 
 `marks[0] = 1` is `set_at`'s bounds check and store, written in `Lists` with no call.
+
+## Small functions are inlined
+
+A call costs more than the work of a very small function. So the pass `low_optimization_passes/inlining` puts a copy of
+the function where the call was, anywhere in the program:
+
+| The function | Copied up to |
+|---|---|
+| calls nothing, makes nothing and has no loop | 40 instructions |
+| makes an object | 40 |
+| calls something | 24 |
+| was written by the compiler and calls others | 12 |
+| anything else | 24 |
+
+What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
+4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
+code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
 
 ## A function called in a loop is inlined into it
 
@@ -6899,7 +6916,8 @@ its object could list different functions (mortaro/spite#1208).
 
 **What a program can observe:** every listing of a class names the same functions, called or not.
 
-**Checked by:** tests/every_listing_names_the_setters_of_a_template, tests/function_values.
+**Checked by:** tests/every_listing_names_the_setters_of_a_template,
+tests/every_listing_names_the_getters_of_a_template, tests/function_values.
 
 ## A listed equals is built when something calls it
 
@@ -7022,7 +7040,7 @@ instead of counting every place that names it. It is one analysis over the high 
   function value or handle among its attributes and type arguments), so that letting it go at another moment than
   before can never be seen. A function that waits, blocks, is taken as a value, is a shape's member, is answered for
   each kind of number, or belongs to a singleton, the entry class or `Spite` takes nothing. A
-  [variadic parameter](../compiler/high_intermediary_representation/desugaring/contract.md#a-variadic-call-hands-a-list)
+  [variadic parameter](high_representation.md#a-variadic-call-hands-a-list)
   is the list the call hands, taken like any other.
 - **The lowering** then decides each count: see [an object handed to the place that keeps it is not
   counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted) and [an item written back to the slot it

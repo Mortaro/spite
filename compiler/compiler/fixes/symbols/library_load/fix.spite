@@ -1,9 +1,11 @@
 var writer = Fixes()
 
+var code = Printers.Spite.WrittenCode()
 var reader = Mapping.LoadReader()
 var rule = Validators.Mapping.LibraryLoad.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
+var removed_texts = List<String>()
 
 # ../../../../../documentation/programs.md#the-standard-library-needs-no-load
 func fixed(starting_table: Symbols.SymbolTable) {
@@ -44,6 +46,8 @@ func fix_a_load(
     var written = reader.text_of(loaded)
     crash written.class == String
     var text = "'load \"{written}\"' loaded the standard library, which every program has without a load; removed it"
+    var removed_load = code.of_a_statement(loaded)
+    removed_texts = [removed_load]
     block.statements.remove_at(index)
     var emptied = rule.check_the_constructor_left(walk)
     if emptied.is_fixable {
@@ -54,6 +58,8 @@ func fix_a_load(
     problem.class_name = walk.file.class_name()
     problem.function_name = function_name
     problem.is_fix = true
+    var removed = removed_texts.join("\n")
+    problem.removes(removed)
     writer.found_later(walk.file, problem)
 }
 
@@ -63,6 +69,8 @@ func remove_the_empty_constructor(walk: AbstractSyntaxTree.Walk) {
     while index >= 0 {
         var declaration = walk.file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and rule.is_empty_constructor(declaration, class_name) {
+            var removed_constructor = code.of_a_declaration(declaration)
+            removed_texts.append(removed_constructor)
             walk.file.declarations.remove_at(index)
         }
         index = index - 1

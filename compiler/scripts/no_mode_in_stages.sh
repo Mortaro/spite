@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/no_mode_in_stages.sh [--list]: counts the places where a stage of compiler/ tests the build mode, and fails
-# when the count grows past the most kept below (documentation/development_builds.md, section 9, "No stage names the mode"; D4531).
+# when the count grows past the most kept below (documentation/settings_and_plan.md, "No stage tests the mode").
 #
 # A mode test is a line that reads a mode name and tests it: an if, else if, fallback, while or return, or a line with
 # and, or, not, == or !=. Comments, function headers and attribute declarations are not tests.
@@ -85,6 +85,6 @@ if [ -n "$counted" ]; then
 fi
 echo "mode tests in stages: $count (at most $most)"
 if [ "$count" -gt "$most" ]; then
-    echo "a stage tests the build mode: the plan decides it once (documentation/development_builds.md, section 9); run with --list"
+    echo "a stage tests the build mode: the plan decides it once (documentation/settings_and_plan.md); run with --list"
     exit 1
 fi
