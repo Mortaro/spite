@@ -696,7 +696,8 @@ func LoneHole() {
 ```
 
 becomes `label = clicks`, with `fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value
-directly, 'label = clicks'`.
+directly, 'label = clicks'`. The hole may be any value that is surely there, a member read or a call too
+(`"{counter.clicks}"`); one that may be `null` keeps its text, which shows `null`.
 
 What it writes depends on where the text stands: the value itself where the place converts it (assigned, declared,
 returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =

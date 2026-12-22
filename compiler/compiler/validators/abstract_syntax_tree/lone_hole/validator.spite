@@ -6,6 +6,9 @@ var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var text_holes = List<String>()
 var other_holes = List<String>()
+var no_places = List<String>()
+var built = Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles(no_places)
+var replacements = Printers.Spite.Replacements()
 var gathered = Validators.Answer()
 
 # ../../../../../documentation/values_and_types.md
@@ -14,7 +17,9 @@ func check(
     starting_class_name: String,
     built_text_holes: List<String>,
     built_other_holes: List<String>,
+    built_holes: Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles,
 ): Validators.Answer {
+    built = built_holes
     gathered = Validators.Answer()
     walked = walk
     path = walk.file.path
@@ -292,7 +297,8 @@ func printed(expression: Compiler.Expression?): String {
 func refuse(literal: Compiler.Expression?, fix: String) {
     var hole = hole_expression_of(literal)
     var present = Fixes.AbstractSyntaxTree.LoneHole.SurelyPresent()
-    fallback present.is_surely_present(walked, function_name, hole)
+    var is_present = present.is_surely_present(walked, function_name, hole)
+    fallback is_present or built.is_built_present(path, literal)
     refuse_always(literal, fix)
 }
 
@@ -308,6 +314,8 @@ func refuse_a_passed_hole(literal: Compiler.Expression?, fix: String) {
 }
 
 func refuse_always(literal: Compiler.Expression?, fix: String) {
+    crash literal
+    fallback not replacements.replacement_of(literal)
     var written = printed(literal)
     var text = "'{written}' is a text of one value and nothing else: {fix}"
     var problem = Diagnostics.Problem(path, line, text)

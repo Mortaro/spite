@@ -119,7 +119,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    - `literal_conversions`: a literal's conversion did not answer `null`.
    A refusal the builder still makes asks this walk first, for all but `present_values`.
 2. `rules_after_building`: the rules of `validators/abstract_syntax_tree` that need the built program (the call
-   inside a call, unused names, and the lone hole, which reads whether each hole the builder built is text), and the
+   inside a call, unused names, and the lone hole, which reads whether each hole the builder built is text and
+   whether its value is surely there, and is written directly when it is), and the
    reopening of the program's or a package's class that changes an attribute's type or a function's or
    constructor's parameters or answer (`validators/mapping/reopened_type`, `reopened_parameters` and
    `reopened_answer`). The symbols stage merges every reopening, so an
