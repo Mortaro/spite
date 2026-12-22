@@ -13,7 +13,8 @@ func PagesNeeded() {
     var typed = " 30 "
     var asked: Integer? = typed
     if asked.class == Integer {
-        console.print("at most 20:", asked.minimum(20))
+        var allowed = asked.minimum(20)
+        console.print("at most 20:", allowed)
     }
 }
 ```

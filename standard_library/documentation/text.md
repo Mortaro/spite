@@ -33,12 +33,11 @@ var console = Console()
 func WrittenValues() {
     var count: String = 12
     var flags = [true, false]
-    var joined = "ab" + "cd"
-    console.print("{count} {flags} {joined}")
+    console.print("{count} {flags}")
 }
 ```
 ```output
-12 [true, false] abcd
+12 [true, false]
 ```
 
 A text becomes a number the same way, but only into a `T?`, since it may not be one: `var age: Integer? = line`
