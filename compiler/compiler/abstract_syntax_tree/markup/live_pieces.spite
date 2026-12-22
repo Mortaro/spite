@@ -221,9 +221,14 @@ func stands_as_a_tag(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionS
 # ../../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func add_a_value_for_the_standing_site(lines: List<String>, name: String, attribute: String, printed: String) {
     lines.append("    var live_value = {printed}")
-    lines.append("    var live_standing = _live_site_{name}")
-    lines.append("    fallback live_standing")
-    lines.append("    live_standing.{attribute} = live_value")
+    lines.append("    fallback _live_site_{name}")
+    lines.append("    _live_site_{name}.{attribute} = live_value")
+}
+
+# ../../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
+func leave_without_a_tag(lines: List<String>, name: String) {
+    lines.append("    var live_stands = _live_site_{name}.class != Null")
+    lines.append("    fallback live_stands")
 }
 
 func block_holds_tags(block: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
@@ -247,23 +252,21 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var index = pieces.count
     var lines = List<String>()
     var function_name = "_live_{index}"
-    var site = "_live_site_{name}"
     if passed_sites.contains(name) {
         var tag = site_type_of(name)
         function_name = "_live_each_{index}"
-        site = "live_site"
         lines.append("func {function_name}(live_site: {tag}) \{")
         lines.append("    fallback live_site.node.parent")
     } else {
         lines.append("func {function_name}() \{")
-        lines.append("    fallback {site}")
+        leave_without_a_tag(lines, name)
     }
     add_the_definitions(lines)
     piece_lines[function_name] = line_of(value)
     piece_definers[function_name] = printed_definers
     piece_values[function_name] = value
     if passed_sites.contains(name) {
-        lines.append("    {site}.{attribute} = {printed}")
+        lines.append("    live_site.{attribute} = {printed}")
     } else {
         add_a_value_for_the_standing_site(lines, name, attribute, printed)
     }
@@ -1716,7 +1719,7 @@ func hands_again(
         add_each_site(lines, piece, name)
     } else {
         lines.append("func _live_{piece}() \{")
-        lines.append("    fallback _live_site_{name}")
+        leave_without_a_tag(lines, name)
         add_a_value_for_the_standing_site(lines, name, "children", maker)
         lines.append("}")
     }

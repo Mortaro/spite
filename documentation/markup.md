@@ -349,8 +349,10 @@ A brace's call can make the component's tags again before it answers: it writes 
 object's watchers run the parent's pieces, and the parent takes this component again, so its tags are made anew. A
 piece therefore works out its value first and then gives it to the tag that stands at that moment: the tag made
 anew gets the newest value, the one thrown away is never drawn into, and a component whose tag went away in between
-is left as it is. In `_live_0()` this is a local holding the value, declared with the type the write takes: the
-parameter of the setter the tag's file writes for that prop when it has one, else the attribute's own type. Nothing is read
+is left as it is. A piece whose tag is already gone when it starts works nothing out. In `_live_0()` the first question
+is held in a Boolean, so it proves nothing about the tag, and the tag is proven once, on the line before the write.
+The value is a local, declared with the type the write takes: the parameter of the setter the tag's file writes for
+that prop when it has one, else the attribute's own type. Nothing is read
 from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
 the brace is read as the prop wants it, as it is when the tag is first made.
 An attribute whose default leaves out a class's codegen value (`var position = Vector3(0.0, 1.0, 0.0)`) names no whole
