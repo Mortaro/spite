@@ -28,9 +28,11 @@ func starts_through_a_server(): Boolean {
     var ready_path = command_line.beside_the_executable("development_start")
     var ended_path = command_line.beside_the_executable("development_start_ended")
     var said_path = command_line.beside_the_executable("development_start_said")
+    var fixed_path = command_line.beside_the_executable("development_start_fixed")
     remove_a_file(ready_path)
     remove_a_file(ended_path)
     remove_a_file(said_path)
+    remove_a_file(fixed_path)
     start_the_batch(true)
     var pause = Duration(_start_pause_milliseconds, 'milliseconds')
     var waits = not is_a_file(ready_path) and not is_a_file(ended_path)
@@ -44,6 +46,13 @@ func starts_through_a_server(): Boolean {
             console.error(said)
         }
         return true
+    }
+    if is_a_file(fixed_path) {
+        var fixes_said = text_of(said_path)
+        if not fixes_said.is_empty() {
+            console.error(fixes_said)
+        }
+        remove_a_file(fixed_path)
     }
     var stop_path = stop_path_of(started_id)
     write_a_file(stop_path, started_id)
