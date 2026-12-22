@@ -2084,8 +2084,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
     nothing else (`copy()`, `filter`, a local holding the list);
   - `a` is stored only by a constructor of `C` from its parameter, or `null` by `_attribute_defaults`;
   - in `drop()` of `P` and of `C`, `this` is only read for its attributes, never `L` or `a`, and stored into, so
-    nothing a freeing runs reads a child of the object being freed or its back attribute;
-  - no listing of `.attributes` reads an object at run time (the reach of D2597).
+    nothing a freeing runs reads a child of the object being freed or its back attribute.
+  A walk over `.attributes` needs no rule of its own: it is written out as plain reads and writes of the walked
+  object before the proof reads it (`_walked.children`), and an `Attribute` kept in a name is made from the value
+  handed to its constructor, so each is judged like the same code written by hand. A walk over another class costs
+  nothing.
   Every `C` read in a function is then held by its owner until the function returns, and the only lasting holder of a
   `C` is its owner's list, so when the owner goes its children go with it. A `copy()` or `deep_copy()` reaching either
   class reads the list or stores a `C`, so it breaks the proof. An attribute asked about before the proof ran keeps its
@@ -2102,7 +2105,34 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   high passes right after `unsubscribed_observers` (so a list's telling nobody hears is not a way out for a child),
   and only when the program is lowered; `model/back_references.spite` (`hold_back_without_null`, read by
   `holds_no_count`).
-- **Checked by**: tests/back_reference_without_null_freed, tests/back_reference_without_null_leaving.
+- **Checked by**: tests/back_reference_without_null_freed, tests/back_reference_without_null_leaving,
+  tests/a_walk_over_attributes_costs_only_the_class_it_walks, tests/a_child_kept_by_a_walk_holds_its_parent.
+
+### A listing of attributes reads only the class it lists
+
+- **Status**: built (mortaro/spite#1144, #1151, D5220, D5221).
+- **Rule**: a proof that knows every place an attribute is read by its name must also know who reads it without the
+  name. Two forms do. A listing on an instance (`lamp.attributes.each(visit)`, `lamp.attributes[declaration]`, or a
+  bare `attributes` inside the class) reads or writes attributes of the listed object's class and of no other; one on
+  a class (`Lamp.attributes`, `$type.attributes`, `value.class.attributes`) gives declarations and reads no object. A
+  member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the library's
+  `lamps.map_acts()`) reads the attribute its caller's name spells.
+- **How**: `model/attribute_listings.spite` finds the class of each listed object from what the program wrote: `this`,
+  a parameter, an attribute, a local made by a constructor (every class of that name) or taken from a list or a
+  dictionary of a known class. Any other listed value, and every listing in a generic class, may be of any class, so
+  every attribute is kept from the proof. An index by a declaration alone reads nothing while the program has no
+  listing or spread template (`fill_attributes(...)`) to get a declaration from. `model/attribute_templates.spite`
+  spells the names each template can be called by for an attribute (`take_act`, and without `get_` or `set_`), and
+  looks for them among the names the program writes; a template named in the plural counts by its first letter.
+- **Buys**: a walk over one class leaves the proofs of every other class alone: [a function value bound to its own
+  owner](#a-function-value-bound-to-its-own-owner-holds-it-back), [one its owner
+  stores](#a-function-value-its-owner-stores-in-itself-holds-it-back), and the attributes an observer hashes.
+- **Falls back**: the attribute keeps its count.
+- **Missing**: the class of a call's answer, of an attribute of another object and of a generic parameter.
+- **Lives in**: `model/attribute_listings.spite`, `model/attribute_templates.spite`, asked by
+  `model/own_function_values.spite` (`is_read_without_its_name`).
+- **Checked by**: tests/a_walk_over_attributes_costs_only_the_class_it_walks,
+  tests/a_walk_keeps_a_function_value_and_its_owner, tests/a_function_value_read_without_its_name_holds_its_owner.
 
 ### A ForeignCallback kept by the object it calls holds that object back
 
@@ -2173,9 +2203,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   the copy's value to the copy, never to the original.
 - **How**: `model/own_function_values.spite` reads every class's attributes for such a default (the class not a
   singleton, not generic) and every mention of the attribute's name in the program (any class, so a name another
-  class also uses counts too); a mention that is not a call, a narrowing or a `null` store, or any listing of
-  `.attributes` not indexed by a declaration, or [a read without its name](#an-attribute-read-without-its-name),
-  keeps the count. The owner gets a back slot (`layout.spite`); the default
+  class also uses counts too); a mention that is not a call, a narrowing or a `null` store, or [a read without the
+  name](#a-listing-of-attributes-reads-only-the-class-it-lists), keeps the count. The owner gets a back slot (`layout.spite`); the default
   is made a `Spite.FunctionValueHoldingItsOwnerBack` (`builder.spite`, `hold_the_owner_back`), whose address is the
   entry `<function>$held` (`low_intermediary_representation/lowering/held_owner_entries.spite`): it reads the owner
   with `_back_counted`, stops the program naming the function if the owner was freed, calls the function and lets the
@@ -2191,24 +2220,6 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
 - **Checked by**: tests/fn_own_function_attribute_cycle, tests/own_function_default_holds_its_owner_back.
-
-### An attribute read without its name
-
-- **Status**: built (mortaro/spite#1151, D5221).
-- **Rule**: a proof that knows an attribute's readers by its name also asks who reads it without the name. A bare
-  `attributes` inside a class (`attributes.each(visit)`), not indexed by a declaration, reads any attribute of that
-  class. A member template (`func take_attribute(attribute: AttributeDeclaration)`, called `lamp.take_act()`, or the
-  library's `lamps.map_acts()`) reads the attribute its caller's name spells, and one spread over every attribute
-  (`fill_attributes(...)`) reads any.
-- **How**: `model/own_function_values.spite` (`note_a_bare_listing`, `is_read_without_its_name`) notes the classes with
-  a bare listing. `model/attribute_templates.spite` spells the names each template can be called by for an attribute
-  (`take_act`, and without `get_` or `set_`) and looks for them among the names the program writes; a template named
-  in the plural counts by its first letter.
-- **Buys**: nothing; without it a function value read so outlived its owner, and calling it stopped the program.
-- **Falls back**: the attribute keeps its count.
-- **Lives in**: `model/own_function_values.spite`, `model/attribute_templates.spite`.
-- **Checked by**: tests/a_function_value_read_without_its_name_holds_its_owner,
-  tests/a_walk_keeps_a_function_value_and_its_owner.
 
 ### A function subscribed to an observer holds its owner back
 
