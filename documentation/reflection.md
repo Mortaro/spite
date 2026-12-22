@@ -670,7 +670,9 @@ way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that
-stores them. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
+stores them. So naming one of their attributes, `List<Integer>.attributes["_length"]`, is an error while compiling
+(`'List<Integer>' describes no attributes, since the compiler stores its values itself, ...`), never an empty list the
+running program indexes. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
 the error names the getter that reads it. A walk over another class's attributes still sees its private ones, so a
 serializer or a column built from a walk is never silently incomplete; naming `_x` outside its class stays the error.
 Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
