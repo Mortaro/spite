@@ -35,6 +35,7 @@ needs over the same state, as a local.
   the range checks and decimal conversions.
 
 - `family_writing.spite`: the functions `_family_*`, which keep a parent nobody holds while a child of it is held.
+- `family_places.spite`: what a store into a list or an attribute of such a parent asks.
 - `two_word_values.spite`: a value of two words in memory: its two loads, its two stores, and the 16 bytes of the
   frame that hold one where an address is wanted (below).
 

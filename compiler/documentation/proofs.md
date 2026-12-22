@@ -2227,35 +2227,45 @@ are walked, and only the program's own functions are told of. It runs in every b
 ### A held child keeps its parent
 
 - **Status**: built for a parent and a child of two classes.
-- **Rule**: a back reference `c.a: P?` keeps its `P` while something outside the family holds `c`, when every hold the
-  family itself can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
+- **Rule**: a back reference `c.a: P?` keeps its `P` while something outside `P` holds `c`, when every hold `P` itself
+  can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
   `Dictionary<K, C>` with a scalar or `String` key. Nothing else `P` or `C` holds, followed through its attributes,
-  its bound types, the classes of a union or a `type` and the receivers of the functions the program takes as values,
-  may lead to a `C` or a `P`; `C` has no second attribute without a count; the two are not one class. The first
-  attribute that breaks this is the reason the optimization report gives.
-- **Why it is right**: a child is held from outside exactly when its count is above the holds of its parent, which
-  the places add up to. The holds are counted only when nobody holds the parent any more, and the children are marked
-  only from then until the parent is read again, so no place can change while a child is marked. A list or dictionary
-  that somebody else holds too could change, so a parent with such a one goes as before.
-- **How**: the count of `P` reaching zero asks `_family_settle_P` before anything of it is freed, its `drop()`
-  included. One walk adds up the holds of each child in the child's back word, a second takes them off the count of
-  each child held from outside, so its count is then only its outside holds; the parent's own count becomes a large
-  number plus how many such children there are, and it stays. The count of a marked child reaching zero gives its
-  parent's holds back, takes one off the parent, and the last one lets the parent go. Reading `c.a` then finds the
-  large number, gives every child its holds back and counts the parent once; storing `c.a` takes the mark off first.
-  A child that is a parent too is asked the same way before it is judged. Both classes leave the count that knows a
-  cycle. A walk that finds no child held changes nothing.
-- **Costs**: no test where a child is held, let go or stored in a list. A parent that goes walks its own children
-  once more, and a program with such a pair compares the count once more where a back reference is read.
-- **Threads**: where the program counts with several threads, one lock covers the walks and the changes of a mark, no
-  code of the program runs under it, and a child whose last hold goes while its parent's holds are given back waits
-  for that let-go in a mark of its own.
+  its bound types, the classes of a union or a `type`, the receivers of the functions the program takes as values and
+  the links other pairs may keep, may lead to a `C` or a `P`; `C` has no second attribute without a count; the two are
+  not one class; and no class is both a kept child and a kept parent. The first attribute that breaks this is the
+  reason the optimization report gives.
+- **How**: the count of a `P` reaching zero asks `_family_settle_P` before anything of it is freed, its `drop()`
+  included. One look adds up the holds the places of `P` have on each child that names it; a child with more than
+  those is held from outside. Each such child is marked: its own holds move from its count into its back word, so its
+  count is what holds it from outside, and it takes one count on its parent. The parent then lives on as any counted
+  object does, so a read of `c.a` is one count up and one down. The count of a marked child reaching zero moves its
+  own holds back and gives the count on the parent up; the last one brings the parent to the same question again.
+  The holds of a marked child are always its count and its back word together, so nothing is freed early whatever
+  changes: a child taken out of a place only brings the next look sooner. Storing another parent takes the mark off.
+- **Places that change**: the lists of a kept parent carry a flag in their count. A child added to such a list, or
+  stored into an attribute of a kept parent, is told: a marked child of that very parent moves the new hold into its
+  back word, a marked child of another parent loses its mark. Storing another list into a kept parent takes every
+  mark of it off.
+- **Why nothing is left over**: two parents that hold each other's children would each keep the other. A look
+  therefore follows each child of another parent it finds, over the marked children of kept parents, and a parent
+  that would be reached again is not kept. A ring closes only when a child is marked, which happens in a look, or
+  when a marked child is stored, which takes the mark off, so no ring of marks ever exists. With three classes in a
+  chain a ring could pass through a parent that is held plainly by its own parent, where no look sees it, so the
+  upper of the two pairs stays without a count.
+- **Costs**: one compare where a child is written into a list of its class or an attribute of its parent, one where
+  the last hold of a child or a parent goes. A parent that goes walks its own children up to three times; one walk
+  tells that nobody holds any.
+- **Threads**: where the program counts with several threads, one lock covers the looks and the changes of a mark, no
+  code of the program runs under it, and a child whose last hold goes while its own holds are moved back waits for
+  that let-go in a mark of its own.
 - **Reload**: a reload that would stop keeping a pair is refused, since the running program may hold such a parent.
 - **Falls back**: the link reads `null` once the parent is freed, as every back reference does.
-- **Lives in**: `model/kept_parents.spite` (which pairs), `Layout.kept_children`, and
-  `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`).
+- **Lives in**: `model/kept_parents.spite` (which pairs), `Layout.kept_children`,
+  `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
+  `family_places.spite` (where a place is written).
 - **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
-  tests/a_held_child_keeps_a_chain_of_parents, tests/a_kept_child_leaves_its_parent,
+  tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
+  tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
   tests/a_child_held_beside_its_parents_list_stays_as_it_was, tests/hot_reload_refuses_to_let_a_kept_parent_go,
   tests/links_to_a_parent_are_reported.
 

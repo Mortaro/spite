@@ -1513,6 +1513,10 @@ class which keeps the attribute's own class: `Player.team` names a `Team`, and `
 says what becomes of the link today:
 
 - **It can be lost:** `BackReferences.holds_no_count` answers yes, so it reads `null` once nothing else holds the parent.
+  The line names the attribute that stops a held child from keeping its parent
+  ([proofs.md](proofs.md#a-held-child-keeps-its-parent)).
+- **It is kept without a count:** a held child keeps its parent. Where an attribute of the parent takes a child that no
+  function links in the same way, the line says that it may hold a child of another parent.
 - **It is kept:** it is counted. A build says whether the count for cycles frees the two (both in one component of
   `LoweredProgram.cycle_capable`); `--validate-unreached` lowers nothing, so there the line says only that it is counted.
 

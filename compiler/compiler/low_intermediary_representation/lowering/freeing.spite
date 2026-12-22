@@ -21,7 +21,6 @@ var _nothing_pending = -1
 var _items_are_last = -2
 var _count_mask: Long = 2305843009213693951
 var _collected_mark: Long = 288230376151711744
-var _rootless: Long = 1125899906842624
 var _unmarked: Long = 4294967295
 var _pointed_from_nowhere: Long = 1
 
@@ -171,7 +170,7 @@ func lower_the_back_counted() {
     var count = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(count, object, 8, 'bits_64', true, "", false)
     lowering.emit(loaded)
-    ask_a_rootless_parent(object, count)
+    ask_a_parent_going(object, count)
     var freed = lowering.new_register()
     var compared_count = LowIntermediaryRepresentation.Instructions.Compare(freed, 'equal', count, zero, true)
     lowering.emit(compared_count)
@@ -214,26 +213,16 @@ func lower_the_back_counted() {
 }
 
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
-func ask_a_rootless_parent(object: Integer, count: Integer) {
-    fallback not layout.kept_owners.is_empty
-    var least = lowering.constant(_rootless)
-    var is_plain = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_plain, 'less', count, least, true)
+func ask_a_parent_going(object: Integer, count: Integer) {
+    fallback program.uses_threads and not layout.kept_owners.is_empty
+    var zero = lowering.constant(0)
+    var is_held = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_held, 'not_equal', count, zero, true)
     lowering.emit(compared)
     var asking = lowering.new_block()
     var plain = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(is_plain, plain, asking)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_held, plain, asking)
     lowering.emit(test)
-    if program.uses_threads {
-        lowering.switch_to(plain)
-        plain = lowering.new_block()
-        var zero = lowering.constant(0)
-        var is_held = lowering.new_register()
-        var compared_held = LowIntermediaryRepresentation.Instructions.Compare(is_held, 'not_equal', count, zero, true)
-        lowering.emit(compared_held)
-        var held_test = LowIntermediaryRepresentation.Instructions.Branch(is_held, plain, asking)
-        lowering.emit(held_test)
-    }
     lowering.switch_to(asking)
     var arguments = List<Integer>()
     arguments.append(object)

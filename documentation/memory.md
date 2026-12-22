@@ -886,11 +886,10 @@ reds is freed
 nobody is left
 ```
 
-The parent stays whole: its attributes and all its other children stay too, and so do the parents above it. So one
-small child kept in a list can keep a large family in memory. To keep the child alone, cut the link:
-`player.team = null`. The parent's `drop()` runs once, when the last held child is let go. Holding, letting go and
-storing a child cost nothing extra; the work is done when nobody holds the parent any more, one walk over the
-children it holds itself, and again when a child then reads its parent.
+The parent stays whole: its attributes and all its other children stay too. So one small child kept in a list can
+keep a large family in memory. To keep the child alone, cut the link: `player.team = null`. The parent's `drop()`
+runs once, when the last held child is let go. Reading the parent through a held child costs what every read of an
+object costs. The work is done when nobody holds the parent any more: it then looks through the children it holds.
 
 The compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
 `Dictionary`s of the parent itself, as many as you like. In these cases a back reference still reads `null` once its
@@ -899,9 +898,20 @@ parent is freed, so hold the parent as well where you need it:
 - parent and child are one class, unless the count that knows the cycle frees them;
 - the child, or anything else the parent holds, may hold a child or the parent too: `player.partner`, or
   `team.formation.keeper`;
-- the child has a second attribute that points back without a count;
-- the back attribute holds a union or a `type`;
-- somebody holds the parent's list itself (`var kept = team.players`) at the moment the parent goes.
+- the child has a second attribute that points back without a count, or its back attribute holds a union or a `type`;
+- the parent is itself the child of another: in `League`, `Team`, `Player`, a held player keeps its team, and
+  `player.team.league` reads `null` once nothing else holds the league;
+- the child was taken out of its parent, but still names it: `team.players.remove(player)` without `player.team = null`;
+- somebody holds the parent's list itself (`var kept = team.players`) at the moment the parent goes;
+- two parents hold each other's children, and nobody holds either parent:
+
+```gdscript
+reds.former.append(blues_player)
+blues.former.append(reds_player)
+```
+
+Each would keep the other for ever, so the one that is let go last is freed, and its players read `null`. A list
+that only goes one way, such as one of former players who now play elsewhere, keeps both.
 
 `--optimization-report` says for each pair, under "Links to a parent", whether the link is kept, and if not, which
 attribute prevents it.

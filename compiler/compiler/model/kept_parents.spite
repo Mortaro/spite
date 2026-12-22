@@ -8,6 +8,7 @@ var taken_names: List<String>? = null
 var program = ProgramModel()
 var child_key = ""
 var parent_key = ""
+var holder_key = ""
 
 var _list_class = "List<"
 var _dictionary_class = "Dictionary<"
@@ -18,14 +19,50 @@ func learn(starting_program: ProgramModel) {
     fallback not is_learned
     is_learned = true
     program = starting_program
+    var upper = List<ClassModel>()
     var index = 0
     while index < program.order.count {
         var model = program.order[index]
         if not model.is_singleton {
-            study_the_links_of(model)
+            if is_a_parent(model) {
+                upper.append(model)
+            } else {
+                study_the_links_of(model)
+            }
         }
         index = index + 1
     }
+    upper.each(study_the_links_of)
+}
+
+func is_a_parent(model: ClassModel): Boolean {
+    var index = 0
+    while index < program.order.count {
+        var child = program.order[index]
+        if child.key != model.key and links_to(child, model.key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func links_to(child: ClassModel, parent: String): Boolean {
+    var index = 0
+    while index < child.declared_attributes.count {
+        var attribute = child.declared_attributes[index]
+        if is_a_link(attribute) and attribute.attribute_type.name == parent {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_link(attribute: AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and held.is_nullable and held.name != "String"
+    return program.holds_no_count(attribute)
 }
 
 func children(starting_program: ProgramModel): List<String> {
@@ -54,9 +91,7 @@ func study_the_links_of(child: ClassModel) {
     var index = 0
     while index < child.declared_attributes.count {
         var attribute = child.declared_attributes[index]
-        var held = attribute.attribute_type
-        var is_one_object = held.kind == 'object' and held.is_nullable and held.name != "String"
-        if is_one_object and program.holds_no_count(attribute) {
+        if is_a_link(attribute) {
             study_a_link(child, attribute)
         }
         index = index + 1
@@ -81,6 +116,13 @@ func refusal_between(child: ClassModel, attribute: AttributeModel, parent: Class
     if child.key == parent.key {
         return "both ends are one class"
     }
+    var below = child_kept_by(child.key)
+    if not below.is_empty {
+        return "a `{child.shown}` is itself kept by its `{below}`"
+    }
+    if links.contains(parent.key) {
+        return "a `{parent.shown}` itself keeps its parent"
+    }
     var second = second_link_of(child, attribute)
     if second {
         return "`{child.shown}.{second.name}` is a second link without a count"
@@ -91,7 +133,7 @@ func refusal_between(child: ClassModel, attribute: AttributeModel, parent: Class
         var keeping = parent.declared_attributes[index]
         if is_a_place(keeping.attribute_type) {
             places = places + 1
-        } else if leads_to_the_pair(keeping) {
+        } else if leads_to_the_pair(keeping, parent.key) {
             return "`{parent.shown}.{keeping.name}` may lead to a second hold of the two"
         }
         index = index + 1
@@ -102,8 +144,25 @@ func refusal_between(child: ClassModel, attribute: AttributeModel, parent: Class
     index = 0
     while index < child.declared_attributes.count {
         var held = child.declared_attributes[index]
-        if leads_to_the_pair(held) {
+        if leads_to_the_pair(held, child.key) {
             return "`{child.shown}.{held.name}` may lead to a second hold of the two"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func child_kept_by(parent: String): String {
+    var kept = links.keys
+    var index = 0
+    while index < kept.count {
+        var child = kept[index]
+        var link = links[child]
+        crash link
+        if link.attribute_type.name == parent {
+            var model = program.class_named(child)
+            crash model
+            return model.shown
         }
         index = index + 1
     }
@@ -155,11 +214,10 @@ func binds_the_child(model: ClassModel, name: String, child: String): Boolean {
     return bound.kind == 'object' and not bound.is_a_walked_name and bound.name == child
 }
 
-func leads_to_the_pair(attribute: AttributeModel): Boolean {
-    fallback not program.holds_no_count(attribute)
-    fallback not holds_its_owner_back(attribute)
+func leads_to_the_pair(attribute: AttributeModel, holder: String): Boolean {
     reached_classes = Dictionary<String, Boolean>()
-    return type_leads_to_the_pair(attribute.attribute_type)
+    holder_key = holder
+    return attribute_leads_to_the_pair(attribute)
 }
 
 func holds_its_owner_back(attribute: AttributeModel): Boolean {
@@ -213,9 +271,20 @@ func class_leads_to_the_pair(class_key: String): Boolean {
 }
 
 func attribute_leads_to_the_pair(attribute: AttributeModel): Boolean {
-    fallback not program.holds_no_count(attribute)
     fallback not holds_its_owner_back(attribute)
+    if program.holds_no_count(attribute) {
+        fallback may_be_kept(attribute)
+    }
     return type_leads_to_the_pair(attribute.attribute_type)
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func may_be_kept(attribute: AttributeModel): Boolean {
+    var is_its_own = attribute.owner == child_key and attribute.attribute_type.name == parent_key
+    fallback not is_its_own and attribute.attribute_type.name != holder_key and is_a_link(attribute)
+    var refusal = refusals["{attribute.owner}.{attribute.name}"]
+    fallback refusal.class != String and attribute.owner != attribute.attribute_type.name
+    return attribute.owner != parent_key
 }
 
 # ../../documentation/proofs.md#a-held-child-keeps-its-parent
