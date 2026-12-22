@@ -959,10 +959,37 @@ func counted_by_name(listed: Model.KnownValue, prefix: String, suffix: String): 
 
 func known_negation(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): Model.KnownValue? {
     fallback unary.operator == 'not'
-    var operand = known_of(unary.operand)
-    fallback operand and operand.kind == 'truth'
+    var operand = known_test(unary.operand)
+    fallback operand
     var flipped = operand.is_false
     return truth(flipped, operand.is_reflected)
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func known_test(written: Compiler.Expression?): Model.KnownValue? {
+    fallback written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return known_presence(written)
+    }
+    var known = known_of(written)
+    fallback known and known.kind == 'truth'
+    return known
+}
+
+func known_presence(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var listed = known_of(index.target)
+    fallback listed and listed.kind == 'list' and listed.is_reflected
+    var name = values.known_key_name_of(index.index)
+    fallback name.class == String
+    var position = 0
+    while position < listed.items.count {
+        var item = listed.items[position]
+        if name_of_an_item(item) == name {
+            return truth(true, true)
+        }
+        position = position + 1
+    }
+    return truth(false, true)
 }
 
 func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
@@ -1027,14 +1054,39 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     var target = asked.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback context.scope.internal_name_of(target.name).class != String
-    fallback context.current_function.wrapping and target.name == context.current_function.wrapping.wrapped_name
+    var compared = compared_function(target.name)
+    fallback compared
     var named = binary.right
     fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var same = answers_the_named(context.current_function.wrapping.wrapped, named)
+    var same = answers_the_named(compared, named)
     if operator == 'not_equal' {
         same = not same
     }
     return truth(same, true)
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func compared_function(name: String): Model.FunctionModel? {
+    var function = context.current_function
+    if function.wrapping and name == function.wrapping.wrapped_name {
+        return function.wrapping.wrapped
+    }
+    var binding = function.binding_or_empty
+    if name == function.bound_parameter() and binding.member_is_a_function {
+        return function_of(binding.member_owner, binding.member)
+    }
+    var walk_copy = function.walk_copy_or_empty()
+    var described = walk_copy.known_reflections[name]
+    fallback described.class == String
+    var parts = described.split("|")
+    fallback parts.count == 2
+    return function_of(parts[0], parts[1])
+}
+
+func function_of(owner_key: String, name: String): Model.FunctionModel? {
+    var owner = context.program.class_named(owner_key)
+    fallback owner
+    return owner.function_named(name)
 }
 
 func answers_the_named(
@@ -1054,26 +1106,26 @@ func answers_the_named(
 }
 
 func known_and(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
-    var left = known_of(binary.left)
-    fallback left and left.kind == 'truth'
+    var left = known_test(binary.left)
+    fallback left
     if left.is_false {
         return left
     }
-    var right = known_of(binary.right)
-    fallback right and right.kind == 'truth'
+    var right = known_test(binary.right)
+    fallback right
     var is_reflected = left.is_reflected or right.is_reflected
     var holds = right.is_true
     return truth(holds, is_reflected)
 }
 
 func known_or(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
-    var left = known_of(binary.left)
-    fallback left and left.kind == 'truth'
+    var left = known_test(binary.left)
+    fallback left
     if left.is_true {
         return left
     }
-    var right = known_of(binary.right)
-    fallback right and right.kind == 'truth'
+    var right = known_test(binary.right)
+    fallback right
     var is_reflected = left.is_reflected or right.is_reflected
     var holds = right.is_true
     return truth(holds, is_reflected)

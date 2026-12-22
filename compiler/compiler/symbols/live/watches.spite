@@ -135,6 +135,9 @@ func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == "set_{name}" and not is_the_compilers {
             var parameter = declaration.parameters.first
             if parameter and parameter.declared_type and declaration.parameters.count == 1 {
+                if names_the_attribute(parameter.declared_type) {
+                    return attribute_type(tagged, name)
+                }
                 var printer = Printers.Spite.TypePrinter(parameter.declared_type)
                 var printed = printer.text()
                 return whole.known_type_of(printed, tagged)
@@ -143,6 +146,11 @@ func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
         index = index + 1
     }
     return attribute_type(tagged, name)
+}
+
+# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func names_the_attribute(written: Compiler.Type): Boolean {
+    return written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
 }
 
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
