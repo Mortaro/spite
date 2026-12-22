@@ -2,11 +2,19 @@ var _random = Cryptography.SecureRandom()
 var _base64 = Base64()
 
 var _connection: WebSocket.Connection? = null
+var _own_headers = ["host", "upgrade", "connection", "content-length", "transfer-encoding"]
 
 func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean {
     crash not _connection
     var body = request.read_body_as_buffer()
     crash request.method == "GET" and body.is_empty
+    crash not _sets_a_handshake_header(request)
+    var host = address._host_text()
+    if port != 80 {
+        host = "{host}:{port}"
+    }
+    var opening = request._opening(host)
+    fallback opening.class == String
     var client = Tcp.Client()
     var connected = client.connect(address, port)
     fallback connected
@@ -17,27 +25,8 @@ func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean 
         return false
     }
     var key = _base64.encode(nonce)
-    var host_header = address._host_text()
-    if port != 80 {
-        host_header = "{host_header}:{port}"
-    }
-    var path = request.path
-    var head = "GET {path} HTTP/1.1\r\nhost: {host_header}\r\nupgrade: websocket\r\nconnection: Upgrade\r\n"
-    head = "{head}sec-websocket-key: {key}\r\nsec-websocket-version: 13\r\n"
-    var names = request.headers.keys
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = request.headers[name]
-        crash value.class == String
-        var handshake = name.starts_with("sec-websocket-") and name != "sec-websocket-protocol"
-        var reserved = name == "host" or name == "upgrade" or name == "connection" or name == "content-length"
-        crash not handshake and not reserved
-        head = "{head}{name}: {value}\r\n"
-        index = index + 1
-    }
-    head = "{head}\r\n"
-    var written = connection._write_string(head)
+    var head = "{opening}upgrade: websocket\r\nconnection: Upgrade\r\n"
+    var written = connection._write_string("{head}sec-websocket-key: {key}\r\nsec-websocket-version: 13\r\n\r\n")
     var answered = written and connection._answer_fits(key, request)
     if not answered {
         client.close()
@@ -93,4 +82,19 @@ func receive(): WebSocket.Message? {
 func close() {
     crash _connection
     _connection.close()
+}
+
+func _sets_a_handshake_header(request: Http.Request): Boolean {
+    var names = request.headers.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var lowered = name.lower_case
+        var handshake = lowered.starts_with("sec-websocket-") and lowered != "sec-websocket-protocol"
+        if handshake or _own_headers.contains(lowered) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
