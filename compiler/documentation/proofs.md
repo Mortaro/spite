@@ -104,14 +104,15 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built, wider than the old rule.
 - **Rule**: each side of an `and` holds where the whole holds, and later sides see the earlier ones narrowed; the
   right side of an `or` sees the left side's opposite. This holds in every condition, `while` and a plain
-  expression included, and in what a `crash` reports, and a `while` body starts with every side of its `and` narrowed. No side of an `or` narrows
+  expression included, and in what a `crash` reports, and a `while` body starts with every side of its `and` narrowed, a class test of a
+  union or a `type` included (`while tree.class == Branch and tree.inner`), until the body assigns the name. No side of an `or` narrows
   where the whole holds ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: one line proves several reads (`if node and node.ready`).
 - **Falls back**: the sides are tested in order, so a later side is never read unproven.
 - **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `loops.spite` (`read_a_present_side`),
   `operators.spite` (`logic_value`, `right_condition_of`), `reports.spite` (`held_after_the_left`).
 - **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows,
-  tests/a_crash_asks_a_class_behind_a_link;
+  tests/a_crash_asks_a_class_behind_a_link, tests/while_walks_down_a_union;
   conformance/while_or_proves_nothing, conformance/while_and_or_proves_nothing,
   conformance/while_and_inner_or_proves_nothing, conformance/while_and_not_proves_nothing,
   conformance/while_and_proves_nothing_after_the_loop, conformance/while_and_attribute_written_in_the_body,

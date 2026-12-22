@@ -281,7 +281,8 @@ stopped at 2
 ```
 
 `while value` on a `T?`, or any side of its `and`, narrows the body the way `if value` does, which is how a linked chain is walked
-([failure.md](failure.md#narrowing-a-path)).
+([failure.md](failure.md#narrowing-a-path)). A class test does too, so a union is walked down the same way:
+`while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
 A loop states the condition it runs under, so `while true` is an error, like any condition the compiler knows
 ([failure.md](failure.md#a-condition-known-while-compiling-is-fixed-or-refused)): `'while true' is decided while compiling
