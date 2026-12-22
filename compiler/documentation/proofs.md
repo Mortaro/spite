@@ -2391,6 +2391,9 @@ object's fill gives.
   Each monomorphised copy waits on its own: only copies that ask wait.
 - When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
+  A mistake held there (a branch that calls what the class lacks) never judges the recorded sites: that would prove
+  what is present from half a program, and every function built later would be without its proofs
+  (mortaro/spite#1216, tests/what_a_late_branch_builds_is_proven_too).
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
   compile-time facts proof makes), and the waiting functions are built with each such `if` decided. A function that
   asks about another waiting function waits for it.
