@@ -248,7 +248,8 @@ What the compiler fixes for you, and what it leaves as an error:
   `count`, `count.set_this(4)` on a line of its own `count = 4`), and so does
   `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. `creature ==
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
-  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
+  (`var age: Integer? = Integer("42")` becomes `= "42"`). A conversion written without its class's `?` gets it (`func
+  Meters(from: String): Meters` becomes `: Meters?`). `<...>` on a class that is not generic goes, and so does
   `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
   constructor taking no parameters goes, since a class without one is made from its defaults.
 - **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name`
