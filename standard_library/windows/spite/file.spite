@@ -4,11 +4,19 @@ var _reading = -2147483648
 var _writing = 1073741824
 var _appending = 4
 var _sharing_reads_and_writes = 3
-var _create_always = 2
 var _open_existing = 3
 var _open_always = 4
 var _normal = 128
 var _failed_handle: Long = -1
+var _reserving_room = 5
+var _setting_the_end = 6
+var _refusing_at_once = 1
+var _far_behind_any_end = 1073741824
+var _is_locked_by_another = 33
+var _is_out_of_room = 39
+var _is_a_full_disk = 112
+var _is_past_the_largest_file = 223
+var _is_past_the_quota = 1295
 
 func _exists_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
@@ -54,7 +62,7 @@ func _open_handle(mode: String): Long {
     var disposition = _open_existing
     if mode == "wb" {
         access = _writing
-        disposition = _create_always
+        disposition = _open_always
     } else if mode == "ab" {
         access = _appending
         disposition = _open_always
@@ -72,6 +80,51 @@ func _open_handle(mode: String): Long {
     )
     fallback handle != _failed_handle
     return handle
+}
+
+func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean {
+    if new_count > old_count {
+        return old_count == 0 or _has_room_for(handle, new_count)
+    }
+    if new_count == old_count and new_count != 0 {
+        return true
+    }
+    fallback _is_kept_from_locks(handle)
+    return _took_a_count(handle, _setting_the_end, new_count) or old_count == 0
+}
+
+func _is_cut_to(_handle: Long, _new_count: Long): Boolean {
+    return true
+}
+
+func _has_room_for(handle: Long, new_count: Long): Boolean {
+    if _took_a_count(handle, _reserving_room, new_count) {
+        return true
+    }
+    var error = kernel.last_error()
+    var is_full = error == _is_out_of_room or error == _is_a_full_disk
+    var is_past_a_limit = error == _is_past_the_largest_file or error == _is_past_the_quota
+    return not is_full and not is_past_a_limit
+}
+
+func _took_a_count(handle: Long, kind: Integer, count: Long): Boolean {
+    var information = Buffer(8)
+    information.append_long_little_endian(count)
+    return kernel._set_file_information(handle, kind, information, 8)
+}
+
+func _is_kept_from_locks(handle: Long): Boolean {
+    var no_bytes: Long = 0
+    var place = Buffer(32)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    place.append_integer_little_endian(0)
+    place.append_integer_little_endian(_far_behind_any_end)
+    place.append_long_little_endian(no_bytes)
+    if kernel.lock_file(handle, _refusing_at_once, 0, 1, 0, place) {
+        return true
+    }
+    return kernel.last_error() != _is_locked_by_another
 }
 
 func get_is_executable(): Boolean {

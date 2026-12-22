@@ -1,7 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var _system = Linux.Kernel()
 var _read_only = 0
-var _write_create_truncate = 577
+var _write_create = 65
 var _write_create_append = 1089
 var _read_write_create = 66
 var _close_on_exec = 524288
@@ -20,6 +20,11 @@ var _type_mask = 61440
 var _folder_type = 16384
 var _interrupted = -4
 var _nanoseconds_per_second: Long = 1000000000
+var _reserve_room: Long = 1076910120
+var _is_past_the_largest_file = -27
+var _is_a_full_disk = -28
+var _is_past_the_quota = -122
+var _has_no_end = -22
 
 func _exists_on_the_disk(): Boolean {
     var status = _status_of(path)
@@ -49,7 +54,7 @@ func _rename_to(new_path: String): Boolean {
 func _open_handle(mode: String): Long {
     var flags = _read_only
     if mode == "wb" {
-        flags = _write_create_truncate
+        flags = _write_create
     } else if mode == "ab" {
         flags = _write_create_append
     }
@@ -60,6 +65,35 @@ func _open_handle(mode: String): Long {
     }
     fallback file >= 0
     return file + 1
+}
+
+func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean {
+    if old_count == 0 or new_count <= old_count {
+        return true
+    }
+    var file: Integer? = handle - 1
+    crash file.class == Integer
+    var no_bytes: Long = 0
+    var room = Buffer(48)
+    room.append_long_little_endian(no_bytes)
+    room.append_long_little_endian(no_bytes)
+    room.append_long_little_endian(new_count)
+    room.append_long_little_endian(no_bytes)
+    room.append_long_little_endian(no_bytes)
+    room.append_long_little_endian(no_bytes)
+    var reserved = _system.control(file, _reserve_room, room)
+    var is_past_a_limit = reserved == _is_past_the_largest_file or reserved == _is_past_the_quota
+    return reserved != _is_a_full_disk and not is_past_a_limit
+}
+
+func _is_cut_to(handle: Long, new_count: Long): Boolean {
+    var file: Integer? = handle - 1
+    crash file.class == Integer
+    var cut = _system._cut_file(file, new_count)
+    while cut == _interrupted {
+        cut = _system._cut_file(file, new_count)
+    }
+    return cut == 0 or cut == _has_no_end
 }
 
 func _close_handle(handle: Long): Integer {

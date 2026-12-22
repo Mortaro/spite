@@ -1,0 +1,29 @@
+var console = Console()
+var program = Program()
+
+var _pause_milliseconds = 200
+
+func AUdpReceiveAfterASendToAClosedPortGetsTheNextDatagram() {
+    var server = Udp.Server()
+    crash server.open_locally(0)
+    var gone = Udp.Server()
+    crash gone.open_locally(0)
+    var gone_port = gone.port
+    gone.close()
+    var here: IpAddress = "127.0.0.1"
+    var bytes: Buffer = "hi"
+    var own_port = server.port
+    var sent_away = server.send_to(here, gone_port, bytes)
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    program.sleep(pause)
+    var sent_home = server.send_to(here, own_port, bytes)
+    console.print("sent", sent_away, sent_home)
+    var first = server.receive()
+    if first {
+        var text = first.read_as_string()
+        console.print("first receive:", text)
+    } else {
+        console.print("first receive: null while open")
+    }
+    server.close()
+}

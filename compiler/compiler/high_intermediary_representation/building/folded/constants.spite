@@ -403,6 +403,9 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if asked_of_a_member {
         return asked_of_a_member
     }
+    if name == "arguments" {
+        return known_arguments_of(member)
+    }
     var no_arguments = List<Compiler.Expression>()
     var reads_a_count = name == library_members.written(library_members.list_count) or name == library_members.written(library_members.list_is_empty) or name == library_members.written(library_members.string_length)
     if reads_a_count {
@@ -1063,6 +1066,25 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         same = not same
     }
     return truth(same, true)
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func known_arguments_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var target = member.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback context.scope.internal_name_of(target.name).class != String
+    var compared = compared_function(target.name)
+    fallback compared
+    var listed = reflected('list', "Spite.Argument")
+    var index = 0
+    while index < compared.parameters.count {
+        var parameter = compared.parameters[index]
+        crash parameter
+        var named = reflected('text', parameter.name)
+        listed.items.append(named)
+        index = index + 1
+    }
+    return listed
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling
