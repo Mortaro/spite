@@ -6710,7 +6710,10 @@ spite.frame	jobs/jobs.spite:13	Jobs	Jobs
   `lowering/starter_notes.spite`).
 
 **Why it is right.** The splitting function joins each band it started before it returns, so the noted frame and everything above it
-stand still while the band runs.
+stand still while the band runs. The report only reads that stack: it takes no lock, sends the starter nothing and waits for
+nobody, so it doesn't matter whether the starter works, sleeps in its join, or stopped too and sleeps at
+[the gate](#the-first-crash-stops-every-thread). The walk has a fixed most of steps over all the stacks together, so it ends even
+when the memory it reads is damaged.
 
 **What it costs.** For each band four stores, two writes and one read of a thread slot, a few nanoseconds beside the
 microseconds of handing the band over. A program without bands has no slot.
@@ -6720,7 +6723,8 @@ list still ends at the place where it started, marked `started`. Which item stop
 [open in bands](#the-first-crash-stops-every-thread).
 
 **What a program can observe:** the `spite.frame` lines of a stop (`spite_spec` test
-`a_stop_reads_the_same_in_order_and_in_bands`).
+`a_stop_reads_the_same_in_order_and_in_bands`; `every_band_stopping_at_once_ends_with_one_report` stops every band at once, 20
+times, with a time limit).
 
 ## A counted loop of one banded pass runs its count inside each band
 
