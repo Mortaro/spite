@@ -81,12 +81,19 @@ through files this build does not read.
 **A folder can change while it is being read.** A file that another program moved or removed after the map was made is left
 out instead of stopping the compile (`files_on_disk.spite`).
 
+## The copy of a pinned commit
+
+A `load` with a commit reads from a copy under `.spite/git/<repository>_<number>/<commit>/`. Finding it asks git a few
+questions, and before anything is read from it the copy is compared with the record beside it, `<commit>.files`. A build does both once for each
+commit, however many of its folders are loaded: `mapping/pinned_copies.spite` keeps the copies the build has met.
+
 ## Where to look
 
 | What | In `compiler/compiler/` |
 |---|---|
 | the map | `mapping/folder_map.spite`, `mapping/names.spite`, `mapping/packages.spite` |
 | the library | `mapping/standard_library.spite` |
+| a pinned commit | `mapping/pinned_copies.spite`, `mapping/pinned_copy.spite` |
 | one file, all steps | `abstract_syntax_tree/abstract_syntax_tree.spite`, `symbols/symbol_table.spite` (`read_class`) |
 | the lexer and parser | `abstract_syntax_tree/lexer/`, `abstract_syntax_tree/parser/` |
 | the words of a text, counted to compare a fixed file with the file it was | `abstract_syntax_tree/words.spite` |

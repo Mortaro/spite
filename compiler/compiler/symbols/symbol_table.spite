@@ -43,7 +43,7 @@ var library_folder_names = ["common", "windows", "linux", "mac"]
 var program_asserts = false
 var unchosen_folders = List<String>()
 var followed_roots = List<String>()
-var copy_origins = Dictionary<String, String>()
+var pinned_copies = Mapping.PinnedCopies()
 var walks = List<AbstractSyntaxTree.Walk>()
 var readings = List<MentionReading>()
 var walked_classes = List<String>()
@@ -719,12 +719,11 @@ func preloaded_copy(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copying = Mapping.PinnedCopy(pins, pinned, pinning_folder)
-    var copy = copying.fetched()
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
     if pinned.folder.is_empty {
-        return copy
+        return copy.copy_folder
     }
-    return "{copy}/{pinned.folder}"
+    return "{copy.copy_folder}/{pinned.folder}"
 }
 
 # ../../../documentation/programs.md#preloaded-files
@@ -821,17 +820,14 @@ func pinned_folder(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copying = Mapping.PinnedCopy(pins, pinned, pinning_folder)
-    var copy = copying.fetched()
-    var copied_package = package_of("{copy}/")
-    copy_origins[copied_package] = copying.top_folder
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
     if pinned.folder.is_empty {
-        return copy
+        return copy.copy_folder
     }
     var named = Validators.Mapping.FolderName.Validator()
     var named_answer = named.check_the_path(pinned.folder, class_file.path, line)
     named_answer.tell()
-    return "{copy}/{pinned.folder}"
+    return "{copy.copy_folder}/{pinned.folder}"
 }
 
 # ../../../documentation/packages.md
@@ -845,7 +841,7 @@ func origin_folder(
     if package.is_empty or not pinned.is_local {
         return loading_folder
     }
-    var origin = copy_origins[package]
+    var origin = pinned_copies.origin_of(package)
     crash origin.class == String
     var pins_answer = pins.check_a_path_in_a_fetched_copy(origin)
     pins_answer.tell()

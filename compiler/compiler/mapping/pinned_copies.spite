@@ -1,0 +1,38 @@
+var opened = Dictionary<String, PinnedCopy>()
+var origins = Dictionary<String, String>()
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func copy_of(
+    pins: Validators.Mapping.GitLoad.Validator,
+    pinned: GitPath,
+    loading_folder: String,
+): PinnedCopy {
+    var asked = question_of(pinned, loading_folder)
+    var known = opened[asked]
+    if known {
+        known.pins = pins
+        return known
+    }
+    var copy = PinnedCopy(pins, pinned, loading_folder)
+    copy.fetch()
+    opened[asked] = copy
+    var packages = Packages()
+    var package = packages.package_of("{copy.copy_folder}/")
+    origins[package] = copy.top_folder
+    return copy
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func origin_of(package: String): String? {
+    return origins[package]
+}
+
+func question_of(pinned: GitPath, loading_folder: String): String {
+    if not pinned.is_local {
+        return "{pinned.repository}@{pinned.commit}"
+    }
+    var written: Path? = "{loading_folder}/{pinned.repository}"
+    crash written
+    var place: String = written
+    return "{place}@{pinned.commit}"
+}
