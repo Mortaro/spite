@@ -741,7 +741,8 @@ func Distances() {
 ```
 
 **A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It
-always answers its class's `?`, and one written without it is a compile error: `Meters(from: String): Meters?` answers
+always answers its class's `?`, and one written without it is a compile error at its own line, also one written with no
+answer at all (`func Meters(from: String) {` is not taken for a constructor): `Meters(from: String): Meters?` answers
 `null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
 `String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
 `var walked: Meters = "far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null
