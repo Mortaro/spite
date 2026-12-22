@@ -176,10 +176,18 @@ func count_the_members(union_key: String) {
 
 func count_the_fillers(shape_key: String) {
     var fillers = high.model.fillers_of(shape_key)
-    if fillers.is_empty() {
+    if fillers.is_empty() and not holds_nothing(shape_key) {
         reaches_every_class = true
     }
     fillers.each(count_a_type)
+}
+
+# ../../../documentation/proofs.md#a-type-nothing-fills-holds-nothing
+func holds_nothing(shape_key: String): Boolean {
+    crash high.context
+    fallback not high.context.plan.holds
+    fallback high.model.shape_keyed(shape_key)
+    return true
 }
 
 func count_the_owners_of_taken_functions() {
@@ -405,7 +413,7 @@ func read_a_function_value_call(call: HighIntermediaryRepresentation.Values.Func
 
 func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     var fillers = high.model.fillers_of(call.shape.key)
-    if fillers.is_empty() {
+    if fillers.is_empty() and not holds_nothing(call.shape.key) {
         reaches_every_class = true
     }
     var index = 0

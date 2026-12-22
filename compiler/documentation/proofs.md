@@ -3031,7 +3031,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   a slot, a list's or a dictionary's items, a union's member, a shape's filler). An attribute the whole program
   leaves out (`HighProgram.absent_attributes`) has no slot, so no object holds anything there and its class is not
   followed. A function value there counts every class whose
-  function is taken as a value, and a union or shape whose members are not known counts every class. The function a
+  function is taken as a value, and a union or shape whose members are not known counts every class; a `type` the
+  program knows and nothing fills counts none ([below](#a-type-nothing-fills-holds-nothing)). The function a
   `ForeignCallback` hands to C is such code too, with what
   [a callback counts](#a-callback-counts-only-the-classes-it-reaches).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
@@ -3048,6 +3049,27 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
   (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
   representation).
+
+### A type nothing fills holds nothing
+
+- **Status**: built (D5223, Claude's).
+- **Rule**: when a whole build knows a `type` and no class fills it, every place of that `type` holds `null` for the
+  whole run. So code on another thread that meets such a place, or a call through it, counts no class there. Every way
+  into a `type` records its class first (`Fitting.filled_shape`, or `refill_a_shape` from another `type`, repeated until
+  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
+  JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
+  is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
+- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Debuggable`, which most
+  programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
+  callback among them, counts every class with a lock.
+- **Falls back**: every class is counted, as for a union whose members are not known, when the program has no `type` of
+  that key (the list of an unknown key is empty too), and in a build that holds every function, where a reload or a
+  typed line can fill the `type` later.
+- **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`holds_nothing`).
+- **Checked by**: tests/a_type_locks_every_class_that_fills_it (a `type` filled in one far place, through another
+  `type`, as a list's item, as an argument of a function value, as a default, through reflection, from JSON, beside a
+  boxed number and from bytes: each class keeps its lock, and a class no `type` holds has none),
+  tests/a_type_nothing_fills_locks_nothing, tests/a_held_build_locks_beside_a_type_nothing_fills.
 
 ### A callback counts only the classes it reaches
 
