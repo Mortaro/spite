@@ -838,7 +838,7 @@ numbers included: with `type Measured { absolute: Integer }`, `Integer.satisfies
 `var shown: Measured = 5` compiles, and an enum satisfies `Console.Printable`, since its text is its name.
 
 The answer is decided while compiling, so it costs nothing at run time: asked of a class named in the code, `$T`
-(also `$T.element_type`, and a `T?` or an enum it is bound to), or a walk's `attribute.class`, it is a `true` or a `false`, and an `if` on it keeps only the branch taken. That is how a
+(also `$T.element_type`, and a `T?` or an enum it is bound to), or a walk's `attribute.class` (a walk over a walked class's attributes too, as `part.attributes.each(look)` in a walk of `Class.instances`), it is a `true` or a `false`, and an `if` on it keeps only the branch taken. That is how a
 walk branches on numbers:
 
 ```gdscript title=walk_numbers/monster.spite
@@ -1768,10 +1768,11 @@ file the walk skips is not checked by a build, and a mistake in it is not report
 ### A function that answers a question while compiling
 
 A test is decided the same way however it is written: inline, through a function of the class that answers it, in
-`and`, `or` and `not`, or behind a `fallback`. A call of a function of the same class whose
-body is one `return` is read as its answer with the arguments in place of its parameters, so where that answer folds
-for the arguments given, the call folds to it, and a test on it decides which copies are made as the test written
-inline would:
+`and`, `or` and `not`, or behind a `fallback`. A call of a function of the same class is read as its answer with the
+arguments in place of its parameters, so where that answer folds for the arguments given, the call folds to it, and a
+test on it decides which copies are made as the test written inline would. The body is one `return`, or, in a function
+answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where the test holds) and `if`s with no `else`
+whose one statement returns `true` or `false`, ending in a `return`:
 
 ```gdscript
 func read_if_sized(part: Class) {
@@ -1789,8 +1790,28 @@ func is_sized(part: Class): Boolean {
 
 walked with `Class.instances.each(read_if_sized)` makes a `Reader<part>` only for the classes that fit `Sized`,
 as `if part.satisfies_type(Sized)` does. The answer may call another such function, under another parameter name
-(`return is_sized(asked) and not asked.name.starts_with("Test")`). A function whose body does more than one
-`return`, or whose answer reads what only the running program has, is an ordinary call, compiled and run.
+(`return is_sized(asked) and not asked.name.starts_with("Test")`), eight calls deep at most. So a wrapper's guard
+may ask a function:
+
+```gdscript
+func wrap(function: FunctionDeclaration) {
+    fallback crosses(function)
+    function.wrappers.append(cross)
+}
+
+func crosses(function: FunctionDeclaration): Boolean {
+    fallback not function.name.starts_with("_")
+    var owner = function.owner_class
+    if owner.functions["authorize_{function.name}"] {
+        return true
+    }
+    return false
+}
+```
+
+A function whose body does anything else, or whose answer reads what only the running program has, is an ordinary
+call, compiled and run. Behind a wrapper's `fallback` that is refused, and the error names the part of the function
+that only the running program answers, as `'_skipped.contains(name)' at line 12 of 'is_callable_name'`.
 
 ### A class compared is proven
 
