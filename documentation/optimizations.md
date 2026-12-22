@@ -95,11 +95,11 @@ subscribes to is the list it was before lists told their changes: the same code,
 ### A move in a tree nobody hears walks nothing
 
 A piece of markup that reads a lookup, `node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
-moving it or taking it out looks for the pieces to tell: above the place, and in the whole moved branch. When no reached
-code listens to a tree of that type, the walk and the list of listeners are left out, and moving a branch of 20,000
-objects costs what moving one does. One brace over a lookup keeps it for every tree of that type. It also stays when a
-class answers its `node` with a `get_node` of its own, when the program replaces a function of `TreeNode`, `List`,
-`Observer` or `Buffer`, and in an inspectable build, where a later save can add such a brace.
+moving it or taking it out tells the pieces listening above the place and inside the moved branch. Each node knows how many
+nodes of its branch are listened to, so a branch of 20,000 objects nobody listens to is never searched: the move
+looks only at the nodes above the two places. When no reached code listens to a tree of that type, the telling and the counts
+are left out as well. They stay when the program replaces a function of `TreeNode`, and in an inspectable build, where a
+later save can add such a piece.
 
 ### An observer finds an equal subscriber by its hash
 

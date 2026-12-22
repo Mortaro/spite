@@ -4313,18 +4313,23 @@ makes nobody wait. A build that inspects the running program keeps it, as it kee
 
 ## A move in a tree nobody hears walks nothing
 
-Placing an object in a tree, moving it or taking it out runs `TreeNode._tell_the_move`, which walks from the place up to
-the root and through the whole moved branch, looking for a node some piece listens to. A piece listens by subscribing to the
-node's `_watchers`, an `Observer`. When no reached function calls that `Observer`'s `subscribe`, no node can have a
-listener, so `HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside it, and
-`unsubscribed_observers` leaves out each call of it: `append_child`, `insert_child`, `remove_from_parent` and
-`remove_children` walk nothing for a listener, whatever the size of the branch. `unreached_functions` then leaves out the
-walks, and the nodes lose the `_watchers` attribute. It is decided while compiling, per tree type (`TreeNode<Spite.Tree.Placed>`,
-`TreeNode<Slop.Component>`): one brace over a lookup keeps the walks of every tree of its type (mortaro/spite#1210).
+A piece listens to a node by subscribing to the node's `_watchers`, an `Observer`. Placing an object in a tree, moving it or
+taking it out runs `TreeNode._tell_the_move`, which tells the nodes a piece listens to: the place and each node above it,
+then the moved node and those below it, the last child's branch first. Each node keeps in `_watched_count` how many nodes of its
+branch, itself included, have such an observer. The first listener of a node adds one to the node and to each node above
+it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
+a count of 0 is never walked, however many nodes it has, and the walk through another one skips each child whose count is 0
+(mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and
+looks at 1,600: those above the two places. An observer a telling finds empty, since who listened was freed, is let go
+and taken from the counts.
 
-The walk stays when leaving it out could be seen: when a class of the program answers its `node` with a `get_node` of
-its own, since the walk calls it, and when the program replaces a function of `TreeNode`, `List`, `Observer` or
-`Buffer`. A build a later save or a prompt can add a listener to (`--development`, `--hot-reload`, `--repl`) keeps it too.
+When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
+`HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside the observer, and
+`unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
+nodes lose `_watchers` and `_watched_count`: a move does nothing for a listener, not even a test. It is decided while
+compiling, per tree type (`TreeNode<Spite.Tree.Placed>`, `TreeNode<Slop.Component>`). The calls stay when the program
+replaces a function of `TreeNode`, which may do more than tell, and in a build a later save or a prompt can add a listener
+to (`--development`, `--hot-reload`, `--repl`).
 
 ## A change is made only for an observer someone subscribed to
 
