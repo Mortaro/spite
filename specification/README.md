@@ -224,7 +224,8 @@ expects `allocations: 12 frees: 12`, any other two equal numbers will do, since 
 
 ## The documentation's programs
 
-Many code blocks in the documentation are programs, and the runner builds and runs them so that no page shows code that
+Many code blocks in the documentation, the [library's pages](../standard_library/documentation/README.md) and the skills are
+programs, and the runner builds and runs them so that no page shows code that
 doesn't work. A block takes part when it has a title:
 
 - `title=<program>/<file>` makes the block a file of that program. The one marked `entry` is where the program starts, and the
