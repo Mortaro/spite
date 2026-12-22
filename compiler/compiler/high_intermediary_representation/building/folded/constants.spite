@@ -873,6 +873,9 @@ func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     if answer_compared {
         return answer_compared
     }
+    if operator == 'plus' or operator == 'minus' or operator == 'star' {
+        return known_arithmetic(binary)
+    }
     var is_an_equality = operator == 'equal_equal' or operator == 'not_equal'
     var is_an_order = operator == 'less' or operator == 'less_or_equal' or operator == 'greater' or operator == 'greater_or_equal'
     fallback is_an_equality or is_an_order
@@ -884,6 +887,30 @@ func known_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback compared
     compared.is_reflected = left.is_reflected or right.is_reflected
     return compared
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func known_arithmetic(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
+    var left = known_of(binary.left)
+    fallback left and left.kind == 'number'
+    var right = known_of(binary.right)
+    fallback right and right.kind == 'number'
+    fallback left.is_reflected or right.is_reflected
+    fallback fits_an_integer(left.number) and fits_an_integer(right.number)
+    var answer = left.number + right.number
+    if binary.operator == 'minus' {
+        answer = left.number - right.number
+    }
+    if binary.operator == 'star' {
+        answer = left.number * right.number
+    }
+    fallback fits_an_integer(answer)
+    return Model.KnownValue('number', "", answer, true)
+}
+
+func fits_an_integer(number: Long): Boolean {
+    var largest: Long = 2147483647
+    return number <= largest and number >= 0 - largest - 1
 }
 
 # ../../../../../documentation/metaprogramming.md#the-wrappers-signature
