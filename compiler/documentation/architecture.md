@@ -538,7 +538,8 @@ the hole a call of `String`'s conversion from the hole's class (`Literals.conver
 grow the receiver in place (`low_intermediary_representation/lowering/text_joins.spite`) and the passes that read joins
 (`constant_texts`, ownership, the loop and work proofs) see the same calls whether the program wrote the template or
 the sums. A template that opens with a hole starts from an empty text, `"".sum(...)`, so its first sum has a fresh
-receiver too.
+receiver too. A pass that proves a text may grow where it stands, though nothing fresh shows it, marks the sum
+itself (`Values.Call.grows_in_place`, read by the getter too): a pass may mark a call, the builder never does.
 
 ## What a constructor takes
 
