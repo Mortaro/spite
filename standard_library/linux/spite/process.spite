@@ -2,8 +2,6 @@
 var _system = Linux.Kernel()
 var _shell = "/bin/sh"
 var _environment_file = "/proc/self/environ"
-var _chunk_size = 65536
-var _pause_milliseconds = 10
 var _close_on_exec = 524288
 var _readable = 1
 var _no_hang = 1
@@ -248,25 +246,18 @@ func _read_until_finished(child: Integer, output_reading: Integer, errors_readin
     if status.class != Integer {
         return _stopped(child, output_bytes, errors_bytes, errors_reading)
     }
-    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading >= 0)
     return _exit_code_of(status)
 }
 
 func _stopped(child: Integer, output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Integer): Integer? {
     _system.stop_process(-child, _kill_signal)
     _system.stop_process(child, _kill_signal)
-    _keep_what_was_read(output_bytes, errors_bytes, errors_reading)
+    _keep_what_was_read(output_bytes, errors_bytes, errors_reading >= 0)
     _was_stopped = true
     var ended = _status_when_ended(child)
     fallback ended.class != Integer
     return null
-}
-
-func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_reading: Integer) {
-    _output = output_bytes
-    if errors_reading >= 0 {
-        _errors = errors_bytes
-    }
 }
 
 func _add_waiting(waiting: Buffer, file: Integer) {
@@ -338,13 +329,6 @@ func _exit_code_of(status: Integer): Integer {
     return code.bits_and(_exit_code_bits)
 }
 
-func _is_past_the_limit(started: Long): Boolean {
-    fallback time_limit
-    var now = _milliseconds_now()
-    var limit = time_limit.total('milliseconds')
-    return now - started >= limit
-}
-
 func _milliseconds_now(): Long {
     var time = _zeroed(16)
     var asked = _system.clock_time(_monotonic_clock, time)
@@ -366,16 +350,6 @@ func _end_at(ends: Buffer, at: Integer): Integer {
     var end = ends.read_integer_little_endian_at(at)
     crash end.class == Integer
     return end
-}
-
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
 }
 
 func _system_spelling(path: String): String {
@@ -403,19 +377,9 @@ func _quoted_argument(argument: String): String {
     return _quoted_text(argument)
 }
 
-func _needs_quotes(text: String): Boolean {
-    var index = 0
+func _needs_quotes_for(character: String): Boolean {
     var plain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_=+./:,@%"
-    while index < text.length {
-        var character_rune = text[index]
-        crash character_rune
-        var character: String = character_rune
-        if not plain.contains(character) {
-            return true
-        }
-        index = index + character.length
-    }
-    return false
+    return not plain.contains(character)
 }
 
 func _quoted_text(text: String): String {

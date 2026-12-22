@@ -32,6 +32,8 @@ var _deferred_checks = 0
 var _most_deferred_checks = 20
 var _server_pause_milliseconds = 100
 var _most_server_pauses = 6000
+var _room_size: Long = 1006632960
+var _room_step = 65536
 
 # https://github.com/Spite-Language/spite_documentation/blob/master/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: String, watched_folders: List<String>) {
@@ -103,7 +105,7 @@ func reload_now(): String {
     var address = next_address
     var executable = program.executable_path()
     if executable.class != String {
-        return refused("the program's own path could not be read (GetModuleFileNameA)")
+        return refused("the program's own path could not be read")
     }
     var answered = asked_the_server(executable, address)
     if not answered {
@@ -345,6 +347,63 @@ func _crashed_after_the_swap(): Boolean
 func _rescue_the_swap()
 
 func _read_long(at: Long): Long
+
+func _write_a_slot(slot: Long, value: Long)
+
+# https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#the-parts
+func _swapped_in(path: String, address: Long): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var bytes = file.read_as_buffer()
+    if bytes.class != Buffer {
+        return "the new code '{path}' cannot be read"
+    }
+    var loaded_at = bytes.read_long_little_endian_at(0)
+    var size = bytes.read_integer_little_endian_at(8)
+    var slot_count = bytes.read_integer_little_endian_at(12)
+    crash loaded_at.class == Long
+    crash size.class == Integer
+    crash slot_count.class == Integer
+    var end = address + size
+    if loaded_at != address or end > room_end {
+        return "the new code '{path}' was compiled for another place than the room kept for it"
+    }
+    var placed = _placed_runnable(bytes, address, size)
+    if not placed.is_empty {
+        return placed
+    }
+    var imports_at = 16 + size + 16 * slot_count
+    var resolved = _imports_answered(bytes, imports_at)
+    if not resolved.is_empty {
+        return resolved
+    }
+    _settle_the_new_code(address, size)
+    _put_back_slots = List<Long>()
+    _put_back_values = List<Long>()
+    var pair = 0
+    while pair < slot_count {
+        var at = 16 + size + 16 * pair
+        var slot = bytes.read_long_little_endian_at(at)
+        var value = bytes.read_long_little_endian_at(at + 8)
+        crash slot.class == Long
+        crash value.class == Long
+        var running = _read_long(slot)
+        _put_back_slots.append(slot)
+        _put_back_values.append(running)
+        _write_a_slot(slot, value)
+        pair = pair + 1
+    }
+    var rounded = (size + _room_step - 1) / _room_step * _room_step
+    next_address = address + rounded
+    return ""
+}
+
+func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String
+
+func _imports_answered(bytes: Buffer, imports_at: Integer): String
+
+func _settle_the_new_code(address: Long, size: Integer)
 
 # https://github.com/Spite-Language/spite_compiler/blob/master/HOT_RELOAD.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _put_back_the_swap() {
