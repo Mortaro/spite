@@ -422,7 +422,10 @@ one, `"Ada"` a length byte and three, the empty `note` one, and there are no key
 - A value that may be empty is narrowed before it becomes bytes.
 - `var read: Order? = bytes` reads one value that fills the bytes exactly. It is `null` when the bytes run out in the
   middle of the value, when they are not an `Order` (a `Boolean` byte that is neither 0 nor 1, an enum number the
-  enum does not have, a count larger than the bytes left), and when bytes are left over after it.
+  enum does not have, a count larger than the bytes left), when values are nested more than 1,000 deep (a class
+  holding a list of itself, say; a `T?` is not a level of its own), and when bytes are left over after it. A count
+  is checked against the bytes left before anything is made, so bytes from outside can neither run the reader out
+  of stack nor make it reserve what a count claims.
 
 Bytes from a `Tcp.Connection` or a `File` are already a `Buffer`, so they are read the same way:
 
