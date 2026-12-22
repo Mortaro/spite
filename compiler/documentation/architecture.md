@@ -1318,6 +1318,12 @@ between the same two objects, which the builder puts around any `equals` of a cl
 its body into `_equals_unguarded` (`building/equality.spite`). A program that makes no
 handle writes none of it, and a program that never starts calls in a row has no table.
 
+Every function made here or for a program's markup has an answer in `Diagnostics.MadeFunctions`: what a report and an
+error call it (its constructor, the attribute's setter, `copy`), or that it is left out. A new made function is entered
+there, or the test `compiler_made_functions_stand_for_what_is_written` fails; one of the markup without an answer also
+stops the compiler where it is added. A made function's place ends in a tab: `Spite.Fault` doesn't print it, and joins
+the frame with a neighbour of the same text without counting it in `repeated=`.
+
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports
 `Spite.Fault`, the program's settings check `Spite.Settings`, the fallback ring `Spite.Asserts` and the deep copy
 table `Spite.CopyTable` (`standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of

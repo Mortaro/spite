@@ -1,3 +1,5 @@
+var made_functions = Diagnostics.MadeFunctions()
+
 var model = Model.ProgramModel()
 var keys = List<String>()
 var indices = Dictionary<String, Integer>()
@@ -580,7 +582,7 @@ func steps_shown_past_the_drops(steps: List<String>): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step.starts_with("$") and not step_shown.is_empty {
+        if not step.starts_with("$") and not step_shown.is_empty and not shown.contains(step_shown) {
             shown.append(step_shown)
         }
         index = index + 1
@@ -643,7 +645,7 @@ func chain_from(key: String, attribute_key: String, by_name: String): String {
     var index = 1
     while index < steps.count {
         var step_shown = step_shown_after(steps, index)
-        if not step_shown.is_empty {
+        if not step_shown.is_empty and not shown.contains(step_shown) {
             shown.append(step_shown)
         }
         index = index + 1
@@ -1375,7 +1377,7 @@ func chain_to_a_writer(key: String, watched: String): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step_shown.is_empty {
+        if not step_shown.is_empty and not shown.contains(step_shown) {
             shown.append(step_shown)
         }
         index = index + 1
@@ -1472,14 +1474,13 @@ func step_shown_in_a_chain(key: String): String {
     fallback not key.starts_with("$")
     var body = bodies[key]
     if body {
-        var written = body.function.written_name()
-        var owner = body.function.owner
-        var owner_class = model.class_named(owner)
+        var owner_class = model.class_named(body.function.owner)
         if owner_class {
             fallback not library.holds(owner_class.file.path)
-            owner = owner_class.shown
+            return made_functions.shown_as_a_step(body.function, owner_class.file, owner_class.shown)
         }
-        return "'{owner}.{written}'"
+        var written = body.function.written_name()
+        return "'{body.function.owner}.{written}'"
     }
     return "'{key}'"
 }
@@ -1513,6 +1514,10 @@ func call_shown(key: String): String {
     }
     var body = bodies[key]
     if body {
+        var owner_class = model.class_named(body.function.owner)
+        if owner_class {
+            return made_functions.shown_as_a_call(body.function, owner_class.file)
+        }
         var written = body.function.written_name()
         return "'{written}(...)'"
     }

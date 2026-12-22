@@ -75,8 +75,8 @@ reaches the executable either ([compiler.md](compiler.md#every-function-is-check
 
 ### A setter's calls run once after a loop of writes
 
-A loop that writes an attribute again and again (`meter.amount = index` ten times) runs the setter's calls, a live
-piece's `_live_<n>()` among them, once after the loop instead of on every write, when no one could tell: the calls
+A loop that writes an attribute again and again (`meter.amount = index` ten times) runs the setter's calls, the
+braces it runs again among them, once after the loop instead of on every write, when no one could tell: the calls
 only store plain values (constants, locals, attribute reads, comparisons, arithmetic proven to fit) into attributes,
 directly or through setters of the same kind, and the loop between the writes only works on its locals and reads
 nothing those calls write. A piece that builds a text, makes an object, prints or may stop, or a loop that reads what

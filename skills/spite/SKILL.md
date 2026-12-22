@@ -328,8 +328,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   constructor takes arguments has none, so a `fallback` there is an error: answer `T?` or `crash`); answer a `T?` when a
   caller must tell that from a real answer. `crash condition` halts on
   a developer mistake. Neither takes a message: the crash report shows the values, then a `spite.frame` per
-  function on the stack, the ones the compiler writes included (an attribute's getter or setter at the attribute's
-  line, a compiler-written `Json(from:)` or `_attribute_defaults` at its class's file and line 1).
+  function on the stack, named as you wrote it (an attribute's getter or setter at the attribute's line, a tag, brace
+  or attribute default as its constructor at its own line, a compiler-written `Json(from:)` at its class's file and
+  line 1); what the compiler needs only for itself is left out.
   An `if` with no `else` that only returns what a `fallback` would is rewritten into that `fallback` (`fixed:`), its
   condition turned around: `<` becomes `>=` only between whole numbers (`fallback count >= 0 and count <= limit`), and a
   comparison of decimals stays under `not` (`fallback not (scaled > limit)`), since NaN fails every comparison.

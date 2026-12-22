@@ -959,11 +959,11 @@ its read is the error everywhere.
     `spite: the program stopped at path:line in Class.function, site <id> (name=value, ...)`, the path named from
     the program's folder (`shop/orders/cart.spite`), a loaded package's folder or `spite_standard_library://`, never
     where it was built, the function and the values the ones you wrote (a crash inside a tag's block names the
-    constructor, not `_live_in_0`), followed by the
+    constructor), followed by the
     fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back;
     its `earlier=` and `repeated=` counts are `Long`s, so a run taking billions of fallbacks never overflows them)
     and the call chain as `spite.frame` lines, innermost first (walked with the unwind data, so a stop in or under a
-    resumable function also lists the line whose wait stepped it; a function the compiler writes is a frame of its own, at the attribute a getter or setter stands for, the brace a live piece runs again, otherwise its class's file and line 1). Every name and call the condition read is there with its value, whatever its
+    resumable function also lists the line whose wait stepped it; a function the compiler writes is named by what it stands for: a getter or setter at its attribute, a tag, brace or attribute default as the constructor at its own line, once however many functions it became, otherwise its class's file and line 1; one that stands for nothing written is left out). Every name and call the condition read is there with its value, whatever its
     shape: `crash record or cooked.count > 2` reports `record is null, cooked.count=1`; a part an `and` or `or`
     skipped is left out. Then come the other texts, numbers and enums in scope (parameters, locals, the object's
     attributes). The condition is not on the line: open the line it names; the position identifies each value, and
@@ -1285,7 +1285,7 @@ its read is the error everywhere.
   instance as where it was named: `.name` is always its declaration's name. A walk
   over `Monster.attributes` hands `AttributeDeclaration`s and a walk over `troll.attributes` hands
   `Attribute`s; a parameter of the other kind is an error. Neither lists the state the compiler writes for a class's
-  tags (`_live_site_box_3`, `_live_reload`), in any build. A declaration answers `.owner_class`, the class that
+  tags, in any build. A declaration answers `.owner_class`, the class that
   declares the attribute or function (`Shelf<Box>` for a generic copy, the reopened class for a reopening's function), beside `.class`, the class it holds; a bound attribute
   answers it through `.declaration.owner_class`, and an attribute typed by a union or a `type` answers a `Spite.Class` named after it (`Readout`, `Labeled`). An object literal made for a `type` reports that type as its `.class` (`var shown: Labeled = {label: "a"}`, then `shown.class` is `Labeled`); one with nothing to say its type is named by its members, `{ x: Integer, y: Integer }`.
 - A class whose file starts with a `singleton` line has one instance: `Journal()` always returns it. A
@@ -1369,7 +1369,7 @@ its read is the error everywhere.
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
   (`'box': <Cube />`, `'box': return <Cube size={2} />`) is one statement.
 - In such a constructor, code whose result reaches a tag is live: it runs again when something it read is written,
-  and nothing else in the constructor does. A brace a top-level tag sets runs again as `_live_<n>()`, called from the
+  and nothing else in the constructor does. A brace a top-level tag sets runs again, called from the
   setter of each attribute of the component it reads (written where the class has none); a local it reads joins it
   with every top-level line that gave it a value before the tag. It also follows another object's attributes
   (`{item.name}`, `{item.owner.title}`: only the program's classes some piece reads get a hidden `Observer<String>`
@@ -1383,8 +1383,8 @@ its read is the error everywhere.
   order = ["red"]` is a `List<String>`, `var full = Thing.Full()` what `Full` answers), and a write runs the pieces. An `if`,
   `while` or `switch` that writes tags (top level, or among a top-level tag's children) is a live block: it runs again
   as a whole and its tags take their place among the parent's children again (among a tag's children, the whole
-  passed list is handed to it again through its `children` setter, from the list the component keeps,
-  `_live_passed_<tag>`), each matched to the last run's objects
+  passed list is handed to it again through its `children` setter, from the list the component keeps),
+  each matched to the last run's objects
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
   made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
   dropped with `parent = null`. A write runs the pieces it reaches inside the write, before the next line, in every
@@ -1411,7 +1411,7 @@ its read is the error everywhere.
   call answering a number, text or `Boolean` (`points_left().absolute`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
-  was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never a generated `_live_` name. A `{list}` on its own
+  was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never one the compiler made; an error elsewhere whose way goes through tags says `the markup at shelf.spite:6`. A `{list}` on its own
   line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
   are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written)
@@ -1451,7 +1451,7 @@ its read is the error everywhere.
 - In such a tree a wrapper writes `{children}` where the children written inside its tag go; `children` is declared
   nowhere and no `set_children` is written. The compiler adds `_children_passed` (a `Function<Wrapper, Spite.Tree.Placed, Spite.Tree.Placed?, List<Spite.Tree.Placed>>?`)
   and its setter, and the tag does not make its children: it hands a function of the writing component that makes
-  them (`orbit_9.children = _children_of_orbit_9`), and the brace calls it with its own object and places each object
+  them, and the brace calls it with its own object and places each object
   it answers there, so the children are made at the brace and their `parent` is the brace's tag. Props keep the
   writer's scope and re-run on every object made from the tag, by every brace (until its brace drops it); a
   constructor local they read is given again in the function, and a local given inside a block (a loop's counter) is

@@ -494,7 +494,7 @@ board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler ca
 
 ### An error in a live piece names its line
 
-Errors and crashes in a brace name the line where you wrote it.
+Errors and crashes in a brace name the line where you wrote it. An error elsewhere whose way goes through your tags says `the markup at shelf.spite:6`.
 
 ### A live block among the children
 
