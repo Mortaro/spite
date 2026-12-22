@@ -65,13 +65,42 @@ func read_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: read_crash(statement)
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: read_expression(statement.folder)
         AbstractSyntaxTree.Shapes.Statements.Block: read_block(statement)
-        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_expression(statement.value)
-        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_expression(statement.value)
-        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_expression(statement.value)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_with_tags(statement.value, statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_with_tags(statement.value, statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_with_tags(statement.value, statement.markup)
     }
     found.expressions_after = expressions.count()
     found.statements_after = statements.count()
     statement_place = outer_place
+}
+
+func read_with_tags(value: Compiler.Expression?, markup: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    read_expression(value)
+    read_element(markup)
+}
+
+# ../../../../documentation/markup.md#how-it-is-written
+func read_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    element.written_attributes.each(read_prop)
+    element.children.each(read_child)
+}
+
+func read_prop(prop: AbstractSyntaxTree.Shapes.Markup.Attribute) {
+    line = prop.line
+    read_expression(prop.value)
+}
+
+# ../../../../documentation/markup.md#how-it-is-written
+func read_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    line = child.line
+    read_element(child.element)
+    read_expression(child.expression)
+    fallback child.statement
+    var outer = holder
+    holder = null
+    read_statement(child.statement)
+    holder = outer
 }
 
 func read_assert(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement) {

@@ -398,7 +398,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:
   name the inner choice in a function. A live piece
   only reads: a brace or live block that assigns an attribute, writes through one or changes a list it holds is
-  refused (write in a handler). See the markup section of [reference.md](reference.md).
+  refused (write in a handler). The fixer reaches props, braces and statements among tags like any other code
+  (`text={"hello " + name}` is written `text="hello {name}"`). See the markup section of [reference.md](reference.md).
 - A comment is one line outside functions and nothing but a link to a markdown heading, relative or
   `https://github.com/<owner>/<repository>/blob/master/<page>.md#<anchor>`. Function bodies hold no
   blank lines: name the part and call it. A `# ` after a tag or on its own line among a tag's children is a comment

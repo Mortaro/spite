@@ -1286,7 +1286,7 @@ fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with
 (`<Ui.Image />`) and none before an opening tag's `>` (`<Ui.Text>`), whichever way it was written; `name="text"` and
 `name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and by those
 found after building in every function or attribute that reads the same as written: the file is read again from its
-text, that declaration takes the fix and the tags elsewhere stay tags. So a type a literal already says
+text, that declaration takes the fix and the tags elsewhere stay tags. A fix found while reading reaches the code inside the tags as it reaches any other code: a prop, a brace and a statement among the tags, so `<Label text={"hello " + name} />` is written `<Label text="hello {name}" />`; a statement that stands among the tags has no block around it, so a fix that would add, move or remove a statement beside it leaves it as it is. So a type a literal already says
 (`var scale: Float = 1`), `<>` on a class that is not generic, a number a preset spells digit for digit and a
 suggested type are written in a file with tags as anywhere else, wherever the declaration they sit in holds no tag,
 and so are the fixes inside such a function: a local nothing reads, which making does nothing, is removed (`fixed:
