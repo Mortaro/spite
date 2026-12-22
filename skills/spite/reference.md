@@ -472,7 +472,7 @@ its read is the error everywhere.
   `angle.sine()`); vectors, matrices and quaternions take their angles as numbers in radians. `square_root()` is one instruction and
   the rest are the standard library's own Spite code, the same bits on every system (no C runtime); do not write your own `sine` or square root from a series. Constants are presets, called on the
   class: `Float.Pi()`, `Float.Tau()`, `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()`, `Smallest()` (the most
-  negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.Pi` and `Float.Pi` are rewritten to `Float.Pi()`,
+  negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.Pi` is rewritten to `Float.Pi()`,
   `fixed:`, while a value's function called on the class, `Float.square_root()`, is an error). Nothing halts: `(-1.0).square_root()` is
   `nan`, and `nan` passes on through `minimum`, `maximum` and `clamp` (`nan.minimum(0.0)` is `nan`).
 - Everything that is not a number, a `Boolean` or an enum value is a reference: passing, assigning and storing share
