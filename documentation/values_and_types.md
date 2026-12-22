@@ -1195,7 +1195,8 @@ func RoleNumberTwice() {
 
 A tagged union. A `switch` must cover every member, and narrows the value inside each case; when every member
 shares a function/attribute of the same shape, it can be called directly on the union value without a
-`switch` at all (duck-typed, the same way a `type` is; see below).
+`switch` at all (duck-typed, the same way a `type` is; see below). A member may be a generic with its types written,
+`Dictionary<String, Integer>`, and a `switch` names it the same way.
 
 A union is declared in the class that consumes it, and another class names it through that class (`Shelter.Pet`,
 [classes and files](classes_and_files.md#naming-another-classs-union-or-type)); it does not declare a copy of its own.
