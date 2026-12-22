@@ -39,6 +39,8 @@ change is checked by the tests it touches and not by one long run of everything.
                                               .functions must be the same bytes (optional, empty)
     tests/<name>/measures_the_build.txt       why the program answers differently in a development build, and in
                                               which lines (optional, read by `--both` only)
+    tests/<name>/runs_in_one_build.txt        why there is nothing to compare between two builds (optional, read by
+                                              `--both` only)
     conformance/<name>/<name>.spite           a program that must fail to compile
     conformance/<name>/expected_errors.txt    the errors it must fail with, word for word
 
@@ -75,7 +77,8 @@ it, so a run never finds what the run before left there (a source the compiler a
 something still holds is asked for again for ten seconds, after its compile server was told to stop, since a server
 outlives the program it served, and so does the server of a program that the test itself started inside its copy. A test
 that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
-folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
+folder in `.copies` that is no test's before it starts, and fails when a run leaves one: a `LEFT BEHIND` line names the
+folder, and it is counted apart, so the tests that passed and failed add up to the tests that ran. A test that uses this folder's
 `.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
 
 ### Output that is no text
@@ -198,6 +201,12 @@ program starts, the judging proofs' included (D4671).
   alone, only the exit codes are compared: use that only where no line can be named.
 
 A program that answers differently for any other reason has found a bug in the compiler, never a test to declare.
+
+### A test about one build
+
+A program that waits for its own reload, or that prints which build it is, has no second build to compare with. Its
+`runs_in_one_build.txt` says why, and `--both` passes over it and prints how many it passed over. A program that only
+runs with `--hot-reload` in its `flags.txt` is still compared, since a release build must answer the same.
 
 ### A fixed program is compiled again
 

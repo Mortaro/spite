@@ -40,6 +40,8 @@ var runner_folder = ""
 var running = List<Child>()
 var waiting = List<String>()
 var started_count = 0
+var of_one_build = 0
+var left_behind = 0
 
 var _refused_mark = "refused for Linux:"
 var _ran_mark = "exit code"
@@ -83,6 +85,9 @@ func Runner() {
     if environment.linux {
         named = only_tests(named)
     }
+    if environment.both {
+        named = compared_in_both_builds(named)
+    }
     write_the_documentation(named)
     waiting = named
     if is_the_whole_suite {
@@ -100,9 +105,15 @@ func Runner() {
             "{passed} built for Linux into {linux_folder}, {refused_for_linux} refused for Linux, {failed} failed",
         )
     } else {
+        if of_one_build > 0 {
+            console.print("{of_one_build} not compared: each one's runs_in_one_build.txt says why")
+        }
         console.print("{passed} passed, {failed} failed")
     }
-    if failed > 0 {
+    if left_behind > 0 {
+        console.print("{left_behind} left behind in {copies_folder}, which fails the run and is no test")
+    }
+    if failed > 0 or left_behind > 0 {
         program.exit(1)
     }
 }
@@ -263,10 +274,10 @@ func refuse_what_is_beside_the_copies() {
     var index = 0
     while index < beside.count() {
         var name = beside[index]
-        fail(
-            "{copies_folder}/{name}",
-            "it is no test's copy, so the next run would find it: a test writes inside its own copy (Build().program)",
+        console.print(
+            "LEFT BEHIND {copies_folder}/{name}: it is no test's copy, so the next run would find it: a test writes inside its own copy (Build().program)",
         )
+        left_behind = left_behind + 1
         index = index + 1
     }
 }
@@ -359,6 +370,23 @@ func add_named(named: List<String>, pattern: String) {
 
 func last_failures(): List<String> {
     return lines_in(failures_file)
+}
+
+# ../README.md#a-test-about-one-build
+func compared_in_both_builds(folders: List<String>): List<String> {
+    var compared = List<String>()
+    var index = 0
+    while index < folders.count() {
+        var folder = folders[index]
+        var reason = file_at("{folder}/runs_in_one_build.txt")
+        if reason.exists() {
+            of_one_build = of_one_build + 1
+        } else {
+            compared.append(folder)
+        }
+        index = index + 1
+    }
+    return compared
 }
 
 # ../README.md#the-same-answers-in-both-builds
