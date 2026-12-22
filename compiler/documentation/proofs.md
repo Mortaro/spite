@@ -3139,6 +3139,29 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   runs later.
 - **Checked by**: tests/fused_chain_changes_its_list.
 
+### What still switches an optimisation off for the whole program
+
+One thing somewhere in a program should cost only what it can reach (mortaro/spite#1144). These still give up
+everywhere, each for a reason:
+
+- [A function only one thread runs](#a-function-only-one-thread-runs-counts-plainly): a `ForeignCallback`, or started
+  work nothing joins. C's thread runs beside the program's thread at any moment, so no function is known to run
+  alone; the counts of the classes the callback never reaches are plain all the same.
+- [A copy nothing changes](#a-copy-nothing-changes-is-the-original): a call that waits and is started, since a join
+  anywhere may let it run on; and a `===` on a union or a shape, or a `Dictionary` keyed by one, since it may ask
+  which object any member is.
+- [A class object is static data](#a-class-object-is-static-data-where-no-drop-at-exit-can-see-it): a `drop()` that
+  asks the class of a value held as a union or a shape. Which class object it reads is known only while running, and
+  the order those are let go in at exit is what the `drop()` could see.
+- [A text is written only while nothing else holds it](#a-text-is-written-only-while-nothing-else-holds-it): one text
+  written while something else may hold it. The same bytes in the program's data answer every read of a literal, so
+  one unknown write could change any of them. Only the library and a program that reopens `String` can write so.
+- A singleton read in a loop is made before it
+  ([optimizations.md](optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again)): one `drop()` of the
+  program's own. Making a singleton earlier changes the order singletons are let go at exit, which a `drop()` may see.
+- [A class word nothing reads](optimizations.md#a-class-word-nothing-reads-is-left-out): more than 30,000 classes, the
+  most the word has room to number.
+
 ### Which singletons another thread reaches
 
 - **Status**: built.
