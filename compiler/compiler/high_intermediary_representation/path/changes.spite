@@ -1,9 +1,9 @@
-# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 
 var writes = Writes()
 var words = CalledWords()
 var lists = Building.ShrunkLists()
-var effect: PathChange? = null
+var effect: Change? = null
 var asked_getters = List<AskedGetter>()
 var item_places = List<String>()
 var item_keys = List<List<String>>()
@@ -12,12 +12,12 @@ var list_attributes = List<Model.AttributeModel>()
 var read_attributes = List<Model.AttributeModel>()
 var is_a_let_go = false
 var let_go_text = ""
-var getters: PathGetters
+var getters: Getters
 var assignments: Assignments
 var model: Model.ProgramModel
 var read: NarrowedRead
 
-func PathChanges(starting_read: NarrowedRead, starting_assignments: Assignments, starting_model: Model.ProgramModel) {
+func Changes(starting_read: NarrowedRead, starting_assignments: Assignments, starting_model: Model.ProgramModel) {
     read = starting_read
     assignments = starting_assignments
     model = starting_model
@@ -45,7 +45,7 @@ func gather_the_items() {
     }
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func gather_the_getters() {
     var every = getters.every_getter()
     var index = 0
@@ -61,7 +61,7 @@ func gather_the_getters() {
     }
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func ask_a_getter(key: String, name: String) {
     if not getters.is_a_library_item_reader(key) and assignments.may_have_an_effect(key) {
         note_an_effect(name)
@@ -75,13 +75,13 @@ func ask_a_getter(key: String, name: String) {
 
 func note_an_effect(name: String) {
     fallback not effect
-    var found = PathChange(-1, 'getter_with_an_effect')
+    var found = Change(-1, 'getter_with_an_effect')
     found.getter_name = name
     effect = found
 }
 
-# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
-func change_at(index: Integer): PathChange? {
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func change_at(index: Integer): Change? {
     var value = read.calls[index]
     crash value
     var change = shrunk_list(index, value)
@@ -100,8 +100,8 @@ func change_at(index: Integer): PathChange? {
     return change
 }
 
-# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func shrunk_list(index: Integer, value: Compiler.Value): PathChange? {
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func shrunk_list(index: Integer, value: Compiler.Value): Change? {
     fallback not read.watched_lists.is_empty
     if assignments.value_may_shrink(value, list_keys) {
         var called = assignments.shrink_shown(list_keys)
@@ -127,27 +127,27 @@ func shrunk_list(index: Integer, value: Compiler.Value): PathChange? {
     return null
 }
 
-func shrunk_by(index: Integer, called: String): PathChange {
-    var change = PathChange(index, 'shrunk')
+func shrunk_by(index: Integer, called: String): Change {
+    var change = Change(index, 'shrunk')
     change.called = called
     return change
 }
 
-func renewed_list(index: Integer): PathChange {
+func renewed_list(index: Integer): Change {
     if writes.is_through_another_name(read, index) {
         return shrunk_by(index, "a write through another object")
     }
     return shrunk_by(index, "this write")
 }
 
-# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
-func moved_item(index: Integer, value: Compiler.Value): PathChange? {
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func moved_item(index: Integer, value: Compiler.Value): Change? {
     var place = 0
     while place < item_keys.count {
         var watched = item_keys[place]
         var called = mover_shown(index, value, watched)
         if not called.is_empty {
-            var change = PathChange(index, 'moved')
+            var change = Change(index, 'moved')
             var shown = item_places[place]
             crash shown.class == String
             change.changed = shown
@@ -170,8 +170,8 @@ func mover_shown(index: Integer, value: Compiler.Value, watched: List<String>): 
     return ""
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func changed_getter(index: Integer, value: Compiler.Value): PathChange? {
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func changed_getter(index: Integer, value: Compiler.Value): Change? {
     fallback not writes.stores_a_present_item(read, value)
     var place = 0
     while place < asked_getters.count {
@@ -186,14 +186,14 @@ func changed_getter(index: Integer, value: Compiler.Value): PathChange? {
     return null
 }
 
-func change_of_a_getter(index: Integer, value: Compiler.Value, getter: AskedGetter): PathChange? {
+func change_of_a_getter(index: Integer, value: Compiler.Value, getter: AskedGetter): Change? {
     fallback not words.is_the_call(value, getter.key)
     var asked = getter.asked_attributes
     var written = writes.attribute_a_getter_reads(read, index, asked)
     if written {
         return getter_changed_by(index, "this write", written.name)
     }
-    var moved: PathChange? = null
+    var moved: Change? = null
     var place = 0
     while place < asked.count {
         var attribute = asked[place]
@@ -209,23 +209,23 @@ func change_of_a_getter(index: Integer, value: Compiler.Value, getter: AskedGett
     return moved
 }
 
-func getter_changed_by(index: Integer, called: String, changed: String): PathChange {
-    var change = PathChange(index, 'getter_changed')
+func getter_changed_by(index: Integer, called: String, changed: String): Change {
+    var change = Change(index, 'getter_changed')
     change.called = called
     change.changed = changed
     return change
 }
 
-# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
-func getter_moved_by(index: Integer, called: String): PathChange {
-    var change = PathChange(index, 'getter_moved')
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func getter_moved_by(index: Integer, called: String): Change {
+    var change = Change(index, 'getter_moved')
     change.called = called
     return change
 }
 
-func written_step(index: Integer): PathChange? {
+func written_step(index: Integer): Change? {
     fallback writes.undoes(read, index, model)
-    var change = PathChange(index, 'written_again')
+    var change = Change(index, 'written_again')
     if writes.is_through_another_name(read, index) {
         change.kind = 'written_elsewhere'
     }
@@ -233,13 +233,13 @@ func written_step(index: Integer): PathChange? {
     return change
 }
 
-# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func assigned_step(index: Integer, value: Compiler.Value): PathChange? {
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func assigned_step(index: Integer, value: Compiler.Value): Change? {
     var place = 0
     while place < read_attributes.count {
         var attribute = read_attributes[place]
         if may_assign_there(index, value, attribute) {
-            var change = PathChange(index, 'assigned')
+            var change = Change(index, 'assigned')
             change.changed = attribute.name
             change.called = assigner_shown(value, attribute)
             return change
@@ -262,7 +262,7 @@ func assigner_shown(value: Compiler.Value, attribute: Model.AttributeModel): Str
     return "{called}, through {chain},"
 }
 
-# ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func may_assign_there(index: Integer, value: Compiler.Value, attribute: Model.AttributeModel): Boolean {
     is_a_let_go = false
     if assignments.value_may_assign(value, attribute) {

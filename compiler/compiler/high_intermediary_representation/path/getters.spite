@@ -1,19 +1,19 @@
-# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
 
 var asked = List<Values.ShapeCall>()
 var getters_behind_a_type = List<Model.FunctionModel>()
 var getters_of_a_class = List<Model.FunctionModel>()
 var asks_the_item_readers = false
-var path_parts = PathParts()
+var path_parts = Parts()
 var lists = Building.ShrunkLists()
 var library = Mapping.LibraryFile()
 var model: Model.ProgramModel
 
-func PathGetters(starting_model: Model.ProgramModel) {
+func Getters(starting_model: Model.ProgramModel) {
     model = starting_model
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func gather(way: Compiler.Value?) {
     fallback way
     if way.class == Values.Call {
@@ -41,13 +41,13 @@ func note_a_getter(call: Values.Call) {
     getters_of_a_class.append(call.function)
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func is_an_item_reader(function: Model.FunctionModel): Boolean {
     fallback function.name == "get_at" and not lists.holds_items(function.owner)
     return function.owner != "String" and function.owner != "Buffer"
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func is_a_library_item_reader(getter: String): Boolean {
     fallback getter.ends_with(".get_at")
     var owner = item_reader_owner(getter)
@@ -66,7 +66,7 @@ func is_in_the_library(class_key: String): Boolean {
     return library.holds(owner.file.path)
 }
 
-# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func attributes_behind(
     read: NarrowedRead,
     getter: String,
@@ -104,7 +104,7 @@ func every_getter(): List<Model.FunctionModel> {
     return every
 }
 
-# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
 func ask_the_fillers(call: Values.ShapeCall) {
     fallback call.arguments.is_empty or asks_the_item_readers and call.member.name == "get_at"
     asked.append(call)
@@ -117,7 +117,7 @@ func ask_the_fillers(call: Values.ShapeCall) {
     }
 }
 
-# ../../documentation/proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+# ../../../documentation/proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func gather_the_copied_fits(fits: List<String>) {
     var index = 0
     while index < asked.count {
@@ -143,7 +143,7 @@ func ask(class_key: String, call: Values.ShapeCall) {
     getters_behind_a_type.append(getter)
 }
 
-# ../../../documentation/values_and_types.md#what-fits-a-type
+# ../../../../documentation/values_and_types.md#what-fits-a-type
 func getter_of(class_key: String, member: Model.FunctionModel): Model.FunctionModel? {
     var owner = model.class_named(class_key)
     fallback owner
