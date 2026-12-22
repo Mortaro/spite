@@ -39,9 +39,8 @@ func judge(built: HighIntermediaryRepresentation.HighFunction) {
 
 func does_nothing(function: Model.FunctionModel): Boolean {
     var key = function.key()
-    var known = judged[key]
-    if known {
-        return known
+    if judged.contains(key) {
+        return judged[key] == true
     }
     judged[key] = false
     var built = bodies[key]
@@ -54,9 +53,7 @@ func does_nothing(function: Model.FunctionModel): Boolean {
 
 func can_be_left_out(function: Model.FunctionModel): Boolean {
     fallback not function.is_a_constructor() and not kept_names.contains(function.name)
-    if program.entry and program.entry.key() == function.key() {
-        return false
-    }
+    fallback not program.entry or program.entry.key() != function.key()
     return function.has_a_body()
 }
 
