@@ -57,7 +57,7 @@ func fixed_a_binary(
     if not operators.is_a_class_test(binary) {
         return binary
     }
-    if asks_presence(context, values, operators, binary) {
+    if asks_presence_behind_its_links(context, values, operators, binary) {
         return binary
     }
     var known = rule.check_a_known_class_compared(context, binary, values)
@@ -94,15 +94,23 @@ func narrow_by_the_left(
     var facts_state = HighIntermediaryRepresentation.Building.StatementsState()
     facts_state.start_from(context)
     var facts = HighIntermediaryRepresentation.Building.Statements(facts_state)
-    facts.state.facts_paths = List<String>()
-    facts.state.facts_types = List<Model.Type>()
-    if binary.operator == 'and' {
-        facts.read_facts(binary.left)
-    } else {
-        facts.read_a_negated_fact(binary.left)
-    }
-    context.scope.enter()
-    facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
+    facts.narrow_by_the_left(binary)
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func asks_presence_behind_its_links(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    operators: HighIntermediaryRepresentation.Building.Operators,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    var kept = context.pending
+    context.pending = List<Compiler.Statement>()
+    operators.enter_the_links_of(binary)
+    var asks = asks_presence(context, values, operators, binary)
+    context.scope.leave()
+    context.pending = kept
+    return asks
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class

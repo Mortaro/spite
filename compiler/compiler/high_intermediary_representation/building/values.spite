@@ -736,11 +736,12 @@ func union_shape_of(union_type: Model.Type, name: String): Model.ShapeModel {
     var made = Model.ShapeModel(key, united.name)
     var fillers = context.program.fillers_of(key)
     var member: Model.FunctionModel? = null
+    var holders = classes_holding(united, name)
     var index = 0
     while index < united.members.count {
         var held = united.members[index]
         var model = context.class_of(held)
-        var answered = member_answered_by(model, name, shown)
+        var answered = member_answered_by(model, name, shown, holders)
         if not member {
             member = answered
         }
@@ -751,6 +752,22 @@ func union_shape_of(union_type: Model.Type, name: String): Model.ShapeModel {
     made.members.append(member)
     context.program.shapes[key] = made
     return made
+}
+
+# ../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func classes_holding(united: Model.UnionModel, name: String): List<String> {
+    var holders = List<String>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        var model = context.class_of(held)
+        var getter = model.function_named("get_{name}")
+        if model.attribute_named(name) or model.function_named(name) or getter {
+            holders.append(model.shown)
+        }
+        index = index + 1
+    }
+    return holders
 }
 
 # ../../../../documentation/values_and_types.md#a-function-every-member-has-is-called-on-the-union
@@ -841,7 +858,12 @@ func need_a_copy(filler: Model.Type, name: String, shape: Model.ShapeModel) {
     context.need(function)
 }
 
-func member_answered_by(model: Model.ClassModel, name: String, shown: String): Model.FunctionModel {
+func member_answered_by(
+    model: Model.ClassModel,
+    name: String,
+    shown: String,
+    holders: List<String>,
+): Model.FunctionModel {
     var attribute = model.attribute_named(name)
     if attribute {
         var is_an_attribute = true
@@ -872,7 +894,7 @@ func member_answered_by(model: Model.ClassModel, name: String, shown: String): M
         asked = model.shown
     }
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
-    var unknown_member_answer = unknown_member.check_a_function(context, getter, asked, name)
+    var unknown_member_answer = unknown_member.check_a_union_member(context, getter, asked, name, holders)
     context.tell(unknown_member_answer)
     var answer: Model.Type? = Model.Type('nothing', "")
     if getter {

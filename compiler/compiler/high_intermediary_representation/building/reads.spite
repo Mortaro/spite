@@ -153,7 +153,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var getter_name = getter_names.getter_of(identifier.name)
     var getter = context.current_class.function_named(getter_name)
     if getter and getter.parameters.is_empty and getter.answer {
-        return own_getter_read(getter)
+        return getter_read(getter, literals.this_value(), "this.{identifier.name}")
     }
     if identifier.is_a_class_name {
         var named_type = types_as_values.type_named_as_a_value(identifier)
@@ -210,14 +210,6 @@ func own_getter_of(name: String): Model.FunctionModel? {
         return getter
     }
     return templates.member_template_of(context.current_class, getter_name)
-}
-
-func own_getter_read(getter: Model.FunctionModel): Compiler.Value {
-    var literals = Literals(context, values)
-    var calls = Calls(context, values)
-    var no_written = List<Compiler.Expression>()
-    var own = literals.this_value()
-    return calls.called(getter, own, no_written)
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads

@@ -77,7 +77,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### Narrowing a `T?`
 
 - **Status**: built.
-- **Rule**: only a call-free name or path narrows, for every fact a condition proves (presence, a class, a count, a bound): a path holding a call anywhere (`thing.pop().held`, `items[next()]`) narrows nothing, since writing it again calls again, except the list of a `[]` read (`crash Store<$item>().values[index]`), whose proven read still tests what it finds; `if` narrows its block and not its `else`; `fallback` and `crash`
+- **Rule**: only a call-free name or path narrows, for every fact a condition proves (presence, a class, a count, a bound): a path holding a call anywhere (`thing.pop().held`, `items[next()]`) narrows nothing, since writing it again calls again, except the list of a `[]` read (`crash Store<$item>().values[index]`), whose proven read still tests what it finds; `if` narrows its block, and its `else` by the opposite of the condition ([An `else` starts with the opposite of its condition](#an-else-starts-with-the-opposite-of-its-condition)); `fallback` and `crash`
   narrow the rest of the block; `while` narrows its body; a `switch` `T:` case narrows its case; one check narrows
   every link of the path before it. It tests presence, never the value
   ([failure.md](../../documentation/failure.md#nothing-fails-silently),
@@ -88,11 +88,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
-  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
+  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, for the plain check and the class test alike, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
-- **Checked by**: tests/path_narrowing, tests/present_zero, tests/nullable_narrowing, tests/narrowed_path_kept,
+- **Checked by**: tests/path_narrowing, tests/a_class_test_proves_its_links, tests/present_zero, tests/nullable_narrowing, tests/narrowed_path_kept,
   tests/narrowed_read_local, tests/while_narrows, tests/nullable_switch_null_case; conformance/store_through_nullable,
   conformance/path_narrow_else, conformance/sibling_path_unnarrowed, conformance/maybe_boolean_conditions,
   conformance/null_comparison, conformance/call_path_after_if_does_not_narrow,
@@ -104,13 +104,15 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built, wider than the old rule.
 - **Rule**: each side of an `and` holds where the whole holds, and later sides see the earlier ones narrowed; the
   right side of an `or` sees the left side's opposite. This holds in every condition, `while` and a plain
-  expression included, and a `while` body starts with every side of its `and` narrowed. No side of an `or` narrows
+  expression included, and in what a `crash` reports, and a `while` body starts with every side of its `and` narrowed, a class test of a
+  union or a `type` included (`while tree.class == Branch and tree.inner`), until the body assigns the name. No side of an `or` narrows
   where the whole holds ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: one line proves several reads (`if node and node.ready`).
 - **Falls back**: the sides are tested in order, so a later side is never read unproven.
 - **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `loops.spite` (`read_a_present_side`),
-  `operators.spite` (`logic_value`, `right_condition_of`).
-- **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows;
+  `operators.spite` (`logic_value`, `right_condition_of`), `reports.spite` (`held_after_the_left`).
+- **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows,
+  tests/a_crash_asks_a_class_behind_a_link, tests/while_walks_down_a_union;
   conformance/while_or_proves_nothing, conformance/while_and_or_proves_nothing,
   conformance/while_and_inner_or_proves_nothing, conformance/while_and_not_proves_nothing,
   conformance/while_and_proves_nothing_after_the_loop, conformance/while_and_attribute_written_in_the_body,
@@ -150,6 +152,23 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `note_the_leaving_if`), `endings.spite` (`always_leaves`), `ranges.spite` (`prove_an_if`).
 - **Checked by**: tests/leaving_if, tests/returning_branch_proof, tests/control_switch_leaving_narrows,
   tests/leaving_or_narrows, tests/leaving_count_side; conformance/leaving_if_proves_nothing.
+
+### An `else` starts with the opposite of its condition
+
+- **Status**: built (mortaro/spite#1213, D5316).
+- **Rule**: an `else`, an `else if`'s condition included, starts with what is so when the condition is false, read as
+  after an [`if` that leaves](#an-if-that-leaves-proves-the-rest): each `or` side written `not path` narrows that path
+  with the sides before it narrowed, `path.class == Null` narrows `path`, and other sides turned around prove `[]`
+  reads. A denied `and` proves nothing, since either side may be the false one. What the `then` calls or writes
+  never reaches the `else`; a call later in the condition, and a write or a call in the `else`, undo a proof as anywhere.
+- **Buys**: `if not one or not one.animal { ... } else { one.animal.name }` needs no second check.
+- **Falls back**: the `else` stays unproven, and a read of it is refused. A check of what the `else` starts with is a
+  repeat, told or removed like any other.
+- **Lives in**: embedded, `ifs.spite` (`open_the_other_branch`, `narrow_by_the_denied_condition`), `statements.spite`
+  (`read_what_is_denied`).
+- **Checked by**: tests/an_else_starts_with_the_opposite, tests/a_condition_proves_presence_for_what_follows;
+  conformance/an_else_after_an_and_proves_nothing, conformance/a_write_in_an_else_undoes_what_it_starts_with,
+  conformance/path_narrow_else.
 
 ### Assigning undoes a proof
 
@@ -274,8 +293,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A getter narrows while it only reads
 
 - **Status**: built (mortaro/spite#370).
-- **Rule**: a path read through a getter (`thing.reading` running `get_reading()`) is narrowed by a check like an
-  attribute, and each read runs the getter again. A getter that reaches a write of any attribute, or a foreign call,
+- **Rule**: a path read through a getter (`thing.reading` running `get_reading()`, or `reading` alone in its own
+  class) is narrowed by a check like an attribute, and each read runs the getter again. A getter that reaches a write of any attribute, or a foreign call,
   may change what it answers, so a read of it after the check is refused. One that only reads keeps the proof
   until a call or a write between the check and the read may assign an attribute it reads, followed as in
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change). `if`, `while`, `crash`, `fallback`
@@ -296,7 +315,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/getter_with_an_effect_after_if, conformance/getter_with_an_effect_after_while,
   conformance/getter_with_an_effect_after_crash, conformance/getter_with_an_effect_after_fallback,
   conformance/getter_with_an_effect_after_switch, conformance/getter_read_after_a_call_that_changes_it,
-  conformance/getter_read_after_a_write_that_changes_it.
+  conformance/getter_read_after_a_write_that_changes_it, conformance/a_getter_of_its_own_class_with_an_effect,
+  conformance/a_getter_of_its_own_class_after_a_write.
 
 ### A call through a function value reaches what flows into it
 

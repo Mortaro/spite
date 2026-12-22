@@ -42,8 +42,9 @@ func opened_else_if(
 ): ElseIfLink {
     var statements = Statements(state)
     crash statement.else_branch
-    open_the_other_branch(then_start)
+    open_the_other_branch(statement, then_start)
     var block = statements.open_a_block(statement.else_branch.line)
+    narrow_by_the_denied_condition(statement)
     var opened = statements.open_the_statements(statement.else_branch.statements)
     state.context.block_index = 0
     if statements.is_the_programs_code() {
@@ -70,20 +71,34 @@ func close_an_else_if(link: ElseIfLink) {
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func other_branch_of(
-    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
     then_start: Integer,
     then_branch: HighIntermediaryRepresentation.Statements.Block,
 ): HighIntermediaryRepresentation.Statements.Block {
     var statements = Statements(state)
-    open_the_other_branch(then_start)
-    var made = statements.block_of(written)
+    crash statement.else_branch
+    open_the_other_branch(statement, then_start)
+    var block = statements.open_a_block(statement.else_branch.line)
+    narrow_by_the_denied_condition(statement)
+    statements.build_all(statement.else_branch.statements)
+    var made = statements.closed_block(block)
     close_the_other_branch(then_branch, made)
     return made
 }
 
-func open_the_other_branch(then_start: Integer) {
+func open_the_other_branch(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, then_start: Integer) {
+    var statements = Statements(state)
     state.context.scope.start_the_other_branch()
     state.context.enter_the_other_branch(then_start)
+    statements.read_what_is_denied(statement.condition)
+}
+
+# ../../../documentation/proofs.md#an-else-starts-with-the-opposite-of-its-condition
+func narrow_by_the_denied_condition(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    var statements = Statements(state)
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.stamp_the_facts_before_a_call()
+    statements.note_one_check(state.facts_paths, "the 'else' of the 'if' on line {statement.line}")
 }
 
 func close_the_other_branch(

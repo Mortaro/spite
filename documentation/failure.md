@@ -80,6 +80,7 @@ There is one rule, and every form below follows it.
 | Written | When it is null |
 |---|---|
 | `if value { } else { }` | runs the `else`; inside the `{ }`, `value` is a `T` |
+| `if not value { } else { }` | runs the block; inside the `else`, `value` is a `T` |
 | `fallback value` | the function answers "nothing" (below); after it, `value` is a `T` for the rest of the block |
 | `if not value { return ... }` | the block runs and leaves; after it, `value` is a `T` for the rest of the block |
 | `crash value` | the program halts; after it, `value` is a `T` |
@@ -250,7 +251,9 @@ a write to the narrowed path itself included, and in a loop no next pass reads i
 still undoes the proof. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about
 `rack.item` when `clear` may write it, while `if clear(rack) and rack.item` does. So does a call earlier in the
 same statement: `var sum = clear_count(rack) + rack.item.number` reads `rack.item` after the call, and is refused.
-A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`.
+A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`, and it
+starts with the opposite of the condition: past `if not one or not one.animal { } else {`, both `one` and `one.animal`
+are there. The `else` of an `and` starts with nothing new, since either side may be the false one.
 
 Proving it again is a check like any other: `fallback`, `crash` or `if` on the same path after that line tests the value at run time and narrows it again. With nothing that undoes the proof between, the same check is a repeat, and the compiler removes it.
 
@@ -1156,9 +1159,9 @@ the condition is never run twice: its answer is kept for the check and for the r
 skipped never ran, so it is left out:
 
 ```
-spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
-spite.frame	crash_compound/crash_compound.spite:21	CrashCompound	finish
-spite.frame	crash_compound/crash_compound.spite:10	CrashCompound	CrashCompound
+spite: the program stopped at crash_compound/crash_compound.spite:22 in CrashCompound.finish, site bcd0f675 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
+spite.frame	crash_compound/crash_compound.spite:22	CrashCompound	finish
+spite.frame	crash_compound/crash_compound.spite:11	CrashCompound	CrashCompound
 ```
 
 A crash that narrows a `T?` fails because something is not there, so it never prints a value for it: a default would
@@ -1170,9 +1173,9 @@ needs it there and `true`). A key a dictionary does not hold is `is missing: key
 `is null`.
 
 ```
-spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site dee21e94 (clip.keys[start + 1] is missing: index 3, count 2)
-spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site d458f5d0 (scores[player] is missing: key "bea")
-spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 9c008993 (rig.skeleton is null)
+spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site 91447d1b (clip.keys[start + 1] is missing: index 3, count 2)
+spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site f762d501 (scores[player] is missing: key "bea")
+spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 73dbf689 (rig.skeleton is null)
 ```
 
 The call chain is always written, even when it is one line. Only the functions of the program and of the packages it

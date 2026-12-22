@@ -1159,6 +1159,9 @@ func built_up_to_its_else_if(
     var then_start = state.context.logged_calls.count
     var copies = ClassTestCopies(state)
     var then_branch = copies.then_branch_of(statement, paths, types, check)
+    state.condition_start = condition_start
+    state.context.rechecked_path = rechecked_path
+    state.context.rechecked_site = null
     var inner = ifs.else_if_of(statement)
     if inner {
         var link = ifs.opened_else_if(statement, condition, written_condition, then_branch, then_start)
@@ -1168,7 +1171,7 @@ func built_up_to_its_else_if(
     }
     var else_branch: HighIntermediaryRepresentation.Statements.Block? = null
     if statement.else_branch {
-        else_branch = ifs.other_branch_of(statement.else_branch, then_start, then_branch)
+        else_branch = ifs.other_branch_of(statement, then_start, then_branch)
     }
     var made = HighIntermediaryRepresentation.Statements.If(
         condition,
@@ -1179,14 +1182,8 @@ func built_up_to_its_else_if(
     )
     add(made)
     if not statement.else_branch and state.endings.always_leaves(then_branch) {
-        state.facts_paths = List<String>()
-        state.facts_types = List<Model.Type>()
-        state.facts_before_a_call = List<String>()
-        state.context.rechecked_path = rechecked_path
-        state.context.rechecked_site = null
-        read_a_negated_fact(statement.condition)
+        read_what_is_denied(statement.condition)
         narrow_all(state.facts_paths, state.facts_types)
-        state.condition_start = condition_start
         stamp_the_facts_before_a_call()
         note_the_leaving_if(written_condition, statement.line)
         var windows = Windows(state.context, state.values)
@@ -1313,6 +1310,29 @@ func is_a_parameter(name: String): Boolean {
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/proofs.md#an-else-starts-with-the-opposite-of-its-condition
+func read_what_is_denied(condition: Compiler.Expression?) {
+    state.facts_paths = List<String>()
+    state.facts_types = List<Model.Type>()
+    state.facts_before_a_call = List<String>()
+    forget_the_kept_counts()
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    read_a_negated_fact(condition)
+    state.context.pending = kept
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func narrow_by_the_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    if binary.operator == 'and' {
+        read_facts(binary.left)
+    } else {
+        read_what_is_denied(binary.left)
+    }
+    state.context.scope.enter()
+    narrow_all(state.facts_paths, state.facts_types)
 }
 
 func note_the_leaving_if(written_condition: String, line: Integer) {
@@ -1661,19 +1681,6 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var fact_path = path_of(tested_written, path)
     state.facts_paths.append(fact_path)
     state.facts_types.append(member)
-}
-
-# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
-func read_a_presence_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    fallback Operators(state.values.context, state.values).reads_the_class_of_its_value(binary)
-    var class_path = state.values.class_test_path_of(binary)
-    fallback not class_path.is_empty
-    var member = state.values.class_test_type_of(binary)
-    var tested_written = tested_of_a_test(binary)
-    fallback not holds_an_untested_call(tested_written)
-    crash tested_written
-    fallback asks_presence(tested_written, member)
-    read_a_fact(tested_written)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class

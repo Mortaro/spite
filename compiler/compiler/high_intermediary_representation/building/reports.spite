@@ -141,7 +141,7 @@ func held_for_the_report(
     is_whole: Boolean,
 ): Compiler.Expression {
     switch expression {
-        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return held_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return held_name(expression, mode)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return held_member(expression, mode)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return held_index(expression, mode)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return held_call(expression, mode, is_whole)
@@ -155,15 +155,30 @@ func held_for_the_report(
     }
 }
 
-func held_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Expression {
+func held_name(
+    identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+    mode: Integer,
+): Compiler.Expression {
     if is_a_value_name(identifier.name) {
-        note_a_shown_part(identifier.name, identifier)
+        if mode >= 1 or is_shown_in_scope(identifier) {
+            note_a_shown_part(identifier.name, identifier)
+        }
         var local = state.context.scope.internal_name_of(identifier.name)
         if local.class != String {
             state.reads_before = true
         }
     }
     return identifier
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func is_shown_in_scope(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Boolean {
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    var value = named_value_of(identifier)
+    state.context.pending = kept
+    var present = value.value_type.present()
+    return value.value_type.is_nullable or can_be_shown(present, false)
 }
 
 func held_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, mode: Integer): Compiler.Expression {
@@ -350,13 +365,51 @@ func held_one_binary(
         return rebuilt_binary(binary, held_class, written_right)
     }
     var left = held_for_the_report(written_left, mode, side_failure, false)
+    if is_logical {
+        var later = held_after_the_left(binary, written_right, right_mode, side_failure)
+        return rebuilt_binary(binary, left, later)
+    }
     var right = held_for_the_report(written_right, right_mode, side_failure, false)
     return rebuilt_binary(binary, left, right)
 }
 
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func held_after_the_left(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    written_right: Compiler.Expression,
+    mode: Integer,
+    at_failure: Integer,
+): Compiler.Expression {
+    var facts_state = StatementsState()
+    facts_state.start_from(state.context)
+    var facts = Statements(facts_state)
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    facts.narrow_by_the_left(binary)
+    var held = held_for_the_report(written_right, mode, at_failure, false)
+    state.context.scope.leave()
+    state.context.pending = kept
+    return held
+}
+
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func tested_of_an_asked_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    fallback binary.is_a_type_test
     var operators = Operators(state.values.context, state.values)
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    operators.enter_the_links_of(binary)
+    var tested = tested_behind_its_links(operators, binary)
+    state.context.scope.leave()
+    state.context.pending = kept
+    return tested
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func tested_behind_its_links(
+    operators: Operators,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Compiler.Expression? {
     var asked = operators.class_tested_of_a_test(binary)
     if asked {
         return asked
@@ -928,7 +981,7 @@ func asks_its_own_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var context = state.values.context
-    var written_type = Written.Getters().written_type_of(context, left.target)
+    var written_type = type_asked_about(binary, left.target)
     fallback written_type.class == Model.Type and written_type.is_nullable
     var path = state.values.class_test_path_of(binary)
     fallback not path.is_empty
@@ -936,6 +989,24 @@ func asks_its_own_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
     var present = written_type.present()
     return present.is_the_same_as(member)
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func type_asked_about(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    asked: Compiler.Expression?,
+): Model.Type? {
+    if asked.class != AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return Written.Getters().written_type_of(state.values.context, asked)
+    }
+    var operators = Operators(state.values.context, state.values)
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    operators.enter_the_links_of(binary)
+    var read = state.values.value_of(asked, null)
+    state.context.scope.leave()
+    state.context.pending = kept
+    return read.value_type
 }
 
 func gather_the_links(written: Compiler.Expression) {
@@ -964,13 +1035,12 @@ func gather_the_links_below_the_attribute(bound: AbstractSyntaxTree.Shapes.Expre
 
 # ../../../documentation/optimizations.md#a-failed-class-test-shows-nothing-present
 func report_the_links(index: Integer) {
-    if index >= state.missing_links.count {
+    if index < state.missing_links.count {
+        var link = state.missing_links[index]
+        report_a_link(link, index)
+    } else {
         fallback not state.asks_only_presence
         state.missing_conjuncts.each(show_a_present_conjunct)
-    } else {
-        var link = state.missing_links[index]
-        crash link
-        report_a_link(link, index)
     }
 }
 
