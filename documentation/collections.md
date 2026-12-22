@@ -554,8 +554,9 @@ A list of a class answers a family of functions named after the element's member
 passed instead, [below](#passing-a-function-for-each-element)). `chores.count_done()` counts
 the chores whose `done` is true, `items.sum_price()` adds up their prices, and `repositories.map_names()` collects
 their names. A **member** is an attribute or a function that takes no arguments (the two are the same to a
-template, since reading an attribute already goes through its getter), and a template is compiled only for the
-names a program calls. Text has members too: `names.map_upper_cases()` collects every name in capitals,
+template, since reading an attribute already goes through its getter: a `get_done()` the class writes runs for each
+element, as `chore.done` runs it), and a template is compiled only for the names a program calls. A template a
+program adds to `List` itself reads what it writes: `item.attributes[member].value` is the storage, past the getter. Text has members too: `names.map_upper_cases()` collects every name in capitals,
 `names.filter_is_empty()` keeps the empty ones and `names.sort_by_length()` sorts them by length.
 
 | Template | Result | The member must |
