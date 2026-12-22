@@ -1,9 +1,10 @@
 generic $value_type
 
 var _members = Dictionary<String, Json>()
+var _refused = false
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-to-json
-func write(value: $value_type?): Json {
+func write(value: $value_type?): Json? {
     if $value_type == Null {
         return _written_present(value)
     }
@@ -14,9 +15,11 @@ func write(value: $value_type?): Json {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-to-json
-func object_json(shown: $value_type): Json {
+func object_json(shown: $value_type): Json? {
     _members = Dictionary<String, Json>()
+    _refused = false
     write_attributes(shown)
+    fallback not _refused
     var made = Json()
     made.value = _members
     return made
@@ -28,21 +31,30 @@ func write_attribute(attribute: Spite.AttributeDeclaration, shown: $value_type) 
     fallback not attribute.class.is_singleton
     var attribute_json = JsonWriter<attribute.class>()
     var member = attribute_json.write(shown.attributes[attribute].value)
-    _members[name] = member
+    if member.class == Json {
+        _members[name] = member
+    } else {
+        _refused = true
+    }
 }
 
-func _written_present(value: $value_type?): Json {
+func _written_present(value: $value_type?): Json? {
     var inner = JsonWriter<$value_type.value_type>()
     return inner.write(value)
 }
 
-func _written(shown: $value_type): Json {
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number
+func _written(shown: $value_type): Json? {
     var made = Json()
     if $value_type == Json {
         return shown
-    } else if $value_type == Double or $value_type == String or $value_type == Boolean {
+    } else if $value_type == Double or $value_type == Float {
+        fallback shown.is_finite
+        var decimal: Double = shown
+        made.value = decimal
+    } else if $value_type == String or $value_type == Boolean {
         made.value = shown
-    } else if $value_type == Float or $value_type == Integer or $value_type == Long or $value_type == Short {
+    } else if $value_type == Integer or $value_type == Long or $value_type == Short {
         var number: Double = shown
         made.value = number
     } else if $value_type == Tiny or $value_type == Byte or $value_type == UnsignedShort {
@@ -52,34 +64,38 @@ func _written(shown: $value_type): Json {
         var unsigned: Double = shown
         made.value = unsigned
     } else if $value_type == List {
-        made.value = _written_items(shown)
+        var items = _written_items(shown)
+        fallback items.class == List<Json>
+        made.value = items
     } else if $value_type == Dictionary {
-        made.value = _written_entries(shown)
+        var entries = _written_entries(shown)
+        fallback entries.class == Dictionary<String, Json>
+        made.value = entries
     } else if $value_type == Enum {
         var name: String = shown
         made.value = name
     } else {
         var converted: Json? = shown
-        crash converted.class == Json
         return converted
     }
     return made
 }
 
-func _written_items(shown: $value_type): List<Json> {
+func _written_items(shown: $value_type): List<Json>? {
     var element_json = JsonWriter<$value_type.element_type>()
     var items = List<Json>()
     var index = 0
     while index < shown.count {
         var element = shown[index]
         var item = element_json.write(element)
+        fallback item.class == Json
         items.append(item)
         index = index + 1
     }
     return items
 }
 
-func _written_entries(shown: $value_type): Dictionary<String, Json> {
+func _written_entries(shown: $value_type): Dictionary<String, Json>? {
     var entry_json = JsonWriter<$value_type.value_type>()
     var held_keys = shown.keys
     var held_values = shown.values
@@ -89,7 +105,9 @@ func _written_entries(shown: $value_type): Dictionary<String, Json> {
         var key = held_keys[index]
         var entry = held_values[index]
         var key_text: String = key
-        entries[key_text] = entry_json.write(entry)
+        var written = entry_json.write(entry)
+        fallback written.class == Json
+        entries[key_text] = written
         index = index + 1
     }
     return entries

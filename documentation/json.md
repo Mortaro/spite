@@ -20,16 +20,18 @@ for talking to systems that are not Spite ([The wire format](targets.md#the-wire
 RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dictionary<String, Json>`. A JSON `null`
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
 `json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
-nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A number, a `Boolean`, a list
-or a dictionary converts to one, `var json: Json = 2.5`, but a `String` does not: a text cast to `Json` is read as JSON
-text ([below](#json-text)), so a text is held only by writing `value` (D5280).
+nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A whole number, a `Boolean`,
+a list or a dictionary converts to one, `var json: Json = 3`, and a decimal to a `Json?`
+([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
+([below](#json-text)), so a text is held only by writing `value` (D5280).
 
 ```gdscript title=json_kinds/json_kinds.spite entry
 var console = Console()
 
 func JsonKinds() {
     var held = List<Json>()
-    var number: Json = 2.5
+    var number = Json()
+    number.value = 2.5
     held.append(number)
     var name = Json()
     name.value = "Ada"
@@ -69,7 +71,9 @@ null
 
 `json.text` is the JSON text of a value, and `json.pretty_text` the same spread over lines, four spaces deeper for
 each level. `Json(from: String)` reads JSON text, `var json: Json? = text`, and answers `null` when the text is
-not one whole JSON value: a missing brace, or anything after the value (`{} x`), is `null`, never a guess. Narrow it
+not one whole JSON value: a missing brace, anything after the value (`{} x`), a number too large for a `Double`
+(`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. The depth limit keeps text from
+outside from running the reader out of stack. Narrow it
 like any `T?`: `crash` when bad text is a bug, `fallback` when the program should carry on.
 
 - Text is escaped as JSON needs: `"`, `\`, line feed, carriage return and tab become `\"`, `\\`, `\n`, `\r` and
@@ -110,11 +114,17 @@ unclosed object
 
 ### Infinity and not-a-number
 
-JSON (RFC 8259) holds neither, and a float becomes one through a division by zero or an overflow the program did not
-guard. Writing JSON text does not write `null` in its place or a made-up number: `json.text` crashes, showing the
-value, and the frames below it lead to the line that asked for the text. Negative infinity is `-inf` and
-not-a-number `nan`. A program that wants `null` there checks the number first. Bytes hold both, so a `Float` or
-`Double` that was infinity or not-a-number is read back from a `Buffer` as it was.
+JSON (RFC 8259) holds neither, and a decimal becomes one through a division by zero or an overflow the program did not
+guard. So a `Float` or `Double` converts to a `Json?`, `null` for infinity, minus infinity and not-a-number (D5281),
+and so does whatever holds one: a list, a dictionary or a class with a decimal attribute converts to a `Json?` that is
+`null` as a whole when one of its decimals is not a JSON number. Whole numbers, texts and flags always convert, so a
+value that holds no decimal converts to a plain `Json`. A program decides what a refused value means: `crash` when it
+is a bug, `fallback` when, as with a value received from outside, the program should carry on. Nothing about it
+crashes on its own, so a value from outside cannot stop a server.
+
+Writing `json.value` directly cannot hold such a number either: `Json`'s setter stores `null` in its place (D5283), so
+`json.text` never meets one. Bytes hold both, so a `Float` or `Double` that was infinity or not-a-number is read back
+from a `Buffer` as it was.
 
 ## Looking up a field
 
@@ -307,7 +317,8 @@ var side = 2
 ```
 ```gdscript title=json_own/spite/json/json.spite
 func Json(from: JsonOwn.Circle): Json? {
-    var radius: Json = from.radius
+    var radius: Json? = from.radius
+    fallback radius.class == Json
     var members = Dictionary<String, Json>()
     members["circle"] = radius
     var made = Json()
@@ -330,7 +341,8 @@ func JsonOwn() {
     shapes.append(circle)
     var square = Square()
     shapes.append(square)
-    var written: Json = shapes
+    var written: Json? = shapes
+    crash written.class == Json
     console.print(written.text)
 }
 ```

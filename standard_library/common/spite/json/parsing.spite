@@ -2,6 +2,8 @@ var position = 0
 
 var _text = ""
 var _expected = ""
+var _depth = 0
+var _deepest = 1000
 var _lowercase_e_code = 101
 var _lowercase_f_code = 102
 var _lowercase_n_code = 110
@@ -19,6 +21,7 @@ func parsed(text: String): Json? {
     _text = text
     position = 0
     _expected = ""
+    _depth = 0
     var made = _parse_value()
     _skip_space()
     if position < _text.length {
@@ -38,10 +41,8 @@ func _parse_value(): Json {
     var code = _text.byte_at(position)
     if code == 34 {
         made.value = _read_text()
-    } else if code == _opening_brace_code {
-        made.value = _parse_members()
-    } else if code == 91 {
-        made.value = _parse_items()
+    } else if code == _opening_brace_code or code == 91 {
+        _parse_nested(made, code)
     } else if code == _lowercase_t_code or code == _lowercase_f_code {
         made.value = _read_boolean()
     } else if code == _lowercase_n_code {
@@ -50,6 +51,19 @@ func _parse_value(): Json {
         made.value = _read_number()
     }
     return made
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func _parse_nested(made: Json, code: Integer) {
+    _depth = _depth + 1
+    if _depth > _deepest {
+        _fail("at most {_deepest} levels of nesting")
+    } else if code == _opening_brace_code {
+        made.value = _parse_members()
+    } else {
+        made.value = _parse_items()
+    }
+    _depth = _depth - 1
 }
 
 func _parse_items(): List<Json> {
@@ -92,7 +106,7 @@ func _read_number(): Double {
     var sliced = _text.slice(start, position)
     crash sliced.class == String
     var number: Double? = sliced
-    if number.class == Double {
+    if number.class == Double and number.is_finite {
         return number
     }
     _fail("a number")

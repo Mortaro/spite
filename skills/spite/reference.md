@@ -1608,7 +1608,7 @@ or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never r
 JSON; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
 dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`, D5280; `Json()` is empty and a text is held by writing `json.value = text`),
-`null` on text that is not one whole value (`{} x`, a missing brace): `crash` it when bad text is a bug. Lookups chain
+`null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain
 like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
 missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end
 (`if json["player"]["name"].value.class == String`). `Boolean`, the numbers, `String`, `List<T>` and `Dictionary<String, T>`
@@ -1616,8 +1616,10 @@ convert from a `Json` answering their `?`, so `var alive: Boolean? = json["playe
 (whole numbers take only a whole `Double`; a list or dictionary converts each element). A class with special needs
 writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
 program's reopen of `Json` (`spite/json/json.spite` beside the program, since `Json` is a library folder,
-`load "../spite"`), used wherever a `Circle` is written. Writing JSON text holding a `Float` or `Double` that is infinity or not-a-number crashes: check the number
-first if `null` is wanted ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md)).
+`load "../spite"`), used wherever a `Circle` is written. A `Float` or `Double`, and whatever holds one (a list, a dictionary, a class with a
+decimal attribute), converts to `Json?`: `null` when a decimal is infinity or not-a-number (D5281), so write
+`var json: Json? = order` and narrow it; a value holding no decimal converts to a plain `Json`. `json.value = speed` stores `null`
+for such a number (D5283) ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number)).
 **Between Spite programs, and for files a Spite program reads back, use bytes instead**: `var bytes: Buffer = order`
 and `var read: Order? = bytes`, `null` on bytes that are not exactly one `Order`; many values are one
 value, a `List<T>` or a class holding them;
