@@ -1594,7 +1594,8 @@ either. A parameter typed by the `type`'s own name is met by that `type` or by t
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
 that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
-`Component`. A `type` naming itself is settled: a class already being checked against it counts as fitting.
+`Component`. What a class's function answers through the `type` is then a value of the answer's `type` like one handed
+to it: a `Leaf`, a number or `null` answered through `render` keeps its class wherever it is read. A `type` naming itself is settled: a class already being checked against it counts as fitting.
 
 Number classes fit by the same rule as any class: `Integer` has the getter `absolute`, so it fits a `type` asking only for
 `absolute: Integer`, and `var shown: Measured = 5`, a class whose `amount: Integer` meets a member
