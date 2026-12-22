@@ -1,0 +1,36 @@
+singleton
+
+var console = Console()
+
+var crossings = 0
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback crosses(function)
+    function.wrappers.append(cross)
+}
+
+func crosses(function: FunctionDeclaration): Boolean {
+    fallback not function.name.starts_with("_")
+    var owner = function.owner_class
+    if owner.functions["interest_{function.name}"] {
+        return false
+    }
+    if owner.functions["authorize_{function.name}"] {
+        return true
+    }
+    return false
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
+    console.print("crossing", wrapped.name)
+    call.call()
+}

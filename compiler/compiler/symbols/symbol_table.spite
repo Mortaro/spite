@@ -46,7 +46,7 @@ var library_folder_names = ["common", "windows", "linux", "mac"]
 var program_asserts = false
 var unchosen_folders = List<String>()
 var followed_roots = List<String>()
-var copy_origins = Dictionary<String, String>()
+var pinned_copies = Mapping.PinnedCopies()
 var walks = List<AbstractSyntaxTree.Walk>()
 var readings = List<MentionReading>()
 var walked_classes = List<String>()
@@ -103,6 +103,9 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var is_generated = class_file.is_implicit or generated_texts.contains(class_file.path)
     fallback is_generated or typed_texts.contains(class_file.path) or on_disk.holds(class_file.path)
     var text = text_of_the_class(class_file.path)
+    if not is_standard_library_path(class_file.path) {
+        pinned_copies.read_a_source(text)
+    }
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     parsing.keeps_the_comments = keeps_the_comments(class_file.path, is_generated)
     if may_rewrite(class_file.path, is_generated) {
@@ -619,6 +622,8 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         folder = beside(loading_folder, written)
     }
     var libraries = Mapping.LibraryFile()
+    var pins = pins_of(loaded, written, class_file)
+    var stays_inside = pinned_copies.bring(pins, folder, class_file.path)
     var exists = false
     var folder_path: Path? = folder
     if folder_path {
@@ -626,8 +631,9 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         exists = loaded_folder.exists()
     }
     var finding = CommandLine.Attempt(folder, exists)
-    var pins = Validators.Mapping.GitLoad.Validator()
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
+    pins_answer.tell()
+    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
     pins_answer.tell()
     var place = load_reader.place_of(written)
     switch place {
@@ -658,11 +664,13 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     relative_answer.tell()
     var loading_folder = folder_of(class_file.path)
     var written_place = "{loading_folder}/{written}"
+    var pins = pins_of(loaded, written, class_file)
+    var stays_inside = pinned_copies.bring(pins, written_place, class_file.path)
     var written_exists = is_on_the_disk(written_place)
     var finding = CommandLine.Attempt(written_place, written_exists)
-    var pins = Validators.Mapping.GitLoad.Validator()
-    pins.keyword = loaded.keyword
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
+    pins_answer.tell()
+    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
     pins_answer.tell()
     var disk_place = preloaded_place(written, pins, class_file)
     var exists = is_on_the_disk(disk_place)
@@ -690,6 +698,19 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     named_answer.tell()
     map.take_out_a_preload(disk_place)
     preloads.add(volume, file_name)
+}
+
+func pins_of(
+    loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement,
+    written: String,
+    class_file: Mapping.ClassFile,
+): Validators.Mapping.GitLoad.Validator {
+    var pins = Validators.Mapping.GitLoad.Validator()
+    pins.keyword = loaded.keyword
+    pins.written = written
+    pins.loaded_from = class_file.path
+    pins.line = loaded.line
+    return pins
 }
 
 func is_on_the_disk(place: String): Boolean {
@@ -722,12 +743,12 @@ func preloaded_copy(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copying = Mapping.PinnedCopy(pins, pinned, pinning_folder)
-    var copy = copying.fetched()
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    copy.bring(pinned.folder)
     if pinned.folder.is_empty {
-        return copy
+        return copy.copy_folder
     }
-    return "{copy}/{pinned.folder}"
+    return "{copy.copy_folder}/{pinned.folder}"
 }
 
 # ../../../documentation/programs.md#preloaded-files
@@ -824,17 +845,15 @@ func pinned_folder(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copying = Mapping.PinnedCopy(pins, pinned, pinning_folder)
-    var copy = copying.fetched()
-    var copied_package = package_of("{copy}/")
-    copy_origins[copied_package] = copying.top_folder
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    copy.bring(pinned.folder)
     if pinned.folder.is_empty {
-        return copy
+        return copy.copy_folder
     }
     var named = Validators.Mapping.FolderName.Validator()
     var named_answer = named.check_the_path(pinned.folder, class_file.path, line)
     named_answer.tell()
-    return "{copy}/{pinned.folder}"
+    return "{copy.copy_folder}/{pinned.folder}"
 }
 
 # ../../../documentation/packages.md
@@ -848,7 +867,7 @@ func origin_folder(
     if package.is_empty or not pinned.is_local {
         return loading_folder
     }
-    var origin = copy_origins[package]
+    var origin = pinned_copies.origin_of(package)
     crash origin.class == String
     var pins_answer = pins.check_a_path_in_a_fetched_copy(origin)
     pins_answer.tell()

@@ -576,6 +576,17 @@ running render_each for render at place 1
 question, `phase.name` is its name, `phase.hole` what stands in the gap and `phase.index` its place. A name that fits nothing is an error with the names
 that would.
 
+`phase.returns` is the class of what it returns, or `Nothing`. An `if` on it is decided for each copy, so functions that return something and functions that don't can
+share one template:
+
+```gdscript
+if phase.returns == Boolean {
+    fallback system.phase()
+} else {
+    system.phase()
+}
+```
+
 ### Templates over arguments
 
 With an `Argument`, you compute the arguments of a call. Call it in the plural, as the arguments:
@@ -723,39 +734,6 @@ Hero and 7
 - Only a class can be generic, and not the entry class of a program. A function that should take several classes takes a
   [`type`](classes_and_files.md), or belongs to a generic class.
 
-```gdscript title=codegen_values_doc/weapon.spite
-generic $damage_type
-
-var damage: $damage_type
-var is_magic: Boolean
-
-func Weapon(new_damage: $damage_type, magic: Boolean) {
-    damage = new_damage
-    is_magic = magic
-}
-
-func hit(): $damage_type {
-    if is_magic {
-        return damage * 2
-    }
-    return damage
-}
-```
-```gdscript title=codegen_values_doc/codegen_values_doc.spite entry
-var console = Console()
-
-func CodegenValuesDoc() {
-    var staff = Weapon(10, true)
-    var club = Weapon(2.5, false)
-    var staff_hit = staff.hit()
-    var club_hit = club.hit()
-    console.print(staff_hit, club_hit)
-}
-```
-```output
-20 2.5
-```
-
 ```gdscript title=codegen_count_error/codegen_count_error.spite entry error
 var console = Console()
 
@@ -767,70 +745,11 @@ func CodegenCountError() {
 ```
 ```diagnostic
 takes 1 codegen value(s), in this order: $element_type
-```
-
-```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
-var console = Console()
-
-func CodegenLiteralError() {
-    var flags = List<true>()
-    var flags_count = flags.count
-    console.print(flags_count)
-}
-```
-```diagnostic
-a codegen value is a type, and 'true' is a value
 ```
 
 After the colon of a `generic` line stands a `type` and nothing else, no class and no enum.
 
 A gap is filled with a type and never with a value:
-
-```gdscript title=codegen_values_doc/weapon.spite
-generic $damage_type
-
-var damage: $damage_type
-var is_magic: Boolean
-
-func Weapon(new_damage: $damage_type, magic: Boolean) {
-    damage = new_damage
-    is_magic = magic
-}
-
-func hit(): $damage_type {
-    if is_magic {
-        return damage * 2
-    }
-    return damage
-}
-```
-```gdscript title=codegen_values_doc/codegen_values_doc.spite entry
-var console = Console()
-
-func CodegenValuesDoc() {
-    var staff = Weapon(10, true)
-    var club = Weapon(2.5, false)
-    var staff_hit = staff.hit()
-    var club_hit = club.hit()
-    console.print(staff_hit, club_hit)
-}
-```
-```output
-20 2.5
-```
-
-```gdscript title=codegen_count_error/codegen_count_error.spite entry error
-var console = Console()
-
-func CodegenCountError() {
-    var pairs = List<String, Integer>()
-    var pairs_count = pairs.count
-    console.print(pairs_count)
-}
-```
-```diagnostic
-takes 1 codegen value(s), in this order: $element_type
-```
 
 ```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
 var console = Console()
@@ -881,107 +800,10 @@ func CodegenValuesDoc() {
 20 2.5
 ```
 
-```gdscript title=codegen_count_error/codegen_count_error.spite entry error
-var console = Console()
-
-func CodegenCountError() {
-    var pairs = List<String, Integer>()
-    var pairs_count = pairs.count
-    console.print(pairs_count)
-}
-```
-```diagnostic
-takes 1 codegen value(s), in this order: $element_type
-```
-
-```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
-var console = Console()
-
-func CodegenLiteralError() {
-    var flags = List<true>()
-    var flags_count = flags.count
-    console.print(flags_count)
-}
-```
-```diagnostic
-a codegen value is a type, and 'true' is a value
-```
-
 ### Constraining what a generic accepts
 
 After a colon you can name a `type` that has to fit. A class that doesn't is then an error where you name it, and not somewhere inside the generic
 class:
-
-```gdscript title=spite/string.spite
-func String(from: GenericConstraint.Book): String {
-    return "'{from.title}'"
-}
-```
-```gdscript title=generic_constraint/shelf.spite
-generic $item_type: Console.Printable
-
-var items = List<$item_type>()
-
-func add(item: $item_type) {
-    items.append(item)
-}
-
-func describe(): String {
-    var first = items.first
-    crash first
-    return first
-}
-```
-```gdscript title=generic_constraint/book.spite
-var title: String
-
-func Book(new_title: String) {
-    title = new_title
-}
-```
-```gdscript title=generic_constraint/generic_constraint.spite entry
-var console = Console()
-
-func GenericConstraint() {
-    load "../spite"
-    var books = Shelf<Book>()
-    var book = Book("Dune")
-    books.add(book)
-    var numbers = Shelf<Integer>()
-    numbers.add(3)
-    var book_text = books.describe()
-    var number_text = numbers.describe()
-    console.print(book_text, number_text)
-}
-```
-```output
-'Dune' 3
-```
-
-```gdscript title=generic_constraint_error/generic_constraint_error.spite entry error
-var console = Console()
-
-func GenericConstraintError() {
-    var sounds = Chorus<Rock>()
-    var count = sounds.singers.count
-    console.print(count)
-}
-```
-```gdscript title=generic_constraint_error/chorus.spite
-generic $singer_type: Singer
-
-type Singer {
-    sing: Function<String>
-}
-
-var singers = List<$singer_type>()
-```
-```gdscript title=generic_constraint_error/rock.spite
-var weight = 3
-```
-```diagnostic
-'GenericConstraintError.Rock' does not fit type 'Singer', which 'Chorus' requires of $singer_type: it has no function 'sing'
-```
 
 ```gdscript title=spite/string.spite
 func String(from: GenericConstraint.Book): String {

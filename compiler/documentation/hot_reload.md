@@ -194,6 +194,10 @@ It then builds the functions of the changed files again, lowers those that came 
 
 A public attribute with a new default also has every function that names it built again.
 
+The functions it builds get the same rewrite as the first build that makes a list's observer only when something first
+subscribes ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)), so a
+`subscribe` the save calls for the first time finds the list's observer missing and makes it.
+
 ### The program asks the compile server itself
 
 The program talks to the server over a socket on `127.0.0.1`. It sends `program <address> id=<id>`, where the address is where the next library
@@ -266,6 +270,12 @@ many wait and which was the last. It prints this only on a terminal, so what a f
 The server keeps the errors that it told last (`ToldErrors`), by their place and their words. An answer names the changed files, then the places of told errors that are gone
 (`void:`), then the new errors in full, and last how many are left and where the old ones are. Whoever reads it needs nothing from before
 ([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted.
+
+### A waiting line is given every error
+
+Whoever typed a line, or sent it to the port, waits for its answer and may never have read the console. So this answer has every error in full, also those that were
+told before (`ToldErrors.a_line_waits`, which the session file decides before the compile, `QuickCall.a_line_waits`). An error that only a line was told is told in full again
+after the next save, since the console didn't show it. `void:` and the count are the same as after a save.
 
 ### A run starts from the kept build
 

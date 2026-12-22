@@ -21,10 +21,11 @@ RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dict
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
 `json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
 nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A whole number, a `Boolean`,
-a list or a dictionary converts to one, `var json: Json = 3`, an empty list literal included (`var items: Json = []`
-holds an empty `List<Json>`), and a decimal to a `Json?`
+a list or a dictionary converts to one, `var json: Json = 3`, empty literals included (`var items: Json = []`
+holds an empty `List<Json>`, `var object: Json = {}` an empty `Dictionary<String, Json>`), and a decimal to a `Json?`
 ([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
-([below](#json-text)), so a text is held only by writing `value`.
+([below](#json-text)), so a text alone is held by writing `value`, and in a literal as it is
+([below](#a-literal-in-a-json-place-is-that-json)).
 
 ```gdscript title=json_kinds/json_kinds.spite entry
 var console = Console()
@@ -68,12 +69,38 @@ a flag true
 null
 ```
 
+### A literal in a Json place is that JSON
+
+Braces and brackets written where a `Json` is wanted are the JSON they show: `{...}` is an object and `[...]` a list,
+and each value in them is a `Json` of its own, so a number stays a number, a list a list, `null` a JSON `null`, and a
+text, written or held in a `String`, stays that text. A text in a literal is never read as JSON: `{"name": user_name}`
+holds the name as typed even when it reads `null`, `12` or `{`, so text from outside cannot change the structure.
+Only one whole text meeting a `Json` place is read as JSON text ([below](#json-text)).
+
+```gdscript title=json_literal/json_literal.spite entry
+var console = Console()
+
+func JsonLiteral() {
+    var user_name = "null"
+    var order: Json = {"name": "Tom", "age": 3, "tags": ["a", "b"], "note": null, "user": user_name, "inner": {}}
+    console.print(order.text)
+}
+```
+```output
+{"name":"Tom","age":3,"tags":["a","b"],"note":null,"user":"null","inner":{}}
+```
+
 ## JSON text
 
 `json.text` is the JSON text of a value, and `json.pretty_text` the same spread over lines, four spaces deeper for
 each level. `Json(from: String)` reads JSON text, `var json: Json? = text`, and answers `null` when the text is
 not one whole JSON value: a missing brace, anything after the value (`{} x`), a number too large for a `Double`
-(`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. The depth limit keeps text from
+(`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. It reads what a web
+browser's `JSON.parse` reads, spaces around the value and a lone text, number or `null` included, and refuses what it
+refuses: a leading zero (`01`), a raw control character inside a text, a trailing comma, a comment, `NaN`, single
+quotes and a byte order mark. Of two equal keys the last one is kept. Two things answer `null` where `JSON.parse`
+answers something: `1e999`, which it reads as infinity, and a lone surrogate escape (`"\ud800"`), which UTF-8 text
+cannot hold. The depth limit keeps text from
 outside from running the reader out of stack. Narrow it
 like any `T?`: `crash` when bad text is a bug, `fallback` when the program should carry on.
 
@@ -158,12 +185,38 @@ missing true
 
 ## A class converts from a JSON value
 
-`Boolean`, every number class, `String`, `List<T>` and `Dictionary<String, T>` each convert from a `Json`, answering
-their `?`: the value when the `Json` holds that kind, `null` otherwise. So a lookup casts with no `.value`:
-`var alive: Boolean? = json["player"]["alive"]`. `Integer` and the other whole numbers take a whole `Double` that
-fits them, so `3.7` into an `Integer` is `null`; a `Float` takes any `Double` it can hold. A `List<T>` or
-`Dictionary<String, T>` converts each element through `T(from: Json)`, and one element that does not convert makes
-the whole of it `null`.
+`Json` only holds what JSON holds and converts nothing: a value is used by casting it where it goes, and each class's
+own conversion from `Json` decides what it takes, answering its `?`. A text that holds a number is a number where one
+is wanted, and a number is a text where a text is wanted:
+
+```gdscript title=json_each_class_casts/json_each_class_casts.spite entry
+var console = Console()
+
+func JsonEachClassCasts() {
+    var json: Json? = "\{\"age\": 3, \"level\": \"12\", \"name\": \"Ada\"}"
+    crash json.class == Json
+    var shown: String? = json["age"]
+    var level: Integer? = json["level"]
+    var not_a_number: Integer? = json["name"]
+    console.print(shown, level, not_a_number)
+}
+```
+```output
+3 12 null
+```
+
+- `String` takes a text, and a number written as the number's own text: `3` is `"3"`, `1.5` is `"1.5"`.
+- Every number class takes a number, and a text through its own conversion from `String`: `"12"` is `12`,
+  `"abc"` and `"1e999"` are `null`. `Integer` and the other whole numbers take only a whole value that fits them, so
+  `3.7` into an `Integer` is `null`; a `Float` takes any `Double` it can hold.
+- `Boolean` takes only `true` and `false`, never a text, since the text `"false"` is not false.
+- A JSON `null`, a missing key, a list or an object is `null` into a `String`, a number or a `Boolean`.
+- A `List<T>` or `Dictionary<String, T>` converts each element through `T(from: Json)`, and one element that does
+  not convert makes the whole of it `null`. A lookup casts with no `.value`: `var alive: Boolean? =
+  json["player"]["alive"]`.
+
+A class of the program that writes its own `Level(from: Json)` decides for itself, and that conversion is the one
+used everywhere a `Level` is wanted.
 
 **A class of the program converts from a `Json` holding an object**, through the conversion the compiler writes for
 it: the class is made without arguments and each public attribute is filled from the key with its name, as written
@@ -374,7 +427,9 @@ replace it.
 from the public attributes; the bytes are a `Buffer`, the bytes themselves in one block
 ([standard_library.md](standard_library.md#bytes-are-a-buffer)). Reading or writing a single number at a position is
 the buffer's own (`buffer.read_integer_little_endian_at(position)`, `buffer.append_long_little_endian(value)`, and
-the `_big_endian` twins); the conversions are for values of your classes:
+the `_big_endian` twins); the conversions are for whole values. A lone number, text, `Boolean` or enum value crosses
+the same way, `var bytes: Buffer = 7` and `var back: Integer? = bytes`, wherever a value of that type is wanted; the
+example writes a value of a class:
 
 ```gdscript title=binary_basics/order.spite
 enum Status {

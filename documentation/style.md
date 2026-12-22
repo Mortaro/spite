@@ -157,7 +157,8 @@ fixed file would check less or call fewer functions than before, and no fix was 
 fixes.
 
 Some mistakes look as if they had one fix and don't. An unused local whose value comes from a call stays an error, since removing the line would also
-remove the call. Renaming to a name that is already taken stays an error as well.
+remove the call. If the written type converts the value, the line stays as it is and there is no error: `var north: Gate? = "north"` runs your
+`Gate(from: String)`, which may do more than make a `Gate`. Renaming to a name that is already taken stays an error as well.
 
 ### A fix changes only the words it says
 
@@ -446,47 +447,6 @@ spite
 3 words, first token spite
 ```
 
-```gdscript title=call_argument_error/call_argument_error.spite entry error
-var console = Console()
-
-func CallArgumentError() {
-    var source = "spite is small"
-    console.print(source.slice(0, 5))
-}
-```
-```diagnostic
-is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
-```
-
-```gdscript title=call_argument_fixed/token.spite
-var text: String
-
-func Token(new_text: String) {
-    text = new_text
-}
-```
-```gdscript title=call_argument_fixed/call_argument_fixed.spite entry
-var console = Console()
-
-func CallArgumentFixed() {
-    var source = "spite is small"
-    var first_word = source.slice(0, 5)
-    crash first_word.class == String
-    console.print(first_word)
-    var tokens = List<Token>()
-    var token = Token(first_word)
-    tokens.append(token)
-    var word_count = source.split(" ").count
-    var first_token = tokens.first
-    crash first_token
-    console.print("{word_count} words, first token {first_token.text}")
-}
-```
-```output
-spite
-3 words, first token spite
-```
-
 These are no arguments, so a call is fine there: a condition, a `return`, an assignment, a hole in a text, and calling something on a result, such as
 `source.split(" ").count`.
 
@@ -567,7 +527,7 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 | Written | Becomes | See |
 |---|---|---|
 | `if not ready { return }` | `fallback ready` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
-| a last `if value { ... }` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
+| a last `if value { ... }` or `if value.class == T { ... }` | `fallback value`, `fallback value.class == T` | [failure.md](failure.md#the-last-if-of-a-function) |
 | `var watcher = tracker` and `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
 | a switch with one class and `_:`, each with a `return` | `return value.class == Class` | [control_flow.md](control_flow.md#valueclass--class) |
 | a switch whose cases are all the same but one | an `if` and `else` | [control_flow.md](control_flow.md#switch-over-a-union) |

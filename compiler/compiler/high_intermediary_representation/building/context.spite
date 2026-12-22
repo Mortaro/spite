@@ -192,6 +192,7 @@ var unwrapped_bodies = Dictionary<String, Model.FunctionModel>()
 var wrapping_count = 0
 var wrappings_described = 0
 var wrappers_are_found = false
+var builds_whole = false
 var late_wrappers_start_again = false
 var wrapped_late = List<String>()
 var checks_the_unreached = false
@@ -514,7 +515,7 @@ func need(function: Model.FunctionModel) {
 }
 
 # ../../../../documentation/metaprogramming.md#adding-a-wrapper
-func note_an_undecided_fallback(written: Compiler.Expression?, line: Integer) {
+func note_an_undecided_fallback(written: Compiler.Expression?, line: Integer, inside: String) {
     fallback undecided_fallback.is_empty and written
     var printer = Printers.Spite.ExpressionPrinter(written)
     var shown_test = printer.text()
@@ -523,6 +524,9 @@ func note_an_undecided_fallback(written: Compiler.Expression?, line: Integer) {
         written_in = current_function.declaration.name
     }
     undecided_fallback = "'{shown_test}' at line {line} of '{written_in}'"
+    if not inside.is_empty {
+        undecided_fallback = "{undecided_fallback}, which needs {inside} from the running program,"
+    }
 }
 
 # ../../../../documentation/metaprogramming.md#adding-a-wrapper

@@ -169,55 +169,7 @@ seven reed
 ids 3,7 first plus 100 103
 ```
 
-```gdscript title=party_keys/player.spite
-var name: String
-
-func Player(new_name: String) {
-    name = new_name
-}
-```
-```gdscript title=party_keys/party_keys.spite entry
-var console = Console()
-
-func PartyKeys() {
-    var ada = Player("ada")
-    var other_ada = Player("ada")
-    var parties = Dictionary<Player, String>()
-    parties[ada] = "red team"
-    crash parties[ada].class == String
-    var other_found = parties.contains(other_ada)
-    console.print(ada.name, "plays for", parties[ada], "and the other ada is found:", other_found)
-}
-```
-```output
-ada plays for red team and the other ada is found: false
-```
-
 An object is found as that very object. Two players with the same name are two keys:
-
-```gdscript title=number_keys_tasks/number_keys_tasks.spite entry
-var console = Console()
-
-var names = Dictionary<Integer, String>()
-
-func NumberKeysTasks() {
-    names[3] = "fern"
-    names[11] = "moss"
-    names[7] = "reed"
-    names.remove_at(11)
-    crash names[7].class == String
-    console.print("seven", names[7])
-    var ids = names.keys
-    crash ids[0].class == Integer
-    var first_id = ids[0] + 100
-    var joined_ids = ids.join(",")
-    console.print("ids", joined_ids, "first plus 100", first_id)
-}
-```
-```output
-seven reed
-ids 3,7 first plus 100 103
-```
 
 ```gdscript title=party_keys/player.spite
 var name: String
@@ -402,53 +354,6 @@ first title write docs
 all done now true
 ```
 
-```gdscript title=list_query/item.spite
-var name: String
-var price: Integer
-var in_stock: Boolean
-
-func Item(new_name: String, new_price: Integer, new_in_stock: Boolean) {
-    name = new_name
-    price = new_price
-    in_stock = new_in_stock
-}
-```
-```gdscript title=list_query/list_query.spite entry
-var console = Console()
-
-func ListQuery() {
-    var items = List<Item>()
-    var sword = Item("sword", 50, true)
-    items.append(sword)
-    var shield = Item("shield", 30, false)
-    items.append(shield)
-    var potion = Item("potion", 10, true)
-    items.append(potion)
-    var in_stock_count = items.filter_in_stock().count
-    console.print("in stock count", in_stock_count)
-    var in_stock_price = items.filter_in_stock().sum_price()
-    console.print("in stock price total", in_stock_price)
-    var found = items.find_by_name("shield")
-    if found {
-        console.print("found", found.name, found.price)
-    }
-    var by_price = items.sort_by_price()
-    var index = 0
-    while index < by_price.count {
-        console.print(by_price[index].name, by_price[index].price)
-        index = index + 1
-    }
-}
-```
-```output
-in stock count 2
-in stock price total 60
-found shield 30
-potion 10
-shield 30
-sword 50
-```
-
 | Write | You get |
 |---|---|
 | `filter_<member>()` | the items where it is true |
@@ -461,52 +366,6 @@ sword 50
 | `sort_by_<member>()` | a new list, sorted by a number or a text, smallest first |
 | `each_<member>()` | nothing. It calls a function on every item |
 | `remove_where_<member>()` | nothing. It removes the items where it is true |
-
-```gdscript title=list_helpers/chore.spite
-var title: String
-var done: Boolean
-
-func Chore(new_title: String, new_done: Boolean) {
-    title = new_title
-    done = new_done
-}
-
-func finish() {
-    done = true
-}
-```
-```gdscript title=list_helpers/list_helpers.spite entry
-var console = Console()
-
-func ListHelpers() {
-    var chores = List<Chore>()
-    var write_documentation = Chore("write docs", false)
-    chores.append(write_documentation)
-    var ship_release = Chore("ship release", false)
-    chores.append(ship_release)
-    var rest = Chore("rest", true)
-    chores.append(rest)
-    var done_count = chores.count_done()
-    console.print("done count", done_count)
-    var any_done = chores.any_done()
-    console.print("any done", any_done)
-    var all_done = chores.all_done()
-    console.print("all done", all_done)
-    var titles = chores.map_titles()
-    crash titles[0].class == String
-    console.print("first title", titles[0])
-    chores.each_finish()
-    all_done = chores.all_done()
-    console.print("all done now", all_done)
-}
-```
-```output
-done count 1
-any done true
-all done false
-first title write docs
-all done now true
-```
 
 ```gdscript title=list_query/item.spite
 var name: String
@@ -1029,8 +888,12 @@ now 18
 - `unsubscribe(function)` takes the same function again.
 - `notify(value)` calls all of them, in the order in which they subscribed, before it returns.
 
-Subscribing doesn't keep the subscriber alive. When it is freed, it is no longer called ([memory.md](memory.md#cycles-are-freed)). A copy of an observer
-starts with nobody subscribed. An observer that nobody ever subscribes to is left out of the program.
+Subscribing doesn't keep the subscriber alive. When it is freed, it is no longer called ([memory.md](memory.md#cycles-are-freed)). An observer that
+nobody ever subscribes to is left out of the program.
+
+A copy of an observer starts with nobody subscribed, and so does the one in a `deep_copy()` of an object that has an observer. A `copy()` of that object
+shares its observer, as it shares every object it holds, so the subscribers hear both. To give the copy its own, write
+`twin.changed = Observer<Integer>()`.
 
 ### A list tells its changes
 

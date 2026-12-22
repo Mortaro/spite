@@ -483,12 +483,13 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   attributes (`var a = b.next()` beside `var b = a.next()`) is an error naming the circle, and one answering nothing or
   only `null` needs `var base: Thing = ...`.
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
-  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
+  `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list, `{}` an empty object; a literal there is that JSON, `{"name": user_name, "age": 3}`, each value a Json and a text kept as text, never parsed), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
   is held by `json.value = text`), and chained lookups
   `json["player"]["name"]` that answer a `Json` with a null value when missing. A class
   with special needs writes `Json(from: X)` in the program's reopen of `Json`.
 - Between Spite programs and for saves, `var bytes: Buffer = value` and `var read: T? = bytes` carry every value a message holds
-  with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
+  with no code of yours, a lone number, text or `Boolean` included: an enum as its number (number an enum's values
+  with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own
   classes), and a value held through a `type` of attributes as those attributes (read back as the `type`'s object). Not
   a union, a function value, or a `type` asking for a function or for `class`; the reader makes a class with constructor arguments

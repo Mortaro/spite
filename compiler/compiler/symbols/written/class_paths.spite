@@ -7,11 +7,19 @@ var writes = false
 var changed = false
 var was = List<String>()
 var now = List<String>()
+var hidden_name = ""
+var own_names = List<String>()
+var walked_namespace = ""
+var folder_namespace = ""
+var table: SymbolTable
 var word: String
 
 # ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
-func ClassPaths(starting_word: String, moved: List<Mapping.ClassFile>) {
+func ClassPaths(starting_table: SymbolTable, starting_word: String, moved: List<Mapping.ClassFile>) {
+    table = starting_table
     word = starting_word
+    crash moved.first
+    folder_namespace = table.enclosing(moved.first.namespace)
     var index = 0
     while index < moved.count {
         var file = moved[index]
@@ -56,13 +64,29 @@ func note(written: String, rewritten: String) {
 
 func walked(walk: AbstractSyntaxTree.Walk): Boolean {
     changed = false
+    hidden_name = ""
     was = List<String>()
     now = List<String>()
     is_inside = moved_paths.contains(walk.file.path)
+    walked_namespace = walk.file.namespace
+    own_names = List<String>()
+    walk.file.declarations.each(note_an_own_name)
     walk.file.declarations.each(rewrite_a_declaration)
     walk.statements.each(rewrite_a_statement)
     walk.expressions.each(rewrite_an_expression)
     return changed
+}
+
+func note_an_own_name(declaration: Compiler.Declaration) {
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: own_names.append(declaration.name)
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: own_names.append(declaration.name)
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: own_names.append(declaration.name)
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return
+    }
 }
 
 func rewrite_a_declaration(declaration: Compiler.Declaration) {
@@ -84,7 +108,7 @@ func rewrite_a_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDe
         var written = declaration.member_names[index]
         crash named and written.class == String
         var segments = written.split(".")
-        var path = moved_path(segments)
+        var path = new_path(segments)
         if path.class == List<String> and writes {
             var joined = path.join(".")
             note(written, joined)
@@ -117,7 +141,7 @@ func rewrite_a_type(written: Compiler.Type?) {
 
 func rewrite_a_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     named.arguments.each(rewrite_an_argument)
-    var path = moved_path(named.path)
+    var path = new_path(named.path)
     if path.class == List<String> and writes {
         var written = named.path.join(".")
         var joined = path.join(".")
@@ -157,7 +181,7 @@ func rewrite_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
 func rewrite_an_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
     identifier.generic_arguments.each(rewrite_an_argument)
     var segments = identifier.name.split(".")
-    var path = moved_path(segments)
+    var path = new_path(segments)
     if path.class == List<String> and writes {
         var joined = path.join(".")
         note(identifier.name, joined)
@@ -203,6 +227,33 @@ func written_segments(expression: Compiler.Expression?): List<String> {
 }
 
 # ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func new_path(segments: List<String>): List<String>? {
+    var moved = moved_path(segments)
+    if moved.class == List<String> {
+        return moved
+    }
+    return path_into_the_library(segments)
+}
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func path_into_the_library(segments: List<String>): List<String>? {
+    var first = segments.first
+    fallback first.class == String
+    fallback first == word and is_around_the_new_folder() and not own_names.contains(first)
+    var found = table.find(first, walked_namespace)
+    var library = table.find("Spite.{first}", "")
+    fallback found and library and found.path == library.path
+    changed = true
+    hidden_name = first
+    var written = segments.join(".")
+    var whole = "Spite.{written}"
+    return whole.split(".")
+}
+
+func is_around_the_new_folder(): Boolean {
+    return walked_namespace == folder_namespace or walked_namespace.starts_with("{folder_namespace}.")
+}
+
 func moved_path(segments: List<String>): List<String>? {
     var index = 0
     while index < old_names.count {

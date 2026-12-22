@@ -5,9 +5,7 @@ func check(
     converted: Compiler.Value?,
 ): Validators.Answer {
     fallback not converted and not is_refused_where_it_is_written(context, wanted)
-    var shown_given = context.shown(given)
-    var shown_wanted = context.shown(wanted)
-    return mismatched(context, shown_given, shown_wanted)
+    return told_apart(context, given, wanted)
 }
 
 func check_a_signature(
@@ -17,9 +15,36 @@ func check_a_signature(
     values: HighIntermediaryRepresentation.Building.Values,
 ): Validators.Answer {
     fallback not values.same_signature(given, wanted) and not values.takes_wider_parameters(given, wanted)
+    return told_apart(context, given, wanted)
+}
+
+# ../../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
+func told_apart(
+    context: HighIntermediaryRepresentation.Building.Context,
+    given: Model.Type,
+    wanted: Model.Type,
+): Validators.Answer {
     var shown_given = context.shown(given)
     var shown_wanted = context.shown(wanted)
-    return mismatched(context, shown_given, shown_wanted)
+    if shown_given != shown_wanted {
+        return mismatched(context, shown_given, shown_wanted)
+    }
+    if given.name != wanted.name {
+        return mismatched(context, whole_name_of(given), whole_name_of(wanted))
+    }
+    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+    var article = every_rule.article_of(shown_given)
+    return mistake(
+        context,
+        "{article} {shown_given} cannot be used where {article} {shown_wanted} is needed: the compiler typed the first as '{given.kind}' and the second as '{wanted.kind}', which is a fault of the compiler, not of the program",
+    )
+}
+
+func whole_name_of(of_type: Model.Type): String {
+    if of_type.is_nullable {
+        return "{of_type.name}?"
+    }
+    return of_type.name
 }
 
 # ../../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
@@ -33,8 +58,8 @@ func check_a_conversion(
     var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
     var shown_given = context.shown(given)
     var shown_wanted = context.shown(wanted)
-    if shown_given.starts_with("\{") {
-        return mismatched(context, shown_given, shown_wanted)
+    if shown_given.starts_with("\{") or shown_given == shown_wanted {
+        return told_apart(context, given, wanted)
     }
     var given_article = every_rule.article_of(shown_given)
     var wanted_article = every_rule.article_of(shown_wanted)

@@ -749,6 +749,7 @@ func meet_with_a_getter(
     var rule_answer = rule.check_a_getter_type(context, shown, shape.name, getter.name, answered, wanted, this)
     context.tell(rule_answer)
     fill_a_held_type(answered, wanted)
+    answer_a_function_value_through(getter, getter.owner, member.name, shape, wanted)
 }
 
 # ../../../documentation/proofs.md#a-value-fits-a-type
@@ -1104,6 +1105,70 @@ func judge_the_function_types(
     rule_answer = rule.check_an_answer_type(context, shown, shape.name, member.name, found_answer, wanted_answer, this)
     context.tell(rule_answer)
     fill_a_held_type(found_answer, wanted_answer)
+    answer_a_function_value_through(function, filler_key, member.name, shape, wanted_answer)
+}
+
+# ../../../../documentation/reflection.md#a-function-value-is-a-spitefunction
+func answer_a_function_value_through(
+    function: Model.FunctionModel,
+    filler_key: String,
+    member_name: String,
+    shape: Model.ShapeModel,
+    wanted_answer: Model.Type,
+) {
+    fallback function.answer
+    var found_answer: Model.Type = function.answer
+    fallback found_answer.kind == 'function' and wanted_answer.kind == 'shape'
+    var filler = context.program.class_named(filler_key)
+    fallback filler
+    var names = Model.AccessorNames()
+    var name = names.answered_through(member_name, shape.key)
+    fallback not filler.function_named(name)
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        name,
+        filler.key,
+        wanted_answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    var passed = List<Compiler.Value>()
+    var index = 0
+    while index < function.parameters.count {
+        var taken = function.parameters[index]
+        var parameter_name = "given_{index}"
+        var parameter = Model.ParameterModel(parameter_name, taken.parameter_type, false)
+        made.parameters.append(parameter)
+        var read = HighIntermediaryRepresentation.Values.LocalRead(taken.parameter_type, parameter_name)
+        passed.append(read)
+        index = index + 1
+    }
+    filler.declared_functions.append(made)
+    var own_type = filler.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var called = HighIntermediaryRepresentation.Values.Call(function, own, passed, "", "")
+    context.need(function)
+    var reflection = Reflection(context, values)
+    var made_object = reflection.wrappers.function_object_of_a_value(called)
+    var outer = context.pending
+    context.pending = List<Compiler.Statement>()
+    var shown = fitted(made_object, wanted_answer)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    reflection.state.statements.each(body.statements.append)
+    context.pending.each(body.statements.append)
+    context.pending = outer
+    var answered = HighIntermediaryRepresentation.Statements.Return(shown, 0)
+    body.statements.append(answered)
+    var adapted = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(adapted)
+    context.need(made)
 }
 
 # ../../../../documentation/reflection.md#whether-a-class-satisfies-a-type

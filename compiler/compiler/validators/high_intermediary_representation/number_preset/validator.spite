@@ -1,12 +1,36 @@
 func check(
     context: HighIntermediaryRepresentation.Building.Context,
     getter: Model.FunctionModel?,
+    number: Model.ClassModel,
     class_name: String,
     name: String,
     constants: String,
 ): Validators.Answer {
     fallback not getter
+    if number.function_named("get_{name}") {
+        return refuse_a_value_attribute(context, class_name, name, constants)
+    }
     return refuse(context, class_name, name, constants)
+}
+
+# ../../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
+func refuse_a_value_attribute(
+    context: HighIntermediaryRepresentation.Building.Context,
+    class_name: String,
+    name: String,
+    constants: String,
+): Validators.Answer {
+    var listed = constants.split(", ")
+    var first_listed = listed[0]
+    crash first_listed.class == String
+    var first_words = first_listed.split(" and ")
+    var first = first_words[0]
+    crash first.class == String
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(
+        context,
+        "'{class_name}.{name}' reads an attribute of a value on the class: the class {class_name} answers only its presets, {constants}, so read '{name}' of a {class_name}, like 'value.{name}', or call one of its presets, like '{class_name}.{first}'",
+    )
 }
 
 func refuse(

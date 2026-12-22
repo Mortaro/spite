@@ -317,47 +317,9 @@ count 2
 first name unnamed level 1
 ```
 
-```gdscript title=empty_constructor_error/holder.spite
-var held = 0
-
-func Holder() { }
-```
-```gdscript title=empty_constructor_error/empty_constructor_error.spite entry
-var console = Console()
-
-func EmptyConstructorError() {
-    var holder = Holder()
-    console.print(holder.held)
-}
-```
-
 There is no `new`. A constructor is for setting up: `fallback` isn't allowed in it, and `crash` is how it says that something is a bug
 ([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). An empty constructor is removed by the compiler, unless it takes
 parameters, which is an error:
-
-```gdscript title=team_roster/member.spite
-var name = "unnamed"
-var level = 1
-```
-```gdscript title=team_roster/team_roster.spite entry
-var console = Console()
-
-func TeamRoster() {
-    var members = List<Member>()
-    var first_member = Member()
-    members.append(first_member)
-    var second_member = Member()
-    members.append(second_member)
-    var members_count = members.count
-    console.print("count", members_count)
-    crash members.count == 2
-    console.print("first name", members[0].name, "level", members[0].level)
-}
-```
-```output
-count 2
-first name unnamed level 1
-```
 
 ```gdscript title=empty_constructor_error/holder.spite
 var held = 0
@@ -435,7 +397,8 @@ func Holder(start: Integer) {
 ```
 
 becomes `var values: List<Integer>`. It does this for numbers, texts, enum values, `null` and empty collections. A default that makes an
-object of yours, such as `Pet()`, stays, since making it may do something.
+object of yours, such as `Pet()`, stays, since making it may do something. So does one that is converted to the written type:
+`var gate: Gate? = "north"` runs your `Gate(from: String)`.
 
 ### Defaults are given in the order their reads need
 
@@ -1011,7 +974,8 @@ A folder inside a loaded package that has the name of another loaded package reo
 
 `HighBlock`, `HighFunction` and `HighValue` have a folder written into their names. With three such files in one folder, the
 compiler makes the folder: they become `high/block.spite`, `high/function.spite` and `high/value.spite`, and the classes
-`High.Block`, `High.Function` and `High.Value`. It also changes every place that names them.
+`High.Block`, `High.Function` and `High.Value`. It also changes every place that names them. When the new folder
+hides a class of the standard library, as `path/` hides `Path`, the places that meant the library's say `Spite.Path` from then on.
 
 You get an error and move them yourself when that could go wrong, for example when the folder is already there.
 

@@ -182,7 +182,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([proofs.md](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
    running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
    a link, and tells it then
-   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
+   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)), and
+   `made_at_first_use` makes a list's or dictionary's observer only when something first subscribes
+   ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then, in a release build, `renewed_lists`: a `clear()` of a list of lists right before a counted loop that only
    appends new empty lists empties the lists it holds in place instead
@@ -750,7 +752,10 @@ when `Wrappings.add` meets an accessor without `has_a_wrapper`, it marks it and 
 back as it was before the build (`Building.ModelCheckpoint`), and builds again with a fresh context, at most
 `most_wrapping_rounds` times; each round marks at least one more accessor. In the last round, and in a build that
 continues another (a reload, a pass that builds more functions), such a wrapper is the error `compiler fault: the
-wrapper added here to '<function>' was found after code that may read or write its attribute in place was built`.
+wrapper added here to '<function>' was found after code that may read or write its attribute in place was built`. A
+build that continues another asks this of every accessor, in a program that wrapped nothing before too, so a save that
+adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
+with the wrapper.
 
 ### A getter's written name
 
@@ -1031,6 +1036,42 @@ than the most it keeps, and it checks the standard library's `windows/` and `lin
 (`compiler/scripts/hooks/pre-commit`) runs it before every commit: past the most, the commit is refused with every shared
 run named by file and line; below it, the lower count is written back into the script and goes into the commit, so the
 most only goes down.
+
+### What each system primitive answers
+
+Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`). What a primitive answers when it fails is written below and is the same on every system.
+
+`low_intermediary_representation/system_primitives.spite` lists their names; what each takes and answers:
+
+- `heap_block(size)`: a block of at least size bytes; 0 when there is no memory left.
+- `zeroed_heap_block(size)`: the same, with every byte zero; 0 when there is no memory left.
+- `heap_block_grown(block, size)`: the block, moved or not, holding size bytes and what it held; 0 when there is no memory left, and the block is then kept as it was.
+- `zeroed_heap_block_grown(block, size)`: the same, with the new bytes zero; 0 and the block kept when there is no memory left.
+- `heap_block_given_back(block)`: the block goes back to the heap; never fails.
+- `pages(size)`: size bytes of fresh zeroed pages, readable and writable, starting on a 64 KiB boundary; 0 when the system has no room for them.
+- `pages_emptied(at, size)`: the pages' memory goes back to the system while their addresses stay reserved; the program does not touch them again before it gives them back. Never fails.
+- `pages_given_back(at, size)`: the pages pages(size) made go back to the system; never fails.
+- `standard_stream(number)`: the system's handle of the program's output (1) or its errors (2).
+- `written(stream, bytes, length)`: writes the length bytes at bytes to the stream; answers 1, or 0 when the stream takes no more (a closed pipe, a full disk). A failed write never stops the program.
+- `thread_slot()`: a slot number for a value each thread holds apart, every thread's starting at 0; no_thread_slot_left when the system has none left.
+- `thread_slot_read(slot)`: the calling thread's value in the slot. Never fails.
+- `thread_slot_written(slot, value)`: the calling thread's value in the slot becomes value. Never fails.
+- `thread_slot_given_back(slot)`: the slot goes back to the system. Never fails.
+- `last_error()`: the error the system keeps for the calling thread's last failed call; 0 on a system keeping none.
+- `last_error_restored(error)`: last_error() answers error again. Never fails.
+- `command_line()`: the program's command line as one UTF-16 text ending in a 0, the way it was started.
+- `program_ended(code)`: ends the program with the code; never answers.
+- `library_opened(name)`: a handle of the library whose file name is the text ending in a 0 at name; 0 when it cannot be opened.
+- `library_function(library, name)`: the address of the function named by the text ending in a 0 at name in the library; 0 when the library has none.
+- `library_closed(library)`: closes a library library_opened opened; 0 when the system could not close it.
+- `last_fault_handler(function)`: the function a fault no other handler took is handed to.
+- `rest(milliseconds)`: the calling thread waits, never less than milliseconds and as little more as the system's high-resolution clock allows; answers 1, or 0 when the system could not wait.
+- `prompt_event()`: the program's one prompt event, nobody prompting yet; 0 when the system has none.
+- `prompt_woken(event)`: prompts the event: the one rested_or_prompted on it waking now, or the next one to call it if none waits, since a prompt sent before the wait is never lost. Never fails.
+- `rested_or_prompted(event, milliseconds)`: waits like rest until the time has passed or the event is prompted; answers 1 for a prompt, taking it, and 0 otherwise, which may come early, so the caller checks its own clock; any other answer means the system could not wait.
+- `thread_started(entry, value)`: a thread running entry(value); 0 when the system could not start one.
+- `thread_joined(thread)`: waits until the thread a StartThread made has ended. Never fails.
+- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
 

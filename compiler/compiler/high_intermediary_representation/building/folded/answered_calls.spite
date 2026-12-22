@@ -15,15 +15,24 @@ func AnsweredCalls(starting_context: Context, starting_values: Values, starting_
 
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
 func known_answer_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Model.KnownValue? {
+    fallback constants.answered_depth < deepest_call
+    var inlined = inlined_answer(call)
+    fallback inlined
+    constants.answered_depth = constants.answered_depth + 1
+    var known = constants.known_of(inlined)
+    constants.answered_depth = constants.answered_depth - 1
+    return known
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func inlined_answer(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Expression? {
     var callee = call.callee
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback call.generic_arguments.is_empty and not call.arguments.is_empty
-    fallback constants.answered_depth < deepest_call
     fallback context.scope.internal_name_of(callee.name).class != String
     var function = context.current_class.function_named(callee.name)
     fallback function and function.declaration
-    var answered = answered_expression(function.declaration)
-    fallback answered
+    fallback function.declaration.body
     var parameters = function.declaration.parameters
     fallback parameters.count == call.arguments.count
     fallback every_parameter_is_plain(parameters)
@@ -36,12 +45,75 @@ func known_answer_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
         passed[parameter.name] = argument
         index = index + 1
     }
-    var inlined = with_the_arguments(answered, passed)
+    var answers_a_truth = false
+    if function.answer {
+        var answer: Model.Type = function.answer
+        answers_a_truth = context.is_a_truth_value(answer) and not answer.is_nullable
+    }
+    return answered_from(function.declaration.body.statements, 0, passed, answers_a_truth)
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func undecided_inside(written: Compiler.Expression?): String {
+    fallback written
+    fallback not constants.known_test(written)
+    switch written {
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return undecided_on_a_side(written)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return undecided_inside(written.operand)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return undecided_in_a_helper(written)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return ""
+    }
+}
+
+func undecided_on_a_side(written: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    var left = undecided_inside(written.left)
+    if not left.is_empty {
+        return left
+    }
+    return undecided_inside(written.right)
+}
+
+func undecided_in_a_helper(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    fallback constants.answered_depth < deepest_call
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var inlined = inlined_answer(call)
     fallback inlined
     constants.answered_depth = constants.answered_depth + 1
-    var known = constants.known_of(inlined)
+    var deeper = undecided_inside(inlined)
+    if deeper.is_empty {
+        deeper = first_undecided_part(inlined, callee.name)
+    }
     constants.answered_depth = constants.answered_depth - 1
-    return known
+    return deeper
+}
+
+func first_undecided_part(written: Compiler.Expression?, helper: String): String {
+    fallback written
+    fallback not constants.known_test(written)
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        var operator = written.operator
+        if operator == 'and' or operator == 'or' {
+            var left = first_undecided_part(written.left, helper)
+            if not left.is_empty {
+                return left
+            }
+            return first_undecided_part(written.right, helper)
+        }
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and written.operator == 'not' {
+        return first_undecided_part(written.operand, helper)
+    }
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    var shown = printer.text()
+    return "'{shown}' at line {written.line} of '{helper}'"
 }
 
 func answered_expression(
@@ -51,6 +123,109 @@ func answered_expression(
     var only = declaration.body.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not only.markup
     return only.value
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func answered_from(
+    statements: List<Compiler.WrittenStatement>,
+    start: Integer,
+    passed: Dictionary<String, Compiler.Expression>,
+    answers_a_truth: Boolean,
+): Compiler.Expression? {
+    fallback start < statements.count
+    var statement = statements[start]
+    var next = start + 1
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return answered_by_a_return(statement, passed)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return answered_past_a_local(statement, statements, next, passed, answers_a_truth)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return answered_past_a_fallback(statement, statements, next, passed, answers_a_truth)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: return answered_past_an_if(statement, statements, next, passed, answers_a_truth)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return null
+        AbstractSyntaxTree.Shapes.Statements.Block: return null
+    }
+}
+
+func answered_by_a_return(
+    statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
+    passed: Dictionary<String, Compiler.Expression>,
+): Compiler.Expression? {
+    fallback not statement.markup
+    return with_the_arguments(statement.value, passed)
+}
+
+func answered_past_a_local(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    statements: List<Compiler.WrittenStatement>,
+    next: Integer,
+    passed: Dictionary<String, Compiler.Expression>,
+    answers_a_truth: Boolean,
+): Compiler.Expression? {
+    fallback not statement.markup and not passed.contains(statement.name)
+    var held = with_the_arguments(statement.value, passed)
+    fallback held
+    var with_the_local = passed.copy()
+    with_the_local[statement.name] = held
+    return answered_from(statements, next, with_the_local, answers_a_truth)
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func answered_past_a_fallback(
+    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
+    statements: List<Compiler.WrittenStatement>,
+    next: Integer,
+    passed: Dictionary<String, Compiler.Expression>,
+    answers_a_truth: Boolean,
+): Compiler.Expression? {
+    fallback answers_a_truth
+    var test = with_the_arguments(statement.condition, passed)
+    fallback test
+    var rest = answered_from(statements, next, passed, answers_a_truth)
+    fallback rest
+    return joined(test, 'and', rest, statement.line)
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func answered_past_an_if(
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    statements: List<Compiler.WrittenStatement>,
+    next: Integer,
+    passed: Dictionary<String, Compiler.Expression>,
+    answers_a_truth: Boolean,
+): Compiler.Expression? {
+    fallback answers_a_truth and not statement.else_branch
+    fallback statement.then_branch and statement.then_branch.statements.count == 1
+    var only = statement.then_branch.statements[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not only.markup
+    var answered = only.value
+    fallback answered.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    var answers_true = answered.kind == 'keyword_true'
+    fallback answers_true or answered.kind == 'keyword_false'
+    var test = with_the_arguments(statement.condition, passed)
+    fallback test
+    var rest = answered_from(statements, next, passed, answers_a_truth)
+    fallback rest
+    if answers_true {
+        return joined(test, 'or', rest, statement.line)
+    }
+    var turned = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', test)
+    turned.line = statement.line
+    return joined(turned, 'and', rest, statement.line)
+}
+
+func joined(
+    left: Compiler.Expression,
+    operator: AbstractSyntaxTree.Tokens.Token.Kind,
+    right: Compiler.Expression,
+    line: Integer,
+): Compiler.Expression {
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, operator, right)
+    made.line = line
+    return made
 }
 
 func every_parameter_is_plain(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>): Boolean {
@@ -76,8 +251,8 @@ func with_the_arguments(
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return with_both(written, passed)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return with_an_operand(written, passed)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return written
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return with_a_text(written)
-        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return null
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return with_a_text(written, passed)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return with_an_index(written, passed)
         AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return null
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return null
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
@@ -171,12 +346,40 @@ func with_an_operand(
     return made
 }
 
-func with_a_text(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Expression? {
+func with_a_text(
+    written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral,
+    passed: Dictionary<String, Compiler.Expression>,
+): Compiler.Expression? {
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     var index = 0
     while index < written.pieces.count {
         var piece = written.pieces[index]
-        fallback not piece.hole
+        var hole: Compiler.Expression? = null
+        if piece.hole {
+            hole = with_the_arguments(piece.hole, passed)
+            fallback hole
+        }
+        var made_piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(piece.text, hole)
+        pieces.append(made_piece)
         index = index + 1
     }
-    return written
+    var made = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    made.is_desugared = written.is_desugared
+    made.line = written.line
+    made.column = written.column
+    return made
+}
+
+func with_an_index(
+    written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    passed: Dictionary<String, Compiler.Expression>,
+): Compiler.Expression? {
+    var target = with_the_arguments(written.target, passed)
+    fallback target
+    var index = with_the_arguments(written.index, passed)
+    fallback index
+    var made = AbstractSyntaxTree.Shapes.Expressions.IndexExpression(target, index)
+    made.line = written.line
+    made.column = written.column
+    return made
 }
