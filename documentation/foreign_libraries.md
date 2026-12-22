@@ -330,7 +330,7 @@ memory is a **room**, made with the size C is told:
 
 | Class | C writes | Read back |
 |---|---|---|
-| `DynamicLibrary.CBuffer(size)` | `size` bytes | set `count` to what C wrote (it starts at `size`), then cast into `Buffer` (the first `count` bytes) or `String` (the UTF-8 text before the first zero) |
+| `DynamicLibrary.CBuffer(size)` | `size` bytes | set `count` to what C wrote (it starts at `size`), then cast into `Buffer?` (the first `count` bytes) or `String?` (the UTF-8 text before the first zero); a `count` below 0 or past `size` is C's mistake and casts to `null`, never to bytes the room did not get |
 | `DynamicLibrary.CWideBuffer(size)` | `size` UTF-16 characters (Windows) | cast into `String`, the text before the first zero |
 
 A room crosses as the address of its memory. How big it must be is C's to say, so the retry is plain Spite: the
