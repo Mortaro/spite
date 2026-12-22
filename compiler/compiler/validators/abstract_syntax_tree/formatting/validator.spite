@@ -48,23 +48,22 @@ func check_the_texts(
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_the_kept_code(
     checked_path: String,
-    rewrites: AbstractSyntaxTree.Walk.Rewrites,
-    conditions: Integer,
+    held: AbstractSyntaxTree.Walk.Conditions,
+    conditions: AbstractSyntaxTree.Walk.Conditions,
+    called_before: Integer,
     called: Integer,
     problems: List<Diagnostics.Problem>,
 ) {
     fallback not removes_code(problems)
-    var held = rewrites.conditions_before
-    var called_before = rewrites.called_before
-    var keeps_the_conditions = conditions >= held
+    var keeps_the_conditions = conditions.keeps(held)
     var keeps_the_calls = called >= called_before
     var kept = keeps_the_conditions and keeps_the_calls
     fallback not kept
     var made = shown_fixes(problems)
     if not keeps_the_conditions {
-        console.error(
-            "the fixes of {checked_path} would leave {conditions} conditions where it held {held}, so they are not written: {made}",
-        )
+        var left = conditions.shown()
+        var before = held.shown()
+        console.error("the fixes of {checked_path} would leave {left} where it held {before}, so they are not written: {made}")
     }
     if not keeps_the_calls {
         console.error(

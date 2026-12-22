@@ -173,7 +173,7 @@ one around it or one inside it, or a statement whose expression another fix rewr
 the file again on the text it wrote, in the same compile, until no fix waits. Two `if`s that only return, one
 inside the other, become one `if` joined with `and`, and then a `fallback` on both tests: `fallback first != 1 or
 second != 9`, never less than was there. The written file is read back before it is saved: fixes that would leave
-it fewer conditions or fewer functions called than it held, when none of them removes code on purpose (statements
+it fewer tests of one kind (equality, order, other) or fewer functions called than it held, when none of them removes code on purpose (statements
 after a `return`, a repeated case, a default replaced on every path), are not saved, and the compiler stops naming
 them. Then it compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
 compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and

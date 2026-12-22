@@ -11,7 +11,7 @@ The step from a file's text to its tree, once per class file.
 - `shapes`: the tree, data only (declarations, expressions, statements, types), and the `Unfit` pieces.
 - `walk`: the walks over a tree that rules and fixes share. `Walk.Rewrites`, kept on the tree, holds what the
   reading fixes rewrote in the pass, so a fix on a piece another one rewrote waits for the next pass, and what the
-  tree held before them (conditions, functions called) for the check that reads the fixed file back.
+  tree held before them (`Walk.Conditions`, its tests counted by kind, and the functions called) for the check that reads the fixed file back.
 - `markup`: tags (JSX, D2300). What a reloading build adds to the desugared code is the plan's `LiveSettings` (`markup/live_settings.spite`, [architecture.md](../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-plan)). `desugar` (after the file's reading fixes are written) hands the tree to
   `validators/abstract_syntax_tree/markup`, then `Desugarer` replaces every tag with the statements it stands for, so no
   stage after this one meets a tag. `VisibleTypes` reads what the file declares; `Children` splits a tag's children into

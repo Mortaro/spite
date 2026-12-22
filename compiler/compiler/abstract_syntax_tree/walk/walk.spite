@@ -426,20 +426,24 @@ func place_of(statement: Compiler.WrittenStatement): Integer {
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func counted_conditions(): Integer {
-    var counted = 0
+func counted_conditions(): AbstractSyntaxTree.Walk.Conditions {
+    var counted = AbstractSyntaxTree.Walk.Conditions()
     var index = 0
     while index < expressions.count() {
         var found = expressions[index]
-        var held = conditions_in_an_expression(found.expression)
-        counted = counted + held
+        count_in_an_expression(counted, found.expression)
         index = index + 1
     }
     index = 0
     while index < statements.count() {
         var found = statements[index]
-        var asked = conditions_of_a_statement(found.statement)
-        counted = counted + asked
+        var statement = found.statement
+        var asked = conditions_of_a_statement(statement)
+        counted.others = counted.others + asked
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+            var cases = written_cases(statement)
+            counted.equalities = counted.equalities + cases
+        }
         index = index + 1
     }
     return counted
@@ -471,30 +475,55 @@ func called_name(callee: Compiler.Expression?): String {
     return ""
 }
 
-func conditions_in_an_expression(expression: Compiler.Expression?): Integer {
-    var counted = 0
+func count_in_an_expression(counted: AbstractSyntaxTree.Walk.Conditions, expression: Compiler.Expression?) {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        counted = conditions_in_a_binary(expression)
+        count_in_a_binary(counted, expression)
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        counted = conditions_under_a_not(expression)
+        count_under_a_not(counted, expression)
     }
-    return counted
 }
 
-func conditions_in_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Integer {
+func count_in_a_binary(
+    counted: AbstractSyntaxTree.Walk.Conditions,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
     if is_a_comparison(binary.operator) {
-        return 1
+        count_a_comparison(counted, binary)
+        return
     }
     fallback binary.operator == 'and' or binary.operator == 'or'
     var on_the_left = lone_condition(binary.left)
     var on_the_right = lone_condition(binary.right)
-    return on_the_left + on_the_right
+    counted.others = counted.others + on_the_left + on_the_right
 }
 
-func conditions_under_a_not(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): Integer {
+func count_a_comparison(
+    counted: AbstractSyntaxTree.Walk.Conditions,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var null_test = Validators.AbstractSyntaxTree.NullClassTest.Validator()
+    if null_test.tests_for_null(binary) {
+        counted.others = counted.others + 1
+    } else if is_an_equality(binary.operator) {
+        counted.equalities = counted.equalities + 1
+    } else {
+        counted.orders = counted.orders + 1
+    }
+}
+
+func is_an_equality(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    var is_an_equal = operator == 'equal_equal' or operator == 'not_equal'
+    return is_an_equal or operator == 'equal_equal_equal' or operator == 'not_equal_equal'
+}
+
+func count_under_a_not(
+    counted: AbstractSyntaxTree.Walk.Conditions,
+    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
+) {
     fallback unary.operator == 'not'
-    return lone_condition(unary.operand)
+    var under = lone_condition(unary.operand)
+    counted.others = counted.others + under
 }
 
 func lone_condition(expression: Compiler.Expression?): Integer {
@@ -527,7 +556,7 @@ func conditions_of_a_statement(statement: Compiler.WrittenStatement?): Integer {
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: return lone_condition(statement.condition)
         AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return lone_condition(statement.condition)
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: return lone_condition(statement.condition)
-        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return written_cases(statement)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return 0
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return 0
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return 0
         AbstractSyntaxTree.Shapes.Statements.Block: return 0

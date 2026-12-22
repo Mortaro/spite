@@ -720,13 +720,14 @@ func check_it_keeps_the_code(
     problems: List<Diagnostics.Problem>,
 ) {
     var rewrites = tree.rewrites
-    fallback rewrites.conditions_before >= 0
+    var held = rewrites.conditions_before
+    fallback held
     var walk = AbstractSyntaxTree.Walk(reread)
     var conditions = walk.counted_conditions()
     var called = walk.called_names()
     var calls = called.count()
     var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
-    safety.check_the_kept_code(path, rewrites, conditions, calls, problems)
+    safety.check_the_kept_code(path, held, conditions, rewrites.called_before, calls, problems)
 }
 
 # ../cache/contract.md#the-file-entry
