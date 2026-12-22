@@ -282,27 +282,6 @@ func assigned_through_the_walk(
 }
 
 # ../../../../documentation/json.md#how-it-is-written
-func held_for_the_table(object: Compiler.Value): Compiler.Value {
-    var statements = Statements(state)
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return object
-    }
-    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return object
-    }
-    state.values.temporary_count = state.values.temporary_count + 1
-    var name = state.context.scope.declare("keyed_{state.values.temporary_count}", object.value_type)
-    var declared = HighIntermediaryRepresentation.Statements.Declare(
-        name,
-        object.value_type,
-        object,
-        state.context.line,
-        "",
-    )
-    statements.add(declared)
-    return HighIntermediaryRepresentation.Values.LocalRead(object.value_type, name)
-}
-
 # ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
 func held_for_the_room(object: Compiler.Value): Compiler.Value {
     var statements = Statements(state)
@@ -344,13 +323,6 @@ func counted_for_the_room(count: Compiler.Value): Compiler.Value {
     return HighIntermediaryRepresentation.Values.LocalRead(count.value_type, name)
 }
 
-func add_the_table(object: Compiler.Value, attribute: Model.AttributeModel) {
-    var statements = Statements(state)
-    var folded_keys = Folded.Keys(state.context, state.values)
-    var filling = folded_keys.filled_table(object, attribute)
-    filling.each(statements.add)
-}
-
 func assign_an_attribute(
     statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
     object: Compiler.Value,
@@ -359,11 +331,6 @@ func assign_an_attribute(
 ) {
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
-    var folded_keys = Folded.Keys(state.context, state.values)
-    var fills_a_table = false
-    if folded_keys.is_a_key_map(attribute.attribute_type) {
-        fills_a_table = folded_keys.record(statement.value, attribute)
-    }
     fitting.is_on_its_own_line = true
     var value = fitting.fitted_value_of(statement.value, attribute.attribute_type)
     if state.context.program.stores_its_own_held_back(attribute) {
@@ -374,16 +341,10 @@ func assign_an_attribute(
         }
     }
     var target = object
-    if fills_a_table {
-        value = folded_keys.copied(value, attribute)
-    }
     var assigned = value
     if needs_the_value_first(statement, object) {
         assigned = held_value(statement, value)
         target = object_after_the_value(statement, object)
-    }
-    if fills_a_table {
-        target = held_for_the_table(target)
     }
     var was_narrowed = state.context.scope.narrowed_type_of(path)
     if was_narrowed and may_be_null(value) {
@@ -405,9 +366,6 @@ func assign_an_attribute(
     }
     var made = HighIntermediaryRepresentation.Statements.Assign.Attribute(target, attribute, assigned, statement.line)
     statements.add(made)
-    if fills_a_table {
-        add_the_table(target, attribute)
-    }
     fallback was_narrowed
     narrow_a_present_assignment(value, attribute, path)
 }
@@ -663,8 +621,6 @@ func assign_an_index(
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     var object = state.values.value_of(target.target, null)
-    var folded_keys = Folded.Keys(state.context, state.values)
-    folded_keys.check_a_change(object)
     var owner = state.values.present_class_of(object)
     var attribute_replaced = Validators.HighIntermediaryRepresentation.AttributeReplaced.Validator()
     var attribute_replaced_answer = attribute_replaced.check(state.context, target, owner)

@@ -47,7 +47,6 @@ func build(): HighProgram {
         build_the_waiting_functions()
         build_the_waiting_defaults()
         follow_the_shape_links()
-        settle_the_key_maps()
         settle_the_late_answers()
         var is_built = context.waiting.is_empty and defaults_built >= context.made_classes.count
         var is_quiet = is_built and context.late_askers.is_empty
@@ -134,7 +133,6 @@ func check_the_unreached() {
         build_the_waiting_functions()
         build_the_waiting_defaults()
         follow_the_shape_links()
-        settle_the_key_maps()
         settle_the_late_answers()
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         var has_askers = not context.late_askers.is_empty
@@ -554,9 +552,7 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     gathering.start_a_check(check)
     var values = Building.Values(context)
     var late = Building.LateAnswers(context, values)
-    if waits_for_the_key_maps(function) {
-        context.unsettled_key_readers.append(function)
-    } else if late.waits_for_the_late_answers(function) {
+    if late.waits_for_the_late_answers(function) {
         context.late_askers.append(function)
     } else if not function.is_synthetic and function.has_a_body() {
         build_unless_filtered_out(function)
@@ -622,27 +618,6 @@ func is_false(value: Compiler.Value?): Boolean {
         return value.number == 0 and value.value_type.name == "Boolean"
     }
     return false
-}
-
-# ../../../documentation/json.md#how-it-is-written
-func waits_for_the_key_maps(function: Model.FunctionModel): Boolean {
-    fallback not context.key_maps_settled
-    var values = Building.Values(context)
-    var folded_keys = Building.Folded.Keys(context, values)
-    return folded_keys.reads_a_key_map(function)
-}
-
-func settle_the_key_maps() {
-    fallback context.waiting.is_empty and defaults_built >= context.made_classes.count
-    fallback not context.unsettled_key_readers.is_empty
-    context.key_maps_settled = true
-    var index = 0
-    while index < context.unsettled_key_readers.count {
-        var reader = context.unsettled_key_readers[index]
-        context.waiting.append(reader)
-        index = index + 1
-    }
-    context.unsettled_key_readers = List<Model.FunctionModel>()
 }
 
 # ../../documentation/proofs.md#an-if-on-a-late-answer-builds-only-the-branch-it-keeps
@@ -974,8 +949,6 @@ func build_defaults(class_key: String) {
     }
     start(owner, function)
     var values = Building.Values(context)
-    var folded_keys = Building.Folded.Keys(context, values)
-    folded_keys.make_every_table(owner)
     var body = Statements.Block(0)
     var groups = List<Statements.Block>()
     var index = 0

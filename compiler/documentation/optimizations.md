@@ -5552,26 +5552,6 @@ kept. When it does not apply: a key or a value that is not a literal (`-5` inclu
 `--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a user can
 observe: no dictionary, no allocation and no hashing for the folded ones, and nothing else.
 
-## A serializer's keys are folded into its code
-
-A `JsonWriter` or `JsonReader` given a `keys` map written out where it is set
-(`writer.keys = {MeshRecord.attributes['minimum_level_of_detail']: "min_lod"}`) holds no lookup at run time: each
-attribute's copy of `write_attribute` and `read_attribute` reads `keys[attribute]` as the text the map gives it, or
-as `null` for an attribute the map leaves out, and the copy of an attribute without a key never names the map. The
-map itself is still made, and the serializer checks only that it is not empty, so a serializer of the same class
-made without a map writes and reads the attributes' own names. Every map set on the same serializer class must be the
-same, set before the serializer is compiled, and never changed through an index; otherwise the program does not
-compile. What a user can observe: nothing but the keys.
-
-A map made at run time (filled in a loop, answered by a function, or a literal with a computed key or text) cannot
-be folded, so the compiler gives the serializer class a key table of its own: one hidden `String?` slot per public
-attribute of the serialized class that holds a value, named `keys.<attribute>`, which no program can write, set
-to `null` by the class's defaults. Where such a map is set, the compiler copies it, then fills each slot from the
-copy once and halts when the map holds a key the table has no slot for; each attribute's copy of `write_attribute`
-and `read_attribute` reads its slot instead of a constant, so a record costs what the folded case costs. A
-serializer class whose maps are all written out has slots nothing reads, which `untouched_attributes` removes.
-What a user can observe: nothing but the keys, and that the copy keeps the keys the map held when it was set.
-
 ## A type crosses into C as its struct, in the frame
 
 A `type` passed to a foreign function is laid out as the C struct of its attributes, in a room of the calling

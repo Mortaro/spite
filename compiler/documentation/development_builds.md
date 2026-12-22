@@ -599,7 +599,7 @@ for each function; about 145 outlive one function, in four groups:
 |---|---|---|
 | what the function made | sites (vector, switch, statement, guard, presence, check, loop, literal, recorded), crash sites, narrowed reads, site judges, in-flight sites, reported texts, work texts, decimal places, text and other holes | kept with the function's entry; crash sites already are (step 5) |
 | what it asked to be built | `waiting`, `queued`, made classes, synthetic functions, fills, unfilled and filled, shape links, type walks | the entry's list of needs, asked again when the entry is used |
-| answers about other functions, found while the program builds | copies by argument (known copies, retyped parameters, copied originals and fits), compared flows and function comparers, value finders, describers, written calls, reach and calls settling, late answers and their askers, folded key maps, presence facts, made anew, singleton arguments | answers settled first or from summaries (section 4), recorded with their digests |
+| answers about other functions, found while the program builds | copies by argument (known copies, retyped parameters, copied originals and fits), compared flows and function comparers, value finders, describers, written calls, reach and calls settling, late answers and their askers, presence facts, made anew, singleton arguments | answers settled first or from summaries (section 4), recorded with their digests |
 | the program built again on purpose | the checkpoints of the unreached check and of finding late questions | gone once a build writes only its entry (the table above) |
 
 The third group decides the order of the work. Those answers grow while the program builds: a comparer is built again

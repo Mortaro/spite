@@ -2326,8 +2326,8 @@ they depend on every built body (D673). An `if` whose condition asks one builds 
 for a class need not compile for it. `$kind.is_stateful` is folded where it is read, to the same answer the class
 object's fill gives.
 
-- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`, as a
-  reader of a key map waits for the key maps). Each monomorphised copy waits on its own: only copies that ask wait.
+- A function whose `if` asks a late answer waits until the rest of the program is built (`Building.LateAnswers`).
+  Each monomorphised copy waits on its own: only copies that ask wait.
 - When the building is quiet, the waiting functions are built once on a checkpoint, with every mistake held, only to
   find what they ask about (`find_the_late_questions`); everything is put back and the asked functions are built.
 - At the next quiet point the answers come from the bodies built so far (`decide_the_late_answers`, the same study the
