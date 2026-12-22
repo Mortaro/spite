@@ -6,7 +6,7 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Decim
     while index < rule.point_literals.count() {
         var answer = rule.check_a_rewrite(table, index)
         if answer.is_fixable() {
-            rewrite(rule, index)
+            rewrite(table, rule, index)
         } else {
             answer.tell()
         }
@@ -14,7 +14,7 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Decim
     }
 }
 
-func rewrite(rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {
+func rewrite(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {
     var walk = rule.point_walks[index]
     var literal = rule.point_literals[index]
     var decimal = rule.point_types[index]
@@ -23,9 +23,12 @@ func rewrite(rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: 
     crash walk and literal and decimal and class_name and function_name
     var whole = literal.text
     var written = rule.written_with_a_point(literal)
-    literal.kind = 'decimal_literal'
-    literal.text = written
-    literal.written = written
+    var as_written = Symbols.FixesAsWritten(table)
+    var twin = as_written.twin_of(walk.file.path, literal)
+    write_the_point(literal, written)
+    if twin and twin.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        write_the_point(twin, written)
+    }
     var path = walk.file.path
     var problem = Diagnostics.Problem(
         path,
@@ -37,4 +40,10 @@ func rewrite(rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: 
     problem.is_among_the_attributes = function_name.is_empty()
     problem.is_fix = true
     writer.found_later(walk.file, problem)
+}
+
+func write_the_point(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression, written: String) {
+    literal.kind = 'decimal_literal'
+    literal.text = written
+    literal.written = written
 }

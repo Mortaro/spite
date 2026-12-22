@@ -1304,7 +1304,7 @@ as errors instead, except the ones below.
 A fix found after building that only rewrites one value, a call, a member, a comparison or a literal, is written into
 that value's own place in the file even on a line that holds a tag: in a prop, a brace or a statement among the tags.
 Only that value's text changes, and the tag around it stays as its author wrote it, so
-`<Label count={_count.sum(1)} text={'calm'} />` becomes `<Label count={_count + 1} text="calm" />`.
+`<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
 The value is found by its line and column in the file as it is written; one the compiler wrote itself has no such
 place and stays the error.
 

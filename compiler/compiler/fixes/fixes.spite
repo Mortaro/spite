@@ -164,6 +164,40 @@ func tree_as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSynta
     return tree
 }
 
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_of(built: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
+    var written = tree_as_written(built)
+    fallback written
+    return twin_in(written, expression)
+}
+
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_in(
+    written: AbstractSyntaxTree.Shapes.SourceFile,
+    expression: Compiler.Expression,
+): Compiler.Expression? {
+    fallback expression.column > 0
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    var shown = printer.text()
+    var replacements = Printers.Spite.Replacements()
+    var walk = AbstractSyntaxTree.Walk(written)
+    var index = 0
+    while index < walk.expressions.count() {
+        var found = walk.expressions[index]
+        var candidate = found.expression
+        crash candidate
+        var is_the_place = candidate.line == expression.line and candidate.column == expression.column
+        if is_the_place and not replacements.is_a_twin(candidate) {
+            var candidate_printer = Printers.Spite.ExpressionPrinter(candidate)
+            if candidate_printer.text() == shown {
+                return candidate
+            }
+        }
+        index = index + 1
+    }
+    return null
+}
+
 # ../../../documentation/markup.md#how-it-is-written
 func reads_the_line_as_written(built: AbstractSyntaxTree.Shapes.SourceFile, line: Integer): Boolean {
     var written = tree_as_written(built)

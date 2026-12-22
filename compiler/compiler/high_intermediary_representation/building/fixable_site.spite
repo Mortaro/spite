@@ -37,7 +37,7 @@ func tree_of_a_value(context: Context, expression: Compiler.Expression): Abstrac
     }
     var built = tree_holding_markup(context)
     fallback built
-    fallback twin_of(built, expression)
+    fallback writer.twin_of(built, expression)
     return built
 }
 
@@ -46,7 +46,7 @@ func reach_the_value(context: Context, expression: Compiler.Expression) {
     fallback not tree_of(context)
     var built = tree_holding_markup(context)
     fallback built
-    var twin = twin_of(built, expression)
+    var twin = writer.twin_of(built, expression)
     fallback twin
     var replacements = Printers.Spite.Replacements()
     replacements.add_a_twin(expression, twin)
@@ -58,39 +58,6 @@ func tree_holding_markup(context: Context): AbstractSyntaxTree.Shapes.SourceFile
     var table = context.resolver.state.symbols
     fallback table.may_write_a_later_fix(path) and table.holds_markup(path)
     return table.files[path]
-}
-
-func twin_of(built: AbstractSyntaxTree.Shapes.SourceFile, expression: Compiler.Expression): Compiler.Expression? {
-    var written = writer.tree_as_written(built)
-    fallback written
-    return twin_in(written, expression)
-}
-
-# ../../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
-func twin_in(
-    written: AbstractSyntaxTree.Shapes.SourceFile,
-    expression: Compiler.Expression,
-): Compiler.Expression? {
-    fallback expression.column > 0
-    var printer = Printers.Spite.ExpressionPrinter(expression)
-    var shown = printer.text()
-    var replacements = Printers.Spite.Replacements()
-    var walk = AbstractSyntaxTree.Walk(written)
-    var index = 0
-    while index < walk.expressions.count() {
-        var found = walk.expressions[index]
-        var candidate = found.expression
-        crash candidate
-        var is_the_place = candidate.line == expression.line and candidate.column == expression.column
-        if is_the_place and not replacements.is_a_twin(candidate) {
-            var candidate_printer = Printers.Spite.ExpressionPrinter(candidate)
-            if candidate_printer.text() == shown {
-                return candidate
-            }
-        }
-        index = index + 1
-    }
-    return null
 }
 
 # ../../../../documentation/markup.md#how-it-is-written

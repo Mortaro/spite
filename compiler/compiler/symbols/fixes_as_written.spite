@@ -27,3 +27,24 @@ func may_fix_at(path: String, line: Integer): Boolean {
     fallback built
     return table.fixes.reads_the_line_as_written(built, line)
 }
+
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func may_fix_the_value(path: String, expression: Compiler.Expression): Boolean {
+    if may_fix_at(path, expression.line) {
+        return true
+    }
+    var twin = twin_of(path, expression)
+    if twin {
+        return true
+    }
+    return false
+}
+
+# ../../../documentation/markup.md#a-fix-of-one-value-reaches-a-tag
+func twin_of(path: String, expression: Compiler.Expression): Compiler.Expression? {
+    fallback not table.may_fix_later(path)
+    fallback table.may_write_a_later_fix(path) and table.holds_markup(path)
+    var built = table.files[path]
+    fallback built
+    return table.fixes.twin_of(built, expression)
+}
