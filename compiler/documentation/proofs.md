@@ -301,7 +301,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   the pass `proofs/narrowings_kept_across_calls` (`check_the_items_on_the_way`), `proofs/proven_checks/kept_copies.spite`.
 - **Checked by**: conformance/a_moved_item_is_proven_again,
   conformance/a_getter_reading_an_item_is_asked_again_after_a_move,
-  conformance/an_item_whose_list_may_hold_null_is_proven_again, tests/what_leaves_an_item_in_its_place_keeps_its_proof.
+  conformance/an_item_whose_list_may_hold_null_is_proven_again,
+  conformance/a_list_emptied_through_a_function_value_undoes_its_proof, tests/what_leaves_an_item_in_its_place_keeps_its_proof.
 
 ### A getter narrows while it only reads
 
