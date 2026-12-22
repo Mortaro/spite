@@ -343,6 +343,15 @@ pieces run in the order the writes are made. Writing one attribute ten times in 
 except in a loop where the compiler proves no one could tell: there the pieces run once, after the loop
 ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).
 
+### A piece gives its value to the tag that stands
+
+A brace's call can make the component's tags again before it answers: it writes another object's attribute, that
+object's watchers run the parent's pieces, and the parent takes this component again, so its tags are made anew. A
+piece therefore works out its value first and then gives it to the tag that stands at that moment: the tag made
+anew gets the newest value, the one thrown away is never drawn into, and a component whose tag went away in between
+is left as it is. In `_live_0()` this is a local holding the value, typed by the attribute it is for, so a number or
+a list in the brace is read as the prop wants it, as it is when the tag is first made.
+
 ### A read the compiler cannot follow
 
 A read the compiler cannot follow while compiling makes the piece run again whenever any attribute of the component
