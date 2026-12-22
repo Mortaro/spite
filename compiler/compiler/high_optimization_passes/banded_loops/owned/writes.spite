@@ -917,7 +917,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(call, receiver_origin)
     var argument_origins = origins_of(current, call.arguments)
-    fallback not is_a_parted_append(call)
+    fallback not is_a_parted_append(current, call)
     var reading = FileReads()
     if reading.is_a_file_read(call.function) {
         return checked(fresh, call.function.answer)
@@ -1134,7 +1134,8 @@ func origin_of_a_singleton(
 }
 
 # ../../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
-func is_a_parted_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+func is_a_parted_append(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback current.is_a_loop_body
     fallback call.function.name == "append" and call.function.owner.starts_with("List_of_")
     fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     return parted_lists.contains(call.receiver.name)
