@@ -1156,9 +1156,9 @@ the condition is never run twice: its answer is kept for the check and for the r
 skipped never ran, so it is left out:
 
 ```
-spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
-spite.frame	crash_compound/crash_compound.spite:21	CrashCompound	finish
-spite.frame	crash_compound/crash_compound.spite:10	CrashCompound	CrashCompound
+spite: the program stopped at crash_compound/crash_compound.spite:22 in CrashCompound.finish, site bcd0f675 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
+spite.frame	crash_compound/crash_compound.spite:22	CrashCompound	finish
+spite.frame	crash_compound/crash_compound.spite:11	CrashCompound	CrashCompound
 ```
 
 A crash that narrows a `T?` fails because something is not there, so it never prints a value for it: a default would
@@ -1170,9 +1170,9 @@ needs it there and `true`). A key a dictionary does not hold is `is missing: key
 `is null`.
 
 ```
-spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site dee21e94 (clip.keys[start + 1] is missing: index 3, count 2)
-spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site d458f5d0 (scores[player] is missing: key "bea")
-spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 9c008993 (rig.skeleton is null)
+spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site 91447d1b (clip.keys[start + 1] is missing: index 3, count 2)
+spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site f762d501 (scores[player] is missing: key "bea")
+spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 73dbf689 (rig.skeleton is null)
 ```
 
 The call chain is always written, even when it is one line. Only the functions of the program and of the packages it

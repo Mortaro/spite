@@ -1620,7 +1620,9 @@ reflection on it is ordinary code that costs nothing at run time:
   where a type is (`List<kind>`, or `func made(kind: Class): kind`) is `'kind' is not a class known while
   compiling, so it cannot be a type here`.
 - **Asking a constant list is a constant too**: `Part.nested_classes.is_empty` folds, as
-  do `count`, `filter(...)` over the list and `map_names()`, so an `if` on them keeps one branch and the branch
+  do `count`, `count_name_starts_with(...)`, `filter(...)` over the list and `map_names()`, and so does `+`, `-` or `*` of
+  such a count with another known whole number while the answer fits an `Integer` (`folder.functions.count >
+  equality + copies` in a copy is `true` or `false`), so an `if` on them keeps one branch and the branch
   not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
   (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first`, `last` and a
   name answer it as a `T?` proven present, so a `crash` on a `var` holding one is already proven and is removed;

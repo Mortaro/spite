@@ -72,6 +72,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Another run of the program started meanwhile never takes the code that crashed. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
    says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   A run started while the last start is still writing its kept build waits for it and says how long.
    Its compile server ends with the program; after a restart a new one reads the program while it runs, and a typed
    line sent before it listens waits for it and says so.
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
@@ -486,7 +487,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
-  item by item (`[Parcel { weight: 3 }, null]`), so a collection class of your own shows its items by having both. `Class.instances` lists the program's classes. The language's own
+  item by item (`[Parcel { weight: 3 }, null]`) and one with `keys` and `values` (both listed in the same order) entry by
+  entry (`{"gold": 2}`), text quoted inside them too, so a collection class of your own shows its items by having them. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
   'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. Only

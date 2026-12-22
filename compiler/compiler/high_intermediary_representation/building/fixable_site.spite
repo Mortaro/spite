@@ -9,13 +9,25 @@ func tree_of(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func is_written_once(context: Context): Boolean {
-    var function = context.current_function
+    var is_generic = not context.current_class.bound_types.is_empty
+    return not is_generic and reads_as_its_class_writes_it(context.current_function)
+}
+
+func reads_as_its_class_writes_it(function: Model.FunctionModel): Boolean {
     var binding = function.binding_or_empty
     var is_a_walk = not function.bound_parameter().is_empty or not binding.member.is_empty
-    var is_generic = not context.current_class.bound_types.is_empty
     var is_a_type_copy = not function.bound_type_name.is_empty
     var is_a_copy = function.is_a_walk_copy or function.typed_copy or is_a_type_copy
-    return not is_a_walk and not is_generic and not is_a_copy and not is_written_for_the_class(function)
+    return not is_a_walk and not is_a_copy and not is_written_for_the_class(function)
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func tree_of_a_copy(context: Context, site: CheckSite): AbstractSyntaxTree.Shapes.SourceFile? {
+    if not site.holds_in_every_copy {
+        return tree_of(context)
+    }
+    fallback reads_as_its_class_writes_it(context.current_function)
+    return tree_of_known_code(context)
 }
 
 func is_written_for_the_class(function: Model.FunctionModel): Boolean {

@@ -24,6 +24,38 @@ func keeps_a_value(site: HighIntermediaryRepresentation.Building.CheckSite): Boo
     return false
 }
 
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func is_noted_in_every_copy(
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+    sites: List<HighIntermediaryRepresentation.Building.CheckSite>,
+): Boolean {
+    crash high
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index].function
+        var is_a_copy = built.declaration and built.declaration === site.function.declaration
+        fallback not is_a_copy or notes_the_copy(sites, built, site.line)
+        index = index + 1
+    }
+    return true
+}
+
+func notes_the_copy(
+    sites: List<HighIntermediaryRepresentation.Building.CheckSite>,
+    built: Model.FunctionModel,
+    line: Integer,
+): Boolean {
+    var index = 0
+    while index < sites.count {
+        var site = sites[index]
+        if site.kind == "copy" and site.line == line and site.function === built {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
     crash high
     if not has_read_the_program {
