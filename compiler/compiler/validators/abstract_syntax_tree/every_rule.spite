@@ -11,6 +11,7 @@ func check_the_spelling(
 ) {
     var found = List<Diagnostics.Problem>()
     var spelling = Spelling.Validator()
+    spelling.borrowed.note_the_declared_words(tokens)
     spelling.check(path, tokens, unread, comments, found)
     end_the_reading_with(found)
 }
@@ -26,16 +27,17 @@ func check_the_syntax(
     var found = List<Diagnostics.Problem>()
     var no_comments = List<AbstractSyntaxTree.Shapes.Comment>()
     var spelling = Spelling.Validator()
+    spelling.borrowed.note_the_declared_words(tokens)
     var syntax = Syntax.Validator()
     var index = 0
-    while index < holes.count() {
+    while index < holes.count {
         var hole = holes[index]
         spelling.check(path, hole.tokens, hole.unread, no_comments, found)
         index = index + 1
     }
     syntax.check(path, namespace, tokens, unfit, found)
     index = 0
-    while index < holes.count() {
+    while index < holes.count {
         var hole = holes[index]
         syntax.check(path, namespace, hole.tokens, hole.unfit, found)
         index = index + 1
@@ -58,7 +60,7 @@ func check_the_budget(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: St
 }
 
 func end_the_reading_with(found: List<Diagnostics.Problem>) {
-    fallback not found.is_empty()
+    fallback not found.is_empty
     var told = one_on_each_line(found)
     var failure = Diagnostics.Failure()
     failure.stop_every(told)
@@ -67,7 +69,7 @@ func end_the_reading_with(found: List<Diagnostics.Problem>) {
 func one_on_each_line(found: List<Diagnostics.Problem>): List<Diagnostics.Problem> {
     var told = List<Diagnostics.Problem>()
     var index = 0
-    while index < found.count() {
+    while index < found.count {
         var problem = found[index]
         tell_in_line_order(told, problem)
         index = index + 1
@@ -76,7 +78,7 @@ func one_on_each_line(found: List<Diagnostics.Problem>): List<Diagnostics.Proble
 }
 
 func tell_in_line_order(told: List<Diagnostics.Problem>, problem: Diagnostics.Problem) {
-    var place = told.count()
+    var place = told.count
     while place > 0 and comes_after(told, place - 1, problem.line) {
         place = place - 1
     }
@@ -102,19 +104,13 @@ func check(
     links: Symbols.LinkedFiles,
 ): AbstractSyntaxTree.Walk {
     is_clean = true
-    var renames_before = renames.paths.count()
+    var renames_before = renames.paths.count
     var order = DeclarationOrder.Validator()
     var answer = order.check(file, class_name, questions)
     tell(answer)
     var walk = AbstractSyntaxTree.Walk(file)
-    var removed = RemovedForms.Validator()
-    answer = removed.check(walk, class_name)
-    tell(answer)
     var after_return = AfterReturn.Validator()
     answer = after_return.check(walk, class_name)
-    tell(answer)
-    var libraries = ForeignLibrary.Validator()
-    answer = libraries.check(walk, class_name)
     tell(answer)
     var rooms = RoomMaking.Validator()
     answer = rooms.check(walk, class_name)
@@ -126,7 +122,7 @@ func check(
     answer = constructions.check(walk, class_name)
     tell(answer)
     var internals = InternalUse.Validator()
-    answer = internals.check(walk)
+    answer = internals.check(walk, questions)
     tell(answer)
     var shadowed = ShadowedFunction.Validator()
     answer = shadowed.check(walk, class_name)
@@ -137,9 +133,6 @@ func check(
     var once = DeclaredOnce.Validator()
     answer = once.check(file, class_name)
     tell(answer)
-    var json_keys = JsonKeyFunction.Validator()
-    answer = json_keys.check(file, class_name)
-    tell(answer)
     var lone_declarations = LoneDeclaration.Validator()
     answer = lone_declarations.check(file, class_name)
     tell(answer)
@@ -147,7 +140,7 @@ func check(
     answer = enums.check(file, class_name)
     tell(answer)
     var unions = UnionMembers.Validator()
-    answer = unions.check(file, class_name, questions)
+    answer = unions.check(file, class_name)
     tell(answer)
     var members = NoMembers.Validator()
     answer = members.check(file, class_name)
@@ -162,14 +155,7 @@ func check(
     answer = loads.check(file, class_name)
     tell(answer)
     var type_uses = TypeUse.Validator()
-    answer = type_uses.check(walk, class_name, questions)
-    if answer.is_fixable() {
-        var spellings = Fixes.Symbols.OldSpelling.Fix()
-        spellings.fixed(walk, type_uses)
-    }
-    tell(answer)
-    var anything = AnythingNamed.Validator()
-    answer = anything.check(walk, class_name)
+    answer = type_uses.check(walk, class_name)
     tell(answer)
     var receivers = ComputedReceiver.Validator()
     answer = receivers.check(walk, class_name)
@@ -212,9 +198,9 @@ func check(
     answer = signatures.check(walk, class_name)
     tell(answer)
     var only_answers = OnlyAnswersAMember.Validator()
-    answer = only_answers.check(walk, class_name)
+    answer = only_answers.check(walk, class_name, questions)
     tell(answer)
-    if renames.paths.count() != renames_before {
+    if renames.paths.count != renames_before {
         is_clean = false
     }
     return walk
@@ -233,7 +219,7 @@ func check_the_comments(
 }
 
 func tell(answer: Validators.Answer) {
-    if not answer.is_fine() or not answer.notes.is_empty() {
+    if not answer.is_fine or not answer.notes.is_empty {
         is_clean = false
     }
     answer.tell()
@@ -244,9 +230,10 @@ func check_the_lone_holes(
     class_name: String,
     text_holes: List<String>,
     other_holes: List<String>,
+    built_holes: Fixes.AbstractSyntaxTree.LoneHole.BuiltHoles,
 ) {
     var lone_holes = LoneHole.Validator()
-    var answer = lone_holes.check(walk, class_name, text_holes, other_holes)
+    var answer = lone_holes.check(walk, class_name, text_holes, other_holes, built_holes)
     answer.tell()
 }
 

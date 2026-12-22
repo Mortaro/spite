@@ -5,19 +5,19 @@ var folder = ".spite/saved"
 
 # ../../../documentation/compiler.md#formatting
 func AFixNeverOverwritesANewerSave() {
-    compile_while_an_editor_saves("--check")
+    compile_while_an_editor_saves("--validate-unreached")
     compile_while_an_editor_saves("--build")
     compile_while_an_editor_saves("--hot-reload")
 }
 
 func compile_while_an_editor_saves(mode: String) {
     var here = program.working_directory()
-    crash here
+    crash here.class == String
     make_the_folder()
     write_the_program("{folder}/saved.spite", "first", "   ")
     write_the_program(".spite/saved_by_an_editor.txt", "second", "")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
+    crash compiler.class == String
     var arguments = [mode]
     if mode == "--hot-reload" {
         arguments.append("--build")
@@ -29,16 +29,16 @@ func compile_while_an_editor_saves(mode: String) {
     compiling.keeps_errors_apart = true
     compiling.environment_variables["SPITE_EDIT_BEFORE_WRITING"] = "{here}/.spite/saved_by_an_editor.txt"
     var compiled_code = compiling.run()
-    crash compiled_code
+    crash compiled_code.class == Integer
     var errors = compiling.read_errors_as_string()
-    crash errors
+    crash errors.class == String
     var noted = errors.contains("saved.spite: note: it changed while it was being compiled, so it is left as it is")
     var formatted = errors.contains("formatted ")
     var entry_path: Path? = "{folder}/saved.spite"
     crash entry_path
     var entry = File(entry_path)
     var text = entry.read_as_string()
-    crash text
+    crash text.class == String
     var kept = text.contains("\"second\"") and not text.contains("\"first\"")
     console.print(
         mode,

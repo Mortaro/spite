@@ -32,15 +32,14 @@ func check_call(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
     var made_name = constructed_name(call)
-    fallback not made_name.is_empty()
-    fallback made_name != "Parallel" and made_name != "Concurrent"
+    fallback not made_name.is_empty
     var printer = Printers.Spite.ExpressionPrinter(call)
     var written = printer.text()
     var text = "'{written}' makes a '{made_name}' and drops it: a constructed object must be kept and used, so a class whose construction is the whole point should be a function instead; turn '{made_name}' into a function of the class that needs it, or keep the object in a variable that is read"
     var problem = Diagnostics.Problem(walk.file.path, evaluation.line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
 }
 

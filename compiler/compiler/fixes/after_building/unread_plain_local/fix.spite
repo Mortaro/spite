@@ -23,12 +23,12 @@ func fix_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecla
 
 func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var answer = rule.check_a_removal(found)
-    fallback answer.is_fixable()
+    fallback answer.is_fixable
     var statement = found.statement
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    crash found.holder
+    fallback found.holder
     var index = 0
-    while index < found.holder.statements.count() {
+    while index < found.holder.statements.count {
         var held = found.holder.statements[index]
         if held.line == statement.line and held.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
             found.holder.statements.remove_at(index)
@@ -55,12 +55,16 @@ func note_it(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
 
 func remove_the_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash found.holder
-    var index = found.holder.statements.count() - 1
+    crash found.statement
+    remove_from(found.holder, found.statement)
+}
+
+func remove_from(holder: AbstractSyntaxTree.Shapes.Statements.Block, removed: Compiler.WrittenStatement) {
+    var index = holder.statements.count - 1
     while index >= 0 {
-        var held = found.holder.statements[index]
-        crash found.statement
-        if held.line == found.statement.line {
-            found.holder.statements.remove_at(index)
+        var held = holder.statements[index]
+        if held.line == removed.line {
+            holder.statements.remove_at(index)
         }
         index = index - 1
     }

@@ -1,0 +1,129 @@
+var console = Console()
+var seed = 12345
+var _past_any_count = 127
+var _rounds = 20000
+var _multiplier = 75
+var _increment = 74
+var _modulus = 65537
+var _ten = 10
+var _a_million = 1000000
+
+func HostileBytesAndJsonNeverCrash() {
+    var ten = nested(_ten)
+    var ten_deep = ten.class == Node and ten.name.is_empty and ten.children.count == 1
+    console.print("10 deep", ten_deep)
+    var deepest = nested(_a_million)
+    console.print("a million deep", deepest.class == Null)
+    var claims_more = Buffer()
+    add(claims_more, 0)
+    add(claims_more, _past_any_count)
+    var too_many: Node? = claims_more
+    console.print("count past the end", too_many.class == Null)
+    var cut = Buffer()
+    add(cut, 5)
+    add(cut, 97)
+    var cut_off: Node? = cut
+    console.print("cut off text", cut_off.class == Null)
+    var order = Order()
+    order.customer = "Ada"
+    order.tags.append("tea")
+    var written: Buffer = order
+    var unknown_status = written.copy()
+    unknown_status.set_at(12, 9)
+    var refused: Order? = unknown_status
+    console.print("unknown enum number", refused.class == Null)
+    var good: Order? = written
+    console.print("whole order", good.class == Order)
+    damage_many(written)
+    var order_json: Json? = order
+    crash order_json.class == Json
+    damage_many_texts(order_json.text)
+    console.print("still running")
+}
+
+func add(bytes: Buffer, number: Integer) {
+    var byte: Byte? = number
+    crash byte.class == Byte
+    bytes.append(byte)
+}
+
+func nested(depth: Integer): Node? {
+    var bytes = Buffer()
+    var index = 0
+    while index < depth {
+        add(bytes, 0)
+        add(bytes, 1)
+        index = index + 1
+    }
+    add(bytes, 0)
+    add(bytes, 0)
+    var read: Node? = bytes
+    return read
+}
+
+func next_number(below: Integer): Integer {
+    seed = (seed * _multiplier + _increment) % _modulus
+    return seed % below
+}
+
+func damage_many(written: Buffer) {
+    var round = 0
+    var read_well = 0
+    while round < _rounds {
+        var damaged = written.copy()
+        var changes = next_number(4) + 1
+        var change = 0
+        while change < changes {
+            var at = next_number(damaged.filled_bytes)
+            var byte: Byte? = next_number(256)
+            crash byte.class == Byte
+            damaged.set_at(at, byte)
+            change = change + 1
+        }
+        if round % 3 == 0 {
+            var kept = next_number(damaged.filled_bytes)
+            damaged.truncate(kept)
+        }
+        var read: Order? = damaged
+        if read.class == Order {
+            read_well = read_well + 1
+        }
+        var random = Buffer()
+        var length = next_number(40)
+        while random.filled_bytes < length {
+            var random_byte = next_number(256)
+            add(random, random_byte)
+        }
+        var random_node: Node? = random
+        var random_order: Order? = random
+        if random_node.class == Node or random_order.class == Order {
+            read_well = read_well + 1
+        }
+        round = round + 1
+    }
+    console.print("damaged bytes read", read_well > 0, round)
+}
+
+func damage_many_texts(text: String) {
+    var survived = 0
+    var pieces = ["\{", "}", "[", "]", "\"", ",", ":", "1e999", "-", "null", "\\", "tru", "9"]
+    var round = 0
+    while round < _rounds {
+        var at = next_number(text.length)
+        var before = text.slice(0, at)
+        var after = text.slice(at, text.length)
+        crash before.class == String and after.class == String
+        var piece = pieces[next_number(pieces.count)]
+        var damaged = "{before}{piece}{after}"
+        var read_json: Json? = damaged
+        if read_json.class == Json {
+            var read: Order? = read_json
+            var again = read_json.text
+            if read.class == Order or not again.is_empty {
+                survived = survived + 1
+            }
+        }
+        round = round + 1
+    }
+    console.print("damaged texts read", survived > 0, round)
+}

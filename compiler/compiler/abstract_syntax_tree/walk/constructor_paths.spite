@@ -1,6 +1,7 @@
 var constructor: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
 var own_functions = List<String>()
 var own_declarations = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var shadowing: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
 var leaving = ""
 var one_sided = ""
 var reading = ""
@@ -13,7 +14,7 @@ var held_names = List<String>()
 func ConstructorPaths(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var class_name = file.class_name()
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
             note_a_function(declaration, class_name)
@@ -21,7 +22,7 @@ func ConstructorPaths(file: AbstractSyntaxTree.Shapes.SourceFile) {
         index = index + 1
     }
     var attribute_index = 0
-    while attribute_index < file.declarations.count() {
+    while attribute_index < file.declarations.count {
         var declaration = file.declarations[attribute_index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             note_what_it_holds(declaration)
@@ -71,11 +72,11 @@ func path_without(name: String): String {
         return "the class has no constructor in this file to give it one"
     }
     var filled = fills(constructor.body, name)
-    if not leaving.is_empty() {
+    if not leaving.is_empty {
         return leaving
     }
     fallback not filled
-    if not one_sided.is_empty() {
+    if not one_sided.is_empty {
         return one_sided
     }
     return "the constructor never gives it one"
@@ -87,13 +88,15 @@ func read_before(name: String): String {
     reading_path = ""
     fallback constructor
     fallback not names_a_parameter(constructor, name)
+    shadowing = constructor
     look_for_reads_in(constructor.body, name)
+    shadowing = null
     return reading
 }
 
 func names_a_parameter(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
     var index = 0
-    while index < function.parameters.count() {
+    while index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == name {
             return true
@@ -107,7 +110,7 @@ func look_for_reads_in(block: AbstractSyntaxTree.Shapes.Statements.Block?, name:
     fallback block
     var is_filled = false
     var index = 0
-    while index < block.statements.count() and reading.is_empty() and not is_filled {
+    while index < block.statements.count and reading.is_empty and not is_filled {
         var statement = block.statements[index]
         is_filled = fills_before_read(statement, name)
         index = index + 1
@@ -117,7 +120,7 @@ func look_for_reads_in(block: AbstractSyntaxTree.Shapes.Statements.Block?, name:
 func filled_before_read(block: AbstractSyntaxTree.Shapes.Statements.Block?, name: String): Boolean {
     fallback block
     var index = 0
-    while index < block.statements.count() and reading.is_empty() {
+    while index < block.statements.count and reading.is_empty {
         var statement = block.statements[index]
         if fills_before_read(statement, name) {
             return true
@@ -170,13 +173,13 @@ func both_sides_fill_before_read(branch: AbstractSyntaxTree.Shapes.Statements.If
         var then_filled = filled_before_read(current.then_branch, name)
         then_fills.append(then_filled)
         var next = current.else_if()
-        if next and reading.is_empty() {
+        if next and reading.is_empty {
             link = next
         } else if not next and current.else_branch {
             both_fill = filled_before_read(current.else_branch, name)
         }
     }
-    var index = then_fills.count() - 1
+    var index = then_fills.count - 1
     while index >= 0 {
         both_fill = then_fills[index] == true and both_fill
         index = index - 1
@@ -193,7 +196,7 @@ func a_loop_gives_nothing_after(loop: AbstractSyntaxTree.Shapes.Statements.While
 func a_switch_gives_nothing_after(choice: AbstractSyntaxTree.Shapes.Statements.SwitchStatement, name: String): Boolean {
     note_a_read(choice.value, choice.line, name)
     var index = 0
-    while index < choice.cases.count() {
+    while index < choice.cases.count {
         var switch_case = choice.cases[index]
         note_a_read(switch_case.value, switch_case.line, name)
         look_for_reads_in(switch_case.body, name)
@@ -213,7 +216,7 @@ func a_local_hides_it(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
 }
 
 func note_a_read(value: Compiler.Expression?, line: Integer, name: String) {
-    fallback reading.is_empty()
+    fallback reading.is_empty
     fallback value
     if mentions(value, name) {
         reading = "line {line} reads it before it has one"
@@ -231,11 +234,11 @@ func note_a_read(value: Compiler.Expression?, line: Integer, name: String) {
 
 # ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func note_a_setter_run(target: Compiler.Expression?, line: Integer, name: String) {
-    fallback reading.is_empty()
+    fallback reading.is_empty
     fallback target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var setter = own_setter_of(target.name)
-        fallback setter
+        fallback setter and not setter.result
         followed = List<String>()
         if reaches(setter, name) or reads_the_storage(setter, name) {
             reading = "line {line} runs '{setter.name}', which uses it, before it has one"
@@ -257,11 +260,11 @@ func runs_its_own_setter(statement: AbstractSyntaxTree.Shapes.Statements.Assignm
 
 func own_setter_of(name: String): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
     var index = 0
-    while index < own_declarations.count() {
+    while index < own_declarations.count {
         var function = own_declarations[index]
-        if function.name == setter_name and function.parameters.count() == 1 {
+        var written = names.written_by(function.name)
+        if written == name and function.parameters.count == 1 {
             return function
         }
         index = index + 1
@@ -276,7 +279,7 @@ func reads_the_storage(function: AbstractSyntaxTree.Shapes.Declarations.Function
     var walk = Walk(holder)
     var found = 0
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var expression = walk.expressions[index]
         if is_the_storage(expression.expression, name) {
             found = found + 1
@@ -285,7 +288,7 @@ func reads_the_storage(function: AbstractSyntaxTree.Shapes.Declarations.Function
     }
     var written = 0
     var statement_index = 0
-    while statement_index < walk.statements.count() {
+    while statement_index < walk.statements.count {
         var statement = walk.statements[statement_index]
         if statement.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and is_the_storage(statement.statement.target, name) {
             written = written + 1
@@ -302,7 +305,7 @@ func is_the_storage(written: Compiler.Expression?, name: String): Boolean {
         if written.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
             fallback mentions(written.target.target, "attributes")
             fallback written.target.index
-            if written.target.index.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.target.index.pieces.count() == 1 {
+            if written.target.index.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.target.index.pieces.count == 1 {
                 var piece = written.target.index.pieces[0]
                 return not piece.hole and piece.value() == name
             }
@@ -316,7 +319,7 @@ func own_function_reaching(
     name: String,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     var index = 0
-    while index < own_declarations.count() {
+    while index < own_declarations.count {
         var function = own_declarations[index]
         if names_the_function(value, function.name) {
             followed = List<String>()
@@ -337,9 +340,9 @@ func reaches(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaratio
         return true
     }
     var index = 0
-    while index < own_declarations.count() {
+    while index < own_declarations.count {
         var called = own_declarations[index]
-        if block_names_the_function(function.body, called.name) and reaches(called, name) {
+        if block_names_the_function(function, called.name) and reaches(called, name) {
             return true
         }
         index = index + 1
@@ -352,8 +355,12 @@ func names_the_function(value: Compiler.Expression, function_name: String): Bool
     if mentions(value, function_name) {
         return true
     }
+    var read_name = getter_read_name(function_name, shadowing)
+    if not read_name.is_empty and mentions(value, read_name) {
+        return true
+    }
     var index = 0
-    while index < holders.count() {
+    while index < holders.count {
         var holder = holders[index]
         if held_names[index] == function_name and mentions(value, holder) {
             return true
@@ -363,12 +370,33 @@ func names_the_function(value: Compiler.Expression, function_name: String): Bool
     return false
 }
 
-func block_names_the_function(block: AbstractSyntaxTree.Shapes.Statements.Block?, function_name: String): Boolean {
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func getter_read_name(
+    function_name: String,
+    within: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
+): String {
+    fallback function_name.starts_with("get_")
+    var length = function_name.length
+    var read_name = function_name.slice(4, length)
+    crash read_name.class == String
+    fallback not within or not names_a_parameter(within, read_name)
+    return read_name
+}
+
+func block_names_the_function(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    function_name: String,
+): Boolean {
+    var block = function.body
     if block_mentions(block, function_name) {
         return true
     }
+    var read_name = getter_read_name(function_name, function)
+    if not read_name.is_empty and block_mentions(block, read_name) {
+        return true
+    }
     var index = 0
-    while index < holders.count() {
+    while index < holders.count {
         var holder = holders[index]
         if held_names[index] == function_name and block_mentions(block, holder) {
             return true
@@ -381,7 +409,7 @@ func block_names_the_function(block: AbstractSyntaxTree.Shapes.Statements.Block?
 func block_mentions(block: AbstractSyntaxTree.Shapes.Statements.Block?, name: String): Boolean {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if statement_mentions(statement, name) {
             return true
@@ -428,7 +456,7 @@ func a_switch_mentions(choice: AbstractSyntaxTree.Shapes.Statements.SwitchStatem
         return true
     }
     var index = 0
-    while index < choice.cases.count() {
+    while index < choice.cases.count {
         var switch_case = choice.cases[index]
         if mentions(switch_case.value, name) or block_mentions(switch_case.body, name) {
             return true
@@ -443,7 +471,7 @@ func is_given_first(name: String): Boolean {
     fallback constructor
     fallback constructor.body
     var index = 0
-    while index < constructor.body.statements.count() {
+    while index < constructor.body.statements.count {
         var statement = constructor.body.statements[index]
         fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
         fallback not mentions(statement.value, name) and not mentions(statement.value, "this")
@@ -461,7 +489,7 @@ func is_given_first(name: String): Boolean {
 func fills(block: AbstractSyntaxTree.Shapes.Statements.Block?, name: String): Boolean {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if assigns(statement, name) {
             return true
@@ -483,7 +511,7 @@ func fills(block: AbstractSyntaxTree.Shapes.Statements.Block?, name: String): Bo
 
 func leaves_in_a_loop(loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement, name: String): Boolean {
     var reached = fills(loop.body, name)
-    return reached and not leaving.is_empty()
+    return reached and not leaving.is_empty
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -502,12 +530,12 @@ func fills_both_sides(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, 
             else_fills = fills(current.else_branch, name)
         }
     }
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var current = links[index]
         crash current
         var then_filled = then_fills[index] == true
-        if then_filled != else_fills and one_sided.is_empty() {
+        if then_filled != else_fills and one_sided.is_empty {
             one_sided = "the 'if' at line {current.line} gives it one on one side only"
         }
         else_fills = then_filled and else_fills
@@ -517,7 +545,7 @@ func fills_both_sides(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, 
 }
 
 func note_leaving(line: Integer) {
-    if leaving.is_empty() {
+    if leaving.is_empty {
         leaving = "the 'return' at line {line} leaves before it has one"
     }
 }
@@ -569,7 +597,7 @@ func a_binary_calls_its_own_function(binary: AbstractSyntaxTree.Shapes.Expressio
         next = called_left_link_of(lowest)
     }
     var found = calls_its_own_function(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link
@@ -601,7 +629,7 @@ func a_present_value_calls_its_own_function(value: Compiler.Expression): Boolean
 
 func a_text_calls_its_own_function(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
     var index = 0
-    while index < text.pieces.count() {
+    while index < text.pieces.count {
         var piece = text.pieces[index]
         if calls_its_own_function(piece.hole) {
             return true
@@ -640,7 +668,7 @@ func mentions_in_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
         next = mentioned_left_link_of(lowest)
     }
     var found = mentions(lowest.left, name)
-    var index = links.count() - 1
+    var index = links.count - 1
     while not found and index >= 0 {
         var link = links[index]
         crash link
@@ -664,7 +692,7 @@ func mentions_in_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressi
 
 func mentions_in_any(values: List<Compiler.Expression>, name: String): Boolean {
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if mentions(value, name) {
             return true
@@ -676,7 +704,7 @@ func mentions_in_any(values: List<Compiler.Expression>, name: String): Boolean {
 
 func mentions_in_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, name: String): Boolean {
     var index = 0
-    while index < text.pieces.count() {
+    while index < text.pieces.count {
         var piece = text.pieces[index]
         if mentions(piece.hole, name) {
             return true

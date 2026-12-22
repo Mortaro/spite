@@ -9,10 +9,10 @@ or other toolchain behind it, and nothing to install beside the compiler, which 
 below is written `spite`, for the compiler's executable, `spite.exe`.
 
 The compiler first reads the program (what it names of the standard library, the program's folder, its `spite/build.spite`
-and every folder it `load`s; [a build does not read a file nothing names](#every-function-is-checked), `--check` reads them all) and only then decides
+and every folder it `load`s; [a build does not read a file nothing names](#every-function-is-checked), `--validate-unreached` reads them all) and only then decides
 what to produce, from the program's
 [`Build`](programs.md#compile-time-settings-build). Every option is a field of `Build`, given as `--name=value`
-(a `Boolean` option may be given bare, `--check`). A flag is written in kebab-case and sets the `snake_case` field
+(a `Boolean` option may be given bare, `--validate-unreached`). A flag is written in kebab-case and sets the `snake_case` field
 of the same name: `--executable-path=build/game.exe` sets `Build.executable_path`, and a field a program declares in
 its own `spite/build.spite`, `worker_stack_size`, is given as `--worker-stack-size=256`. Nothing is written beside the
 program's source unless a path says so ([where the outputs go](#where-the-outputs-go)).
@@ -20,7 +20,7 @@ program's source unless a path says so ([where the outputs go](#where-the-output
 ```
 spite                               in game: the development build, run: hot reload and lines of Spite on a free port
 spite --release                     the optimised build, run: every pass, no port, no swap; what you ship and measure
-spite --check                       format it and check that it compiles, building nothing
+spite --validate-unreached          check every file and function, reached or not, building nothing
 spite --build                       build it without running it (add --release for the optimised executable)
 spite --connect --command="x"       send a line to the program a plain spite runs in this folder
 spite --executable-path=out/game.exe    build it there
@@ -69,13 +69,12 @@ the program's `spite/build.spite` says `true`. `--target-operating-system=linux`
 `Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
 static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the compiler writes no
 Mac executable and the library's `mac` folder holds only `Program`, so a `mac` compile is refused before it reads the
-program, with one error saying so. There is no `--mode`,
-no `--output` and no `--format`: each is an unknown flag.
+program, with one error saying so.
 
 ## Development and release builds
 
 A build without `--release` is the **development build** (D4690, D4700): `spite`, `spite --build` and `spite
---check` alike. It is made to start and change fast, not to run fast: the plain translation with no optimisation
+--validate-unreached` alike. It is made to start and change fast, not to run fast: the plain translation with no optimisation
 pass, every function in a slot a save can re-point, the file watcher of [live reload](repl.md#live-reload---hot-reload)
 and the [REPL](repl.md#remote---repl-port) listening on `127.0.0.1`. It accepts and refuses exactly what the
 optimised build does, with the same words, and its program prints and answers the same; only the speed differs.
@@ -194,12 +193,13 @@ repository, and so is a library it loads by a relative path (`library.load_file(
 The compiler reads the program first, and decides what to produce only after, from `Build`, so a program's own
 `spite/build.spite` can choose its outputs like any other option ([programs.md](programs.md#compile-time-settings-build)).
 `spite` builds the executable and runs it, with its settings. Two flags say to stop sooner:
-`--check` (`Build.check`) only checks that the program compiles, and `--build` (`Build.build`) builds the
-executable without running it. `final_classes` writes the program back out as Spite into a folder, beside whatever
+`--validate-unreached` (`Build.validate_unreached`) checks every file and every function, reached or not, and builds
+nothing, and `--build` (`Build.build`) builds the executable without running it; given together, the build checks
+everything and builds too. `final_classes` writes the program back out as Spite into a folder, beside whatever
 else the build does ([below](#inspect-merged-classes)), and `optimization_report` writes what the compiler could not
 optimise into a file ([below](#read-what-was-not-optimised)); the defaults are in [Build options](#build-options).
 
-`--check` still reads and compiles the program and reports [its errors](#how-many-errors-are-listed), and writes nothing but the
+`--validate-unreached` still reads and compiles the program and reports [its errors](#how-many-errors-are-listed), and writes nothing but the
 formatting, which is not an output: every compile does it first ([below](#formatting)). It writes no executable
 and never touches one an earlier build left, so checking while the program runs is safe:
 
@@ -207,7 +207,7 @@ and never touches one an earlier build left, so checking while the program runs 
 cd game
 spite            # build .spite/build/game.exe and run it
 spite --build    # build it, run nothing
-spite --check    # only check that it compiles
+spite --validate-unreached    # check every file and function, reached or not; build nothing
 ```
 
 A build never leaves an old executable behind. `spite` and `spite --build` first remove the executable
@@ -245,7 +245,7 @@ file the last compile read, so an unchanged file is not hashed again ([below](#t
 ### The content cache
 
 What a compile learns about a file is kept, so the next compile that reads the same file takes it instead of working
-it out again. Every build uses it, a `--check`, a `--build`, a `--hot-reload` start and a reload alike, and a build with
+it out again. Every build uses it, a `--validate-unreached`, a `--build`, a `--hot-reload` start and a reload alike, and a build with
 it makes the same executable, byte for byte, as one without it. It never changes an answer: an entry is named by the
 digest of everything it was made from, so an edited file, a new compiler or another setting finds no entry and works
 the file out again.
@@ -275,13 +275,15 @@ it its name in one step, and an entry that is cut short or changed is not used, 
 entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
 
 A folder the path names is created for a final-classes folder and a report, but not for the executable: the folder of
-`--executable-path` has to exist. `--executable-path` given with `--check`, which builds no executable, is an
-error (`'--executable-path' says where the executable goes, and '--check' builds none: leave out --check to build it`),
+`--executable-path` has to exist. `--executable-path` given with `--validate-unreached` and no `--build`, which builds no
+executable, is an error (`'--executable-path' says where the executable goes, and '--validate-unreached' alone builds
+none: give --build too`),
 so a path never passes silently. Every `Build`
 field is a constant in the built program, the paths included.
 
 Beside every executable the compiler writes `<name>.functions`: one line per function of the code, with its start
-and end as offsets from the start of the code section and its key. Nothing of it is in the executable. When a native
+and end as offsets from the start of the code section and its key. A function written into every one of its callers has
+no code of its own and no line there. Nothing of it is in the executable. When a native
 fault halts the program, the crash report reads that file to name the function that faulted and the functions that
 called it ([failure.md](failure.md)); without the file it prints only the fault line. Its second line, `# source <digest>`,
 is the digest of every file the build read, which names the cache folder of a compiler
@@ -327,7 +329,7 @@ missing, never left to fail while running:
   typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`
   and `read`), and the Linux generator writes the reload host, the reload library, the crash rescues and the first-call
   stub, but the compile server still starts through `cmd.exe` and translates for Windows;
-- `--hot-reload`, `--repl` and a run (no `--build` or `--check`) with `--target-operating-system=linux` are refused
+- `--hot-reload`, `--repl` and a run (no `--build` or `--validate-unreached`) with `--target-operating-system=linux` are refused
   on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
 
 A compiler is a program too, so it builds for Linux and runs there: with no `--target-operating-system` a compiler
@@ -347,7 +349,7 @@ for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on an alternate stack each thread
 `spite.fault` line and function lines.
 
 A foreign library a program opens without calling it
-(`DynamicLibrary("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
+(`library.load_file("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
 
 ## Build options
 
@@ -441,19 +443,19 @@ formatted file. Nothing turns this off, and a file the formatter refuses stops t
 compiled from text that is not in the one style. A refused file is
 `<path>: error: the formatter refuses it, and a program compiles only once formatted: <reason>`, and the compiler
 exits with status 1. A file that does not lex or parse is reported by reading the program, before the formatter
-sees it. The files formatted are the ones read from the program's folder and every folder below it (and the `spite/` beside it), never a loaded package's or the standard library's, which their own compile formats ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)); a build does not read a file nothing names, so it leaves it as it is, while `--check` reads and formats every one ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
+sees it. The files formatted are the ones read from the program's folder and every folder below it (and the `spite/` beside it), never a loaded package's or the standard library's, which their own compile formats ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)); a build does not read a file nothing names, so it leaves it as it is, while `--validate-unreached` reads and formats every one ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
 
 **A file edited during the compile is never overwritten.** Just before writing a formatted or fixed file, the compiler
 reads it again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is
 left as it is now,
 `<path>: note: it changed while it was being compiled, so it is left as it is and the program is read again` is
-printed, and the program is read again from disk. This holds in every mode that writes fixes (a build, `--check`,
+printed, and the program is read again from disk. This holds in every mode that writes fixes (a build, `--validate-unreached`,
 `--hot-reload` and its compile server), and a file the compile never read is never written either, unless it does
 not exist yet: the file of a class a folder names, which a fix gives a declaration, is made. The compile server
 never starts itself again for such a file: it says `... left as it is and the next reload compiles it`, and the save
 reloads as any other. A file whose formatting does not change is never written, so its modification time never moves.
 
-There is no command that only formats. A linter or a language server runs `spite --check` in the program's folder, which formats the
+There is no command that only formats. A linter or a language server runs `spite --validate-unreached` in the program's folder, which formats the
 program and checks it without building, and there is no mode that checks the formatting without writing it: the
 fix is always the compiler's own. What the formatter rewrites, and what it refuses to, is [style.md](style.md).
 
@@ -488,14 +490,14 @@ change. Which optimisation applies in which build is in [optimizations.md](optim
 
 ### Every function is checked
 
-`--check` compiles every function of your classes outside a generic class, called or not, so a mistake in one nobody
+`--validate-unreached` compiles every function of your classes outside a generic class, called or not, so a mistake in one nobody
 calls is reported like any other. Every other build, `--build`, a run and a development build alike, checks and fixes
 only what the program reaches: a mistake in a function nothing calls waits until something calls it, as a mistake in
 a file nothing names does (mortaro/spite#872). For `--build` and running, your classes are the
 ones the program names, from the entry on: a file nothing names, in the program's folder, a folder it loads or a
 package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), is only looked through for the
 `load`s it writes, which apply as if it were read, so skipping it never changes what builds. It is not checked or
-formatted, so such a build passes with a mistake in it. `--check` checks everything: it reads and checks
+formatted, so such a build passes with a mistake in it. `--validate-unreached` checks everything: it reads and checks
 every file of the program's folder and of every package it loads, named or not, so it reports that mistake, and
 formats the program's own.
 A reflection walk names only the classes it keeps
@@ -513,11 +515,11 @@ func never_called(): Integer {
 ```
 
 ```
-$ spite --check
+$ spite --validate-unreached
 game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
 ```
 
-`--check` compiles them after the functions the program reaches and then sets aside everything they made, so what it
+`--validate-unreached` compiles them after the functions the program reaches and then sets aside everything they made, so what it
 says of the program is what the reached functions make: a class only they make, a copy function, a shape they fill or
 the order objects are numbered in never changes it. The rules a function is built against refuse in every function;
 the proofs that need the whole program (that a value is present, that an attribute is read) prove the reached
@@ -581,7 +583,12 @@ its markup is printed as it is: the setter it adds for an attribute a live block
 the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
 and its calls, and compiling the printed file gives that setter no second call. A setter that tells another class's
 live piece (`set_name`, ending in `_jsx_tell("name")`) makes its class watched as soon as the printed class is read,
-so it builds even when the program reads the class before the live piece that watches it. The `_live_*` and `_children_of_*`
+so it builds even when the program reads the class before the live piece that watches it. The members every class is
+given are printed as functions of the class too, since the compiler writes them into it right after reading it: an
+attribute's `func set_age(value: Integer)` and `func get_age(): Integer` where the class writes none and no
+`set_attribute` or `get_attribute` template, and `equals`, `copy` and `deep_copy` where it writes none
+([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
+[Every class has equals](functions_and_operators.md#every-class-has-equals)). The `_live_*` and `_children_of_*`
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).
@@ -618,32 +625,28 @@ again. Anywhere else, a `func` with no body is an error, because only the compil
 for reading what each instantiation ended up with.
 
 The folder has no default: anything inside the program's own folder would be read back as part of the program,
-so the folder is always named. It combines with every build; with `--check` it is the only thing written:
+so the folder is always named. It combines with every build; with `--validate-unreached` it is the only thing written:
 
 ```bash
-spite --final-classes=.spite/final --check
+spite --final-classes=.spite/final --validate-unreached
 ```
 
 ### See the classes desugared
 
 `--desugar`, given beside `--final-classes`, writes the same files in the same folders, with nothing left written
 as sugar: what [Every operator is a function](functions_and_operators.md#every-operator-is-a-function) says each
-operator calls is written as that call, and every accessor the compiler writes for an attribute is printed as a
-function of its class.
+operator calls is written as that call.
 
 - `a + b`, `a - b`, `a * b`, `a / b` and `a % b` are `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)` and
   `a.remainder(b)`, numbers included, so `count + 1` is `count.sum(1)`;
 - `a == b` is `a.equals(b)` and `a != b` is `not a.equals(b)`; `a < b` and `a > b` are `a.less_than(b)` and
   `a.greater_than(b)`, and `a <= b` and `a >= b` are `not a.greater_than(b)` and `not a.less_than(b)`;
-- `-a` is `a.negate()` (a written number such as `-1` stays a number);
-- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`;
-- an attribute whose class writes no setter or getter for it, and no `set_attribute` or `get_attribute` template,
-  gets the two the compiler writes, `func set_age(value: Integer)` and `func get_age(): Integer`, after the class's own
-  functions and linked to the file of the attribute
-  ([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)).
+- `-a` is `a.negated`, the read of `get_negated()` (a written number such as `-1` stays a number);
+- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`.
 
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
-(`shape.class == Circle`), and the storage `attributes["age"].value`, which the accessors themselves read and write.
+(`shape.class == Circle`), the `==` by which a class's given `equals` compares an attribute that holds a singleton, an
+enum, a union, a `type` or a function value, and the storage `attributes["age"].value`, which the accessors themselves read and write.
 Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append_child(twin_6)`, a
 `_children_of_twin_6` function for its children), a live block as the `_live_*` attributes and functions that keep it
 current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`
@@ -653,7 +656,7 @@ nesting legal).
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes[0]
-    crash first
+    crash first.class == Integer
     if first >= step {
         sizes[0] = first - step
     }
@@ -666,11 +669,11 @@ is printed
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
     var first = sizes.get_at(0)
-    crash first
+    crash first.class == Integer
     if not first.less_than(step) {
         sizes.set_at(0, first.subtract(step))
     }
-    return first.negate().multiply(step)
+    return first.negated.multiply(step)
 }
 ```
 
@@ -694,10 +697,10 @@ same drive (a relative report path is read from the folder `spite` runs in), and
 they do not.
 
 ```bash
-spite --optimization-report=.spite/optimization.md --check
+spite --optimization-report=.spite/optimization.md --validate-unreached
 ```
 
-With `--check` the report costs no build: the compiler still runs every optimisation a build runs, all but turning
+With `--validate-unreached` the report costs no build: the compiler still runs every optimisation a build runs, all but turning
 the program into machine code, so it lists the same places in the time a check takes, except the drop places,
 which only a build has.
 
@@ -736,11 +739,11 @@ The report has one section per optimisation, with how many places it lists:
   and the section has one line instead, at the place that does it (`` every text literal is made on each
   evaluation: `loud` is written in place, but it starts from a text something else may hold ``). Write into a
   copy of its own (`var loud = name.copy()`), and the line goes.
-- **Loops run in order**: each `while index < list.count()` loop over a list's positions, heavy enough for bands,
+- **Loops run in order**: each `while index < list.count` loop over a list's positions, heavy enough for bands,
   that runs in order ([concurrency.md](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands)), with the first thing its passes do that
   the compiler cannot prove keeps each pass to its own item, and the function where they do it
   (`` a loop over the positions of a `List<Shape>` runs in order: it writes `Driver.tally` of something it does not
-  own (in `Worker.tallied`) ``). Only a build fills this section; `--check` chooses no bands.
+  own (in `Worker.tallied`) ``). Only a build fills this section; `--validate-unreached` chooses no bands.
 - **Singletons other threads reach**: each singleton that bands or overlapped work reach, with the
   form the compiler chose for it and why (`` `Journal` takes no lock: nothing another thread runs touches what
   changes in it; a band writes down its calls that only change it and makes them in order after the join ``): no
@@ -759,7 +762,7 @@ The report has one section per optimisation, with how many places it lists:
 - **Drop places**: every place the built program lets a value go, in the program's own files, as a table: the place
   (a link to the line), what goes (`` `badge` ``, `` the attribute `tags` ``, `` a made `Badge` ``) and why, with the
   same reasons as `--low-ir`'s ` | site: ` above, and the places a proof frees with no drop written (`` no drop is
-  written: ... lives in the frame, uncounted, and goes with it ``). Only a build fills this section; `--check` lowers
+  written: ... lives in the frame, uncounted, and goes with it ``). Only a build fills this section; `--validate-unreached` lowers
   nothing and says so.
 
 A line looks like this, its link relative to the report's folder so it opens from wherever the file is read:
@@ -777,8 +780,7 @@ checks kept.
 ## Errors and usage
 
 A word given by position (`spite game`, `spite format`), a folder with no entry file, an entry constructor that takes
-arguments, an entry class with a `generic` line, `--check` given with `--build` or `--executable-path`, a flag
-the compiler no longer has (`--run`, `--executable`, `--tune-for-this-machine`, `--translation-units`), a flag given
+arguments, an entry class with a `generic` line, `--validate-unreached` given with `--executable-path` and no `--build`, a flag given
 twice, a flag with an underscore, a `--name=value` that names no field of `Build` or `Environment`, and a bare `--`
 are errors, each naming the fix. The underscore one reads `'--player_name' is written '--player-name': flags and
 settings are kebab-case on the command line, and the field they set is 'player_name'`, and it is checked before
@@ -827,19 +829,36 @@ checks go on to the rest:
   proofs that need the whole build (unread names, values that may be null, the rest of the build's facts), which come
   once it builds. An error from an earlier stage never echoes as a false one in a later stage.
 
-The errors in the program's own files come first, in the order found, at most 25, followed by `and N more in the
-program` when there were more. Then come the errors in loaded packages, at most 25 together, followed by one
-`and N more in <package>` per package that had more. Finding a type error takes one more pass over the program, so
-past 25 of those the compile stops looking and the list ends `and possibly more in the program`.
+Each error is printed as soon as it is certain, in the order the compile finds it, and the list is complete: there is
+no cut-off, in the program's files or in loaded packages. Fixes the compiler made on the way are printed when it writes them, a `note:` once per check, and
+the exit code is 1. Errors are read by agents more than by people, so each line says what it must and no more
+(D5236).
 
-Fixes the compiler made on the way are printed before the errors, and the exit code is 1.
+### The same mistake elsewhere is one short line
 
-### A check shows its rounds on a terminal
+A mistake is printed in full the first time. The same mistake again (the same words) at another place is one line
+that keeps the place and the words before the advice, and says `(as above)`:
 
-Each function that fails to type-check costs one more pass, so a `--check` with many such errors can take a while
-before it lists them. When the error stream is a terminal (`Console.is_a_terminal('error')`), the check keeps one line
-on it that it rewrites at each pass, `spite --check: round 3, 2 failing places found so far`, and clears it before the
-list. Redirected to a file or a pipe, nothing of it is written, so the errors read the same either way.
+```
+combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
+combat/arrow.spite:8: error: unknown type 'Node' (as above)
+```
+
+A repeated `fixed:` line is shortened the same way.
+
+### A check ends with the count of errors left
+
+The last line of a compile that failed is the count of errors left, `3 errors` (`1 error`); each was printed above
+it. When the compiler's fixes changed the files and it compiled them again, the errors printed before the fixes that
+the second compile no longer finds are named once, in one line of places, `void: combat/attack.spite:12, ...`, and
+are not counted. Places are always the path from where the compiler runs, never a bare file name that two files
+share.
+
+### A check runs in one process
+
+A file that does not read and a function that does not type-check cost nothing more than reading or building them
+once: the check leaves each out and goes on in the same process, so the first error shows as soon as it is found
+and nothing is redrawn on the terminal.
 
 ---
 

@@ -26,7 +26,7 @@ func ConstantRegisters(
         index = index + 1
     }
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         block.instructions.each(note_the_definitions)
         block.joins.each(note_a_join)
@@ -55,7 +55,7 @@ func holding(): List<Boolean> {
 func note_the_definitions(instruction: Compiler.Instruction) {
     operands.read(instruction)
     var index = 0
-    while index < operands.defines.count() {
+    while index < operands.defines.count {
         var register = operands.defines[index]
         defined[register] = true
         if not defines_a_constant(instruction, register) {
@@ -69,7 +69,7 @@ func note_a_join(joining: LowIntermediaryRepresentation.Instructions.Join) {
     fallback joining.target >= 0
     defined[joining.target] = true
     var index = 0
-    while index < joining.sources.count() {
+    while index < joining.sources.count {
         var source = joining.sources[index]
         note_an_edge(joining.target, source)
         index = index + 1
@@ -108,11 +108,10 @@ func rule_out_through_the_edges() {
     while changed {
         changed = false
         var index = 0
-        while index < edge_targets.count() {
+        while index < edge_targets.count {
             var target = edge_targets[index]
-            crash target
             var source = edge_sources[index]
-            crash source
+            crash source.class == Integer
             var takes_a_constant = holds_a_constant(source)
             if ruled_out[target] != true and not takes_a_constant {
                 ruled_out[target] = true

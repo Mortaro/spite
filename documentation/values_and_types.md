@@ -19,7 +19,7 @@ assignment, a function argument (toward the parameter type), and `return` (towar
 | `Double` | `double` (64-bit) |
 
 The names are written in full, as every name is: `Int` or `UnsignedInt` is rewritten to its full spelling
-(`fixed: 'Int' is spelled 'Integer'; renamed it`), unless the program declares a class of that name. `count()`, `length()` and `index_of()` always answer an `Integer`, whatever they
+(`fixed: 'Int' is spelled 'Integer'; renamed it`), unless the program declares a class of that name. `count`, `length` and `index_of()` always answer an `Integer`, whatever they
 count.
 
 A number is written in plain digits, and `_` may separate them for reading: `1_000_000` is a million and
@@ -30,14 +30,15 @@ one is written out in full, so `2.5e3` becomes `2_500.0` (a decimal stays a deci
 and a whole number past the largest `Long` becomes a decimal, `1e51` written `1_000_..._000.0`
 ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 
-An integer literal is an `Integer` and a decimal literal a `Float`. A whole number too big for an `Integer` is a
-compile error that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number
-never silently wraps.** Arithmetic whose answer does not fit its type halts, unsigned exactly as signed
+An integer literal is an `Integer` and a decimal literal a `Float`, or a `Double` where the place wants one (a
+`Double`, or a `union` holding `Double` and not `Float`). A whole number too big for an `Integer` is a compile error
+that asks for a wider type: declare the name `Long` (`var _total: Long = 3000000000`). **A number never silently
+wraps.** Arithmetic whose answer does not fit its type halts, unsigned exactly as signed
 ([below](#arithmetic-that-does-not-fit-halts)), and a wider value put into a narrower `T?` is `null` when it does
 not fit, so it is narrowed, while into a plain narrower name it is a compile error unless the compiler proves it
-fits ([below](#a-number-that-may-not-fit-is-narrowed)). Where wrapping is the point,
-as in a hash or a noise function, the code says so with a function named for it: `wrapping_sum`,
-`wrapping_subtract` and `wrapping_multiply` on every whole number keep the low bits of the answer:
+fits ([below](#a-number-that-may-not-fit-is-narrowed)). Where wrapping is the point, as in a hash or a noise
+function, the code says so with a function named for it: `wrapping_sum`, `wrapping_subtract` and `wrapping_multiply`
+on every whole number keep the low bits of the answer:
 
 ```gdscript title=numeric_overflow/numeric_overflow.spite entry
 var console = Console()
@@ -95,7 +96,7 @@ hold, a counter under its loop's bound, a remainder, a clamp, and a total that a
 
 Which checks stay is not a guess: build with `--optimization-report=.spite/reports/name.md` and the report lists every
 operation that `keeps its overflow check` with the range it saw for each side. What the compiler knows about a
-number: an attribute, a list item or a call's answer can be anything its type holds; `count()` and `length()` run
+number: an attribute, a list item or a call's answer can be anything its type holds; `count` and `length` run
 from 0 to the type's top; dividing by a constant divides the range, and dividing by a name gives a result no larger in
 size than the dividend; `minimum` and `maximum` with a written number bound the answer; `shifted_right` by a written count bounds an unsigned
 number, or one never negative, by the bits it keeps (`wide.shifted_right(32)` of an `UnsignedLong` fits an
@@ -126,9 +127,9 @@ func WrappingByName() {
     var hash: UnsignedLong = _hash_offset_basis
     var text = "spite"
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var code: UnsignedLong? = text.byte_at(index)
-        crash code
+        crash code.class == UnsignedLong
         var mixed = hash.bits_exclusive_or(code)
         hash = mixed.wrapping_multiply(_hash_prime)
         index = index + 1
@@ -302,21 +303,21 @@ total 6
 meets a `T?` of the number: `var age: Integer? = "42"`. It answers `null` when the text is not a number that fits
 the type, since a `0` there would read as a real zero. Text that is not a literal, put into a plain `Integer`, is an error that
 names the `?` to write; a literal is read while compiling (`var age: Integer = "42"`), and one that is no number is a
-compile error, and there is no `to_integer()` to call. A number becomes text with its own
-`to_string()` ([below](#numbers-are-classes)), and wherever text is wanted the number is made text by itself.
-The same goes for anything with a `to_string()`: a `Boolean`, an enum value (its name), a class read as a value (its
-name) and an object of any class that declares `func to_string(): String`. Where a `String` is wanted (an
+compile error, and there is no `to_integer()` to call. A number becomes text through its cast to `String`,
+`String(from: count)` ([below](#a-hole-shows-a-value-through-stringfrom)), and wherever text is wanted the number is made text by itself.
+The same goes for anything with a `String(from:)`: a `Boolean`, an enum value (its name), a class read as a value (its
+name) and an object of any class a program gives a text in its reopen of `String`. Where a `String` is wanted (an
 assignment, a `var name: String = value`, an argument, a `return`, the key of a `Dictionary<String, Value>`), such a
 value is made text through it: `label.text = clicks` stores `"42"`, and `show(badge)` with `func show(text: String)`
-passes `badge.to_string()`. A class with no `to_string()` is an error there: `a Pet cannot be used where a String is
+passes the text of `badge`. A class with no `String(from:)` is an error there: `a Pet cannot be used where a String is
 needed`.
 
 ### Numbers are classes
 
 `Integer`, `Long`, `Float`, `Double`, `Boolean` and the rest are classes in `common/` (`common/spite/integer.spite`,
 `common/spite/double.spite`, ...), the way `String` is. Their functions are called on a value like any class's,
-and inside one of them `this` is the number itself. Turning a number into text is `to_string()`, written in Spite in
-`common/spite/long.spite` and `common/spite/double.spite`, and it is what a text hole (`"count {count}"`) calls. A program reopens a number
+and inside one of them `this` is the number itself. Turning a number into text is its `String(from:)`, written in Spite in
+`common/spite/string.spite`, and it is what a text hole (`"count {count}"`) applies. A program reopens a number
 class the way it reopens any class of the library ([packages.md](packages.md#monkey-patching-mods)), with a file named after it in the `spite/` folder beside it.
 How wide a number is comes from its class too: each one reaches its own value through `set_this` and `get_this`, as
 any class reaches an attribute through `set_x` and `get_x`, and `set_this` checks the range it holds
@@ -341,10 +342,10 @@ func NumberMethods() {
     load "../spite"
     var count = 21
     var doubled = count.doubled()
-    var count_text = count.to_string()
+    var count_text: String = count
     console.print(doubled, count_text)
     var third: Double = 1.0 / 3.0
-    var bits = third.bits()
+    var bits = third.bits
     console.print(third, bits)
 }
 ```
@@ -414,20 +415,20 @@ or `Boolean`) answers them as functions, each compiled to the one C operation an
 | `shifted_left(count)` | the bits moved `count` places up, zeros coming in |
 | `shifted_right(count)` | moved down: a signed type copies its sign bit in (arithmetic), an unsigned type zeros (logical) |
 | `bits_and(other)`, `bits_or(other)`, `bits_exclusive_or(other)` | the bits set in both, in either, in exactly one |
-| `bits_inverted()` | every bit flipped |
-| `set_bit_count()`, `leading_zero_count()`, `trailing_zero_count()` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |
+| `bits_inverted` | every bit flipped |
+| `set_bit_count()`, `leading_zero_count`, `trailing_zero_count` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |
 
 Each answers the receiver's type, and `other` may not be wider than it, as in arithmetic: `flags.bits_and(mask)`
 with a `Byte` `flags` and a `Long` `mask` is a compile error naming the fix (store `flags` in a `Long` first), in a
 program and in the standard library alike, while a literal that fits the receiver is not wider. No shift is undefined: a count of the width or more moves every bit out, and a negative count halts the
 program. Calling one on a `Float` or a `Double` is an error, since they are not whole numbers; cast to a
-whole number first. `bits_as_unsigned()` on a signed whole number and `bits_as_signed()` on an unsigned one keep
+whole number first. `bits_as_unsigned` on a signed whole number and `bits_as_signed` on an unsigned one keep
 the bits and read them with the other sign, so a signed `-1` is `4294967295` as an `UnsignedInteger`, where storing
 an `Integer` in an `UnsignedInteger` is a compile error unless the compiler proves it fits (a change of sign is a
 narrowing like any other: `var converted: UnsignedInteger? = value` is `null` for `-1`; only an unsigned value stored
 in a wider signed type needs nothing, since it always fits). A decimal's bits are read the same way:
-`Float.bits()` answers an `UnsignedInteger` and `Double.bits()` a `Long`, and `UnsignedInteger.bits_as_float()`,
-`Long.bits_as_double()` and `UnsignedLong.bits_as_double()` turn them back, with nothing converted. These are what
+`Float.bits` answers an `UnsignedInteger` and `Double.bits` a `Long`, and `UnsignedInteger.bits_as_float`,
+`Long.bits_as_double` and `UnsignedLong.bits_as_double` turn them back, with nothing converted. These are what
 hashes and binary formats use; each is written in place, touches no memory and allocates nothing.
 
 ```gdscript title=bitwise_basics/bitwise_basics.spite entry
@@ -443,7 +444,7 @@ func BitwiseBasics() {
     console.print("{packed} {packed.shifted_right(4)} {packed.bits_and(15)}")
     var negative = -16
     var small: Byte = _upper_four_bits_set
-    console.print("{negative.shifted_right(2)} {small.shifted_right(2)} {small.bits_inverted()}")
+    console.print("{negative.shifted_right(2)} {small.shifted_right(2)} {small.bits_inverted}")
     console.print("{flags.shifted_left(32)} {negative.shifted_right(40)} {small.set_bit_count()}")
 }
 ```
@@ -457,18 +458,18 @@ func BitwiseBasics() {
 ### Maths functions
 
 The maths a game or a renderer needs are functions of the number classes too, spelled out in full: on a `Float`
-or a `Double`, `square_root()`, `arc_sine()`, `arc_cosine()`,
-`arc_tangent()`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant; on a
-`Float` the four arcs answer a `Radians`), `sine()`, `cosine()` and `tangent()` on a `Double` and on an angle, a
+or a `Double`, `square_root`, `arc_sine`, `arc_cosine`,
+`arc_tangent`, `rise.arc_tangent_over(run)` (the angle of the point `(run, rise)`, in the right quadrant; on a
+`Float` the four arcs answer a `Radians`), `sine`, `cosine` and `tangent` on a `Double` and on an angle, a
 `Radians` or a `Degrees`, never on a `Float` ([game_maths.md](game_maths.md#angles)),
-`power(exponent)`, `exponential()`, `logarithm()` (natural), `logarithm_base_2()`, `logarithm_base_10()`,
-`floor()`, `ceiling()`, `round()` (half away from zero), `truncate()`, `absolute()`, `minimum(other)`,
-`maximum(other)`, `clamp(low, high)`, `is_finite()`, `is_infinite()` and `is_not_a_number()`. The whole numbers
-have `absolute()`, `minimum(other)`, `maximum(other)` and `clamp(low, high)`. Each answers the receiver's type
-(the three questions a `Boolean`), with the other operands cast to it like any argument. `square_root()` is the
+`power(exponent)`, `exponential`, `logarithm` (natural), `logarithm_base_2`, `logarithm_base_10`,
+`floor`, `ceiling`, `rounded` (half away from zero), `truncated`, `absolute`, `minimum(other)`,
+`maximum(other)`, `clamp(low, high)`, `is_finite`, `is_infinite` and `is_not_a_number`. The whole numbers
+have `absolute`, `minimum(other)`, `maximum(other)` and `clamp(low, high)`. Each answers the receiver's type
+(the three questions a `Boolean`), with the other operands cast to it like any argument. `square_root` is the
 processor's own instruction; the others are Spite code in the standard library, written once for every system, so
 a program answers the same bits on Windows and on Linux. Each is within one unit in the last place of the exact
-answer over its whole range, huge arguments of `sine()` included (the algorithms are those of fdlibm, by Sun
+answer over its whole range, huge arguments of `sine` included (the algorithms are those of fdlibm, by Sun
 Microsystems, freely distributable: argument reduction, then a polynomial). A `Float` function works on the value
 widened to a `Double` and rounds the answer back, and `remainder(other)`, which `%` calls on a decimal, is exact.
 
@@ -477,11 +478,11 @@ no one value ([classes_and_files.md](classes_and_files.md#constructors-conversio
 `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()` and `Smallest()` on `Float` and `Double`, and
 `Largest()` and `Smallest()` on every whole number. `Integer.Largest()` is 2147483647 and `Float.Smallest()` the
 most negative `Float` there is. A preset builds its value on each call, and the compiler folds it. It is always
-called on the class, with its PascalCase name: `angle.pi` and `Float.pi()` are each rewritten to `Float.Pi()`
-(`fixed: a special value of a class is a preset, named in PascalCase and called on the class, so 'angle.pi' is
+called on the class, with its brackets: `angle.Pi` and `Float.Pi` are each rewritten to `Float.Pi()`
+(`fixed: a special value of a class is a preset, called on the class, so 'angle.Pi' is
 'Float.Pi()'; wrote it`), while a function of a value called on the class, `Float.square_root()`, is an error.
 Another language's short name called on a number is renamed to the Spite one: `angle.sqrt()` becomes
-`angle.square_root()` (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is
+`angle.square_root` (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is
 abbreviated; renamed it`).
 
 ```gdscript title=maths_basics/maths_basics.spite entry
@@ -489,16 +490,16 @@ var console = Console()
 
 func MathsBasics() {
     var side: Double = 2.0
-    var diagonal = side.square_root()
+    var diagonal = side.square_root
     console.print("{diagonal} {Float.Pi()} {Double.Pi()}")
     var speed = 7.5
     var capped = speed.clamp(0.0, 5.0)
-    var ahead = speed.round()
+    var ahead = speed.rounded
     var behind = -2.5
-    console.print("{capped} {ahead} {behind.round()} {behind.floor()} {behind.absolute()}")
+    console.print("{capped} {ahead} {behind.rounded} {behind.floor} {behind.absolute}")
     var negative = -1.0
-    var root = negative.square_root()
-    console.print("{root} {root.is_not_a_number()} {Integer.Largest()}")
+    var root = negative.square_root
+    console.print("{root} {root.is_not_a_number} {Integer.Largest()}")
 }
 ```
 ```output
@@ -556,10 +557,10 @@ type Measure {
 }
 
 func largest(values: List<$number_type>): $number_type {
-    crash values[0]
+    crash values[0].class == $number_type
     var best = values[0]
     var index = 1
-    while index < values.count() {
+    while index < values.count {
         if values[index] > best {
             best = values[index]
         }
@@ -571,11 +572,11 @@ func largest(values: List<$number_type>): $number_type {
 func mean(values: List<$number_type>): Double {
     var total: Double = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
-    return total / values.count()
+    return total / values.count
 }
 ```
 ```gdscript title=number_type_doc/describe.spite
@@ -668,8 +669,8 @@ than joined to it with `+`: `"hello {name}"`, where `{ }` holds one value of any
 joining written text with `+` is an error naming the form above. `==`/`!=`/`<`/`>` compare by content.
 
 One character of it is a `Rune`, not a shorter text: `text[index]` answers the `Rune?` that starts at byte `index`,
-`rune.unicode` is its Unicode number (`"é"` is 233), `Rune(233)` makes one, and `rune.to_string()` is the character as
-text, which is also how a rune prints and how it is placed in text
+`rune.unicode` is its Unicode number (`"é"` is 233), `Rune(233)` makes one, and its text, `String(from: rune)`, is the character
+(`var character: String = rune`), which is also how a rune prints and how it is placed in text
 ([standard_library.md](standard_library.md#rune)).
 
 ### Text escapes
@@ -695,12 +696,16 @@ func LoneHole() {
 ```
 
 becomes `label = clicks`, with `fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value
-directly, 'label = clicks'`.
+directly, 'label = clicks'`. The hole may be any value that is surely there, a member read or a call too
+(`"{counter.clicks}"`); one that may be `null` keeps its text, which shows `null`.
 
-What it writes depends on where the text stands: the value itself where the place converts it (assigned,
-declared, returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
-clicks`), and `clicks.to_string()` anywhere else. A call in the hole stays the error where it would become an
-argument, since a call is never inside another, and the error says to compute it first into a named `var`:
+What it writes depends on where the text stands: the value itself where the place converts it (assigned, declared,
+returned, passed, a dictionary key, joined to text beside a `+`; a written type stays, `var shown: String =
+clicks`); anywhere else, name the text first with `var clicks_text: String = clicks`. It writes the value only where
+the value is surely there: a literal, or a local, parameter or attribute of the file declared without `?` or made
+from such a value. A member read, a keyed read, a call or a `T?` keeps its hole, which shows `null` when the value
+is absent ([below](#a-hole-on-a-nullable-value-shows-null)). A call in the hole stays the error where it would
+become an argument, since a call is never inside another, and the error says to compute it first into a named `var`:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
 var console = Console()
@@ -770,14 +775,14 @@ func StringBasics() {
     var subject = "Spite"
     var greeting = "Hello, {subject}"
     console.print(greeting)
-    var greeting_length = greeting.length()
+    var greeting_length = greeting.length
     console.print("length", greeting_length)
-    var upper_case_greeting = greeting.upper_case()
+    var upper_case_greeting = greeting.upper_case
     console.print("upper", upper_case_greeting)
     var mentions_spite = greeting.contains("Spite")
     console.print("contains", mentions_spite)
     var parts = greeting.split(", ")
-    var parts_count = parts.count()
+    var parts_count = parts.count
     console.print("parts count", parts_count)
     var joined_parts = parts.join(" - ")
     console.print("joined", joined_parts)
@@ -785,7 +790,7 @@ func StringBasics() {
     console.print("parsed", age)
     var typed = "not a number"
     var not_a_number: Integer? = typed
-    if not_a_number {
+    if not_a_number.class == Integer {
         console.print("parsed", not_a_number)
     } else {
         console.print("not a number")
@@ -808,20 +813,58 @@ real zero. Reading with `[]` is the exception: an index or a key that may not be
 ([failure.md](failure.md#reading-with--answers-t)). See [standard_library.md](standard_library.md) for the full
 method table.
 
-#### A hole shows a value through its own `to_string`
+#### A hole shows a value through `String(from:)`
 
-A hole asks the value's own `to_string()`. A value whose class is known only as the program runs, a `T?` of a `type`
-or a value reflection reads (`"{attribute.value}"`), goes through the compiler's `type Printable { to_string:
-Function<String> }`: every class that reaches the hole must have its own `to_string()`, and a null shows `null`.
-A class without one is refused where it reaches the hole: `'Crate' does not fit type 'Printable': it has no function
-'to_string'`. Match the value against a class or a `type` that has one first.
+A value fits `Console.Printable` exactly when a `String(from:)` takes its class, although the type is written with no
+members: a value of any other class is refused (an enum value fits, its text being its name). That cast,
+`String(from: value)`, is the value's text, written on `String` like every conversion
+([D5010](classes_and_files.md#constructors-conversions-and-presets)): a hole, `console.print` and a `String` place
+all apply it. The library writes one for every class it has, `Null` included, and a program gives its own class a
+text by reopening `String` in the `spite` folder beside it. The cast reads the class from outside, so it uses
+what the class shows (its public attributes and functions). No function's name makes a text: whatever a class calls
+its own functions, only the conversion is what a hole shows.
+
+```gdscript title=spite/string.spite
+func String(from: TextCasts.Crate): String {
+    return "crate of {from.count}"
+}
+```
+```gdscript title=text_casts/crate.spite
+var count = 0
+```
+```gdscript title=text_casts/text_casts.spite entry
+var console = Console()
+
+func TextCasts() {
+    load "../spite"
+    var crate = Crate()
+    crate.count = 12
+    console.print(crate)
+    var label: String = crate
+    console.print("[{label}]")
+}
+```
+```output
+crate of 12
+[crate of 12]
+```
+
+A value whose class is known only as the program runs, a value held as a `type` (a `T?` too) or one reflection reads
+(`"{attribute.value}"`), goes through `Console.Printable`, whatever its own `type` asks for: a value is `Printable`
+when `String(from:)` exists for its class, and a null shows `null` through `String(from: Null)`. A class without one
+is refused where it reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
+Write its `String(from:)` first.
+
+One value held as a `type` shows its class's text; a list or a dictionary of a `type` has a text of its own only when
+the type promises one, and `Console.Printable` is the one that does: `List<Console.Printable>` prints whole. A `List<Part>`
+of your own `type Part` has none, even when each class fitting `Part` has one today, so show its items one by one.
+`console.debug` and a crash report still show such a list with what they can read, and never refuse the program for it.
 
 #### A hole on a nullable value shows null
 
 A hole needs no narrowing: any `T?` in a hole, a `String?`, a number, an enum, a class, a `union` or a `type`, shows
 `null` when it holds none and its value otherwise. Every one goes the same way, through `Printable`, where the null
-takes the stand-in whose `to_string()` answers `null`. `name.to_string()` written out works the same way, since
-`Null` has `to_string()` too ([below](#a-function-every-member-has-is-called-on-the-union)).
+takes the stand-in whose text is `null`, `String(from: Null)`.
 
 ```gdscript title=nullable_holes/nullable_holes.spite entry
 var console = Console()
@@ -881,7 +924,7 @@ plain value the default is its literal: `0`, `0.0`, `false` or `""`, which the e
 ### `null` is the one `Null`
 
 `null` is the literal for the one instance of `Null`, a library singleton (`spite_standard_library/common/spite/null.spite`)
-whose `to_string()`, `to_debug()` and `to_json()` answer `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
+whose text is `null`, what a printed null shows. A `T?` is a `T` or that `Null`, and
 nothing of it is in memory: a null is still a null pointer or a presence flag, and no object is made. `Null` is the
 case of a `switch` that a `T?` needs (`Null: return "none"`) and what `$value_type == Null` asks of a generic.
 
@@ -893,21 +936,18 @@ and narrows: as the condition of an `if` or a `while` it is rewritten, with a `f
 ### A function every member has is called on the union
 
 A `T?` is the union of `T` and `Null`, and a union whose every member has a function is called through it directly
-([unions](#unions)). `Null` has `to_string()`, `to_debug()` and `to_json()`, so on a `T?` whose class has them too
-they need no narrowing: `text[0].to_string()` is the character, or `null` past the end, and `name.to_debug()` on a
-`String?` is `"Ada"` or `null`. The same holds where `T` is a `type` or an enum, whose values answer them
-through their own: `shown.to_debug()` on a `Shown?` (`type Shown { to_debug: Function<String> }`) calls the held
-object's `to_debug()` or answers `null`, and `mood.to_json()` on a `Mood?` is `"happy"` or `null`. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
+([unions](#unions)). `Null` has a text, so a `T?` whose class has one shows in a hole with no narrowing: `"first {text[0]}"` shows the character,
+or `null` past the end. The same holds where `T` is a `type` or an enum, whose values show through their own. Any other function or attribute of `T` is not one `Null` has, so it still waits for the value to
 be narrowed: `text[0].unicode` is refused, `'text[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a
 Rune?), so 'unicode' cannot be read from it yet`.
 
-```gdscript title=nullable_to_string/nullable_to_string.spite entry
+```gdscript title=nullable_rune_text/nullable_rune_text.spite entry
 var console = Console()
 
-func NullableToString() {
+func NullableRuneText() {
     var text = "spite"
-    var first = text[0].to_string()
-    var beyond = text[9].to_string()
+    var first = text[0]
+    var beyond = text[9]
     console.print("{first} {beyond}")
 }
 ```
@@ -919,33 +959,19 @@ s null
 
 An attribute, a parameter, an answer, a local and a generic's value each say what they hold: a class, a union of
 classes, a `type` of the functions and attributes the value is used through, or a generic class's `$name`. There is
-no type of every class: `Anything` is not part of Spite, and a program that writes it is refused at the line,
-naming the place:
-
-```gdscript title=anything_named/anything_named.spite entry error
-var console = Console()
-
-var held: Anything? = null
-
-func AnythingNamed() {
-    console.print("held")
-}
-```
-```diagnostic
-'Anything' is not a type: say what the attribute 'held' holds, with its class, a union of its classes, a 'type' of the functions and attributes it is used through (like a 'Component'), or a generic class's '$name'
-```
+no type of every class.
 
 So a value is always used through what its place says, and the compiler optimises from that: a function taking a
 `type` is copied for each class that reaches it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
 and a list of a `type` keeps each item's class beside it. Where a value is only shown or walked, the `type` names
-that: `type Shown { to_debug: Function<String> }` takes any object, since every class answers `to_debug()`,
+that: `type Shown { class: Class }` takes any object, since every value has a class,
 and says so. `Class.instances` lists the classes of the program.
 
 The language's own classes name what they hold the same way: nothing is filled by the compiler with types
 no program could write. A `Attribute<Integer>` holds an `Integer` attribute's value, and a function taking
 attributes names the value it takes, a class, a union or a `type` ([reflection.md](reflection.md#a-class-and-an-instance-of-it)); an
 instance's attributes listed as a value are refused, since their values would have no one type, an object made from a
-class known only while running is a `Console.Debuggable`, and a `Call` of a declaration known only while running
+class known only while running is a `Console.Shown`, and a `Call` of a declaration known only while running
 fills no arguments ([reflection.md](reflection.md#known-only-at-run-time)).
 
 A `type` or a `union` with no members says nothing of what it holds, so it is refused too:
@@ -973,11 +999,11 @@ A `var` may be written again in the same scope, and the new one may hold another
 
 ```gdscript
 var content = file.read_as_string()        # a String?
-fallback content
-var content = content.trim()               # a String
+fallback content.class == String
+var content = content.trimmed               # a String
 ```
 
-The new value is worked out first, so `content.trim()` reads the old `content`; then the old value is let go
+The new value is worked out first, so `content.trimmed` reads the old `content`; then the old value is let go
 (running its `drop()` if nothing else holds it); only then does the name mean the new value. A `var` in an inner block may
 shadow a local, a parameter or an attribute of the same name for the length of that block; it may never shadow
 a function it can see. A shadowed name that was never read is removed by the compiler and reported as `fixed:`.
@@ -1033,7 +1059,7 @@ class, 'Game.Player.Job'`. Enums, unions, types and number classes take no `<>`:
 An enum is a closed list of values, and `'knight'` is an **enum value literal**: a value the enum does not list
 is a compile error naming the ones it does, and `'orange'` where no enum is expected (`var choice = 'orange'`, with
 nothing to check it against) is an error too, even when exactly one enum has that value: write it where the enum
-is expected. `value.to_string()` is its name, `var number: Integer = value` its number, and `Part.values` lists the
+is expected. Its text, `var name: String = value`, is its name, `var number: Integer = value` its number, and `Part.values` lists the
 values; `var part: Bird.Part? = "tail"` and `var part: Bird.Part? = 7` read one from a name or a number through the
 enum's conversions, below. A reload
 (`--hot-reload`) of a file that declares an enum replaces the enum whole, so a value added last to the list is there for the
@@ -1062,7 +1088,7 @@ var console = Console()
 func EnumFromText() {
     var names = ["dessert", "brunch"]
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var course: Course? = name
         if course {
@@ -1147,7 +1173,7 @@ number counted on from another would be a guess about the world outside. An enum
 order. A number that does not fit an `Integer` is an error. Inside the program the numbers change nothing: names,
 comparisons, `switch`, `Course.values` and reading from text work as for any enum, and `var number: Integer = role`
 gives the number (`99` for `'admin'`); a value crosses into C as its number
-([foreign_libraries.md](foreign_libraries.md#declaring-a-foreign-function)), and `BinaryWriter` writes it as its
+([foreign_libraries.md](foreign_libraries.md#declaring-a-foreign-function)), and it becomes bytes as its
 number, so saved and sent bytes keep their meaning when values are added or reordered
 ([json.md](json.md#an-enum-crosses-as-its-number)). A hot reload cannot change the
 number of a value the running program already has: that is an error naming the value and both numbers, and a restart
@@ -1195,7 +1221,8 @@ func RoleNumberTwice() {
 
 A tagged union. A `switch` must cover every member, and narrows the value inside each case; when every member
 shares a function/attribute of the same shape, it can be called directly on the union value without a
-`switch` at all (duck-typed, the same way a `type` is; see below).
+`switch` at all (duck-typed, the same way a `type` is; see below). A member may be a generic with its types written,
+`Dictionary<String, Integer>`, and a `switch` names it the same way.
 
 A union is declared in the class that consumes it, and another class names it through that class (`Shelter.Pet`,
 [classes and files](classes_and_files.md#naming-another-classs-union-or-type)); it does not declare a copy of its own.
@@ -1271,8 +1298,122 @@ codegen value bound to a type and code no copy builds alike, or refused where no
 `return`, an assignment and an argument alike: `Monster` fits `Enemy`, and `null` fits the `?`. It fits a plain
 `Enemy` only once narrowed.
 
-A union holds objects whose class a `switch` can test, so `String`, a number class and `Boolean` are refused as
-members: make a class of your own that keeps the value in an attribute. A class written with its codegen values
+#### A name only some classes of a union have
+
+An attribute or a function that not every class of the union has is read where the class is proven: inside a `case`, an
+`if` or a `while` that asks for it, or past a `fallback` or a `crash`. Anywhere else it is an error that names the
+classes that do have it: `only Branch has 'depth', and a Tree may be another class: read it where its class is proven,
+like inside 'if value.class == Branch { }' (a call in the path, or a write or call since the test that may change it,
+undoes the proof)`. A name no class of the union has is told as one that does not exist.
+
+A union may hold any class, `String`, a number class and `Boolean` included: the compiler keeps a number, a
+`Boolean` or an enum value held in a union with its class, so `switch`, class comparisons and narrowing tell `Integer` from
+`Double` and read the value back as it was (`union Field { Double String Boolean }`, then `if field.class == String`).
+
+```gdscript title=union_values/union_values.spite entry
+union Field {
+    Double
+    String
+    Boolean
+}
+
+var console = Console()
+
+func UnionValues() {
+    var fields = List<Field>()
+    fields.append(2.5)
+    fields.append("north")
+    fields.append(true)
+    var index = 0
+    while index < fields.count {
+        var field = fields[index]
+        switch field {
+            Double: console.print("a number", field + 1.0)
+            String: console.print("a text", field.length)
+            Boolean: console.print("a flag", not field)
+        }
+        index = index + 1
+    }
+    var first = fields[1]
+    if first.class == String {
+        console.print(first.upper_case)
+    }
+}
+```
+```output
+a number 3.5
+a text 5
+a flag false
+NORTH
+```
+
+### A member is read as each class answers it
+
+`animal.mood` on a union, or on a value known only by its `type`, answers what `cat.mood` and `dog.mood` would: a
+class that writes its own getter has it called, and one that does not is read directly. When each class declares its
+own enum for the member, a value is read by its name, whatever number each enum gives it, in a text, a comparison, a
+`switch`, a `Json`, an answer and an argument alike:
+
+```gdscript title=moods_by_name/cat.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+```
+```gdscript title=moods_by_name/dog.spite
+enum Mood {
+    'angry'
+    'calm'
+}
+
+var is_barking = false
+var mood: Mood = 'calm'
+
+func get_mood(): Mood {
+    if is_barking {
+        return 'angry'
+    }
+    return attributes["mood"].value
+}
+```
+```gdscript title=moods_by_name/moods_by_name.spite entry
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+func MoodsByName() {
+    var tom = Cat()
+    var rex = Dog()
+    var spot = Dog()
+    spot.is_barking = true
+    var animals = List<Animal>()
+    animals.append(tom)
+    animals.append(rex)
+    animals.append(spot)
+    animals.each(show)
+}
+
+func show(animal: Animal) {
+    var is_calm = animal.mood == 'calm'
+    console.print("{animal.mood}", is_calm)
+}
+```
+```output
+calm true
+calm true
+angry false
+```
+
+The member is typed by the enum that lists every value the others list, and a `T?` when one of the classes answers a
+`T?`. Where no enum lists them all, or the classes hold types no one of them fits, such as an `Integer` and a
+`String`, the read is refused, naming both, and each case of a `switch` reads it instead, where the class is known.
+
+A class written with its codegen values
 (`Bunda<Cu>`, `List<Integer>`) is no generic left open but a class of its own, made with those values, so it is a member
 like any other: a `switch` names it with its values, tells two copies of one generic apart, narrows the value to
 that copy, and wants a case for each.
@@ -1318,7 +1459,7 @@ func show(value: Butt) {
 }
 
 func show_numbers(numbers: List<Integer>) {
-    var count = numbers.count()
+    var count = numbers.count
     console.print("numbers", count)
 }
 ```
@@ -1330,7 +1471,7 @@ numbers 1
 
 Every mistake in a member, a name that is no class included, is reported at the member's own line, and every union
 is checked where it is written, inside a generic class that nothing makes too, once something names that class (a
-build does not read a file nothing names, `--check` reads them all, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
+build does not read a file nothing names, `--validate-unreached` reads them all, [compiler.md](compiler.md#every-function-is-checked)). A member is named once: listing `Box`
 twice in `union Placed` is `'Placed' lists 'Box' twice: a union names each member once`, at the second line.
 
 A union lists classes directly, never a `type` and never another union. A `type` is a shape many
@@ -1362,6 +1503,54 @@ its header already names against the members.
 A function taking a union is compiled once per class a call hands it, so inside the copy for a `Monster` the value is
 a `Monster` and nothing is compared while running; a value whose class is known only while running reaches the
 function as written ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
+
+### A literal becomes the member it fits
+
+A literal in brackets or braces becomes the only member it fits; where more than one fits, the one of exactly its
+own type; else it is an error naming the members and the line to write. So it is in every place a value is given: a
+`var`, an argument, an answer, an attribute's default, an item of a list. A list literal fits a list that holds its
+items and a dictionary literal a dictionary that holds its entries. An object literal fits a class made without
+arguments that has each attribute it names, each holding the value written: of a `Rock` and a `Label` whose `weight`
+is an `Integer` and a `String`, `{weight: "heavy"}` is a `Label`. An empty `[]` fits every list, and `{}` every
+dictionary and every class made without arguments, so each is refused where the union has more than one.
+
+```gdscript title=union_literals/rock.spite
+var weight = 3
+```
+```gdscript title=union_literals/union_literals.spite entry
+union Content {
+    Rock
+    List<Integer>
+}
+
+var console = Console()
+
+func UnionLiterals() {
+    show([1, 2])
+    show({weight: 4})
+    show([])
+}
+
+func show(content: Content) {
+    switch content {
+        Rock: console.print("a rock of", content.weight)
+        List<Integer>: console.print("a list of", content.count)
+    }
+}
+```
+```output
+a list of 2
+a rock of 4
+a list of 0
+```
+
+`[1, 2]` where a union holds a `List<Long>` and a `List<Double>` fits both, and its own type, `List<Integer>`, is
+neither:
+
+```diagnostic
+this literal fits more than one member of UnionLiterals.Numbers (List<Long>, List<Double>): write the one you mean
+first, 'var value: List<Long> = ...', and give 'value' here
+```
 
 ## Inline types and duck typing
 
@@ -1420,8 +1609,9 @@ fit and the error names the attribute.
 Where the place an object literal goes wants a class, the literal is an object of that class: `var point: Point =
 { x: 1, y: 2 }` makes a `Point` with its constructor, which takes no arguments, then sets each field as
 `point.x = 1` would, through its setter when the class has one. The same holds for an argument and an answer. A
-field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`, and so is a class
-whose constructor takes arguments.
+field the class does not have is the ordinary error, `... Point has no attribute or function 'z'`. A class whose
+constructor takes arguments is not filled this way: the literal is an object of its own and is converted when the class
+has a conversion, as `Buffer` does, and otherwise the error names the call to write.
 
 ```gdscript title=object_literal_takes_the_class/point.spite
 var x = 0
@@ -1463,17 +1653,18 @@ naming the setter the class lacks. A function held in an attribute member, `on_r
 called through the `type` as through the class, `listener.on_ring(3)` after `fallback listener.on_ring`. A parameter is matched exactly because a caller through the `type` may hand it anything the member
 takes: a `greet(friend: Cat)` does not meet `greet: Function<Named, String>` though `Cat` fits `Named`, since
 a `Dog` may be handed to it, and a `scaled(factor: Integer?)` does not meet `Function<Integer, Integer>`
-either. A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
+either. An attribute member typed by an enum is also met by a class's own enum whose values it all lists, read by name
+([a member is read as each class answers it](#a-member-is-read-as-each-class-answers-it)).
+A parameter typed by the `type`'s own name is met by that `type` or by the class itself: `Integer`'s
 `sum(other: Integer)` meets `Number`'s `sum`. Elsewhere the `type`'s own name in a member means the `type`, any value
 that fits it, never only the class being checked: in `type Component { render: Function<Component?> }`, a `Card` whose `render(): Component?`
 answers a `Leaf` fits, and so does a `render(): Card?` or a `render(): Leaf?`, since `Card` and `Leaf` fit
 `Component`. A `type` naming itself is settled: a class already being checked against it counts as fitting.
 
-Number classes fit by the same rule as any class: `Integer` has `to_string`, so it fits a `type` asking only for
-`to_string: Function<String>`, and `var shown: Textual = 5`, a class whose `amount: Integer` meets a member
-`amount: Textual`, and `Integer.satisfies_type(Textual)` all agree. An enum value answers `to_string`, `to_debug` and
-`to_json` (its name, its name in `'` and its name in `"`), so it fits a `type` that asks for those and nothing else. A union fits when each of its classes does. A `T?` fits only a `type`
-`null` answers too, `to_string()` and `to_debug()`, unless what is wanted is itself a `?`: a `Component?` takes
+Number classes fit by the same rule as any class: `Integer` has the getter `absolute`, so it fits a `type` asking only for
+`absolute: Integer`, and `var shown: Measured = 5`, a class whose `amount: Integer` meets a member
+`amount: Measured`, and `Integer.satisfies_type(Measured)` all agree. An enum value has a text, its name through `String(from:)`, so it fits `Printable`. A union fits when each of its classes does. A `T?` fits only a `type`
+`null` answers too, `Printable` (`String(from: Null)` is `null`), unless what is wanted is itself a `?`: a `Component?` takes
 a `Label?` or a `Piece?` whose classes fit `Component`, wherever the value goes, and keeps its `null`. When only some classes
 should fit, the `type` was meant to be a union ([unions](#unions)); to keep a class out, ask for more in the `type`.
 
@@ -1491,7 +1682,7 @@ error ([functions_and_operators.md](functions_and_operators.md#null-only-goes-wh
 A `type` may require functions as well as attributes, and a member has one form: `render: Function<Integer, String>`
 takes an `Integer` and answers a `String`, and `finish: Function<Nothing>` answers nothing. It names the types
 it takes and returns, never the names of its parameters, because the name a class gives its own parameter does not
-matter to the shape. The compiler rewrites the old `render(Integer): String` to this form with a `fixed:` line.
+matter to the shape.
 
 Any class with a function of that signature fits, which is how a list holds "any class that can render" without a
 union naming every class in advance:

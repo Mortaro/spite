@@ -7,7 +7,7 @@ func read_the_function(function: LowIntermediaryRepresentation.LowFunction) {
     successors = List<List<Integer>>()
     predecessors = List<List<Integer>>()
     is_regular = true
-    var count = function.blocks.count()
+    var count = function.blocks.count
     var index = 0
     while index < count {
         var leaving = List<Integer>()
@@ -35,13 +35,13 @@ func find_the_reachable(count: Integer) {
     var waiting = List<Integer>()
     waiting.append(0)
     reachable[0] = true
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken
+        crash taken.class == Integer
         var leaving = successors[taken]
-        crash leaving
+        crash leaving.class == List<Integer>
         var position = 0
-        while position < leaving.count() {
+        while position < leaving.count {
             var next = leaving[position]
             if reachable[next] != true {
                 reachable[next] = true
@@ -58,7 +58,7 @@ func is_reachable(block_index: Integer): Boolean {
 
 func reachable_predecessor_count(block_index: Integer): Integer {
     var arriving = predecessors[block_index]
-    crash arriving
+    crash arriving.class == List<Integer>
     return arriving.count(is_reachable)
 }
 
@@ -66,43 +66,42 @@ func add_the_successors(function: LowIntermediaryRepresentation.LowFunction, blo
     var block = function.blocks[block_index]
     crash block
     var position = 0
-    while position + 1 < block.instructions.count() {
+    while position + 1 < block.instructions.count {
         var inner = block.instructions[position]
         if ends_the_block(inner) {
             is_regular = false
         }
         position = position + 1
     }
-    var last = block.instructions.last()
-    if last {
-        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            add_an_edge(block_index, last.block)
+    if block.instructions.last {
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            add_an_edge(block_index, block.instructions.last.block)
             return
         }
-        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            add_an_edge(block_index, last.when_true)
-            if last.when_false != last.when_true {
-                add_an_edge(block_index, last.when_false)
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            add_an_edge(block_index, block.instructions.last.when_true)
+            if block.instructions.last.when_false != block.instructions.last.when_true {
+                add_an_edge(block_index, block.instructions.last.when_false)
             }
             return
         }
-        fallback not ends_the_block(last)
+        fallback not ends_the_block(block.instructions.last)
     }
-    if block_index + 1 < function.blocks.count() {
+    if block_index + 1 < function.blocks.count {
         add_an_edge(block_index, block_index + 1)
     }
 }
 
 func add_an_edge(from_block: Integer, to_block: Integer) {
-    if to_block < 0 or to_block >= successors.count() {
+    if to_block < 0 or to_block >= successors.count {
         is_regular = false
         return
     }
     var leaving = successors[from_block]
-    crash leaving
+    crash leaving.class == List<Integer>
     leaving.append(to_block)
     var arriving = predecessors[to_block]
-    crash arriving
+    crash arriving.class == List<Integer>
     arriving.append(from_block)
 }
 

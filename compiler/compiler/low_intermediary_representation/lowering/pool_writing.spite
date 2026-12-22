@@ -14,6 +14,7 @@ func write_the_pool() {
     fallback not machine.is_written("_pool_submit")
     lowering.state.program.pool_state = machine.zeroed_label(48)
     lowering.state.program.name_state(lowering.state.program.pool_state, "pool")
+    lowering.state.program.watches_waits = true
     write_submit()
     write_worker()
     write_join()
@@ -98,6 +99,7 @@ func write_worker() {
     var pool = state()
     var current = machine.kept(0)
     var top = machine.loop_top()
+    note_the_runner(current)
     var entry = machine.loaded(current, 0)
     var running = machine.one_listed(current)
     var ran = LowIntermediaryRepresentation.Instructions.CallAt(-1, entry, running, false, -1, 0)
@@ -149,6 +151,8 @@ func write_join() {
     var running = machine.opened_when(done)
     machine.answered_nothing()
     machine.closed(running)
+    var waited = machine.one_listed(0)
+    machine.called_for_nothing("_waits_work", waited)
     var pool = state()
     lock(pool)
     var top = machine.loop_top()
@@ -158,8 +162,16 @@ func write_join() {
     sleep_on(pool, 40)
     machine.loop_back(top, ended)
     unlock(pool)
+    var nothing = machine.none_listed()
+    machine.called_for_nothing("_waits_left", nothing)
     machine.answered_nothing()
     machine.finish()
+}
+
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+func note_the_runner(block: Integer) {
+    var thread = machine.thread_now()
+    machine.stored(block, 32, thread)
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it

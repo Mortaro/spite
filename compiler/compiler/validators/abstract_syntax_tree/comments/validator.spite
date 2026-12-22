@@ -36,14 +36,14 @@ func check_comment(comment: AbstractSyntaxTree.Shapes.Comment) {
             "a comment may not appear inside a function or a declaration body: a line that needs explaining becomes a named function instead. {advice}",
         )
     }
-    var is_a_link = not comment.text.contains(" ") and not comment.text.is_empty()
+    var is_a_link = not comment.text.contains(" ") and not comment.text.is_empty
     if not is_a_link {
         refuse("this comment is not a link: {advice}")
         return
     }
     var parts = comment.text.split("#")
     var linked = parts[0]
-    crash linked
+    crash linked.class == String
     if linked.starts_with("https://") or linked.starts_with("http://") {
         check_an_absolute_link(comment, linked, parts)
         return
@@ -91,7 +91,8 @@ func check_an_absolute_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: 
         return
     }
     fallback not links.unchecked.contains(linked)
-    if not links.contents[linked] {
+    var linked_contents = links.contents[linked]
+    if linked_contents.class != String {
         refuse("this comment links to '{linked}', which does not exist in the repository this file is in")
         return
     }
@@ -127,13 +128,13 @@ func note_if_between(start_line: Integer, end_line: Integer) {
 
 func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, parts: List<String>) {
     var content = links.contents[linked]
-    if not content {
+    if content.class != String {
         refuse(
             "this comment links to '{linked}', which does not exist (the path is relative to the folder of the file the comment is in, like load)",
         )
         return
     }
-    fallback parts.count() > 1
+    fallback parts.count > 1
     var anchor = parts[1]
     var anchors = anchors_of_the_page(linked, content)
     fallback not anchors.contains(anchor)
@@ -142,7 +143,7 @@ func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, 
 
 func anchors_of_the_page(linked: String, content: String): List<String> {
     var known = page_anchors[linked]
-    if known {
+    if known.class == List<String> {
         return known
     }
     var found = anchors_of(content)
@@ -152,10 +153,10 @@ func anchors_of_the_page(linked: String, content: String): List<String> {
 
 func anchors_of(content: String): List<String> {
     var anchors = List<String>()
-    var lines = content.lines()
+    var lines = content.lines
     var is_in_code = false
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("```") {
             is_in_code = not is_in_code
@@ -184,22 +185,22 @@ func unique_anchor(anchor: String, anchors: List<String>): String {
 func anchor_of(heading: String): String {
     var text = heading
     while text.starts_with("#") {
-        var text_length = text.length()
+        var text_length = text.length
         var sliced_text = text.slice(1, text_length)
-        crash sliced_text
+        crash sliced_text.class == String
         text = sliced_text
     }
-    var lowered = text.trim()
-    lowered = lowered.lower_case()
+    var lowered = text.trimmed
+    lowered = lowered.lower_case
     var anchor = ""
     var index = 0
-    while index < lowered.length() {
+    while index < lowered.length {
         var letter_rune = lowered[index]
         crash letter_rune
-        var letter = letter_rune.to_string()
+        var letter: String = letter_rune
         var kept = anchor_letter(letter)
         anchor = "{anchor}{kept}"
-        index = index + letter.length()
+        index = index + letter.length
     }
     return anchor
 }
@@ -217,7 +218,7 @@ func anchor_letter(letter: String): String {
 
 func folder_of(path: String): String {
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     return segments.join("/")
 }
 

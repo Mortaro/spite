@@ -11,41 +11,41 @@ var _long_key_byte: Byte = 170
 func Hashes() {
     var samples = ["", "abc", "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"]
     var index = 0
-    while index < samples.count() {
+    while index < samples.count {
         var sample = samples[index]
-        var bytes = sample.to_buffer()
+        var bytes: Buffer = sample
         var digest = sha256.hash(bytes)
         var shown = hex(digest)
         console.print(shown)
         index = index + 1
     }
     var million = Buffer()
-    while million.count() < 1000000 {
+    while million.filled_bytes < 1000000 {
         million.append(97)
     }
     var big = sha256.hash(million)
     var big_shown = hex(big)
     console.print(big_shown)
     var key_text = "key"
-    var key = key_text.to_buffer()
+    var key: Buffer = key_text
     var message_text = "The quick brown fox jumps over the lazy dog"
-    var message = message_text.to_buffer()
+    var message: Buffer = message_text
     var mac = sha256.hmac(key, message)
     var mac_shown = hex(mac)
     console.print(mac_shown)
     var long_key = Buffer()
-    while long_key.count() < _long_key_length {
+    while long_key.filled_bytes < _long_key_length {
         long_key.append(_long_key_byte)
     }
     var test_text = "Test Using Larger Than Block-Size Key - Hash Key First"
-    var test = test_text.to_buffer()
+    var test: Buffer = test_text
     var long_mac = sha256.hmac(long_key, test)
     var long_shown = hex(long_mac)
     console.print(long_shown)
     var first = random.random_buffer(32)
     var second = random.random_buffer(32)
-    crash first and second
-    var first_count = first.count()
+    crash first.class == Buffer and second.class == Buffer
+    var first_count = first.filled_bytes
     var differ = hex(first) != hex(second)
     console.print("32 secure random bytes, twice: {first_count} bytes, different: {differ}")
     var reference = "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"
@@ -57,9 +57,9 @@ func Hashes() {
         console.print("a text that is not a PHC string is no answer")
     }
     var stored = argon2.hash("correct horse")
-    crash stored
+    crash stored.class == String
     var prefix = stored.slice(0, 31)
-    crash prefix
+    crash prefix.class == String
     var round_trip = argon2.verify("correct horse", stored)
     console.print("{prefix} verifies: {round_trip == true}")
 }
@@ -67,9 +67,9 @@ func Hashes() {
 func hex(bytes: Buffer): String {
     var text = ""
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held
+        crash held.class == Byte
         var value: Integer = held
         var high = digits[value / 16]
         var low = digits[value % 16]

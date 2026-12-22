@@ -1,6 +1,6 @@
 # Development builds
 
-How a `--hot-reload`, `--repl` or `--check` build starts from a shared cache and loads lazily, and why its answers
+How a `--hot-reload`, `--repl` or `--validate-unreached` build starts from a shared cache and loads lazily, and why its answers
 are the release build's answers (mortaro/spite#860, D4530). This is a design; what is built so far is step 2a, the
 build plan (`compiler/build_plan/`, mortaro/spite#862: the plan chooses the proof and pass lists, and no pass or proof
 tests the mode), step 3, the store, the file entry and the desugared entry with its recorded answers
@@ -54,14 +54,14 @@ bolted on. The stages must first be made pure at their boundaries (section 9).
 | program | measured | where |
 |---|---|---|
 | a game of 7,896 files | reading and resolution 206-304 s, then building never ends: 304k functions built, 730k waiting, 15 GB, stopped by the memory guard | hb1 STATUS, #857 |
-| same, `--check` | 45 min and not done, 18.5 GB, one core; 81% in `PlacedLookups.reached_while_making` | hrt STATUS, #853 |
-| Slop hot_reload_check | `--check` 12 s, hot-reload build 37 s, plain build 47 s; writing the executable 8 s, digests 3 s, freeing at exit 4 s | hr10 STATUS |
+| same, `--validate-unreached` | 45 min and not done, 18.5 GB, one core; 81% in `PlacedLookups.reached_while_making` | hrt STATUS, #853 |
+| Slop hot_reload_check | `--validate-unreached` 12 s, hot-reload build 37 s, plain build 47 s; writing the executable 8 s, digests 3 s, freeing at exit 4 s | hr10 STATUS |
 | Slop slop_check | 29,131 functions in a plain build, 35,686 in a swap build | hb1 STATUS |
 | a large user interface program | kept start 2.3 s; a fresh build 106 s; typed lines 6-8 s; a rested server's first line 110 s | hrt STATUS, #855 |
 | the compiler, `--hot-reload` | 136-149 s | hrt, hb1 |
 
 From these, rough per-function costs (one thread):
-- front end (read, resolve, build, check): Slop's `--check` is 12 s for about 29k functions, about **0.4 ms** a function;
+- front end (read, resolve, build, check): Slop's `--validate-unreached` is 12 s for about 29k functions, about **0.4 ms** a function;
 - back end (lower, emit): 37 s minus the check, the write, the digests and the freeing, about 10 s for 35.7k
   functions, about **0.3 ms** a function;
 - the 1M+ functions of #857 come from per-class and per-tag specialisations: Slop's `Binding_of_<class>` per
@@ -70,6 +70,27 @@ From these, rough per-function costs (one thread):
   attributes out of walks in every build, which removes most of the walk copies.
 
 Start cost follows program size because every start redoes all of this for every file, every time.
+
+### What a start costs (mortaro/spite#1135)
+
+Measured on 2026-12-22 with the installed compiler, `spite --repl` in the program's folder, each with its own cache;
+seconds to the program's first line, and to the answer of a typed `1 + 1`, with the compile server resting after
+the last run (D4438, before D5239) and without one:
+
+| start | hello: first line | typed | Slop shared_cache_check: first line | typed | peak memory (Slop) |
+|---|---|---|---|---|---|
+| cold, empty cache | 4.0 | 0.1 | 85 | 7.0 | 4.1 GB |
+| same build again, server resting | 0.3 | 2.9 | 3.4 | 139 | 0.4 GB |
+| same build again, no server | 2.9 | 0.1 | 80 | 6.5 | 4.2 GB |
+| one file changed, no server | 3.7 | 0.1 | 80 | 6.8 | 4.2 GB |
+| a new folder on a warm cache | 3.7 | 0.1 | 77 | 6.4 | 4.2 GB |
+
+The typed line after a resting server was taken went `full` every time, and a changed file beside a resting server
+held two servers (6 GB, a typed line of 94 s): D5239 ended resting. Where Slop's start goes: built and proved 45 s
+cold, 37-39 s on a warm cache (the cache holds only the front end's file entries); lowered 20 s; linked 0.8 s;
+written 15-16 s (24,303 functions, 3,263 left to their first call, a 315 MB executable); then, while the program
+runs, the digests 5.4 s and the manifest up to 1.1 s, which the first typed line waits for. The spec runner as its
+README runs it (`--build`, then `runner.exe`) builds 5-7 s on every start, since `--build` keeps nothing.
 
 ## 2. The cache
 
@@ -191,29 +212,35 @@ A `--hot-reload` (or `--repl`) run on Windows that is not `--build` starts throu
 (`BuildPlan.starts_through_the_server`). The run writes `compile_server.cmd`, whose first line runs the compiler
 with `--writes-the-start`, its error stream into `<name>.development_start_said`, and waits:
 
-1. The server builds the program and proves it as the run would have, writes its fixes and tells them as the run
-   would, and goes on with the same build, since a fix never changes what the program means (D4660), lowers every
-   function, and works out what is written whole (below).
+1. The server builds the program and proves it as the run would have, lowers every function, and works out what is
+   written whole (below). A server that wrote a fix ends there instead (it writes `<name>.development_start_fixed`
+   and the batch file writes `<name>.development_start_ended`): the run prints the fixes the server told and builds
+   the program itself, which reads the fixed files again before it builds, as a `--validate-unreached` or a `--build` does after
+   a fix (D1833, mortaro/spite#1153). So what runs is what is on disk: a build that went on with the tree from
+   before its fix ran code nobody could read, and a fix that wrote refused code passed plain starts while `--validate-unreached`
+   refused it. A fix that never settles ends after the same restarts as any compile's
+   (`tests/a_start_runs_the_fixed_file`).
 2. It writes the executable with every other function's body left to its first call and the functions and crash
-   maps, writes the port file (it already listens) and writes `<name>.development_start`, so the program starts at
-   once (D4662).
+   maps, and what the run's settings ask a compile to write, as a `--build` writes it (`--high-ir`, `--low-ir`,
+   `--optimization-report`, `--final-classes` with `--desugar`). The run hands the start every setting it was given
+   by one walk over `Environment`'s settings, leaving out only the few the start is told otherwise (`--build`,
+   `--executable-path`, `--reload-at`, `--compile-server`, `--writes-the-start`), so a setting added later reaches
+   it too; the reloads after it leave the outputs out. It writes the port file (it already listens) and writes
+   `<name>.development_start` holding its port, so the program starts at once (D4662;
+   `tests/a_run_writes_what_its_flags_ask`).
 3. The run prints what the server said and runs the executable attached, as before. Meanwhile the server digests
    every lowered function, on every thread (each digest is the function's own), and writes `<name>.reload_host`
-   and the kept build, with each source's digest as it was built (a file the start fixed, the text its fixes wrote,
-   so a late change notice of that write is answered `unchanged`), so a save made while it digests is a change like any other; then it answers what was asked
+   and the kept build, with each source's digest taken from the bytes the build read (`SymbolTable.read_digests`),
+   so a save made while it builds or digests is a change like any other; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
-   waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
-   once without waiting for the answer (D4670): the server rests at once, and a next run first asks it `settled`
-   and reads the kept build only once it is answered, so it never reads a half-written one. That run takes the
-   resting server and runs the started executable again (D4760).
+   waits for the server, as it waits for any answer. When the program ends, the server ends with it and writes
+   nothing (D5239, [hot_reload.md](hot_reload.md#a-compile-server-ends-with-its-program)); the next run of the same
+   build starts the started executable again at once, with a new server beside it
+   ([hot_reload.md](hot_reload.md#a-run-starts-from-the-kept-build)).
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, the watcher started for the program ends at once, and the run builds and
-runs the program itself exactly as before, so errors are told the same way. Only the first round of that compile
-starts through the server (`Rounds.is_the_first_round`): a later round is the same command line run again for a
-failed check, and a server it started would fail on the same mistake and, telling it, remove the rounds' ledger
-(`.spite/failed_checks.txt`), so every round failed the same check again up to `most_rounds` before anything was
-told (mortaro/spite#978). `--build`, `--check`, Linux and
+runs the program itself exactly as before, so errors are told the same way. `--build`, `--validate-unreached`, Linux and
 `--release` builds never start this way. Since mortaro/spite#729 (D4690, D4700) this is what a plain `spite` run on
 Windows is: a build without `--release` is the development build, with the REPL on a free port.
 
@@ -240,7 +267,7 @@ first call writes it.
 
 ### One first call at a time
 
-The stub (`Generators.WindowsX64.FirstCalls`, one routine in the routines area) keeps every register, takes
+The stub (`Generators.X64.FirstCalls`, one routine in the routines area) keeps every register, takes
 `first_call.lock` for its thread, and calls the generated `ReloadPoint.first_call` with the function's start. That
 asks the compile server (`first <room> <start> id=<id>`), which writes the function and what it calls, along the
 calls, up to 2000 functions, as one reload library (`CommandLine.CompileServer.FirstCalls`); the program swaps it in
@@ -300,20 +327,14 @@ and writes it, as above. `Class.instances` is a list the reading function builds
 rule. A typed line or a save whose new code asks reflection of something the running program never described is
 answered `full` (`QuickReload.reflection_grew`), not by a crash of the server.
 
-### The kept build is written whole
+### The kept build is the started executable
 
 While the server has answered only first calls, it holds the start's lowering, and writes a first call's functions
-from it instead of lowering them again. When its quiet while ends with no run taking it, right before it ends, it
-writes the whole executable from that lowering, every function with its machine code, with its manifest (the
-sources' digests as built) and kept build: the next start of the same build runs it at once, as a kept build did
-before, and asks for nothing. It writes nothing when the program ends (D4760): on Slop that write took 25 s, which
-a run started again within a minute waited for. Until then the kept build leaves functions to their first calls,
-so a run starts it only by taking the resting server, which answers them, and builds again otherwise. A save or a typed line forgets the
-start's lowering (a reload answered `unchanged` keeps it); then a first call lowers its functions again as a save
-does, and the kept build stays as it is. A server writes nothing either when the kept build on disk is no longer
-the one it holds (its manifest and key digest to another mark: a later build of the same folder, with its own
-server, wrote them since): it logs `left the kept build alone: a later build wrote it since` and ends, so an
-older server never puts its program back over a newer one (mortaro/spite#961).
+from it instead of lowering them again. A save or a typed line forgets the start's lowering (a reload answered
+`unchanged` keeps it); then a first call lowers its functions again as a save does. Nothing is written when the
+program ends (D5239): the kept build is the executable the start wrote, with the functions it left to their first
+calls, and the next run of the same build starts it at once beside a new server, which answers those first calls
+once it has read the program ([hot_reload.md](hot_reload.md#a-run-starts-from-the-kept-build)).
 
 ### What waits for the first call
 
@@ -352,7 +373,7 @@ There is no third way. No answer is ever guessed, and no answer is "whatever is 
 | tree-shaken reflection (D57) | from summaries: which reflection features any reached function asks for | release emits fills only for what is read; a development build compiles a fill on first read. Both answer the whole list on the first read, so a program sees the same thing. D57's "asks at compile time and gets it whole" holds: what is asked is known from the summaries before start |
 | singletons and their circles | from summaries: each class's defaults and constructor calls, through the call graph (`model/binding_circles.spite:10`, `model/call_cycles.spite`) | a circle is a refusal, so it is settled before start. The making order at run time is the code's own, the same in both builds |
 | cross-call facts: what a call may write (`Assignments`), which functions wait (`Waits`), locked or shared singletons | from summaries, as a fixpoint over the call graph; recomputed incrementally when a summary changes | a changed answer (a function now waits) is recorded in every entry that read it, so those entries are rebuilt, and running code is swapped through the slots, as `QuickReload.keeps_the_program_facts` already decides today |
-| proofs that judge (`rules_after_building`, `switch_cover`, `every_attribute_is_read`, ...) | from summaries, incrementally | they refuse; they never change code. Every build runs them before start (D4671; on Slop they take about 0.14 s), so a development build refuses what a release build refuses, with the same words |
+| proofs that judge (`rules_after_building`, `switch_cover`, `every_attribute_is_read`, ...) | from summaries, incrementally | they refuse; they never change code. Every build runs them before start (D4671; on Slop they take about 0.14 s), so a development build refuses what a release build refuses, with the same words; only `every_attribute_is_read` waits when typed lines may read later (D5301) |
 | proofs that record facts the translation reads (presence, ranges, literal dictionaries) | settled first: before the function is lowered | ranges of attributes nothing writes (`numbers_nothing_writes`) read every body. The answer is recorded in each lowered entry that read it |
 | monomorphisation (generic instances, typed copies, walk copies) | from summaries: the set of instances minted is what the typed bodies ask for; instance keys are already content based (`instances.spite:526`) | the set depends on reachability, so all reached bodies must be built (step 4) |
 | a `type`'s classes, `==` through a `type` | from summaries: which classes each function hands to which `type` | a dispatcher is recompiled when the set grows |
@@ -388,7 +409,7 @@ The cases that are genuinely hard:
 - **The compile server** stops holding a whole program in memory. It holds summaries and the session's index
   (function key to entry). It loads bodies from the cache when it needs them. So a rested server and a fresh one
   answer the same, and #855 (a rested server forgot the typed functions) cannot happen.
-- The quick path's checks (`QuickReload.skeleton_of`, `keeps_the_program_facts`, `changed_once_built`) become the
+- The quick path's checks (`ClassSkeletons.skeleton_of`, `QuickReload.keeps_the_program_facts`, `changed_once_built`) become the
   cache's own comparisons: interface digests, recorded answers, typed-body digests. The quick and full paths can
   no longer disagree (#827: a reordered enum changes the interface digest, so it is never quick).
 
@@ -405,8 +426,8 @@ Each target has a script that measures it, so a step can show its number. Times 
 | the same game, second start, nothing changed | (kept build) | under 5 s, under 3 GB | the same, run twice |
 | restart after a one-file edit (one body) | a full build | under 5 s on the game, under 2 s on the large user interface | the script with `edit <file> <old> <new>` (one body changed between runs) |
 | a typed line | 6-8 s; 110 s after a rest (#855) | under 0.5 s | the script with `line <text>`: `1 + 1` and a call of a program function |
-| `--check`, unchanged program | 12 s on Slop; 45+ min on the game (#853) | under 2 s on the game | the script with `-- --check` (two runs) |
-| `--check` after a one-file edit | as above | under 3 s on the game | the script with `edit ...` and `-- --check` |
+| `--validate-unreached`, unchanged program | 12 s on Slop; 45+ min on the game (#853) | under 2 s on the game | the script with `-- --validate-unreached` (two runs) |
+| `--validate-unreached` after a one-file edit | as above | under 3 s on the game | the script with `edit ...` and `-- --validate-unreached` |
 | errors after a typed line with a mistake | (full compile) | under 0.3 s | the script with a wrong `line` |
 | a release build | unchanged | unchanged bytes; time lower by the front end's share when the cache is warm | the identity check (section 9) |
 
@@ -599,7 +620,7 @@ for each function; about 145 outlive one function, in four groups:
 |---|---|---|
 | what the function made | sites (vector, switch, statement, guard, presence, check, loop, literal, recorded), crash sites, narrowed reads, site judges, in-flight sites, reported texts, work texts, decimal places, text and other holes | kept with the function's entry; crash sites already are (step 5) |
 | what it asked to be built | `waiting`, `queued`, made classes, synthetic functions, fills, unfilled and filled, shape links, type walks | the entry's list of needs, asked again when the entry is used |
-| answers about other functions, found while the program builds | copies by argument (known copies, retyped parameters, copied originals and fits), compared flows and function comparers, value finders, describers, written calls, reach and calls settling, late answers and their askers, folded key maps, presence facts, made anew, singleton arguments | answers settled first or from summaries (section 4), recorded with their digests |
+| answers about other functions, found while the program builds | copies by argument (known copies, retyped parameters, copied originals and fits), compared flows and function comparers, value finders, describers, written calls, reach and calls settling, late answers and their askers, presence facts, made anew, singleton arguments | answers settled first or from summaries (section 4), recorded with their digests |
 | the program built again on purpose | the checkpoints of the unreached check and of finding late questions | gone once a build writes only its entry (the table above) |
 
 The third group decides the order of the work. Those answers grow while the program builds: a comparer is built again
@@ -618,8 +639,8 @@ two named a crash report's hidden locals from a count the whole program shared, 
 another identity when built a second time. The hidden locals are now numbered by each function from 1
 (architecture.md, "A refusal names what the program wrote"). The four sites were the body's own tree: a `crash`,
 `if` or `fallback` on a path through a `T?` is built with each link tested first (`crash found.statement` as
-`crash found and found.statement`, `operators.spite`: `with_its_links`), and that linked condition was left in the
-tree, so a second build hashed the linked text. The linked condition is marked (`joins_the_links`), and each build
+`crash found and found.statement`, `condition_links.spite`: `with_its_links`), and that linked condition was left in the
+tree, so a second build hashed the linked text. A linked condition keeps what was written (`written`), and each build
 of such a statement starts from what was written (`written_form`), as the first did (D4892). The same holds for a
 late asker, which a normal build already builds twice. So what a typed-body entry still needs is mostly the
 record of what its body read (its needs and the answers, the second and third groups), not a new order of work.
@@ -627,7 +648,7 @@ record of what its body read (its needs and the answers, the second and third gr
 Where a development build spends its time, measured with batch_nr6b on 2026-12-19 (D4887), in samples of the
 main thread:
 
-| | spec runner, cold `--development --build` (5.3 s) | spec runner, warm `--check` (4.8 s) | the compiler's own source, warm `--development --check` (cold: 81 s, 2.1 GB) |
+| | spec runner, cold `--development --build` (5.3 s) | spec runner, warm `--validate-unreached` (4.8 s) | the compiler's own source, warm `--development --validate-unreached` (cold: 81 s, 2.1 GB) |
 |---|---|---|---|
 | frame starts (`Frame.Starts.start_what_the_frames_reach`, mortaro/spite#963) | 49% | 58% | under 1% |
 | building the bodies | 10.5% | 14% | 28% |
@@ -693,16 +714,14 @@ summary's stores, so the closing-slot study has to stop depending on that order 
 
 ### A test asks for every function to be checked
 
-Since mortaro/spite#872 part 1 (D4540), only `--check` builds the functions nothing calls for their mistakes
+Since mortaro/spite#872 part 1 (D4540), only `--validate-unreached` builds the functions nothing calls for their mistakes
 (`BuildPlan.unreached_checking()`, [architecture.md](architecture.md#checking-the-functions-nobody-calls)); every
 other build refuses and fixes only what the program reaches. A conformance or docs test is about a rule, reached or
 not, and many of them also need what only a build finds (lowering, the proofs that run when the program is lowered),
-so the spec runner compiles them with `SPITE_CHECKS_EVERY_FUNCTION=true` in the environment. `command_line` reads it
-(`take_the_test_settings`) each time the plan is decided (`decide_the_plan`: on the command line, again once the
-program's `Build` is read, and in the compile server) and sets the plan's `checks_every_function`, so every function is
-checked in that build too; it is no flag, since the flags hold what a program's `Build` may declare and a test's
-program declares no such setting. It is a bridge for the tests alone: it lasts only until #872 part 4 names the flag that validates the whole
-codebase, which then takes its place in the runner, and it is not documented for programs.
+so the spec runner compiles them with `--validate-unreached --build` (D5053). The plan reads both flags each time it
+is decided (`decide_the_plan`: on the command line, again once the program's `Build` is read, and in the compile
+server): `--validate-unreached` sets `checks_every_function`, and `--build` keeps the program lowered, so every
+function is checked and the program is still built.
 
 ## 10. Steps
 
@@ -719,7 +738,7 @@ that delivers each is named here. Issue texts for filing are in work/batch_dc1_e
 | 3 (built) | `cache/` store, the file entry (tokens and tree as parsed) and the desugared entry (the tree after desugaring, under the answers to the questions desugaring asked: the first recorded answers), used by every plan | 1 | 2a-2c, 4 | reading time of Slop and of the game, cold and warm | part of #693 (cache passes between builds), #695 begun (proven equal: check 4) |
 | 4 | lazy back end: a development start links runtime, entry and stubs; first calls are compiled by the compile server, prefetched along the call graph, on all threads | 2a (2b helps) | 3, 5 | Slop small program start; game start once building finishes | #753's remaining direction (the program and server already talk), most of #803 |
 | 5 | pure functions: per-function numbering, per-function crash sites, class ids, data labels and texts joined at link | 1 | 2b, 2c, 4 | none slower | needed by 6 and 7; open question 2 |
-| 6 | interface and typed-body entries with recorded answers; per-file checks; judges and cross-call facts incremental from summaries; `--check` on the cache | 3, 5, #853 | 7 | `--check` targets in section 6 | #695, #693 |
+| 6 | interface and typed-body entries with recorded answers; per-file checks; judges and cross-call facts incremental from summaries; `--validate-unreached` on the cache | 3, 5, #853 | 7 | `--validate-unreached` targets in section 6 | #695, #693 |
 | 7 | machine code entries, machine-wide: Slop and the library compiled once per compiler | 4, 5 | 6 | warm Slop start under 3 s; game second start | #857 (the start finishes and is fast), #803 |
 | 8 | a save and a typed line are cache updates; `kept_build`, the kept program and most of `quick_reload` go | 6, 7 | - | restart after one edit; typed line under 0.5 s | #168, #727, #855 |
 | 9 (later) | release reuse of optimised functions keyed by the facts they read; the distributed cache | 6, 7 | - | release time with a warm cache; identity | - |
@@ -770,7 +789,7 @@ copies_nothing_changes:21, every_attribute_is_read:27, fixpoint_loops:81, indepe
 set_lists:43, steady_class_objects:18; split_classes/pass.spite:26; proofs/lone_atomic_attributes:18;
 proofs/steady_singleton_attributes:13; building/build_setting_reads.spite:19.
 
-**B. swaps (70).** builder.spite:245, 589, 919; building/reports.spite:106; layout.spite:146, 713;
+**B. swaps (67).** builder.spite:245, 589, 919; building/reports.spite:106; layout.spite:146, 713;
 folded_lookups/pass.spite:29; banded_loops/pass.spite:18; embedded_attributes/pass.spite:37;
 fused_chains/pass.spite:33; inline_items/pass.spite:43; lent_attributes/pass.spite:44; replaced_defaults/pass.spite:32,
 40; taken_parameters/pass.spite:21; quiet_values.spite:137, 164, 245; proofs/alone_counts/proof.spite:7;
@@ -780,9 +799,9 @@ lowering/values.spite:336; lowering/fault_report_writing.spite:81, 92; lowered_p
 unchanged_functions.spite:11, 78, 96; low_optimization_passes.spite:165; production_only.spite:10;
 compile_time_evaluation.spite:2; specialized_calls.spite:3; identical_functions/pass.spite:18; inlining.spite:2;
 late_inlining.spite:3; uncounted_constants/constant_answers.spite:8; windows_x64/windows_x64.spite:19;
-windows_x64/emitter.spite:101, 117, 123; portable_executable.spite:138, 161, 284; windows_x64/fixups.spite:16;
-windows_x64/small_blocks.spite:192; linux_x64/emitter.spite:127, 143, 149;
-executable_and_linkable_format.spite:101, 121, 211; linux_x64/fixups.spite:16; linux_x64/small_blocks.spite:192;
+x64/emitter.spite:128, 140, 150; portable_executable.spite:138, 161, 284; x64/fixups.spite:16;
+x64/small_blocks.spite:192;
+executable_and_linkable_format.spite:101, 121, 211;
 x64/vector_kernels.spite:81; x64/allocation.spite:35; x64/splits.spite:19, 261, 425; outputs/outputs.spite:38.
 
 **C. session (14).** symbols/symbol_table.spite:844, 1505, 1524; builder.spite:254, 271;
@@ -799,8 +818,8 @@ proofs/reload_changed_classes/proof.spite:37.
 **G. development-only settings (54).** ownership/taken_parameters.spite:17; unreached_functions/pass.spite:130, 133,
 136; lowering.spite:118, 125, 878, 882, 893, 1513, 184, 1215; lowering/statements.spite:947, 1024, 1066;
 lowering/prompt_waits.spite:74; lowering/calls.spite:236; lowering/intrinsics.spite:396; written_functions.spite:29;
-windows_x64/emitter.spite:59, 63; crash_rescues.spite:96; instructions/call.spite:41; runtime_routines.spite:171;
-lowering/reload_settling.spite:60, 90; windows_x64/small_blocks.spite and linux_x64/small_blocks.spite, each at 73,
+x64/emitter.spite:55, 56; x64/crash_rescues.spite:92; instructions/call.spite:41; runtime_routines.spite:171;
+lowering/reload_settling.spite:60, 90; x64/small_blocks.spite at 73,
 163, 199, 205, 215, 440, 454, 644, 730, 945, 994, 1008, 1014, 1123.
 
 **H. reload host (20).** attribute_uses.spite:71; layout.spite:48, 275; lowering.spite:471, 499, 558, 941;

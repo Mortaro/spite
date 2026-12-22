@@ -170,6 +170,12 @@ func SharedLeaf() {
 true false changed shared
 ```
 
+A class that declares no `copy()` or `deep_copy()` is given them while the compiler desugars it, written as if the
+class held `func copy(): Box { return _copy_of_this() }` and `func deep_copy(): Box { return _deep_copy_of_this() }`,
+so they are ordinary functions of the class that a wrapper, reflection and `--final-classes` see. The two helpers
+they call are the compiler's: making an object without running its constructor, and the table that keeps one copy
+per object of the original, are the parts plain Spite cannot write.
+
 An attribute typed as a union or a `type` is deep copied as the class it holds when the program runs, so a `Cargo`
 holding a `Crate` gets a new `Crate`, and a union or `type` value answers `deep_copy()` itself. A `String`, a number,
 an enum value and a singleton are shared by the copy, since nothing can change them through it. A class that
@@ -265,8 +271,8 @@ singleton
 var position = List<Position>()
 var velocity = List<Velocity>()
 
-func size(): Integer {
-    return position.count()
+func get_size(): Integer {
+    return position.count
 }
 ```
 ```gdscript title=walked_row_doc/runner.spite
@@ -276,7 +282,7 @@ var columns = Columns()
 
 func run(mover: Mover) {
     var index = 0
-    while index < columns.size() {
+    while index < columns.size {
         var row = $row_type()
         fill_attributes(row, index)
         mover.update_each(row)
@@ -368,15 +374,15 @@ var dense_of = List<Integer>()
 var values = List<$component_type>()
 
 func insert(entity: Integer, value: $component_type) {
-    while dense_of.count() <= entity {
+    while dense_of.count <= entity {
         dense_of.append(-1)
     }
-    dense_of[entity] = values.count()
+    dense_of[entity] = values.count
     values.append(value)
 }
 
 func dense_index(entity: Integer): Integer {
-    crash dense_of[entity]
+    crash dense_of[entity].class == Integer
     return dense_of[entity]
 }
 ```
@@ -412,7 +418,7 @@ func fill_attribute(attribute: AttributeDeclaration, row: $row_type, rows: List<
     if attribute.class == Entity {
         row.attributes[attribute].value = Entity(entity)
     } else {
-        crash rows[attribute.index]
+        crash rows[attribute.index].class == Integer
         var stored_row = rows[attribute.index]
         crash Column<attribute.class>().values[stored_row]
         row.attributes[attribute].value = Column<attribute.class>().values[stored_row]
@@ -450,8 +456,8 @@ func SparseRowDoc() {
     trails.insert(1, second_trail)
     runner.run(mover, 2)
     runner.run(mover, 2)
-    var first_steps = first_trail.lefts.count()
-    var second_steps = second_trail.lefts.count()
+    var first_steps = first_trail.lefts.count
+    var second_steps = second_trail.lefts.count
     console.print(first_trail.owner, first_trail.last, first_steps)
     console.print(second_trail.owner, second_trail.last, second_steps)
 }
@@ -523,7 +529,7 @@ func run_phase_each(phase: FunctionDeclaration) {
 }
 
 func made_argument(argument: Argument, rows: List<Integer>): argument.class {
-    crash rows[argument.index]
+    crash rows[argument.index].class == Integer
     var stored_row = rows[argument.index]
     crash Column<argument.class>().values[stored_row]
     return Column<argument.class>().values[stored_row]
@@ -625,7 +631,7 @@ var keeper = Keeper()
 
 func DropKeepsACopy() {
     make_and_let_go("first")
-    var kept_count = keeper.kept.count()
+    var kept_count = keeper.kept.count
     console.print("kept", kept_count)
 }
 
@@ -761,7 +767,7 @@ func BackReferenceFamily() {
 func visit() {
     var parent = Parent("ada")
     parent.adopt("grace")
-    var child = parent.children.first()
+    var child = parent.children.first
     crash child
     crash child.parent
     console.print(child.name, "belongs to", child.parent.name)
@@ -804,8 +810,7 @@ program also makes the other way round), and a back attribute that cannot be nul
 ([below](#a-parent-that-cannot-be-null)). A back attribute may hold a union or a `type`
 (`var holder: Holder? = null` with `union Holder { Drive Shelf }`) when every class it may hold links back that way:
 each class of the union, or for a `type` each class of the program that declares all of its members, so one class
-that fits the `type` and never holds the child keeps the attribute counted. There is no `Weak<T>` to write, and naming one is an unknown-type
-error.
+that fits the `type` and never holds the child keeps the attribute counted. Nothing is written to say it.
 
 A reader that subscribes one of its functions to what it holds (`names.subscribe(changed)` in a `Row` that keeps
 `names`) closes a cycle through the observer, and that one is always freed: an observer holds every subscribed
@@ -883,7 +888,7 @@ its parent is freed, so the compiler frees such a family only when it proves tha
 the parent makes each child with `Child(name, this)` and keeps it only in its own list, and every function of the
 program uses a child only while the parent it was read from is still held by `this`, a parameter, or a local of the
 function's outer block that is never assigned again. Within that, a child can be kept in a local, read, called,
-compared, narrowed, handed to your own functions, and the list read by index, `first()`, `last()`, `remove_first()`,
+compared, narrowed, handed to your own functions, and the list read by index, `first`, `last`, `remove_first()`,
 `remove_last()`, walked by `each` and the like with a function that takes a child, searched, counted or cleared. When
 the last holder of the parent goes, its `drop()` runs, then each child's, in the list's order.
 
@@ -1108,19 +1113,19 @@ outside the bytes the buffer holds answers `null` on a read and stops on a write
 How much room a buffer keeps, and when it grows, is the compiler's, never the library's (D1735): no function of the
 library makes room. The library says what the bytes are, and the compiler makes the room before it:
 
-- `Buffer(size)` sets `_capacity` to `size`, and setting it gives the buffer that much room;
-- an append raises `item_count` first and writes the bytes below it, and raising the count grows the room;
+- `Buffer(reserved_bytes)` sets `reserved_bytes`, and setting it gives the buffer that much room;
+- an append raises `filled_bytes` first and writes the bytes below it, and raising it grows the room;
 - a `List` writes its new item at `_length`, and that write grows the list's room by one item.
 
 ```gdscript
 func append(value: Byte) {
-    var at = item_count
-    item_count = at + 1
+    var at = filled_bytes
+    filled_bytes = at + 1
     _write_byte_at(at, value)
 }
 ```
 
-A `String` appends the same way, through its buffer's count. The growth, at least doubling, is the compiler's
+A `String` appends the same way, through its buffer's `filled_bytes`. The growth, at least doubling, is the compiler's
 ([optimizations](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-buffer-grows-where-its-count-does)).
 
 ### The byte order
@@ -1158,7 +1163,7 @@ way.
 The widths are the ones the language has: `Tiny` and `Byte` are one byte, `Short` and `UnsignedShort` two, `Integer`
 and `UnsignedInteger` four, `Long` and `UnsignedLong` eight, and `Float` four and `Double` eight. The numbers answer
 their maths as well: `absolute`, `minimum`, `maximum`, `sum`, `subtract`, `multiply`, `divide` and `remainder`, and
-`to_string`.
+each has its text through `String(from:)`.
 
 ### The string
 
@@ -1169,7 +1174,7 @@ much room it needs, and it keeps the count of the characters it holds:
 var _buffer = Buffer(16)
 var _length = 0
 
-func length(): Integer {
+func get_length(): Integer {
     return _length
 }
 
@@ -1183,7 +1188,7 @@ A string reaches its room only through a few private functions of its own: `_byt
 `_append_part`, `_append_bytes` and `_appended_to` copy bytes in and out. Every other function of the string, and the
 dictionary's hashing and comparing of texts, goes through them, so how a text is held changes only there
 (mortaro/spite#394). The bytes of a character are added with the private `_append_code`, which only
-`Rune.to_string()` and the compiler's own code call, and the text of another string is added with `sum`, which is the
+a `Rune`'s text (`String(from: Rune)`) and the compiler's own code call, and the text of another string is added with `sum`, which is the
 way two strings are put together: no public function writes into a text, each answers a new one (mortaro/spite#757).
 
 A string compares itself with another through the characters, one at a time, and answers `equals`, `less_than` and

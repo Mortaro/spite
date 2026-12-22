@@ -1,0 +1,81 @@
+var callees = Dictionary<String, List<String>>()
+var written = Dictionary<String, List<String>>()
+var bodies = Dictionary<String, List<String>>()
+var studied = List<String>()
+var pending = List<String>()
+var changed = false
+var current_key = ""
+
+var _refused = "nothing"
+
+func Checked() {
+    bodies["main"] = ["parse", "emit"]
+    bodies["parse"] = ["lex"]
+    bodies["emit"] = ["lex"]
+    bodies["lex"] = List<String>()
+}
+
+func study(asked: String) {
+    pending.append(asked)
+    while not pending.is_empty {
+        var key = pending.remove_last()
+        crash key.class == String
+        if not studied.contains(key) {
+            studied.append(key)
+            read_function(key)
+        }
+    }
+    changed = true
+    while changed {
+        changed = false
+        studied.each(read_function)
+    }
+}
+
+func read_function(key: String) {
+    current_key = key
+    if callees[key].class != List<String> {
+        callees[key] = List<String>()
+    }
+    if written[key].class != List<String> {
+        written[key] = List<String>()
+    }
+    var body = bodies[key]
+    crash body.class == List<String>
+    body.each(read_callee)
+}
+
+func read_callee(callee: String) {
+    var called = callees[current_key]
+    crash called.class == List<String>
+    if not called.contains(callee) {
+        called.append(callee)
+    }
+    if not studied.contains(callee) and bodies.contains(callee) {
+        pending.append(callee)
+    }
+    mark("calls")
+}
+
+func mark(slot: String) {
+    var own = written[current_key]
+    crash own.class == List<String> and not own.contains(_refused)
+    if not own.contains(slot) {
+        own.append(slot)
+        changed = true
+    }
+}
+
+func count(): Integer {
+    var total = 0
+    var index = 0
+    while index < studied.count {
+        var key = studied[index]
+        var own = written[key]
+        if own.class == List<String> {
+            total = total + own.count
+        }
+        index = index + 1
+    }
+    return total
+}

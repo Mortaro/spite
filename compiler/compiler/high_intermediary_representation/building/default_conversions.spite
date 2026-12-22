@@ -1,0 +1,407 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func DefaultConversions(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func conversion_of(target: Model.ClassModel, source: Model.Type): Model.FunctionModel? {
+    var given = source.present()
+    var made = declared_conversion_of(target, given)
+    if made {
+        fallback not reads_a_collection_it_cannot(target, given)
+        return made
+    }
+    if target.key == "Buffer" {
+        return written_into_bytes(target, given)
+    }
+    if is_the_buffer(given) {
+        return read_from_bytes(target)
+    }
+    if target.key == "Json" {
+        return written_into_json(target, given)
+    }
+    if is_the_json(given) {
+        return read_from_json(target)
+    }
+    return null
+}
+
+# ../../../../documentation/json.md#a-class-converts-from-a-json-value
+func reads_a_collection_it_cannot(target: Model.ClassModel, given: Model.Type): Boolean {
+    fallback is_the_json(given)
+    var read_type = target.type_of_an_instance()
+    fallback not is_walked_by_its_attributes(read_type)
+    return not is_serialized(read_type, "JsonReader")
+}
+
+# ../../../../documentation/classes_and_files.md#a-conversion-taking-a-type
+func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model.FunctionModel? {
+    var given = source.present()
+    var exact = target.conversion_from(given)
+    if exact {
+        return exact
+    }
+    var typed = TypedCopies(context, values)
+    var found: Model.FunctionModel? = null
+    var index = 0
+    while index < target.declared_functions.count {
+        var function = target.declared_functions[index]
+        if takes_what_it_meets(target, function, given) {
+            if found {
+                refuse_both(target, given, found, function)
+                return found
+            }
+            found = function
+        }
+        index = index + 1
+    }
+    fallback found
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    return typed.copy_for(found, arguments)
+}
+
+func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel, given: Model.Type): Boolean {
+    fallback not function.is_synthetic
+    fallback function.declared and function.declared.is_a_conversion and function.answer
+    fallback function.answer.name == target.key and function.parameters.count == 1
+    var taken = function.parameters[0]
+    var typed = TypedCopies(context, values)
+    fallback typed.is_open(taken.parameter_type)
+    var copied = typed.copied_type(given, taken.parameter_type)
+    if copied {
+        return true
+    }
+    return false
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func surely_converts(target: Model.ClassModel, source: Model.Type): Boolean {
+    var given = source.present()
+    if target.conversion_from(given) {
+        return true
+    }
+    var typed = TypedCopies(context, values)
+    var index = 0
+    while index < target.declared_functions.count {
+        var function = target.declared_functions[index]
+        if takes_what_it_meets(target, function, given) {
+            var taken = function.parameters[0]
+            crash taken
+            if typed.promises(given, taken.parameter_type) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func refuse_both(target: Model.ClassModel, given: Model.Type, first: Model.FunctionModel, second: Model.FunctionModel) {
+    var first_taken = first.parameters[0]
+    var second_taken = second.parameters[0]
+    crash first_taken and second_taken
+    var rule = Validators.HighIntermediaryRepresentation.AmbiguousConversion.Validator()
+    var shown_given = context.shown(given)
+    var shown_first = context.shown(first_taken.parameter_type)
+    var shown_second = context.shown(second_taken.parameter_type)
+    var answer = rule.check(context, target.shown, shown_given, shown_first, shown_second)
+    context.tell(answer)
+}
+
+func is_the_buffer(given: Model.Type): Boolean {
+    return given.kind == 'object' and given.name == "Buffer"
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func written_into_bytes(buffer: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
+    fallback not is_the_buffer(given)
+    fallback is_serialized(given, "BinaryWriter")
+    var buffer_type = buffer.type_of_an_instance()
+    var made = conversion_model(buffer, buffer_type, given)
+    var walked = List<Model.Type>()
+    walked.append(given)
+    var writer_type = context.resolver.monomorphiser.generic_instance_of("BinaryWriter", walked)
+    var collections = Collections(context, values)
+    var writer = collections.made_list(writer_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var written = calls.method_call(writer, library_members.binary_writer_write, arguments)
+    answer_with(made, written)
+    return made
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func read_from_bytes(target: Model.ClassModel): Model.FunctionModel? {
+    fallback target.key != "Json"
+    var read_type = target.type_of_an_instance()
+    return read_into(target, target.key, read_type)
+}
+
+# ../../../../documentation/json.md#an-enum-crosses-as-its-number
+func enum_read_from_bytes(owner: Model.ClassModel, shown_enum: Model.Type, source: Model.Type): Model.FunctionModel? {
+    fallback shown_enum.kind == 'enumeration'
+    var given = source.present()
+    fallback is_the_buffer(given)
+    var read_type = shown_enum.present()
+    return read_into(owner, read_type.name, read_type)
+}
+
+func read_into(owner: Model.ClassModel, made_key: String, read_type: Model.Type): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
+    fallback is_serialized(read_type, "BinaryReader")
+    var buffer = context.program.class_named("Buffer")
+    fallback buffer
+    var buffer_type = buffer.type_of_an_instance()
+    var answered = read_type.nullable()
+    var made = named_conversion_model(owner, made_key, answered, buffer_type)
+    var walked = List<Model.Type>()
+    walked.append(read_type)
+    var reader_type = context.resolver.monomorphiser.generic_instance_of("BinaryReader", walked)
+    var collections = Collections(context, values)
+    var reader = collections.made_list(reader_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(buffer_type, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var read = calls.method_call(reader, library_members.binary_reader_read, arguments)
+    answer_with(made, read)
+    return made
+}
+
+func is_the_json(given: Model.Type): Boolean {
+    return given.kind == 'object' and given.name == "Json"
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func written_into_json(json: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
+    fallback not is_the_json(given)
+    if given.kind == 'union' {
+        return written_by_member(json, given)
+    }
+    fallback is_serialized(given, "JsonWriter")
+    var json_type = json.type_of_an_instance()
+    var decimals = HeldDecimals(context)
+    var may_be_refused = decimals.may_hold_one(given)
+    var answered = json_type
+    if may_be_refused {
+        answered = json_type.nullable()
+    }
+    var made = conversion_model(json, answered, given)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var written = written_by_its_writer(given, from)
+    if may_be_refused {
+        answer_with(made, written)
+    } else {
+        var proven = HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', written, "")
+        answer_with(made, proven)
+    }
+    return made
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func written_by_member(json: Model.ClassModel, given: Model.Type): Model.FunctionModel? {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(given)
+    fallback not united.members.is_empty
+    var json_type = json.type_of_an_instance()
+    var decimals = HeldDecimals(context)
+    var may_be_refused = decimals.may_hold_one(given)
+    var answered = json_type
+    if may_be_refused {
+        answered = json_type.nullable()
+    }
+    var made = conversion_model(json, answered, given)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var converted = member_converted(json, given, member, may_be_refused)
+        fallback converted
+        var returned = HighIntermediaryRepresentation.Statements.Return(converted, 0)
+        var last = index == united.members.count - 1
+        if last {
+            body.statements.append(returned)
+        } else {
+            var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+            var tested = HighIntermediaryRepresentation.Values.Class.Membership(from, member)
+            var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
+            then_branch.statements.append(returned)
+            var test = HighIntermediaryRepresentation.Statements.If(tested, then_branch, null, 0, "")
+            body.statements.append(test)
+        }
+        index = index + 1
+    }
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func written_by_its_writer(given: Model.Type, from: Compiler.Value): Compiler.Value {
+    var walked = List<Model.Type>()
+    walked.append(given)
+    var writer_type = context.resolver.monomorphiser.generic_instance_of("JsonWriter", walked)
+    var collections = Collections(context, values)
+    var writer = collections.made_list(writer_type)
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var walk = "write"
+    if is_walked_by_its_attributes(given) {
+        walk = "object_json"
+    }
+    return calls.method_call(writer, walk, arguments)
+}
+
+func member_converted(
+    json: Model.ClassModel,
+    given: Model.Type,
+    member: Model.Type,
+    may_be_refused: Boolean,
+): Compiler.Value? {
+    var json_type = json.type_of_an_instance()
+    var is_a_text = member.kind == 'object' and member.name == "String"
+    if is_a_text {
+        var text = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+        var held = HighIntermediaryRepresentation.Values.Conversion(member, 'present', text, "")
+        var written = written_by_its_writer(member, held)
+        return HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', written, "")
+    }
+    var conversion = conversion_of(json, member)
+    fallback conversion
+    context.need(conversion)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var narrowing: HighIntermediaryRepresentation.Values.Conversion.Kind = 'present'
+    if values.is_held_in_a_box(member) {
+        narrowing = 'unbox'
+    }
+    var narrowed = HighIntermediaryRepresentation.Values.Conversion(member, narrowing, from, "")
+    var arguments = List<Compiler.Value>()
+    arguments.append(narrowed)
+    var receiver = values.unused_receiver_of(json_type)
+    var answered = HighIntermediaryRepresentation.Values.Call(conversion, receiver, arguments, "", "")
+    crash conversion.answer
+    if may_be_refused or not conversion.answer.is_nullable {
+        return answered
+    }
+    return HighIntermediaryRepresentation.Values.Conversion(json_type, 'proven', answered, "")
+}
+
+# ../../../../documentation/json.md#a-class-converts-from-a-json-value
+func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
+    var read_type = target.type_of_an_instance()
+    fallback target.key != "Buffer" and is_serialized(read_type, "JsonReader")
+    var json = context.program.class_named("Json")
+    fallback json
+    var json_type = json.type_of_an_instance()
+    var answered = read_type.nullable()
+    var made = conversion_model(target, answered, json_type)
+    var walked = List<Model.Type>()
+    walked.append(read_type)
+    var reader_type = context.resolver.monomorphiser.generic_instance_of("JsonReader", walked)
+    var collections = Collections(context, values)
+    var reader = collections.made_list(reader_type)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(json_type, "from")
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    var calls = Calls(context, values)
+    var walk = "read"
+    if is_walked_by_its_attributes(read_type) {
+        walk = "object_of"
+    }
+    if walk == "object_of" and reads_through_its_conversion(target) {
+        walk = "converted_of"
+    }
+    var read = calls.method_call(reader, walk, arguments)
+    answer_with(made, read)
+    return made
+}
+
+# ../../../../documentation/json.md#a-class-made-with-arguments-converts-through-its-first-conversion
+func reads_through_its_conversion(target: Model.ClassModel): Boolean {
+    fallback target.read_conversion.class == Model.FunctionModel
+    var source = target.read_conversion.parameters[0]
+    fallback source.class == Model.ParameterModel
+    fallback source.parameter_type.name != "Json"
+    if not target.is_made_plainly() {
+        return true
+    }
+    return not is_walked_by_its_attributes(source.parameter_type)
+}
+
+func is_walked_by_its_attributes(given: Model.Type): Boolean {
+    fallback given.kind == 'object' and context.has_a_class(given)
+    var model = context.class_of(given)
+    var kept = ["List", "Dictionary", "String", "Json", "Buffer"]
+    return not kept.contains(model.file.namespace)
+}
+
+func is_serialized(walked: Model.Type, walk: String): Boolean {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    var problem = serializer.problem_of_a_walk(walk, walked)
+    if problem.is_empty {
+        return true
+    }
+    var shown = context.shown(walked)
+    var answer = serializer.refuse(walk, shown, problem)
+    context.tell(answer)
+    return false
+}
+
+func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Model.Type): Model.FunctionModel {
+    return named_conversion_model(owner, owner.key, answered, given)
+}
+
+func named_conversion_model(
+    owner: Model.ClassModel,
+    made_key: String,
+    answered: Model.Type,
+    given: Model.Type,
+): Model.FunctionModel {
+    var is_a_conversion = true
+    var declared = Model.DeclaredFunction(false, is_a_conversion, false, -1, -1)
+    var parts = made_key.split(".")
+    var class_name = parts.last
+    crash class_name.class == String
+    var source_name = given.name.replace(".", "_")
+    var name = "{class_name}_from_{source_name}"
+    var made = Model.FunctionModel(
+        name,
+        owner.key,
+        answered,
+        null,
+        declared,
+        null,
+        null,
+        null,
+        true,
+        true,
+        false,
+        false,
+    )
+    var parameter = Model.ParameterModel("from", given, false)
+    made.parameters.append(parameter)
+    made.placed_at_line = 1
+    owner.declared_functions.append(made)
+    return made
+}
+
+func answer_with(made: Model.FunctionModel, answered: Compiler.Value) {
+    var returned = HighIntermediaryRepresentation.Statements.Return(answered, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(returned)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+}

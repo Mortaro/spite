@@ -7,7 +7,7 @@ var spelled_prefixes = ["get_", "set_"]
 
 func note_the_templates_of(model: ClassModel, is_the_librarys: Boolean) {
     var index = 0
-    while index < model.declared_functions.count() {
+    while index < model.declared_functions.count {
         var function = model.declared_functions[index]
         if function.declaration {
             note_a_template(function.declaration, is_the_librarys)
@@ -21,7 +21,7 @@ func note_a_template(
     is_the_librarys: Boolean,
 ) {
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         if takes_a_declaration(parameter) {
             note_a_pattern(declaration.name, parameter.name, is_the_librarys)
@@ -32,7 +32,7 @@ func note_a_template(
 
 func takes_a_declaration(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
     fallback parameter.declared_type
-    return parameter.declared_type.path.last() == "AttributeDeclaration"
+    return parameter.declared_type.path.last == "AttributeDeclaration"
 }
 
 func note_a_pattern(function_name: String, parameter_name: String, is_the_librarys: Boolean) {
@@ -42,9 +42,9 @@ func note_a_pattern(function_name: String, parameter_name: String, is_the_librar
         pattern = wrapped.replace("_{parameter_name}s_", "_+_")
     }
     fallback pattern != wrapped
-    var end = pattern.length() - 1
+    var end = pattern.length - 1
     var bare = pattern.slice(1, end)
-    crash bare
+    crash bare.class == String
     if is_the_librarys {
         if not library_patterns.contains(bare) {
             library_patterns.append(bare)
@@ -71,7 +71,7 @@ func may_stand_for(attribute_name: String, names: Dictionary<String, List<Intege
 
 func any_names(asked: List<String>, attribute_name: String, names: Dictionary<String, List<Integer>>): Boolean {
     var index = 0
-    while index < asked.count() {
+    while index < asked.count {
         if is_named(asked[index], attribute_name, names) {
             return true
         }
@@ -89,13 +89,13 @@ func is_named(pattern: String, attribute_name: String, names: Dictionary<String,
         return true
     }
     var index = 0
-    while index < spelled_prefixes.count() {
+    while index < spelled_prefixes.count {
         var prefix = spelled_prefixes[index]
         if bound.starts_with(prefix) {
-            var start = prefix.length()
-            var end = bound.length()
+            var start = prefix.length
+            var end = bound.length
             var short = bound.slice(start, end)
-            crash short
+            crash short.class == String
             return short != attribute_name and names.contains(short)
         }
         index = index + 1
@@ -109,14 +109,14 @@ func is_named_in_the_plural(
     attribute_name: String,
     names: Dictionary<String, List<Integer>>,
 ): Boolean {
-    var prefix = pattern.split("+").first()
-    crash prefix
-    var place = prefix.length()
-    var written = names.keys()
+    var prefix = pattern.split("+").first
+    crash prefix.class == String
+    var place = prefix.length
+    var written = names.keys
     var index = 0
-    while index < written.count() {
+    while index < written.count {
         var name = written[index]
-        if name.length() > place and name.starts_with(prefix) and name.byte_at(place) == attribute_name.byte_at(0) {
+        if name.length > place and name.starts_with(prefix) and name.byte_at(place) == attribute_name.byte_at(0) {
             return true
         }
         index = index + 1

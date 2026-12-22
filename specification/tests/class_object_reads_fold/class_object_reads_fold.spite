@@ -18,13 +18,13 @@ func ClassObjectReadsFold() {
 
 func show_what_still_reads() {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var high_path = "{stem}.high_ir.txt"
     var text_path: Path? = high_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text
+    crash text.class == String
     var reads_a_class = function_holds("ClassObjectReadsFold.ClassObjectReadsFold(", "Spite.Class.get_", text)
     var reads_a_namespace = function_holds("ClassObjectReadsFold.ClassObjectReadsFold(", "Spite.Class.get_", text)
     console.print("reads a class object while it runs", reads_a_class)
@@ -36,7 +36,7 @@ func function_holds(function_key: String, wanted: String, text: String): Boolean
     var inside = false
     var was_found = false
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             inside = line.starts_with("function {function_key}")

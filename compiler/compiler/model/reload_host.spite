@@ -83,6 +83,26 @@ func add_an_unread(key: String) {
     }
 }
 
+# ../../documentation/hot_reload.md#a-reload-keeps-making-what-the-running-program-makes
+func makes_the_default_of(class_key: String, name: String): Boolean {
+    fallback not unread.contains("{class_key}.{name}")
+    var layout = layouts[class_key]
+    fallback layout.class == String
+    var parts = layout.split(";")
+    var held = parts[1]
+    fallback held.class == String
+    var entries = held.split("|")
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.starts_with("{name}:") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func add_a_state(name: String, address: Long) {
     if not state_names.contains(name) {
         state_names.append(name)
@@ -132,10 +152,10 @@ func is_made_by_the_compiler(key: String): Boolean {
 func largest_class_id(): Integer {
     var largest = 0
     var index = 0
-    while index < class_keys.count() {
+    while index < class_keys.count {
         var key = class_keys[index]
         var id = class_ids[key]
-        crash id
+        crash id.class == Integer
         if id > largest {
             largest = id
         }

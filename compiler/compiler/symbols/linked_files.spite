@@ -6,10 +6,10 @@ var pages = "https://github.com/mortaro/spite/blob/master/"
 # ../../documentation/architecture.md#validators
 func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var segments = file.path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     var folder = segments.join("/")
     var index = 0
-    while index < file.comments.count() {
+    while index < file.comments.count {
         var comment = file.comments[index]
         read_a_link(folder, comment.text)
         index = index + 1
@@ -17,10 +17,10 @@ func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 func read_a_link(folder: String, text: String) {
-    fallback not text.contains(" ") and not text.is_empty()
+    fallback not text.contains(" ") and not text.is_empty
     var parts = text.split("#")
     var linked = parts[0]
-    crash linked
+    crash linked.class == String
     if linked.starts_with(pages) {
         read_an_absolute_link(folder, linked)
         return
@@ -34,7 +34,7 @@ func read_a_link(folder: String, text: String) {
     crash linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()
-    fallback content
+    fallback content.class == String
     contents[linked] = content
 }
 
@@ -53,7 +53,7 @@ func without_climbs(path: String): String {
     var pieces = path.split("/")
     var kept = List<String>()
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
         keep_a_piece(kept, piece)
         index = index + 1
@@ -64,31 +64,31 @@ func without_climbs(path: String): String {
 func keep_a_piece(kept: List<String>, piece: String) {
     fallback piece != "."
     if climbs_back(kept, piece) {
-        crash kept.remove_last()
+        crash kept.remove_last().class == String
         return
     }
     kept.append(piece)
 }
 
 func climbs_back(kept: List<String>, piece: String): Boolean {
-    fallback piece == ".." and kept.count() > 1
-    var last = kept.last()
-    crash last
+    fallback piece == ".." and kept.count > 1
+    var last = kept.last
+    crash last.class == String
     return last != ".."
 }
 
 # ../../../documentation/style.md#comments-are-links
 func read_an_absolute_link(folder: String, linked: String) {
     fallback not contents.contains(linked)
-    var after = linked.length()
-    var start = pages.length()
+    var after = linked.length
+    var start = pages.length
     var path = linked.slice(start, after)
-    crash path
+    crash path.class == String
     var path_segments = path.split("/")
-    crash path_segments.remove_last()
+    crash path_segments.remove_last().class == String
     var page_folder = path_segments.join("/")
     var holder = holder_of(folder, page_folder)
-    if not holder {
+    if holder.class != String {
         unchecked.append(linked)
         return
     }
@@ -96,7 +96,7 @@ func read_an_absolute_link(folder: String, linked: String) {
     fallback linked_path
     var linked_file = File(linked_path)
     var content = linked_file.read_as_string()
-    fallback content
+    fallback content.class == String
     contents[linked] = content
 }
 
@@ -104,7 +104,7 @@ func read_an_absolute_link(folder: String, linked: String) {
 func holder_of(folder: String, page_folder: String): String? {
     fallback not folder.contains("://")
     var segments = folder.split("/")
-    while not segments.is_empty() {
+    while not segments.is_empty {
         var holder = segments.join("/")
         var page_folder_path: Path? = "{holder}/{page_folder}"
         if page_folder_path {
@@ -113,7 +113,7 @@ func holder_of(folder: String, page_folder: String): String? {
                 return holder
             }
         }
-        crash segments.remove_last()
+        crash segments.remove_last().class == String
     }
     return null
 }

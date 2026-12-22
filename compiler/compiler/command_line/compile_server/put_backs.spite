@@ -10,22 +10,14 @@ var _library_prefix = "library "
 var _header_size = 16
 var _slot_pair_size = 16
 
-# ../../../documentation/development_builds.md#a-second-process-takes-the-code-the-first-one-took
-func forget() {
-    before_digests = Dictionary<String, String>()
-    library_paths = Dictionary<String, String>()
-    skipping_libraries = Dictionary<String, String>()
-    last_address = ""
-}
-
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
 func note_a_library(address: String, written: List<String>) {
-    var line = written.last()
-    crash line
-    var length = line.length()
-    var prefix_length = _library_prefix.length()
+    var line = written.last
+    crash line.class == String
+    var length = line.length
+    var prefix_length = _library_prefix.length
     var path = line.slice(prefix_length, length)
-    crash path
+    crash path.class == String
     library_paths[address] = path
     before_digests[address] = digest_of_the_host()
     last_address = address
@@ -33,19 +25,19 @@ func note_a_library(address: String, written: List<String>) {
 
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
 func notice() {
-    fallback not last_address.is_empty()
+    fallback not last_address.is_empty
     fallback not skipping_libraries.contains(last_address)
     var launch = Launch(command_line)
     var before_path = command_line.beside_the_executable("reload_before")
     fallback not launch.is_a_file(before_path)
     var before = before_digests[last_address]
-    crash before
+    crash before.class == String
     var now = digest_of_the_host()
     fallback now == before
     var path = library_paths[last_address]
-    crash path
+    crash path.class == String
     var skipping = written_without_slots(path)
-    fallback not skipping.is_empty()
+    fallback not skipping.is_empty
     skipping_libraries[last_address] = skipping
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(
@@ -58,9 +50,9 @@ func digest_of_the_host(): String {
     var launch = Launch(command_line)
     var path = command_line.beside_the_executable("reload_host")
     var text = launch.text_of(path)
-    var bytes = text.to_buffer()
+    var bytes: Buffer = text
     var digest = Model.Digest()
-    var bytes_count = bytes.count()
+    var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
     return digest.digest_text()
 }
@@ -71,14 +63,14 @@ func written_without_slots(path: String): String {
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
-    fallback bytes
+    fallback bytes.class == Buffer
     var size = bytes.read_integer_little_endian_at(8)
     var slot_count = bytes.read_integer_little_endian_at(12)
-    fallback size
-    fallback slot_count
+    fallback size.class == Integer
+    fallback slot_count.class == Integer
     var kept_count = _header_size + size
     var imports_at = kept_count + _slot_pair_size * slot_count
-    var total = bytes.count()
+    var total = bytes.filled_bytes
     fallback imports_at <= total
     var skipping = Buffer()
     skipping.append_buffer(bytes, 0, kept_count)

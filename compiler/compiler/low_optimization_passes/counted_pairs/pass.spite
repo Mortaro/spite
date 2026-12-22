@@ -17,7 +17,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 
 # ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or not retains_anything() {
+    if function.is_resumable or not retains_anything {
         return function
     }
     find_the_entries()
@@ -25,7 +25,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     while changed {
         changed = false
         var block_index = 0
-        while block_index < function.blocks.count() {
+        while block_index < function.blocks.count {
             if reached[block_index] == true and cancel_in(block_index) {
                 changed = true
             }
@@ -35,12 +35,12 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     return function
 }
 
-func retains_anything(): Boolean {
+func get_retains_anything(): Boolean {
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
                 return true
@@ -54,7 +54,7 @@ func retains_anything(): Boolean {
 
 # ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
 func find_the_entries() {
-    var count = function.blocks.count()
+    var count = function.blocks.count
     var index = 0
     while index < count {
         reached.append(false)
@@ -65,15 +65,15 @@ func find_the_entries() {
     var waiting = List<Integer>()
     waiting.append(0)
     reached[0] = true
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var taken = waiting.remove_last()
-        crash taken
+        crash taken.class == Integer
         var onward = successors_of(taken)
         var onward_index = 0
-        while onward_index < onward.count() {
+        while onward_index < onward.count {
             var target = onward[onward_index]
             var seen = entries[target]
-            crash seen
+            crash seen.class == Integer
             entries[target] = seen + 1
             if reached[target] != true {
                 reached[target] = true
@@ -103,9 +103,9 @@ func find_the_entries() {
 
 func leads_only_to_halts(block_index: Integer): Boolean {
     var onward = successors_of(block_index)
-    fallback not onward.is_empty()
+    fallback not onward.is_empty
     var index = 0
-    while index < onward.count() {
+    while index < onward.count {
         var target = onward[index]
         fallback halting[target] == true
         index = index + 1
@@ -117,22 +117,21 @@ func successors_of(block_index: Integer): List<Integer> {
     var found = List<Integer>()
     var block = function.blocks[block_index]
     crash block
-    var last = block.instructions.last()
-    if last {
-        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            found.append(last.block)
+    if block.instructions.last {
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            found.append(block.instructions.last.block)
             return found
         }
-        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            found.append(last.when_true)
-            found.append(last.when_false)
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            found.append(block.instructions.last.when_true)
+            found.append(block.instructions.last.when_false)
             return found
         }
-        if ends_the_block(last) {
+        if ends_the_block(block.instructions.last) {
             return found
         }
     }
-    if block_index + 1 < function.blocks.count() {
+    if block_index + 1 < function.blocks.count {
         found.append(block_index + 1)
     }
     return found
@@ -184,12 +183,11 @@ func only_halts(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     fallback is_quiet(block_index)
-    var last = block.instructions.last()
-    fallback last
-    if last.class == LowIntermediaryRepresentation.Instructions.Stop {
-        return not last.continues
+    fallback block.instructions.last
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not block.instructions.last.continues
     }
-    return last.class == LowIntermediaryRepresentation.Instructions.Exit
+    return block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Exit
 }
 
 func is_quiet(block_index: Integer): Boolean {
@@ -243,7 +241,7 @@ func lets_nothing_go(instruction: Compiler.Instruction): Boolean {
 func cancel_in(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
-    var index = block.instructions.count() - 1
+    var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and released_later(block_index, index, instruction.object) {
@@ -267,7 +265,7 @@ func remove_the_pair(block_index: Integer, index: Integer) {
 func without(instructions: List<Compiler.Instruction>, removed: Integer): List<Compiler.Instruction> {
     var kept = List<Compiler.Instruction>()
     var index = 0
-    while index < instructions.count() {
+    while index < instructions.count {
         var instruction = instructions[index]
         if index != removed {
             kept.append(instruction)
@@ -293,7 +291,7 @@ func released_later(start_block: Integer, start_index: Integer, object: Integer)
         var onward = block_index + 1
         var verdict = 3
         var step = 1
-        if index < block.instructions.count() {
+        if index < block.instructions.count {
             var instruction = block.instructions[index]
             verdict = judge(instruction)
             onward = onward_of(instruction)
@@ -340,7 +338,7 @@ func find_the_earlier_names(block_index: Integer, retain_index: Integer) {
 
 func add_every(found: List<Integer>, more: List<Integer>) {
     var index = 0
-    while index < more.count() {
+    while index < more.count {
         var register = more[index]
         found.append(register)
         index = index + 1
@@ -348,8 +346,8 @@ func add_every(found: List<Integer>, more: List<Integer>) {
 }
 
 func may_enter(block_index: Integer): Boolean {
-    fallback block_index >= 0 and block_index < function.blocks.count()
-    fallback not visited.contains(block_index) and visited.count() < most_blocks
+    fallback block_index >= 0 and block_index < function.blocks.count
+    fallback not visited.contains(block_index) and visited.count < most_blocks
     fallback entries[block_index] == 1
     visited.append(block_index)
     return true
@@ -423,7 +421,7 @@ func forget_the_defined(instruction: Compiler.Instruction): Integer {
 func forget(register: Integer) {
     var kept = List<Integer>()
     var index = 0
-    while index < aliases.count() {
+    while index < aliases.count {
         var alias = aliases[index]
         if alias != register {
             kept.append(alias)
@@ -458,7 +456,7 @@ func judge_a_store(stored: LowIntermediaryRepresentation.Instructions.Store): In
 }
 
 func judge_a_call(call: LowIntermediaryRepresentation.Instructions.Call): Integer {
-    if call.function != "_release" or call.arguments.count() != 1 {
+    if call.function != "_release" or call.arguments.count != 1 {
         return 2
     }
     var released = call.arguments[0]

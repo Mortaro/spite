@@ -15,7 +15,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     var rewriting = HighOptimizationPasses.Rewriting(this)
     var built = high.built_functions.copy()
     var index = 0
-    while index < built.count() {
+    while index < built.count {
         var function = built[index]
         take_in_block(function.body)
         rewriting.rewrite_block(function.body)
@@ -25,7 +25,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.Call and not value.smallest_by.is_empty() {
+    if value.class == HighIntermediaryRepresentation.Values.Call and not value.smallest_by.is_empty {
         var list_key = value.function.owner
         if heaps.can_keep(list_key, value.smallest_by) {
             var kept = heaps.heap_function_of(value.function, value.smallest_by)
@@ -39,7 +39,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 func take_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         if takes_from_a_heap(block, index) {
             block.statements[index] = taken_at_the_root(block, index)
@@ -124,9 +124,10 @@ func taken_entry(
 }
 
 func keys_of(dictionary: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var model = high.model.class_named(dictionary.value_type.name)
     crash model
-    var keys = model.attribute_named("_keys")
+    var keys = model.attribute_named(library_members.dictionary_keys)
     crash keys
     var receiver = copied_receiver(dictionary)
     return HighIntermediaryRepresentation.Values.AttributeRead(receiver, keys)

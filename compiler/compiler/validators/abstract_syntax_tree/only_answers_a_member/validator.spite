@@ -1,16 +1,28 @@
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
 var path = ""
+var namespace = ""
 var class_name = ""
-var function_names = List<String>()
+var declared_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var parameter_names = List<String>()
+var plain_getters = List<String>()
 var gathered = Validators.Answer()
-var called_by_the_language = ["to_json", "to_string", "to_debug"]
+var called_by_the_language = ["get_is_empty"]
 
 # ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
-func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
+func check(
+    walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    starting_questions: Symbols.FileQuestions,
+): Validators.Answer {
     gathered = Validators.Answer()
+    questions = starting_questions
     path = walk.file.path
+    namespace = walk.file.namespace
+    declared_attributes = walk.attribute_declarations
     class_name = starting_class_name
-    function_names = walk.function_declarations.map_names()
+    plain_getters = walk.function_declarations.filter(answers_its_storage).map_names()
     walk.function_declarations.each(check_function)
     return gathered
 }
@@ -18,7 +30,7 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback not is_called_by_the_language(function.name)
     fallback function.body
-    fallback function.body.statements.count() == 1
+    fallback function.body.statements.count == 1
     parameter_names = function.parameters.map_names()
     var answer = answer_of(function.body.statements[0])
     if answer.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -48,19 +60,58 @@ func check_a_read(
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     read: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    fallback function.parameters.is_empty()
+    fallback function.parameters.is_empty
     var asked = asked_name_of(function.name)
     var is_a_getter = function.name.starts_with("get_")
     fallback is_a_getter or asked == read.name
     var written = written_path(read)
-    fallback not written.is_empty()
+    fallback not written.is_empty
     if asked == read.name {
         refuse_an_answer(function, written)
         return
     }
+    fallback reads_a_stored_member(read)
     var instance = instance_name()
     var text = "'{function.name}' only reads '{written}', an attribute of another object: remove it, and write '{instance}.{written}' where it is called"
     refuse(function, text)
+}
+
+# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func reads_a_stored_member(read: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
+    var target = read.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var written = class_of_the_attribute(target.name)
+    fallback not written.is_empty
+    return questions.is_a_stored_member(written, read.name, namespace)
+}
+
+func class_of_the_attribute(name: String): String {
+    var index = 0
+    while index < declared_attributes.count {
+        var attribute = declared_attributes[index]
+        if attribute.name == name {
+            return class_name_of(attribute.declared_type, attribute.value)
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func class_name_of(declared: Compiler.Type?, value: Compiler.Expression?): String {
+    if declared.class == AbstractSyntaxTree.Shapes.Types.NamedType and declared.path.count == 1 {
+        crash declared.path.first.class == String
+        return declared.path.first
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return "List"
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var callee = value.callee
+        if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+            return callee.name
+        }
+    }
+    return ""
 }
 
 func check_a_call(
@@ -73,15 +124,15 @@ func check_a_call(
     fallback asked == callee.name or function.name == callee.name
     fallback passes_its_own_parameters(call)
     var written = written_path(callee)
-    fallback not written.is_empty()
+    fallback not written.is_empty
     refuse_an_answer(function, written)
 }
 
 func passes_its_own_parameters(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
-    fallback call.generic_arguments.is_empty()
-    fallback parameter_names.count() == call.arguments.count()
+    fallback call.generic_arguments.is_empty
+    fallback parameter_names.count == call.arguments.count
     var index = 0
-    while index < parameter_names.count() {
+    while index < parameter_names.count {
         var argument = call.arguments[index]
         var parameter = parameter_names[index]
         fallback names_the_parameter(argument, parameter)
@@ -99,9 +150,9 @@ func names_the_parameter(argument: Compiler.Expression?, name: String): Boolean 
 
 func asked_name_of(function_name: String): String {
     fallback function_name.starts_with("get_")
-    var length = function_name.length()
+    var length = function_name.length
     var asked = function_name.slice(4, length)
-    crash asked
+    crash asked.class == String
     return asked
 }
 
@@ -118,7 +169,7 @@ func written_path(expression: Compiler.Expression?): String {
 func path_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
     fallback not member.name.starts_with("_")
     var before = written_path(member.target)
-    fallback not before.is_empty()
+    fallback not before.is_empty
     return "{before}.{member.name}"
 }
 
@@ -128,18 +179,29 @@ func reachable_attribute(root: AbstractSyntaxTree.Shapes.Expressions.IdentifierE
     if not root.name.starts_with("_") {
         return root.name
     }
-    var length = root.name.length()
+    var length = root.name.length
     var public = root.name.slice(1, length)
-    crash public
-    fallback function_names.contains("get_{public}")
+    crash public.class == String
+    fallback plain_getters.contains("get_{public}")
     return public
+}
+
+# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func answers_its_storage(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback function.name.starts_with("get_") and function.parameters.is_empty
+    fallback function.body
+    fallback function.body.statements.count == 1
+    var answer = answer_of(function.body.statements[0])
+    fallback answer.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var asked = asked_name_of(function.name)
+    return answer.name == "_{asked}"
 }
 
 func instance_name(): String {
     var names = Mapping.Names()
     var parts = class_name.split(".")
-    var last = parts.last()
-    crash last
+    var last = parts.last
+    crash last.class == String
     return names.snake_case_of(last)
 }
 
@@ -153,6 +215,6 @@ func refuse(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     var problem = Diagnostics.Problem(path, function.line, text)
     problem.class_name = class_name
     problem.function_name = function.name
-    problem.is_among_the_attributes = function.name.is_empty()
+    problem.is_among_the_attributes = function.name.is_empty
     gathered.mistakes.append(problem)
 }

@@ -12,9 +12,17 @@ What the compiler changes in a program's own files instead of refusing them, and
   writes over the file just before that read, standing in for an editor in spite_spec's test `a_file_edited_during_the_compile_is_kept`.
 - `fixed_text` and `fixed_again` (in `fixes.spite`): a file's reading fixes, and, while one of them waited (a piece
   another fix rewrote in that pass, `AbstractSyntaxTree.Walk.Rewrites`), the same fixes again on the read-back tree of
-  the text just written, at most `most_fix_passes` times. `write` then checks the read-back file keeps the code
-  (`check_it_keeps_the_code`): no fewer conditions and no fewer functions called than the tree held before its
-  fixes, unless a fix that removes code on purpose (`Diagnostics.Problem.removes_code`) is among them.
+  the text just written, at most `most_fix_passes` times. A fix waits before it changes or tells anything, so each
+  pass writes only whole fixes; at the limit the last pass's text is the file, and the fixes still waiting are made,
+  and told, when the compile restarts to read the file again. `write` then checks the read-back file keeps the code
+  (`check_it_keeps_the_code`): no fewer conditions of each kind (`AbstractSyntaxTree.Walk.Conditions`: equality
+  tests and switch cases, order tests, other tests: a value tested alone or under `not`) and no
+  fewer distinct functions called than the tree held before its fixes, unless a fix that removes code on purpose
+  (`Diagnostics.Problem.removes_code`) is among them. A kind is kept under its opposite (`==`/`!=`, `<`/`>=`,
+  `>`/`<=`, `not x`/`x`, and an `and` turned into an `or` of the opposites), so the fixes that only turn a test
+  around pass. It catches a lost test, and a lost test replaced by one of another kind. It does not catch a test
+  lost while another of the same kind is added, a test whose operands changed (`a < b` written `a < c`), or a test
+  moved to another statement; the pair probes of each new fix and the specs keep those.
 - `read_back.spite`: the tree `write` read back from the text it saved, for its safety check (`check_it_reads_back`), with the reading that made it and whether that reading raised and fixed nothing; the read that asked for the rewrite goes on with it (`read_back_of`) instead of parsing the saved file again (mortaro/spite#967).
 - `move.spite`: a file or folder `run` renames once every file is written, through a passing name when only the case changes.
 - `whole_program.spite` and `changed_files.spite`: which files a fix may write (`FixedFiles`): every file, or after a reload only the files the reload changed ([repl.md](../../../documentation/repl.md#what-a-reload-can-change)).
@@ -26,5 +34,5 @@ A fix changes the representation it is given and answers a `fixed:` problem for 
 A reading fix asks its walk whether it waits (`waits`, `waits_at`, `waits_inside`) before it changes a statement or
 an expression, and marks what it changed (`mark_replaced` with the statements it wrote, `mark_changed`), so no fix of
 the pass rewrites what another one already rewrote. A later change says whether it was made (`was_made`: its line was still in its block), and `run` tells only the problems of the changes made, so a fix whose statement another fix moved away waits for the next compile.
-Its rule's validator decides whether the fix can be done, and the fix acts on that answer (`is_fixable()`) and only rewrites (D2005): no function here answers a `Boolean`, and what a fix needs to rewrite it asks its rule. `compiler_rules_are_validators` refuses a fixer that decides.
+Its rule's validator decides whether the fix can be done, and the fix acts on that answer (`answer.is_fixable`) and only rewrites (D2005): no function here answers a `Boolean`, and what a fix needs to rewrite it asks its rule. `compiler_rules_are_validators` refuses a fixer that decides.
 The step that asked the rule tells what it answers a mistake (`answer.tell()`, or `Context.tell` after building), right after asking, as it does for every rule; neither a rule nor a fix stops the compile.

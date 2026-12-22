@@ -1,0 +1,24 @@
+var present_at = Dictionary<String, Boolean>()
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func BuiltHoles(places: List<String>) {
+    places.each(note_a_place)
+}
+
+func note_a_place(place: String) {
+    var parts = place.split("|")
+    var known = parts[0]
+    var at = parts[1]
+    crash known.class == String and at.class == String
+    if known == "missing" {
+        present_at[at] = false
+    } else if not present_at.contains(at) {
+        present_at[at] = true
+    }
+}
+
+# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func is_built_present(path: String, literal: Compiler.Expression?): Boolean {
+    fallback literal.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    return present_at["{path}:{literal.line}:{literal.column}"] == true
+}

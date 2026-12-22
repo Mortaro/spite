@@ -6,13 +6,13 @@ func Lanes(starting_state: VectorLoopState) {
 
 func integer_at(numbers: List<Integer>, index: Integer): Integer {
     var held = numbers[index]
-    crash held
+    crash held.class == Integer
     return held
 }
 
 func long_at(numbers: List<Long>, index: Integer): Long {
     var held = numbers[index]
-    crash held
+    crash held.class == Long
     return held
 }
 
@@ -24,7 +24,7 @@ func lane_format_of(lane: Integer): LowIntermediaryRepresentation.Vector.Step.Fo
 
 func new_lane(format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
     state.lane_formats.append(format)
-    return state.lane_formats.count() - 1
+    return state.lane_formats.count - 1
 }
 
 func format_code(format: LowIntermediaryRepresentation.Vector.Step.Format): Long {
@@ -48,7 +48,7 @@ func broadcast(register: Integer, format: LowIntermediaryRepresentation.Vector.S
     var code = format_code(format)
     var source = register
     var alias = state.aliases[register]
-    crash alias
+    crash alias.class == Integer
     if alias >= 0 {
         source = alias
     }
@@ -56,7 +56,7 @@ func broadcast(register: Integer, format: LowIntermediaryRepresentation.Vector.S
     key = key * 4 + code
     if state.broadcast_keys.contains(key) {
         var held = state.broadcast_keys[key]
-        crash held
+        crash held.class == Integer
         return held
     }
     var lane = new_lane(format)
@@ -70,7 +70,7 @@ func broadcast(register: Integer, format: LowIntermediaryRepresentation.Vector.S
 
 func number_lane(number: Long, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
     var index = 0
-    while index < state.looping.setup.count() {
+    while index < state.looping.setup.count {
         var made = state.looping.setup[index]
         var is_a_number = made.operation == 'broadcast' and made.source < 0
         if is_a_number and made.number == number and made.format == format {
@@ -92,7 +92,7 @@ func operand_kind(register: Integer): Integer {
         return -1
     }
     var kind = state.kinds[register]
-    crash kind
+    crash kind.class == Integer
     if kind == 0 {
         if state.body_defined[register] != 0 {
             return -1
@@ -108,10 +108,10 @@ func operand_kind(register: Integer): Integer {
 func operand_value(register: Integer): Long {
     var loop_finding = LoopFinding(state)
     var kind = state.kinds[register]
-    crash kind
+    crash kind.class == Integer
     if kind == 5 {
         var held = state.shifts[register]
-        crash held
+        crash held.class == Long
         return held
     }
     return loop_finding.constant_value(register)
@@ -131,7 +131,7 @@ func lane_in(
         return 0
     }
     var lane = state.lanes_of[register]
-    crash lane
+    crash lane.class == Integer
     var held = lane_format_of(lane)
     if held == format {
         return lane
@@ -149,7 +149,7 @@ func lane_in(
 func widened(lane: Integer, is_signed: Boolean): Integer {
     if is_signed and state.widened_lanes.contains(lane) {
         var held = state.widened_lanes[lane]
-        crash held
+        crash held.class == Integer
         return held
     }
     var made = new_lane('whole_64')
@@ -168,7 +168,7 @@ func widened(lane: Integer, is_signed: Boolean): Integer {
 func narrowed(lane: Integer): Integer {
     if state.narrowed_lanes.contains(lane) {
         var held = state.narrowed_lanes[lane]
-        crash held
+        crash held.class == Integer
         return held
     }
     var made = new_lane('whole_32')

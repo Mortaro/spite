@@ -33,30 +33,34 @@ func again(changed_text: String): AbstractSyntaxTree {
 func run(): Shapes.SourceFile {
     var outer_check = gathering.running_check
     var outer_goes_on = gathering.goes_on
+    var outer_builds_on = gathering.builds_on
     gathering.start_reading(path)
     var tree = tree_of_the_text()
     gathering.start_a_check(outer_check)
     gathering.goes_on = outer_goes_on
+    gathering.builds_on = outer_builds_on
     return tree
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fix_the_asked(tree: Shapes.SourceFile) {
-    fallback not fixes_as_class.is_empty()
+    fallback not fixes_as_class.is_empty
     var fixing = Fixes.AbstractSyntaxTree.EveryFix()
     fixing.fix_the_declarations(tree, fixes_as_class)
 }
 
 # ../../../documentation/style.md#the-file-content-budget
 func check_the_budget_of(tree: Shapes.SourceFile) {
-    fallback not budgeted_class.is_empty()
+    fallback not budgeted_class.is_empty
     var outer_check = gathering.running_check
     var outer_goes_on = gathering.goes_on
+    var outer_builds_on = gathering.builds_on
     gathering.start_reading(path)
     var rules = Validators.AbstractSyntaxTree.EveryRule()
     rules.check_the_budget(tree, budgeted_class)
     gathering.start_a_check(outer_check)
     gathering.goes_on = outer_goes_on
+    gathering.builds_on = outer_builds_on
 }
 
 func tree_of_the_text(): Shapes.SourceFile {
@@ -66,7 +70,7 @@ func tree_of_the_text(): Shapes.SourceFile {
     if keeps_the_comments {
         comments = lexer.comments
     }
-    if not fixes_as_class.is_empty() {
+    if not fixes_as_class.is_empty {
         var fixing = Fixes.Tokens.EveryFix()
         token_fixes = fixing.fixed(path, fixes_as_class, text, tokens, lexer.unread, lexer.comments)
     }
@@ -75,11 +79,11 @@ func tree_of_the_text(): Shapes.SourceFile {
     var parser = Parser(path, namespace, tokens)
     parser.comments = comments
     var tree = parser.parse_file()
-    if not fixes_as_class.is_empty() {
+    if not fixes_as_class.is_empty {
         var colons = Fixes.Tokens.MissingColon.Fix()
         var written_colons = colons.fixed(path, fixes_as_class, tokens, parser.unfit)
         var tries = 0
-        while not written_colons.is_empty() and tries < 8 {
+        while not written_colons.is_empty and tries < 8 {
             written_colons.each(token_fixes.append)
             parser = Parser(path, namespace, tokens)
             parser.comments = comments
@@ -91,7 +95,7 @@ func tree_of_the_text(): Shapes.SourceFile {
     var braces = Markup.StandingBraces(tree)
     braces.mark()
     rules.check_the_syntax(path, namespace, tokens, parser.unfit, parser.holes)
-    if not budgeted_class.is_empty() {
+    if not budgeted_class.is_empty {
         rules.check_the_budget(tree, budgeted_class)
     }
     tree.comments = comments

@@ -1,0 +1,91 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+
+func TextBridges(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../documentation/values_and_types.md#values-in-text
+func bridge_every_class() {
+    var keys = context.program.classes.keys
+    keys.each(bridge_the_class_keyed)
+}
+
+func bridge_the_class_keyed(key: String) {
+    var model = context.program.class_named(key)
+    fallback model
+    bridge(model)
+}
+
+# ../../../../documentation/values_and_types.md#values-in-text
+func bridge(model: Model.ClassModel) {
+    var names = Model.LanguageNames()
+    fallback not model.function_named(names.value_text)
+    var text_model = context.program.class_named("String")
+    fallback text_model
+    var own_type = instance_type_of(model)
+    var values = Values(context)
+    var conversions = DefaultConversions(context, values)
+    fallback conversions.surely_converts(text_model, own_type)
+    var exact = text_model.conversion_from(own_type)
+    if exact {
+        fallback exact.answer and not exact.answer.is_nullable
+    }
+    var text_type = context.text()
+    var made = Model.FunctionModel(
+        names.value_text,
+        model.key,
+        text_type,
+        null,
+        null,
+        null,
+        null,
+        null,
+        true,
+        true,
+        false,
+        false,
+    )
+    made.placed_at_line = 1
+    model.declared_functions.append(made)
+    var key = made.key()
+    context.unbuilt_texts[key] = made
+}
+
+# ../../../documentation/optimizations.md#a-listed-equals-is-built-when-something-calls-it
+func build_a_listed_body(made: Model.FunctionModel) {
+    var key = made.key()
+    fallback context.unbuilt_texts[key]
+    context.unbuilt_texts.remove_at(key)
+    var model = context.program.class_named(made.owner)
+    crash model
+    var text_model = context.program.class_named("String")
+    crash text_model
+    var own_type = instance_type_of(model)
+    var text_type = context.text()
+    var values = Values(context)
+    var conversions = DefaultConversions(context, values)
+    var conversion = conversions.declared_conversion_of(text_model, own_type)
+    crash conversion
+    context.need(conversion)
+    var receiver = values.unused_receiver_of(text_type)
+    var given = List<Compiler.Value>()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    given.append(own)
+    var shown = HighIntermediaryRepresentation.Values.Call(conversion, receiver, given, "", "")
+    var returned = HighIntermediaryRepresentation.Statements.Return(shown, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(returned)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+}
+
+func instance_type_of(model: Model.ClassModel): Model.Type {
+    if context.scalars.of(model.key) {
+        return context.scalar_type(model.key)
+    }
+    return model.type_of_an_instance()
+}

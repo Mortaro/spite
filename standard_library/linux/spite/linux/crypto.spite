@@ -547,7 +547,7 @@ func write_certificate(bio: Long, certificate: Long): Integer {
 func pending_bytes(bio: Long): Buffer? {
     var pending = control_bio(bio, _pending, 0, _no_pointer)
     var count: Integer? = pending
-    fallback count and count > 0
+    fallback count.class == Integer and count > 0
     var room = Buffer(count)
     var got = read_bio(bio, room, count)
     fallback got > 0
@@ -556,7 +556,7 @@ func pending_bytes(bio: Long): Buffer? {
 }
 
 func certificate_from(encoded: Buffer): Long {
-    var count = encoded.count()
+    var count = encoded.filled_bytes
     var bio = memory_bio_over(encoded, count)
     fallback bio != 0
     var certificate = read_certificate(bio, _no_pointer)
@@ -565,7 +565,7 @@ func certificate_from(encoded: Buffer): Long {
 }
 
 func private_key_from(encoded: Buffer): Long {
-    var count = encoded.count()
+    var count = encoded.filled_bytes
     var bio = memory_bio_over(encoded, count)
     fallback bio != 0
     var key = read_private_key(bio, _no_pointer)
@@ -599,10 +599,10 @@ func last_error_reason(): String? {
     }
     room._take_written(length)
     var text = room.read_string_at(0, length)
-    fallback text
+    fallback text.class == String
     var parts = text.split(":")
-    var last = parts.count() - 1
+    var last = parts.count - 1
     var reason = parts[last]
-    fallback reason
+    fallback reason.class == String
     return reason
 }

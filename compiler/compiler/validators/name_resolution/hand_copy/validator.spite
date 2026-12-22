@@ -19,7 +19,7 @@ func check(
 func types_taken(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): List<String> {
     var taken = List<String>()
     var index = 0
-    while index < declaration.parameters.count() {
+    while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
         var name = written_name_of(parameter)
         taken.append(name)
@@ -29,9 +29,9 @@ func types_taken(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 }
 
 func takes_only(taken: List<String>, simple_name: String): Boolean {
-    fallback not taken.is_empty()
+    fallback not taken.is_empty
     var index = 0
-    while index < taken.count() {
+    while index < taken.count {
         var name = taken[index]
         fallback name == simple_name
         index = index + 1
@@ -42,8 +42,8 @@ func takes_only(taken: List<String>, simple_name: String): Boolean {
 func written_name_of(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): String {
     var written = parameter.declared_type
     if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var last = written.path.last()
-        crash last
+        var last = written.path.last
+        crash last.class == String
         return last
     }
     return ""
@@ -89,9 +89,9 @@ func answering_operator(
     file: AbstractSyntaxTree.Shapes.SourceFile,
     taken: List<String>,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
-    var operators = ["sum", "subtract", "multiply", "divide", "remainder", "negate"]
+    var operators = ["sum", "subtract", "multiply", "divide", "remainder", "get_negated"]
     var index = 0
-    while index < file.declarations.count() {
+    while index < file.declarations.count {
         var declared = file.declarations[index]
         var answering = operator_in(declared, operators, taken)
         if answering {
@@ -122,7 +122,7 @@ func takes_the_same(
 ): Boolean {
     var wanted = types_taken(operator_function)
     var index = 0
-    while index < wanted.count() {
+    while index < wanted.count {
         var name = wanted[index]
         fallback taken.contains(name)
         index = index + 1
@@ -131,13 +131,14 @@ func takes_the_same(
 }
 
 func symbol_of(name: String): String {
-    if name == "sum" {
+    var language_names = Model.LanguageNames()
+    if name == language_names.sum_name {
         return "+"
     } else if name == "multiply" {
         return "*"
     } else if name == "divide" {
         return "/"
-    } else if name == "remainder" {
+    } else if name == language_names.remainder_name {
         return "%"
     } else {
         return "-"
@@ -150,7 +151,7 @@ func mistake(
     answering: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ): Validators.Answer {
     var symbol = symbol_of(answering.name)
-    var count = declaration.parameters.count()
+    var count = declaration.parameters.count
     var counted = "{count} {simple_name} values"
     var written = "target = target {symbol} other"
     if count == 1 {

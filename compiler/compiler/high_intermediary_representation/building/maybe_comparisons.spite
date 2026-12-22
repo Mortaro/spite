@@ -1,0 +1,153 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var tests = List<Compiler.Expression>()
+var held_names = List<String>()
+var side_start = 0
+var held_internal_names = List<String>()
+
+func MaybeComparisons(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value? {
+    var asks_equality = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
+    fallback asks_equality and not binary.is_a_maybe_comparison
+    tests = List<Compiler.Expression>()
+    held_names = List<String>()
+    held_internal_names = List<String>()
+    context.scope.enter()
+    side_start = 0
+    var left = side(binary.left)
+    side_start = tests.count
+    var right = side(binary.right)
+    context.scope.leave()
+    name_the_held_again()
+    fallback not tests.is_empty
+    var equal = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, 'equal_equal', right)
+    equal.is_a_maybe_comparison = true
+    equal.line = binary.line
+    var guarded: Compiler.Expression = equal
+    var index = tests.count - 1
+    while index >= 0 {
+        var test = tests[index]
+        crash test
+        guarded = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(test, 'and', guarded)
+        index = index - 1
+    }
+    if binary.operator == 'equal_equal' {
+        return values.value_of(guarded, null)
+    }
+    var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', guarded)
+    return values.value_of(negated, null)
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func side(written: Compiler.Expression?): Compiler.Expression {
+    crash written
+    if not is_a_link(written) {
+        return written
+    }
+    crash written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var reached = side(written.target)
+    var pending_before = context.pending.count
+    var target_value = values.value_of(reached, null)
+    var is_a_name = reached.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var is_held = target_value.value_type.is_nullable and tests.count == side_start and not is_a_name
+    if not is_held {
+        while context.pending.count > pending_before {
+            crash context.pending.remove_last()
+        }
+    }
+    if not target_value.value_type.is_nullable {
+        return member_of(reached, written)
+    }
+    var held = reached
+    if is_held {
+        held = held_link(target_value)
+    } else {
+        narrow_the_path(reached, target_value)
+    }
+    var presence = presence_of(held)
+    tests.append(presence)
+    return member_of(held, written)
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func narrow_the_path(reached: Compiler.Expression, read: Compiler.Value) {
+    var present = read.value_type.present()
+    var printer = Printers.Spite.ExpressionPrinter(reached)
+    var path = printer.text()
+    if reached.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        path = "this.{reached.name}"
+        var internal_name = context.scope.internal_name_of(reached.name)
+        if internal_name.class == String {
+            path = internal_name
+        }
+    }
+    context.scope.narrow(path, present)
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func name_the_held_again() {
+    var index = 0
+    while index < held_names.count {
+        var written_name = held_names[index]
+        var internal_name = held_internal_names[index]
+        crash internal_name.class == String
+        context.scope.name_again(written_name, internal_name)
+        index = index + 1
+    }
+}
+
+func is_a_link(written: Compiler.Expression): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var operators = Operators(context, values)
+    return not written.is_a_class_name and operators.is_a_value_path(written.target)
+}
+
+func member_of(
+    target: Compiler.Expression,
+    written: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+): AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+    if target === written.target {
+        return written
+    }
+    var read = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(target, written.name)
+    read.line = written.line
+    read.column = written.column
+    read.generic_arguments = written.generic_arguments
+    return read
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func held_link(read: Compiler.Value): Compiler.Expression {
+    var present = read.value_type.present()
+    values.temporary_count = values.temporary_count + 1
+    var written_name = "linked {values.temporary_count}"
+    var name = context.scope.declare(written_name, read.value_type)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, read.value_type, read, context.line, "")
+    context.pending.append(declared)
+    context.scope.narrow(name, present)
+    held_names.append(written_name)
+    held_internal_names.append(name)
+    var held = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(written_name)
+    held.line = context.line
+    return held
+}
+
+func presence_of(held: Compiler.Expression): Compiler.Expression {
+    var classed = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, "class")
+    classed.line = context.line
+    var missing = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Null")
+    missing.is_a_class_name = true
+    missing.line = context.line
+    var asked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(classed, 'not_equal', missing)
+    asked.line = context.line
+    return asked
+}

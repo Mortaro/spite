@@ -66,6 +66,14 @@ A test whose `runs_on.txt` says `windows` runs on Windows as any test and is cou
 (its libraries, the `Windows` namespace, `cmd.exe` or PowerShell). A test of the same subject on Linux is its twin, the
 same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with `runs_on.txt` saying `linux`.
 
+### Every run starts fresh
+
+The runner removes a test's copy, `.copies/<name>`, and copies the test's own files into it again before it compiles
+it, so a run never finds what the run before left there (a source the compiler already fixed, a build it kept). A test
+that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
+folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
+`.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
+
 ### A test on Windows listens only on loopback
 
 A test that runs on Windows never listens on an address other than loopback (`listen_locally`, `127.0.0.1` or `::1`):
@@ -110,7 +118,16 @@ with its `flags.txt` plus `--release`, the optimised build a program ships as, u
 build themselves: `--development`, `--hot-reload`, `--repl` or `--repl-port` (`--hot-reload=false` included, which keeps
 an inspectable build that swaps nothing). A development run says on its error output which port it listens on
 (`spite: repl listening on 127.0.0.1:41000 ...`); the runner leaves that line out of what it compares, since the port
-is whichever was free. A test that runs the compiler itself gives `--release` too where it means the optimised build.
+is whichever was free, and so the line a typed line says when it waits for a compile server that is still reading the
+program (`spite: the compile server is still reading the program, ...`), since whether a line arrives first is a matter
+of timing. A test that runs the compiler itself gives `--release` too where it means the optimised build.
+
+### An output that changes from run to run
+
+`...` in `expected_output.txt` or `expected_errors.txt` stands for any text on its line. The line
+`allocations: A frees: A`, written with the letter, is any `--debug-memory` line whose two numbers are the same: for a
+program whose loops run in bands, which makes a few objects per band and so more of them on a machine with more
+processors. Any other number a machine's processors change is left out of what the program prints.
 
 ### A test that compiles a program
 
@@ -119,7 +136,7 @@ the compiler under test for every test it runs, as `suite_on_linux.sh` does on L
 
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var checking = Process(compiler, ["--check"])
+    var checking = Process(compiler, ["--validate-unreached"])
 
 No test writes where a compiler sits, nor a command of one system's shell: folders and files are made, copied and
 removed with `Directory` and `File`, and a built program is run by the path its build wrote, so the test runs on Windows
@@ -127,12 +144,11 @@ and on Linux alike.
 
 ### A rule is checked in every function
 
-A build refuses and fixes only what the program reaches; `--check` checks every function, called or not
-(mortaro/spite#872, D4540). A `conformance/` test or a program of the documentation shows a rule, which holds in a
-function nothing calls too, and it is built, so the runner compiles it with `SPITE_CHECKS_EVERY_FUNCTION=true` set,
-which makes that build check every function as `--check` does (`every_function_checked`). A `tests/` program is
-compiled without it, as a program is. The variable is a bridge for this runner alone: it lasts only until #872
-part 4 names the flag that validates the whole codebase, which then replaces it here.
+A build refuses and fixes only what the program reaches; `--validate-unreached` checks every file and every function,
+called or not (D4540, D5053). A `conformance/` test or a program of the documentation shows a rule, which holds in a
+function nothing calls too, and it is built, so the runner compiles it with `--validate-unreached` beside `--build`
+(`every_function_checked`): the build checks every function and still builds. A `tests/` program is compiled without
+it, as a program is.
 
 ### The same answers in both builds
 
@@ -154,6 +170,13 @@ program starts, the judging proofs' included (D4671).
 A test whose compile prints a `fixed:` line is compiled again in its copy, which now holds the rewritten source. The
 second compile must fix nothing more and refuse nothing the first did not (the same words, at any line), so a fix
 never writes code the same compiler refuses (mortaro/spite#666).
+
+### A refusal lists the same errors in any order
+
+A compile prints each error as soon as it is found, so the order may follow what finishes first (D5233): a
+`conformance/` test passes when its compile prints the lines of `expected_errors.txt` in any order. The closing count
+(`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the lines
+at those places and itself, since what counts is the errors left.
 
 ## The format
 
@@ -184,7 +207,8 @@ The tests run in parallel, as many at once as the machine has processors; `--job
 every process it started, and fails with `stopped after 300 seconds, the program did not finish`, so a hang
 fails one test and never stops the run. Each test runs in a process of its own, the runner itself started with
 `--one-test=<folder>`, which is also how to run one test with nothing else around it.
-A runner keeps what its tests print in a folder of its own, `.spite/runner/<process id>`, removed when it finishes,
+A runner keeps what its tests print in a folder of its own, `.spite/runner/<process id>`, removed when it finishes (a
+process a test left is stopped with it and may hold its file a moment longer, so the runner tries for ten seconds),
 so two runners can share a checkout as long as they do not run the same test at once (a test's copy and its
 `.spite/build` are shared).
 

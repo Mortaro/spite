@@ -28,7 +28,7 @@ func check(symbols: Symbols.SymbolTable): Validators.Answer {
     forget_the_moves()
     var every = map.every_class()
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var class_file = every[index]
         var is_unchosen = table.is_unchosen(class_file.path)
         if not is_unchosen and not class_file.is_implicit and not library.holds(class_file.path) {
@@ -60,7 +60,7 @@ func find_the_reopenings(symbols: Symbols.SymbolTable) {
     collects_the_reopenings = true
     var every = map.every_class()
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var class_file = every[index]
         var is_unchosen = table.is_unchosen(class_file.path)
         if not is_unchosen and not class_file.is_implicit and not library.holds(class_file.path) {
@@ -83,7 +83,7 @@ func check_the_prefixes_below(root: Mapping.MappedFolder) {
     var folder_path = "{root.path}/"
     fallback not library.holds(folder_path)
     var index = 0
-    while index < root.folders.count() {
+    while index < root.folders.count {
         var inner = root.folders[index]
         var inner_name = folder_name_of(inner)
         check_the_prefixes(inner, "{inner_name}/")
@@ -94,7 +94,7 @@ func check_the_prefixes_below(root: Mapping.MappedFolder) {
 func check_the_prefixes(folder: Mapping.MappedFolder, relative: String) {
     var words = List<String>()
     var index = 0
-    while index < folder.files.count() {
+    while index < folder.files.count {
         var file = folder.files[index]
         var word = first_word_of(file.simple_name)
         if not words.contains(word) and is_a_counted_name(folder, file) {
@@ -103,13 +103,13 @@ func check_the_prefixes(folder: Mapping.MappedFolder, relative: String) {
         index = index + 1
     }
     var word_index = 0
-    while word_index < words.count() {
+    while word_index < words.count {
         var word = words[word_index]
         check_a_prefix(folder, relative, word)
         word_index = word_index + 1
     }
     var inner_index = 0
-    while inner_index < folder.folders.count() {
+    while inner_index < folder.folders.count {
         var inner = folder.folders[inner_index]
         var inner_name = folder_name_of(inner)
         check_the_prefixes(inner, "{relative}{inner_name}/")
@@ -119,10 +119,10 @@ func check_the_prefixes(folder: Mapping.MappedFolder, relative: String) {
 
 func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String) {
     var sharing = sharing_of(folder, word)
-    fallback sharing.count() >= 3
+    fallback sharing.count >= 3
     read_the_program()
     var reason = reason_it_stays(folder, relative, word, sharing)
-    if reason.is_empty() {
+    if reason.is_empty {
         moved_folders.append(folder)
         moved_relatives.append(relative)
         moved_words.append(word)
@@ -132,7 +132,7 @@ func check_a_prefix(folder: Mapping.MappedFolder, relative: String, word: String
         moved_answers.append(fixable)
         return
     }
-    var first_file = sharing.first()
+    var first_file = sharing.first
     crash first_file
     var text = prefix_text(relative, word, sharing)
     add_a_mistake(first_file.path, "{text} (the compiler leaves them as they are: {reason})")
@@ -164,7 +164,7 @@ func read_a_file(file: Mapping.ClassFile) {
 func sharing_of(folder: Mapping.MappedFolder, word: String): List<Mapping.ClassFile> {
     var sharing = List<Mapping.ClassFile>()
     var index = 0
-    while index < folder.files.count() {
+    while index < folder.files.count {
         var file = folder.files[index]
         var first = first_word_of(file.simple_name)
         var is_new = not sharing.find_by_simple_name(file.simple_name)
@@ -179,7 +179,7 @@ func sharing_of(folder: Mapping.MappedFolder, word: String): List<Mapping.ClassF
 # ../../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
 func prefix_text(relative: String, word: String, sharing: List<Mapping.ClassFile>): String {
     var named = shown_names(sharing)
-    var lowered = word.lower_case()
+    var lowered = word.lower_case
     var new_names = shown_new_names(word, sharing)
     return "{named} in '{relative}' all start with '{word}': a word every name repeats is a folder, so move them into the folder '{relative}{lowered}/' and name them {new_names}"
 }
@@ -187,7 +187,7 @@ func prefix_text(relative: String, word: String, sharing: List<Mapping.ClassFile
 # ../../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
 func moved_text(relative: String, word: String, sharing: List<Mapping.ClassFile>): String {
     var named = shown_names(sharing)
-    var lowered = word.lower_case()
+    var lowered = word.lower_case
     var new_names = shown_new_names(word, sharing)
     return "{named} in '{relative}' all started with '{word}': a word every name repeats is a folder; moved them into the folder '{relative}{lowered}/', named them {new_names} and renamed every use"
 }
@@ -202,10 +202,10 @@ func shown_names(sharing: List<Mapping.ClassFile>): String {
         index = index + 1
     }
     var last = quoted.remove_last()
-    crash last
+    crash last.class == String
     var joined = quoted.join(", ")
     var named = "{joined} and {last}"
-    var more = sharing.count() - 3
+    var more = sharing.count - 3
     if more > 0 {
         named = "{named} (and {more} more)"
     }
@@ -219,7 +219,7 @@ func shown_new_names(word: String, sharing: List<Mapping.ClassFile>): String {
         var file = sharing[index]
         crash file
         var rest = rest_of(word, file.simple_name)
-        if not rest.is_empty() {
+        if not rest.is_empty {
             renamed.append("'{rest}'")
         }
         index = index + 1
@@ -228,10 +228,10 @@ func shown_new_names(word: String, sharing: List<Mapping.ClassFile>): String {
 }
 
 func rest_of(word: String, simple_name: String): String {
-    var length = simple_name.length()
-    var start = word.length()
+    var length = simple_name.length
+    var start = word.length
     var rest = simple_name.slice(start, length)
-    crash rest
+    crash rest.class == String
     return rest
 }
 
@@ -242,9 +242,9 @@ func reason_it_stays(
     word: String,
     sharing: List<Mapping.ClassFile>,
 ): String {
-    var lowered = word.lower_case()
+    var lowered = word.lower_case
     var index = 0
-    while index < folder.folders.count() {
+    while index < folder.folders.count {
         var inner = folder.folders[index]
         if folder_name_of(inner) == lowered {
             return "the folder '{relative}{lowered}/' is there already"
@@ -252,10 +252,10 @@ func reason_it_stays(
         index = index + 1
     }
     index = 0
-    while index < sharing.count() {
+    while index < sharing.count {
         var file = sharing[index]
         var reason = reason_a_file_stays(folder, word, file)
-        if not reason.is_empty() {
+        if not reason.is_empty {
             return reason
         }
         index = index + 1
@@ -282,9 +282,9 @@ func reason_a_file_stays(folder: Mapping.MappedFolder, word: String, file: Mappi
 }
 
 func reason_a_use_stays(word: String, sharing: List<Mapping.ClassFile>): String {
-    var paths = Symbols.WrittenClassPaths(word, sharing)
+    var paths = Symbols.Written.ClassPaths(word, sharing)
     var index = 0
-    while index < table.walks.count() {
+    while index < table.walks.count {
         var walk = table.walks[index]
         var path = walk.file.path
         if not table.may_fix_later(path) and paths.names_one(walk) {
@@ -311,7 +311,7 @@ func is_a_load(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
 func is_named_once(moved: Mapping.ClassFile): Boolean {
     var every = map.every_class()
     var index = 0
-    while index < every.count() {
+    while index < every.count {
         var class_file = every[index]
         var is_another = class_file.path != moved.path
         fallback not is_another or class_file.simple_name != moved.simple_name
@@ -324,15 +324,15 @@ func is_named_once(moved: Mapping.ClassFile): Boolean {
 func hidden_by_the_move(folder: Mapping.MappedFolder, word: String, moved: Mapping.ClassFile): Mapping.ClassFile? {
     var rest = rest_of(word, moved.simple_name)
     var namespace = "{folder.namespace}.{word}.{rest}"
-    if rest.is_empty() {
+    if rest.is_empty {
         namespace = "{folder.namespace}.{word}"
     }
     var segments = namespace.split(".")
     var start = 1
-    while start < segments.count() {
+    while start < segments.count {
         var shorter = List<String>()
         var index = start
-        while index < segments.count() {
+        while index < segments.count {
             var segment = segments[index]
             shorter.append(segment)
             index = index + 1
@@ -359,20 +359,20 @@ func is_the_folders_own(folder: Mapping.MappedFolder, file: Mapping.ClassFile): 
 
 func folder_name_of(folder: Mapping.MappedFolder): String {
     var parts = folder.path.split("/")
-    var last = parts.last()
-    crash last
+    var last = parts.last
+    crash last.class == String
     return last
 }
 
 func first_word_of(name: String): String {
-    var length = name.length()
+    var length = name.length
     var index = 1
     while index < length {
         var code = name.byte_at(index)
         var is_an_upper = code >= 65 and code <= 90
         if is_an_upper {
             var sliced = name.slice(0, index)
-            crash sliced
+            crash sliced.class == String
             return sliced
         }
         index = index + 1
@@ -401,7 +401,7 @@ func check_a_namesake_folder(class_file: Mapping.ClassFile) {
 # ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
 func is_the_entry_file_of(folder: Mapping.MappedFolder, class_file: Mapping.ClassFile): Boolean {
     var index = 0
-    while index < folder.paths.count() {
+    while index < folder.paths.count {
         var path = folder.paths[index]
         var forward = path.replace("\\", "/")
         var file_name = names.last_segment(class_file.path)
@@ -424,7 +424,7 @@ func check_the_spite_namespace(class_file: Mapping.ClassFile) {
     if written.starts_with("Spite.Internal.") {
         add_a_mistake(
             class_file.path,
-            "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer or BinaryReader, describe foreign data with a plain type, and leave threads to the compiler",
+            "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler",
         )
     }
     fallback class_file.reopens_the_library
@@ -439,10 +439,10 @@ func check_the_spite_namespace(class_file: Mapping.ClassFile) {
 func check_hidden(class_file: Mapping.ClassFile) {
     var segments = class_file.namespace.split(".")
     var start = 1
-    while start < segments.count() {
+    while start < segments.count {
         var shorter = List<String>()
         var index = start
-        while index < segments.count() {
+        while index < segments.count {
             var segment = segments[index]
             shorter.append(segment)
             index = index + 1
@@ -461,7 +461,7 @@ func class_reached_around(hidden_name: String, namespace: String): Mapping.Class
     var outside = map.outside_its_root(namespace)
     var is_in_a_root = outside != namespace
     var index = 0
-    while index < map.roots.count() {
+    while index < map.roots.count {
         var root = map.roots[index]
         var holds_it = namespace.starts_with("{root.key_prefix}.")
         var looks_here = holds_it or not is_in_a_root
@@ -479,7 +479,7 @@ func class_reached_around(hidden_name: String, namespace: String): Mapping.Class
 func add_a_hidden(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, segments: List<String>, written: String) {
     var enclosing = List<String>()
     var index = 0
-    while index < segments.count() - 1 {
+    while index < segments.count - 1 {
         var segment = segments[index]
         enclosing.append(segment)
         index = index + 1
@@ -487,7 +487,7 @@ func add_a_hidden(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, segm
     var inside = enclosing.join(".")
     var hidden_path = standard_library.shown(hidden.path)
     var reopening = reopening_path(class_file, hidden)
-    if not reopening.is_empty() {
+    if not reopening.is_empty {
         add_a_reopening_one_folder_off(class_file, hidden, reopening)
         return
     }
@@ -500,13 +500,13 @@ func add_a_hidden(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, segm
 # ../../../../../documentation/packages.md#a-repositorys-folder-named-like-it
 func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): String {
     var segments = class_file.namespace.split(".")
-    fallback segments.count() >= 3
+    fallback segments.count >= 3
     var root = segments[0]
     var doubled = segments[1]
     fallback root == doubled
     var rest = List<String>()
     var index = 2
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         rest.append(segment)
         index = index + 1
@@ -516,7 +516,7 @@ func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): S
     var root_folder = names.snake_case_of(root)
     var folders = List<String>()
     var rest_index = 0
-    while rest_index < rest.count() {
+    while rest_index < rest.count {
         var segment = rest[rest_index]
         var folder = names.snake_case_of(segment)
         folders.append(folder)
@@ -526,18 +526,18 @@ func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): S
     var tail = "{joined}.spite"
     var hidden_path = hidden.path.replace("\\", "/")
     fallback hidden_path.ends_with("/{root_folder}/{tail}")
-    var length = hidden_path.length()
-    var cut = length - tail.length()
+    var length = hidden_path.length
+    var cut = length - tail.length
     var folder_part = hidden_path.slice(0, cut)
-    crash folder_part
+    crash folder_part.class == String
     return "{folder_part}{root_folder}/{tail}"
 }
 
 # ../../../../../documentation/packages.md#replacing-a-loaded-class
 func add_a_reopening_one_folder_off(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, reopening: String) {
     var segments = class_file.namespace.split(".")
-    var root = segments.first()
-    crash root
+    var root = segments.first
+    crash root.class == String
     var root_folder = names.snake_case_of(root)
     var class_path = standard_library.shown(class_file.path)
     var reopening_shown = standard_library.shown(reopening)
@@ -558,8 +558,8 @@ func note_a_reopening(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, 
     fallback not reopening_paths.contains(reopening)
     fallback not map.has_a_file_at(reopening)
     var segments = class_file.namespace.split(".")
-    var root = segments.first()
-    crash root
+    var root = segments.first
+    crash root.class == String
     var root_folder = names.snake_case_of(root)
     var class_path = standard_library.shown(class_file.path)
     var reopening_shown = standard_library.shown(reopening)
@@ -574,7 +574,7 @@ func note_a_reopening(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, 
 func is_a_library_class(namespace: String): Boolean {
     var files = map.class_files_of(namespace)
     var index = 0
-    while index < files.count() {
+    while index < files.count {
         var file = files[index]
         if library.holds(file.path) and not file.is_implicit {
             return true

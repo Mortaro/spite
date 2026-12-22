@@ -2,7 +2,7 @@
 # run_on_linux.sh [FOLDER]: on Linux, runs every test of FOLDER (default: here; linux_suite.sh gives the copied .linux_suite) built
 # for Linux (tests/<name>/.spite/build/<name>, or tests/<name>/<name>/.spite/...), and compares its exit code and
 # both streams with expected_exit_code.txt and expected_output.txt as the runner does (trimmed, `...` stands for any
-# text; an `allocations: A frees: F` line with A equal to F asks only that, as the system's own library objects differ;
+# text; `allocations: A frees: A`, or any `allocations: A frees: F` line with A equal to F, asks only that, as the system's own library objects differ;
 # arguments.txt is split with the shell's quoting; the copy's folder named in built_in.txt, beside the test or in its .spite
 # folder, reads as the test's). Prints FAIL per failing test and a count; exits 1 on a failure. ../README.md#the-suite-on-linux
 cd "${1:-.}" || exit 1
@@ -19,7 +19,7 @@ function balanced(line,   parts) {
   return parts[2] == parts[4]
 }
 function line_matches(got, wanted,   at, rest, piece, found, start) {
-  if (balanced(wanted)) return balanced(got)
+  if (wanted == "allocations: A frees: A" || balanced(wanted)) return balanced(got)
   if (index(wanted, "...") == 0) return got == wanted
   found = index(wanted, "...")
   piece = substr(wanted, 1, found - 1)

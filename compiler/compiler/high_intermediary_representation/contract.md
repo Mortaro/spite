@@ -19,7 +19,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
 - `high_intermediary_representation.spite`: the entry, `HighIntermediaryRepresentation(model, resolver, flags)`; its
   `run` makes the `builder.spite` and builds.
 - `builder.spite`: builds every reached function, one at a time, as names ask for them, through `building/`; then,
-  when the plan's `UnreachedChecking` (declared in `high_intermediary_representation.spite`) is `every_function_checked.spite` (`--check`),
+  when the plan's `UnreachedChecking` (declared in `high_intermediary_representation.spite`) is `every_function_checked.spite` (`--validate-unreached`),
   builds the functions nobody calls for their errors and puts back what they made (`building/checkpoint.spite`,
   `building/model_checkpoint.spite`, [architecture.md](../../documentation/architecture.md#checking-the-functions-nobody-calls));
   `reached_functions_checked.spite`, every other build's, leaves them unbuilt.
@@ -40,17 +40,21 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   `building/values.spite` is the entry of the values builder: `Values(context)` keeps `value_of` (the exhaustive `switch`
   over the written expressions) and the helpers several concerns use. Its concerns take the `Context` and the `Values`
   and never hold the parent; one that needs another makes it as a local (`var fitting = Fitting(context, values)`).
-  `building/operators.spite` holds the binary and unary values, logic, comparisons and class tests;
+  `building/operators.spite` holds the binary and unary values, logic, comparisons and class tests; `building/maybe_comparisons.spite` a comparison through a value that may be missing; `building/turned_operators.spite` the operator of a comparison with its sides swapped; `building/quiet_conditions.spite` whether a condition runs nothing a skipped side would do;
   `building/type_tests.spite` a class test, `value.class.satisfies_type(...)` on a named value's class and the classes it fills that `type` with;
   `building/literals.spite` the literal, default, text, enum and `this` values; `building/fitting.spite` `fitted`, the
   conversions, unions, shapes and signatures; `building/collections.spite` the list, dictionary and object literals, the
-  index and the foreign call; `building/reads.spite` names, members, getters and attributes, `building/types_as_values.spite` a class or a type named as a value (`Holder`, `Holder.Measured`), `building/enum_conversions.spite` an enum read by its path from text or a number (`to_<enum path>()`), `building/build_setting_reads.spite` the build settings read as constants;
-  `building/walked_lists.spite` the walks over what a class declares; `building/arguments.spite` the arguments of a call
+  index and the foreign call; `building/reads.spite` names, members, getters and attributes, `building/shape_reads.spite` a member read through a `type` and what it narrows, `building/types_as_values.spite` a class or a type named as a value (`Holder`, `Holder.Measured`), `building/enum_conversions.spite` an enum read by its path from text or a number (`to_<enum path>()`), `building/build_setting_reads.spite` the build settings read as constants;
+  `building/walked_lists.spite` the walks over what a class declares; `building/watched_writes.spite` the hidden member of a `type` through which a brace hears the writes of each class given to it; `building/arguments.spite` the arguments of a call
   and their spreading; `building/calls.spite` calls, constructions, member calls, presets and function values;
   `building/templates.spite` specialising, pattern matching and the template match; `building/naming.spite` plurals and
   inflection; `building/questions.spite` value calls, reflection questions, waits and writes questions and folded counts.
 - `building/folded/constants.spite` and `building/folded/known_copies.spite`: what a question on a class known while
-  compiling answers, and the copy of a function that knows it.
+  compiling answers, and the copy of a function that knows it; `building/folded/walked_lookups.spite` whether a name
+  looked up over the walked class's `.functions` or `.attributes` is there, in each copy of a walk.
+- `building/fill_reads.spite` and `building/repeated_fills.spite`: what one reflection fill read, and which fills
+  would read something else by now; the builder does not ask it yet and makes every fill again
+  ([architecture.md](../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed)).
 - `building/writers.spite`: the writer a `Spite.Attribute<Value>` carries when `Value` is the attribute's own type, a
   function of the owner's class that writes the field; `Spite.Attribute.set_value` calls it. A write through a union or
   a `type` is refused (`validators/high_intermediary_representation/attribute_kind_written`).
@@ -65,7 +69,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
 - `ownership`: which parameters a function keeps and how a value is used, which the lowering counts with.
 - `layout/` (`layout/layout.spite`, with `layout/packed.spite` and `layout/movable.spite`, the class placing the plan chooses, [architecture.md](../../documentation/architecture.md#a-class-layout-is-packed-or-movable)), `waits.spite`, `assignments.spite`, `singleton_forms.spite`, `coarse_loops.spite`, `quiet_values.spite`,
   `list_gets.spite` and `setup_list_walk.spite`: what the high passes record on the program for the lowering.
-- `presence_facts.spite` and `narrowed_read.spite`: what is proven present and what is narrowed; `writes.spite`: which write undoes a narrowed read, for the proofs that ask.
+- `presence_facts.spite` and `narrowed_read.spite`: what is proven present and what is narrowed; `writes.spite`: which write undoes a narrowed read, for the proofs that ask; `path/parts.spite`: the values each kind of value is read through, which the next two and `writes.spite` follow a path by; `path/getters.spite`: the getters a path runs again when it is read again, a class's own and those behind a `type`; `item_places.spite`: the items of a list or a dictionary a path goes through, and what to watch for another item in their place; `path/changes.spite`: the one place that answers whether a call or a write may change what a path answers, and by which `path/change.spite`, with `asked_getter.spite` and `called_words.spite` beside it.
 - `made_once.spite`: which attributes only their own default gives a value, a new object, so a constructor's write through one is to an object its own construction made (`assignments.spite`).
 - `local_drops.spite`: which classes' objects never leave the functions that make them, so their `drop()` runs only there and counts only in those functions' calls, not in every call's (`assignments.spite`).
 - `kept_lists.spite`: which lists only their class reaches, and which subscribers only that class's changes tell, for the narrowings (`assignments.spite`).

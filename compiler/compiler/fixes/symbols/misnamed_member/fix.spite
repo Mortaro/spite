@@ -13,7 +13,7 @@ func fixed(starting_table: Symbols.SymbolTable) {
     table = starting_table
     waiting.is_open = false
     var index = 0
-    while index < waiting.old_names.count() {
+    while index < waiting.old_names.count {
         fix_or_refuse(index)
         index = index + 1
     }
@@ -22,22 +22,26 @@ func fixed(starting_table: Symbols.SymbolTable) {
 func fix_or_refuse(index: Integer) {
     var problem = waiting.problem_at(index)
     var answer = rule.check_a_rename(table, index)
-    if not answer.is_fixable() {
+    if not answer.is_fixable {
         answer.mistakes.append(problem)
         answer.tell()
         return
     }
     var old = waiting.old_names[index]
-    var new = waiting.new_names[index]
-    crash old and new
+    var written_new_name = waiting.new_names[index]
+    crash old.class == String and written_new_name.class == String
     old_name = old
-    new_name = new
+    new_name = written_new_name
     table.walks.each(rename_in_a_walk)
     var tree = table.files[problem.file_path]
     crash tree
-    var shown = problem.text.split(":").first()
-    crash shown
-    var renaming = Diagnostics.Problem(problem.file_path, problem.line, "{shown}; renamed it '{new}' everywhere")
+    var shown = problem.text.split(":").first
+    crash shown.class == String
+    var renaming = Diagnostics.Problem(
+        problem.file_path,
+        problem.line,
+        "{shown}; renamed it '{written_new_name}' everywhere",
+    )
     renaming.class_name = problem.class_name
     renaming.function_name = problem.function_name
     renaming.is_fix = true
@@ -114,10 +118,10 @@ func renamed(name: String): String {
     if not name.starts_with("{old_name}.") {
         return name
     }
-    var start = old_name.length()
-    var end = name.length()
+    var start = old_name.length
+    var end = name.length
     var rest = name.slice(start, end)
-    crash rest
+    crash rest.class == String
     changed = true
     return "{new_name}{rest}"
 }

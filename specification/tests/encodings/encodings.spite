@@ -18,45 +18,45 @@ func Encodings() {
     var url_safe = base64.encode_url(binary)
     console.print("standard {standard}, url {url_safe}")
     var not_base64 = base64.decode("Zm9v!")
-    if not not_base64 {
+    if not_base64.class != Buffer {
         console.print("'Zm9v!' is not base64")
     }
     var unpadded = base64.decode("Zg")
-    if not unpadded {
+    if unpadded.class != Buffer {
         console.print("'Zg' needs its padding in standard base64")
     }
     var url_unpadded = base64.decode_url("-_-_Zg")
-    crash url_unpadded
+    crash url_unpadded.class == Buffer
     var url_bytes = joined(url_unpadded)
     console.print("base64url '-_-_Zg' is {url_bytes}")
     read_zlib("eJzLSM3JyVfIQCcBaAMIsQ==")
     read_zlib("eJwDAAAAAAE=")
     read_gzip("H4sIAAAAAAACCstIzcnJBwCGphA2BQAAAA==")
     var repeated = Buffer()
-    while repeated.count() < 100000 {
-        var value: Byte = repeated.count() % 7 + 97
+    while repeated.filled_bytes < 100000 {
+        var value: Byte = repeated.filled_bytes % 7 + 97
         repeated.append(value)
     }
     var packed = zlib.compress(repeated)
-    var packed_count = packed.count()
+    var packed_count = packed.filled_bytes
     var unpacked = zlib.decompress(packed)
-    crash unpacked
-    var same = unpacked.count() == repeated.count()
+    crash unpacked.class == Buffer
+    var same = unpacked.filled_bytes == repeated.filled_bytes
     console.print("100000 repeating bytes pack into {packed_count} and come back: {same}")
     var zipped = gzip.compress(repeated)
-    var last = zipped.count() - 5
+    var last = zipped.filled_bytes - 5
     var damaged: Byte = 1
-    crash zipped[last]
+    crash zipped[last].class == Byte
     damaged = damaged + zipped[last]
     zipped[last] = damaged
     var refused = gzip.decompress(zipped)
-    if not refused {
+    if refused.class != Buffer {
         console.print("gzip with a wrong size is refused")
     }
     var cut = zlib.compress(repeated)
     cut.truncate(10)
     var truncated = zlib.decompress(cut)
-    if not truncated {
+    if truncated.class != Buffer {
         console.print("a truncated zlib stream is refused")
     }
 }
@@ -64,9 +64,9 @@ func Encodings() {
 func joined(bytes: Buffer): String {
     var text = ""
     var index = 0
-    while index < bytes.count() {
+    while index < bytes.filled_bytes {
         var held = bytes[index]
-        crash held
+        crash held.class == Byte
         var value: Integer = held
         if index > 0 {
             text = "{text},"
@@ -78,29 +78,29 @@ func joined(bytes: Buffer): String {
 }
 
 func show_base64(sample: String) {
-    var bytes = sample.to_buffer()
+    var bytes: Buffer = sample
     var encoded = base64.encode(bytes)
     var url = base64.encode_url(bytes)
     var decoded = base64.decode(encoded)
-    crash decoded
+    crash decoded.class == Buffer
     var again = base64.encode(decoded)
     console.print("'{sample}': '{encoded}', url '{url}', back '{again}'")
 }
 
 func read_zlib(text: String) {
     var packed = base64.decode(text)
-    crash packed
+    crash packed.class == Buffer
     var unpacked = zlib.decompress(packed)
-    crash unpacked
+    crash unpacked.class == Buffer
     var read = joined(unpacked)
     console.print("zlib: {read}")
 }
 
 func read_gzip(text: String) {
     var packed = base64.decode(text)
-    crash packed
+    crash packed.class == Buffer
     var unpacked = gzip.decompress(packed)
-    crash unpacked
+    crash unpacked.class == Buffer
     var read = joined(unpacked)
     console.print("gzip: {read}")
 }

@@ -10,6 +10,8 @@ var bound_type: Type? = null
 var typed_copy: TypedCopy? = null
 var copy_key = ""
 var wrapping: Wrapping? = null
+var may_be_wrapped = false
+var answers_for = ""
 var name: String
 var owner: String
 var answer: Type?
@@ -51,6 +53,14 @@ func FunctionModel(
     is_a_function_member = starting_is_a_function_member
 }
 
+# ../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
+func name_as_asked(): String {
+    if answers_for.is_empty {
+        return name
+    }
+    return answers_for
+}
+
 func is_a_constructor(): Boolean {
     fallback declared
     return declared.is_constructor
@@ -76,7 +86,7 @@ func template_index(): Integer {
     return -1
 }
 
-func binding_or_empty(): TemplateBinding {
+func get_binding_or_empty(): TemplateBinding {
     if binding {
         return binding
     }
@@ -90,7 +100,7 @@ func bound_parameter(): String {
     return bound.name
 }
 
-func is_a_walk_copy(): Boolean {
+func get_is_a_walk_copy(): Boolean {
     if walk_copy {
         return true
     }
@@ -118,17 +128,17 @@ func walked_class(): String {
     if walked_copy.walked_object {
         return walked_copy.walked_object.name
     }
-    if not walked_copy.walked_declarations_of.is_empty() {
+    if not walked_copy.walked_declarations_of.is_empty {
         return walked_copy.walked_declarations_of
     }
-    var bound = binding_or_empty()
+    var bound = binding_or_empty
     return bound.member_owner
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
-func walked_shape(): String {
-    var bound = binding_or_empty()
-    if not bound.shape.is_empty() {
+func get_walked_shape(): String {
+    var bound = binding_or_empty
+    if not bound.shape.is_empty {
         return bound.shape
     }
     return bound.member_shape
@@ -140,36 +150,49 @@ func key(): String {
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func written_place(): String {
-    if declaration and not declaration.path.is_empty() {
+    if declaration and not declaration.path.is_empty {
         return "{declaration.path}:{declaration.line}"
     }
     return key()
 }
 
-func shown_owner(): String {
+func get_shown_owner(): String {
     return owner
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
 func copy_origin(): String {
-    var bound = binding_or_empty()
-    if not bound.copied_from.is_empty() {
+    var bound = binding_or_empty
+    if not bound.copied_from.is_empty {
         return bound.copied_from
     }
     return key()
 }
 
 # ../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
-func is_walked(): Boolean {
+func get_is_walked(): Boolean {
     if binding or walk_copy or typed_copy {
         return true
     }
     return false
 }
 
+# ../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func get_is_a_value_text(): Boolean {
+    var names = LanguageNames()
+    return name == names.value_text
+}
+
+# ../../../documentation/standard_library.md#console
+func get_is_met_by_every_value(): Boolean {
+    fallback name == "class" and is_an_attribute
+    fallback answer.class == Type
+    return answer.name == "Spite.Class" or answer.name == "Class"
+}
+
 # ../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
-func is_made_for_what_it_is_handed(): Boolean {
-    return not bound_type_name.is_empty() or not known_parameter_functions.is_empty()
+func get_is_made_for_what_it_is_handed(): Boolean {
+    return not bound_type_name.is_empty or not known_parameter_functions.is_empty
 }
 
 func has_a_body(): Boolean {

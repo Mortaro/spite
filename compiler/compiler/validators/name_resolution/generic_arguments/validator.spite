@@ -5,7 +5,7 @@ func check(
     names: List<String>,
     argument_count: Integer,
 ): Validators.Answer {
-    var parameter_count = names.count()
+    var parameter_count = names.count
     fallback parameter_count != argument_count
     var text = text_of(written, names, argument_count)
     var problem = Diagnostics.Problem(path, line, text)
@@ -20,8 +20,8 @@ func check_a_removal(
     named: AbstractSyntaxTree.Shapes.Types.NamedType?,
     state: NameResolution.ResolutionState,
 ): Validators.Answer {
-    fallback refused.is_a_mistake() and named
-    fallback state.context.bound_types.is_empty() or names_a_codegen_value(named)
+    fallback refused.is_a_mistake and named
+    fallback state.context.bound_types.is_empty or names_a_codegen_value(named)
     var path = state.context.file.path
     var as_written = Symbols.FixesAsWritten(state.symbols)
     fallback as_written.may_fix_at(path, state.line)
@@ -33,19 +33,18 @@ func check_a_removal(
 
 # ../../../../../documentation/metaprogramming.md#asking-what-a-generic-was-given
 func names_a_codegen_value(named: AbstractSyntaxTree.Shapes.Types.NamedType): Boolean {
-    var first = named.path.first()
-    fallback first
-    return first.starts_with("$")
+    fallback named.path.first.class == String
+    return named.path.first.starts_with("$")
 }
 
 func text_of(written: String, names: List<String>, argument_count: Integer): String {
-    var parameter_count = names.count()
+    var parameter_count = names.count
     if parameter_count == 0 {
         return "'{written}' is not a generic class, so it takes no type in '<>': write '{written}' alone"
     }
     var parts = written.split(".")
-    var plain = parts.last()
-    crash plain
+    var plain = parts.last
+    crash plain.class == String
     var listed = names.join(", ")
     if argument_count == 0 {
         return "'{plain}' takes {parameter_count} codegen value(s), in this order: {listed}. Write them between < and > before the arguments ('{plain}<...>'), or, to match any copy of {plain}, check a type every copy fulfils ('value.class.satisfies_type(...)')"

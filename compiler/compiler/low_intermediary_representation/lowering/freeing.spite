@@ -45,7 +45,7 @@ func note_built(function: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func lower_the_release() {
-    var keys = layout.class_ids.keys()
+    var keys = layout.class_ids.keys
     links.study(keys)
     var was_collecting = program.collects_cycles
     if not program.marks_suspects {
@@ -107,15 +107,15 @@ func lower_the_release() {
     lower_the_free_by_class(keys)
     keys.each(lower_a_free)
     lower_what_frees_onto_pending(keys)
-    var singletons = singleton_slots.keys()
+    var singletons = singleton_slots.keys
     singletons.each(lower_a_destroy)
     singletons.each(lower_a_reflected_let_go)
-    if singletons.count() > 0 {
+    if singletons.count > 0 {
         var kept_to_the_end = SingletonsKeptToTheEnd(lowering)
         kept_to_the_end.write()
     }
     write_the_cycle_collector(was_collecting)
-    fallback layout.holds_anything_back()
+    fallback layout.holds_anything_back
     lower_the_back_counted()
     lower_the_back_count("_point_back", 1)
     lower_the_back_count("_let_go_back", -1)
@@ -130,11 +130,11 @@ func lower_the_free_by_class(keys: List<String>) {
     var loaded_id = program.class_number_read(class_id, object)
     lowering.emit(loaded_id)
     if is_in_id_order(keys) {
-        var last = keys.count() - 1
+        var last = keys.count - 1
         free_in_range(keys, 0, last, object, class_id, done)
     } else {
         var index = 0
-        while index < keys.count() {
+        while index < keys.count {
             var key = keys[index]
             free_when(key, object, class_id, done)
             index = index + 1
@@ -267,7 +267,7 @@ func free_when_none_is_left(object: Integer, left: Integer, zero: Integer, done:
 }
 
 func lower_a_destroy(slot_key: String) {
-    fallback not slot_key.is_empty()
+    fallback not slot_key.is_empty
     var key = class_of_a_slot(slot_key)
     fallback not destroyed.contains(key)
     destroyed.append(key)
@@ -294,7 +294,8 @@ func lower_a_destroy(slot_key: String) {
 
 # ../../../documentation/optimizations.md#a-singleton-still-held-at-exit-outlives-its-turn
 func let_the_singleton_go(model: Model.ClassModel, object: Integer) {
-    var dropping = model.function_named("drop")
+    var language_names = Model.LanguageNames()
+    var dropping = model.function_named(language_names.drop_name)
     if dropping {
         var drop_key = dropping.key()
         if built.contains(drop_key) {
@@ -309,7 +310,7 @@ func let_the_singleton_go(model: Model.ClassModel, object: Integer) {
         release_the_items(model, element, object, false)
     }
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if layout.is_back(attribute) {
             release_an_attribute(attribute, object)
@@ -322,9 +323,9 @@ func let_the_singleton_go(model: Model.ClassModel, object: Integer) {
 
 func lower_a_reflected_let_go(slot_key: String) {
     var colon = slot_key.index_of(":")
-    fallback colon
+    fallback colon.class == Integer
     var kind = slot_key.slice(0, colon)
-    crash kind
+    crash kind.class == String
     var name = "_let_go_of_reflected_{kind}"
     fallback not destroyed.contains(name)
     destroyed.append(name)
@@ -334,7 +335,7 @@ func lower_a_reflected_let_go(slot_key: String) {
     var object = lowering.new_register()
     lowering.state.function.parameter_count = 1
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         clear_an_attribute(attribute, object)
         index = index + 1
@@ -366,9 +367,9 @@ func clear_an_attribute(attribute: Model.AttributeModel, object: Integer) {
 
 func class_of_a_slot(slot_key: String): String {
     var opening = slot_key.index_of("(")
-    if opening and slot_key.ends_with(")") {
+    if opening.class == Integer and slot_key.ends_with(")") {
         var sliced = slot_key.slice(0, opening)
-        crash sliced
+        crash sliced.class == String
         return sliced
     }
     return slot_key
@@ -377,7 +378,7 @@ func class_of_a_slot(slot_key: String): String {
 func is_in_id_order(keys: List<String>): Boolean {
     var previous = 0
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var id = layout.class_id_of(key)
         fallback id > previous
@@ -399,7 +400,7 @@ func free_in_range(
         var index = low
         while index <= high_end {
             var key = keys[index]
-            crash key
+            crash key.class == String
             free_when(key, object, class_id, done)
             index = index + 1
         }
@@ -408,7 +409,7 @@ func free_in_range(
     }
     var middle = (low + high_end) / 2
     var middle_key = keys[middle]
-    crash middle_key
+    crash middle_key.class == String
     var middle_id = layout.class_id_of(middle_key)
     var middle_register = lowering.constant(middle_id)
     var below = lowering.new_register()
@@ -737,7 +738,7 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
         release_the_items(model, element, object, last == _items_are_last)
     }
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if index == last {
             hold_the_last_link(attribute, object)
@@ -752,7 +753,8 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
 }
 
 func drop_the_object(model: Model.ClassModel, object: Integer) {
-    var dropping = model.function_named("drop")
+    var language_names = Model.LanguageNames()
+    var dropping = model.function_named(language_names.drop_name)
     if dropping {
         if program.collects_cycles and program.cycle_capable.contains(model.key) {
             call_the_drop_unless_collected(dropping, object)
@@ -832,14 +834,14 @@ func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
 func release_known(held: Integer, of_type: Model.Type) {
     var lowering_counting = Counting(lowering.state)
     var site = releasing_site
-    if site.name.is_empty() {
+    if site.name.is_empty {
         site = LowIntermediaryRepresentation.DropSite(
             "a part of the freed object",
             "its holder is freed in {lowering.state.function.key}",
         )
     }
     var key = known_class_of(of_type)
-    if key.is_empty() {
+    if key.is_empty {
         lowering_counting.release_counted_at(held, of_type, site)
     } else {
         release_directly(held, key, site)
@@ -1001,7 +1003,8 @@ func release_the_items(model: Model.ClassModel, element: Model.Type, object: Int
 }
 
 func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
-    var buffer_attribute = model.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()
@@ -1019,7 +1022,8 @@ func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
 }
 
 func count_of_the_items(model: Model.ClassModel, object: Integer): Integer {
-    var length_attribute = model.attribute_named("_length")
+    var library_members = Symbols.LibraryMembers()
+    var length_attribute = model.attribute_named(library_members.length)
     crash length_attribute
     var length_offset = layout.offset_of(length_attribute)
     var length = lowering.new_register()
@@ -1108,10 +1112,11 @@ func free_the_storage(object: Integer) {
 
 # ../../../../documentation/foreign_libraries.md#memory-c-hands-out
 func leave_foreign_memory_alone(object: Integer, after: Integer) {
-    fallback lowering.state.layout.has_slot_named("Buffer._is_foreign")
+    var library_members = Symbols.LibraryMembers()
+    fallback lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_is_foreign}")
     var owner = lowering.state.layout.program.class_named("Buffer")
     crash owner
-    var attribute = owner.attribute_named("_is_foreign")
+    var attribute = owner.attribute_named(library_members.buffer_is_foreign)
     crash attribute
     var offset = lowering.state.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
@@ -1173,7 +1178,7 @@ func lower_a_free_onto(key: String) {
     pending = lowering.new_register()
     lowering.state.function.parameter_count = 2
     drop_the_object(model, object)
-    var index = model.declared_attributes.count() - 1
+    var index = model.declared_attributes.count - 1
     while index >= 0 {
         var attribute = model.declared_attributes[index]
         crash attribute
@@ -1202,11 +1207,11 @@ func lower_the_free_onto_by_class(keys: List<String>) {
     var loaded_id = program.class_number_read(class_id, object)
     lowering.emit(loaded_id)
     if is_in_id_order(keys) {
-        var last = keys.count() - 1
+        var last = keys.count - 1
         free_in_range(keys, 0, last, object, class_id, done)
     } else {
         var index = 0
-        while index < keys.count() {
+        while index < keys.count {
             var key = keys[index]
             free_when(key, object, class_id, done)
             index = index + 1

@@ -29,28 +29,12 @@ func _watch_folder(path: Path): Boolean {
     return _watch_tree(written, written)
 }
 
-func _watch_file(file_path: Path): Boolean {
-    var path = file_path.written
-    var cut = path.length()
-    var found = false
-    while cut > 0 and not found {
-        var before = path[cut - 1]
-        found = before == "/"
-        if not found {
-            cut = cut - 1
-        }
-    }
-    var path_length = path.length()
-    var name = path.slice(cut, path_length)
-    crash name
-    var folder = "."
-    if cut > 1 {
-        var sliced_folder = path.slice(0, cut - 1)
-        crash sliced_folder
-        folder = sliced_folder
-    } else if cut == 1 {
-        folder = "/"
-    }
+func _separates_folders_at(path: String, at: Integer): Boolean {
+    var character = path[at]
+    return character == "/"
+}
+
+func _watch_named(folder: String, path: String, name: String): Boolean {
     return _add_watch(folder, path, name)
 }
 
@@ -61,9 +45,9 @@ func _watch_tree(folder: String, root: String): Boolean {
     crash folder_path
     var directory = Directory(folder_path)
     var inside = directory._entry_names(true)
-    if inside {
+    if inside.class == List<String> {
         var index = 0
-        while index < inside.count() {
+        while index < inside.count {
             var name = inside[index]
             var below = _joined(folder, name)
             var watched = _watch_tree(below, root)
@@ -101,7 +85,7 @@ func _collect() {
             reading = false
         } else {
             var counted: Integer? = got
-            crash counted
+            crash counted.class == Integer
             room._take_written(counted)
             _read_notices(room, counted)
         }
@@ -114,7 +98,7 @@ func _read_notices(room: Buffer, size: Integer) {
         var number = room.read_integer_little_endian_at(at)
         var mask = room.read_integer_little_endian_at(at + 4)
         var name_size = room.read_integer_little_endian_at(at + 12)
-        crash number and mask and name_size
+        crash number.class == Integer and mask.class == Integer and name_size.class == Integer
         var name_start = at + _notice_size
         var name_end = name_start
         var notice_end = name_start + name_size
@@ -122,7 +106,7 @@ func _read_notices(room: Buffer, size: Integer) {
             name_end = name_end + 1
         }
         var name = room.read_string_at(name_start, name_end - name_start)
-        if not name {
+        if name.class != String {
             name = ""
         }
         crash name
@@ -137,22 +121,22 @@ func _note_notice(number: Integer, mask: Integer, name: String) {
         return
     }
     var watching = _watch_numbers.index_of(number)
-    fallback watching
+    fallback watching.class == Integer
     var folder = _folders[watching]
     var root = _roots[watching]
     var file_name = _file_names[watching]
-    crash folder and root and file_name
+    crash folder.class == String and root.class == String and file_name.class == String
     if mask.bits_and(_forgotten) != 0 {
         _watch_numbers[watching] = -1
         return
     }
-    if not file_name.is_empty() {
+    if not file_name.is_empty {
         if name == file_name {
             _note(root)
         }
         return
     }
-    if name.is_empty() {
+    if name.is_empty {
         _note(root)
         return
     }
@@ -166,7 +150,7 @@ func _note_notice(number: Integer, mask: Integer, name: String) {
 
 func _note_every_root() {
     var index = 0
-    while index < _roots.count() {
+    while index < _roots.count {
         var root = _roots[index]
         _note(root)
         index = index + 1
@@ -178,7 +162,7 @@ func _wait_for_event(waiting_at_most: Duration?) {
     if waiting_at_most {
         var asked = waiting_at_most.total('milliseconds')
         var narrow: Integer? = asked
-        if narrow {
+        if narrow.class == Integer {
             milliseconds = narrow
         }
         if milliseconds < 0 {

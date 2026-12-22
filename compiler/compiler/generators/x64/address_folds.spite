@@ -1,4 +1,4 @@
-var no_allocation = NoAllocation()
+var no_allocation = No.Allocation()
 
 var state: AllocationState = no_allocation.state
 var answers = Answers(state)
@@ -16,10 +16,10 @@ func fold_the_addresses() {
 
 func find_the_fused_compares() {
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
         var index = 0
-        while index + 1 < block.instructions.count() {
+        while index + 1 < block.instructions.count {
             var instruction = block.instructions[index]
             var following = block.instructions[index + 1]
             fuse_when_it_fits(instruction, following)
@@ -50,10 +50,10 @@ func fuse_when_it_fits(instruction: Compiler.Instruction, following: Compiler.In
 
 func find_the_addresses() {
     var block_index = 0
-    while block_index < state.function.blocks.count() {
+    while block_index < state.function.blocks.count {
         var block = state.function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             var address = address_of(instruction)
             if address >= 0 {
@@ -112,8 +112,8 @@ func note_a_rematerialised(
     fallback loaded.is_invariant and target >= state.function.parameter_count and target < state.register_total
     var count = state.definitions[target]
     var decimal_size = state.decimal_sizes[target]
-    crash count
-    crash decimal_size
+    crash count.class == Integer
+    crash decimal_size.class == Integer
     fallback count == 1 and decimal_size == 0
     state.rematerialised[target] = true
     state.rematerialised_labels[target] = label
@@ -200,7 +200,7 @@ func scale_from(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmeti
     var value = answers.value_of(arithmetic.right)
     if arithmetic.operator == 'multiply' and (value == 1 or value == 2 or value == 4 or value == 8) {
         var scale: Integer? = value
-        crash scale
+        crash scale.class == Integer
         return scale
     }
     if arithmetic.operator == 'shift_left' {
@@ -231,7 +231,7 @@ func note_the_fold(address: Integer, base: Integer, index: Integer, scale: Integ
     if displacement >= 0 {
         var value = answers.value_of(displacement)
         var placed: Integer? = value
-        crash placed
+        crash placed.class == Integer
         state.address_displacements[address] = placed
     }
     state.elided_targets[address] = true

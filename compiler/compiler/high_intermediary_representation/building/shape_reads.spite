@@ -1,0 +1,96 @@
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+
+var context: Context
+var values: Values
+
+func ShapeReads(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func read_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, read: Compiler.Value): Compiler.Value {
+    var printer = Printers.Spite.ExpressionPrinter(member)
+    var path = printer.text()
+    var narrowed_type = context.scope.narrowed_type_of(path)
+    if not narrowed_type {
+        return read
+    }
+    if read.class != HighIntermediaryRepresentation.Values.ShapeCall {
+        return read
+    }
+    var reads = Reads(context, values)
+    if path == context.rechecked_path {
+        var checked_again = note_a_read(read, path, narrowed_type)
+        checked_again.is_a_new_check = true
+        if context.rechecked_site {
+            context.rechecked_site.kept_read = checked_again
+        }
+        return read
+    }
+    reads.note_a_loop_read(path)
+    var noted = note_a_read(read, path, narrowed_type)
+    var held_type = narrowed_type
+    if narrowed_type.kind == 'shape' and reads.holds_one_class(read.value_type) {
+        held_type = read.value_type.present()
+        noted.narrowed_type = held_type
+    }
+    if held_type.is_the_same_as(read.value_type) {
+        return read
+    }
+    return values.proven_read(read, held_type, path)
+}
+
+func note_a_read(
+    read: HighIntermediaryRepresentation.Values.ShapeCall,
+    path: String,
+    narrowed_type: Model.Type,
+): HighIntermediaryRepresentation.NarrowedRead {
+    var attribute = attribute_read_by(read)
+    var noted = KeptReads(context).read_since_its_check(path, attribute, narrowed_type)
+    noted.member_read = read
+    noted.object = read.receiver
+    noted.path_value = read
+    context.narrowed_reads.append(noted)
+    return noted
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func note_a_copy_read(internal_name: String) {
+    var copied = context.scope.copied_values[internal_name]
+    var read = member_read_in(copied)
+    fallback read
+    var attribute = attribute_read_by(read)
+    var noted = KeptReads(context).copy_read_of(internal_name, attribute)
+    noted.member_read = read
+    noted.object = read.receiver
+    context.narrowed_reads.append(noted)
+}
+
+func member_read_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.ShapeCall? {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return member_read_in(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return member_read_in(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return member_read_in(value.receiver)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        fallback value.arguments.is_empty
+        return value
+    }
+    return null
+}
+
+func attribute_read_by(read: HighIntermediaryRepresentation.Values.ShapeCall): Model.AttributeModel {
+    var names = Model.AccessorNames()
+    var name = read.member.name_as_asked()
+    var is_a_getter = not read.member.is_an_attribute and read.member.answers_for.is_empty
+    if is_a_getter {
+        name = names.read_by(read.member.name)
+    }
+    return Model.AttributeModel(name, "", read.value_type, null, false)
+}

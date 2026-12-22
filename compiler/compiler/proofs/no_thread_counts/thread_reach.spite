@@ -27,7 +27,7 @@ func ThreadReach(
     taken_as_values = starting_taken
     reach = starting_reach
     var index = 0
-    while index < starting_high.built_functions.count() {
+    while index < starting_high.built_functions.count {
         var built = starting_high.built_functions[index]
         var key = built.function.key()
         built_by_key[key] = built
@@ -51,9 +51,9 @@ func add_a_band_root(key: String) {
 }
 
 func follow_every_root() {
-    while not waiting.is_empty() {
+    while not waiting.is_empty {
         var key = waiting.remove_last()
-        crash key
+        crash key.class == String
         if not seen.contains(key) {
             seen.append(key)
             follow_a_function(key)
@@ -72,7 +72,7 @@ func follow_a_function(key: String) {
         count_a_class(model.owner)
     }
     var index = 0
-    while index < model.parameters.count() {
+    while index < model.parameters.count {
         var parameter = model.parameters[index]
         count_a_type(parameter.parameter_type)
         index = index + 1
@@ -114,16 +114,16 @@ func count_a_class(class_key: String) {
         follow_what_the_class_runs(model)
     }
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if has_a_slot(attribute) {
             count_a_type(attribute.attribute_type)
         }
         index = index + 1
     }
-    var bound = model.bound_types.keys()
+    var bound = model.bound_types.keys
     var bound_index = 0
-    while bound_index < bound.count() {
+    while bound_index < bound.count {
         var name = bound[bound_index]
         var bound_type = model.bound_types[name]
         crash bound_type
@@ -143,7 +143,7 @@ func count_the_object_alone(class_key: String) {
 func every_counted_class(): List<String> {
     var every = counted_classes.copy()
     var index = 0
-    while index < counted_alone.count() {
+    while index < counted_alone.count {
         var class_key = counted_alone[index]
         if not every.contains(class_key) {
             every.append(class_key)
@@ -177,9 +177,9 @@ func follow_what_the_class_runs(model: Model.ClassModel) {
 
 # ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
 func add_the_fault_report() {
-    var keys = built_by_key.keys()
+    var keys = built_by_key.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         if key.starts_with("Spite.Fault.") {
             add_a_root(key)
@@ -197,7 +197,7 @@ func has_a_slot(attribute: Model.AttributeModel): Boolean {
 func count_the_members(union_key: String) {
     var parts = union_key.split(".")
     var simple = parts.remove_last()
-    crash simple
+    crash simple.class == String
     var owner_key = parts.join(".")
     var owner = high.model.class_named(owner_key)
     var found: Model.UnionModel? = null
@@ -213,7 +213,7 @@ func count_the_members(union_key: String) {
 
 func count_the_fillers(shape_key: String) {
     var fillers = high.model.fillers_of(shape_key)
-    if fillers.is_empty() and not holds_nothing(shape_key) {
+    if fillers.is_empty and not holds_nothing(shape_key) {
         reaches_every_class = true
     }
     fillers.each(count_a_type)
@@ -231,10 +231,10 @@ func count_the_owners_of_taken_functions() {
     fallback not counts_the_taken_owners
     counts_the_taken_owners = true
     var index = 0
-    while index < taken_as_values.count() {
+    while index < taken_as_values.count {
         var key = taken_as_values[index]
         var parts = key.split(".")
-        var last = parts.count() - 1
+        var last = parts.count - 1
         parts.remove_at(last)
         var owner_key = parts.join(".")
         count_a_class(owner_key)
@@ -253,9 +253,8 @@ func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 }
 
 func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    var last = block.statements.last()
-    if last and last.class == HighIntermediaryRepresentation.Statements.Stop {
-        return not last.then
+    if block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop {
+        return not block.statements.last.then
     }
     return false
 }
@@ -266,7 +265,7 @@ func count_the_held(held_types: List<Model.Type>) {
 
 func add_the_counted(other: ThreadReach) {
     var index = 0
-    while index < other.counted_classes.count() {
+    while index < other.counted_classes.count {
         var class_key = other.counted_classes[index]
         if not counted_classes.contains(class_key) {
             counted_classes.append(class_key)
@@ -370,8 +369,6 @@ func read_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: read_a_function_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: read_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: read_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: read_a_value(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: read_a_value(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: read_a_value(value.described)
         HighIntermediaryRepresentation.Values.WholeNumber: return
         HighIntermediaryRepresentation.Values.DecimalNumber: return
@@ -396,7 +393,7 @@ func read_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.Ma
         next = read_a_value_left_link_of(lowest)
     }
     read_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -463,11 +460,11 @@ func read_a_function_value_call(call: HighIntermediaryRepresentation.Values.Func
 
 func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     var fillers = high.model.fillers_of(call.shape.key)
-    if fillers.is_empty() and not holds_nothing(call.shape.key) {
+    if fillers.is_empty and not holds_nothing(call.shape.key) {
         reaches_every_class = true
     }
     var index = 0
-    while index < fillers.count() {
+    while index < fillers.count {
         var filler = fillers[index]
         waiting.append("{filler.name}.{call.member.name}")
         count_a_type(filler)

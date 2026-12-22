@@ -6,8 +6,8 @@ func check_an_enum_member(
     values: HighIntermediaryRepresentation.Building.Values,
 ): Validators.Answer {
     var is_a_copy = values.is_a_copy_name(member)
-    var answered_by_a_value = ["to_string", "to_debug", "to_json"]
-    fallback not answered_by_a_value.contains(member) and not is_a_copy
+    var names = Model.LanguageNames()
+    fallback member != names.value_text and not is_a_copy
     return no_function(context, shown, shape, member)
 }
 
@@ -213,7 +213,7 @@ func shown_with_an_article(context: HighIntermediaryRepresentation.Building.Cont
     }
     var name = context.shown(of_type)
     var first_letter = name.slice(0, 1)
-    crash first_letter
+    crash first_letter.class == String
     var vowels = ["A", "E", "I", "O", "U"]
     if vowels.contains(first_letter) {
         return "an {name}"
@@ -227,6 +227,12 @@ func no_function(
     shape: String,
     member: String,
 ): Validators.Answer {
+    var names = Model.LanguageNames()
+    if member == names.value_text {
+        var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+        var missing = rules.missing_text("a value", shown)
+        return mistake(context, "'{shown}' does not fit type '{shape}': {missing}")
+    }
     return mistake(context, "'{shown}' does not fit type '{shape}': it has no function '{member}'")
 }
 

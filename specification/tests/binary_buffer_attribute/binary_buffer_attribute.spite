@@ -9,27 +9,25 @@ func BinaryBufferAttribute() {
     texture.pixels.append(_bright)
     texture.pixels.append(0)
     texture.width = 3
-    var writer = BinaryWriter<Texture>()
-    var bytes = writer.write(texture)
-    var written = bytes.count()
+    var bytes: Buffer = texture
+    var written = bytes.filled_bytes
     console.print("bytes written", written)
-    var reader = BinaryReader<Texture>()
-    var back = reader.read(bytes)
+    var back: Texture? = bytes
     crash back
-    var pixel_count = back.pixels.count()
+    var pixel_count = back.pixels.filled_bytes
     console.print(back.name, back.width, "pixels", pixel_count, "same bytes", back.pixels == texture.pixels)
     var cut = bytes.read_buffer_at(0, 8)
-    crash cut
-    var broken = reader.read(cut)
+    crash cut.class == Buffer
+    var broken: Texture? = cut
     if broken {
         console.print("a cut buffer read")
     } else {
         console.print("a cut buffer is null")
     }
     var empty = Texture()
-    var empty_bytes = writer.write(empty)
-    var empty_back = reader.read(empty_bytes)
+    var empty_bytes: Buffer = empty
+    var empty_back: Texture? = empty_bytes
     crash empty_back
-    var empty_count = empty_back.pixels.count()
+    var empty_count = empty_back.pixels.filled_bytes
     console.print("empty pixels", empty_count)
 }

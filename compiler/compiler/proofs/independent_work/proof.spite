@@ -19,7 +19,7 @@ func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
     note_the_built()
     var library = Mapping.LibraryFile()
     var index = 0
-    while index < starting_high.built_functions.count() {
+    while index < starting_high.built_functions.count {
         var built = starting_high.built_functions[index]
         var owner = starting_high.model.class_named(built.function.owner)
         if owner and not library.holds(owner.file.path) {
@@ -31,7 +31,7 @@ func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_the_built() {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
         built_by_key[key] = built
@@ -43,7 +43,7 @@ func mark_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     run_names = List<String>()
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         mark_a_statement(statement)
         index = index + 1
@@ -96,7 +96,7 @@ func mark_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func mark_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
-    var is_work = declared.hides.is_empty() and is_a_number(declared.declared_type) and is_quiet_work(declared.value)
+    var is_work = declared.hides.is_empty and is_a_number(declared.declared_type) and is_quiet_work(declared.value)
     if not is_work {
         run_names = List<String>()
         return
@@ -105,7 +105,7 @@ func mark_a_declaration(declared: HighIntermediaryRepresentation.Statements.Decl
     allowing_halts = false
     declared.quiet_work_may_halt = not is_quiet_work(declared.value)
     allowing_halts = true
-    if run_names.is_empty() or reads_the_run(declared.value) {
+    if run_names.is_empty or reads_the_run(declared.value) {
         run_names = List<String>()
     } else {
         declared.stands_apart_from_the_run_before = true
@@ -158,7 +158,7 @@ func is_a_quiet_function(function: Model.FunctionModel): Boolean {
     fallback not loud_keys.contains(studied_key) and not studying.contains(studied_key)
     studying.append(studied_key)
     var quiet = is_quiet_when_studied(function, key)
-    crash studying.remove_last()
+    crash studying.remove_last().class == String
     if quiet {
         quiet_keys.append(studied_key)
     } else {
@@ -199,9 +199,8 @@ func is_a_quiet_block(block: HighIntermediaryRepresentation.Statements.Block?): 
 }
 
 func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    var last = block.statements.last()
-    if last and last.class == HighIntermediaryRepresentation.Statements.Stop {
-        return not last.then
+    if block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop {
+        return not block.statements.last.then
     }
     return false
 }
@@ -289,8 +288,6 @@ func is_a_quiet_value(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -327,7 +324,7 @@ func is_a_quiet_operation(operation: HighIntermediaryRepresentation.Values.Machi
         next = quiet_left_link_of(lowest)
     }
     var quiet = is_a_quiet_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while quiet and index >= 0 {
         var link = links[index]
         crash link

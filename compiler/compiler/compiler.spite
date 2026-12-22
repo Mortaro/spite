@@ -73,8 +73,6 @@ union Value {
     HighIntermediaryRepresentation.Values.Function.ValueCall
     HighIntermediaryRepresentation.Values.NumberRoom
     HighIntermediaryRepresentation.Values.ShapeCall
-    HighIntermediaryRepresentation.Values.EnumText
-    HighIntermediaryRepresentation.Values.EnumFromText
     HighIntermediaryRepresentation.Values.Class.Object
     HighIntermediaryRepresentation.Values.Class.OfValue
     HighIntermediaryRepresentation.Values.Function.Fact
@@ -168,9 +166,9 @@ func Compiler() {
     }
     var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
     kept_build.run_if_kept()
-    var starting = BuildPlan(command_line.flags)
-    var rounds = Diagnostics.Rounds()
-    if starting.starts_through_the_server and rounds.is_the_first_round() {
+    var asked = command_line.build_constants()
+    var starting = BuildPlan(asked)
+    if starting.starts_through_the_server {
         var serving = CommandLine.CompileServer.Launch(command_line)
         if serving.starts_through_a_server() {
             var started = Outputs(command_line)
@@ -180,8 +178,13 @@ func Compiler() {
     }
     var outputs = Outputs(command_line)
     var high = optimized(command_line, outputs)
+    if not high {
+        outputs.let_go_of_the_sources()
+        fixes.start_over()
+        return
+    }
     if high.reload_is_unchanged {
-        outputs.answer_unchanged()
+        outputs.answer_unchanged(high)
         return
     }
     if command_line.only_checks {
@@ -214,27 +217,29 @@ func Compiler() {
 
 # ../documentation/architecture.md#the-targets
 func made_generator(command_line: CommandLine, low: LowIntermediaryRepresentation.LoweredProgram): Outputs.Generator {
-    if command_line.flags["target_operating_system"] != "linux" {
+    if command_line.environment.target_operating_system != "linux" {
         return command_line.plan.windows_generator(low)
     }
     return command_line.plan.linux_generator(low)
 }
 
 # ../documentation/architecture.md#the-order
-func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram {
+func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRepresentation.HighProgram? {
     gathering.start(command_line.program_folder)
     progress.showing.reached("reading the program")
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     gathering.map = map
-    var symbol_stage = Symbols(map, command_line.program_folder, command_line.flags, command_line.plan)
+    var constants = command_line.build_constants()
+    var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
     var symbols = symbol_stage.run()
+    fallback not symbol_stage.starts_over
     cache.keep_the_file_digests()
     progress.showing.reached("resolving names")
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
-        command_line.flags,
+        constants,
         command_line.written_flags,
         command_line.bare_flags,
     )
@@ -245,20 +250,27 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     outputs.take_the_sources(symbols, model)
     var plan = command_line.plan
     progress.showing.reached("building")
-    var building = HighIntermediaryRepresentation(model, resolution.resolver, command_line.flags, plan)
+    var built_constants = command_line.build_constants()
+    var building = HighIntermediaryRepresentation(model, resolution.resolver, built_constants, plan)
     building.progress = progress
     var proofs = plan.proofs()
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
+    if gathering.has_found_something {
+        fallback not gathering.starts_over_after_the_fixes()
+        gathering.tell_what_was_found()
+    }
     progress.showing.reached("proving")
     gathering.goes_on = true
     var proven = proofs.run(built)
     gathering.goes_on = false
-    gathering.tell_what_was_found()
     if model.reload_host {
+        gathering.tell_what_was_found()
+        gathering.tell_the_waiting()
         fixes.leave_the_running_files(proven.reload_changed_files)
     }
-    fixes.run()
+    fallback not gathering.starts_over_after_the_fixes()
+    gathering.tell_what_was_found()
     if proven.reload_is_unchanged {
         return proven
     }

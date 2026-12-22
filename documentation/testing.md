@@ -2,7 +2,7 @@
 
 A test is a function that crashes. Its name is `test` or starts with `test_`, it takes nothing, and `crash` is the
 assertion: when a test is wrong, it halts with the file and line and the value of every part of its condition
-(`pieces.count()=3`, [failure.md](failure.md#what-a-crash-reports)), which is everything needed to fix it. There is no `expect`, no
+(`pieces.count=3`, [failure.md](failure.md#what-a-crash-reports)), which is everything needed to fix it. There is no `expect`, no
 matcher and nothing to register.
 
 ```gdscript
@@ -10,15 +10,15 @@ func test_append_and_prepend_keep_order() {
     var numbers = [2, 3]
     numbers.append(4)
     numbers.prepend(1)
-    crash numbers.count() == 4
+    crash numbers.count == 4
     crash numbers[0] == 1
-    crash numbers.last() == 4
+    crash numbers.last == 4
 }
 ```
 
 ## A number a test expects
 
-A number a test compares in its `crash` is the answer it expects, so it stands as written: `crash boxes.count() ==
+A number a test compares in its `crash` is the answer it expects, so it stands as written: `crash boxes.count ==
 1001` inside a `test` or `test_...` function needs no named attribute
 ([style.md](style.md#a-number-gets-a-name)). Only there: the same number elsewhere in the test (`var wanted =
 1001`), or the same `crash` in a function that is not a test, still asks for a name.
@@ -43,13 +43,13 @@ not run it.
 
 ```gdscript title=test_package/checks/text_tests.spite
 func test_trim_removes_the_spaces_around_text() {
-    var trimmed = "  spite  ".trim()
+    var trimmed = "  spite  ".trimmed
     crash trimmed == "spite"
 }
 
 func test_split_keeps_empty_pieces() {
     var pieces = "a,,b".split(",")
-    crash pieces.count() == 3
+    crash pieces.count == 3
 }
 ```
 ```gdscript title=test_package/test_package.spite entry
@@ -144,7 +144,7 @@ counts it and the program exits with status 1.
 ```
 pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
 fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
-    spite: the program stopped at test_package/checks/text_tests.spite:8 in TestPackage.Checks.TextTests.test_split_keeps_empty_pieces, site 4205b4ca (pieces.count()=3)
+    spite: the program stopped at test_package/checks/text_tests.spite:8 in TestPackage.Checks.TextTests.test_split_keeps_empty_pieces, site 4205b4ca (pieces.count=3)
     spite.frame	test_package/checks/text_tests.spite:8	TestPackage.Checks.TextTests	test_split_keeps_empty_pieces
     spite.frame	test_package/checks/text_tests.spite:1	TestPackage.Checks.TextTests	_call_test_split_keeps_empty_pieces_on
     spite.frame	test_package/test_package.spite:3	TestPackage	TestPackage
@@ -153,7 +153,7 @@ fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
 
 The report is enough: the file and line of the `crash` (`text_tests.spite:8`), the class and the test, and the value
 of every part of the condition ([what a crash reports](failure.md#what-a-crash-reports)). There is no
-expected-versus-actual prose: the test says `pieces.count() == 2`, the report says `pieces.count()=3`, and the line
+expected-versus-actual prose: the test says `pieces.count == 2`, the report says `pieces.count=3`, and the line
 is open in front of you.
 
 **One test alone** is the same program with the setting given: `SPITE_TEST=TestPackage.Checks.TextTests.test_split_keeps_empty_pieces`
@@ -172,9 +172,9 @@ and nothing runs.
   wrong, so a failure never cascades into forty more lines that only repeat it, and each failing test hands you
   exactly one line to open.
 - **There is nothing to write but the fact.** No `expect(...).toEqual(...)`, no matcher vocabulary, no message to
-  keep true: `crash pieces.count() == 3` is the test, and the compiler writes the report from it.
+  keep true: `crash pieces.count == 3` is the test, and the compiler writes the report from it.
 - **The report is the memory, not a story about it.** It points at the line and shows the values there. A model
-  reads `text_tests.spite:8 ... pieces.count()=3` and opens the line, which is cheaper and more exact than reading a
+  reads `text_tests.spite:8 ... pieces.count=3` and opens the line, which is cheaper and more exact than reading a
   paragraph of assertion output, and nothing in it was written by a person who might have been wrong.
 - **The same `crash` guards production code.** A `crash` in a test and a `crash` in the program are one statement
   with one report, so every guard the program already has is a test the moment a test reaches it, and a habit

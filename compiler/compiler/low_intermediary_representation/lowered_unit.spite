@@ -31,6 +31,7 @@ var cycle_answers = Dictionary<String, Boolean>()
 var wanted_makers = List<WantedMaker>()
 var uses_threads = false
 var uses_the_pool = false
+var watches_waits = false
 var enters_the_cycles = false
 var marks_suspects = false
 
@@ -48,19 +49,18 @@ func is_its_own(label: Integer): Boolean {
 }
 
 func owner(): Integer {
-    if open_once.is_empty() {
+    if open_once.is_empty {
         return -1
     }
-    var innermost = open_once.last()
-    crash innermost
-    return innermost
+    crash open_once.last.class == Integer
+    return open_once.last
 }
 
 func data_label(bytes: Buffer): Integer {
     data.append(bytes)
     var owned_by = owner()
     data_owners.append(owned_by)
-    var index = data.count() - 1
+    var index = data.count - 1
     return label_at(index)
 }
 
@@ -98,13 +98,13 @@ func begin_once(key: String, kind: String) {
     once_kinds.append(kind)
     var parent = owner()
     once_parents.append(parent)
-    var index = once_keys.count() - 1
+    var index = once_keys.count - 1
     made_once[key] = index
     open_once.append(index)
 }
 
 func end_once() {
-    crash open_once.remove_last()
+    crash open_once.remove_last().class == Integer
 }
 
 func has_made(key: String): Boolean {
@@ -120,7 +120,7 @@ func want_a_maker(wanted: WantedMaker) {
 
 func wants_the_maker(key: String): Boolean {
     var index = 0
-    while index < wanted_makers.count() {
+    while index < wanted_makers.count {
         var wanted = wanted_makers[index]
         if wanted.key == key {
             return true

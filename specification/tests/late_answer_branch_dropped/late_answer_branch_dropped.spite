@@ -1,4 +1,8 @@
 var console = Console()
+var program = Program()
+
+var _at_once = 546372819
+var _slowly = 918273645
 
 func LateAnswerBranchDropped() {
     if LateAnswerBranchDropped.function_waits("blend") {
@@ -6,11 +10,15 @@ func LateAnswerBranchDropped() {
     } else {
         started_at_once()
     }
-    var map = File("tests/late_answer_branch_dropped/.spite/build/late_answer_branch_dropped.functions")
-    var text = map.read_as_string()
-    crash text
-    var kept = text.contains("started_at_once")
-    var dropped = not text.contains("started_slowly")
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var kept = text.contains("546372819")
+    var dropped = not text.contains("918273645")
     console.print("the taken branch is kept:", kept)
     console.print("the other branch is dropped:", dropped)
 }
@@ -21,10 +29,10 @@ func blend(seed: Integer): Integer {
 
 func started_slowly() {
     var blended = blend(2)
-    console.print("started slowly", blended)
+    console.print("started slowly", blended, _slowly)
 }
 
 func started_at_once() {
     var blended = blend(3)
-    console.print("started at once", blended)
+    console.print("started at once", blended, _at_once)
 }

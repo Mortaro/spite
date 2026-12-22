@@ -8,7 +8,7 @@ A pass or proof never tests the mode itself.
   it from the flags (`decide`) once they are read and again once the program's `Build` is read (and the compile server
   when it names the reload address), and hands that one plan on: `Symbols` and `HighIntermediaryRepresentation` take
   it as a parameter (the symbol table's `plan`, the building context's `plan`, which the lowering reads through the
-  high program). No stage makes a plan of its own. `kind` is one of `release`, `check` (`--check`), `development`
+  high program). No stage makes a plan of its own. `kind` is one of `release`, `validation` (`--validate-unreached` without `--build`), `development`
   (a build without `--release` on Windows, which `CommandLine.choose_the_build` gives `--development` and
   `--hot-reload`, D4700; or `--development`, `--hot-reload`, `--repl`, `--repl-port`), `reload` (a reload compile or the compile server) and
   `typed_line` (a reload with a REPL session). Beside it, what the stages not moved yet still ask (steps 2b and 2c of
@@ -16,8 +16,10 @@ A pass or proof never tests the mode itself.
   listens on a port, a chosen one unless `--repl-port` names it, D4690; for Linux only `--repl` or `--repl-port` asks one), `calls_quickly` (only `--repl` or `--repl-port`
   asked: the session calls the entry's functions without compiling, which builds every one of them, D4703), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
   judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()`, `value_allocation()`, `block_keeping(low)`, `session()`, `program_writing()`, `program_reading()`, `lowering_additions()` and `reloading()` the implementations the layout and the generators are given (below); `windows_generator(low)` is the Windows generator made with them and `crash_rescuing()`; `linux_generator(low)` the Linux one, with `linux_crash_rescuing()` and whether it carries every system routine.
-- `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `every_attribute_is_read`
-  and `setup_lists`.
+- `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `setup_lists`; a
+  build `--repl` or `--repl-port` asks for leaves out `every_attribute_is_read` (D5301); a reload's compile judges it in
+  a session (`in_a_session`: nothing removed, a public attribute told without stopping, D5287). `proofs_after_a_swap()`
+  leaves it out: the checks after a swap judge the read sets the compile server keeps instead.
 - `high_pass_list.spite`: the high passes and the proofs registered among them, in order
   ([architecture.md](../../documentation/architecture.md#the-high-passes-in-order)). An inspectable build leaves out the passes
   that need the whole program and runs `unsubscribed_observers`' `HeldOwners` and `ToldWhenSubscribed` and `constant_texts`' `MadeEachTime`
@@ -34,7 +36,6 @@ A pass or proof never tests the mode itself.
 |---|---|---|
 | `may_build_worklists` | `proofs/fixpoint_loops` | not inspectable |
 | `folds_the_steps` | `high_optimization_passes/folded_lookups` | does not swap code |
-| `follows_element_passes` | `high_optimization_passes/banded_loops` | not inspectable |
 | `shrinks_every_class` | `high_optimization_passes/untouched_attributes` | not inspectable |
 | `trims_each_constructor_alone`, `reads_every_attribute` | `high_optimization_passes/replaced_defaults` | translates alone; inspectable |
 | `lowering_settings()`: `shares_the_empty_room`, `follows_parameters`, `passes_foreign_faults` | `low_intermediary_representation/lowering` | does not swap code |
@@ -49,7 +50,7 @@ A pass or proof never tests the mode itself.
 | `leaves_replaced_defaults_uncompared` | `high_intermediary_representation/building` (placeholder defaults) | not inspectable ([proofs.md](../../documentation/proofs.md#a-function-taken-only-as-a-replaced-default-is-never-compared)) |
 | `watches_the_folders` | `high_intermediary_representation/building/reload` (the reload point watches the program's folders) | `--hot-reload` |
 | `checks_the_loaded_files` | `proofs/reload_changed_classes` | a session without `--hot-reload` |
-| `reads_defaults_again`, `needs_the_fault_frames`, `reports_through_the_rescue` | `high_intermediary_representation` (the builder) and `high_intermediary_representation/building` (reports) | swaps code |
+| `needs_the_fault_frames`, `reports_through_the_rescue` | `high_intermediary_representation` (the builder) and `high_intermediary_representation/building` (reports) | swaps code |
 | `has_a_running_program` | `proof_list.spite`, `high_pass_list.spite`: the two reload proofs are listed only then, and take the running program's host as given | a reload with `reload_at` (the compile server's first build has none, D4872) |
 | `live_settings()`: `names_tags_by_place`, `keeps_every_brace_live`, `keeps_every_setter`, `dispatches_the_writes`, `assembles_again`, `passes_tags_again`, `listens_to_reloads` | `abstract_syntax_tree/markup` (through `symbols` (desugaring)), the desugared cache key | `--hot-reload` or `--repl` ([architecture.md](../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-plan)) |
 
@@ -62,7 +63,7 @@ A pass or proof never tests the mode itself.
 | `Generators.X64.BlockKeeping` (`block_keeping(low)`, from what the lowering laid out) | the target's small blocks | the allocator's own state, nothing listed | the lowering's walked state, class tags kept, chunks and large blocks listed for a reload's walk |
 | `Development.SessionWiring` (`session()`) | the builder and the reload point's source writer | (no reloader is added) | `Development.Session` when the build has a session (`reads_the_console`, `repl_port`, `continues_a_session`, `answers_in_the_server`), else `Development.NoSession` |
 | `Outputs.ProgramWriting` (`program_writing()`) | outputs | `ExecutableWriting` | `HostedExecutableWriting` on Windows; `ReloadWriting` for the reload plan |
-| `Symbols.ProgramReading` (`program_reading()`) | symbols | `ReachedFiles` | `EveryFile` (also for `--check`) |
+| `Symbols.ProgramReading` (`program_reading()`) | symbols | `ReachedFiles` | `EveryFile` (also for `--validate-unreached`) |
 | `LowIntermediaryRepresentation.LoweringAdditions` (`lowering_additions()`) | the lowering | `NoAdditions` | `Development.ReloadAdditions` |
 | `Development.Reloading` (`reloading()`) | the builder, once it is quiet | `NoReloader` | `AddedReloader`: `Spite.ReloadPoint` and the session's prompt |
 | `Generators.WindowsX64.CrashRescuing` (`crash_rescuing()`, set by `windows_generator(low)`) | the Windows emitter, its runtime routines | `StoppedCrashes`: a crash ends the program (`ExitProcess`) | `RescuedCrashes`: the rescue routines, a crash goes to `_crash_rescue` |

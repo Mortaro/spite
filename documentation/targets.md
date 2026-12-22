@@ -142,7 +142,7 @@ derived at compile time, attributes in declaration order, no keys and no parsing
 nothing has to be turned into strings to cross into JavaScript: the DOM command buffer and the remote call channel
 are both opaque byte buffers.
 
-The packing is this form exactly: `BinaryWriter` and `BinaryReader` write and read any value in it, and a program
+The packing is this form exactly: any value converts to and from a `Buffer` in it, and a program
 can send their bytes over a `Tcp.Connection` ([json.md](json.md#the-binary-format)). Isomorphic classes send them on their
 own.
 

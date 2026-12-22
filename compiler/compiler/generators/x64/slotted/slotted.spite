@@ -1,7 +1,7 @@
 # ../../../../documentation/hot_reload.md#the-parts
 
 var function_alignment = 32
-var has_read_only_data = false
+var shares_equal_constants = false
 var slot_labels = Dictionary<String, Integer>()
 var body_offsets = Dictionary<String, Integer>()
 
@@ -22,7 +22,7 @@ func start_a_function(
         index = index + 1
     }
     program.data.append(room)
-    var label = program.data.count() - 1
+    var label = program.data.count - 1
     program.name_state(label, "slot.{key}")
     slot_labels[key] = label
     encoder.byte(_group_five_opcode)
@@ -37,4 +37,22 @@ func start_a_function(
 func note_a_routine_call(at: Integer, routine: Integer, fixups: List<Fixup>) {
     var fixup = Fixup(at, "", routine)
     fixups.append(fixup)
+}
+
+# ../../../../documentation/hot_reload.md#what-a-reload-never-writes-is-read-only
+func read_only_labels(program: LowIntermediaryRepresentation.LoweredProgram): List<Integer> {
+    var constants = program.constant_labels.keys
+    var labels = List<Integer>()
+    var index = 0
+    while index < constants.count {
+        var label = constants[index]
+        if not program.state_names.contains(label) {
+            labels.append(label)
+        }
+        index = index + 1
+    }
+    if program.call_table >= 0 {
+        labels.append(program.call_table)
+    }
+    return labels
 }

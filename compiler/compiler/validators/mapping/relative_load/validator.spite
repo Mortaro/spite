@@ -2,7 +2,7 @@ var working = ""
 var keyword = "load"
 
 func check(written: String, named_in: String, line: Integer, starting_working: String?): Validators.Answer {
-    if written.is_empty() {
+    if written.is_empty {
         return mistake(
             named_in,
             line,
@@ -11,13 +11,13 @@ func check(written: String, named_in: String, line: Integer, starting_working: S
     }
     var forward = written.replace("\\", "/")
     fallback is_absolute(forward)
-    crash starting_working
+    crash starting_working.class == String
     working = starting_working
     var loading_folder = absolute_folder_of(named_in)
     var target = normalized(forward)
     var relative = relative_path(loading_folder, target)
     var answer = Validators.Answer()
-    if relative.is_empty() {
+    if relative.is_empty {
         var other_drive = mistake(
             named_in,
             line,
@@ -40,14 +40,14 @@ func is_absolute(forward: String): Boolean {
     }
     var segments = forward.split("/")
     var opening = segments[0]
-    crash opening
+    crash opening.class == String
     return is_a_drive(opening)
 }
 
 func is_a_drive(segment: String): Boolean {
     var letters = "abcdefghijklmnopqrstuvwxyz"
-    var lowered = segment.lower_case()
-    var is_two_long = segment.length() == 2
+    var lowered = segment.lower_case
+    var is_two_long = segment.length == 2
     var ends_with_colon = segment.ends_with(":")
     fallback is_two_long and ends_with_colon
     var letter = lowered[0]
@@ -58,7 +58,7 @@ func is_a_drive(segment: String): Boolean {
 func absolute_folder_of(path: String): String {
     var forward = path.replace("\\", "/")
     var segments = forward.split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     var folder = segments.join("/")
     if is_absolute(folder) {
         return normalized(folder)
@@ -72,7 +72,7 @@ func normalized(forward: String): String {
     var segments = forward.split("/")
     var kept = List<String>()
     var index = 0
-    while index < segments.count() {
+    while index < segments.count {
         var segment = segments[index]
         keep_a_segment(kept, segment, index)
         index = index + 1
@@ -85,9 +85,9 @@ func keep_a_segment(kept: List<String>, segment: String, index: Integer) {
         kept.append(segment)
         return
     }
-    fallback not segment.is_empty() and segment != "."
-    if segment == ".." and kept.count() > 1 {
-        crash kept.remove_last()
+    fallback not segment.is_empty and segment != "."
+    if segment == ".." and kept.count > 1 {
+        crash kept.remove_last().class == String
         return
     }
     kept.append(segment)
@@ -99,18 +99,18 @@ func relative_path(from_folder: String, target: String): String {
     var shared = shared_count(from_segments, target_segments)
     fallback shared != 0
     var pieces = List<String>()
-    var climbing = from_segments.count() - shared
+    var climbing = from_segments.count - shared
     while climbing > 0 {
         pieces.append("..")
         climbing = climbing - 1
     }
     var index = shared
-    while index < target_segments.count() {
+    while index < target_segments.count {
         var piece = target_segments[index]
         pieces.append(piece)
         index = index + 1
     }
-    if pieces.is_empty() {
+    if pieces.is_empty {
         return "."
     }
     return pieces.join("/")
@@ -118,11 +118,11 @@ func relative_path(from_folder: String, target: String): String {
 
 func shared_count(first_segments: List<String>, second_segments: List<String>): Integer {
     var index = 0
-    while index < first_segments.count() and index < second_segments.count() {
+    while index < first_segments.count and index < second_segments.count {
         var first_segment = first_segments[index]
         var second_segment = second_segments[index]
-        var first_lowered = first_segment.lower_case()
-        var second_lowered = second_segment.lower_case()
+        var first_lowered = first_segment.lower_case
+        var second_lowered = second_segment.lower_case
         if first_lowered != second_lowered {
             return index
         }
@@ -143,9 +143,9 @@ func check_a_rewrite(written: String, named_in: String, starting_working: String
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(named_in)
     var forward = written.replace("\\", "/")
-    fallback not written.is_empty() and is_absolute(forward)
+    fallback not written.is_empty and is_absolute(forward)
     var relative = relative_of(written, named_in, starting_working)
-    fallback not relative.is_empty()
+    fallback not relative.is_empty
     fallback not relative.contains("\{") and not relative.contains("\"")
     var fixable = Validators.Answer()
     fixable.fix = "write '{keyword} \"{relative}\"'"

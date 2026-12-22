@@ -8,7 +8,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     unmade = UnmadeClasses()
     unmade.read_the_made(high)
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var narrowings = FittedNarrowings()
         fitted_names = narrowings.names_in(built)
@@ -16,7 +16,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     var dropped_index = 0
-    while dropped_index < dropped_branches.count() {
+    while dropped_index < dropped_branches.count {
         var branch = dropped_branches[dropped_index]
         offer_what_it_called(high, branch)
         dropped_index = dropped_index + 1
@@ -27,7 +27,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 # ../../../documentation/optimizations.md#a-class-nothing-makes-is-not-dispatched-to
 func offer_the_never_made(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var owner = built.function.owner
         if unmade.is_never_made(owner) {
@@ -49,7 +49,7 @@ func offer_what_it_called(
     var references = HighOptimizationPasses.References()
     var keys = references.of(wrapped)
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
         if keys.contains(key) {
@@ -62,11 +62,11 @@ func offer_what_it_called(
 func keep_the_taken_branches(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var replaced = kept(block.statements[index])
         block.statements[index] = replaced
         index = index + 1
-        if index < block.statements.count() and always_stops(replaced) {
+        if index < block.statements.count and always_stops(replaced) {
             drop_the_rest(block, index)
         }
     }
@@ -78,15 +78,14 @@ func always_stops(statement: Compiler.Statement): Boolean {
         return true
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Block
-    var last = statement.statements.last()
-    fallback last
-    return last.class == HighIntermediaryRepresentation.Statements.Stop
+    fallback statement.statements.last
+    return statement.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 # ../../../documentation/optimizations.md#a-test-of-a-class-nothing-makes-is-false
 func drop_the_rest(block: HighIntermediaryRepresentation.Statements.Block, from: Integer) {
     var rest = HighIntermediaryRepresentation.Statements.Block(0)
-    while block.statements.count() > from {
+    while block.statements.count > from {
         var dropped = block.statements.remove_last()
         crash dropped
         rest.statements.insert(0, dropped)
@@ -136,7 +135,7 @@ func kept_if(made: HighIntermediaryRepresentation.Statements.If): Compiler.State
     var last = links.remove_last()
     crash last
     var replaced = kept_branches_of(last)
-    while not links.is_empty() {
+    while not links.is_empty {
         var outer = links.remove_last()
         crash outer
         crash outer.else_branch

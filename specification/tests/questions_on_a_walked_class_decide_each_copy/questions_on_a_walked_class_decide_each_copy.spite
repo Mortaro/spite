@@ -1,0 +1,58 @@
+var console = Console()
+
+func QuestionsOnAWalkedClassDecideEachCopy() {
+    Parts.nested_classes.each(by_lookup)
+    Parts.nested_classes.each(by_asking)
+    Parts.nested_classes.each(by_any_name)
+    Parts.nested_classes.each(by_filter)
+    Parts.nested_classes.each(by_count)
+    Parts.nested_classes.each(by_attribute)
+    Parts.nested_classes.each(by_missing)
+}
+
+func by_lookup(part: Class) {
+    fallback part.functions["interest_gold"]
+    show_interest("lookup", part)
+}
+
+func by_asking(part: Class) {
+    fallback part.has_function("interest_gold")
+    show_interest("asked", part)
+}
+
+func by_any_name(part: Class) {
+    fallback part.functions.any_name_starts_with("interest_")
+    show_interest("any", part)
+}
+
+func by_filter(part: Class) {
+    fallback not part.functions.filter(is_interest).is_empty
+    show_interest("filtered", part)
+}
+
+func by_count(part: Class) {
+    fallback part.functions.filter(is_interest).count == 1
+    show_interest("counted", part)
+}
+
+func by_attribute(part: Class) {
+    fallback part.attributes["gold"]
+    var made = part()
+    var gold = made.gold
+    console.print("attribute", part.name, gold)
+}
+
+func by_missing(part: Class) {
+    fallback not part.functions["interest_gold"]
+    console.print("missing", part.name)
+}
+
+func show_interest(how: String, part: Class) {
+    var made = part()
+    var interested = made.interest_gold(3)
+    console.print(how, part.name, interested)
+}
+
+func is_interest(function: FunctionDeclaration): Boolean {
+    return function.name.starts_with("interest_")
+}

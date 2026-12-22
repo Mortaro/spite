@@ -5,17 +5,20 @@ enum Stream {
     'error'
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
 type Printable {
-    to_string: Spite.Function<String>
 }
 
-type Debuggable {
-    to_debug: Spite.Function<String>
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#console
+type Shown {
+    class: Class
 }
 
 var _escape = 27
 var _output_file = 1
 var _error_file = 2
+var _newline = 10
+var _carriage_return = 13
 
 func print(...values: List<Printable>) {
     _write_values('output', "\n", values)
@@ -30,12 +33,14 @@ func error(...values: List<Printable>) {
     _write_values('error', "\n", values)
 }
 
-func debug(...values: List<Debuggable>) {
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#console
+func debug(...values: List<Shown?>) {
     var line = ""
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
-        var text = value.to_debug()
+        var description = Description()
+        var text = description.of(value)
         if index > 0 {
             line = "{line} {text}"
         } else {
@@ -64,9 +69,9 @@ func _line_of(stream: Stream, values: List<Printable>): String {
     var looks_checked = false
     var shows_looks = false
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
-        var text = value.to_string()
+        var text: String = value
         if value.class == Styled {
             if not looks_checked {
                 looks_checked = true
@@ -97,7 +102,7 @@ func _styled_text(styled: Styled, outers: List<Look>): String {
     var looks = outers.copy()
     looks.append(styled.look)
     var inner = styled.value
-    var text = inner.to_string()
+    var text: String = inner
     if inner.class == Styled {
         text = _styled_text(inner, looks)
     }
@@ -113,7 +118,7 @@ func _codes_of(looks: List<Look>): String {
     var color_code = ""
     var background_code = ""
     var index = 0
-    while index < looks.count() {
+    while index < looks.count {
         var look = looks[index]
         bold = bold or look.bold
         underline = underline or look.underline
@@ -132,13 +137,13 @@ func _codes_of(looks: List<Look>): String {
     if underline {
         parts.append("4")
     }
-    if not color_code.is_empty() {
+    if not color_code.is_empty {
         parts.append(color_code)
     }
-    if not background_code.is_empty() {
+    if not background_code.is_empty {
         parts.append(background_code)
     }
-    fallback not parts.is_empty()
+    fallback not parts.is_empty
     var joined = parts.join(";")
     return _code(joined)
 }
@@ -154,8 +159,8 @@ func _byte_of(channel: Float): Integer {
     crash channel == channel
     var held = channel.clamp(0.0, 1.0)
     var scaled = held * 255.0
-    var fitted: Integer? = scaled.round()
-    crash fitted
+    var fitted: Integer? = scaled.rounded
+    crash fitted.class == Integer
     return fitted
 }
 
@@ -165,6 +170,15 @@ func _code(parameters: String): String {
 }
 
 func _write_to(text: String, stream: Integer) {
-    var length = text.length()
+    var length = text.length
     _write(stream, text, length)
+}
+
+func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
+    var count = bytes.filled_bytes
+    fallback count != 0
+    var last = bytes[count - 1]
+    crash last.class == Byte
+    var code: Integer = last
+    return code == wanted
 }

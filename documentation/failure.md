@@ -14,7 +14,7 @@ every open question about the language, is judged against this one.
 What that already means in practice:
 
 - A value that may be missing is a `T?`, and nothing reads it until it is [narrowed](#narrowing); a `[]` read
-  and `first()` answer a `T?` instead of a made-up element ([below](#reading-with--answers-t)).
+  and `first` answer a `T?` instead of a made-up element ([below](#reading-with--answers-t)).
 - A check that stops proving something (after an assignment, or a call that may change what it read) has to be
   made again ([a call may undo a proof](#a-call-may-undo-a-proof)).
 - A `fallback` stops a function and returns what its answer type builds with no arguments: nothing, `null`, an
@@ -80,17 +80,23 @@ There is one rule, and every form below follows it.
 | Written | When it is null |
 |---|---|
 | `if value { } else { }` | runs the `else`; inside the `{ }`, `value` is a `T` |
+| `if not value { } else { }` | runs the block; inside the `else`, `value` is a `T` |
 | `fallback value` | the function answers "nothing" (below); after it, `value` is a `T` for the rest of the block |
 | `if not value { return ... }` | the block runs and leaves; after it, `value` is a `T` for the rest of the block |
 | `crash value` | the program halts; after it, `value` is a `T` |
 | `while value { }` | the loop ends; inside the body, `value` is a `T` |
 | `switch value { Monster: ... Null: ... }` | runs the `Null` case |
 
-**Narrowing tests presence, never the value.** A `0`, a `0.0`, a `false` or a `""` that is there is present:
-`crash keys[index]` passes on an element holding `0.0`, and `if count` on an `Integer?` holding `0` runs its
-block. A plain `Boolean` condition is the only test of a value, which is why a `Boolean?` cannot be one
-([below](#reading-with--answers-t)), with one exception: `fallback flag` and `crash flag` on a `Boolean?` mean the
-flag is true, so they pass only when the flag is there and not `false`, exactly as they do on a `Boolean`.
+**A condition tests the value; its class tests presence alone** (D4940, D5010, D5074). A condition on a `T?` is false for
+`null` and otherwise asks the value's own cast ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)),
+so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[index]` stops on an element holding
+`0.0`. Either way, a condition that passes narrows. To ask only whether a value is there, whatever it holds, write
+`value.class == T`: `crash keys[index].class == Double` passes on `0.0`, `if count.class == Integer` runs on `0`, and both narrow
+the same way. `fallback flag` and `crash flag` on a `Boolean?` pass only when the flag is there and `true`.
+
+After an `if`, with or without its `else`, a value is what every way that reaches the next line proved it to be, a
+way that returns or halts left out: `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does
+an assignment proven again inside the block ([proofs.md](proofs.md#a-proof-made-on-every-way-holds-after-the-if)).
 
 `fallback value and other_condition` narrows too, and `other_condition` already sees the narrowed type. Each side of
 an `and` narrows on its own, for `fallback`, `crash` and `if` alike, since each is known true when the whole is:
@@ -109,7 +115,7 @@ var console = Console()
 func NullableNarrowing() {
     report_health()
     var name = find_name(false)
-    if name {
+    if name.class == String {
         console.print("found", name)
     } else {
         console.print("missing")
@@ -230,7 +236,10 @@ That compiles, with `fixed: 'watcher' only copied 'tracker' so it could be narro
 A check on something that cannot be null proves nothing: `fallback tracker` written twice, or a `fallback` on a
 plain `Tracker`. On a line of its own the compiler removes it and names the check that already proved it ("fixed:
 'tracker' was already narrowed by 'fallback tracker' on line 8; removed this check"), whatever the type, text and
-numbers included. An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
+numbers included; a `fallback` or `crash` on a plain `Tracker` is removed with "this value cannot be null here", and no error
+calls the `Tracker` a condition that is not a `Boolean`, since the line is gone once the compile ends (an `if` or
+`while` on a plain `Tracker`, which nothing removes, still is that error); and so does a `crash value.class == T` or `fallback value.class == T` once `value` is already narrowed to `T`
+("fixed: 'found' was already narrowed by the 'if found.class != String' on line 15, which leaves; removed this check"). An `if` on it becomes the code it runs, "fixed: 'number' was already narrowed by 'if number' on line 18; removed
 the 'if' and kept the code it runs". In a `while` condition, and on either side of an `and` or `or`, it is an error with the same words, ending in "remove this check".
 A `while` condition is tested again after its body, so it is a new proof when the body may change what it tests:
 after `fallback root`, `while root and steps < 3 { walk(root) }` is accepted when `walk` may set `root` to `null`,
@@ -246,7 +255,14 @@ a write to the narrowed path itself included, and in a loop no next pass reads i
 still undoes the proof. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about
 `rack.item` when `clear` may write it, while `if clear(rack) and rack.item` does. So does a call earlier in the
 same statement: `var sum = clear_count(rack) + rack.item.number` reads `rack.item` after the call, and is refused.
-A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`.
+A write or a call in a `then` never reaches its `else`, so the `else` keeps what was proven before the `if`, and it
+starts with the opposite of the condition: past `if not one or not one.animal { } else {`, both `one` and `one.animal`
+are there. The `else` of an `and` starts with nothing new, since either side may be the false one.
+
+A check of a path checks every link before it, so `if is_open and node.next.next {` proves `node.next` as well, and
+`if not node.next.next { } else {` does in its `else`. `node.next.next.class == Node` says the same. Where the path is not there,
+any link may be the missing one, so nothing is proven: not in the `else` of `if node.next.next`, not inside
+`if not node.next.next {`, and on neither side of an `or`.
 
 Proving it again is a check like any other: `fallback`, `crash` or `if` on the same path after that line tests the value at run time and narrows it again. With nothing that undoes the proof between, the same check is a repeat, and the compiler removes it.
 
@@ -267,6 +283,10 @@ A list proof watches everything that may be the same list: a shrink through a lo
 `alias.clear()`) or through a parameter, a call or a write that may give the attribute another list
 (`shelf.renew()` assigning `items`), and a count kept in a `var` before such a call all undo it. A list the function
 made itself, or a `copy()`, is its own until it is stored or passed.
+What was proven below an item (`items[0].life`) is gone too when another item may stand there: after `insert`, `prepend`, `reverse` or a
+write into the list, while `append` keeps it ([an item that may have moved](proofs.md#an-item-that-may-have-moved-is-proven-again)).
+The same holds for whatever an index, a key or a getter is read from: moving `cursor.index` on undoes `items[cursor.index]`
+([everything a path is read through](proofs.md#everything-a-path-is-read-through-may-undo-its-proof)).
 
 ```gdscript title=call_undoes_proof_error/monster.spite
 var name = "goblin"
@@ -339,15 +359,15 @@ var console = Console()
 
 func ShadowingDoc() {
     var first_line = read_first_line("  spite\nsecond  ")
-    crash first_line
+    crash first_line.class == String
     console.print("[{first_line}]")
 }
 
 func read_first_line(text: String?): String? {
-    fallback text
-    var text = text.trim()
-    var lines = text.lines()
-    return lines.first()
+    fallback text.class == String
+    var text = text.trimmed
+    var lines = text.lines
+    return lines.first
 }
 ```
 ```output
@@ -419,29 +439,29 @@ loops `while running`, `while not found` or on its real exit test.
 
 An index or a key may not be there, so `names[index]` and `table["key"]` are `T?` and are narrowed like any other
 path. Every `[]` answers this way: a `List`, a `Dictionary`, a `String`, and any
-class of your own, since `a[x]` is only a shortcut for the class's `get_at(x)` and every `get_at` answers a `T?`
+class of your own, since `a[x]` is only a shortcut for the class's `get_at(x)` and every `get_at` answers a `T?` (but one answering its own class, `Json`'s)
 ([functions_and_operators.md](functions_and_operators.md#every-operator-is-a-function)). Writing the call yourself, `names.get_at(0)`, is a
 compile error that names the operator ("'get_at' is what '[]' calls: write 'names[0]'"), so the answer is always read
 as a path and narrowed like one. The
 compiler also understands the usual proofs for the library's collections, so most reads need nothing extra:
 
-- **A proven count proves the indices below it**: after `crash names.count() == 3`, or `>= 3`, or `> 2`,
-  `names[0]` to `names[2]` are plain values, and `crash not names.is_empty()` proves `names[0]`. So are
+- **A proven count proves the indices below it**: after `crash names.count == 3`, or `>= 3`, or `> 2`,
+  `names[0]` to `names[2]` are plain values, and `crash not names.is_empty` proves `names[0]`. So are
   `sizes[0]` to `sizes[2]` after `var sizes = [3, 5, 8]`: a list literal proves the indices of its items until
   the list or its name changes. A `Dictionary`'s count proves no key, since its keys need not be `0`, `1`, `2`.
-- **A bound proves its index**: `while index < names.count()` proves `names[index]` in the loop body, and
-  `while index < lines.count() and lines[index] != "end"` needs nothing more.
-- **A bound past the index proves the reads below it**: `while at + 2 < spans.count()` proves `spans[at]`,
+- **A bound proves its index**: `while index < names.count` proves `names[index]` in the loop body, and
+  `while index < lines.count and lines[index] != "end"` needs nothing more.
+- **A bound past the index proves the reads below it**: `while at + 2 < spans.count` proves `spans[at]`,
   `spans[at + 1]` and `spans[at + 2]`, so a loop over records of three reads them with nothing written. The bound
-  is the loop's own condition: `while at < spans.count()` proves only `spans[at]`. Mind what the stronger bound
+  is the loop's own condition: `while at < spans.count` proves only `spans[at]`. Mind what the stronger bound
   changes: a last record that is not whole is now skipped without a word, where `crash spans[at + 2]` would have
-  halted on it. When the list must hold whole records, say so first: `crash spans.count() % 3 == 0`.
-- **Two lists read by one counter**: `while index < names.count() and index < ages.count()` proves both reads, but
+  halted on it. When the list must hold whole records, say so first: `crash spans.count % 3 == 0`.
+- **Two lists read by one counter**: `while index < names.count and index < ages.count` proves both reads, but
   it stops at the shorter list without a word. When the two must be as long as each other, keep the one bound and
   write `crash ages[index]` in the body, which halts on the first missing age instead.
-- **A count kept in a name proves too**: after `var count = values.count()`, `while index < count` proves
+- **A count kept in a name proves too**: after `var count = values.count`, `while index < count` proves
   `values[index]`, until `values` shrinks or `count` is assigned (a shrink inside the loop is then an error, as
-  for any proof the loop reads). A count worked out some other way (`count() / 8`, a width times a height) proves
+  for any proof the loop reads). A count worked out some other way (`count / 8`, a width times a height) proves
   nothing.
 - **Inside a loop, a read may be proven again**: `crash names[index - 1]` inside a loop is accepted even when a
   line before the loop already proved that read, since the loop changes what the index means from one pass to the
@@ -451,18 +471,18 @@ compiler also understands the usual proofs for the library's collections, so mos
 - **Changing the list or the index undoes it**: after `index = index + 1` or `names.clear()`, or a call that
   may do either ([above](#a-call-may-undo-a-proof)), the read must be proven again.
 - **Checking a proven read again is removed**: the compiler deletes the check, and its `fixed:` line names what
-  already proved it (`'names[1]' was already proven by 'names.count() == 2', so this 'fallback' proved nothing; removed it`).
+  already proved it (`'names[1]' was already proven by 'names.count == 2', so this 'fallback' proved nothing; removed it`).
 - A `Boolean?` cannot be a condition: `if flags[index]` would test that the element is there, not that it is true.
   Prove it is there first, or compare it: `flags[index] == true`. Only `fallback flags[index]` and `crash flags[index]`
   take one, and they pass when the element is there and `true`.
-- **An unproven read names how to prove it.** `names[0].upper_case()` with nothing proving `names[0]` is
+- **An unproven read names how to prove it.** `names[0].upper_case` with nothing proving `names[0]` is
   `'names[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be
-  called on it yet: narrow it first with 'crash names[0]', 'fallback names[0]' or 'if names[0] { }', or prove the
-  count first, 'crash names.count() > 0'`; a read by a counter names the loop bound instead (`... or read it where a
-  bound proves it, inside 'while index < names.count()'`), and a `Dictionary` or a class of your own names the
+  called on it yet: narrow it first with 'crash names[0].class == String', 'fallback names[0].class == String' or 'if names[0].class ==
+  String { }', or prove the count first, 'crash names.count > 0'`; a read by a counter names the loop bound instead (`... or read it where a
+  bound proves it, inside 'while index < names.count'`), and a `Dictionary` or a class of your own names the
   three narrowing lines only.
-- **A class of your own is proven by what you write.** The compiler knows what `count()` and `get_at` mean for the
-  library's collections only, so `while index < shelf.count()` proves nothing about `shelf[index]` when `Shelf`
+- **A class of your own is proven by what you write.** The compiler knows what `count` and `get_at` mean for the
+  library's collections only, so `while index < shelf.count` proves nothing about `shelf[index]` when `Shelf`
   is yours: narrow the read with `crash`, `fallback` or `if`.
 
 A proven
@@ -474,18 +494,18 @@ var console = Console()
 
 func IndexReadsDoc() {
     var names = ["ada", "bo", "cy"]
-    crash names.count() == 3
-    var first = names[0].upper_case()
+    crash names.count == 3
+    var first = names[0].upper_case
     console.print(first, names[2])
     var index = 0
-    while index < names.count() {
-        var name_length = names[index].length()
+    while index < names.count {
+        var name_length = names[index].length
         console.print(names[index], name_length)
         index = index + 1
     }
     var ages = Dictionary<String, Integer>()
     ages["ada"] = 36
-    crash ages["ada"]
+    crash ages["ada"].class == Integer
     console.print("ada is", ages["ada"])
 }
 ```
@@ -498,8 +518,8 @@ ada is 36
 ```
 
 A read kept in a local is narrowed like any other value, so a `Dictionary` is looked up once: `var age =
-ages[name]` reads the key, and `if age` or `fallback age` narrows the local. This is not a copy made only to narrow
-it, since the local holds what the read answered, not a second name for the path:
+ages[name]` reads the key, and `if age.class == Integer` or `fallback age.class == Integer` narrows the local. This is not a copy
+made only to narrow it, since the local holds what the read answered, not a second name for the path:
 
 ```gdscript title=kept_read/kept_read.spite entry
 var console = Console()
@@ -513,7 +533,7 @@ func KeptRead() {
 
 func show_next_year(ages: Dictionary<String, Integer>, name: String) {
     var age = ages[name]
-    if age {
+    if age.class == Integer {
         console.print(name, "turns", age + 1)
     } else {
         console.print(name, "is not listed")
@@ -560,6 +580,10 @@ func is_made(made: Operation?): Boolean {
     return made.kind == "make"
 }
 ```
+
+The `T?` in front is read once and asked for presence, not cast to a `Boolean`: a getter in front (`shelf.box.size == 3`,
+with `get_box()` answering a `Box?`) is asked once for the whole comparison, and an empty text or a `0` in front is
+there (`label.length == 0` is `true` for `""`).
 
 Outside a comparison, reading a member through a `T?` still needs it narrowed, and so does assigning through one.
 
@@ -613,29 +637,29 @@ there and answers "nothing", and no code after it runs. A failed one is remember
 - a function returning a `List` or a `Dictionary` answers an empty one;
 - a number answers `0`, a `Boolean` `false`, a `String` `""`, and a class made with no arguments a fresh object.
 
-```gdscript title=assert_guard/assert_guard.spite entry
+```gdscript title=fallback_guard/fallback_guard.spite entry
 var console = Console()
 
 var names = ["ada", "bo"]
 
-func AssertGuard() {
+func FallbackGuard() {
     report(1)
     report(7)
     var short = short_names(3)
     var nothing_short = short_names(0)
-    var short_count = short.count()
-    var nothing_count = nothing_short.count()
+    var short_count = short.count
+    var nothing_count = nothing_short.count
     console.print(short_count, nothing_count)
 }
 
 func report(index: Integer) {
     var name = name_at(index)
-    fallback name
+    fallback name.class == String
     console.print(index, name)
 }
 
 func name_at(index: Integer): String? {
-    fallback index >= 0 and index < names.count()
+    fallback index >= 0 and index < names.count
     return names[index]
 }
 
@@ -645,7 +669,7 @@ func short_names(longest: Integer): List<String> {
 }
 
 func is_short(name: String): Boolean {
-    return name.length() < 3
+    return name.length < 3
 }
 ```
 ```output
@@ -679,17 +703,17 @@ func FallbackAnswers() {
 }
 
 func first_name(name: String): String {
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var words = name.split(" ")
-    var first = words.first()
-    crash first
+    var first = words.first
+    crash first.class == String
     return first
 }
 
 func word_count(text: String): Integer {
-    fallback not text.is_empty()
+    fallback not text.is_empty
     var words = text.split(" ")
-    return words.count()
+    return words.count
 }
 ```
 ```output
@@ -716,19 +740,19 @@ func FallbackEnumError() {
 }
 
 func day_of(entity: Integer): Day {
-    fallback entity < rows.count()
+    fallback entity < rows.count
     return 'tuesday'
 }
 ```
 ```diagnostic
-'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count()' if this is a developer mistake
+'fallback' returns what the answer type builds with no arguments, and a Day has none (an enum is never built, so it has no value to fall back to): make the result 'Day?' so the fallback returns null, or write 'crash entity < rows.count' if this is a developer mistake
 ```
 
 ### An `if` that leaves proves the rest
 
 An `if` with no `else` whose block ends by leaving the function (a `return`, a bare `crash`, or a `switch` whose
 every case ends so) proves the opposite of its condition for the rest of the block, the way a `fallback` does. So `if not found { return -1 }`
-narrows `found`, `if not left or not right { return -1 }` narrows both, and `if index >= names.count() { return
+narrows `found`, `if not left or not right { return -1 }` narrows both, and `if index >= names.count { return
 "none" }` proves `names[index]`:
 
 ```gdscript title=leaving_if/leaving_if.spite entry
@@ -744,7 +768,7 @@ func LeavingIf() {
 }
 
 func price_or_zero(name: String): Integer {
-    fallback prices[name]
+    fallback prices[name].class == Integer
     return prices[name] * 100
 }
 ```
@@ -826,7 +850,10 @@ would (`null` from a function returning a `T?`, an empty collection made on the 
 collection, `0`, `false`, `""`, an object made with no arguments, or a bare `return` from one returning nothing) is a
 guard spelled the long way, wherever it stands, inside a loop or a nested `if` included. It has exactly one fix,
 so the compiler makes it: it writes the `fallback` of the opposite condition in the `if`'s place, says
-so, and compiles the fixed file:
+so, and compiles the fixed file. The opposite is written short where the cast says the same: `if name == "" { return }`
+becomes `fallback name`, since a text is false only when it is empty
+([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), and the opposite of `value.class == Class` is
+`value.class != Class`:
 
 ```gdscript title=default_guard_error/default_guard_error.spite entry
 var console = Console()
@@ -839,17 +866,17 @@ func DefaultGuardError() {
 }
 
 func first_name(): String? {
-    if names.is_empty() {
+    if names.is_empty {
         return null
     }
-    return names.first()
+    return names.first
 }
 ```
 ```output
 false
 ```
 ```diagnostic
-fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback not names.is_empty()' in its place
+fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback not names.is_empty' in its place
 ```
 
 The same rewrite applies when the guard returns an object made with no arguments (`return Mark()`) and when the `if` sits
@@ -869,16 +896,16 @@ func DefaultGuardFixed() {
 }
 
 func first_name(): String? {
-    fallback not names.is_empty()
-    return names.first()
+    fallback not names.is_empty
+    return names.first
 }
 ```
 ```output
 false
 ```
 
-The fix turns the condition around for you and never changes what the program does: `if count == 0 or name.is_empty()`
-becomes `fallback count != 0 and not name.is_empty()`. An order (`<`, `<=`, `>`, `>=`) is turned around only
+The fix turns the condition around for you and never changes what the program does: `if count == 0 or name.is_empty`
+becomes `fallback count != 0 and not name.is_empty`. An order (`<`, `<=`, `>`, `>=`) is turned around only
 where both its sides are whole numbers: `if count < 0 or count > limit` on whole numbers becomes
 `fallback count >= 0 and count <= limit`. A decimal's order is not total, since NaN fails every comparison:
 `not (scaled > limit)` holds for NaN and `scaled <= limit` does not, so a condition comparing a decimal stays whole
@@ -899,13 +926,13 @@ var console = Console()
 var text = ""
 
 func DefaultAnswer() {
-    var bytes = size()
+    var bytes = size
     console.print(bytes)
 }
 
-func size(): Integer {
-    fallback not text.is_empty()
-    return text.length() + 1
+func get_size(): Integer {
+    fallback not text.is_empty
+    return text.length + 1
 }
 ```
 ```output
@@ -930,13 +957,13 @@ func try_get_name(): String? {
 
 func announce() {
     var maybe_name = try_get_name()
-    if maybe_name {
+    if maybe_name.class == String {
         console.print(maybe_name)
     }
 }
 ```
 
-The compiler writes the file as below and says `fixed: ...; wrote 'fallback maybe_name' and moved the code it ran left`:
+The compiler writes the file as below and says `fixed: ...; wrote 'fallback maybe_name.class == String' and moved the code it ran left`:
 
 ```gdscript title=terminal_if_fixed/terminal_if_fixed.spite entry
 var console = Console()
@@ -947,12 +974,12 @@ func TerminalIfFixed() {
 
 func try_get_name(): String? {
     var names = ["Aria"]
-    return names.first()
+    return names.first
 }
 
 func announce() {
     var name = try_get_name()
-    fallback name
+    fallback name.class == String
     console.print(name)
 }
 ```
@@ -970,12 +997,12 @@ belongs, and the caller would receive an object with every field at its default 
 properly built one. So `fallback` in a constructor is an error, and so is an `if` that only leaves it; the message
 names `crash` for when absence there is a bug:
 
-```gdscript title=constructor_assert_error/constructor_assert_error.spite entry error
+```gdscript title=constructor_fallback_error/constructor_fallback_error.spite entry error
 var console = Console()
 
 var ready = false
 
-func ConstructorAssertError() {
+func ConstructorFallbackError() {
     fallback ready
     console.print("ready")
 }
@@ -1005,8 +1032,8 @@ func CrashGuard() {
 }
 
 func full_name_length(key: String): Integer {
-    crash names[key]
-    return names[key].length()
+    crash names[key].class == String
+    return names[key].length
 }
 
 func describe(value: Integer): String {
@@ -1041,7 +1068,7 @@ is on purpose:
 
 To test that the flag is there and nothing else, compare it with both values: a comparison takes a `Boolean?` as it
 is, and a flag is there exactly when it is one of them. Act on each value with `if flag == true` and
-`if flag == false`, the rest being `null`. Only the slot of a list is `crash index < flags.count()`.
+`if flag == false`, the rest being `null`. Only the slot of a list is `crash index < flags.count`.
 
 ```gdscript
 func is_on(flags: List<Boolean?>, index: Integer): Boolean {
@@ -1081,7 +1108,7 @@ var names = ["Ada", "Grace"]
 
 func DroppedAnswerError() {
     names.contains("Ada")
-    console.print(names.count())
+    console.print(names.count)
 }
 ```
 ```diagnostic
@@ -1095,7 +1122,7 @@ fallback file.write_string(text)     # a lost write ends this function; the prog
 crash  file.write_string(text)     # a lost write is a bug: halt here, with the report
 ```
 
-An answer that is not a `Boolean` or a `T?` is kept, passed, returned or compared: `var score_count = scores.count()` is a
+An answer that is not a `Boolean` or a `T?` is kept, passed, returned or compared: `var score_count = scores.count` is a
 name that must then be read. A function that answers nothing is untouched, and a constructor is covered by
 its own rule (a made object is kept and used). The rule holds for your functions as much as the library's, and for
 a function value you call, and for a foreign function's [declaration](foreign_libraries.md#declaring-a-foreign-function):
@@ -1136,7 +1163,7 @@ name, a path, a `[ ]` read, the answer of a call (and inside a call its receiver
 parameters and locals in scope, in the order they were declared, then the attributes of the object it runs on, leaving
 out a name the condition already mentioned. A report shows at most 12 values unless the condition alone has more.
 Whole numbers, decimals, `Boolean`s, enums and text are shown, and an object only when it is a part of the condition,
-as its `to_string()` (`settings=saves/settings.txt`). A `T?` that is empty is `name is null`, and text is cut to its
+as its text, `String(from:)` (`settings=saves/settings.txt`). A `T?` that is empty is `name is null`, and text is cut to its
 first 80 bytes, back to a whole character, followed by its full length: `...(92 bytes)`. The position says which
 expression a value is, so the report never repeats the source text.
 
@@ -1145,9 +1172,9 @@ the condition is never run twice: its answer is kept for the check and for the r
 skipped never ran, so it is left out:
 
 ```
-spite: the program stopped at crash_compound/crash_compound.spite:21 in CrashCompound.finish, site 8ee741b6 (record is null, cooked.count()=1, never_cooked_id=cake, name=cake)
-spite.frame	crash_compound/crash_compound.spite:21	CrashCompound	finish
-spite.frame	crash_compound/crash_compound.spite:10	CrashCompound	CrashCompound
+spite: the program stopped at crash_compound/crash_compound.spite:22 in CrashCompound.finish, site bcd0f675 (record is null, cooked.count=1, never_cooked_id=cake, name=cake)
+spite.frame	crash_compound/crash_compound.spite:22	CrashCompound	finish
+spite.frame	crash_compound/crash_compound.spite:11	CrashCompound	CrashCompound
 ```
 
 A crash that narrows a `T?` fails because something is not there, so it never prints a value for it: a default would
@@ -1159,9 +1186,9 @@ needs it there and `true`). A key a dictionary does not hold is `is missing: key
 `is null`.
 
 ```
-spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site dee21e94 (clip.keys[start + 1] is missing: index 3, count 2)
-spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site d458f5d0 (scores[player] is missing: key "bea")
-spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 9c008993 (rig.skeleton is null)
+spite: the program stopped at crash_missing_item/crash_missing_item.spite:13 in CrashMissingItem.read, site 91447d1b (clip.keys[start + 1] is missing: index 3, count 2)
+spite: the program stopped at crash_missing_key/crash_missing_key.spite:11 in CrashMissingKey.show, site f762d501 (scores[player] is missing: key "bea")
+spite: the program stopped at crash_missing_link/crash_missing_link.spite:14 in CrashMissingLink.show, site 73dbf689 (rig.skeleton is null)
 ```
 
 The call chain is always written, even when it is one line. Only the functions of the program and of the packages it
@@ -1206,8 +1233,8 @@ taking billions of fallbacks (a compiler pass falls back for most instructions i
 `Integer` range instead of halting on the count.
 
 ```
-spite.fallback	4b7a8666	assert_runs/assert_runs.spite:17	AssertRuns	name_at	returned=null	repeated=1000
-spite.fallback	3a356b09	assert_runs/assert_runs.spite:22	AssertRuns	title_of	returned=null
+spite.fallback	bcb4dc5f	fallback_runs/fallback_runs.spite:17	FallbackRuns	name_at	returned=null	repeated=1000
+spite.fallback	918abd70	fallback_runs/fallback_runs.spite:22	FallbackRuns	title_of	returned=null
 ```
 
 A loop the compiler runs as a worklist ([a fixed-point loop revisits only the passes whose inputs changed](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed)) skips passes
@@ -1218,6 +1245,9 @@ skipped a pass, it writes one `spite.skipped` line naming the loop, so the trail
 ```
 spite.skipped	fixpoint_worklists/walked.spite:35	Walked	study
 ```
+
+A `fallback` that a build setting decides while compiling (`fallback build.server` in a release build) is not on the
+trail: it answers the same every time, and its line would tell a reader of the executable what was left out.
 
 A `spite.fallback` line carries no values. The fallback's place, the `.crashes` map and its condition are what it says: a
 guard that narrows failed because something was not there, and one that tests a condition names its operands on that
@@ -1241,7 +1271,7 @@ interleave.
 A frame through a function the compiler writes names that function, inlined or not, at the declaration it stands
 for: an attribute's getter and setter at the attribute's line, a markup setter that runs the pieces reading its
 attribute at that attribute's line too, and a live piece (`_live_0`) at the brace or block it runs again. One that
-stands for no single declaration, such as `to_debug()`, `to_json()` or `_attribute_defaults`, which gives a class its
+stands for no single declaration, such as a compiler-written `Json(from:)` or `_attribute_defaults`, which gives a class its
 defaults, is named by its class's file and line 1, and a call inside it at the line it was written on when there is
 one, as a default's:
 
@@ -1256,6 +1286,11 @@ Markup's own lines are written after the end of the file; a crash, a frame, a `.
 ([compiler.md](compiler.md#read-what-was-not-optimised)) inside them names the line of the file they were written
 for, never one past its end. The place is only what a report shows: the compiler optimises such a function as it did
 before it had one, so two of them with the same code are still one function, named by the place of the one kept.
+
+An error the compiler finds in code it wrote itself for markup, about a member nobody wrote (`_live_…`, `_jsx_…`),
+says so: it names the line of the brace it was written for, says it is an error of the compiler, not of the
+program, and keeps the rule's own words in parentheses, since no line the program could add would prove what the
+compiler's code reads.
 
 ### A crash names the same file on every machine
 
@@ -1322,9 +1357,17 @@ Read it left to right:
   the file lists each of them, and a frame in their shared code names every one, never only the kept one:
   `spite.function<TAB>SecondFixups$defaults or FirstFixups$defaults (they share this code)`.
 
-What the program printed is flushed after the report, and the program ends with a failure status. A fault at any
-point of the exit is reported too: in a `drop()` the last collection at exit runs, after `Console` was destroyed,
-the report makes `Console` again to print.
+The program ends with a failure status. A fault at any point of the exit is reported too, also in a `drop()` that runs
+after `Console` was let go.
+
+### A report needs no memory
+
+A crash often comes from the very thing a report would lean on: a foreign library wrote over the program's memory, or
+there is none left. So a report asks for nothing. The program sets a small room aside when it starts, the report is
+written there and handed to the system from there, and the `.functions` file is mapped and read where it is. A heap that
+is damaged, a machine that is out of memory and a stack that is full all give the same lines as any other fault. When
+the report itself faults, because what it reads is damaged too, what it has written so far is printed and the program
+ends.
 
 ### A fault a foreign library catches itself
 
@@ -1371,7 +1414,8 @@ system's code for it.
   installed.
 - **The fault handler is in every program and costs nothing until a fault.** It is about 3.7 KB of machine code, and
   a table of every function the program kept (its start address and name, 32 bytes and the name each; 73
-  functions, about 4 KB, in `examples/hello`). Installing it is five system calls when the program starts (two of
+  functions, about 4 KB, in `examples/hello`). Installing it is six system calls when the program starts (one sets the
+  report's room aside, two of
   them take the thread slots for the foreign-call site), and one more when a thread starts. Each foreign call sets
   its site and library in those slots before it goes in and puts back the ones it found after, eight calls that
   never enter the system (two of them keep the thread's last error)

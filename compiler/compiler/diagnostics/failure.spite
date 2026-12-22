@@ -10,21 +10,24 @@ func stop(problem: Problem) {
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func stop_every(found: List<Problem>) {
-    var first = found.first()
+    var first = found.first
     crash first
+    fallback not gathering.stops_the_running_check()
     if gathering.goes_on or gathering.answers_a_question {
         found.each(gathering.add_a_gathered)
         return
     }
-    fixes.run()
+    if not gathering.builds_on {
+        fixes.run()
+    }
     if not gathering.has_one_in_the_function_of(first) {
         found.each(gathering.add)
     }
-    if gathering.running_check.is_empty() {
+    if gathering.running_check.is_empty {
         gathering.tell()
     }
-    var rounds = Rounds()
-    rounds.go_on_past(gathering.running_check)
+    gathering.a_failed_check(gathering.running_check)
+    gathering.failure_telling.tell_a_failure(gathering)
 }
 
 func stop_at(path: String, line: Integer, class_name: String, text: String) {
@@ -37,6 +40,6 @@ func stop_inside(path: String, line: Integer, class_name: String, function_name:
     var problem = Problem(path, line, text)
     problem.class_name = class_name
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     stop(problem)
 }

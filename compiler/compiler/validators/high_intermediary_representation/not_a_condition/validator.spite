@@ -1,5 +1,11 @@
-func check(context: HighIntermediaryRepresentation.Building.Context, value_type: Model.Type): Validators.Answer {
+func check(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Value): Validators.Answer {
+    var value_type = value.value_type
     fallback not context.is_boolean(value_type)
+    var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
+    var uncalled_answer = uncalled.check_a_read(context, value)
+    if uncalled_answer.is_a_mistake {
+        return uncalled_answer
+    }
     var shown = context.shown(value_type)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(

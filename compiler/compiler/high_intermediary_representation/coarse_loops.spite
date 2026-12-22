@@ -24,7 +24,7 @@ func singleton_held_by(loop: Statements.While): String {
     refused = false
     steps = 0
     read_a_block(loop.body)
-    fallback not refused and not held.is_empty() and locks_a_call and steps == 1
+    fallback not refused and not held.is_empty and locks_a_call and steps == 1
     fallback held != owner
     return held
 }
@@ -48,7 +48,7 @@ func counts_up(condition: Values.MachineOperation, body: Statements.Block): Bool
 }
 
 func steps_last(body: Statements.Block): Boolean {
-    var last = body.statements.last()
+    var last = body.statements.last
     if last.class == Statements.Assign {
         return is_a_step(last)
     }
@@ -155,14 +155,15 @@ func is_plain(of_type: Model.Type): Boolean {
 
 # ../../documentation/optimizations.md#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once
 func is_a_plain_object(of_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     fallback of_type.kind == 'object'
     var class_model = model.class_named(of_type.name)
     fallback class_model
     fallback not class_model.is_singleton
-    var dropping = class_model.function_named("drop")
+    var dropping = class_model.function_named(language_names.drop_name)
     fallback not dropping
     var index = 0
-    while index < class_model.declared_attributes.count() {
+    while index < class_model.declared_attributes.count {
         var attribute = class_model.declared_attributes[index]
         fallback is_plain(attribute.attribute_type)
         index = index + 1
@@ -196,8 +197,6 @@ func read_a_value(value: Compiler.Value?) {
         Values.Function.ValueCall: rule_out()
         Values.NumberRoom: rule_out()
         Values.ShapeCall: rule_out()
-        Values.EnumText: rule_out()
-        Values.EnumFromText: rule_out()
         Values.Class.Object: rule_out()
         Values.Class.OfValue: rule_out()
         Values.Function.Fact: rule_out()
@@ -215,7 +214,7 @@ func read_a_value_in_a_chain(operation: Values.MachineOperation) {
         next = read_a_value_left_link_of(lowest)
     }
     read_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -256,7 +255,7 @@ func read_a_making(made: Values.MakeObject) {
         rule_out()
         return
     }
-    if not made_model.is_singleton or not made.arguments.is_empty() {
+    if not made_model.is_singleton or not made.arguments.is_empty {
         rule_out()
     }
 }
@@ -294,7 +293,7 @@ func read_a_call(call: Values.Call) {
     }
     var guarded = waits.is_locked(key) or takes_atomics and waits.is_atomic(owner_key)
     if guarded or waits.is_atomic(owner_key) {
-        var one_singleton = held.is_empty() or held == owner_key
+        var one_singleton = held.is_empty or held == owner_key
         if not one_singleton {
             rule_out()
             return
@@ -318,12 +317,12 @@ func only_reads(assignments: Assignments): Boolean {
     var names = List<String>()
     gather_the_state(held, class_keys, names)
     var index = 0
-    while index < held_calls.count() {
+    while index < held_calls.count {
         var key = held_calls[index]
         fallback assignments.writes_none_of(key, class_keys, names) and waits.locks_only_itself(key)
         index = index + 1
     }
-    return not held_calls.is_empty()
+    return not held_calls.is_empty
 }
 
 func gather_the_state(class_key: String, class_keys: List<String>, names: List<String>) {
@@ -332,15 +331,15 @@ func gather_the_state(class_key: String, class_keys: List<String>, names: List<S
     var class_model = model.class_named(class_key)
     fallback class_model
     var index = 0
-    while index < class_model.declared_attributes.count() {
+    while index < class_model.declared_attributes.count {
         var attribute = class_model.declared_attributes[index]
         names.append(attribute.name)
         gather_a_type(attribute.attribute_type, class_keys, names)
         index = index + 1
     }
-    var bound = class_model.bound_types.values()
+    var bound = class_model.bound_types.values
     var bound_index = 0
-    while bound_index < bound.count() {
+    while bound_index < bound.count {
         var bound_type = bound[bound_index]
         gather_a_type(bound_type, class_keys, names)
         bound_index = bound_index + 1

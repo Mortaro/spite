@@ -25,7 +25,7 @@ func taking(element: AbstractSyntaxTree.Shapes.Markup.Element, site: String): Li
     var walk = moving.walk_of(statements)
     var making = "{element.tag}()"
     var index = 0
-    while index < walk.expressions.count() {
+    while index < walk.expressions.count {
         var found = walk.expressions[index]
         crash found.expression
         mark_a_making(found.expression, making)
@@ -55,9 +55,9 @@ func before_the_fill(
         lines.append("    {site}_at = {kept}.at")
         lines.append("    {site}_drop = {kept}.placed_before")
         lines.append("}")
-        lines.append("var {site}_kept_count = {object}.node.children.count() - {site}_drop")
+        lines.append("var {site}_kept_count = {object}.node.children.count - {site}_drop")
         lines.append("{object}.node.remove_children({site}_kept_count, {site}_drop)")
-        lines.append("var {site}_start = {object}.node.children.count()")
+        lines.append("var {site}_start = {object}.node.children.count")
     }
     lines.append("_taking.enter({site}_serial)")
     return parsed(lines, element.line)
@@ -73,7 +73,7 @@ func after_the_fill(
     var lines = List<String>()
     lines.append("_taking.leave()")
     if places_through_the_node(element) {
-        lines.append("var {site}_placed = {object}.node.children.count() - {site}_start")
+        lines.append("var {site}_placed = {object}.node.children.count - {site}_start")
         lines.append("if {site}_at >= 0 and {kept} \{")
         lines.append("    {kept}.placed({site}_slot, {site}_at, {site}_placed)")
         lines.append("}")
@@ -83,7 +83,7 @@ func after_the_fill(
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func places_through_the_node(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
-    return keeps_a_node and not element.children.is_empty()
+    return keeps_a_node and not element.children.is_empty
 }
 
 func parsed(lines: List<String>, line: Integer): List<Compiler.WrittenStatement> {
@@ -93,10 +93,9 @@ func parsed(lines: List<String>, line: Integer): List<Compiler.WrittenStatement>
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
     var parsed_file = parser.parse_file()
-    var first = parsed_file.declarations.first()
-    crash first
-    crash first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and first.body
-    var statements = first.body.statements
+    crash parsed_file.declarations.first
+    crash parsed_file.declarations.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and parsed_file.declarations.first.body
+    var statements = parsed_file.declarations.first.body.statements
     var moving = SourceLines()
     moving.move_to_the_line(statements, line)
     return statements
@@ -126,9 +125,9 @@ func taking_lines(site: String, tag: String, key: String): List<String> {
     lines.append("    {site}_kept = {kept}.turned()")
     lines.append("}")
     lines.append("var {site}_place = -1")
-    lines.append("if {site}_kept \{")
-    if key.is_empty() {
-        lines.append("    {site}_place = {site}_kept.count() - 1")
+    lines.append("if {site}_kept.class == List<{tag}> \{")
+    if key.is_empty {
+        lines.append("    {site}_place = {site}_kept.count - 1")
     } else {
         add_the_key_search(lines, site, key)
     }
@@ -137,20 +136,20 @@ func taking_lines(site: String, tag: String, key: String): List<String> {
     lines.append("if {site}_place >= 0 and {kept} \{")
     lines.append("    {site}_made = {kept}.take({site}_place)")
     lines.append("}")
-    lines.append("if not {site}_made \{")
+    lines.append("if {site}_made.class != {tag} \{")
     lines.append("    {site}_made = {tag}()")
     lines.append("    if {kept} \{")
     lines.append("        {kept}.keep({site}_made)")
     lines.append("    }")
     lines.append("}")
-    lines.append("crash {site}_made")
+    lines.append("crash {site}_made.class == {tag}")
     return lines
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func add_the_key_search(lines: List<String>, site: String, key: String) {
     lines.append("    var {site}_key = {key}")
-    lines.append("    var {site}_look = {site}_kept.count() - 1")
+    lines.append("    var {site}_look = {site}_kept.count - 1")
     lines.append("    while {site}_place < 0 and {site}_look >= 0 \{")
     lines.append("        var {site}_held = {site}_kept[{site}_look]")
     lines.append("        if {site}_held \{")
@@ -170,10 +169,10 @@ func add_the_members() {
     var lines = List<String>()
     lines.append("var _taking = {taking_class}()")
     var index = 0
-    while index < sites.count() {
+    while index < sites.count {
         var site = sites[index]
         var tag = tags[index]
-        crash site and tag
+        crash tag.class == String
         lines.append("var _taken_{site}: {taken_class}<{tag}>? = null")
         index = index + 1
     }

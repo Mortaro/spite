@@ -20,8 +20,7 @@ else to run its work, because nothing else exists to ask.
 
 The third is the person choosing. Which calls are independent is a fact about what each one reads and writes, and
 the compiler reads every function a call reaches; a person guesses, and a guess that is wrong is a race. So there
-is no form to ask for threads or for waiting work: `Parallel(...)` and `Concurrent(...)` are not part of Spite, and
-writing either is a compile error that says to call the function itself.
+is no form to ask for threads or for waiting work: a program calls the function itself.
 
 Whatever the compiler runs at once, the program prints what running it in order prints. Where it cannot yet prove
 work independent, the work simply runs in order.
@@ -93,7 +92,7 @@ when the loop ends, in order.
 ```gdscript
 func reshape(shapes: List<Shape>) {
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var shape = shapes[index]
         var worker = Worker(shape)
         shapes[index] = worker.transformed()
@@ -102,7 +101,7 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-A `while` that steps a counter by one to a list's `count()`, takes the item at that position first and steps the
+A `while` that steps a counter by one to a list's `count`, takes the item at that position first and steps the
 counter last runs in bands too, when every pass writes only its item, what the item alone reaches (its lists, the
 objects in them) and what the pass made (the `Worker` and its scratch lists), and writes back only its own slot.
 Whether two items share something a pass writes is known only when the loop runs, so the loop first checks that
@@ -131,11 +130,19 @@ printed and nothing else runs. When two pieces of work would both crash, either 
 and exactly one is. The report ends with one frame line marked `started`, naming the line where the program wrote
 the call that ran apart.
 
+### Threads that wait for each other forever stop the program
+
+A program whose threads wait for each other in a circle, such as a thread that holds a singleton while it waits for
+work whose thread waits for that singleton, ends with a crash report instead of hanging: the waiting thread prints
+`spite: the program stopped: this thread waits forever for the lock of `Keeper`: the thread holding it waits,
+itself or through other threads, for this one` and its frames, and the program exits with status 1. A wait that
+ends, however long, is never taken for one: the program stops only when the same circle stood still for four
+checks in a row ([proofs.md](../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program)).
+
 ### No lock to write
 
 Work the compiler runs at once never shares anything one of them writes, so it needs no lock, and there is no
-lock, thread-local, atomic or scheduler class for a program to name (`Lock`, `Atomic<Integer>`, `ThreadLocal<Integer>`
-and `Scheduler` are unknown, as any misspelt class is); naming anything in `Spite.Internal` is a compile error.
+lock, thread-local, atomic or scheduler class in the library; naming anything in `Spite.Internal` is a compile error.
 A program that starts a thread counts references with atomic operations where another thread may count them at
 the same time, and every other program keeps the plain, cheaper counts: the code around a loop that runs in bands
 counts plainly, since no band runs while it does
@@ -197,7 +204,7 @@ func fetch() {
     program.sleep(a_hundred_milliseconds)
     var file = File(".spite/documentation_report.txt")
     var read = file.read_as_string()
-    crash read
+    crash read.class == String
     text = read
 }
 ```
@@ -212,7 +219,7 @@ func FrameWaits() {
     var one_millisecond = Duration(1, 'milliseconds')
     var file = File(".spite/documentation_report.txt")
     crash file.write_string("sales are up")
-    while report.text.is_empty() {
+    while report.text.is_empty {
         frames = frames + 1
         if frames == 1 {
             report.fetch()
@@ -241,7 +248,7 @@ func read_slowly(path: String): String {
     crash file_path
     var file = File(file_path)
     var read = file.read_as_string()
-    crash read
+    crash read.class == String
     return read
 }
 ```
@@ -257,7 +264,7 @@ func FrameAnswers() {
     var one_millisecond = Duration(1, 'milliseconds')
     var file = File(".spite/documentation_answer.txt")
     crash file.write_string("forty-two")
-    while text.is_empty() {
+    while text.is_empty {
         frames = frames + 1
         if frames == 1 {
             var read = archive.read_slowly(".spite/documentation_answer.txt")

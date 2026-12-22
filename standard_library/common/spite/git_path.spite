@@ -19,21 +19,21 @@ func read(written: String) {
     _commit = ""
     _folder = ""
     var last_at = _last_at_sign(written)
-    fallback last_at
-    var written_length = written.length()
+    fallback last_at.class == Integer
+    var written_length = written.length
     var before = written.slice(0, last_at)
-    crash before
+    crash before.class == String
     var pinned = written.slice(last_at + 1, written_length)
-    crash pinned
+    crash pinned.class == String
     _repository = before
     _commit = pinned
     var slash = pinned.index_of("/")
-    fallback slash
-    var pinned_length = pinned.length()
+    fallback slash.class == Integer
+    var pinned_length = pinned.length
     var commit_part = pinned.slice(0, slash)
-    crash commit_part
+    crash commit_part.class == String
     var folder_part = pinned.slice(slash + 1, pinned_length)
-    crash folder_part
+    crash folder_part.class == String
     _commit = commit_part
     _folder = folder_part
 }
@@ -55,13 +55,13 @@ func get_has_a_repository(): Boolean {
 }
 
 func get_has_a_commit(): Boolean {
-    var length = _commit.length()
+    var length = _commit.length
     fallback length >= _shortest_commit and length <= _longest_commit
     var index = 0
     while index < length {
         var character = _commit[index]
         fallback character
-        var written = character.to_string()
+        var written: String = character
         fallback _commit_digits.contains(written)
         index = index + 1
     }
@@ -75,7 +75,7 @@ func get_stays_inside(): Boolean {
 
 func get_is_local(): Boolean {
     var index = 0
-    while index < _local_openings.count() {
+    while index < _local_openings.count {
         var opening = _local_openings[index]
         if _repository.starts_with(opening) {
             return true
@@ -91,13 +91,13 @@ func get_is_remote(): Boolean {
     }
     var segments = _repository.split("/")
     var first = segments[0]
-    crash first
+    crash first.class == String
     return first.contains(".") and not first.starts_with(".")
 }
 
 func get_is_a_url(): Boolean {
     var index = 0
-    while index < _url_openings.count() {
+    while index < _url_openings.count {
         var opening = _url_openings[index]
         if _repository.starts_with(opening) {
             return true
@@ -107,8 +107,8 @@ func get_is_a_url(): Boolean {
     return false
 }
 
-func to_string(): String {
-    if _folder.is_empty() {
+func _as_text(): String {
+    if _folder.is_empty {
         return "{_repository}@{_commit}"
     }
     return "{_repository}@{_commit}/{_folder}"
@@ -117,7 +117,7 @@ func to_string(): String {
 func _last_at_sign(text: String): Integer? {
     var found: Integer? = null
     var index = 0
-    while index < text.length() {
+    while index < text.length {
         var character = text[index]
         if character == "@" {
             found = index
@@ -128,6 +128,6 @@ func _last_at_sign(text: String): Integer? {
 }
 
 func _has_a_drive(text: String): Boolean {
-    fallback text.length() >= 2
+    fallback text.length >= 2
     return text[1] == ":"
 }

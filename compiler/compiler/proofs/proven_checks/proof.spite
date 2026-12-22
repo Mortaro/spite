@@ -26,7 +26,7 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.CheckSite) {
     entered.enter(site.owner, site.function, site.line)
     fallback proves_the_check(site)
     var answer = rule.check(context, site)
-    if answer.is_fixable() {
+    if answer.is_fixable {
         fixing.fixed_a_check(context, site)
     }
     rules.tell(context, answer)
@@ -50,7 +50,7 @@ func proves_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): 
         return proves_a_copy(site)
     }
     if site.kind == "repeated check" or site.kind == "proven divisor" {
-        crash site.check
+        crash site.check.class == String
         return true
     }
     if site.kind == "always holds" or site.kind == "decided condition" {
@@ -63,7 +63,7 @@ func proves_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): 
 }
 
 func proves_a_narrowed_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    fallback site.check
+    fallback site.check.class == String
     return not is_a_new_proof(site)
 }
 
@@ -78,7 +78,7 @@ func is_a_new_proof(site: HighIntermediaryRepresentation.Building.CheckSite): Bo
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func proves_a_read_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    fallback site.check
+    fallback site.check.class == String
     return not site.is_narrowed_outside
 }
 
@@ -89,7 +89,17 @@ func proves_a_check_of_a_plain_value(site: HighIntermediaryRepresentation.Buildi
     fallback not site.is_converted and not is_generated
     var checked_type = site.checked_type
     var is_plain = checked_type.kind == 'object' or checked_type.kind == 'union' or checked_type.kind == 'shape'
-    return is_plain and not checked_type.is_nullable
+    fallback is_plain and not checked_type.is_nullable
+    return not has_its_own_truth(checked_type)
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func has_its_own_truth(checked_type: Model.Type): Boolean {
+    var truth = context.program.class_named("Boolean")
+    fallback truth
+    var present = checked_type.present()
+    var cast = truth.conversion_from(present)
+    return cast.class == Model.FunctionModel
 }
 
 # ../../../documentation/proofs.md#a-value-proven-present-is-a-t
@@ -104,7 +114,10 @@ func proves_a_check_of_a_proven_value(site: HighIntermediaryRepresentation.Build
 }
 
 func proves_a_copy(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    crash site.source
+    crash site.source.class == String
     fallback judges_the_whole_build
-    return not kept_copies.keeps_a_value(site)
+    fallback not kept_copies.keeps_a_value(site)
+    var is_generic = not site.owner.bound_types.is_empty
+    site.holds_in_every_copy = is_generic and kept_copies.is_noted_in_every_copy(site, context.check_sites)
+    return true
 }

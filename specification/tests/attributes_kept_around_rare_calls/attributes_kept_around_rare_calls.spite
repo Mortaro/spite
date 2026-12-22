@@ -1,15 +1,20 @@
 var console = Console()
 var program = Program()
 
+var runs = List<Function<Integer, Nothing>>()
+
 var _later_limit = 50000
 
 func AttributesKeptAroundRareCalls() {
     var tally = Tally()
-    tally.count_up(1000)
+    runs.append(tally.count_up)
+    var count_up = runs[0]
+    crash count_up
+    count_up(1000)
     tally.trim(_later_limit)
-    var rare_count = tally.rare.count()
+    var rare_count = tally.rare.count
     var weight: Long? = tally.weight * 1000.0
-    crash weight
+    crash weight.class == Long
     console.print(tally.total, tally.largest, weight, tally.trims, rare_count)
     var away = accesses_away_from_calls()
     console.print("attribute accesses in the loop away from its calls:", away)
@@ -17,13 +22,13 @@ func AttributesKeptAroundRareCalls() {
 
 func accesses_away_from_calls(): Integer {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var written_path: Path? = low_path
     crash written_path
     var written = File(written_path).read_as_string()
-    crash written
+    crash written.class == String
     var lines = written.split("\n")
     var in_the_loop = false
     var was_found = false
@@ -33,7 +38,7 @@ func accesses_away_from_calls(): Integer {
     var block_first = false
     var away = 0
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         var starts_a_block = line.starts_with("  block ")
         if line.starts_with("function ") or starts_a_block {
@@ -49,10 +54,10 @@ func accesses_away_from_calls(): Integer {
             in_the_loop = line.starts_with("function AttributesKeptAroundRareCalls.Tally.count_up:")
             was_found = was_found or in_the_loop
         } else if in_the_loop {
-            if line.contains("in Tally.total") or line.contains("in Tally.weight") or line.contains("in Tally.largest") {
+            if line.contains("in AttributesKeptAroundRareCalls.Tally.") {
                 block_accesses = block_accesses + 1
             }
-            if line.contains("(") {
+            if line.contains("(") or line.contains(" = allocate ") {
                 block_calls = true
             }
             if line.contains("return") {

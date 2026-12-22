@@ -16,24 +16,18 @@ func get_size(): Integer {
     return _size
 }
 
-func to_debug(): String {
-    return "DynamicLibrary.CBuffer({_size})"
-}
-
-func _written(): Buffer {
-    crash count >= 0 and count <= _size
+func _written(): Buffer? {
+    fallback count >= 0 and count <= _size
     _bytes._take_written(count)
     return _bytes._copy_first_bytes(count)
 }
 
-func _text(): String {
-    crash count >= 0 and count <= _size
+func _text(): String? {
+    fallback count >= 0 and count <= _size
     _bytes._take_written(count)
     var length = 0
     while length < count and _bytes._read_byte_at(length) != 0 {
         length = length + 1
     }
-    var read = _bytes.read_string_at(0, length)
-    crash read
-    return read
+    return _bytes.read_string_at(0, length)
 }

@@ -27,7 +27,7 @@ func check(
     var form_index = 0
     var piece_index = 0
     var told_a_function_where_a_value_goes = false
-    while piece_index < unfit.count() and not told_a_function_where_a_value_goes {
+    while piece_index < unfit.count and not told_a_function_where_a_value_goes {
         var piece = unfit[piece_index]
         tell_the_forms_before(piece.start, form_index, found)
         form_index = forms_past(piece.start, form_index)
@@ -44,7 +44,7 @@ func check(
         piece_index = piece_index + 1
     }
     fallback not told_a_function_where_a_value_goes
-    var count = tokens.count()
+    var count = tokens.count
     tell_the_forms_before(count, form_index, found)
 }
 
@@ -52,7 +52,7 @@ func find_the_forms(path: String, namespace: String, tokens: List<AbstractSyntax
     forms = List<Diagnostics.Problem>()
     form_places = List<Integer>()
     var function_name = ""
-    var last = tokens.count() - 1
+    var last = tokens.count - 1
     var index = 0
     while index < last {
         var token = tokens[index]
@@ -60,16 +60,13 @@ func find_the_forms(path: String, namespace: String, tokens: List<AbstractSyntax
         crash next
         if token.kind == 'keyword_function' {
             function_name = declared_name(next)
-        } else if token.kind == 'keyword_fallback' and token.lexeme == "assert" {
-            var assert_words = assert_text()
-            keep_a_form(index, path, token.line, assert_words)
         } else if token.kind == 'keyword_this' and next.kind == 'dot' {
             check_a_this(path, namespace, function_name, tokens, index)
         } else if token.kind == 'keyword_load' and next.kind == 'open_parenthesis' {
-            var load_words = load_parentheses_text()
+            var load_words = load_parentheses_text
             keep_a_form(index, path, next.line, load_words)
         } else if token.kind == 'keyword_preload' and next.kind == 'open_parenthesis' {
-            var preload_words = preload_parentheses_text()
+            var preload_words = preload_parentheses_text
             keep_a_form(index, path, next.line, preload_words)
         } else if token.kind == 'name' and reserved_words.contains(token.lexeme) {
             var reserved_words_text = reserved_name_text(token.lexeme)
@@ -113,7 +110,7 @@ func check_a_this(
     var problem = Diagnostics.Problem(path, member.line, text)
     problem.class_name = namespace
     problem.function_name = function_name
-    problem.is_among_the_attributes = function_name.is_empty()
+    problem.is_among_the_attributes = function_name.is_empty
     forms.append(problem)
     form_places.append(index)
 }
@@ -125,13 +122,13 @@ func keep_a_form(index: Integer, path: String, line: Integer, text: String) {
 }
 
 func a_form_comes_first(form_index: Integer, at: Integer): Boolean {
-    fallback form_index < form_places.count()
+    fallback form_index < form_places.count
     return place_of_the_form(form_index) < at
 }
 
 func place_of_the_form(form_index: Integer): Integer {
     var place = form_places[form_index]
-    crash place
+    crash place.class == Integer
     return place
 }
 
@@ -143,7 +140,7 @@ func tell_a_form(form_index: Integer, found: List<Diagnostics.Problem>) {
 
 func tell_the_forms_before(end: Integer, form_index: Integer, found: List<Diagnostics.Problem>) {
     var index = form_index
-    while index < form_places.count() and place_of_the_form(index) < end {
+    while index < form_places.count and place_of_the_form(index) < end {
         tell_a_form(index, found)
         index = index + 1
     }
@@ -151,7 +148,7 @@ func tell_the_forms_before(end: Integer, form_index: Integer, found: List<Diagno
 
 func forms_past(end: Integer, form_index: Integer): Integer {
     var index = form_index
-    while index < form_places.count() and place_of_the_form(index) < end {
+    while index < form_places.count and place_of_the_form(index) < end {
         index = index + 1
     }
     return index
@@ -183,7 +180,7 @@ func remember_what_it_breaks(tokens: List<AbstractSyntaxTree.Tokens.Token>, piec
     fallback names_something
     var found = tokens[piece.at]
     crash found
-    fallback found.kind != 'name' and not found.lexeme.is_empty()
+    fallback found.kind != 'name' and not found.lexeme.is_empty
     misused_words.append(found.lexeme)
 }
 
@@ -191,7 +188,7 @@ func uses_a_misused_word(
     tokens: List<AbstractSyntaxTree.Tokens.Token>,
     piece: AbstractSyntaxTree.Shapes.Unfit,
 ): Boolean {
-    fallback not misused_words.is_empty()
+    fallback not misused_words.is_empty
     var index = piece.start
     while index <= piece.at {
         var token = tokens[index]
@@ -252,7 +249,7 @@ func text_of(
 ): String {
     var written = found.lexeme
     switch piece.place {
-        'declaration': return declaration_text(tokens, piece.at, found)
+        'declaration': return declaration_text(found)
         'statement': return "this 'else' follows no 'if': an 'else' comes right after the brace closing the branch it answers"
         'statement_end': return statement_end_text(tokens, piece, found)
         'generic_value': return "expected a codegen value after 'generic', as in 'generic $name', and found '{written}'"
@@ -261,8 +258,7 @@ func text_of(
         'union_name': return "a union is named in PascalCase, and found '{written}'"
         'union_member': return "a union's members are classes, as in 'Player', and found '{written}'"
         'type_name': return "a type is named in PascalCase, and found '{written}'"
-        'type_member': return "a type's members are written 'name: Type' or 'name(Type, Type): Type', and found '{written}'"
-        'shape_parameter': return shape_parameter_text(tokens, piece.at, found)
+        'type_member': return "a type's members are written 'name: Type', and found '{written}'"
         'path_name': return "expected a class name after the dot and found '{written}'"
         'member_name': return "expected a name after the dot and found '{written}'"
         'variable_name': return name_text(found, "variable", "expected the name of a variable and found '{written}'")
@@ -273,7 +269,7 @@ func text_of(
             "function",
             "a function is declared 'func name()', so a name follows 'func', and found '{written}'",
         )
-        'function_parameters': return function_parameters_text(tokens, piece.at, found)
+        'function_parameters': return "a function takes its parameters in parentheses, as in 'func name(value: Type)'"
         'parameter_name': return name_text(found, "parameter", "a parameter is declared 'name: Type', and found '{written}'")
         'parameter_colon': return parameter_colon_text(tokens, piece.at)
         'parameters_close': return "expected the closing parenthesis of the parameters and found '{written}'"
@@ -292,22 +288,9 @@ func text_of(
     }
 }
 
-func declaration_text(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    at: Integer,
-    found: AbstractSyntaxTree.Tokens.Token,
-): String {
+func declaration_text(found: AbstractSyntaxTree.Tokens.Token): String {
     if found.text == "class" {
         return "there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file"
-    }
-    if found.text == "generics" {
-        var next = tokens[at + 1]
-        crash next
-        var value = "$damage_type"
-        if next.kind == 'generic_name' {
-            value = next.text
-        }
-        return "there is no 'generics' list: a class declares each codegen value on its own line at the top of the file, like 'generic {value}'"
     }
     return "a file holds declarations and nothing else, so a statement cannot stand here"
 }
@@ -350,20 +333,6 @@ func is_a_generic_list(
     return start.kind == 'keyword_generic' and found.kind == 'comma'
 }
 
-func shape_parameter_text(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    at: Integer,
-    found: AbstractSyntaxTree.Tokens.Token,
-): String {
-    var before = tokens[at - 1]
-    crash before
-    if found.kind == 'colon' and before.kind == 'name' {
-        var first = "a shape names the types it needs, not the names they are given"
-        return "{first}: write the type alone, since a class satisfies it whatever it calls its parameters"
-    }
-    return "expected a type and found '{found.lexeme}'"
-}
-
 func name_text(found: AbstractSyntaxTree.Tokens.Token, named: String, otherwise: String): String {
     if found.kind == 'keyword_load' {
         return "'load' is a keyword and cannot name a {named}: give it a name that says what it loads, like 'load_texture'"
@@ -375,39 +344,6 @@ func name_text(found: AbstractSyntaxTree.Tokens.Token, named: String, otherwise:
         return reserved_name_text(found.lexeme)
     }
     return otherwise
-}
-
-func function_parameters_text(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    at: Integer,
-    found: AbstractSyntaxTree.Tokens.Token,
-): String {
-    if found.kind != 'less' {
-        return "a function takes its parameters in parentheses, as in 'func name(value: Type)'"
-    }
-    var name = tokens[at - 1]
-    crash name
-    var values = codegen_values_from(tokens, at)
-    var listed = values.join(", ")
-    return "a function no longer lists codegen values between '<' and '>': declare each at the top of the file on its own line ({listed}), and write 'func {name.text}(' here"
-}
-
-func codegen_values_from(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer): List<String> {
-    var opening = tokens[at]
-    crash opening
-    var values = List<String>()
-    var last = tokens.count() - 1
-    var index = at
-    var keep_going = true
-    while keep_going and index < last {
-        var token = tokens[index]
-        keep_going = token.kind != 'greater' and token.line == opening.line
-        if keep_going and token.kind == 'generic_name' {
-            values.append("'generic {token.text}'")
-        }
-        index = index + 1
-    }
-    return values
 }
 
 func parameter_colon_text(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer): String {
@@ -439,14 +375,14 @@ func value_text(
     found: AbstractSyntaxTree.Tokens.Token,
 ): String {
     var written = value_texts[found.kind]
-    if written {
+    if written.class == String {
         return written
     }
     if is_a_reserved_word(found) {
         return reserved_name_text(found.lexeme)
     }
     var shift = shift_texts[found.kind]
-    if shift and doubles_the_mark(tokens, at) {
+    if shift.class == String and doubles_the_mark(tokens, at) {
         return shift
     }
     return "expected a value and found '{found.lexeme}'"
@@ -466,15 +402,11 @@ func doubles_the_mark(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer
     return same and mark.line == before.line and mark.column == before.column + 1
 }
 
-func assert_text(): String {
-    return "'assert' is now 'fallback': it returns what the function's answer type builds with no arguments when its condition fails, so write 'fallback' with the same condition"
-}
-
-func load_parentheses_text(): String {
+func get_load_parentheses_text(): String {
     return "'load' is a keyword, not a function: write it without parentheses, 'load \"level\"'"
 }
 
-func preload_parentheses_text(): String {
+func get_preload_parentheses_text(): String {
     return "'preload' is a keyword, not a function: write it without parentheses, 'preload \"textures\"'"
 }
 
@@ -491,12 +423,11 @@ func check_a_missing_colon(
     tokens: List<AbstractSyntaxTree.Tokens.Token>,
     unfit: List<AbstractSyntaxTree.Shapes.Unfit>,
 ): Validators.Answer {
-    var piece = unfit.first()
-    fallback piece
-    fallback piece.place == 'case_colon' or piece.place == 'entry_colon'
-    fallback piece.at > 0
-    var found = tokens[piece.at]
-    var before = tokens[piece.at - 1]
+    fallback unfit.first
+    fallback unfit.first.place == 'case_colon' or unfit.first.place == 'entry_colon'
+    fallback unfit.first.at > 0
+    var found = tokens[unfit.first.at]
+    var before = tokens[unfit.first.at - 1]
     fallback found and before and found.line == before.line
     var ends = found.kind == 'close_brace' or found.kind == 'comma' or found.kind == 'end_of_file'
     fallback not ends

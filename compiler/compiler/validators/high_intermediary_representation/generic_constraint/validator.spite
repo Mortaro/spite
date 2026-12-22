@@ -2,6 +2,7 @@ func check_a_dictionary_key(
     context: HighIntermediaryRepresentation.Building.Context,
     key: Model.Type,
 ): Validators.Answer {
+    var language_names = Model.LanguageNames()
     var is_unkeyable = key.kind == 'union' or key.kind == 'shape' or key.kind == 'function'
     if is_unkeyable {
         var unkeyable_shown = context.shown(key)
@@ -14,8 +15,9 @@ func check_a_dictionary_key(
     fallback key.kind == 'object' and not key.is_nullable and key.name != "String"
     fallback context.has_a_class(key)
     var keyed = context.class_of(key)
-    var equals = keyed.function_named("equals")
+    var equals = keyed.function_named(language_names.equals_name)
     fallback equals and not equals.is_synthetic
+    fallback not is_written_for_the_class(equals)
     var shown = context.shown(key)
     return mistake(
         context,
@@ -29,7 +31,7 @@ func check_a_written_form(
     shown: String,
     reason: String,
 ): Validators.Answer {
-    fallback not reason.is_empty()
+    fallback not reason.is_empty
     var verb = "write"
     if format_class.ends_with("Reader") {
         verb = "read"
@@ -39,10 +41,35 @@ func check_a_written_form(
         handles = "{format_class} handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes"
     }
     if format_class == "JsonWriter" {
-        handles = "JsonWriter handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all answer to_json()"
+        handles = "Json(from:) handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all convert to Json"
     }
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
     return mistake(context, "{format_class} cannot {verb} '{shown}': {reason}. {handles}, {advice}")
+}
+
+# ../../../../../documentation/metaprogramming.md#constraining-what-a-generic-accepts
+func check_a_constraint(
+    path: String,
+    owner: String,
+    declared: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration,
+    wanted: Model.Type,
+): Validators.Answer {
+    fallback declared.bound
+    var names_a_type = wanted.kind == 'shape' and not wanted.is_nullable
+    fallback not names_a_type and wanted.kind != 'nothing'
+    var printer = Printers.Spite.TypePrinter(declared.bound)
+    var written = printer.text()
+    var text = not_a_type_text(declared.name, written)
+    var problem = Diagnostics.Problem(path, declared.line, text)
+    problem.class_name = owner
+    problem.is_among_the_attributes = true
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
+}
+
+func not_a_type_text(generic_name: String, written: String): String {
+    return "'{generic_name}' is constrained by '{written}', which is not a 'type': a constraint names a 'type' the class given must fit, like 'generic {generic_name}: Printable'"
 }
 
 func check_a_nullable_fit(
@@ -76,6 +103,14 @@ func check_a_filled_member(
     var present = given.present()
     fallback not constraints.is_filled(present, member)
     var shown = context.shown(given)
+    if member.is_a_value_text {
+        var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+        var missing = rules.missing_text("a value", shown)
+        return mistake(
+            context,
+            "'{shown}' does not fit type '{shape}', which '{owner}' requires of {generic_name}: {missing}",
+        )
+    }
     return mistake(
         context,
         "'{shown}' does not fit type '{shape}', which '{owner}' requires of {generic_name}: it has no function '{member.name}'",
@@ -87,12 +122,19 @@ func plain_name_of(shown: String): String {
         return shown
     }
     var parts = shown.split(".")
-    var last = parts.last()
-    crash last
+    var last = parts.last
+    crash last.class == String
     return last
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     return rules.mistake(context, text)
+}
+
+# ../../../../../documentation/functions_and_operators.md#every-class-has-equals
+func is_written_for_the_class(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    var written = Symbols.Written.Members()
+    return written.is_a_written_member(function.declaration)
 }

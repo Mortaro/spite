@@ -6,13 +6,13 @@ var _connection: WebSocket.Connection? = null
 func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean {
     crash not _connection
     var body = request.read_body_as_buffer()
-    crash request.method == "GET" and body.is_empty()
+    crash request.method == "GET" and body.is_empty
     var client = Tcp.Client()
     var connected = client.connect(address, port)
     fallback connected
     var connection = WebSocket.Connection(client._connection, true)
     var nonce = _random.random_buffer(16)
-    if not nonce {
+    if nonce.class != Buffer {
         client.close()
         return false
     }
@@ -24,12 +24,12 @@ func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean 
     var path = request.path
     var head = "GET {path} HTTP/1.1\r\nhost: {host_header}\r\nupgrade: websocket\r\nconnection: Upgrade\r\n"
     head = "{head}sec-websocket-key: {key}\r\nsec-websocket-version: 13\r\n"
-    var names = request.headers.keys()
+    var names = request.headers.keys
     var index = 0
-    while index < names.count() {
+    while index < names.count {
         var name = names[index]
         var value = request.headers[name]
-        crash value
+        crash value.class == String
         var handshake = name.starts_with("sec-websocket-") and name != "sec-websocket-protocol"
         var reserved = name == "host" or name == "upgrade" or name == "connection" or name == "content-length"
         crash not handshake and not reserved

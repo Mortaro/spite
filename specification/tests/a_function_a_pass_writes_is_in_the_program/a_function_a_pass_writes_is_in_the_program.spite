@@ -1,0 +1,112 @@
+var console = Console()
+var program = Program()
+
+var buckets = List<List<Integer>>()
+var called = List<String>()
+var written = List<String>()
+
+var _answered_by_the_machine = ["_is_held_once", "_item_held_once"]
+var _answered_by_the_class_held = ["Console.Printable.value_text"]
+var _bucket_count = 3
+var _mark = "$made"
+
+func AFunctionAPassWritesIsInTheProgram() {
+    var joined = _joined(3)
+    console.print(joined)
+    _fill(6)
+    _fill(9)
+    console.print(buckets)
+    _note_the_functions()
+    var grows = called.any(_grows_a_text)
+    var renews = called.any(_renews_lists)
+    console.print("a pass wrote what grows a text:", grows)
+    console.print("a pass wrote what renews the lists:", renews)
+    called.each(_tell_when_it_is_missing)
+    console.print("told every function that is missing")
+}
+
+func _joined(count: Integer): String {
+    var text = ""
+    var index = 0
+    while index < count {
+        text = "{text}{index * 10};"
+        index = index + 1
+    }
+    return text
+}
+
+func _fill(until: Integer) {
+    buckets.clear()
+    var made = 0
+    while made < _bucket_count {
+        var bucket = List<Integer>()
+        buckets.append(bucket)
+        made = made + 1
+    }
+    var value = 0
+    while value < until {
+        var chosen = buckets[value % _bucket_count]
+        crash chosen.class == List<Integer>
+        chosen.append(value)
+        value = value + 1
+    }
+}
+
+func _note_the_functions() {
+    var lines = _high_ir().split("\n")
+    lines.each(_note_a_line)
+}
+
+func _note_a_line(line: String) {
+    var pieces = line.split(_mark)
+    var index = 0
+    while index < pieces.count - 1 {
+        var after = pieces[index + 1]
+        if after.class == String and after.starts_with("(") {
+            _note_a_name(pieces[index])
+        }
+        index = index + 1
+    }
+}
+
+func _note_a_name(before: String) {
+    var name = before.split(" ").last
+    crash name.class == String
+    var own = name.split("(").last
+    crash own.class == String
+    if before == "function {own}" {
+        written.append(own)
+    } else {
+        called.append(own)
+    }
+}
+
+func _tell_when_it_is_missing(name: String) {
+    var own_name = name.split(".").last
+    crash own_name.class == String
+    fallback not _answered_by_the_machine.contains(own_name) and not written.contains(name)
+    fallback not _answered_by_the_class_held.contains(name)
+    console.print("called and not in the program:", name)
+}
+
+func _grows_a_text(name: String): Boolean {
+    return name.ends_with("._ready_to_grow")
+}
+
+func _renews_lists(name: String): Boolean {
+    return name.ends_with("._renew_lists")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

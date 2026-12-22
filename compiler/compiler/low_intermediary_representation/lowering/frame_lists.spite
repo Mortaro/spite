@@ -16,7 +16,7 @@ func lower_a_frame_list(declare: HighIntermediaryRepresentation.Statements.Decla
     var source = declare.value
     if source.class == HighIntermediaryRepresentation.Values.LocalRead {
         var room = state.locals[source.name]
-        crash room
+        crash room.class == Integer
         state.locals[declare.name] = room
         return
     }
@@ -45,9 +45,10 @@ func frame_element_of(list_type: Model.Type): Model.Type {
 }
 
 func fills_a_frame_list(value: Compiler.Value?): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var receiver = value.receiver
-        if receiver.class == HighIntermediaryRepresentation.Values.LocalRead and value.function.name == "append" {
+        if receiver.class == HighIntermediaryRepresentation.Values.LocalRead and value.function.name == library_members.list_append {
             return fill_a_frame_list(value, receiver)
         }
     }
@@ -61,9 +62,9 @@ func fill_a_frame_list(
     var lowering = FunctionLowering(state)
     fallback state.frame_list_filled.contains(receiver.name)
     var filled = state.frame_list_filled[receiver.name]
-    crash filled
+    crash filled.class == Integer
     var room = state.locals[receiver.name]
-    crash room
+    crash room.class == Integer
     var item = call.arguments[0]
     crash item
     var stored_value = lowering.lower_value(item)
@@ -87,7 +88,7 @@ func fill_a_frame_list(
 func frame_list_count_of(value: Compiler.Value?): Integer {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var count = state.frame_list_counts[value.name]
-        if count {
+        if count.class == Integer {
             return count
         }
     }
@@ -105,7 +106,7 @@ func note_the_slot_appends(high: HighIntermediaryRepresentation.HighFunction) {
 func find_slot_appends_in(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         find_slot_appends_inside(statement)
         var next = block.statements[index + 1]
@@ -145,13 +146,14 @@ func find_slot_appends_in_an_if(branch: HighIntermediaryRepresentation.Statement
 }
 
 func note_a_slot_append(statement: Compiler.Statement, next: Compiler.Statement) {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.hides == ""
     fallback not state.reassigned_names.contains(statement.name)
     var made = statement.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.constructor
     fallback next.class == HighIntermediaryRepresentation.Statements.Evaluate
     var appended = next.value
-    fallback appended.class == HighIntermediaryRepresentation.Values.Call and appended.function.name == "append"
+    fallback appended.class == HighIntermediaryRepresentation.Values.Call and appended.function.name == library_members.list_append
     fallback appended.receiver
     var list_key = appended.receiver.value_type.name
     fallback state.layout.inline_stride_of(list_key) > 0 and appended.function.owner == list_key
@@ -270,32 +272,28 @@ func fill_the_slot(slot: Integer, made: HighIntermediaryRepresentation.Values.Ma
     if state.layout.has_a_class_word(class_key) {
         var class_id = state.layout.class_id_of(class_key)
         var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(slot, 0, id_register, 'bits_64', "", false)
+        var stored_id = state.program.class_word_write(slot, id_register)
         lowering.emit(stored_id)
     }
     var count = lowering.constant(state.layout.immortal_count)
     var stored_count = LowIntermediaryRepresentation.Instructions.Store(slot, 8, count, 'bits_64', "", false)
     lowering.emit(stored_count)
-    var defaults_key = "{class_key}._attribute_defaults"
-    if not made.trimmed_defaults_key.is_empty() {
-        defaults_key = "{made.trimmed_defaults_key}$defaults"
-    } else if made.constructor {
-        var constructor_key = made.constructor.key()
-        if state.trimmed_keys.contains(constructor_key) {
-            defaults_key = "{constructor_key}$defaults"
-        } else {
-            values.expect_slots_with_defaults(constructor_key)
+    if not made.constructor {
+        var defaults_key = "{class_key}._attribute_defaults"
+        if not made.trimmed_defaults_key.is_empty {
+            defaults_key = "{made.trimmed_defaults_key}$defaults"
         }
+        var arguments = List<Integer>()
+        arguments.append(slot)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
+        lowering.emit(defaults)
     }
-    var arguments = List<Integer>()
-    arguments.append(slot)
-    var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
-    lowering.emit(defaults)
     values.call_the_constructor(slot, made)
 }
 
 func ends_a_slot_append(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == "append" {
+    var library_members = Symbols.LibraryMembers()
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == library_members.list_append {
         return counts_a_slot(value)
     }
     return false
@@ -311,6 +309,7 @@ func counts_a_slot(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 }
 
 func count_the_slot_in(call: HighIntermediaryRepresentation.Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     crash call.receiver
@@ -322,7 +321,7 @@ func count_the_slot_in(call: HighIntermediaryRepresentation.Values.Call) {
     var grown = lowering.new_register()
     var added = LowIntermediaryRepresentation.Instructions.Arithmetic(grown, 'add', length, one, 'bits_64', true, false)
     lowering.emit(added)
-    var attribute = owner.attribute_named("_length")
+    var attribute = owner.attribute_named(library_members.length)
     crash attribute
     var offset = state.layout.offset_of(attribute)
     var stored = LowIntermediaryRepresentation.Instructions.Store(

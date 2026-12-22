@@ -33,7 +33,7 @@ func count_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 func count_a_block(block: HighIntermediaryRepresentation.Statements.Block?, is_defaults: Boolean) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         count_a_statement(statement, is_defaults)
         index = index + 1
@@ -64,7 +64,7 @@ func count_an_attribute_write(
     var key = "{written.attribute.owner}.{written.attribute.name}"
     var before = writes[key]
     var counted = 1
-    if before {
+    if before.class == Integer {
         counted = before + 1
     }
     writes[key] = counted
@@ -114,8 +114,6 @@ func count_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: count_an_attribute_read(value)
         HighIntermediaryRepresentation.Values.Call: count_a_call(value)
         HighIntermediaryRepresentation.Values.Conversion: count_a_conversion(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: count_an_enum_from_text(value)
-        HighIntermediaryRepresentation.Values.EnumText: count_an_enum_text(value)
         HighIntermediaryRepresentation.Values.ForeignCall: count_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: count_a_value_in_a_chain(value)
         HighIntermediaryRepresentation.Values.MakeObject: count_a_made_object(value)
@@ -149,7 +147,7 @@ func count_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.M
         next = count_a_value_left_link_of(lowest)
     }
     count_a_value(lowest.left)
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         crash link
@@ -186,14 +184,6 @@ func count_a_class_test(test: HighIntermediaryRepresentation.Values.Class.Member
     count_a_value(test.tested)
 }
 
-func count_an_enum_from_text(read: HighIntermediaryRepresentation.Values.EnumFromText) {
-    count_a_value(read.text)
-}
-
-func count_an_enum_text(read: HighIntermediaryRepresentation.Values.EnumText) {
-    count_a_value(read.number)
-}
-
 func count_a_negation(negation: HighIntermediaryRepresentation.Values.Negation) {
     count_a_value(negation.negated)
 }
@@ -219,7 +209,7 @@ func count_an_attribute_read(read: HighIntermediaryRepresentation.Values.Attribu
     var key = "{read.attribute.owner}.{read.attribute.name}"
     var before = reads[key]
     var counted = 1
-    if before {
+    if before.class == Integer {
         counted = before + 1
     }
     reads[key] = counted
@@ -235,7 +225,7 @@ func count_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
     var before = calls[key]
     var counted = 1
-    if before {
+    if before.class == Integer {
         counted = before + 1
     }
     calls[key] = counted
@@ -269,7 +259,7 @@ func find_the_walks(function: HighIntermediaryRepresentation.HighFunction) {
 func find_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?, owner: String) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         find_in_a_statement(block, index, statement, owner)
         index = index + 1
@@ -329,7 +319,7 @@ func walk_of(
     owner: String,
 ): HighIntermediaryRepresentation.SetupListWalk? {
     var counter = counter_of(loop.condition, owner)
-    fallback not counter.is_empty() and loop.body.statements.count() == 3
+    fallback not counter.is_empty and loop.body.statements.count == 3
     var before = block.statements[index - 1]
     crash before
     fallback starts_at_zero(before, counter)
@@ -346,7 +336,7 @@ func walk_of(
 }
 
 func counter_of(condition: Compiler.Value?, owner: String): String {
-    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation and condition.operator == 'less' and reads_a_list_of(condition.right, owner, "count") {
+    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation and condition.operator == 'less' and reads_a_list_of(condition.right, owner, "get_count") {
         return local_name_of(condition.left)
     }
     return ""
@@ -433,7 +423,7 @@ func reads_the_same_list(value: Compiler.Value?, walk: HighIntermediaryRepresent
 }
 
 func reads_the_counter(value: Compiler.Value?, name: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.count() == 1 {
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.count == 1 {
         var argument = value.arguments[0]
         return argument.class == HighIntermediaryRepresentation.Values.LocalRead and argument.name == name
     }
@@ -473,10 +463,10 @@ func is_a_shape_call_through(
     var receiver = local_name_of(value.receiver)
     var is_plain = receiver == walk.item_name
     var index = 0
-    while index < value.arguments.count() {
+    while index < value.arguments.count {
         var argument = value.arguments[index]
         var name = local_name_of(argument)
-        if name.is_empty() or name == walk.index_name or name == walk.item_name {
+        if name.is_empty or name == walk.index_name or name == walk.item_name {
             is_plain = false
         }
         index = index + 1
@@ -487,10 +477,10 @@ func is_a_shape_call_through(
 func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
     var key = "{walk.attribute.owner}.{walk.attribute.name}"
     var made = made_by_the_setup(walk.attribute)
-    fallback made
+    fallback made.class == List<Compiler.Model.Type>
     var loops = 0
     var index = 0
-    while index < walks.count() {
+    while index < walks.count {
         var other = walks[index]
         if other.attribute.owner == walk.attribute.owner and other.attribute.name == walk.attribute.name {
             loops = loops + 1
@@ -498,7 +488,7 @@ func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
         index = index + 1
     }
     var read_count = reads[key]
-    crash read_count
+    crash read_count.class == Integer
     fallback read_count == 1 + 2 * loops and not writes.contains(key) and not shaped_names.contains(walk.attribute.name)
     walk.made = made
     high.setup_list_walks.append(walk)
@@ -511,7 +501,7 @@ func made_by_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
     }
     studied[key] = true
     var made = follow_the_setup(attribute)
-    if made {
+    if made.class == List<Compiler.Model.Type> {
         made_lists[key] = made
     }
     return made
@@ -519,7 +509,7 @@ func made_by_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
 
 func follow_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
     adder = adder_of(attribute)
-    fallback not adder.is_empty()
+    fallback not adder.is_empty
     var setup = setup_of(attribute.owner)
     fallback setup
     chain_calls = Dictionary<String, Integer>()
@@ -535,7 +525,7 @@ func follow_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
 func adder_of(attribute: Model.AttributeModel): String {
     var found = ""
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.owner == attribute.owner and adds_to(function, attribute) {
             found = function.function.key()
@@ -546,10 +536,10 @@ func adder_of(attribute: Model.AttributeModel): String {
 }
 
 func adds_to(function: HighIntermediaryRepresentation.HighFunction, attribute: Model.AttributeModel): Boolean {
-    fallback function.function.parameters.count() == 1
+    fallback function.function.parameters.count == 1
     var parameter = function.function.parameters[0]
     var index = 0
-    while index < function.body.statements.count() {
+    while index < function.body.statements.count {
         var statement = function.body.statements[index]
         if appends_the_parameter(statement, attribute, parameter.name) {
             return true
@@ -564,7 +554,7 @@ func appends_the_parameter(statement: Compiler.Statement, attribute: Model.Attri
 }
 
 func is_an_append_of(value: Compiler.Value?, attribute: Model.AttributeModel, name: String): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.count() == 1 and reads_a_list_of(value, attribute.owner, "append") {
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.count == 1 and reads_a_list_of(value, attribute.owner, "append") {
         var argument = value.arguments[0]
         var appended = local_name_of(argument)
         return appended == name and names_the_attribute(value, attribute)
@@ -582,7 +572,7 @@ func setup_of(owner: String): HighIntermediaryRepresentation.HighFunction? {
     var found: HighIntermediaryRepresentation.HighFunction? = null
     var count = 0
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.owner == owner and function.function.is_a_constructor() {
             found = function
@@ -596,7 +586,7 @@ func setup_of(owner: String): HighIntermediaryRepresentation.HighFunction? {
 
 func function_keyed(key: String): HighIntermediaryRepresentation.HighFunction? {
     var index = 0
-    while index < high.built_functions.count() {
+    while index < high.built_functions.count {
         var function = high.built_functions[index]
         if function.function.key() == key {
             return function
@@ -619,12 +609,12 @@ func follow_a_function(function: HighIntermediaryRepresentation.HighFunction, ma
     }
     var locals = Dictionary<String, Model.Type>()
     var index = 0
-    while index < function.body.statements.count() and is_followed {
+    while index < function.body.statements.count and is_followed {
         var statement = function.body.statements[index]
         follow_a_statement(function.function.owner, statement, locals, made, counts_its_calls)
         index = index + 1
     }
-    crash chain_keys.remove_last()
+    crash chain_keys.remove_last().class == String
 }
 
 func follow_a_statement(
@@ -698,7 +688,7 @@ func follow_an_own_call(
         return
     }
     var called = function_keyed(key)
-    if not called or not call.arguments.is_empty() or called.function.is_a_constructor() {
+    if not called or not call.arguments.is_empty or called.function.is_a_constructor() {
         is_followed = false
         return
     }
@@ -708,7 +698,7 @@ func follow_an_own_call(
 func note_a_chain_call(key: String) {
     var before = chain_calls[key]
     var counted = 1
-    if before {
+    if before.class == Integer {
         counted = before + 1
     }
     chain_calls[key] = counted
@@ -740,9 +730,9 @@ func handed_name_of(value: Compiler.Value): String {
 func is_called_only_by_the_setup(setup: HighIntermediaryRepresentation.HighFunction): Boolean {
     fallback not valued.contains(adder)
     var is_only = true
-    var keys = chain_calls.keys()
+    var keys = chain_calls.keys
     var index = 0
-    while index < keys.count() {
+    while index < keys.count {
         var key = keys[index]
         var in_the_chain = chain_calls[key]
         var everywhere = calls[key]

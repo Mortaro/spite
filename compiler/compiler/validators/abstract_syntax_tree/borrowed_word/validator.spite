@@ -1,14 +1,14 @@
 var messages = {
     "for": "Spite has no 'for': Spite has only the 'while' loop. Write 'while', or the member templates 'each_<member>()', 'map_<member>()' and 'filter_<member>()'"
     "foreach": "Spite has no 'foreach': Spite has only the 'while' loop. Write 'while', or the member templates 'each_<member>()' and 'filter_<member>()'"
-    "do": "Spite has no 'do': an 'if' on a value that may be null narrows it in place, 'if value \{ ... } else \{ ... }', and inside the block 'value' is the value itself"
+    "do": "Spite has no 'do': an 'if' on a value that may be null narrows it in place, 'if value.class == T \{ ... } else \{ ... }', and inside the block 'value' is the value itself"
     "elif": "Spite writes 'else if'"
     "let": "Spite has no 'let': a variable is declared 'var name = value'"
     "const": "Spite has no 'const': every variable is declared 'var name = value' and may be written again"
     "new": "there is no 'new' in Spite: a class is made by calling its own name, like 'Creature(\"rat\")'"
     "self": "Spite has no 'self': a class reads its own attributes and calls its own functions by name"
     "nil": "'nil' is not a value in Spite: write 'null'"
-    "none": "'none' cannot name a variable, because Spite reads the word as a mistake anywhere it is used: the empty value is written 'null'"
+    "none": "'none' is not a value in Spite: write 'null'"
     "undefined": "'undefined' is not a value in Spite: every function answers, or it answers 'T?' and is narrowed"
     "import": "there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders"
     "require": "there are no imports: 'load \"folder\"' inside a function brings a folder into the program, and every class is named by its folders"
@@ -48,6 +48,7 @@ var declaration_keywords: List<AbstractSyntaxTree.Tokens.Token.Kind> = [
     'keyword_generic'
     'keyword_singleton'
 ]
+var declared_words = List<String>()
 var line_break = 10
 var number_sign = 35
 var quotation_mark = 34
@@ -70,7 +71,7 @@ func check(
     crash token
     var word = token.lexeme
     var message = messages[word]
-    fallback message
+    fallback message.class == String and not declared_words.contains(word)
     var previous: AbstractSyntaxTree.Tokens.Token? = null
     if index > 0 {
         previous = tokens[index - 1]
@@ -80,6 +81,35 @@ func check(
     fallback not reads_as_a_name(word, token.line, previous, following_code)
     var problem = Diagnostics.Problem(path, token.line, message)
     found.append(problem)
+}
+
+# ../../../../../documentation/classes_and_files.md#names
+func note_the_declared_words(tokens: List<AbstractSyntaxTree.Tokens.Token>) {
+    declared_words = List<String>()
+    var in_a_heading = false
+    var index = 0
+    while index + 1 < tokens.count {
+        var token = tokens[index]
+        var next = tokens[index + 1]
+        if token.kind == 'keyword_function' {
+            in_a_heading = true
+        } else if token.kind == 'open_brace' {
+            in_a_heading = false
+        }
+        var is_named = token.kind == 'keyword_function' or token.kind == 'keyword_variable'
+        if is_named and next.kind == 'name' {
+            note_a_word(next.lexeme)
+        } else if in_a_heading and token.kind == 'name' and next.kind == 'colon' {
+            note_a_word(token.lexeme)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_word(word: String) {
+    if messages.contains(word) {
+        declared_words.append(word)
+    }
 }
 
 func code_after(
@@ -92,6 +122,10 @@ func code_after(
     var next = tokens[index + 1]
     crash next
     var shares_the_line = next.line == token.line and next.kind != 'end_of_file'
+    var joins_a_value = next.kind == 'and' or next.kind == 'or'
+    if shares_the_line and joins_a_value {
+        return line_break
+    }
     if shares_the_line {
         return first_code_of(next)
     }
@@ -113,7 +147,7 @@ func first_code_of(token: AbstractSyntaxTree.Tokens.Token): Integer {
 
 func has_a_comment_on(comments: List<AbstractSyntaxTree.Shapes.Comment>, line: Integer): Boolean {
     var index = 0
-    while index < comments.count() {
+    while index < comments.count {
         var comment = comments[index]
         if comment.line == line {
             return true
@@ -130,10 +164,8 @@ func reads_as_a_name(
     following_code: Integer,
 ): Boolean {
     if statement_words.contains(word) {
-        var names_a_variable = follows_a_variable_keyword(previous)
         var takes_what_follows = its_bracket_follows(word, following_code) or its_folder_follows(word, following_code)
-        var stands_as_a_name = not starts_a_name(following_code) and not takes_what_follows
-        return names_a_variable or stands_as_a_name
+        return not starts_a_name(following_code) and not takes_what_follows
     }
     var is_a_loop_word = word == "break" or word == "continue"
     return is_a_loop_word and not stands_alone(line, previous, following_code)
@@ -142,11 +174,6 @@ func reads_as_a_name(
 func follows_a_dot(previous: AbstractSyntaxTree.Tokens.Token?): Boolean {
     fallback previous
     return previous.kind == 'dot'
-}
-
-func follows_a_variable_keyword(previous: AbstractSyntaxTree.Tokens.Token?): Boolean {
-    fallback previous
-    return previous.kind == 'keyword_variable'
 }
 
 func starts_a_name(code: Integer): Boolean {
@@ -172,6 +199,7 @@ func check_a_load(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer)
     var answer = Validators.Answer()
     var token = tokens[index]
     crash token
+    fallback not declared_words.contains(token.lexeme)
     if token.kind == 'name' and load_words.contains(token.lexeme) and is_a_load_line(tokens, index) {
         var folder = tokens[index + 1]
         crash folder
@@ -247,12 +275,12 @@ func check_a_word(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer)
     crash next
     var written = written_for[token.lexeme]
     fallback token.kind == 'name'
-    fallback written
+    fallback written.class == String
     var previous: AbstractSyntaxTree.Tokens.Token? = null
     if index > 0 {
         previous = tokens[index - 1]
     }
-    fallback not follows_a_dot(previous) and not follows_a_variable_keyword(previous)
+    fallback not follows_a_dot(previous) and not declared_words.contains(token.lexeme)
     var answer = Validators.Answer()
     if has_its_one_meaning(tokens, index, previous) {
         answer.fix = "write '{written}' for '{token.lexeme}'"

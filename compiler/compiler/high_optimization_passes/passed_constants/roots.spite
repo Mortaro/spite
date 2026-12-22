@@ -4,8 +4,6 @@ var scalars = Model.Scalars()
 
 var named_by_the_compiler = [
     "drop"
-    "to_string"
-    "to_debug"
     "deep_copy"
     "equals"
     "_read_value"
@@ -13,6 +11,7 @@ var named_by_the_compiler = [
     "_attribute_defaults"
     "_held_back"
 ]
+var language_names = Model.LanguageNames()
 var machinery_classes = ["String", "Buffer", "Program", "Path", "ForeignCallback", "Duration"]
 var classes_called_where_they_are_seen = ["String", "Buffer", "Path", "ForeignCallback"]
 var functions_the_compiler_calls_by_name = [
@@ -31,7 +30,11 @@ var beginnings_the_compiler_calls_by_name = ["_read_", "_write_", "_preloaded"]
 
 # ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func is_called_by_its_name(function: Model.FunctionModel): Boolean {
-    return named_by_the_compiler.contains(function.name) or is_machinery(function.owner)
+    return is_named_by_the_compiler(function.name) or is_machinery(function.owner)
+}
+
+func is_named_by_the_compiler(name: String): Boolean {
+    return named_by_the_compiler.contains(name) or name == language_names.value_text
 }
 
 func is_machinery(owner: String): Boolean {
@@ -44,10 +47,10 @@ func is_machinery(owner: String): Boolean {
 # ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func is_called_where_it_is_seen(function: Model.FunctionModel): Boolean {
     fallback classes_called_where_they_are_seen.contains(function.owner)
-    fallback not named_by_the_compiler.contains(function.name)
+    fallback not is_named_by_the_compiler(function.name)
     fallback not functions_the_compiler_calls_by_name.contains(function.name)
     var index = 0
-    while index < beginnings_the_compiler_calls_by_name.count() {
+    while index < beginnings_the_compiler_calls_by_name.count {
         var beginning = beginnings_the_compiler_calls_by_name[index]
         fallback not function.name.starts_with(beginning)
         index = index + 1

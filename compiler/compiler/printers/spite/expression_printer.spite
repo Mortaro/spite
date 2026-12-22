@@ -44,7 +44,7 @@ func expression_text(expression: Compiler.Expression?, outer: Integer): String {
 
 func identifier_text(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
     var shown = shown_names[identifier.name]
-    if shown {
+    if shown.class == String {
         return shown
     }
     var types = generic_text(identifier.generic_arguments)
@@ -56,7 +56,7 @@ func literal_text(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpressi
         return "'{literal.text}'"
     }
     var is_a_number = literal.kind == 'integer_literal' or literal.kind == 'decimal_literal'
-    if keeps_the_spelling and is_a_number and not literal.written.is_empty() {
+    if keeps_the_spelling and is_a_number and not literal.written.is_empty {
         return literal.written
     }
     return literal.text
@@ -112,7 +112,7 @@ func callee_text(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): St
 }
 
 func generic_text(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>): String {
-    fallback not arguments.is_empty()
+    fallback not arguments.is_empty
     var outer = written_parts
     written_parts = List<String>()
     arguments.each(write_generic_argument)
@@ -154,12 +154,12 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     var lowest_left = expression_text(lowest.left, lowest_rank)
     var openings = List<String>()
     var parts = [lowest_left]
-    var index = links.count() - 1
+    var index = links.count - 1
     while index >= 0 {
         var link = links[index]
         var link_outer = outers[index]
         crash link
-        crash link_outer
+        crash link_outer.class == Integer
         var own = rank_of(link.operator)
         var right = expression_text(link.right, own + 1)
         var operator = operator_text(link.operator)
@@ -180,6 +180,8 @@ func left_link_of(
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback not left.is_a_type_test
+    fallback not replacements.replacement_of(left)
     return left
 }
 

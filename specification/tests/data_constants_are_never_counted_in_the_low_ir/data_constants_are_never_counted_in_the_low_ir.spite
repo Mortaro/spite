@@ -58,13 +58,13 @@ func written_copy(): String {
 
 func read_the_low_ir() {
     var path = program.executable_path()
-    crash path
+    crash path.class == String
     var stem = path.replace(".exe", "")
     var low_path = "{stem}.low_ir.txt"
     var text_path: Path? = low_path
     crash text_path
     var text = File(text_path).read_as_string()
-    crash text
+    crash text.class == String
     written = text
 }
 
@@ -74,7 +74,7 @@ func constants_in_this_class(): Integer {
     var inside = false
     var was_found = false
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             inside = line.starts_with("function DataConstantsAreNeverCountedInTheLowIr.")
@@ -93,7 +93,7 @@ func counted_constants(): Integer {
     var counted = 0
     var start = 0
     var index = 0
-    while index < lines.count() {
+    while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             counted = counted + counted_in(lines, start, index)
@@ -107,26 +107,26 @@ func counted_constants(): Integer {
 
 func counted_in(lines: List<String>, start: Integer, end: Integer): Integer {
     var heading = lines[start]
-    crash heading
+    crash heading.class == String
     fallback heading.starts_with("function DataConstantsAreNeverCountedInTheLowIr.")
     var constants = List<String>()
     var others = List<String>()
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line
+        crash line.class == String
         var defined = defined_register(line)
         var is_an_address = line.contains(" = address of data ")
         if is_an_address {
             constants.append(defined)
-        } else if not defined.is_empty() {
+        } else if not defined.is_empty {
             others.append(defined)
         }
         index = index + 1
     }
     var counted = 0
     var constant_index = 0
-    while constant_index < constants.count() {
+    while constant_index < constants.count {
         var constant = constants[constant_index]
         if not others.contains(constant) {
             counted = counted + updates_of(lines, start, end, constant)
@@ -137,16 +137,16 @@ func counted_in(lines: List<String>, start: Integer, end: Integer): Integer {
 }
 
 func defined_register(line: String): String {
-    var trimmed = line.trim()
+    var trimmed = line.trimmed
     fallback trimmed.starts_with("r")
     var equals = trimmed.index_of(" = ")
-    fallback equals
+    fallback equals.class == Integer
     var named = trimmed.slice(0, equals)
-    crash named
+    crash named.class == String
     var comma = named.index_of(",")
-    if comma {
+    if comma.class == Integer {
         var first = named.slice(0, comma)
-        crash first
+        crash first.class == String
         return first
     }
     return named
@@ -159,8 +159,8 @@ func updates_of(lines: List<String>, start: Integer, end: Integer, register: Str
     var index = start + 1
     while index < end {
         var line = lines[index]
-        crash line
-        var trimmed = line.trim()
+        crash line.class == String
+        var trimmed = line.trimmed
         if trimmed.starts_with(retained) or line.contains(counted_at) {
             found = found + 1
         }

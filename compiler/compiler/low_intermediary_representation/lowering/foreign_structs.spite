@@ -18,11 +18,12 @@ func is_a_struct(argument: Compiler.Value): Boolean {
 }
 
 func is_a_number_list(argument: Compiler.Value): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var argument_type = argument.value_type
     fallback argument_type.kind == 'object' and argument_type.name != "String" and argument_type.name != "Buffer"
     var model = lowering.state.layout.program.class_named(argument_type.name)
     crash model
-    var buffer_attribute = model.attribute_named("_buffer")
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     if buffer_attribute {
         return true
     }
@@ -40,7 +41,7 @@ func offsets_of(shape: Model.ShapeModel): List<Integer> {
     var offsets = List<Integer>()
     var offset = 0
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         if member.is_an_attribute {
@@ -57,7 +58,7 @@ func offsets_of(shape: Model.ShapeModel): List<Integer> {
 func size_of(shape: Model.ShapeModel): Integer {
     var offset = 0
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         if member.is_an_attribute {
@@ -82,7 +83,7 @@ func padded(offset: Integer, alignment: Integer): Integer {
 func widest_of(shape: Model.ShapeModel): Integer {
     var widest = 1
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         if member.is_an_attribute {
@@ -132,7 +133,7 @@ func c_held_of(held: Model.Type): Model.AttributeModel? {
     fallback held.kind == 'object' and held.name.starts_with("DynamicLibrary.")
     var model = lowering.state.layout.program.class_named(held.name)
     fallback model
-    return model.held_by_c()
+    return model.held_by_c
 }
 
 func struct_of(argument: Compiler.Value): Integer {
@@ -238,11 +239,11 @@ func write_the_fields(holder: Compiler.Value, room: Integer, base: Integer) {
     var offsets = offsets_of(shape)
     var place = 0
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         if member.is_an_attribute {
             var offset = offsets[place]
-            crash offset
+            crash offset.class == Integer
             write_a_field(holder, shape, member, room, base + offset)
             place = place + 1
         }
@@ -293,12 +294,13 @@ func pointer_of_a_field(held: Compiler.Value): Integer {
 }
 
 func storage_of_a_list(argument: Compiler.Value): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering_counting = Counting(lowering.state)
     var list = lowering.lower_value(argument)
     lowering_counting.release_later(list, argument.value_type)
     var model = lowering.state.layout.program.class_named(argument.value_type.name)
     crash model
-    var buffer_attribute = model.attribute_named("_buffer")
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = lowering.state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()
@@ -317,18 +319,18 @@ func storage_of_a_list(argument: Compiler.Value): Integer {
 
 func written_back() {
     var index = 0
-    while index < passed.count() {
+    while index < passed.count {
         var argument = passed[index]
         var room = rooms[index]
-        crash room
+        crash room.class == Integer
         write_back(argument, room)
         index = index + 1
     }
     var maybe_index = 0
-    while maybe_index < maybe_passed.count() {
+    while maybe_index < maybe_passed.count {
         var maybe_argument = maybe_passed[maybe_index]
         var address = maybe_rooms[maybe_index]
-        crash address
+        crash address.class == Integer
         written_back_unless_null(maybe_argument, address)
         maybe_index = maybe_index + 1
     }
@@ -373,12 +375,12 @@ func read_the_fields(holder: Compiler.Value, object: Integer, room: Integer, bas
     var offsets = offsets_of(shape)
     var place = 0
     var index = 0
-    while index < shape.members.count() {
+    while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
         if member.is_an_attribute {
             var offset = offsets[place]
-            crash offset
+            crash offset.class == Integer
             if member.answer.kind == 'scalar' {
                 read_a_field(shape, member, object, room, base + offset)
             } else if is_inline(member.answer) {

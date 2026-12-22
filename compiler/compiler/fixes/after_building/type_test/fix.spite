@@ -29,8 +29,8 @@ func fixed_a_statement(
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: statement.value = fixed(context, values, statement.value)
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: statement.value = fixed(context, values, statement.value)
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: statement.value = fixed(context, values, statement.value)
-        AbstractSyntaxTree.Shapes.Statements.WhileStatement: statement.condition = fixed(context, values, statement.condition)
-        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: statement.condition = fixed(context, values, statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: statement.condition = fixed_a_condition(context, values, statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: statement.condition = fixed_a_condition(context, values, statement.condition)
         AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
         AbstractSyntaxTree.Shapes.Statements.IfStatement: return
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return
@@ -40,6 +40,17 @@ func fixed_a_statement(
     }
 }
 
+# ../../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func fixed_a_condition(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    condition: Compiler.Expression?,
+): Compiler.Expression? {
+    var condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(context, values)
+    var written = condition_links.written_form(condition)
+    return fixed(context, values, written)
+}
+
 func fixed_a_binary(
     context: HighIntermediaryRepresentation.Building.Context,
     values: HighIntermediaryRepresentation.Building.Values,
@@ -47,7 +58,9 @@ func fixed_a_binary(
 ): Compiler.Expression {
     if binary.operator == 'and' or binary.operator == 'or' {
         binary.left = fixed(context, values, binary.left)
+        narrow_by_the_left(context, binary)
         binary.right = fixed(context, values, binary.right)
+        context.scope.leave()
         return binary
     }
     context.note_a_built_comparison(binary)
@@ -55,8 +68,11 @@ func fixed_a_binary(
     if not operators.is_a_class_test(binary) {
         return binary
     }
+    if asks_presence_behind_its_links(context, values, operators, binary) {
+        return binary
+    }
     var known = rule.check_a_known_class_compared(context, binary, values)
-    if known.is_fixable() {
+    if known.is_fixable {
         var known_tree = sites.tree_of_known_code(context)
         crash known_tree
         return rewritten_in(context, known_tree, binary)
@@ -73,12 +89,62 @@ func fixed_a_binary(
     var type_arguments = values.type_arguments_of(binary.right)
     var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
     var answer = rule.check_a_type_compared(context, binary, member, values)
-    if not answer.is_fixable() {
+    if not answer.is_fixable {
         return binary
     }
     var tree = sites.tree_of_known_code(context)
     crash tree
     return rewritten_in(context, tree, binary)
+}
+
+# ../../../../../documentation/control_flow.md#the-left-of-and-is-there-for-the-right
+func narrow_by_the_left(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var facts_state = HighIntermediaryRepresentation.Building.StatementsState()
+    facts_state.start_from(context)
+    var facts = HighIntermediaryRepresentation.Building.Statements(facts_state)
+    facts.narrow_by_the_left(binary)
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func asks_presence_behind_its_links(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    operators: HighIntermediaryRepresentation.Building.Operators,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    var condition_links = HighIntermediaryRepresentation.Building.ConditionLinks(context, values)
+    var kept = context.pending
+    context.pending = List<Compiler.Statement>()
+    condition_links.enter_the_links_of(binary)
+    var asks = asks_presence(context, values, operators, binary)
+    context.scope.leave()
+    context.pending = kept
+    return asks
+}
+
+# ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func asks_presence(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    operators: HighIntermediaryRepresentation.Building.Operators,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    fallback binary.is_a_type_test
+    var path = values.class_test_path_of(binary)
+    fallback not path.is_empty
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var getters = HighIntermediaryRepresentation.Building.Written.Getters()
+    var written_type = getters.written_type_of(context, left.target)
+    fallback written_type.class == Model.Type
+    fallback operators.reads_the_class_of_its_value(binary)
+    var type_arguments = values.type_arguments_of(binary.right)
+    var member = context.resolver.types.class_type_in(path, type_arguments, context.current_class, context.line)
+    var tested = operators.class_tested_value(binary)
+    return operators.asks_its_own_type(tested, member)
 }
 
 # ../../../../../documentation/control_flow.md#a-comparison-no-copy-builds

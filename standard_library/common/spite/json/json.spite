@@ -1,8 +1,135 @@
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-json-value
 union Value {
-    Json.Number
-    Json.Text
-    Json.Flag
-    Json.Array
-    Json.Object
+    Double
+    String
+    Boolean
+    List<Json>
+    Dictionary<String, Json>
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#looking-up-a-field
+union Place {
+    String
+    Integer
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-json-value
+var value: Json.Value? = null
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number
+func set_value(new_value: Json.Value?) {
+    if new_value.class == Double and not new_value.is_finite {
+        attributes["value"].value = null
+        return
+    }
+    attributes["value"].value = new_value
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func Json(from: String): Json? {
+    var parsing = Json.Parsing()
+    return parsing.parsed(from)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func get_text(): String {
+    return _written("", "")
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func get_pretty_text(): String {
+    return _written("", "    ")
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#looking-up-a-field
+func get_at(place: Json.Place): Json {
+    switch place {
+        String: return _field(place)
+        Integer: return _item(place)
+    }
+}
+
+func _field(key: String): Json {
+    var held = value
+    fallback held.class == Dictionary<String, Json>
+    return _found(held[key])
+}
+
+func _item(index: Integer): Json {
+    var held = value
+    fallback held.class == List<Json>
+    return _item_of(held, index)
+}
+
+func _item_of(items: List<Json>, index: Integer): Json {
+    fallback index >= 0 and index < items.count
+    return items[index]
+}
+
+func _found(found: Json?): Json {
+    if found.class == Json {
+        return found
+    }
+    return Json()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number
+func _written(indent: String, step: String): String {
+    switch value {
+        Double: return value._json_text()
+        String: return value._json_text()
+        Boolean: return value
+        List<Json>: return _written_items(value, indent, step)
+        Dictionary<String, Json>: return _written_members(value, indent, step)
+        Null: return "null"
+    }
+}
+
+func _written_items(items: List<Json>, indent: String, step: String): String {
+    if items.is_empty {
+        return "[]"
+    }
+    var inner = "{indent}{step}"
+    var written = List<String>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var item_text = item._written(inner, step)
+        written.append(item_text)
+        index = index + 1
+    }
+    return _joined(written, "[", "]", indent, inner, step)
+}
+
+func _written_members(members: Dictionary<String, Json>, indent: String, step: String): String {
+    if members.is_empty {
+        return "\{}"
+    }
+    var inner = "{indent}{step}"
+    var colon = ":"
+    if not step.is_empty {
+        colon = ": "
+    }
+    var keys = members.keys
+    var held = members.values
+    var written = List<String>()
+    var index = 0
+    while index < keys.count and index < held.count {
+        var key = keys[index]
+        var member = held[index]
+        var key_text = key._json_text()
+        var member_text = member._written(inner, step)
+        written.append("{key_text}{colon}{member_text}")
+        index = index + 1
+    }
+    return _joined(written, "\{", "}", indent, inner, step)
+}
+
+func _joined(written: List<String>, opening: String, closing: String, indent: String, inner: String, step: String): String {
+    if step.is_empty {
+        var joined = written.join(",")
+        return "{opening}{joined}{closing}"
+    }
+    var spread = written.join(",\n{inner}")
+    return "{opening}\n{inner}{spread}\n{indent}{closing}"
 }

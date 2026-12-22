@@ -1,6 +1,7 @@
 var path: String
 
 var _largest_buffer_length: Long = 2147483647
+var _from_here = 1
 
 func File(starting_path: Path) {
     path = starting_path.written
@@ -24,7 +25,7 @@ func move_to(new_path: Path): Boolean {
 }
 
 func get_file_name(): String {
-    var end = path.length()
+    var end = path.length
     while end > 1 and path.byte_at(end - 1) == 47 {
         end = end - 1
     }
@@ -33,7 +34,7 @@ func get_file_name(): String {
         start = start - 1
     }
     var sliced = path.slice(start, end)
-    crash sliced
+    crash sliced.class == String
     return sliced
 }
 
@@ -43,13 +44,13 @@ func get_is_executable(): Boolean
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-file-as-a-program
 func set_is_executable(value: Boolean)
 
-func to_string(): String {
+func _as_text(): String {
     return path
 }
 
 func read_as_string(): String? {
     var bytes = read_as_buffer()
-    fallback bytes
+    fallback bytes.class == Buffer
     return bytes.read_as_string()
 }
 
@@ -66,8 +67,8 @@ func byte_count(): Long? {
         var place = _place_on_a_volume()
         if place {
             var preloaded = place._preloaded_bytes()
-            fallback preloaded
-            var counted: Long = preloaded.count()
+            fallback preloaded.class == Buffer
+            var counted: Long = preloaded.filled_bytes
             return counted
         }
     }
@@ -86,7 +87,7 @@ func last_written(): Instant? {
         fallback not place
     }
     var nanoseconds = _modified_nanoseconds_since_1970()
-    fallback nanoseconds
+    fallback nanoseconds.class == Long
     var whole = Duration(nanoseconds / 1000000000, 'seconds')
     var part = Duration(nanoseconds % 1000000000, 'nanoseconds')
     var since_1970 = whole + part
@@ -98,7 +99,7 @@ func read_as_buffer(): Buffer? {
         var place = _place_on_a_volume()
         if place {
             var preloaded = place._preloaded_bytes()
-            fallback preloaded
+            fallback preloaded.class == Buffer
             return preloaded.copy()
         }
     }
@@ -113,8 +114,8 @@ func read_as_buffer(): Buffer? {
     }
     var bytes = _read_into_buffer(handle, length)
     var closed = _close_handle(handle)
-    fallback bytes
-    fallback closed == 0 and length == bytes.count()
+    fallback bytes.class == Buffer
+    fallback closed == 0 and length == bytes.filled_bytes
     return bytes
 }
 
@@ -144,8 +145,8 @@ func read_buffer_at(position: Long, count: Integer): Buffer? {
     }
     var bytes = _read_into_buffer(handle, available)
     var closed = _close_handle(handle)
-    fallback bytes
-    var got_count: Long = bytes.count()
+    fallback bytes.class == Buffer
+    var got_count: Long = bytes.filled_bytes
     fallback closed == 0 and got_count == available
     return bytes
 }
@@ -159,7 +160,7 @@ func write_buffer(bytes: Buffer): Boolean {
     fallback handle != 0
     var written = _write_buffer(bytes, handle)
     var closed = _close_handle(handle)
-    var counted: Long = bytes.count()
+    var counted: Long = bytes.filled_bytes
     return written == counted and closed == 0
 }
 
@@ -174,7 +175,7 @@ func append_buffer(bytes: Buffer): Long? {
     var start = _tell(handle)
     var written = _write_buffer(bytes, handle)
     var closed = _close_handle(handle)
-    var counted: Long = bytes.count()
+    var counted: Long = bytes.filled_bytes
     fallback sought == 0 and start >= 0 and written == counted and closed == 0
     return start
 }
@@ -187,7 +188,7 @@ func _read_into_buffer(handle: Long, wanted: Long): Buffer? {
 }
 
 func _write_buffer(bytes: Buffer, handle: Long): Long {
-    var counted: Long = bytes.count()
+    var counted: Long = bytes.filled_bytes
     fallback counted != 0
     return _write_from(bytes, counted, handle)
 }
@@ -201,9 +202,38 @@ func _put(text: String, mode: String): Boolean {
     fallback handle != 0
     var written = _write_text(text, handle)
     var closed = _close_handle(handle)
-    var length: Long = text.length()
+    var length: Long = text.length
     return written == length and closed == 0
 }
+
+func exists(): Boolean {
+    var on_a_volume = _found_on_a_volume()
+    if on_a_volume.class == Boolean {
+        return on_a_volume
+    }
+    return _exists_on_the_disk()
+}
+
+func remove(): Boolean {
+    fallback not _is_on_a_volume()
+    return _removed_on_the_disk()
+}
+
+func lock(): LockedFile? {
+    fallback not _is_on_a_volume()
+    var handle = _handle_to_lock()
+    fallback handle.class == Long
+    var locked = LockedFile(handle)
+    var held = locked._is_held()
+    fallback held
+    return locked
+}
+
+func _exists_on_the_disk(): Boolean
+
+func _removed_on_the_disk(): Boolean
+
+func _handle_to_lock(): Long?
 
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func _has_volumes(): Boolean
@@ -215,10 +245,26 @@ func _place_on_a_volume(): Path? {
     return place
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
+func _found_on_a_volume(): Boolean? {
+    fallback _has_volumes()
+    var place = _place_on_a_volume()
+    fallback place
+    var found = place._preloaded_file_index()
+    return found.class == Integer
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
+func _is_on_a_volume(): Boolean {
+    fallback _has_volumes()
+    var place = _place_on_a_volume()
+    return place.class == Path
+}
+
 func _preloaded_part(place: Path, position: Long, count: Integer): Buffer? {
     var preloaded = place._preloaded_bytes()
-    fallback preloaded
-    var length: Long = preloaded.count()
+    fallback preloaded.class == Buffer
+    var length: Long = preloaded.filled_bytes
     var available = length - position
     if available > count {
         available = count
@@ -227,7 +273,7 @@ func _preloaded_part(place: Path, position: Long, count: Integer): Buffer? {
         return Buffer(0)
     }
     var start: Integer? = position
-    crash start
+    crash start.class == Integer
     var wanted: Integer = available
     var part = Buffer(wanted)
     part.append_buffer(preloaded, start, wanted)

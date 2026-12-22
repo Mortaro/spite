@@ -57,7 +57,7 @@ func is_a_scalar(name: String): Boolean {
 func is_among_the_final_classes(): Boolean {
     var printed = Outputs.FinalClassesFolder()
     var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last()
+    crash segments.remove_last().class == String
     var folder = segments.join("/")
     var answer = printed.holds(folder)
     note("final classes\t\t", answer)
@@ -76,11 +76,11 @@ func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions: List<String>, answers: List<String>) {
     var marked = Dictionary<String, String>()
     var index = 0
-    while index < questions.count() {
+    while index < questions.count {
         var question = questions[index]
         var parts = question.split("\t")
         var answer = answers[index]
-        if parts.count() == 2 and answer {
+        if parts.count == 2 and answer.class == String {
             var written = parts[1]
             marked[written] = answer
         }
@@ -89,11 +89,11 @@ func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions
     var looking = SingletonAttributes(symbols)
     var declarations = tree.declarations
     var place = 0
-    while place < declarations.count() {
+    while place < declarations.count {
         var declaration = declarations[place]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
             var held = looking.class_held_by(declaration)
-            declaration.holds_a_singleton = not held.is_empty() and marked[held] == "yes"
+            declaration.holds_a_singleton = not held.is_empty and marked[held] == "yes"
         }
         place = place + 1
     }
@@ -124,14 +124,30 @@ func may_be_a_conversion(written: String, written_in: String): Boolean {
 }
 
 # ../cache/contract.md#the-fixed-entry
+func may_answer_an_index(written: String, written_in: String): Boolean {
+    var classes = IndexedClasses(symbols)
+    var answer = classes.may_answer_an_index(written, written_in)
+    note("indexed\t{written}\t{written_in}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-checked-entry
+func is_a_stored_member(written: String, member: String, written_in: String): Boolean {
+    var members = StoredMembers(symbols)
+    var answer = members.is_stored(written, member, written_in)
+    note("stored\t{written} {member}\t{written_in}", answer)
+    return answer
+}
+
+# ../cache/contract.md#the-fixed-entry
 func rewrites_a_load(keyword: String, written: String): Boolean {
     var answer = false
     var working = program.working_directory()
-    if working {
+    if working.class == String {
         var rule = Validators.Mapping.RelativeLoad.Validator()
         rule.keyword = keyword
         var rewrite = rule.check_a_rewrite(written, path, working)
-        answer = rewrite.is_fixable()
+        answer = rewrite.is_fixable
     }
     note("load rewrites\t{written}\t{keyword}", answer)
     return answer
@@ -144,7 +160,7 @@ func answers_now(questions: List<String>): List<String> {
     again.namespace = namespace
     var answers = List<String>()
     var index = 0
-    while index < questions.count() {
+    while index < questions.count {
         var question = questions[index]
         var answer = again.answer_now(question)
         answers.append(answer)
@@ -155,13 +171,13 @@ func answers_now(questions: List<String>): List<String> {
 
 func answer_now(question: String): String {
     var parts = question.split("\t")
-    if parts.count() == 2 {
+    if parts.count == 2 {
         crash parts[0] == "singleton"
         var marked = parts[1]
         var is_marked = names_a_singleton(marked)
         return yes_or_no(is_marked)
     }
-    crash parts.count() == 3
+    crash parts.count == 3
     var kind = parts[0]
     var written = parts[1]
     var written_in = parts[2]
@@ -176,6 +192,16 @@ func answer_now(question: String): String {
     if kind == "conversion" {
         var converts = may_be_a_conversion(written, written_in)
         return yes_or_no(converts)
+    }
+    if kind == "indexed" {
+        var may_answer = may_answer_an_index(written, written_in)
+        return yes_or_no(may_answer)
+    }
+    if kind == "stored" {
+        var parts_written = written.split(" ")
+        crash parts_written.count == 2
+        var stored = is_a_stored_member(parts_written[0], parts_written[1], written_in)
+        return yes_or_no(stored)
     }
     if kind == "load rewrites" {
         var rewrites = rewrites_a_load(written_in, written)

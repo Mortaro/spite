@@ -14,12 +14,11 @@ func check_a_call(
     parameters: List<Model.ParameterModel>,
     written: List<Compiler.Expression>,
 ): Validators.Answer {
-    var wanted = parameters.count()
-    var given = written.count()
-    var last = parameters.last()
+    var wanted = parameters.count
+    var given = written.count
     var is_variadic = false
-    if last {
-        is_variadic = last.is_variadic
+    if parameters.last {
+        is_variadic = parameters.last.is_variadic
     }
     fallback is_wrong(wanted, given, is_variadic)
     return refuse(context, shown, wanted, given)
@@ -31,8 +30,8 @@ func check_a_value_call(
     local_type: Model.Type,
 ): Validators.Answer {
     var signature = local_type.signature_or_empty()
-    var wanted = signature.parameters.count()
-    var given = call.arguments.count()
+    var wanted = signature.parameters.count
+    var given = call.arguments.count
     fallback is_wrong(wanted, given, signature.is_variadic)
     var printer = Printers.Spite.ExpressionPrinter(call.callee)
     var shown = printer.text()
@@ -50,6 +49,49 @@ func check_a_method(
     return refuse(context, "{owner}.{name}", wanted, given)
 }
 
+# ../../../../../documentation/proofs.md#a-call-gives-every-argument
+func check_a_built_call(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    called: Model.FunctionModel,
+    given: Integer,
+): Validators.Answer {
+    var wanted = called.parameters.count
+    fallback given < wanted
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var owner_name = called.owner
+    var owner = context.program.class_named(called.owner)
+    if owner {
+        owner_name = rules.plain_class_name(owner.shown)
+    }
+    return rules.mistake_at(
+        context,
+        line,
+        "the compiler calls '{owner_name}.{called.name}' here with {given} of the {wanted} arguments it takes: this is an error of the compiler, not of the program",
+    )
+}
+
+# ../../../../../documentation/values_and_types.md#an-object-literal-takes-the-class-its-place-wants
+func check_an_object_literal(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    constructor: Model.FunctionModel,
+): Validators.Answer {
+    fallback not constructor.parameters.is_empty
+    var names = List<String>()
+    var index = 0
+    while index < constructor.parameters.count {
+        var parameter = constructor.parameters[index]
+        names.append(parameter.name)
+        index = index + 1
+    }
+    var joined = names.join(", ")
+    return mistake(
+        context,
+        "a literal in braces fills a class made without arguments, and {shown} is made with some: write '{shown}({joined})'",
+    )
+}
+
 func is_wrong(wanted: Integer, given: Integer, is_variadic: Boolean): Boolean {
     if is_variadic {
         return given < wanted - 1
@@ -63,15 +105,6 @@ func refuse(
     wanted: Integer,
     given: Integer,
 ): Validators.Answer {
-    if shown.starts_with("Buffer.read_") and wanted == 0 and given == 1 {
-        var length = shown.length()
-        var name = shown.slice(7, length)
-        crash name
-        return mistake(
-            context,
-            "'{name}' reads at the buffer's position and takes nothing: write '{name}_at(position)' to read anywhere else",
-        )
-    }
     return mistake(context, "'{shown}' takes {wanted} arguments, and {given} are given")
 }
 

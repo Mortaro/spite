@@ -21,9 +21,9 @@ func _offset_seconds_at_unix(unix_seconds: Long): Integer {
 func _open_calendar(): Boolean {
     _status = Buffer(4)
     _status.append_integer_little_endian(0)
-    if _identifier.is_empty() {
+    if _identifier.is_empty {
         var default_identifier = _default_identifier()
-        fallback default_identifier
+        fallback default_identifier.class == String
         _identifier = default_identifier
     }
     _calendar = _opened_calendar()
@@ -49,39 +49,31 @@ func _clear_status() {
 
 func _status_value(): Integer {
     var held = _status.read_integer_little_endian_at(0)
-    crash held
+    crash held.class == Integer
     return held
 }
 
-func _zeroed(size: Integer): Buffer {
-    var room = Buffer(size)
-    var index = 0
-    while index < size {
-        room.append(0)
-        index = index + 1
-    }
-    return room
-}
-
 func _opened_calendar(): Long {
-    var length = _identifier.length()
+    var length = _identifier.length
     var characters = Buffer(length * 2 + 2)
     var index = 0
     while index < length {
         var code = _identifier.byte_at(index)
         fallback code <= _largest_ascii_code
         var unit: UnsignedShort? = code
-        crash unit
+        crash unit.class == UnsignedShort
         characters.append_unsigned_short_little_endian(unit)
         index = index + 1
     }
-    var is_system = _zeroed(4)
-    var canonical = _zeroed(512)
+    var is_system = Buffer(4)
+    is_system._take_zeroed(4)
+    var canonical = Buffer(512)
+    canonical._take_zeroed(512)
     _clear_status()
     _canonical_time_zone_identifier(characters, length, canonical, 256, is_system, _status)
     var canonical_status = _status_value()
     var system_flag = is_system[0]
-    crash system_flag
+    crash system_flag.class == Byte
     var handle: Long = 0
     if canonical_status <= 0 and system_flag != 0 {
         handle = _calendar_of(characters, length, "", 1, _status)
@@ -94,7 +86,8 @@ func _opened_calendar(): Long {
 }
 
 func _default_identifier(): String? {
-    var characters = _zeroed(512)
+    var characters = Buffer(512)
+    characters._take_zeroed(512)
     _clear_status()
     var length = _default_time_zone(characters, 256, _status)
     var status = _status_value()
@@ -103,7 +96,7 @@ func _default_identifier(): String? {
     var index = 0
     while index < length {
         var held = characters.read_unsigned_short_little_endian_at(index * 2)
-        crash held
+        crash held.class == UnsignedShort
         var code: Integer = held
         identifier = "{identifier}{Rune(code)}"
         index = index + 1

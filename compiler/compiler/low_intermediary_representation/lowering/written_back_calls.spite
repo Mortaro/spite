@@ -20,7 +20,7 @@ func is_a_needless_write_back(value: Compiler.Value?): Boolean {
 }
 
 func is_a_needless_call(write_back: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback write_back.arguments.is_empty() and writes_back_its_own_slot(write_back.function)
+    fallback write_back.arguments.is_empty and writes_back_its_own_slot(write_back.function)
     var at = lowering.state.statement_index - 1
     while at >= 0 {
         var statement = lowering.state.block_statements[at]
@@ -36,7 +36,7 @@ func is_a_needless_call(write_back: HighIntermediaryRepresentation.Values.Call):
 func writes_back_its_own_slot(function: Model.FunctionModel): Boolean {
     var body = body_of(function)
     fallback body
-    fallback body.statements.count() == 1
+    fallback body.statements.count == 1
     var only = body.statements[0]
     if only.class == HighIntermediaryRepresentation.Statements.Evaluate {
         return evaluates_a_write_back(only, function.owner)
@@ -54,9 +54,10 @@ func evaluates_a_write_back(only: HighIntermediaryRepresentation.Statements.Eval
 }
 
 func is_a_write_back_of_this(written: HighIntermediaryRepresentation.Values.Call, owner: String): Boolean {
+    var language_names = Model.LanguageNames()
     var reads = ListReads(lowering)
-    fallback written.function.name == "set_at" and reads.gets.is_the_library_list(written.function, "list.spite")
-    fallback written.arguments.count() == 2
+    fallback written.function.name == language_names.set_at_name and reads.gets.is_the_library_list(written.function, "list.spite")
+    fallback written.arguments.count == 2
     var list = attribute_of_this(written.receiver, owner)
     var position = attribute_of_this(written.arguments[0], owner)
     var held = attribute_of_this(written.arguments[1], owner)
@@ -127,8 +128,8 @@ func is_a_call_that_left_it(
 func ends_holding_the_slot(function: Model.FunctionModel): Boolean {
     var body = body_of(function)
     fallback body
-    fallback not body.statements.is_empty() and not returns_anywhere(body)
-    var last = body.statements.last()
+    fallback not body.statements.is_empty and not returns_anywhere(body)
+    var last = body.statements.last
     if last.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
         return assigns_the_slots_item(last, function.owner)
     }

@@ -16,15 +16,15 @@ func check(high_program: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     var context = high.context
     context.fills.each(note_a_kind)
-    fallback not kinds.is_empty()
-    var shapes = high.model.shapes.values()
+    fallback not kinds.is_empty
+    var shapes = high.model.shapes.values
     shapes.each(note_a_shape)
     high.built_functions.each(note_the_writes)
     var index = 0
-    while index < context.fills.count() {
+    while index < context.fills.count {
         var fill = context.fills[index]
         var known = context.filled[index]
-        crash known
+        crash known.class == String
         note_what_it_gave(fill, known)
         index = index + 1
     }
@@ -54,7 +54,7 @@ func note_the_writes(function: HighIntermediaryRepresentation.HighFunction) {
 func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?, is_the_top: Boolean) {
     fallback block
     var index = 0
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         note_a_statement(statement, is_the_top)
         index = index + 1
@@ -103,7 +103,7 @@ func note_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     var is_its_constructor = walked.is_a_constructor() and walked.owner == owner
     if is_its_constructor and is_the_top and not given_from.contains(key) {
         var parameter = parameter_written(written)
-        if not parameter.is_empty() {
+        if not parameter.is_empty {
             given_from[key] = parameter
             return
         }
@@ -122,7 +122,7 @@ func parameter_written(written: HighIntermediaryRepresentation.Statements.Assign
     fallback written.object and written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback written.value and written.value.class == HighIntermediaryRepresentation.Values.LocalRead
     var index = 0
-    while index < walked.parameters.count() {
+    while index < walked.parameters.count {
         var parameter = walked.parameters[index]
         if parameter.name == written.value.name {
             return written.value.name
@@ -139,7 +139,7 @@ func note_what_it_gave(fill: HighIntermediaryRepresentation.HighFunction, known:
     var model = high.model.class_named(kind)
     fallback model
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var given = given_to(attribute, made)
         if given {
@@ -153,7 +153,7 @@ func constructor_call_of(
     fill: HighIntermediaryRepresentation.HighFunction,
 ): HighIntermediaryRepresentation.Values.Call? {
     var index = 0
-    while index < fill.body.statements.count() {
+    while index < fill.body.statements.count {
         var statement = fill.body.statements[index]
         var made = constructor_call_in(statement, fill.function.owner)
         if made {
@@ -177,12 +177,12 @@ func given_to(attribute: Model.AttributeModel, made: HighIntermediaryRepresentat
     var key = "{attribute.owner}.{attribute.name}"
     fallback not changed.contains(key) and not shape_members.contains(attribute.name)
     var parameter_name = given_from[key]
-    fallback parameter_name
+    fallback parameter_name.class == String
     fallback not reassigned.contains("{attribute.owner}:{parameter_name}")
     var parameters = made.function.parameters
-    fallback parameters.count() == made.arguments.count()
+    fallback parameters.count == made.arguments.count
     var index = 0
-    while index < parameters.count() {
+    while index < parameters.count {
         var parameter = parameters[index]
         if parameter.name == parameter_name {
             var argument = made.arguments[index]

@@ -10,18 +10,18 @@ func fixed(
     unread: List<AbstractSyntaxTree.Tokens.Unreadable>,
 ): List<Diagnostics.Problem> {
     var index = 0
-    while index < unread.count() {
+    while index < unread.count {
         var answer = rule.check_a_mark(tokens, unread, index)
-        if answer.is_fixable() {
+        if answer.is_fixable {
             fix_a_mark(path, class_name, tokens, unread, index)
         } else {
             index = index + 1
         }
     }
     var token_index = 0
-    while token_index < tokens.count() {
+    while token_index < tokens.count {
         var doubled = rule.check_a_doubled_token(tokens, token_index)
-        if doubled.is_fixable() {
+        if doubled.is_fixable {
             fix_a_doubled_token(path, class_name, tokens, token_index)
         }
         token_index = token_index + 1
@@ -49,7 +49,7 @@ func fix_a_mark(
             path,
             class_name,
             piece.line,
-            "Spite has no '~': bits are functions on the whole numbers; wrote '{operand.lexeme}.{function}()'",
+            "Spite has no '~': bits are functions on the whole numbers; wrote '{operand.lexeme}.{function}'",
         )
         return
     }
@@ -101,14 +101,14 @@ func write_a_call(
     var column = receiver.column
     var dot = AbstractSyntaxTree.Tokens.Token('dot', ".", ".", line, column)
     var name = AbstractSyntaxTree.Tokens.Token('name', function, function, line, column)
-    var opening = AbstractSyntaxTree.Tokens.Token('open_parenthesis', "(", "(", line, column)
-    var closing = AbstractSyntaxTree.Tokens.Token('close_parenthesis', ")", ")", line, column)
     var at = receiver_index + 1
-    tokens.insert(at, closing)
     if argument {
+        var opening = AbstractSyntaxTree.Tokens.Token('open_parenthesis', "(", "(", line, column)
+        var closing = AbstractSyntaxTree.Tokens.Token('close_parenthesis', ")", ")", line, column)
+        tokens.insert(at, closing)
         tokens.insert(at, argument)
+        tokens.insert(at, opening)
     }
-    tokens.insert(at, opening)
     tokens.insert(at, name)
     tokens.insert(at, dot)
 }

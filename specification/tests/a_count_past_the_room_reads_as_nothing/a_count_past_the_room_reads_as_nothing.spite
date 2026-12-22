@@ -1,0 +1,40 @@
+var console = Console()
+
+var c_runtime = DynamicLibrary()
+
+func ACountPastTheRoomReadsAsNothing() {
+    var opened = c_runtime.load_file("ucrtbase.dll")
+    crash opened
+    c_runtime.declarations["transformed"] = DynamicLibrary.FunctionDeclaration(
+        "strxfrm",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CSize,
+    )
+    var room = DynamicLibrary.CBuffer(2)
+    var needed = transformed(room, "spite", 2)
+    var counted: Integer? = needed
+    crash counted.class == Integer
+    room.count = counted
+    var bytes: Buffer? = room
+    var text: String? = room
+    console.print("C asks for", counted, "bytes in a room of 2:", bytes.class == Buffer, text)
+    room.count = -1
+    bytes = room
+    text = room
+    console.print("a count below nothing:", bytes.class == Buffer, text)
+    room.count = 0
+    bytes = room
+    console.print("a count of nothing:", bytes.class == Buffer)
+}
+
+func transformed(room: DynamicLibrary.CBuffer, text: String, size: Long): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["transformed"])
+    call.arguments["room"] = room
+    call.arguments["text"] = text
+    call.arguments["size"] = size
+    return call.call()
+}

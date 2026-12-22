@@ -11,10 +11,10 @@ func UnchangedFunctions(starting_low: LoweredProgram) {
 func note_the_digests() {
     var digests = low.lowered_functions.map(digest_of)
     var index = 0
-    while index < low.lowered_functions.count() {
+    while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var digest = digests[index]
-        crash digest
+        crash digest.class == String
         low.lowered_digests[function.key] = digest
         index = index + 1
     }
@@ -30,7 +30,7 @@ func digest_of(function: LowFunction): String {
     var text = printer.text()
     var decimals = List<String>()
     var index = 0
-    while index < function.parameter_decimal_sizes.count() {
+    while index < function.parameter_decimal_sizes.count {
         var size = function.parameter_decimal_sizes[index]
         decimals.append(size)
         index = index + 1
@@ -38,13 +38,13 @@ func digest_of(function: LowFunction): String {
     var sizes = decimals.join(",")
     var flags = "{function.is_resumable} {function.ends_a_thread} {function.counts_alone} {function.calls_function_values} {function.answer_decimal_size} {sizes} {function.place}"
     var whole = "{flags}\n{text}"
-    var bytes = whole.to_buffer()
+    var bytes: Buffer = whole
     var digest = Model.Digest()
-    var bytes_count = bytes.count()
+    var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
     var labels = labels_read_by(function)
     index = 0
-    while index < labels.count() {
+    while index < labels.count {
         var label = labels[index]
         add_the_data(digest, label)
         index = index + 1
@@ -56,10 +56,10 @@ func digest_of(function: LowFunction): String {
 func labels_read_by(function: LowFunction): List<Integer> {
     var labels = List<Integer>()
     var block_index = 0
-    while block_index < function.blocks.count() {
+    while block_index < function.blocks.count {
         var block = function.blocks[block_index]
         var index = 0
-        while index < block.instructions.count() {
+        while index < block.instructions.count {
             var instruction = block.instructions[index]
             note_the_labels(instruction, labels)
             index = index + 1
@@ -80,9 +80,9 @@ func note_the_labels(instruction: Compiler.Instruction, labels: List<Integer>) {
 }
 
 func add_the_data(digest: Model.Digest, label: Integer) {
-    fallback label >= 0 and label < low.data.count()
+    fallback label >= 0 and label < low.data.count
     var bytes = low.data[label]
-    var bytes_count = bytes.count()
+    var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
 }
 
@@ -90,7 +90,7 @@ func add_the_data(digest: Model.Digest, label: Integer) {
 func leave_out_what_the_program_runs(host: Model.ReloadHost) {
     var written = List<LowFunction>()
     var index = 0
-    while index < low.lowered_functions.count() {
+    while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         if runs_already(host, function.key) {
             low.running_keys[function.key] = true
@@ -106,7 +106,7 @@ func leave_out_what_the_program_runs(host: Model.ReloadHost) {
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep_what_was_not_lowered(host: Model.ReloadHost) {
     var index = 0
-    while index < host.function_keys.count() {
+    while index < host.function_keys.count {
         var key = host.function_keys[index]
         if not low.lowered_digests.contains(key) {
             low.running_keys[key] = true
@@ -124,7 +124,7 @@ func runs_already(host: Model.ReloadHost, key: String): Boolean {
     }
     var running = host.lowered_digests[key]
     var now = low.lowered_digests[key]
-    fallback running and now
+    fallback running.class == String and now.class == String
     return running == now
 }
 

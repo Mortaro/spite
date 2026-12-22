@@ -11,7 +11,8 @@ func check(
     owner: Model.ClassModel,
     copy_name: String,
 ): Validators.Answer {
-    var is_deep = copy_name != "copy"
+    var language_names = Model.LanguageNames()
+    var is_deep = copy_name != language_names.copy_name
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     var generic_constraint = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
     var copying = "a copy"
@@ -51,10 +52,10 @@ func holds_one(
     fallback not walked.contains(model.key)
     walked.append(model.key)
     var index = 0
-    while index < model.declared_attributes.count() {
+    while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if reaches(context, fitting, attribute.attribute_type, is_deep) {
-            if holder.is_empty() {
+            if holder.is_empty {
                 holder = model.shown
                 held = attribute.name
             }
@@ -88,7 +89,7 @@ func reaches(
     var model = context.program.class_named(held_type.name)
     fallback model
     fallback not model.is_singleton
-    var bound = model.bound_types.values()
+    var bound = model.bound_types.values
     if any_reaches(context, fitting, bound, is_deep) {
         return true
     }
@@ -103,7 +104,7 @@ func any_reaches(
     is_deep: Boolean,
 ): Boolean {
     var index = 0
-    while index < held_types.count() {
+    while index < held_types.count {
         var held_type = held_types[index]
         if reaches(context, fitting, held_type, is_deep) {
             return true
@@ -114,7 +115,8 @@ func any_reaches(
 }
 
 func copies_itself(model: Model.ClassModel): Boolean {
-    var declared = model.function_named("deep_copy")
+    var language_names = Model.LanguageNames()
+    var declared = model.function_named(language_names.deep_copy_name)
     fallback declared
     return not declared.is_synthetic
 }

@@ -15,14 +15,13 @@ compiler applies wherever the value meets the class.
 
 For the same reason there are no warnings. A warning is a decision left to the reader, and a reader who skims will
 skip it. The compiler either rewrites your code into the one style or refuses it. Syntax follows the same rule:
-before a new form is added, check whether something that exists already says it. The old `generics` header line
-went because it sat outside the patterns the rest of the language uses.
+before a new form is added, check whether something that exists already says it.
 
 ## What the formatter rewrites
 
-Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--check` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
+Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--validate-unreached` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
 the program again, so what it compiles is the formatted file. Nothing turns this off, and there is no command
-that only formats: `--check` formats and checks without building ([compiler.md](compiler.md#formatting)):
+that only formats: `--validate-unreached` formats and checks without building ([compiler.md](compiler.md#formatting)):
 
 - 4 spaces per level, never a tab; no trailing whitespace; one line break at the end of the file.
 - Every line ends with `\n` alone. A line written with `\r\n` or a lone `\r` is read as one line break, and the
@@ -173,8 +172,9 @@ one around it or one inside it, or a statement whose expression another fix rewr
 the file again on the text it wrote, in the same compile, until no fix waits. Two `if`s that only return, one
 inside the other, become one `if` joined with `and`, and then a `fallback` on both tests: `fallback first != 1 or
 second != 9`, never less than was there. The written file is read back before it is saved: fixes that would leave
-it fewer conditions or fewer functions called than it held, when none of them removes code on purpose (statements
-after a `return`, a repeated case, a default replaced on every path), are not saved, and the compiler stops naming
+it fewer tests of one kind (equality, order, other) or fewer functions called than it held, when none of them removes code on purpose (statements
+after a `return`, a repeated case, a default replaced on every path, the value an `if` returned that is what
+`fallback` returns), are not saved, and the compiler stops naming
 them. Then it compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
 compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and
 the compile stops: <the fix>`, told once, and the compile stops there instead of starting again. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
@@ -186,8 +186,11 @@ What the compiler fixes for you, and what it leaves as an error:
 
 - **Dead checks.** A `fallback`, `crash` or `if` on a value that is already narrowed or proven present is removed (an
   `if` becomes the code it runs, an `if not` its `else`); an `if` or `while` decided while compiling goes, or
-  becomes its body; a `fallback` that is always false goes with the code after it. A `while` that is always true,
-  an `if` that holds only part of a class test and a check that something undid stay errors, and so does a write or
+  becomes its body; a `fallback` that is always false goes with the code after it. A class test the value's own class
+  already answers, used as a value (kept in a variable, passed, given to a prop, joined with `and`, `or` or `not`), becomes `true` or
+  `false`, and what holds it is shortened as far as that decides it: `ready and item.class == Item` becomes `ready`. A
+  side that calls something is kept, so it still runs: `ask() and item.class == Rock` becomes `ask() and false`. A `while` that is always true,
+  and a check that something undid stay errors, and so does a write or
   a call that may undo a proof, which keeps the check and answers at run time. A local taken from a narrowed path
   is proven too: after `crash thing.store`, `var held = thing.store` and `if held` loses its `if`. These fixes rest
   on what was narrowed, and a later proof may still take that back (a call between the check and a read, a loop's
@@ -212,21 +215,21 @@ What the compiler fixes for you, and what it leaves as an error:
   `and`, `or` and `not`, a `;` ending a line goes, `&Type` becomes `Type`, `let` and `const` become `var`, `fn` and
   `def` become `func`, `nil` becomes `null`, `} elif` becomes `} else if`, `new Creature(` becomes `Creature(`,
   `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
-  `assert` becomes `fallback`, and `load("level")` becomes `load "level"`. A number written with an exponent is written
+  and `load("level")` becomes `load "level"`. A number written with an exponent is written
   in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`, and one too large for a `Long` ends in `.0`) and a misplaced `_` in a number goes (`1__000` becomes
-  `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and a
-  `generic` line inside a function, or a function's `<$a, $b>` list, becomes `generic` lines at the top of the file.
+  `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and
+  `generic $a, $b` becomes a line for each.
+  A comma between two entries of an enum or a union goes, and each stands on its own line. A comma inside `<...>`,
+  `(...)`, `[...]` or `{...}` belongs to what it is in and stays, so a union may list `Dictionary<String, Integer>`.
   A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
   becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
-  `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted()`), and so does `a ? b : c` with plain `b`
+  `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted`), and so does `a ? b : c` with plain `b`
   and `c` there, written as an `if` (`var cold = wait > 10 ? "long" : "short"` becomes `var cold = "short"` and an
   `if` setting `"long"`); anywhere else they stay errors. A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
   writing it out would make the call twice.
-- **Old and abbreviated spellings.** A class written the way it used to be spelled, `Int`, `UnsignedInt`, `Bool`,
-  `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
-  `DateTime`, unless the program declares a class of that name. A maths function called by its abbreviation on a
-  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
-  `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
+- **Abbreviated spellings.** A maths function called by its abbreviation on a
+  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root`, `abs` becomes `absolute`), and text's
+  `upper()` and `lower()` become `upper_case` and `lower_case`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
   declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
@@ -237,27 +240,26 @@ What the compiler fixes for you, and what it leaves as an error:
   error. A library rename is never written into a program's code (D5052): a program may name its own class `Node`;
   and a
   type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
-  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `negate()`), becomes the operator (`first +
+  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `get_negated()`), becomes the operator (`first +
   4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes
   `shelf[0] = 3`. A getter or setter called by name, written or the compiler's own, becomes the read or the write
   (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes
   `count`, `count.set_this(4)` on a line of its own `count = 4`), and so does
-  `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. In a
-  number's own class, `_memory` becomes `this`. `creature ==
+  `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. `creature ==
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
   (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
   `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
-  constructor taking no parameters goes, since a class without one is made from its defaults, and an
-  `is_singleton()` that returns `true` becomes the `singleton` line.
-- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
-  `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
-  declared only to be returned on the next line is returned itself. A text of one value and nothing else, `"{count}"`,
-  becomes the value where the place converts it (assigned, declared, returned, passed, a key, joined to text: `var
-  shown: String = count`) and `count.to_string()` anywhere else; a call in the hole stays the error where it would
-  become an argument or a key, since a call is never inside another. A constructor passed as an argument is made first on
-  a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var counter_button =
-  CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or the class, the
-  class is a singleton, or one argument may be a conversion by name of a class that declares one.
+  constructor taking no parameters goes, since a class without one is made from its defaults.
+- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name`
+  becomes `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`,
+  and a local declared only to be returned on the next line is returned itself. A text of one value and nothing
+  else, `"{count}"`, becomes the value where the place converts it (assigned, declared, returned, passed, a key,
+  joined to text: `var shown: String = count`) when the value is surely there, a literal or a name declared without
+  `?`; anywhere else, name the text first (`var count_text: String = count`). A call in the hole stays the error
+  where it would become an argument or a key, since a call is never inside another. A constructor passed as an
+  argument is made first on a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var
+  counter_button = CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or
+  the class, the class is a singleton, or one argument may be a conversion by name of a class that declares one.
 - **Switches with one plain form.** A switch that only asks whether its value is one case, `Fish: return true`
   `_: return false`, becomes `return creature.class == Fish`; one case and `_:` that both return become an `if` on
   that case returning early, then what `_:` did; a switch whose cases all do the same but one becomes `if` on the
@@ -280,15 +282,13 @@ What the compiler fixes for you, and what it leaves as an error:
   (`calcTotal`, `hit__count`, `strike_`, `Knight`) is renamed everywhere the program names it, its own files and
   every other file of the root, unless another declaration already has the new name. An enum, union or type named
   in the wrong case (`enum job_kind`) is renamed in PascalCase (`JobKind`) in its file, unless that name is also a
-  value there; another file naming it the old way then gets the one-suggestion fix of an unknown type.
+  value there; another file naming it as it was then gets the one-suggestion fix of an unknown type.
 - **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
   and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
   ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
 - **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
   file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
-  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
-  that was renamed is rewritten to its new name: `call.line` on a `Spite.CallDeclaration` becomes `call.source_line`
-  ([reflection.md](reflection.md#the-calls-written-in-the-source)).
+  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).
 - **Placement.** A declaration out of order is moved with the comment lines above it (attributes grouped as
   singletons, public, private, and public functions before private ones, [below](#a-file-is-ordered)), a comment in
   the wrong place moves to the top of the file, and a `union` or `type` two
@@ -324,7 +324,7 @@ spelling (an abbreviation of several meanings, a single letter) stays an error, 
   and releases one, under names with `___` in them) out of the way of yours, so `allocate`, `make`, `release`,
   `destroy`, `discard`, `default`, `perform`, `hot`, `slot` or `waiting` are ordinary names. The exceptions are the
   few words reflection answers for every object: a function or attribute cannot be named `attributes`, `functions`,
-  `instances`, `class` or `memory`.
+  `instances` or `class`.
 - **Never a function's name.** A local, parameter or attribute named like a function of its class is an error,
   since the function's name is already a value ([functions_and_operators.md](functions_and_operators.md#functions-are-values)):
   `var stem = file_stem(path)`, not `var file_stem = file_stem(path)`.
@@ -334,7 +334,7 @@ spelling (an abbreviation of several meanings, a single letter) stays an error, 
   the standard library is allowed and is the program's own (`game/color.spite` is `Game.Color`, nearer than the
   library's `Spite.Color`).
 - **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
-  `add`, `upper_case()` rather than `upper()`, `remove_last()` rather than `pop()`.
+  `add`, `upper_case` rather than `upper()`, `remove_last()` rather than `pop()`.
 
 ```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
@@ -355,9 +355,6 @@ you mean: `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temp
 are `temp`, `res`, `dir`, `init`, `ext`, `desc`, `pos`, `cur`, `curr`, `auth`, `proc`, `ver`, `sep`, `conf`, `req`, `prev`,
 `val`, `doc`, `spec`, `calc`, `arr`, `cb`, `int`, `opt`, `lst` and `fmt`. A keyword one letter off at the start of a line is
 corrected the same way: `retrun` to `return`.
-
-The old spellings of the class names are rewritten the same way: `Int` becomes `Integer`, `Bool` `Boolean` and
-`UnsignedInt` `UnsignedInteger` ([above](#the-compiler-fixes-what-has-one-fix)).
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()
@@ -397,7 +394,7 @@ var console = Console()
 
 func UnusedError() {
     var greeting = "hello"
-    var forgotten = greeting.length()
+    var forgotten = greeting.length
     console.print(greeting)
 }
 ```
@@ -415,7 +412,7 @@ var console = Console()
 
 func WrittenNotRead() {
     var total = 1
-    total = "hello".length()
+    total = "hello".length
     console.print("hello")
 }
 ```
@@ -423,11 +420,11 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
+An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. While a `--hot-reload` program runs, a public one is told and the save still goes in, and nothing is removed until the next start, so you can write an attribute, save, and read it from the next file. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
-and binary writers and `to_debug()` read), a name written in `attributes["..."]` (`Tag.attributes["label"]`, or
+and byte conversions and `console.debug` read), a name written in `attributes["..."]` (`Tag.attributes["label"]`, or
 `attributes["_open"]` in the class itself, which names that attribute in the code), and a union's members or a `type` a class is admitted to. A walk that only looks
 at `attribute.name` or `attribute.class` reads the attribute's description, not the attribute, so an attribute
 kept only as a marker for such a walk is an error, and so is one kept only for what its constructor starts
@@ -454,7 +451,7 @@ func classify(attribute: AttributeDeclaration) {
 }
 ```
 ```diagnostic
-the attribute 'world' is never read: remove it
+the attribute 'world' is never read: remove it, or read something of it if what making it does must stay
 ```
 
 **A package's public attributes are judged where their readers are.** A public attribute is data a class offers
@@ -463,7 +460,9 @@ to code it cannot see, so a folder the program `load`s is not held to what this 
 The check covers the program's own folder and the standard library (always compiled whole, so its reads are the
 same in every program). A singleton binding is checked everywhere, loaded
 packages included: `var world = World()` offers nothing another class could not bind itself, so an unread
-one is the error above wherever it is.
+one is the error above wherever it is. Its words give both ways out, since making a singleton may do more than
+set its own attributes (`var watcher = Watcher()` whose constructor adds wrappers): removing the line removes that
+too, so read something of it where what its making does must stay.
 
 A read is a read of one class's attribute: `tag.label` reads `Tag.label`, so a `label` the entry declares and
 never reads is the error above even when another class's `label` is read everywhere. The standard library's own
@@ -484,21 +483,22 @@ would change the answer. Every build compiles and checks it, so its `other.name`
 called one does. Only a body the compiler does not build (in a generic class, or one that
 takes a function, a shape or a member a walk hands it) counts its `x.name` for every class with a `name`, and so does one in a function a codegen
 or `Build` test cuts a branch from. A call there, `x.name()`, is a call and not a read: it counts only for an
-attribute holding a function, so an uncalled `names.count()` never hides an unread `count`. A standard library function nobody calls reads nothing of yours, so `other.red` in
+attribute holding a function, so an uncalled `names.count` never hides an unread `count`. A standard library function nobody calls reads nothing of yours, so `other.red` in
 `Color.equals` never hides an unread `red` of your class. A few attributes are never checked, because the compiler reads them itself: a number
 class's or `String`'s storage, and `Build` and `Environment` settings.
 
-**A parameter that needs no `_`** is one whose signature is dictated from outside: the parameter of an operator function
-(`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real attribute
-(`set_age(value)`), and every parameter of a template over members, a function with a parameter named by a word of
-its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or `Argument`
-(`save_attribute(attribute: AttributeDeclaration)`), whose signature is the template's
-([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the
-ordinary rule. A function that replaces another by reopening its class keeps the parameters of the one it replaces
+**A parameter that needs no `_`** is one whose signature is dictated from outside: the parameter of an operator
+function (`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real
+attribute (`set_age(value)`), the `from` of a conversion, which may answer the same for every value of its class
+(`func String(from: Lonely): String { return "lonely" }`), and every parameter of a template over members, a
+function with a parameter named by a word of its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or
+`Argument` (`save_attribute(attribute: AttributeDeclaration)`), whose signature is the template's
+([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the ordinary rule. A function that
+replaces another by reopening its class keeps the parameters of the one it replaces
 ([classes_and_files.md](classes_and_files.md#reopening-a-class)), so the `_` is its one fix: the compiler writes it,
 `fixed: the parameter 'damage' was never read, and 'hit' replaces the function of the class it reopens, so it keeps
-its parameters; renamed it '_damage'`. Every other unread parameter is `the parameter 'amount' is never
-read: remove it, or name it '_amount' if the signature needs it`.
+its parameters; renamed it '_damage'`. Every other unread parameter is `the parameter 'amount' is never read: remove
+it, or name it '_amount' if the signature needs it`.
 
 **The check waits for the rest.** The unread-attribute check runs only when the program has no other error, so a
 statement that fails and was the only reader of an attribute gives you its own error first; the same goes for a local
@@ -587,7 +587,7 @@ A decimal written digit for digit as a preset of the class it is built as has on
 preset (`3.1415927` where a `Float` is built becomes `Float.Pi()`, which is that very number); a rounded one, or one
 that is a preset only of the other class, stays the error, since the preset would change the value.
 An attribute's default is where the number may stand, and so is the body of a preset, and so is a test's
-expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count() == 1001`,
+expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count == 1001`,
 [testing.md](testing.md#a-number-a-test-expects)). The name costs nothing: an
 attribute nothing writes is read as its default where it is read, a constant as the number was
 ([values_and_types.md](values_and_types.md#named-numbers)).
@@ -637,22 +637,26 @@ token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write
 ```
 
 A `get_` function that reads another object's attribute is refused under any name too, so renaming it does not help.
+The attribute is one that is stored: declared with `var`, or answered by a getter that only returns a private
+attribute, as `List`'s `count` returns its length, so `get_mark_count` answering `lefts.count` is refused. A getter
+that works its answer out is a question of its own, so `get_shouted_name` answering `name.upper_case` stays.
 Four things are not an alias, and stay:
 
 - **The attribute is private with no getter**, so there is no other way in: `Tcp.Client.read_line` over `_connection`.
   Keep a thing to yourself by naming it `_connection`, and wrap what you choose to show.
 - **The name adds something**: `is_atomic` over `atomic_singletons.contains(key)` is a question with a name of its own.
 - **The call passes something else**: `rack.scale(size, 2)`, or the parameters in another order.
-- **The language calls it by name**: `to_string()`, `to_debug()` and `to_json()` are called by the language wherever
-  an object is used as text, shown for debugging or written by `JsonWriter`
+- **The language calls it by name**: `drop()`, `equals`, `less_than` and `greater_than` are called by the language
   ([functions_and_operators.md](functions_and_operators.md#functions-the-compiler-calls-by-name)), and no caller
-  writes them out, so `to_json()` answering `text.to_json()` in `Json.Text`, or a `to_string()` answering
-  `title.to_string()`, stays.
+  writes them out, so an `equals` answering `other.id == id` stays. So is `is_empty`: a condition on a value is
+  `Boolean(from: value)`, which reads `is_empty` when the value has one
+  ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), so a `get_is_empty` answering `books.is_empty` stays.
 
 "The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
 answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller
-can reach is a public one, or a private one with a getter in the same file, which the error names by its public
-name. The rule reads each file on its own, so it runs on every file a program loads, used or not.
+can reach is a public one, or a private one whose getter in the same file answers it as it is (`return _keys`),
+which the error names by its public name; a getter that answers something else, `return _keys.copy()`, is no way
+in, so `Dictionary.count` answering `_keys.count` stays. The rule reads each file on its own, so it runs on every file a program loads, used or not.
 
 ## A function body holds no empty lines
 
@@ -692,13 +696,13 @@ var console = Console()
 func CallArgumentFixed() {
     var source = "spite is small"
     var first_word = source.slice(0, 5)
-    crash first_word
+    crash first_word.class == String
     console.print(first_word)
     var tokens = List<Token>()
     var token = Token(first_word)
     tokens.append(token)
-    var word_count = source.split(" ").count()
-    var first_token = tokens.first()
+    var word_count = source.split(" ").count
+    var first_token = tokens.first
     crash first_token
     console.print("{word_count} words, first token {first_token.text}")
 }
@@ -708,8 +712,8 @@ spite
 3 words, first token spite
 ```
 
-A method called on a call's result (`source.split(" ").count()`) and the holes of a text
-(`"{names.count()} names"`) are not arguments, and neither is a call in an `if` or `while` condition, a `return` or an
+A method called on a call's result (`source.split(" ").count`) and the holes of a text
+(`"{names.count} names"`) are not arguments, and neither is a call in an `if` or `while` condition, a `return` or an
 assignment. Anything inside an argument counts: `counts.append(count_words(text) + 1)` and
 `print(names[index_of(name)])` each put a call in an argument. A call in a hole that is itself an argument of another
 call (`"{shout(count_words(text))} words"`) is an error. A method called on a call's result and then passed on is an
@@ -722,8 +726,8 @@ name, however short the line. This has one fix, so the compiler makes it for you
 func ConstructorArgument() {
     var labels = List<Label>()
     labels.append(Label("new"))
-    var count = labels.count()
-    var first = labels.first()
+    var count = labels.count
+    var first = labels.first
     crash first
     console.print(first.text, count)
 }
@@ -753,7 +757,7 @@ func ConstructorArgumentError() {
     var label = "old"
     var labels = List<Label>()
     labels.append(Label("new"))
-    var first = labels.first()
+    var first = labels.first
     crash first
     console.print(label, first.text)
 }
@@ -766,7 +770,7 @@ A constructor is a call whose last name starts with an upper-case letter, so thi
 another constructor's arguments (`Label(Font())`), a generic or dotted constructor (`List<String>()`,
 `Game.Player()`) and a collection made for a call (`buffers.set(List<String>())`), in every place an argument list
 appears: a `var`, an assignment, a call standing alone, a `return`, a `fallback` or `crash`, an `if`, `while` or
-`switch`, an attribute's default and a text's hole. An object made to be read at once is not an argument: `JsonWriter<Order>().write(order)` is
+`switch`, an attribute's default and a text's hole. An object made to be read at once is not an argument: `Order().total` is
 fine, and so is `var label = Label("new")` itself.
 
 **An `if` and its `else` do not repeat the same work.** When both branches compute the same call, it is
@@ -787,7 +791,7 @@ func RepeatedBranchError() {
     var shout = true
     if shout {
         var word = source.slice(0, 3)
-        console.print(word.upper_case())
+        console.print(word.upper_case)
     } else {
         var word = source.slice(0, 3)
         console.print(word)
@@ -816,9 +820,8 @@ func ComputedReceiverError() {
 '(first + second).maximum(...)' calls a function on a value computed in place: name it first ('var named = first + second') and call 'named.maximum(...)', since only a name calls a function
 ```
 
-Write `var total = first + second`, then `total.maximum(5)`. The same holds for `(not done).to_string()` and
-`(-offset).absolute()`. A negative number written out (`(-2.5).floor()`) is a literal, not a computation, and may be
-called on, and so may a text with holes, an index (`names[0].length()`) and a member path. Reading an attribute of a
+Write `var total = first + second`, then `total.maximum(5)`. The same holds for `(-offset).absolute`. A negative number written out (`(-2.5).floor`) is a literal, not a computation, and may be
+called on, and so may a text with holes, an index (`names[0].length`) and a member path. Reading an attribute of a
 computed value, `(first + second).x`, is not a call, and is allowed.
 
 ## The short form is the only form
@@ -829,7 +832,7 @@ choice the long way is an error that names it. Each has its own page:
 
 | Written | Becomes | Page |
 |---|---|---|
-| `if not ready { return }`, `if names.is_empty() { return null }` | `fallback ready`, `fallback not names.is_empty()` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
+| `if not ready { return }`, `if names.is_empty { return null }` | `fallback ready`, `fallback not names.is_empty` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
 | a last `if value { ... }` with no `else` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
 | `var watcher = tracker` then `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
 | `fallback tracker` on a value that cannot be null | nothing: it is removed | [failure.md](failure.md#narrowing-a-path) |

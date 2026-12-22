@@ -12,7 +12,7 @@ func ALoadOnlyAnUnreachedFileNamesStays() {
     var first = checked_in("check")
     console.print("the check checks", first)
     var written = check_file.read_as_string()
-    crash written
+    crash written.class == String
     var stays = written.contains("load \"../game/effect\"")
     console.print("the effect load stays", stays)
     var again = checked_in("check")
@@ -21,16 +21,16 @@ func ALoadOnlyAnUnreachedFileNamesStays() {
 
 func checked_in(program_folder: String): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler
-    var arguments = ["--check", "--release"]
+    crash compiler.class == String
+    var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = "{folder}/{program_folder}"
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code
+    crash code.class == Integer
     var errors = checking.read_errors_as_string()
-    crash errors
-    if not errors.is_empty() {
+    crash errors.class == String
+    if not errors.is_empty {
         console.print(errors)
     }
     return code
@@ -68,7 +68,7 @@ func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
     var reached = folder
     make(reached)
     var index = 0
-    while index < parts.count() {
+    while index < parts.count {
         var part = parts[index]
         reached = "{reached}/{part}"
         make(reached)

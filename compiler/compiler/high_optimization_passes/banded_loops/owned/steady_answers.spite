@@ -28,16 +28,16 @@ func SteadyAnswers(
 func answers_by_its_key(): Boolean {
     fallback attribute.attribute_type.name.starts_with("Dictionary_of_")
     high.built_functions.each(note_a_keeper)
-    fallback is_steady and not keepers.is_empty()
+    fallback is_steady and not keepers.is_empty
     high.built_functions.each(note_who_asks)
-    fallback is_steady and asked_keys.count() == 1
-    var asked_key = asked_keys.first()
-    crash asked_key
+    fallback is_steady and asked_keys.count == 1
+    var asked_key = asked_keys.first
+    crash asked_key.class == String
     var place = keeper_keys.index_of(asked_key)
-    crash place
+    crash place.class == Integer
     var asked = keepers[place]
     crash asked
-    fallback asked.function.parameters.count() == 1
+    fallback asked.function.parameters.count == 1
     return answers_what_it_keeps(asked)
 }
 
@@ -46,12 +46,12 @@ func note_a_keeper(built: HighIntermediaryRepresentation.HighFunction) {
     var key_name = ""
     var values = walk.values_in(built.body)
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.Call and is_the_cache(value.receiver) {
-            var key = value.arguments.first()
+            var key = value.arguments.first
             var name = local_name(key)
-            if name.is_empty() or not key_name.is_empty() and name != key_name {
+            if name.is_empty or not key_name.is_empty and name != key_name {
                 is_steady = false
                 return
             }
@@ -63,7 +63,7 @@ func note_a_keeper(built: HighIntermediaryRepresentation.HighFunction) {
         is_steady = false
         return
     }
-    fallback not key_name.is_empty()
+    fallback not key_name.is_empty
     if assigns(built.body, key_name) {
         is_steady = false
         return
@@ -78,7 +78,7 @@ func makes_the_cache_again(built: HighIntermediaryRepresentation.HighFunction): 
     fallback built.function.name != "_attribute_defaults"
     var statements = walk.statements_in(built.body)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
             var written = statement.attribute
@@ -117,9 +117,9 @@ func note_an_asking(value: Compiler.Value) {
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call, called_key: String) {
     var called_place = keeper_keys.index_of(called_key)
-    fallback called_place
+    fallback called_place.class == Integer
     var caller_place = keeper_keys.index_of(current_key)
-    fallback not caller_place or not hands_its_key_on(call, called_place, caller_place)
+    fallback caller_place.class != Integer or not hands_its_key_on(call, called_place, caller_place)
     if not asked_keys.contains(called_key) {
         asked_keys.append(called_key)
     }
@@ -138,9 +138,9 @@ func hands_its_key_on(
     var called_name = key_names[called_place]
     var caller_name = key_names[caller_place]
     crash called
-    crash called_name
+    crash called_name.class == String
     var index = 0
-    while index < called.function.parameters.count() and index < call.arguments.count() {
+    while index < called.function.parameters.count and index < call.arguments.count {
         var parameter = called.function.parameters[index]
         if parameter.name == called_name {
             var handed = call.arguments[index]
@@ -157,11 +157,11 @@ func answers_what_it_keeps(asked: HighIntermediaryRepresentation.HighFunction): 
     current_key = asked.function.key()
     var statements = asked.body.statements
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if touches(statement) {
             var checked = after_the_check(statements, index)
-            fallback checked
+            fallback checked.class == Integer
             has_stored = false
             return answers_steadily(asked.body, checked)
         }
@@ -184,7 +184,7 @@ func after_the_check(statements: List<Compiler.Statement>, index: Integer): Inte
 
 func is_a_found_answer(statement: Compiler.Statement, found_name: String): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If and not statement.else_branch
-    if found_name.is_empty() {
+    if found_name.is_empty {
         fallback asks_the_cache(statement.condition, "contains")
     } else {
         fallback statement.condition and statement.condition.class == HighIntermediaryRepresentation.Values.PresenceTest
@@ -192,20 +192,20 @@ func is_a_found_answer(statement: Compiler.Statement, found_name: String): Boole
     }
     var inside = statement.then_branch.statements
     fallback not inside.any(stores)
-    var last = inside.last()
+    var last = inside.last
     fallback last and last.class == HighIntermediaryRepresentation.Statements.Return
     fallback count_the_returns(statement.then_branch) == 1
-    if not found_name.is_empty() and local_name(last.value) == found_name {
+    if not found_name.is_empty and local_name(last.value) == found_name {
         return not assigns(statement.then_branch, found_name)
     }
-    var last_place = inside.count() - 1
+    var last_place = inside.count - 1
     return answers_what_is_kept(inside, last_place, last.value)
 }
 
 func count_the_returns(block: HighIntermediaryRepresentation.Statements.Block): Integer {
     var statements = walk.statements_in(block)
     var returns = statements.filter(is_a_return)
-    return returns.count()
+    return returns.count
 }
 
 func is_a_return(statement: Compiler.Statement): Boolean {
@@ -215,7 +215,7 @@ func is_a_return(statement: Compiler.Statement): Boolean {
 func answers_steadily(block: HighIntermediaryRepresentation.Statements.Block?, start: Integer): Boolean {
     fallback block
     var index = start
-    while index < block.statements.count() {
+    while index < block.statements.count {
         var statement = block.statements[index]
         fallback is_a_steady_statement(block.statements, index, statement)
         index = index + 1
@@ -276,7 +276,7 @@ func answers_what_is_kept(statements: List<Compiler.Statement>, index: Integer, 
         return true
     }
     var name = local_name(answer)
-    fallback not name.is_empty()
+    fallback not name.is_empty
     var place = index - 1
     while place >= 0 {
         var before = statements[place]
@@ -298,7 +298,7 @@ func is_the_store_of(statement: Compiler.Statement, name: String): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback asks_the_cache(statement.value, "set_at")
     fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
-    var stored = statement.value.arguments.last()
+    var stored = statement.value.arguments.last
     return local_name(stored) == name
 }
 
@@ -363,7 +363,7 @@ func local_name(value: Compiler.Value?): String {
 func assigns(block: HighIntermediaryRepresentation.Statements.Block, name: String): Boolean {
     var statements = walk.statements_in(block)
     var index = 0
-    while index < statements.count() {
+    while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
             return true
