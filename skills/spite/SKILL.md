@@ -334,7 +334,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
-  and a `then` never undoes its `else`. A `[]` proof also falls to a shrink through a local or parameter that may be
+  and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). A path or `path.class == T` proves every
+  link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
+  none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
   A call through a function value reaches only the functions that can flow into it, a function value handed to a
   function that never calls it (an `==` of two function values) counts as nothing, and one handed to a
@@ -346,11 +349,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback bunda.cu` after it; `clean(cu)`, and an own `clean()` after copying an own attribute (`this` is not
   counted), are followed like any call.
 - Only a path with no call in it narrows: `if thing.pop().held` proves nothing about a second `thing.pop().held`
-  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
-  `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
+  (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, or `reading` in its own
+  class, running `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
   error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
+- `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused

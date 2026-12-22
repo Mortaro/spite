@@ -109,7 +109,7 @@ func shrunk_list(index: Integer, value: Compiler.Value): PathChange? {
     }
     if read.lets_go_at(index) and assignments.let_go_may_shrink(list_keys) {
         var dropped = assignments.let_go_shown(list_keys)
-        var called = "the assignment, letting go of what it overwrites, runs {dropped}, which"
+        var called = "{let_go_named(index)} runs {dropped}, which"
         return shrunk_by(index, called)
     }
     if writes.undoes_the_list(read, index) {
@@ -165,7 +165,7 @@ func mover_shown(index: Integer, value: Compiler.Value, watched: List<String>): 
     }
     if read.lets_go_at(index) and assignments.let_go_may_shrink(watched) {
         var dropped = assignments.let_go_shown(watched)
-        return "the assignment, letting go of what it overwrites, runs {dropped}, which"
+        return "{let_go_named(index)} runs {dropped}, which"
     }
     return ""
 }
@@ -274,8 +274,16 @@ func may_assign_there(index: Integer, value: Compiler.Value, attribute: Model.At
     var attribute_key = assignments.attribute_key_of(attribute)
     var written_keys = [attribute_key, "?.{attribute.name}"]
     var shown = assignments.let_go_shown(written_keys)
-    let_go_text = "the assignment, letting go of what it overwrites, runs {shown}, which"
+    let_go_text = "{let_go_named(index)} runs {shown}, which"
     return true
+}
+
+# ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_named(index: Integer): String {
+    if read.ends_a_block_at(index) {
+        return "the block's end, letting go of its locals,"
+    }
+    return "the assignment, letting go of what it overwrites,"
 }
 
 func called_there(value: Compiler.Value): String {

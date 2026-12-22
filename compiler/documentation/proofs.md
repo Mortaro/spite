@@ -78,9 +78,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### Narrowing a `T?`
 
 - **Status**: built.
-- **Rule**: only a call-free name or path narrows, for every fact a condition proves (presence, a class, a count, a bound): a path holding a call anywhere (`thing.pop().held`, `items[next()]`) narrows nothing, since writing it again calls again, except the list of a `[]` read (`crash Store<$item>().values[index]`), whose proven read still tests what it finds; `if` narrows its block and not its `else`; `fallback` and `crash`
+- **Rule**: only a call-free name or path narrows, for every fact a condition proves (presence, a class, a count, a bound): a path holding a call anywhere (`thing.pop().held`, `items[next()]`) narrows nothing, since writing it again calls again, except the list of a `[]` read (`crash Store<$item>().values[index]`), whose proven read still tests what it finds; `if` narrows its block, and its `else` by the opposite of the condition ([An `else` starts with the opposite of its condition](#an-else-starts-with-the-opposite-of-its-condition)); `fallback` and `crash`
   narrow the rest of the block; `while` narrows its body; a `switch` `T:` case narrows its case; one check narrows
-  every link of the path before it. It tests presence, never the value
+  every link of the path before it, wherever it stands in a condition ([A condition proves the links before what it asks](#a-condition-proves-the-links-before-what-it-asks)). It tests presence, never the value
   ([failure.md](../../documentation/failure.md#nothing-fails-silently),
   [control_flow.md](../../documentation/control_flow.md)).
 - **Buys**: reads, calls and stores through a `T?` are accepted, and the narrowed read has no test.
@@ -89,7 +89,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   A path through a getter narrows like an attribute while the getter only reads ([A getter narrows while it only reads](#a-getter-narrows-while-it-only-reads)).
 - **Lives in**: the narrowing itself is building, since it decides the type of every read:
   `high_intermediary_representation/building/statements.spite` (`read_facts`, `read_a_fact`, `narrowed_block_of`),
-  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `operators.spite` (`with_its_links`, for the plain check and the class test alike, whose linked condition each build of the statement takes back to what was written, `written_form`). The refusal of a value that may be null
+  `scope.spite` (`narrow`), `reads.spite` (`narrowed`), `condition_links.spite` (`with_its_links`). The refusal of a value that may be null
   where a value is needed is the proof `proofs/present_values`, which judges every `PresenceSite` the builder
   recorded (`values.spite`: `note_a_maybe_null`), a `Boolean?` condition among them: it proves what is present and
   hands the site to `validators/high_intermediary_representation/present_value`, which decides by its kind.
@@ -100,18 +100,54 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/call_path_after_while_does_not_narrow, conformance/call_path_after_crash_does_not_narrow,
   conformance/call_path_after_fallback_does_not_narrow.
 
+### A condition proves the links before what it asks
+
+- **Status**: built (mortaro/spite#1227, D5317).
+- **Rule**: a path (`a.b.c`) and a class test that says its value is there (`a.b.c.class == T`, `a.b.c.class != Null`) are
+  true only when every link before the value is there too. The builder writes the links out in front of it, `a and a.b
+  and a.b.c`, wherever it stands in the condition of an `if`, an `else if`, a `while`, a `fallback` or a `crash`: alone, under
+  `not`, or on either side of an `and` or an `or`. Everything that reads the condition after that sees the written-out
+  form, so what is proven follows from the rules for `and`, `or` and `not` alone, for both forms alike:
+
+  | the condition | where it holds | where it does not |
+  |---|---|---|
+  | `a.b.c`, `a.b.c.class == T`, `a.b.c.class != Null` | `a`, `a.b` and `a.b.c` | nothing: any link may be the missing one |
+  | `not X` | no link | what `X` proves where it holds |
+  | `X and Y` | both, and `Y` is read with `X` proven | nothing: either side may be the false one |
+  | `X or Y` | nothing: either side may be the true one | both denied, and `Y` is read with `X` denied |
+  | `a.b.c.class != T`, `a.b.c.class == Null` | refused until `a` and `a.b` are proven | the same |
+
+  An `else`, and what follows an `if` that leaves, take the right column. A `while` body starts with the left one, tested
+  again by every pass, until something in the body may change it; nothing is proven after the loop.
+- **Buys**: `if is_open and node.next.next { }` and `if not rig.skeleton.heights[0].class == Float { } else { }` need no check of
+  their own for each link.
+- **Falls back**: a read that needs a link nothing proves is refused. So `if not shelf.items.is_empty { shelf.items[0] }` is
+  refused while `shelf` may be null: the condition holds when `shelf` is missing. A path with a call in it gets no links.
+- **Lives in**: `condition_links.spite`: `with_its_links` is the one place that writes links out, `proves_its_links` the one that says
+  which class tests have them. Each build of a statement starts again from what was written (`written_form`). A `crash`'s
+  report shows a part behind a link as the first link that is missing (`reports.spite`, `show_a_part`).
+- **Checked by**: tests/a_condition_proves_its_links_in_every_place, tests/a_class_test_proves_its_links,
+  tests/a_crash_names_a_missing_link_once;
+  conformance/links_in_an_or_prove_nothing, conformance/links_behind_a_not_prove_nothing,
+  conformance/links_in_a_denied_condition_prove_nothing, conformance/links_in_a_denied_and_prove_nothing,
+  conformance/links_in_a_fallback_or_prove_nothing, conformance/links_in_a_crash_or_prove_nothing,
+  conformance/links_of_a_while_end_with_a_write, conformance/links_of_a_while_prove_nothing_after_the_loop,
+  conformance/a_denied_is_empty_behind_a_link_proves_no_item, conformance/a_link_before_a_test_for_null_is_still_asked.
+
 ### Every side of an `and` narrows
 
 - **Status**: built, wider than the old rule.
 - **Rule**: each side of an `and` holds where the whole holds, and later sides see the earlier ones narrowed; the
   right side of an `or` sees the left side's opposite. This holds in every condition, `while` and a plain
-  expression included, and a `while` body starts with every side of its `and` narrowed. No side of an `or` narrows
+  expression included, and in what a `crash` reports, and a `while` body starts with every side of its `and` narrowed, a class test of a
+  union or a `type` included (`while tree.class == Branch and tree.inner`), until the body assigns the name. No side of an `or` narrows
   where the whole holds ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: one line proves several reads (`if node and node.ready`).
 - **Falls back**: the sides are tested in order, so a later side is never read unproven.
 - **Lives in**: embedded, `statements.spite` (`read_a_binary_fact`), `loops.spite` (`read_a_present_side`),
-  `operators.spite` (`logic_value`, `right_condition_of`).
-- **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows;
+  `operators.spite` (`logic_value`, `right_condition_of`), `reports.spite` (`held_after_the_left`).
+- **Checked by**: tests/and_narrowing, tests/and_return_narrowing, tests/while_and_narrows,
+  tests/a_crash_asks_a_class_behind_a_link, tests/while_walks_down_a_union;
   conformance/while_or_proves_nothing, conformance/while_and_or_proves_nothing,
   conformance/while_and_inner_or_proves_nothing, conformance/while_and_not_proves_nothing,
   conformance/while_and_proves_nothing_after_the_loop, conformance/while_and_attribute_written_in_the_body,
@@ -153,6 +189,23 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Checked by**: tests/leaving_if, tests/returning_branch_proof, tests/control_switch_leaving_narrows,
   tests/leaving_or_narrows, tests/leaving_count_side; conformance/leaving_if_proves_nothing.
 
+### An `else` starts with the opposite of its condition
+
+- **Status**: built (mortaro/spite#1213, D5316).
+- **Rule**: an `else`, an `else if`'s condition included, starts with what is so when the condition is false, read as
+  after an [`if` that leaves](#an-if-that-leaves-proves-the-rest): each `or` side written `not path` narrows that path
+  with the sides before it narrowed, `path.class == Null` narrows `path`, and other sides turned around prove `[]`
+  reads. A denied `and` proves nothing, since either side may be the false one. What the `then` calls or writes
+  never reaches the `else`; a call later in the condition, and a write or a call in the `else`, undo a proof as anywhere.
+- **Buys**: `if not one or not one.animal { ... } else { one.animal.name }` needs no second check.
+- **Falls back**: the `else` stays unproven, and a read of it is refused. A check of what the `else` starts with is a
+  repeat, told or removed like any other.
+- **Lives in**: embedded, `ifs.spite` (`open_the_other_branch`, `narrow_by_the_denied_condition`), `statements.spite`
+  (`read_what_is_denied`).
+- **Checked by**: tests/an_else_starts_with_the_opposite, tests/a_condition_proves_presence_for_what_follows;
+  conformance/an_else_after_an_and_proves_nothing, conformance/a_write_in_an_else_undoes_what_it_starts_with,
+  conformance/path_narrow_else.
+
 ### Assigning undoes a proof
 
 - **Status**: built.
@@ -165,9 +218,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   it unnarrowed (a check later in the same pass keeps it). An assignment in a block that always leaves undoes nothing
   after that block, and no next pass reads it, when the block sits inside the loop that holds the assignment; every
   other path keeps it undone: a block that falls through, an `else` that falls through, a loop inside the leaving
-  block that goes around. An `else` starts from what was proven before its `then`, and after the `if` a path stays
-  narrowed only where every branch that falls through kept it (`Scope.start_the_other_branch`, `join_the_branches`)
-  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
+  block that goes around. An `else` starts from what was proven before its `then`, and after the `if` a path is
+  narrowed where every way that falls through proved it with the same type: a branch hands what it proved of names
+  declared outside it to the block around it before its own frame goes (`Scope.lift_the_branch`, from
+  `Statements.closed_branch` and `narrowed_branch_of`), the way that skips an `if` with no `else` starts from the
+  opposite of its condition (`Ifs.join_the_skipped_way`), and the ways are joined (`Scope.start_the_other_branch`,
+  `join_the_branches`, `keep_only_what_both_kept`, two check texts joined with "and"); a loop's body hands nothing
+  on ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: nothing stale is read: a narrowed read has no run-time test.
 - **Falls back**: refused, "assigning to '...' inside this loop undoes a narrowing made before the loop, and the
   next pass would read it unproven: narrow it inside the loop instead"; after the assignment, a read is refused
@@ -176,7 +233,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `assign_an_attribute`), `statements.spite` (`forget_the_stored_items`, `finish_a_stretch`), `context.spite` (`note_the_loop_writes_left_behind`), `scope.spite` (`forget`, `forget_below`, `forget_below_the_items`, `keep_present`, `hold_the_narrowings`, `let_go_of_the_narrowings`); the
   refusals in a loop are the proof `proofs/loop_narrowings`, judging what `note_an_undone_loop_check` and
   `note_an_undone_path` recorded.
-- **Checked by**: tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,
+- **Checked by**: tests/a_proof_made_on_every_way_holds_after_the_if, tests/a_link_proven_on_both_ways_holds_after_the_if,
+  conformance/a_way_that_ends_unproven_leaves_a_maybe,
+  conformance/a_loop_body_hands_no_proof_on, conformance/two_members_proven_on_two_ways_stay_a_union,
+  tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,
   tests/loop_narrows_its_local_again, tests/narrowed_past_a_same_path_write_that_returns;
   conformance/same_path_write_falls_through, conformance/same_path_write_in_an_else,
   conformance/same_path_write_in_both_branches, conformance/same_path_write_in_a_then_that_stays,
@@ -347,8 +407,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 ### A getter narrows while it only reads
 
 - **Status**: built (mortaro/spite#370).
-- **Rule**: a path read through a getter (`thing.reading` running `get_reading()`) is narrowed by a check like an
-  attribute, and each read runs the getter again. A getter that reaches a write of any attribute, or a foreign call,
+- **Rule**: a path read through a getter (`thing.reading` running `get_reading()`, or `reading` alone in its own
+  class) is narrowed by a check like an attribute, and each read runs the getter again. A getter that reaches a write of any attribute, or a foreign call,
   may change what it answers, so a read of it after the check is refused. One that only reads keeps the proof
   until a call or a write between the check and the read may assign an attribute it reads, followed as in
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change). `if`, `while`, `crash`, `fallback`
@@ -379,7 +439,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/getter_with_an_effect_after_if, conformance/getter_with_an_effect_after_while,
   conformance/getter_with_an_effect_after_crash, conformance/getter_with_an_effect_after_fallback,
   conformance/getter_with_an_effect_after_switch, conformance/getter_read_after_a_call_that_changes_it,
-  conformance/getter_read_after_a_write_that_changes_it.
+  conformance/getter_read_after_a_write_that_changes_it, conformance/a_getter_of_its_own_class_with_an_effect,
+  conformance/a_getter_of_its_own_class_after_a_write.
 
 ### A member read through a `type` narrows where every class stores it
 
@@ -512,7 +573,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An assignment lets go of what it overwrites
 
-- **Status**: built (mortaro/spite#924), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Status**: built (mortaro/spite#924; a block's end, mortaro/spite#1185), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Rule**: an assignment over a value that may hold an object (`x = null`, `x = other`, `this.x = ...`,
   `holder.x = ...`, a write through a type) lets go of the object it overwrites, and when that was the last
   reference, its `drop()` runs right there. So the assignment counts like a call that runs nothing but the drops that
@@ -523,23 +584,31 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
   (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
   is worked out. An assignment of a number, an enum or a text lets go of nothing.
-  A block's end lets go of its locals too, but it needs no mark of its own: a proof made inside a block ends with the
-  block (only what is proven before the block outlives it, and two branches that both prove an index keep nothing
-  past their join), so the proof a read rests on was made before the block opened. Every local of the block then got
-  its object after the proof, either from a call, which counts, or as another reference to an object something
-  older still holds, which goes only by an assignment, which counts, or by a call. So by the block's end the read is
-  already refused, or the block's locals hold nothing whose drop can run there.
+  A block's end lets go of its locals too. A branch of an `if` (its else-if links and class-test copies included)
+  hands its proofs on past the `if` ([A proof made on every way holds after the `if`](../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if)),
+  so before it does, its end is logged like an assignment when one of its locals may hold an object (the same
+  `may_hold_an_object` test), marked with where the block started (`Context.block_end_let_gos`,
+  `NarrowedRead.ends_a_block_at`). The mark counts only for a read whose proof was made inside that block: a proof
+  made before the block opened reaches every local's object being given and every let-go of an older holder inside
+  the block, a call or an assignment, which already count, so the block's end adds nothing for it and the ordinary
+  case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.drop', which ...".
+  A loop body hands no proof on, so a pass's end needs no mark.
 - **Buys**: `shrinker = null` between `if registry.names.count() > 0` and `registry.names[0]`, where the
   `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
 - **Falls back**: the assignment counts every drop that may run in its function, the same set a call there counts,
   whatever the overwritten value held.
 - **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
-  `log_an_attribute_write`, `log_a_shape_write`), asked by `building/statements.spite` (`log_the_calls_of`); the proofs ask
+  `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`), asked by `building/statements.spite`
+  (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
 - **Checked by**: conformance/an_assignment_lets_go_of_a_drop_that_shrinks_a_proven_list,
   conformance/an_assignment_lets_go_of_a_drop_that_assigns_a_narrowed_attribute,
-  tests/a_block_end_cannot_break_a_proven_read.
+  tests/a_block_end_cannot_break_a_proven_read,
+  conformance/a_blocks_end_lets_go_of_a_borrowed_local,
+  conformance/a_loop_pass_end_lets_go_of_a_borrowed_local,
+  conformance/a_branchs_end_lets_go_before_its_proof_is_handed_on,
+  tests/a_branch_with_plain_locals_hands_its_proof_on.
 
 ### An accessor is called where its attribute is written and read
 

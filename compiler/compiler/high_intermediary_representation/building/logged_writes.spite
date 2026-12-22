@@ -42,6 +42,32 @@ func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign
     note_the_point()
 }
 
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func log_a_blocks_end(block_start: Integer, line: Integer) {
+    fallback holds_a_local_with_an_object()
+    var nothing_called = HighIntermediaryRepresentation.Values.WholeNumber(state.context.boolean(), 0, false)
+    var statements = Statements(state)
+    statements.log_a_value(nothing_called, line)
+    var at = state.context.logged_calls.count - 1
+    state.context.block_end_let_gos[at] = block_start
+}
+
+func holds_a_local_with_an_object(): Boolean {
+    var declared = state.context.scope.names.last
+    crash declared.class == Dictionary<String, String>
+    var internal_names = declared.values
+    var index = 0
+    while index < internal_names.count {
+        var internal_name = internal_names[index]
+        var held = state.context.scope.types[internal_name]
+        if held and may_hold_an_object(held) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func note_a_let_go(held: Model.Type) {
     fallback may_hold_an_object(held)
     note_the_point()
