@@ -666,10 +666,25 @@ func assign_the_bound_member(
     }
     var read = reads.bound_member_read(target)
     if read.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        assign_the_bound_attribute(statement, read)
+        assign_what_was_read(statement, read)
         return true
     }
     return false
+}
+
+# ../../../../documentation/json.md#a-value-from-outside-goes-through-the-setters
+func assign_what_was_read(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+) {
+    var outside_writes = OutsideWrites(state.context, state.values)
+    var setter = outside_writes.setter_of(read)
+    if setter {
+        crash read.object
+        set_through(statement, read.object, setter)
+        return
+    }
+    assign_the_bound_attribute(statement, read)
 }
 
 func assign_through_the_shape(
