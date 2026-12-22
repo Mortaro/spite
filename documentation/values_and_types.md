@@ -32,7 +32,7 @@ function.
 | `Byte`, `UnsignedShort`, `UnsignedInteger`, `UnsignedLong` | 8, 16, 32, 64 | whole numbers that are never negative |
 | `Float`, `Double` | 32, 64 | decimals |
 
-A whole number written in the code is an `Integer`, a decimal a `Float`. `_` may separate digits: `1_000_000`. There is no notation
+A whole number written in the code is an `Integer`, a decimal a `Float`. One that is too big for an `Integer` needs its type: `var total: Long = 3000000000`. `_` may separate digits: `1_000_000`. There is no notation
 with an exponent.
 
 **There is no cast to write. The right side always becomes the type of the left side.** That is so in an assignment, an operation, an

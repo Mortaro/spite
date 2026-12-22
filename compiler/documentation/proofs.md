@@ -3505,7 +3505,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
   JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
   is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
-- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Debuggable`, which most
+- **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Shown`, which most
   programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
   callback among them, counts every class with a lock.
 - **Falls back**: every class is counted, as for a union whose members are not known, when the program has no `type` of
