@@ -26,6 +26,7 @@ func bridge(model: Model.ClassModel) {
     fallback not model.function_named(names.value_text)
     var text_model = context.program.class_named("String")
     fallback text_model
+    bridge_what_it_holds(model)
     var own_type = instance_type_of(model)
     var values = Values(context)
     var conversions = DefaultConversions(context, values)
@@ -53,6 +54,17 @@ func bridge(model: Model.ClassModel) {
     model.declared_functions.append(made)
     var key = made.key()
     context.unbuilt_texts[key] = made
+}
+
+func bridge_what_it_holds(model: Model.ClassModel) {
+    var held = model.bound_types.values
+    held.each(bridge_a_held_type)
+}
+
+func bridge_a_held_type(held: Model.Type) {
+    fallback context.has_a_class(held)
+    var model = context.class_of(held)
+    bridge(model)
 }
 
 # ../../../documentation/optimizations.md#a-listed-equals-is-built-when-something-calls-it
