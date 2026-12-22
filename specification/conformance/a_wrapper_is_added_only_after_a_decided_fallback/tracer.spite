@@ -1,0 +1,19 @@
+singleton
+
+func Tracer() {
+    Door.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback is_opening(function)
+    function.wrappers.append(traced)
+}
+
+func traced(wrapped: Function, call: Call<Door>): wrapped.returns {
+    return call.call()
+}
+
+func is_opening(function: FunctionDeclaration): Boolean {
+    var name = function.name
+    return name.starts_with("open")
+}

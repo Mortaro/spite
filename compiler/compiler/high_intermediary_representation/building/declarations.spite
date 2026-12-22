@@ -98,7 +98,20 @@ func is_written_or_given(declared: Model.FunctionModel): Boolean {
 
 func is_listed(declared: Model.FunctionModel): Boolean {
     fallback not declared.is_a_constructor() and not declared.is_a_member_template() and not declared.is_a_walk_copy()
+    fallback not is_a_copy_the_compiler_made(declared)
     return not declared.name.starts_with("_")
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func is_a_copy_the_compiler_made(declared: Model.FunctionModel): Boolean {
+    var binding = declared.binding_or_empty()
+    if not binding.member.is_empty() or not declared.copy_key.is_empty() {
+        return true
+    }
+    if declared.typed_copy or declared.wrapping {
+        return true
+    }
+    return false
 }
 
 func can_be_built(declared: Model.FunctionModel): Boolean {
