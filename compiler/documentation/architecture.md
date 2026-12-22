@@ -796,11 +796,11 @@ Two things a build that swaps code writes differently are implementations of one
 `value_allocation()`, D4531, mortaro/spite#863); no emitter, executable writer or allocator asks the mode:
 
 - **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
-  aligned to 16 bytes, notes nothing and keeps the constants in a read-only section. `x64/slotted/` aligns each
+  aligned to 16 bytes, notes nothing and keeps the constants and both tables read only. `x64/slotted/` aligns each
   function to 32 bytes and starts it with `jmp [slot]`, a slot of eight bytes of data it names `slot.<key>`, and
   keeps the slots and body offsets the executable fills and a reload library writes
   ([hot_reload.md](hot_reload.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
-  every label writable. A target writes a reload host when the shape wrote slots.
+  writable [what a reload may write](hot_reload.md#what-a-reload-never-writes-is-read-only). A target writes a reload host when the shape wrote slots.
 - **`ValueAllocation`**: `x64/allocation/registers.spite` allocates registers (`Allocation.allocate`);
   `x64/allocation/own_slots.spite` gives each value its own frame slot and stops there
   (`Allocation.give_each_value_its_slot`, [hot_reload.md](hot_reload.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),

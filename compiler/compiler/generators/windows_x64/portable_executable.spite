@@ -122,10 +122,8 @@ func lay_out_the_data() {
         offset = offset + name.length() + 1
         index = index + 1
     }
-    if emitter.state.call_shape.has_read_only_data {
-        read_only_start = aligned(offset, section_alignment)
-        offset = laid_out_labels(read_only_start, true)
-    }
+    read_only_start = aligned(offset, section_alignment)
+    offset = laid_out_labels(read_only_start, true)
     unwind_offset = aligned(offset, 4)
     lay_out_the_unwind_tables()
     var unwind_count = unwind_bytes.count()
@@ -208,20 +206,14 @@ func note_the_read_only_labels() {
         shared_labels.append(false)
         index = index + 1
     }
-    fallback emitter.state.call_shape.has_read_only_data
+    var call_shape = emitter.state.call_shape
+    var never_written = call_shape.read_only_labels(program)
     index = 0
-    var constants = program.constant_labels.keys()
-    while index < constants.count() {
-        var label = constants[index]
+    while index < never_written.count() {
+        var label = never_written[index]
         read_only_labels[label] = true
-        shared_labels[label] = true
+        shared_labels[label] = call_shape.shares_equal_constants and program.constant_labels.contains(label)
         index = index + 1
-    }
-    if program.place_table >= 0 {
-        read_only_labels[program.place_table] = true
-    }
-    if program.call_table >= 0 {
-        read_only_labels[program.call_table] = true
     }
     index = 0
     while index < program.pointer_labels.count() {
@@ -525,11 +517,7 @@ func write_the_headers() {
     dword(64)
     dword(_portable_executable_signature)
     word(_x64_machine_type)
-    if read_only_start > 0 {
-        word(3)
-    } else {
-        word(2)
-    }
+    word(3)
     dword(0)
     dword(0)
     dword(0)
@@ -539,14 +527,10 @@ func write_the_headers() {
     var code_count_3 = code.count()
     write_a_section(".text", code_count_3, text_address, _code_section_characteristics)
     var data_count_3 = data.count()
-    if read_only_start > 0 {
-        write_a_section(".data", read_only_start, data_address, _data_section_characteristics)
-        var read_only_count = data_count_3 - read_only_start
-        var read_only_address = data_address + read_only_start
-        write_a_section(".rdata", read_only_count, read_only_address, _read_only_section_characteristics)
-    } else {
-        write_a_section(".data", data_count_3, data_address, _data_section_characteristics)
-    }
+    write_a_section(".data", read_only_start, data_address, _data_section_characteristics)
+    var read_only_count = data_count_3 - read_only_start
+    var read_only_address = data_address + read_only_start
+    write_a_section(".rdata", read_only_count, read_only_address, _read_only_section_characteristics)
     while file.count() < header_size {
         file.append(0)
     }

@@ -2471,17 +2471,19 @@ Windows charges every page of a writable section to the program's committed memo
 while a read-only page is the file's own page, shared by every process running the executable and read in only
 when touched. A program that never crashes never reads its crash words, so they cost it nothing.
 
-**When it applies:** every executable, unless it is built for hot reload, where a reload writes the place table's
-chain and the reloaded parts point into the data (`hot_reload.md`): it keeps one writable section, as before.
+**When it applies:** every executable. One built for hot reload keeps writable what a reload writes, the place table
+among it, and its constants and call table are read only
+([hot_reload.md](hot_reload.md#what-a-reload-never-writes-is-read-only)).
 
 **What a user can observe:** the executable has three sections instead of two, and the memory. The compiler's own
 image committed 265 MB of `.data` at load before; it is now (see `work/batch_mm2_extras/MEASURE.md` while it lands)
 the writable part alone. A write into a read-only label would stop the program with an access violation instead of
 changing a constant, so a mistake here is never silent.
 
-The layout is `generators/windows_x64/portable_executable.spite`; the labels nothing writes are the ones the lowering
-and the generator already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation
-reads as read-only), with the two tables.
+The layout is `generators/windows_x64/portable_executable.spite` (and the Linux writer beside it); the call shape the
+plan chose names the labels nothing writes (`CallShape.read_only_labels`): the ones the lowering and the generator
+already mark constant (`LoweredProgram.constant_labels`, the labels the compile-time evaluation reads as read-only),
+with the two tables.
 
 ## Each text a crash report reads is written once
 
@@ -2501,9 +2503,9 @@ The crash report reads the same texts, so the report, the frames and their order
 (`spite_standard_library/common/spite/fault.spite`, `place_in` and `call_text`). Before, the compiler's own `.rdata`
 held 307 MB, of which 258 MB was text with only 11 MB distinct (mortaro/spite#758).
 
-**When it applies:** every executable that keeps a read-only section, that is every one not built for hot reload;
+**When it applies:** every executable not built for hot reload;
 the place and call tables are laid out this way in every build, a hot-reload one and its reload libraries included.
-A hot-reload build keeps every label at its own offset in its one writable section: sharing would be safe there too
+A hot-reload build keeps every label at its own offset: sharing would be safe there too
 (a reload copies the constants it reads into its own library), but a debug build stays a plain translation and spends
 no time comparing labels (`hot_reload.md`, mortaro/spite#727).
 

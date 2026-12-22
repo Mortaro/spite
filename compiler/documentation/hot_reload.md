@@ -73,6 +73,21 @@ State is matched by name, never by place: each piece of data the lowering makes 
 (`singleton.<class>`, `static.<class>`, `slot.<function>`, `memory.allocations`, `scheduler`, ...). Data that is
 neither named state nor a constant (a callback's per-site room) is refused by name when changed code reaches it.
 
+## What a reload never writes is read only
+
+A reload writes the state the manifest names: the slots, the singletons' records, the static objects, the place
+table's link to the newest record. It never writes a constant without a name there (the words of a crash, a decimal,
+the texts a report reads): a function it brings copies the constants it reads into its own library, and
+`check_named_data` refuses a reload that would reach unnamed data that is not constant. Nor does it write the call
+table, since each library carries its own. So a hot-reload executable keeps those in its read-only section
+(`x64/slotted/`, `read_only_labels`) as every other executable does, and the system does not charge them to the
+program's memory when it starts ([optimizations.md](optimizations.md#data-nothing-writes-costs-no-memory-until-read)).
+A development build of the compiler had 57 MB of writable data, committed before its first line ran, of which its
+call table is 25 MB and the words of its crashes most of the rest (mortaro/spite#985).
+
+A constant the manifest does name stays writable, and so does the place table, whose second eight bytes a reload
+writes (`tests/hot_reload_constants_are_read_only`).
+
 ## A reload is refused when
 
 The program keeps all of its code, and the answer says why:

@@ -1,0 +1,70 @@
+var read_only_count = 0
+var read_only_size = 0
+var read_only_start = 0
+var writable_size = 0
+var bytes: Buffer
+
+var _header_place_at = 60
+var _section_count_at = 6
+var _first_section_at = 264
+var _section_size = 40
+var _size_at = 16
+var _start_at = 20
+var _flags_at = 39
+var _writable_flag = 128
+var _readable_flag = 64
+
+func Image(starting_bytes: Buffer) {
+    bytes = starting_bytes
+}
+
+func read_the_sections() {
+    var header = number_at(_header_place_at)
+    var count = bytes[header + _section_count_at]
+    crash count
+    var index = 0
+    while index < count {
+        read_a_section(header + _first_section_at + index * _section_size)
+        index = index + 1
+    }
+}
+
+func is_read_only(words: String): Boolean {
+    var wanted = words.to_buffer()
+    var at = read_only_start
+    while at + wanted.count() <= read_only_start + read_only_size {
+        if matches_at(at, wanted) {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}
+
+func read_a_section(at: Integer) {
+    var flags = bytes[at + _flags_at]
+    crash flags
+    var size = number_at(at + _size_at)
+    if _writable_flag <= flags {
+        writable_size = writable_size + size
+    } else if _readable_flag == flags {
+        read_only_count = read_only_count + 1
+        read_only_size = read_only_size + size
+        read_only_start = number_at(at + _start_at)
+    }
+}
+
+func number_at(at: Integer): Integer {
+    var found = bytes.read_integer_little_endian_at(at)
+    crash found
+    return found
+}
+
+func matches_at(at: Integer, wanted: Buffer): Boolean {
+    var index = 0
+    while index < wanted.count() {
+        fallback bytes[at + index] == wanted[index]
+        index = index + 1
+    }
+    return true
+}
