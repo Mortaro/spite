@@ -837,8 +837,9 @@ line. Declaring `is_singleton` in a reopening of `Class` (`spite/class.spite`) i
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
-A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, except that a singleton
-goes before every singleton it uses on its way out: the ones its own `drop()` fetches, the ones it holds, and the ones
+A singleton lives until the program ends, and its `drop()` runs then: the program's and its packages' singletons first
+and the standard library's after them, each newest first, in every build. Only one thing changes that order: a singleton
+goes before every singleton it uses on its way out, and when several use the same one, the newest of them goes first: the ones its own `drop()` fetches, the ones it holds, and the ones
 the `drop()` of anything it holds fetches, through every attribute and every function those `drop()`s call. So a
 `drop()` may use any singleton, kept in an attribute or fetched as it runs, and an early singleton holding objects
 made later (a session holding the program, a registry holding pieces whose `drop()` writes to a later `Log`) lets them
