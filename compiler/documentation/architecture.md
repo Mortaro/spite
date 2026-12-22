@@ -750,7 +750,10 @@ when `Wrappings.add` meets an accessor without `has_a_wrapper`, it marks it and 
 back as it was before the build (`Building.ModelCheckpoint`), and builds again with a fresh context, at most
 `most_wrapping_rounds` times; each round marks at least one more accessor. In the last round, and in a build that
 continues another (a reload, a pass that builds more functions), such a wrapper is the error `compiler fault: the
-wrapper added here to '<function>' was found after code that may read or write its attribute in place was built`.
+wrapper added here to '<function>' was found after code that may read or write its attribute in place was built`. A
+build that continues another asks this of every accessor, in a program that wrapped nothing before too, so a save that
+adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
+with the wrapper.
 
 ### A getter's written name
 
