@@ -45,9 +45,10 @@ func frame_element_of(list_type: Model.Type): Model.Type {
 }
 
 func fills_a_frame_list(value: Compiler.Value?): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var receiver = value.receiver
-        if receiver.class == HighIntermediaryRepresentation.Values.LocalRead and value.function.name == "append" {
+        if receiver.class == HighIntermediaryRepresentation.Values.LocalRead and value.function.name == library_members.list_append {
             return fill_a_frame_list(value, receiver)
         }
     }
@@ -145,13 +146,14 @@ func find_slot_appends_in_an_if(branch: HighIntermediaryRepresentation.Statement
 }
 
 func note_a_slot_append(statement: Compiler.Statement, next: Compiler.Statement) {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.hides == ""
     fallback not state.reassigned_names.contains(statement.name)
     var made = statement.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.constructor
     fallback next.class == HighIntermediaryRepresentation.Statements.Evaluate
     var appended = next.value
-    fallback appended.class == HighIntermediaryRepresentation.Values.Call and appended.function.name == "append"
+    fallback appended.class == HighIntermediaryRepresentation.Values.Call and appended.function.name == library_members.list_append
     fallback appended.receiver
     var list_key = appended.receiver.value_type.name
     fallback state.layout.inline_stride_of(list_key) > 0 and appended.function.owner == list_key
@@ -295,7 +297,8 @@ func fill_the_slot(slot: Integer, made: HighIntermediaryRepresentation.Values.Ma
 }
 
 func ends_a_slot_append(value: Compiler.Value?): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == "append" {
+    var library_members = Symbols.LibraryMembers()
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == library_members.list_append {
         return counts_a_slot(value)
     }
     return false

@@ -548,14 +548,15 @@ func constructor_of(made: Model.ClassModel): Model.FunctionModel? {
 }
 
 func made_copy(owner: Model.ClassModel, name: String, argument_count: Integer): Model.FunctionModel? {
+    var language_names = Model.LanguageNames()
     if name == "_deep_copy_in" {
         return made_copy_in(owner, argument_count)
     }
-    var asks_a_copy = name == "copy" or name == "deep_copy"
+    var asks_a_copy = name == language_names.copy_name or name == language_names.deep_copy_name
     fallback asks_a_copy and argument_count == 0 and not owner.is_singleton
     judge_a_copied_registration(owner, name)
     var copying = Copying(context, this)
-    var made = copying.copy_of(owner, name == "deep_copy")
+    var made = copying.copy_of(owner, name == language_names.deep_copy_name)
     made.name = name
     return made
 }
@@ -791,7 +792,8 @@ func union_copy_shape(union_type: Model.Type, united: Model.UnionModel, key: Str
 }
 
 func is_a_copy_name(name: String): Boolean {
-    return name == "copy" or name == "deep_copy" or name == "_deep_copy_in"
+    var language_names = Model.LanguageNames()
+    return name == language_names.copy_name or name == language_names.deep_copy_name or name == "_deep_copy_in"
 }
 
 func need_a_copy(filler: Model.Type, name: String, shape: Model.ShapeModel) {

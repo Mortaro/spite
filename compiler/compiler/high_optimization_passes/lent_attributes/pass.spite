@@ -293,14 +293,16 @@ func look_in_left_link_of(
 }
 
 func look_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var name = call.function.name
     var owner = call.function.owner
-    if name == "_write_value" or name == "_forget_value" {
+    if name == library_members.list_write_value or name == "_forget_value" {
         judge_an_item_write(owner)
     } else if is_an_unread_intrinsic(call.function) {
         unsafe_list_classes.append(owner)
     }
-    if name == "set_at" {
+    if name == language_names.set_at_name {
         judge_a_slot_write(call)
     }
     look_in(call.receiver)

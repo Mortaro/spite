@@ -591,6 +591,8 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
 func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list: String): String {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var arguments = places_of(call.arguments)
     var name = call.function.name
     mark_a_set_call(call, list)
@@ -607,12 +609,12 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
         return ""
     }
     if kept_names.contains(name) {
-        if name == "contains" or name == "index_of" {
+        if name == language_names.contains_name or name == library_members.list_index_of {
             note_a_search(list)
         }
         return ""
     }
-    if name == "append" {
+    if name == library_members.list_append {
         join_each(arguments, list)
         return ""
     }
@@ -757,6 +759,7 @@ func note_a_smallest_entry_take(
 
 # ../../../documentation/proofs.md#a-dictionary-used-only-as-a-priority-queue
 func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call, dictionary: String) {
+    var language_names = Model.LanguageNames()
     fallback not marking
     var name = call.function.name
     var is_kept = smallest_entry_names.contains(name)
@@ -765,7 +768,7 @@ func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call,
         places.note_a_use_beside_the_smallest(dictionary)
         return
     }
-    var writes = name == "set_at" or name == "clear" or name == "remove_at"
+    var writes = name == language_names.set_at_name or name == language_names.clear_name or name == "remove_at"
     if writes and not is_made_by_its_band(call) {
         note_a_use_at_once(dictionary)
     }
@@ -795,6 +798,8 @@ func mark_in_a_take(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-priority-queue
 func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list: String) {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     fallback not marking
     var name = call.function.name
     var is_kept = smallest_names.contains(name)
@@ -803,7 +808,7 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
         places.note_a_use_beside_the_smallest(list)
         return
     }
-    var writes = name == "append" or name == "clear" or name == "remove_at"
+    var writes = name == library_members.list_append or name == language_names.clear_name or name == "remove_at"
     if writes and not is_made_by_its_band(call) {
         note_a_use_at_once(list)
     }
@@ -821,14 +826,15 @@ func mark_a_smallest_call(call: HighIntermediaryRepresentation.Values.Call, list
 }
 
 func place_of_a_dictionary_call(call: HighIntermediaryRepresentation.Values.Call, dictionary: String): String {
+    var language_names = Model.LanguageNames()
     var arguments = places_of(call.arguments)
     var name = call.function.name
     note_a_smallest_entry_use(call, dictionary)
     mark_a_smallest_entry_call(call, dictionary)
-    if name == "get_at" {
+    if name == language_names.get_at_name {
         return element_of(dictionary)
     }
-    if name == "set_at" {
+    if name == language_names.set_at_name {
         var stored = arguments.last
         crash stored.class == String
         var held = element_of(dictionary)

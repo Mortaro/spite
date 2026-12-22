@@ -303,8 +303,9 @@ func evaluated_list(values: List<Compiler.Value>): List<Held> {
 }
 
 func a_fallback_noted(call: HighIntermediaryRepresentation.Values.Call): Held {
+    var library_members = Symbols.LibraryMembers()
     var arguments = evaluated_list(call.arguments)
-    if call.function.name != "failed" or arguments.count != 2 {
+    if call.function.name != library_members.asserts_failed or arguments.count != 2 {
         return given_up()
     }
     var streams = arguments[1]
@@ -330,6 +331,7 @@ func evaluated_call(call: HighIntermediaryRepresentation.Values.Call): Held {
 }
 
 func function_called(function: Model.FunctionModel, receiver: Held, arguments: List<Held>): Held {
+    var language_names = Model.LanguageNames()
     var reads_a_decimal = function.owner == "Double" or function.owner == "Float"
     if reads_a_decimal and function.name == "_decimal_of" {
         return decimal_read(function.owner, arguments)
@@ -337,7 +339,7 @@ func function_called(function: Model.FunctionModel, receiver: Held, arguments: L
     var key = function.key()
     var found = built_functions[key]
     var unguarded = built_functions["{function.owner}._equals_unguarded"]
-    if function.name == "equals" and unguarded {
+    if function.name == language_names.equals_name and unguarded {
         found = unguarded
     }
     if not found {

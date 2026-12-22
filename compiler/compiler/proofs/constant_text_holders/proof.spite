@@ -100,6 +100,7 @@ func mark_the_comparisons() {
 
 # ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
 func mark_the_dictionaries() {
+    var library_members = Symbols.LibraryMembers()
     var proven = Dictionary<String, Boolean>()
     var index = 0
     while index < dictionary_owners.count {
@@ -121,7 +122,7 @@ func mark_the_dictionaries() {
         marked_owner = function.function.owner
         var is_proven = proven.contains(marked_owner) and not refused_dictionaries.contains(marked_owner)
         var name = function.function.name
-        var hashes = name == "_tag_of" or name == "_same_key"
+        var hashes = name == "_tag_of" or name == library_members.dictionary_same_key
         if is_proven and hashes and has_text_keys(marked_owner) {
             rewriting.rewrite_block(function.body)
         }
@@ -498,8 +499,9 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
 
 # ../../../documentation/proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func note_a_comparison(call: HighIntermediaryRepresentation.Values.Call, receiver: String, given: List<String>) {
+    var language_names = Model.LanguageNames()
     var function = call.function
-    fallback function.name == "equals" and function.owner == "String" and given.count == 1
+    fallback function.name == language_names.equals_name and function.owner == "String" and given.count == 1
     fallback is_the_librarys(function)
     var argument = given[0]
     compared.append(call)
@@ -553,6 +555,7 @@ func place_of_a_collection_call(
     collection: String,
     given: List<String>,
 ): String {
+    var language_names = Model.LanguageNames()
     var name = call.function.name
     var owner = call.function.owner
     var is_a_dictionary = owner.starts_with("Dictionary_of_")
@@ -566,7 +569,7 @@ func place_of_a_collection_call(
         places.join(listed_items, held_keys)
         return listed
     }
-    if is_a_dictionary and name == "deep_copy" {
+    if is_a_dictionary and name == language_names.deep_copy_name {
         var deep = places.fresh()
         var deep_keys = places.key_of(deep)
         var deep_values = places.element_of(deep)

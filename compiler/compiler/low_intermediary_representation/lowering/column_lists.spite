@@ -37,7 +37,8 @@ func declares_an_item(declare: HighIntermediaryRepresentation.Statements.Declare
 }
 
 func declares_a_read(name: String, read: Compiler.Value?, shown: String): Boolean {
-    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == "get_at" {
+    var language_names = Model.LanguageNames()
+    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == language_names.get_at_name {
         var list_key = listed_by(read)
         fallback not list_key.is_empty
         note_an_item(name, read, true, shown)
@@ -88,7 +89,8 @@ func handed_out_whole(class_key: String): Lowered {
 }
 
 func declares_a_held(name: String, call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "_read_value" and not call.function.has_a_body()
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.name == library_members.list_read_value and not call.function.has_a_body()
     var list_key = listed_by(call)
     fallback not list_key.is_empty
     note_an_item(name, call, false, "")
@@ -264,8 +266,9 @@ func place_of_a_name(name: String): List<Integer> {
 }
 
 func place_of_a_read(read: Compiler.Value?, shown: String): List<Integer> {
+    var language_names = Model.LanguageNames()
     var nowhere = List<Integer>()
-    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == "get_at" {
+    if read.class == HighIntermediaryRepresentation.Values.Call and read.function.name == language_names.get_at_name {
         if listed_by(read).is_empty {
             return nowhere
         }

@@ -932,13 +932,14 @@ func tells_in_an_if(branch: Statements.If, owner: String): Boolean {
 }
 
 func tells_in(value: Compiler.Value?, owner: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback value and value.class == Values.Call
     if value.function.owner == owner {
         var key = value.function.key()
         return may_tell(key)
     }
     fallback value.receiver
-    return value.receiver.class == Values.AttributeRead and value.function.name == "notify"
+    return value.receiver.class == Values.AttributeRead and value.function.name == library_members.observer_notify
 }
 
 func escape(place: String) {

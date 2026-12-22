@@ -146,6 +146,8 @@ func is_built(key: String): Boolean {
 }
 
 func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     crash program.context
     context = program.context
     integer = context.scalar_type("Integer")
@@ -163,18 +165,18 @@ func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
     if known {
         return known
     }
-    if function.name == "append" {
+    if function.name == library_members.list_append {
         return made_append(name)
     }
     if function.name == "truncate" {
         return made_truncate(name, function)
     }
-    if function.name == "index_of" {
+    if function.name == library_members.list_index_of {
         var searching = list_function("index_of")
         var finding = dictionary_function("get_at")
         return made_search(name, searching, finding)
     }
-    crash function.name == "contains"
+    crash function.name == language_names.contains_name
     var containing = list_function("contains")
     var holding = dictionary_function("contains")
     return made_search(name, containing, holding)

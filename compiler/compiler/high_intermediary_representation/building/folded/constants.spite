@@ -736,6 +736,8 @@ func known_answer_of(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     written: List<Compiler.Expression>,
 ): Model.KnownValue? {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var name = callee.name
     if written.is_empty {
         fallback name == "count" or name == "is_empty" or name == "map_names" or name == "length"
@@ -757,7 +759,7 @@ func known_answer_of(
     if name == "filter" {
         return known_filter(callee.target, written[0])
     }
-    var takes_a_text = name == "contains" or name == "starts_with" or name == "ends_with" or name == "split"
+    var takes_a_text = name == language_names.contains_name or name == "starts_with" or name == "ends_with" or name == library_members.string_split
     var counts_names = name == "count_name_starts_with" or name == "count_name_ends_with"
     var asks_names = name == "any_name_starts_with" or name == "any_name_ends_with"
     var asks_in_a_copy = asks_names and context.builds_one_of_many_copies
@@ -841,11 +843,12 @@ func name_of_an_item(item: Model.KnownValue): String {
 }
 
 func known_answer_with_a_text(target: Model.KnownValue, name: String, text: String): Model.KnownValue? {
+    var language_names = Model.LanguageNames()
     if target.kind == 'text' {
         return text_answer(target.text, name, text)
     }
     fallback target.kind == 'list'
-    if name == "contains" {
+    if name == language_names.contains_name {
         return list_holds_a_text(target, text)
     }
     if name == "count_name_starts_with" {
@@ -898,6 +901,8 @@ func known_filter(listed: Compiler.Expression?, written: Compiler.Expression?): 
 }
 
 func text_answer(held: String, name: String, text: String): Model.KnownValue? {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     if name == "starts_with" {
         var starts = held.starts_with(text)
         return truth(starts, false)
@@ -906,11 +911,11 @@ func text_answer(held: String, name: String, text: String): Model.KnownValue? {
         var ends = held.ends_with(text)
         return truth(ends, false)
     }
-    if name == "contains" {
+    if name == language_names.contains_name {
         var holds = held.contains(text)
         return truth(holds, false)
     }
-    fallback name == "split"
+    fallback name == library_members.string_split
     var pieces = held.split(text)
     var listed = reflected('list', "String")
     var index = 0
