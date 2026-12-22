@@ -900,7 +900,13 @@ func spelled_folder(path: String, folder_name: String): String {
     var named = Validators.Mapping.FolderName.Validator()
     var named_answer = named.check_the_spelling(path, folder_name, 0)
     named_answer.tell()
-    return folder_name
+    if not names.has_one_letter_words_in_a_row(folder_name) {
+        return folder_name
+    }
+    var taken = is_taken(path, folder_name, right)
+    var shared_answer = named.check_another_names_the_class(path, folder_name, right, taken)
+    shared_answer.tell()
+    return right
 }
 
 # ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
@@ -910,14 +916,31 @@ func spelled_file(path: String, base_name: String): String {
     }
     var right = names.right_spelling_of(base_name)
     var right_file = "{right}.spite"
-    if may_rename(path, base_name, right_file) {
+    var is_the_entry = is_the_entry_named_as_its_folder(path, base_name)
+    if not is_the_entry and may_rename(path, base_name, right_file) {
         note_misnamed(path, base_name, right, false)
         return right
     }
     var named = Validators.Mapping.FileName.Validator()
     var named_answer = named.check_the_spelling(path, base_name)
     named_answer.tell()
-    return base_name
+    if not names.has_one_letter_words_in_a_row(base_name) {
+        return base_name
+    }
+    var written_file = names.last_segment(path)
+    var taken = is_taken(path, written_file, right_file)
+    var shared_answer = named.check_another_names_the_class(path, base_name, right, taken)
+    shared_answer.tell()
+    return right
+}
+
+# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
+func is_the_entry_named_as_its_folder(path: String, base_name: String): Boolean {
+    var program_root = roots.first()
+    fallback program_root
+    var program_folder = program_root.path
+    fallback names.last_segment(program_folder) == base_name
+    return same_folder(path, "{program_folder}/{base_name}.spite")
 }
 
 func note_misnamed(path: String, written: String, right: String, is_folder: Boolean) {
