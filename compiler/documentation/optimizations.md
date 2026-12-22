@@ -6739,13 +6739,18 @@ func advance_ticks() {
 ```
 
 A `while` whose body is only a call that [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
-and the step of its counter (an `Integer` counted by one up to a literal) starts the bands once: each band runs all
+and the step of its counter (a local `Integer` counted by one up to a literal) starts the bands once: each band runs all
 ten passes of its own elements, one element after another, and the counter ends at the bound, as the loop would
 leave it. It is built as an `if tick < 10` that runs the passes `10 - tick` times and then sets `tick = 10`
 (`high_optimization_passes/banded_loops/pass.spite`, which passes `10 - tick` as the rounds of `_each_range_advance$bands`).
 Each pass writes only its own element and reads nothing another pass writes, so an element's ten passes in a row
 leave every element as ten rounds over the list would. Below the count at which bands pay, or when an element is
 held elsewhere too, the rounds run over the whole list one after another, as written.
+
+A counter that is an attribute starts the bands every round instead: a pass may reach the object that holds it and
+read it (`world.tick`), and within one band every round would find it where it stood when the bands started
+(mortaro/spite#1303, `tests/a_pass_in_bands_reads_the_counter_of_its_rounds`). No pass can see a local of the
+function that starts it.
 
 **What a program can observe:** the time; a checked operation that overflows reports its band's frames, as in any
 band.

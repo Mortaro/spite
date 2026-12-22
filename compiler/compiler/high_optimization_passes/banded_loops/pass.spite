@@ -173,12 +173,13 @@ func repeated_to(
     fallback walks
     var bands = walks.bands_of(call, loop.line)
     fallback bands
-    return repeated_through(loop, condition, call, bands, bound)
+    return repeated_through(loop, condition, counter, call, bands, bound)
 }
 
 func repeated_through(
     loop: HighIntermediaryRepresentation.Statements.While,
     condition: HighIntermediaryRepresentation.Values.MachineOperation,
+    counter: String,
     call: HighIntermediaryRepresentation.Values.Call,
     bands: Model.FunctionModel,
     bound: HighIntermediaryRepresentation.Values.WholeNumber,
@@ -186,7 +187,7 @@ func repeated_through(
     var integer = context.scalar_type("Integer")
     var bound_number = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound.number, false)
     crash condition.left
-    var counted = counter_copy(condition.left)
+    var counted = HighIntermediaryRepresentation.Values.LocalRead(condition.left.value_type, counter)
     var written: HighIntermediaryRepresentation.Values.WrittenOperation? = null
     if condition.written {
         var printer = Printers.Spite.WrittenOperationPrinter(condition.written)
@@ -204,97 +205,20 @@ func repeated_through(
     banded(call, bands, times)
     var running = HighIntermediaryRepresentation.Statements.Evaluate(call, loop.line)
     var finishing = loop.body.statements[1]
-    crash finishing
-    finish_at(finishing, bound.number)
+    crash finishing.class == HighIntermediaryRepresentation.Statements.Assign
+    finishing.value = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound.number, false)
     var then_block = HighIntermediaryRepresentation.Statements.Block(loop.line)
     then_block.statements.append(running)
     then_block.statements.append(finishing)
     return HighIntermediaryRepresentation.Statements.If(condition, then_block, null, loop.line, "")
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
 func counter_of(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and counts_whole_numbers(value.value_type) {
-        return "local {value.name}"
-    }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead and counts_whole_numbers(value.value_type) {
-        return own_attribute_of(value)
+        return value.name
     }
     return ""
-}
-
-func own_attribute_of(read: HighIntermediaryRepresentation.Values.AttributeRead): String {
-    var object = read.object
-    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return "attribute {read.attribute.owner}.{read.attribute.name}"
-    }
-    return ""
-}
-
-func counter_copy(read: Compiler.Value): Compiler.Value {
-    switch read {
-        HighIntermediaryRepresentation.Values.LocalRead: return local_copy(read)
-        HighIntermediaryRepresentation.Values.AttributeRead: return attribute_copy(read)
-        HighIntermediaryRepresentation.Values.WholeNumber: return read
-        HighIntermediaryRepresentation.Values.DecimalNumber: return read
-        HighIntermediaryRepresentation.Values.TextConstant: return read
-        HighIntermediaryRepresentation.Values.NullConstant: return read
-        HighIntermediaryRepresentation.Values.ThisRead: return read
-        HighIntermediaryRepresentation.Values.Call: return read
-        HighIntermediaryRepresentation.Values.MakeObject: return read
-        HighIntermediaryRepresentation.Values.MachineOperation: return read
-        HighIntermediaryRepresentation.Values.Negation: return read
-        HighIntermediaryRepresentation.Values.ForeignCall: return read
-        HighIntermediaryRepresentation.Values.Class.Membership: return read
-        HighIntermediaryRepresentation.Values.PresenceTest: return read
-        HighIntermediaryRepresentation.Values.Conversion: return read
-        HighIntermediaryRepresentation.Values.Function.Value: return read
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return read
-        HighIntermediaryRepresentation.Values.NumberRoom: return read
-        HighIntermediaryRepresentation.Values.ShapeCall: return read
-        HighIntermediaryRepresentation.Values.Class.Object: return read
-        HighIntermediaryRepresentation.Values.Class.OfValue: return read
-        HighIntermediaryRepresentation.Values.Function.Fact: return read
-    }
-}
-
-func local_copy(read: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
-    return HighIntermediaryRepresentation.Values.LocalRead(read.value_type, read.name)
-}
-
-func attribute_copy(read: HighIntermediaryRepresentation.Values.AttributeRead): Compiler.Value {
-    var copied = read.copy()
-    copied.object = this_copy(read)
-    return copied
-}
-
-func this_copy(read: HighIntermediaryRepresentation.Values.AttributeRead): Compiler.Value {
-    crash read.object
-    return HighIntermediaryRepresentation.Values.ThisRead(read.object.value_type)
-}
-
-func finish_at(stepping: Compiler.Statement, number: Long) {
-    switch stepping {
-        HighIntermediaryRepresentation.Statements.Assign: finish_a_local(stepping, number)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: finish_an_attribute(stepping, number)
-        HighIntermediaryRepresentation.Statements.Declare: return
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
-        HighIntermediaryRepresentation.Statements.Evaluate: return
-        HighIntermediaryRepresentation.Statements.If: return
-        HighIntermediaryRepresentation.Statements.While: return
-        HighIntermediaryRepresentation.Statements.Return: return
-        HighIntermediaryRepresentation.Statements.Stop: return
-        HighIntermediaryRepresentation.Statements.Block: return
-    }
-}
-
-func finish_a_local(stepping: HighIntermediaryRepresentation.Statements.Assign, number: Long) {
-    var integer = context.scalar_type("Integer")
-    stepping.value = HighIntermediaryRepresentation.Values.WholeNumber(integer, number, false)
-}
-
-func finish_an_attribute(stepping: HighIntermediaryRepresentation.Statements.Assign.Attribute, number: Long) {
-    var integer = context.scalar_type("Integer")
-    stepping.value = HighIntermediaryRepresentation.Values.WholeNumber(integer, number, false)
 }
 
 func counts_whole_numbers(counter_type: Model.Type): Boolean {
@@ -302,35 +226,8 @@ func counts_whole_numbers(counter_type: Model.Type): Boolean {
 }
 
 func steps_by_one(statement: Compiler.Statement, counter: String): Boolean {
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Assign: return steps_a_local(statement, counter)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return steps_an_attribute(statement, counter)
-        HighIntermediaryRepresentation.Statements.Declare: return false
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return false
-        HighIntermediaryRepresentation.Statements.Evaluate: return false
-        HighIntermediaryRepresentation.Statements.If: return false
-        HighIntermediaryRepresentation.Statements.While: return false
-        HighIntermediaryRepresentation.Statements.Return: return false
-        HighIntermediaryRepresentation.Statements.Stop: return false
-        HighIntermediaryRepresentation.Statements.Block: return false
-    }
-}
-
-func steps_a_local(assigned: HighIntermediaryRepresentation.Statements.Assign, counter: String): Boolean {
-    var written = "local {assigned.name}"
-    return written == counter and adds_one_to(assigned.value, counter)
-}
-
-func steps_an_attribute(
-    assigned: HighIntermediaryRepresentation.Statements.Assign.Attribute,
-    counter: String,
-): Boolean {
-    var object = assigned.object
-    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        var written = "attribute {assigned.attribute.owner}.{assigned.attribute.name}"
-        return written == counter and adds_one_to(assigned.value, counter)
-    }
-    return false
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    return statement.name == counter and adds_one_to(statement.value, counter)
 }
 
 func adds_one_to(value: Compiler.Value?, counter: String): Boolean {
