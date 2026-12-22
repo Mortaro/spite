@@ -246,7 +246,10 @@ that object's attribute is written, and when `item` itself is given another obje
 whole program while compiling: only the classes some live piece reads get a hidden list of the pieces
 watching each object, a private `_jsx_writes` (an `Observer<String>`, which `jsx_watch_writes`, `jsx_unwatch_writes`
 and `_jsx_tell` only subscribe to, unsubscribe from and notify), and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
-The setter is the one the class writes, with the telling appended, or one the compiler writes.
+The setter is the one the class writes, with the telling appended, or one the compiler writes. A write through a setter
+the compiler wrote (`player.life = Life()`) is the plain store followed by the telling, so it keeps what was proven
+about `player.life` as any store does. The list belongs to the object: a copy starts with nobody watching it, and
+`equals` does not compare it.
 
 The piece fills and empties that list itself: after it runs, `_live_watching_0()` reads `item` again and, when it
 holds another object than last time, leaves the old one's list and joins the new one's, so a piece hears only the
@@ -263,6 +266,27 @@ A chain may pass a value that can be missing: with `var hero: Body? = null`, a f
 nothing below it, once `hero` is given a body it listens to that body and to its life, and when `hero` is set back to
 null it leaves both. The same holds for a null in the middle (`hero.weapon.owner.name`) and for an entry of a list or a
 dictionary (`party[0].life.points`).
+
+### An object held as a type
+
+A chain may pass an object held as a `type`: with `type Fighter { life: Body.Life }` and `var hero: Fighter? = null`,
+a brace reading `hero.life.points` hears what a chain of classes would. A write to `points` runs it, another life
+given to the hero runs it and moves it to the new life, and so does another hero of any class. A member the class
+answers with a getter (`get_name()`) runs the brace when an attribute of that class is written.
+
+The compiler sees the whole program, so it knows each class given to the `type`. Each class of the program that has the
+`type`'s members can tell its writes; one that is never given to the `type`, and that no other brace reads, tells
+nothing in a finished build: it has no list of watchers and its writes are plain stores
+([optimizations.md](../compiler/documentation/optimizations.md#a-class-no-piece-watches-tells-nobody)). A build that
+inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the list, since a save or a typed line may
+give it to the `type` later.
+
+A class of the standard library given to the `type` cannot tell its writes. The compiler says so in a note that does
+not stop the build, naming that class:
+
+```
+shelf.spite: note: a brace reads through a 'Named', and the compiler cannot hear a write to a 'File' given to it: it does not run again when that object is written
+```
 
 ### A list a brace reads
 
@@ -374,8 +398,9 @@ slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cann
 These are: a member of what a call answers when the answer is an object (`pick().name`), a call through a function
 value kept in an attribute or local, and a local given a value where it cannot be run again
 ([above](#a-local-given-again)). A local or parameter is followed by what it holds instead
-([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
-standard library other than a list or dictionary) is reported the same way, and its writes are not heard. A class of
+([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a union, or a class of the
+standard library other than a list or dictionary) is reported the same way, and its writes are not heard. An object held
+as a `type` is heard through the classes given to it ([above](#an-object-held-as-a-type)). A class of
 a folder the program loads (`load "shop"`) is read like the program's own, and its writes are heard.
 
 ### An error in a live piece names its line

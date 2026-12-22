@@ -82,6 +82,9 @@ func assign_a_name(
         var accessors = Accessors()
         through_the_setter = not accessors.writes_its_storage(setter, attribute)
     }
+    if attribute and setter and store_and_tell(statement, attribute, setter, target.name) {
+        return
+    }
     if through_the_setter and setter {
         var own_object = literals.this_value()
         state.context.scope.forget("this.{target.name}")
@@ -167,6 +170,9 @@ func assign_a_member(
         if not writes_through_a_setter or not setter.is_synthetic {
             writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
         }
+    }
+    if attribute and setter and store_and_tell_in(statement, object, attribute, setter) {
+        return
     }
     if writes_through_a_setter and setter {
         var set_printer = Printers.Spite.ExpressionPrinter(target)
@@ -277,13 +283,17 @@ func assigned_through_the_walk(
 
 # ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
 func held_for_the_room(object: Compiler.Value): Compiler.Value {
-    var statements = Statements(state)
     var rooms = RoomForms(state.context, state.values)
     if rooms.again(object) {
         return object
     }
+    return held_in_a_local(object, "room")
+}
+
+func held_in_a_local(object: Compiler.Value, named: String): Compiler.Value {
+    var statements = Statements(state)
     state.values.temporary_count = state.values.temporary_count + 1
-    var name = state.context.scope.declare("room_{state.values.temporary_count}", object.value_type)
+    var name = state.context.scope.declare("{named}_{state.values.temporary_count}", object.value_type)
     var declared = HighIntermediaryRepresentation.Statements.Declare(
         name,
         object.value_type,
@@ -471,6 +481,71 @@ func narrow_a_present_assignment(value: Compiler.Value, attribute: Model.Attribu
             var present = attribute.attribute_type.present()
             state.context.scope.narrow(path, present)
         }
+    }
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func store_and_tell(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    attribute: Model.AttributeModel,
+    setter: Model.FunctionModel,
+    name: String,
+): Boolean {
+    var accessors = Accessors()
+    fallback accessors.stores_then_tells(setter, attribute)
+    var literals = Literals(state.context, state.values)
+    var own = literals.this_value()
+    state.context.scope.forget(name)
+    assign_an_attribute(statement, own, attribute, "this.{name}")
+    tell_the_watchers(statement, own, setter)
+    return true
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func store_and_tell_in(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    attribute: Model.AttributeModel,
+    setter: Model.FunctionModel,
+): Boolean {
+    var accessors = Accessors()
+    fallback accessors.stores_then_tells(setter, attribute)
+    fallback not needs_the_value_first(statement, object)
+    crash statement.target
+    var printer = Printers.Spite.ExpressionPrinter(statement.target)
+    var path = printer.text()
+    var written = object
+    if not is_steady(object) {
+        written = held_in_a_local(object, "written")
+    }
+    assign_an_attribute(statement, written, attribute, path)
+    tell_the_watchers(statement, written, setter)
+    return true
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func tell_the_watchers(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    setter: Model.FunctionModel,
+) {
+    var watch_names = Model.WatchNames()
+    var statements = Statements(state)
+    var accessors = Accessors()
+    var owner = state.context.program.class_named(setter.owner)
+    crash owner
+    var telling = owner.function_named(watch_names.telling)
+    crash telling
+    state.context.need(telling)
+    var told = accessors.names_told(setter)
+    var index = 0
+    while index < told.count {
+        var name = told[index]
+        var text = state.values.described_text(name)
+        var call = HighIntermediaryRepresentation.Values.Call(telling, object, [text], "", "")
+        var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
+        statements.add(made)
+        index = index + 1
     }
 }
 

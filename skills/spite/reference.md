@@ -1349,7 +1349,9 @@ its read is the error everywhere.
   with every top-level line that gave it a value before the tag. It also follows another object's attributes
   (`{item.name}`, `{item.owner.title}`: only the program's classes some piece reads get a hidden `Observer<String>`
   their setters tell, and the piece moves its subscription when `item` holds another object; so too in a file read
-  late, a class only `Test(Tests)` makes, whose object's class was resolved first), a `List` or
+  late, a class only `Test(Tests)` makes, whose object's class was resolved first; a chain may pass a value that may be
+  missing (`hero.life.points` with `var hero: Body?`, narrowed as usual) or an object held as a `type`, whose writes are
+  heard for each class given to it), a `List` or
   `Dictionary` through `subscribe` (`{items.count}`), and what a function of the class it calls reads (a computed
   attribute read by name, `shown_color` with `get_shown_color()` and no attribute, is a call of its getter). An
   attribute with no written type gets the setter too, typed as the attribute is, from its default's signatures (`var

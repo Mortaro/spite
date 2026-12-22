@@ -1255,6 +1255,10 @@ func shape_call(receiver: Compiler.Value, name: String, written: List<Compiler.E
     }
     var shape = context.program.shape_keyed(receiver.value_type.name)
     crash shape
+    var watched = WatchedWrites(context, values)
+    if watched.names.is_hidden(name) {
+        return watched.heard_through(shape, receiver, name, written)
+    }
     var member = shape.member_named(name)
     if not member and values.is_a_copy_name(name) and written.is_empty {
         var own_type = receiver.value_type.present()

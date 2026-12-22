@@ -53,6 +53,7 @@ var kept_session_text = ""
 var fresh_typed_tree: AbstractSyntaxTree.Shapes.SourceFile? = null
 var kept_fill_texts = Dictionary<String, String>()
 var reflection_grew = false
+var reads_more = false
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
 var grown_types = GrownTypes()
@@ -295,6 +296,9 @@ func answered(address: String): List<String> {
         changed_paths.each(note_the_digest_now)
         if not fresh or gathering.has_found_something {
             return full("the changed files do not compile")
+        }
+        if reads_more {
+            return full("a brace reads what its class does not tell yet")
         }
         if not pairs_the_changed_classes(fresh) {
             return full("a class changed more than its function bodies")
@@ -581,7 +585,11 @@ func fresh_model(): Model.ProgramModel? {
         command_line.written_flags,
         command_line.bare_flags,
     )
-    return resolution.run()
+    var model = resolution.run()
+    crash high.context
+    var heard = HeardClasses()
+    reads_more = heard.reads_more(high.context.resolver.state.symbols, symbols)
+    return model
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -1418,6 +1426,9 @@ func pairs_the_changed_trees(): Boolean {
         fallback owner
         var tree = parsed_again(path, kept_tree, owner)
         fallback tree
+        var kept_reads = kept_tree.live_watches.join("\n")
+        var now_reads = tree.live_watches.join("\n")
+        fallback kept_reads == now_reads
         var kept_shape = shape_of(kept_tree)
         var now_shape = shape_of(tree)
         fallback kept_shape == now_shape or only_adds_private_parts(kept_shape, now_shape, "func _")

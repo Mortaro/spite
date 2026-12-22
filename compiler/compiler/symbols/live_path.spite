@@ -4,6 +4,7 @@ var opening = List<String>()
 var depth = 0
 var steps = 0
 var ends_missing = false
+var ends_through_a_type = false
 var watches: LiveWatches
 var reader: AbstractSyntaxTree.Shapes.SourceFile
 var place: Integer
@@ -23,6 +24,7 @@ func LivePath(
 func follow(value: Compiler.Expression, written: String) {
     root = written
     reached = text_to(value)
+    ends_through_a_type = is_read_through_a_type(value)
     watches.type_of(value, reader)
     ends_missing = watches.found_type.ends_with("?")
 }
@@ -45,20 +47,27 @@ func text_to(value: Compiler.Expression): String {
 # ../../../documentation/markup.md#a-chain-that-may-be-missing
 func present_text_to(value: Compiler.Expression): String {
     var text = text_to(value)
+    var is_through_a_type = is_read_through_a_type(value)
     watches.type_of(value, reader)
     var written = watches.found_type
     var where = watches.found_in
     if not where or not written.ends_with("?") {
         return text
     }
-    if text.contains("[") or text.contains("(") {
+    var present = watches.bare(written)
+    if is_through_a_type or text.contains("[") or text.contains("(") {
         var step = "step_{place}_{steps}"
         steps = steps + 1
-        open("var {step} = {text}")
+        if is_through_a_type {
+            var held = watches.qualified_type_of(present, where)
+            open("var {step}: {held}? = null")
+            open("{step} = {text}")
+        } else {
+            open("var {step} = {text}")
+        }
         text = step
     }
     var condition = text
-    var present = watches.bare(written)
     if watches.values.contains(present) or present.starts_with("List<") or present.starts_with("Dictionary<") {
         var qualified = watches.qualified_type_of(present, where)
         condition = "{text}.class == {qualified}"
@@ -68,6 +77,19 @@ func present_text_to(value: Compiler.Expression): String {
     return text
 }
 
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func is_read_through_a_type(value: Compiler.Expression): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and value.target
+    watches.type_of(value.target, reader)
+    var where = watches.found_in
+    var held = watches.bare(watches.found_type)
+    var types = LiveTypes(watches)
+    if where and types.is_a_type(held, where) {
+        return true
+    }
+    return is_read_through_a_type(value.target)
+}
+
 func open(line: String) {
     var indent = indent_of(depth + 1)
     opening.append("{indent}{line}")
@@ -75,7 +97,7 @@ func open(line: String) {
 
 # ../../../documentation/markup.md#a-chain-that-may-be-missing
 func declare(lines: List<String>, watched_type: String) {
-    if depth == 0 {
+    if depth == 0 and not ends_through_a_type {
         lines.append("    var watched_{place} = {root}")
         return
     }
@@ -105,7 +127,7 @@ func get_may_be_missing(): Boolean {
 
 # ../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
 func narrowed(): String {
-    if depth > 0 or root.contains("[") or root.contains("(") {
+    if depth > 0 or ends_through_a_type or root.contains("[") or root.contains("(") {
         return "watched_{place}"
     }
     return root

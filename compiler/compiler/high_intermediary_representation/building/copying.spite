@@ -69,7 +69,9 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
         var attribute = model.declared_attributes[index]
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var bound = context.program.function_held_back(attribute)
-        if bound {
+        if attribute.holds_its_watchers() {
+            watch_the_copy_anew(copied, attribute, read)
+        } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
         } else if is_deep and needs_its_own(attribute.attribute_type) {
             copy_deeply(copied, attribute, read)
@@ -164,6 +166,15 @@ func copy_deeply(copied: Compiler.Value, attribute: Model.AttributeModel, read: 
     var tested = HighIntermediaryRepresentation.Values.PresenceTest(read)
     var branch = HighIntermediaryRepresentation.Statements.If(tested, then_branch, else_branch, 0, "")
     statements.append(branch)
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func watch_the_copy_anew(copied: Compiler.Value, attribute: Model.AttributeModel, read: Compiler.Value) {
+    var calls = Calls(values.context, values)
+    var no_arguments = List<Compiler.Value>()
+    var anew = calls.method_call(read, "copy", no_arguments)
+    var assigned = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, anew, 0)
+    statements.append(assigned)
 }
 
 # ../../../documentation/proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back
@@ -702,7 +713,9 @@ func copy_through_the_table(model: Model.ClassModel, own_type: Model.Type, table
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
         var is_owned = not context.program.holds_no_count(attribute)
         var bound = context.program.function_held_back(attribute)
-        if bound {
+        if attribute.holds_its_watchers() {
+            watch_the_copy_anew(copied, attribute, read)
+        } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
         } else if is_owned and needs_its_own(attribute.attribute_type) {
             copy_in_deeply(copied, attribute, read, table)

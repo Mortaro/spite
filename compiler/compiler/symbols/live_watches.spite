@@ -20,6 +20,7 @@ var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var grown_before = List<List<Compiler.Declaration>>()
 var symbols: SymbolTable
 var written_names: LiveNames
+var fitting_paths = Dictionary<String, List<String>>()
 
 # ../../../documentation/markup.md#another-objects-attribute
 func LiveWatches(starting_symbols: SymbolTable) {
@@ -36,6 +37,8 @@ func run() {
 
 # ../../../documentation/markup.md#a-list-a-brace-reads
 func watch_the_paths(paths: List<String>) {
+    var types = LiveTypes(this)
+    types.hear_the_late(paths)
     var index = 0
     while index < paths.count {
         var path = paths[index]
@@ -367,21 +370,16 @@ func watch_a_root(
         watch_a_node(lines, watching, piece, path, node_type)
         return
     }
-    var watched = class_tree_of(written, where)
-    if not watched {
-        tell(reader, root, written)
-        return
-    }
-    var names = names_read(watched, root, roots, members)
+    var names = names_heard(reader, root, root, written, where, roots, members)
     fallback not names.is_empty
-    prepare(watched, names)
     names.each(heard.append)
     var qualified = qualified_type_of(written, where)
+    var held_earlier = present_test("earlier_{place}", written, where)
     lines.append("var {seen}: {qualified}? = null")
     path.declare(watching, qualified)
     watching.append("    var earlier_{place} = {seen}")
     watching.append("    if earlier_{place} !== watched_{place} \{")
-    watching.append("        if earlier_{place}.class == {qualified} \{")
+    watching.append("        if {held_earlier} \{")
     watching.append("            earlier_{place}.jsx_unwatch_writes(_live_heard_{piece})")
     watching.append("        }")
     if path.may_be_missing {
@@ -394,6 +392,48 @@ func watch_a_root(
     }
     watching.append("        {seen} = watched_{place}")
     watching.append("    }")
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func names_heard(
+    reader: AbstractSyntaxTree.Shapes.SourceFile,
+    shown: String,
+    root: String,
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    roots: List<String>,
+    members: List<String>,
+): List<String> {
+    var types = LiveTypes(this)
+    var names = List<String>()
+    if types.is_an_enum(written, where) {
+        return names
+    }
+    if types.is_a_type(written, where) {
+        names = types.members_read(root, roots, members)
+        types.hear(written, where, names)
+        return names
+    }
+    var watched = class_tree_of(written, where)
+    if not watched {
+        tell(reader, shown, written)
+        return names
+    }
+    names = names_read(watched, root, roots, members)
+    if not names.is_empty {
+        prepare(watched, names)
+    }
+    return names
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func present_test(held: String, written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var types = LiveTypes(this)
+    if types.is_a_type(written, where) {
+        return held
+    }
+    var qualified = qualified_type_of(written, where)
+    return "{held}.class == {qualified}"
 }
 
 # ../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
@@ -425,21 +465,16 @@ func follow_a_local(
         return
     }
     fallback not values.contains(written)
-    var watched = class_tree_of(written, where)
-    if not watched {
-        tell(reader, name, written)
-        return
-    }
-    var names = names_read(watched, root, roots, members)
+    var names = names_heard(reader, name, root, written, where, roots, members)
     fallback not names.is_empty
-    prepare(watched, names)
     names.each(heard.append)
     var qualified = qualified_type_of(written, where)
+    var held_watched = present_test("watched", written, where)
     var followed = "_live_followed_{piece}_{name}"
     lines.append("var {followed} = List<{qualified}>()")
     lines.append("")
     lines.append("func _live_follow_{piece}_{name}(watched: {qualified}?) \{")
-    lines.append("    fallback watched.class == {qualified}")
+    lines.append("    fallback {held_watched}")
     lines.append("    watched.jsx_watch_writes(_live_heard_{piece})")
     lines.append("    {followed}.append(watched)")
     lines.append("}")
@@ -632,10 +667,7 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
         var where = found_in
         found_type = ""
         fallback where and not outer.is_empty
-        var tree = class_tree_of(outer, where)
-        fallback tree
-        found_type = attribute_type(tree, value.name)
-        found_in = tree
+        type_a_member(outer, where, value.name)
         return
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
@@ -653,6 +685,21 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
     var last = parts.last
     crash last.class == String
     found_type = maybe(last)
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func type_a_member(outer: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    var types = LiveTypes(this)
+    if types.is_a_type(outer, where) {
+        types.type_a_member(outer, where, name)
+        return
+    }
+    found_type = ""
+    found_in = null
+    var tree = class_tree_of(outer, where)
+    fallback tree
+    found_type = attribute_type(tree, name)
+    found_in = tree
 }
 
 func maybe(written: String): String {
@@ -761,8 +808,32 @@ func watch_the_telling_setters(watched: AbstractSyntaxTree.Shapes.SourceFile) {
         }
         index = index + 1
     }
-    fallback not names.is_empty
+    fallback not names.is_empty or tells_another_name(watched)
     prepare(watched, names)
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func tells_another_name(watched: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var index = 0
+    while index < watched.declarations.count {
+        var declaration = watched.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and tells_at_its_end(declaration) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func tells_at_its_end(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback function.name.starts_with("set_") and function.body
+    var last = function.body.statements.last
+    fallback last.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    var call = last.value
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return callee.name == "_jsx_tell"
 }
 
 func tells_from_its_setter(
@@ -840,15 +911,46 @@ func prepare(watched: AbstractSyntaxTree.Shapes.SourceFile, names: List<String>)
         var key = "{watched.path}|{name}"
         if not symbols.live_prepared.contains(key) {
             symbols.live_prepared.append(key)
-            tell_from_the_setter(watched, generated, name, attributes, typed, lines)
+            tell_from_the_setter(watched, generated, name, name, attributes, typed, lines)
         }
         index = index + 1
     }
+    add_the_lines(generated, lines)
+}
+
+func add_the_lines(generated: AbstractSyntaxTree.Markup.GeneratedMembers, lines: List<String>) {
     fallback not lines.is_empty
     var text = lines.join("\n")
     var made = generated.parsed_declarations(text, generated.next_line)
     made.each(generated.add_a_declaration)
     generated.take_the_attribute_types(made)
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func prepare_a_member(watched: AbstractSyntaxTree.Shapes.SourceFile, member: String) {
+    var attributes = List<String>()
+    var typed = List<String>()
+    learn_the_attributes(watched, attributes, typed)
+    var names = List<String>()
+    if attributes.contains(member) {
+        names.append(member)
+    }
+    prepare(watched, names)
+    fallback names.is_empty
+    var index = 0
+    while index < attributes.count {
+        var name = attributes[index]
+        var key = "{watched.path}|{name}|{member}"
+        if not symbols.live_prepared.contains(key) {
+            symbols.live_prepared.append(key)
+            var generated = AbstractSyntaxTree.Markup.GeneratedMembers(watched)
+            generated.next_line = generated.last_line() + 1
+            var lines = List<String>()
+            tell_from_the_setter(watched, generated, name, member, attributes, typed, lines)
+            add_the_lines(generated, lines)
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
@@ -868,12 +970,13 @@ func tell_from_the_setter(
     watched: AbstractSyntaxTree.Shapes.SourceFile,
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
     name: String,
+    told: String,
     attributes: List<String>,
     typed: List<String>,
     lines: List<String>,
 ) {
     var setter = generated.setter_of(name)
-    var told_name = "_jsx_tell(\"{name}\")"
+    var told_name = "_jsx_tell(\"{told}\")"
     fallback not call_at_the_end(watched, generated, setter, told_name)
     var place = attributes.index_of(name)
     crash place.class == Integer
