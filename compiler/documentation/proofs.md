@@ -1588,7 +1588,8 @@ are walked, and only the program's own functions are told of. It runs in every b
   whole number and `["Name"]` of a constant list of classes, which are the item (`first()`, `last()` and a name
   a constant `T?` holding it, proven present, so a `crash` on a local holding one is removed as proven, as after
   `Phase.values.find_by_name('update')`), or run time when there is none; `starts_with`, `ends_with`,
-  `contains`, `split` and `length()` of a constant text; and `==`, `!=`, the orders, `and`, `or` and `not` over them.
+  `contains`, `split` and `length()` of a constant text; `+`, `-` and `*` of a count with another known whole number while
+  the answer fits an `Integer` (`known_arithmetic`); and `==`, `!=`, the orders, `and`, `or` and `not` over them.
   Each answers what the object made at run time would answer, from the same names (`DescribedNames`, `FolderMap.nested_classes_of`).
 - **Walks**: `each` over a constant list of classes with a walker of the class is one call per item, of a copy
   of the walker that knows it: the copy binds the class as `Theme.nested_classes.each(...)` does (`walked_class_keys`),
@@ -1606,7 +1607,7 @@ are walked, and only the program's own functions are told of. It runs in every b
   a `crash` under it is not decided.
 - **Lives in**: `building/folded/constants.spite`, `building/folded/known_copies.spite`, asked first by `Values.value_of`.
 - **Checked by**: tests/reflection_names_fold, tests/attribute_list_folds, tests/reflection_list_first_folds, tests/reflection_list_last_folds,
-  tests/reflection_list_index_folds, tests/reflection_list_name_folds, tests/namespace_walk_decided, tests/known_list_walk, tests/class_name_is_short; conformance/reflection_name_crash, conformance/known_list_walk_crash, conformance/walk_name_crash,
+  tests/reflection_list_index_folds, tests/reflection_list_name_folds, tests/namespace_walk_decided, tests/known_list_walk, tests/class_name_is_short; conformance/reflection_name_crash, conformance/known_list_walk_crash, conformance/known_count_sum_crash, conformance/walk_name_crash,
   tests/registry_finds_components, tests/namespace_argument_folds,
   conformance/reflection_count_crash, conformance/reflection_names_contains_crash, conformance/namespace_walk_crash,
   conformance/namespace_walk_helper_crash.
