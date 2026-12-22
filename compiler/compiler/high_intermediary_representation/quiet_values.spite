@@ -26,11 +26,6 @@ func note_a_function(function: HighFunction) {
     bodies[key] = function
 }
 
-# ../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
-func note_the_defaults_left(constructor_key: String, left: HighFunction) {
-    bodies["{constructor_key}$defaults"] = left
-}
-
 func mark_as_not_quiet(key: String) {
     functions_not_quiet.append(key)
 }
@@ -66,8 +61,6 @@ func is_quiet(value: Compiler.Value?, bound: Dictionary<String, Long>): Boolean 
         Values.Function.ValueCall: return false
         Values.NumberRoom: return false
         Values.ShapeCall: return false
-        Values.EnumText: return false
-        Values.EnumFromText: return false
         Values.Class.Object: return false
         Values.Class.OfValue: return false
         Values.Function.Fact: return false
@@ -152,15 +145,16 @@ func reads_this(argument: Compiler.Value): Boolean {
 }
 
 func is_quiet_by_its_parts(made: Values.MakeObject, bound: Dictionary<String, Long>): Boolean {
+    var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     fallback made_model
-    fallback not made_model.is_singleton and not made_model.function_named("drop") and class_key != "ForeignCallback"
+    fallback not made_model.is_singleton and not made_model.function_named(language_names.drop_name) and class_key != "ForeignCallback"
     fallback are_quiet(made.arguments, bound)
     var no_arguments = List<Compiler.Value>()
     var no_bound = Dictionary<String, Long>()
     var defaults_key = closed.defaults_of_a_making(made)
-    fallback is_a_quiet_function(defaults_key, no_arguments, no_bound)
+    fallback defaults_key.is_empty or is_a_quiet_function(defaults_key, no_arguments, no_bound)
     if not made.constructor {
         return true
     }
@@ -291,6 +285,13 @@ func first_uses_of_a_write(written: Statements.Assign.Attribute): List<Values.Ma
         return first_uses
     }
     return null
+}
+
+# ../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
+func makes_nothing_seen(made: Values.MakeObject): Boolean {
+    first_uses = List<Values.MakeObject>()
+    var bound = Dictionary<String, Long>()
+    return is_quiet(made, bound) and first_uses.is_empty
 }
 
 func constant_of(value: Compiler.Value?, bound: Dictionary<String, Long>): Long? {

@@ -22,7 +22,7 @@ func check(
     fallback call.arguments.is_empty and call.generic_arguments.is_empty
     fallback not owner.function_named(name)
     var read_name = read_name_of(name)
-    fallback reads_a_value(owner, read_name)
+    fallback reads_a_value(context, owner, read_name)
     if sites.tree_of_a_value(context, call) {
         answer.fix = "read '{read_name}'"
         return answer
@@ -43,6 +43,7 @@ func check(
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func is_read_by_the_compiler(
+    context: HighIntermediaryRepresentation.Building.Context,
     owner: Model.ClassModel,
     name: String,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
@@ -50,11 +51,15 @@ func is_read_by_the_compiler(
     fallback call.arguments.is_empty and call.generic_arguments.is_empty
     fallback not owner.function_named(name)
     var read_name = read_name_of(name)
-    return reads_a_value(owner, read_name)
+    return reads_a_value(context, owner, read_name)
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
-func reads_a_value(owner: Model.ClassModel, read_name: String): Boolean {
+func reads_a_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    owner: Model.ClassModel,
+    read_name: String,
+): Boolean {
     var getter_name = names.getter_of(read_name)
     var getter = owner.function_named(getter_name)
     if getter {
@@ -62,7 +67,10 @@ func reads_a_value(owner: Model.ClassModel, read_name: String): Boolean {
         return getter.parameters.is_empty and not is_called(getter.answer)
     }
     var attribute = owner.attribute_named(read_name)
-    fallback attribute
+    if not attribute {
+        var templates = context.templates_for_getters()
+        return templates.is_answered_by_a_getter(owner, read_name)
+    }
     return not is_called(attribute.attribute_type)
 }
 

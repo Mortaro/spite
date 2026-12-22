@@ -79,6 +79,22 @@ folder's name: `x_a_c_y/x_a_c_y.spite` is a program as it is, and its class is `
 
     x_y.spite: error: 'x_y.spite' and 'xy.spite' both name the class 'Xy', since capitals in a row are one word: give one of them another name
 
+### What a moved file names follows it
+
+A fix that moves or renames a file or folder also rewrites the paths the move changes: a comment's link to a markdown
+page, wherever it stands in the file, a `load` or `preload`, and a link in a markdown page. That is a moved file's own
+paths, since each starts from the file's folder, and a path in any other file to something that moved. After
+`shop/walls/brick_one.spite` moved to `shop/walls/brick/one.spite`, its `# ../../walls.md#walls` is
+`# ../../../walls.md#walls`, and a page's `[brick](shop/walls/brick_one.spite)` is `[brick](shop/walls/brick/one.spite)`.
+A path that still names the same place stays as it was written. The move's own line says how many followed:
+
+    game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
+
+Only the path on that line changes, the rest of the file keeps its bytes, so a file holding tags and a moved file
+outside a repository follow too. The pages are those in the program's folder and those of its repository that git does
+not ignore; in one, a link is followed when it names something that is there, and a fenced block is left alone. A
+package loaded from elsewhere, a pinned copy and a generated file are never changed.
+
 ## Capitals in a row are one word
 
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`: capitals in a row are one word, and
@@ -630,6 +646,37 @@ whose default reads 'started': ...` for a circle through a write, and `the defau
 itself, and '_count' has no value until its default is done: give it a default that does not write it` for a
 default whose function sets its own attribute, a write its default would undo.
 
+### Defaults run first in every constructor
+
+A constructor starts by giving the attributes their defaults, in the order above, and then runs its own body. The
+arguments of a making are worked out before that, as for any call, so the order is always the arguments, then the
+defaults, then the body. A default with an effect has run before the constructor's first line, and the body reads
+the defaults' values:
+
+```gdscript title=defaults_first/defaults_first.spite entry
+var console = Console()
+
+var greeting = shown("the default")
+
+func DefaultsFirst() {
+    console.print("the constructor, after {greeting}")
+}
+
+func shown(text: String): String {
+    console.print(text)
+    return text
+}
+```
+```output
+the default
+the constructor, after the default
+```
+
+A class without a constructor is given its defaults when it is made. A conversion (`func Box(from: Size)`) and a
+preset make their object with a constructor or a plain `Box()`, so the object they answer has its defaults the
+same way. A default the constructor replaces before anything reads it, and whose making does nothing else, is
+skipped ([above](#a-default-the-constructor-replaces-is-removed)).
+
 There is one function per name. A file declaring a name twice is an error, `'DuplicateFunction' declares 'twice'
 twice: a later file may reopen a class and replace a declaration, but one file declares each name once`, and there
 is no overloading: an argument is cast to the parameter's type instead
@@ -837,8 +884,9 @@ line. Declaring `is_singleton` in a reopening of `Class` (`spite/class.spite`) i
 since a reopening cannot replace a reflection function ([packages.md](packages.md#the-spite-class-is-reserved)).
 A later file may reopen a class and add the `singleton` line, and the class is then a singleton everywhere.
 
-A singleton lives until the program ends, and its `drop()` runs then, newest singleton first, except that a singleton
-goes before every singleton it uses on its way out: the ones its own `drop()` fetches, the ones it holds, and the ones
+A singleton lives until the program ends, and its `drop()` runs then: the program's and its packages' singletons first
+and the standard library's after them, each newest first, in every build. Only one thing changes that order: a singleton
+goes before every singleton it uses on its way out, and when several use the same one, the newest of them goes first: the ones its own `drop()` fetches, the ones it holds, and the ones
 the `drop()` of anything it holds fetches, through every attribute and every function those `drop()`s call. So a
 `drop()` may use any singleton, kept in an attribute or fetched as it runs, and an early singleton holding objects
 made later (a session holding the program, a registry holding pieces whose `drop()` writes to a later `Log`) lets them
@@ -1272,8 +1320,8 @@ reader already knows which folder they are in. Three or more such names written 
 `backend/high/block.spite`, and `backend/high.spite` becomes `backend/high/high.spite`, the folder's own class),
 renames each constructor, writes every use of the classes through the folder (`Backend.HighBlock()` becomes
 `Backend.High.Block()`, a bare `HighBlock` becomes `High.Block`, and plain `Block` in the moved files), reads the
-program's files it had not read yet so a use in one of them is renamed too, puts one more `../` in front of each
-moved file's comment links, and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
+program's files it had not read yet so a use in one of them is renamed too, rewrites the comment links the move changes
+([above](#what-a-moved-file-names-follows-it)), and prints one `fixed:` line listing the first three and `(and 9 more)` for the rest. A folder inside
 the program's folder is a class with no `load`, so the move writes none. It stays an error naming the folder to move
 them into when the move could go wrong: the folder exists already, another class has one of the names or the new
 name would hide one, a moved file holds a `load`, or a file the compiler does not write (a markup file, a generated

@@ -6,11 +6,32 @@ var twins = List<Compiler.Expression>()
 var built = List<Compiler.Expression>()
 var expanding = List<Compiler.Expression>()
 var depth = 0
+var writes_what_was_written = false
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func add(old: Compiler.Expression, new: Compiler.Expression) {
     written.append(old)
     replacing.append(new)
+    var by_its_author = author_form_of(old)
+    if by_its_author {
+        written.append(by_its_author)
+        replacing.append(new)
+    }
+}
+
+# ../../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func author_form_of(expression: Compiler.Expression): Compiler.Expression? {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return expression.written
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression
+    return expression.written
+}
+
+# ../../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func saved_form_of(expression: Compiler.Expression): Compiler.Expression? {
+    fallback writes_what_was_written
+    return author_form_of(expression)
 }
 
 # ../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back

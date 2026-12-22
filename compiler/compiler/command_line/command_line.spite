@@ -55,6 +55,17 @@ func run() {
 func decide_the_plan() {
     var constants = build_constants()
     plan.decide(constants)
+    take_the_watching()
+}
+
+# ../../documentation/architecture.md#a-test-build-watches-every-count
+func take_the_watching() {
+    var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
+    fallback watched and not watched.is_empty
+    plan.watches_the_counts = true
+    if watched != "true" {
+        plan.forgotten_class = watched
+    }
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -174,7 +185,7 @@ func take_the_library_as_the_program() {
     var entry_file = File(entry_path)
     fallback not entry_file.exists()
     var rule = Validators.CommandLine.LibraryAsProgram.Validator()
-    var answer = rule.check(program_folder, only_checks)
+    var answer = rule.check(program_folder)
     answer.tell()
     standard_library.folder = program_folder
     standard_library.is_the_program = true

@@ -9,6 +9,8 @@ var layout: HighIntermediaryRepresentation.Layout = no_layout
 var program: LowIntermediaryRepresentation.LoweredProgram = no_low
 var slots: Dictionary<String, Integer> = no_slots
 
+var _room_for_a_report: Long = 65_536
+
 func MachineWriting(starting_lowering: FunctionLowering) {
     writing = starting_lowering
     layout = starting_lowering.state.layout
@@ -46,6 +48,28 @@ func variable(value: Long): Integer {
 func loaded(address: Integer, offset: Integer): Integer {
     var target = writing.new_register()
     var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_64', true, "", false)
+    writing.emit(made)
+    return target
+}
+
+func loaded_half_word(address: Integer, offset: Integer): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_32', false, "", false)
+    writing.emit(made)
+    return target
+}
+
+func exchanged_half_word(address: Integer, offset: Integer, expected: Integer, desired: Integer): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        target,
+        address,
+        offset,
+        expected,
+        desired,
+        'bits_32',
+        false,
+    )
     writing.emit(made)
     return target
 }
@@ -221,6 +245,14 @@ func call_imported(name: String, arguments: List<Integer>) {
     writing.emit(made)
 }
 
+# ../../../../documentation/failure.md#every-thread-keeps-room-for-the-report
+func keep_room_for_a_report() {
+    var asked = room(8)
+    stored_number(asked, 0, _room_for_a_report)
+    var guaranteeing = one_listed(asked)
+    call_imported("SetThreadStackGuarantee", guaranteeing)
+}
+
 func answered(value: Integer) {
     var made = LowIntermediaryRepresentation.Instructions.Return(value, -1, false)
     writing.emit(made)
@@ -366,7 +398,7 @@ func written_to_the_errors(text: String) {
 }
 
 func halted(text: String) {
-    if program.uses_threads or writing.state.makes_work {
+    if program.uses_threads {
         var no_arguments = none_listed()
         called_for_nothing("_crash_gate", no_arguments)
     }

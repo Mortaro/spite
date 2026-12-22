@@ -1,0 +1,96 @@
+var no_state = FunctionLoweringState()
+var no_lowering = FunctionLowering(no_state)
+var machine = MachineWriting(no_lowering)
+
+var _finder_key = "_swapped_function_entry"
+var _range_mark = 3
+var _reach_of_the_room: Long = 2080374784
+var _first_code_offset = 8
+var _end_of_code_offset = 16
+var _count_offset = 24
+var _base_offset = 32
+var _entries_offset = 40
+var _entry_size = 12
+var _entry_end_offset = 4
+
+func SwappedFunctionsWriting(starting_lowering: FunctionLowering) {
+    machine = MachineWriting(starting_lowering)
+}
+
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func have_them_found() {
+    var nothing = machine.constant_of(0)
+    var asking = machine.one_listed(nothing)
+    var base = machine.imported("GetModuleHandleA", asking)
+    var named = machine.plus_number(base, _range_mark)
+    var reach = machine.constant_of(_reach_of_the_room)
+    var finder = machine.writing.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.FunctionAddress(finder, _finder_key)
+    machine.writing.emit(addressed)
+    var arguments = machine.three_listed(named, base, reach)
+    arguments.append(finder)
+    arguments.append(nothing)
+    arguments.append(nothing)
+    machine.call_imported("RtlInstallFunctionTableCallback", arguments)
+}
+
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func write_the_finder(newest_label: Integer) {
+    machine.begin(_finder_key, 2)
+    var instruction = 0
+    var found = machine.variable(0)
+    var newest = machine.data_at(newest_label)
+    var first = machine.loaded(newest, 0)
+    var record = machine.kept(first)
+    var top = machine.loop_top()
+    var more = machine.compared_to('not_equal', record, 0)
+    var unfound = machine.is_zero(found)
+    var going = machine.both(more, unfound)
+    var done = machine.loop_while(going)
+    var start = machine.loaded(record, _first_code_offset)
+    var end = machine.loaded(record, _end_of_code_offset)
+    var from_the_start = machine.compared('greater_or_equal', instruction, start)
+    var before_the_end = machine.compared('less', instruction, end)
+    var inside = machine.both(from_the_start, before_the_end)
+    var searching = machine.opened_when(inside)
+    search_the_entries(record, instruction, found)
+    machine.closed(searching)
+    var older = machine.loaded(record, 0)
+    machine.copied(record, older)
+    machine.loop_back(top, done)
+    machine.answered(found)
+    machine.finish()
+}
+
+func search_the_entries(record: Integer, instruction: Integer, found: Integer) {
+    var base = machine.loaded(record, _base_offset)
+    var offset = machine.difference_of(instruction, base)
+    var count = machine.loaded(record, _count_offset)
+    var size = machine.constant_of(_entry_size)
+    var length = machine.product_of(count, size)
+    var entries = machine.plus_number(record, _entries_offset)
+    var last = machine.sum_of(entries, length)
+    var entry = machine.kept(entries)
+    var top = machine.loop_top()
+    var unread = machine.compared('less', entry, last)
+    var unfound = machine.is_zero(found)
+    var going = machine.both(unread, unfound)
+    var done = machine.loop_while(going)
+    var start = half_loaded(entry, 0)
+    var end = half_loaded(entry, _entry_end_offset)
+    var from_the_start = machine.compared('greater_or_equal', offset, start)
+    var before_the_end = machine.compared('less', offset, end)
+    var inside = machine.both(from_the_start, before_the_end)
+    var matching = machine.opened_when(inside)
+    machine.copied(found, entry)
+    machine.closed(matching)
+    machine.step_by(entry, _entry_size)
+    machine.loop_back(top, done)
+}
+
+func half_loaded(address: Integer, offset: Integer): Integer {
+    var target = machine.writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_32', false, "", false)
+    machine.writing.emit(made)
+    return target
+}

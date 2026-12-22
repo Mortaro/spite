@@ -843,7 +843,10 @@ func held_once(value: Compiler.Value): Compiler.Value {
 
 # ../../../documentation/architecture.md#a-fold-keeps-the-calls-it-was-asked-of
 func run_what_a_fold_drops(dropped: Compiler.Value) {
-    fallback not reads_without_a_call(dropped)
+    if reads_without_a_call(dropped) {
+        context.dropped_reads.append(dropped)
+        return
+    }
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(dropped, context.line)
     context.pending.append(evaluated)
 }
@@ -869,8 +872,6 @@ func reads_without_a_call(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -884,6 +885,7 @@ func converts_without_a_call(conversion: HighIntermediaryRepresentation.Values.C
 }
 
 func present_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var calls = Calls(context, values)
     var boolean = context.boolean()
     give_equals(left.value_type)
@@ -900,7 +902,7 @@ func present_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value 
     }
     var arguments = List<Compiler.Value>()
     arguments.append(right)
-    return calls.method_call(left, "equals", arguments)
+    return calls.method_call(left, language_names.equals_name, arguments)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
@@ -943,11 +945,12 @@ func give_equals(compared: Model.Type) {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func folded_equals(left: Compiler.Value, right: Compiler.Value): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var left_type = left.value_type
     fallback left_type.kind == 'object' and not left_type.is_nullable
     fallback context.has_a_class(left_type)
     var model = context.class_of(left_type)
-    var equals = model.function_named("equals")
+    var equals = model.function_named(language_names.equals_name)
     fallback equals and equals.is_synthetic
     fallback right.value_type.is_the_same_as(left_type)
     if is_the_same_read(left, right) {
@@ -989,8 +992,9 @@ func holds_nothing_compared(model: Model.ClassModel): Boolean {
 
 # ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
 func type_equals_takes(left_type: Model.Type): Model.Type {
+    var language_names = Model.LanguageNames()
     var owner = context.class_of(left_type)
-    var equals = owner.function_named("equals")
+    var equals = owner.function_named(language_names.equals_name)
     if not equals {
         return left_type
     }
@@ -1344,16 +1348,18 @@ func union_compares_identity(union_type: Model.Type): Boolean {
 }
 
 func class_compares_identity(left_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var model = context.class_of(left_type)
-    var equals = model.function_named("equals")
+    var equals = model.function_named(language_names.equals_name)
     fallback not equals or not equals.is_synthetic
     return declares_no_equals(left_type)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func declares_no_equals(left_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var model = context.class_of(left_type)
-    var equals = model.function_named("equals")
+    var equals = model.function_named(language_names.equals_name)
     if not equals or equals.is_synthetic {
         return true
     }
@@ -1371,10 +1377,11 @@ func is_a_decimal(value_type: Model.Type): Boolean {
 
 # ../../../../documentation/values_and_types.md#maths-functions
 func decimal_remainder(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var arguments = List<Compiler.Value>()
     arguments.append(right)
-    return calls.method_call(left, "remainder", arguments)
+    return calls.method_call(left, library_members.double_remainder, arguments)
 }
 
 func operator_function_name(operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator): String {
@@ -1439,6 +1446,7 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     }
     var copied = copied_class_test(binary, tested.value_type)
     if copied {
+        context.dropped_reads.append(tested)
         return copied
     }
     judge_a_test_for_no_member(binary, tested, member)
@@ -1660,12 +1668,13 @@ func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.
 }
 
 func declares_its_class(of_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var present = of_type.present()
     fallback context.has_a_class(present)
     fallback not values.came_in_for_a_type(present)
     var model = context.class_of(present)
-    var getter = model.function_named("get_class")
-    var attribute = model.attribute_named("class")
+    var getter = model.getter_of(language_names.class_member)
+    var attribute = model.attribute_named(language_names.class_member)
     return getter or attribute
 }
 
@@ -1904,123 +1913,6 @@ func folded_with_a_left(
     return right
 }
 
-# ../../../documentation/development_builds.md#what-a-functions-build-shares-with-other-functions
-func written_form(condition: Compiler.Expression?): Compiler.Expression? {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.joins_the_links {
-        return condition.right
-    }
-    return condition
-}
-
-func with_its_links(condition: Compiler.Expression?): Compiler.Expression? {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return linked_member(condition.target, condition)
-    }
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        return linked_member(condition.target, condition)
-    }
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and proves_its_links(condition) {
-        var links = links_of_a_class_test(condition)
-        return linked_member(links, condition)
-    }
-    return condition
-}
-
-# ../../../documentation/proofs.md#narrowing-a-t
-func proves_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
-    fallback binary.is_a_type_test
-    var names = Model.LanguageNames()
-    var right = binary.right
-    var asks_null = right.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and right.name == names.null_class
-    if asks_null {
-        return binary.operator == 'not_equal'
-    }
-    return binary.operator == 'equal_equal'
-}
-
-func links_of_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
-    var asked = binary.left
-    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
-    var tested = asked.target
-    if tested.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return tested.target
-    }
-    fallback tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
-    return tested.target
-}
-
-# ../../../documentation/proofs.md#narrowing-a-t
-func enter_the_links_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    context.scope.enter()
-    var prefixes = List<Compiler.Expression>()
-    var links = links_of_a_class_test(binary)
-    fallback collect_prefixes(links, prefixes)
-    var narrowed = List<Compiler.Expression>()
-    narrow_the_links(prefixes, narrowed)
-}
-
-func narrow_the_links(prefixes: List<Compiler.Expression>, narrowed: List<Compiler.Expression>) {
-    var state = StatementsState()
-    state.start_from(context)
-    var statements = Statements(state)
-    var index = 0
-    while index < prefixes.count {
-        var prefix = prefixes[index]
-        var probed = values.value_of(prefix, null)
-        if probed.value_type.is_nullable {
-            narrowed.append(prefix)
-            var printer = Printers.Spite.ExpressionPrinter(prefix)
-            var printed = printer.text()
-            var path = statements.path_of(prefix, printed)
-            var present = probed.value_type.present()
-            context.scope.narrow(path, present)
-        }
-        index = index + 1
-    }
-}
-
-func linked_member(target: Compiler.Expression?, member: Compiler.Expression): Compiler.Expression {
-    var prefixes = List<Compiler.Expression>()
-    var rooted = collect_prefixes(target, prefixes)
-    if not rooted {
-        return member
-    }
-    var outer_pending = context.pending
-    context.pending = List<Compiler.Statement>()
-    context.scope.enter()
-    var chosen = List<Compiler.Expression>()
-    narrow_the_links(prefixes, chosen)
-    context.scope.leave()
-    context.pending = outer_pending
-    if chosen.is_empty {
-        return member
-    }
-    var joined = chosen[0]
-    var joined_index = 1
-    while joined_index < chosen.count {
-        var next = chosen[joined_index]
-        joined = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, 'and', next)
-        joined_index = joined_index + 1
-    }
-    var linked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, 'and', member)
-    linked.joins_the_links = true
-    return linked
-}
-
-func collect_prefixes(expression: Compiler.Expression?, into: List<Compiler.Expression>): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        var rooted = collect_prefixes(expression.target, into)
-        into.append(expression)
-        return rooted
-    }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback not expression.is_a_class_name and not expression.name.starts_with("$")
-        into.append(expression)
-        return true
-    }
-    return false
-}
-
 func condition_of(expression: Compiler.Expression?): Compiler.Value {
     var lookups = Folded.WalkedLookups(context, values)
     var looked_up = lookups.decided_presence(expression)
@@ -2163,6 +2055,7 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
 
 # ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func negation_of(operand: Compiler.Value): String {
+    var language_names = Model.LanguageNames()
     var negated = "get_negated"
     if not context.has_a_class(operand.value_type) {
         return negated
@@ -2171,7 +2064,7 @@ func negation_of(operand: Compiler.Value): String {
     if model.function_named(negated) {
         return negated
     }
-    var verb = model.function_named("negate")
+    var verb = model.function_named(language_names.negate_name)
     if verb and verb.parameters.is_empty {
         return "negate"
     }

@@ -5,12 +5,14 @@ var attribute = Model.AttributeModel("", "", no_type, null, false)
 var calls = List<Compiler.Value>()
 var call_lines = List<Integer>()
 var let_go_points = List<Integer>()
+var block_end_let_gos = Dictionary<Integer, Integer>()
 var start = 0
 var end = 0
 var loop_end = 0
 var loop_start = 0
 var proven_in_frame = 0
 var next_pass_start = 0
+var next_pass_end = 0
 var line = 0
 var path = ""
 var owner = ""
@@ -18,12 +20,16 @@ var function_name = ""
 var function_key = ""
 var copy_line = 0
 var is_a_new_check = false
+var is_in_the_programs_own_file = false
 var left_starts = List<Integer>()
 var left_ends = List<Integer>()
 var other_branch_starts = List<Integer>()
 var other_branch_ends = List<Integer>()
 var object: Compiler.Value? = null
 var path_value: Compiler.Value? = null
+var member_read: Values.ShapeCall? = null
+var maybe_item: Values.Call? = null
+var item_read: Compiler.Value? = null
 var narrowed_type: Model.Type? = null
 var writes: Dictionary<Integer, Compiler.Statement>? = null
 var watched_lists = List<String>()
@@ -40,9 +46,33 @@ func NarrowedRead(starting_shown: String, starting_attribute: Model.AttributeMod
     attribute = starting_attribute
 }
 
+func stands_for(value: Compiler.Value, held: Compiler.Value?) {
+    path_value = value
+    object = held
+}
+
+func asks(asked: Model.FunctionModel) {
+    getter = asked.key()
+    getter_name = asked.name
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func is_met_by_the_next_pass(index: Integer): Boolean {
+    return index >= end and index < next_pass_end
+}
+
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func lets_go_at(index: Integer): Boolean {
-    return let_go_points.contains(index)
+    return let_go_points.contains(index) or ends_a_block_at(index)
+}
+
+# ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func ends_a_block_at(index: Integer): Boolean {
+    var block_start = block_end_let_gos[index]
+    if block_start.class == Integer {
+        return start >= block_start
+    }
+    return false
 }
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change

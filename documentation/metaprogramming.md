@@ -618,7 +618,11 @@ exact `get_name` exists. Inside the class, `attributes[attribute].value` is that
 on, read or written directly, so the template never calls itself. The templates answer inside the class too, in
 the constructor included, for every attribute without an exact function
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)); a template
-that only stores or only answers `attributes[attribute].value`, like these, costs nothing there.
+that only stores or only answers `attributes[attribute].value`, like these, costs nothing there. A name the class
+does not hold, like `total_strength` read beside `func get_total_attribute(attribute: AttributeDeclaration)`, asks
+the templates too, bare or through an object of the class, wherever it is read first; so do a `type` the class must
+fit, a write to the name (refused as read-only when only a getter answers it) and the fix of `numbers.total_strength()`
+into the read.
 
 A parameter of the bound types, `Attribute<Value>` (an attribute bound to one object holding a `Value`: its
 `declaration` and its `value`) or `Function`, makes no template. It is an ordinary parameter, and the function is an
@@ -1104,7 +1108,8 @@ does and the `type` asks only for what null answers too, a text, as `Console.Pri
 `Shelf<String?>` compiles, and a null item prints as `null`, as printing a null anywhere does. A `T?` is refused
 for a `type` that needs anything else (`it may be null, and null has no function 'label'`), and so is a function
 value. A constraint names a `type`
-and nothing else: `generic $count_type: Integer` is an error on the `generic` line.
+and nothing else: a class (`generic $count_type: Integer`, `generic $table_type: Dictionary<String, Integer>`), an enum,
+a union or a `T?` is an error on the `generic` line.
 
 The check runs once for each class given, wherever the class is made: written between `<` and `>`, or read from the
 constructor's arguments (`Label(pet)` is checked as `Label<Pet>` would be). It costs nothing at run time, because the
@@ -1425,6 +1430,8 @@ for every append:
   that is not decided would be taken as true for every function the walk reaches, so it is refused.
 
 An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
+Only a function declaration's `wrappers` is read this way: a list of your own named `wrappers`, as in
+`box.wrappers.append(3)` on a `Box`, is an ordinary list and appends when the program runs.
 Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
 
 ### The wrapper's signature

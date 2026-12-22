@@ -299,6 +299,13 @@ What the compiler fixes for you, and what it leaves as an error:
   and a path that spells the folder a class is in becomes the plain name
   ([packages.md](packages.md#a-class-of-its-own-folder-is-named-plainly)).
 
+### A saved file holds what its author wrote
+
+A fix changes the lines its `fixed:` line names, and nothing else. What the compiler works out for itself while it
+builds stays with the compiler: `var node = TreeNode(this)` stays as written although the node is a
+`TreeNode<Spite.Tree.Placed>`, and `if next.name { }` stays as written although the check asks for `next` first.
+Messages quote the code of the file too.
+
 ## Names
 
 A name with one right spelling is renamed for you ([above](#the-compiler-fixes-what-has-one-fix)): a local or a
@@ -421,7 +428,7 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
+An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. While a `--hot-reload` program runs, a public one is told and the save still goes in, and nothing is removed until the next start, so you can write an attribute, save, and read it from the next file. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
 exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
 assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
 functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
@@ -519,7 +526,8 @@ func Game() {
 ```
 
 The path is resolved from the folder of the file the comment is in, as `load` resolves its folder, and the compiler
-checks that the file exists and has that heading, so a link cannot rot silently. A heading is found the way GitHub
+checks that the file exists and has that heading, so a link cannot rot silently. A file or page the compiler moves takes its links along
+([classes_and_files.md](classes_and_files.md#what-a-moved-file-names-follows-it)). A heading is found the way GitHub
 makes its anchor: lowercase, punctuation dropped, spaces turned into hyphens (`What's new in "version" 2?` is
 `whats-new-in-version-2`), and a heading repeated in the file takes `-1`, `-2` and so on after the first, so the
 second `## Details` is `#details-1`; a `#` line inside a fenced code block is not a heading. Prose in a comment, `//` and `/* */` are errors, and each one asks

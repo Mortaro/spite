@@ -33,8 +33,9 @@ func hold_the_owners_back() {
 }
 
 func note_an_observer_entry(built: HighIntermediaryRepresentation.HighFunction) {
+    var library_members = Symbols.LibraryMembers()
     var name = built.function.name
-    fallback name == "subscribe" or name == "unsubscribe"
+    fallback name == library_members.subscribe or name == library_members.unsubscribe
     var owner = program.model.class_named(built.function.owner)
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
     var key = built.function.key()
@@ -136,6 +137,8 @@ func note_the_declarations_of_an_if(branch: HighIntermediaryRepresentation.State
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        note_a_hearing_through_a_type(value)
     } else if value.class == HighIntermediaryRepresentation.Values.LocalRead and is_counting {
         count_in(read_counts, value.name)
     }
@@ -164,6 +167,32 @@ func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
             note_a_handed_argument(argument)
         }
         index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func note_a_hearing_through_a_type(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    var watch_names = Model.WatchNames()
+    fallback watch_names.is_hidden(call.member.name)
+    var fillers = program.model.fillers_of(call.shape.key)
+    var is_handed_on = false
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if hands_on("{filler.name}.{call.member.name}", 0) {
+            is_handed_on = true
+        }
+        index = index + 1
+    }
+    fallback is_handed_on
+    var argument = call.arguments[0]
+    crash argument
+    if is_counting {
+        count_a_handed_local(argument)
+    } else if is_marking {
+        call.arguments[0] = held_form_of(argument)
+    } else {
+        note_a_handed_argument(argument)
     }
 }
 

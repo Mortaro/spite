@@ -26,6 +26,7 @@ var later_problems = List<Diagnostics.Problem>()
 var later_changes = List<LaterChange>()
 var later_renamings = List<Renaming>()
 var later_moves = List<Move>()
+var later_followers = Dictionary<String, Boolean>()
 var emptied_folders = List<String>()
 var resting_changes = List<Integer>()
 var resting_problems = List<Integer>()
@@ -93,8 +94,7 @@ func rewritten(
     if not holds_every_comment(tree) {
         return written
     }
-    var printer = Printers.Spite.Printer(tree)
-    var text = printer.text()
+    var text = text_to_save(tree)
     if text == written {
         return written
     }
@@ -404,8 +404,16 @@ func statement_at(block: List<Compiler.WrittenStatement>, line: Integer): Compil
 func shown_alone(file: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compiler.Declaration): String {
     var holder = AbstractSyntaxTree.Shapes.SourceFile(file.path, file.namespace)
     holder.declarations.append(declaration)
-    var printer = Printers.Spite.Printer(holder)
-    return printer.text()
+    return text_to_save(holder)
+}
+
+# ../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func text_to_save(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var printer = Printers.Spite.Printer(tree)
+    replacements.writes_what_was_written = true
+    var text = printer.text()
+    replacements.writes_what_was_written = false
+    return text
 }
 
 # ../../../documentation/markup.md#how-it-is-written
@@ -511,13 +519,25 @@ func renamed_with_the_last_fix(renaming: Renaming) {
 
 # ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
 func moved_later(move: Move, problem: Diagnostics.Problem) {
+    move.problem = problem
     later_moves.append(move)
     later_problems.append(problem)
 }
 
 # ../../../documentation/packages.md#the-spite-folder-beside-the-program
 func moved_with_the_last_fix(move: Move) {
+    var last = later_moves.last
+    crash last
+    move.first_of_its_fix = last
+    if last.first_of_its_fix {
+        move.first_of_its_fix = last.first_of_its_fix
+    }
     later_moves.append(move)
+}
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func followed_later(path: String) {
+    later_followers[path] = true
 }
 
 func has_fixed(path: String, line: Integer): Boolean {
@@ -613,8 +633,7 @@ func wrote_what_was_found(): Boolean {
     while index < trees.count {
         var tree = trees[index]
         var printed = printed_tree(tree)
-        var printer = Printers.Spite.Printer(printed)
-        var text = printer.text()
+        var text = text_to_save(printed)
         var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
         var reread = reading.run()
         check_it_reads_back(tree.path, printed, text, reread)
@@ -627,13 +646,15 @@ func wrote_what_was_found(): Boolean {
         var unchanging_answer = unchanging.check(problems, read_texts, paths, texts)
         unchanging_answer.tell()
         fallback not unchanging_answer.is_a_mistake
+    } else {
+        follow_the_moves(paths, texts)
     }
     index = 0
-    while index < trees.count {
-        var tree = trees[index]
+    while index < paths.count {
+        var path = paths[index]
         var text = texts[index]
         crash text.class == String
-        save(tree.path, text)
+        save(path, text)
         index = index + 1
     }
     trees_as_written = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
@@ -645,6 +666,51 @@ func wrote_what_was_found(): Boolean {
     crash problems.first
     restart_cause = problems.first.text
     return true
+}
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func follow_the_moves(paths: List<String>, texts: List<String>) {
+    var working = program.working_directory()
+    crash working.class == String
+    var following = FollowedMoves(later_moves, working)
+    var followers = later_followers.keys
+    var index = 0
+    while index < followers.count {
+        var path = followers[index]
+        follow_in_a_file(following, path, paths, texts)
+        index = index + 1
+    }
+    following.say_what_followed()
+    later_followers = Dictionary<String, Boolean>()
+}
+
+func follow_in_a_file(following: FollowedMoves, path: String, paths: List<String>, texts: List<String>) {
+    var place = paths.index_of(path)
+    if place.class == Integer {
+        var printed = texts[place]
+        crash printed.class == String
+        texts[place] = following.followed(path, printed)
+        return
+    }
+    var written = path.replace("\\", "/")
+    fallback fixed_files.fixes(written)
+    var text = text_before_the_moves(path)
+    fallback text.class == String
+    var changed = following.followed(path, text)
+    fallback changed != text
+    paths.append(path)
+    texts.append(changed)
+}
+
+func text_before_the_moves(path: String): String? {
+    if not read_texts.contains(path) {
+        var file_path: Path? = path
+        crash file_path
+        var text = File(file_path).read_as_string()
+        fallback text.class == String
+        read_texts[path] = text
+    }
+    return read_texts[path]
 }
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
@@ -692,6 +758,7 @@ func leave_out_the_running_files() {
     later_changes = List<LaterChange>()
     later_renamings = List<Renaming>()
     later_moves = List<Move>()
+    later_followers = Dictionary<String, Boolean>()
 }
 
 # ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
@@ -817,7 +884,7 @@ func check_it_reads_back(
 }
 
 func written_by_hand(declarations: List<Compiler.Declaration>): List<Compiler.Declaration> {
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     var kept = List<Compiler.Declaration>()
     var index = 0
     while index < declarations.count {

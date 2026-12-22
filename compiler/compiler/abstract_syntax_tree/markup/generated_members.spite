@@ -316,14 +316,26 @@ func written_argument(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument)
     return argument.text
 }
 
+# ../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
 func setter_of(name: String): String {
-    if not name.starts_with("_") {
-        return "set_{name}"
+    var names = Model.AccessorNames()
+    var setter = names.setter_of(name)
+    if is_an_ordinary_function(setter) {
+        return names.setter_beside(name)
     }
-    var name_length = name.length
-    var bare = name.slice(1, name_length)
-    crash bare.class == String
-    return "_set_{bare}"
+    return setter
+}
+
+func is_an_ordinary_function(name: String): Boolean {
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
+            return declaration.parameters.count != 1
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/compiler.md#inspect-merged-classes

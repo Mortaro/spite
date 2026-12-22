@@ -1,0 +1,120 @@
+type Placed {
+    index: Integer
+}
+
+var console = Console()
+
+func WhatAnIndexIsReadFromUndoesAProof() {
+    var cursor = Cursor()
+    write_through_another_name()
+    write_in_a_call()
+    write_a_key_in_a_call()
+    write_through_a_value()
+    write_behind_a_type(cursor, cursor)
+    leave_the_list()
+    move_on_in_a_loop()
+    move_the_cursor_in_a_loop()
+}
+
+func two_friends(): List<Friend> {
+    var first = Friend()
+    first.life = Life()
+    return [first, Friend()]
+}
+
+func write_through_another_name() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    var same = cursor
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    same.index = 1
+    crash friends[cursor.index]
+    console.print("points", friends[cursor.index].life.points)
+}
+
+func write_in_a_call() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    advance(cursor)
+    console.print("points", friends[cursor.index].life.points)
+}
+
+func advance(cursor: Cursor) {
+    cursor.index = 1
+}
+
+func write_a_key_in_a_call() {
+    var hero = Hero()
+    var first = Friend()
+    first.life = Life()
+    var known = Dictionary<String, Friend>()
+    known["first"] = first
+    known["second"] = Friend()
+    crash known[hero.name]
+    crash known[hero.name].life
+    rename(hero)
+    console.print("points", known[hero.name].life.points)
+}
+
+func rename(hero: Hero) {
+    hero.name = "second"
+}
+
+func write_through_a_value() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    var advanced = cursor.advance
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    advanced()
+    console.print("points", friends[cursor.index].life.points)
+}
+
+func write_behind_a_type(cursor: Placed, same: Cursor) {
+    var friends = two_friends()
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    advance(same)
+    console.print("points", friends[cursor.index].life.points)
+}
+
+func leave_the_list() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    crash friends[cursor.index]
+    leave(cursor)
+    var friend = friends[cursor.index]
+    fallback friend.life
+    console.print("alive")
+}
+
+func leave(cursor: Cursor) {
+    cursor.index = 9
+}
+
+func move_on_in_a_loop() {
+    var friends = two_friends()
+    var index = 0
+    crash friends[index]
+    crash friends[index].life
+    while index < 2 {
+        console.print("points", friends[index].life.points)
+        index = index + 1
+    }
+}
+
+func move_the_cursor_in_a_loop() {
+    var friends = two_friends()
+    var cursor = Cursor()
+    crash friends[cursor.index]
+    crash friends[cursor.index].life
+    var turns = 0
+    while turns < 2 {
+        console.print("points", friends[cursor.index].life.points)
+        cursor.index = 1
+        turns = turns + 1
+    }
+}

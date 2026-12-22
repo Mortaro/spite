@@ -13,7 +13,10 @@ type Keyed {
 
 var _parent: TreeNode<$tree_type>? = null
 var _children = List<$tree_type>()
-var _watchers: Observer<TreeNode<$tree_type>>? = null
+var _place_watchers: Observer<TreeNode<$tree_type>>? = null
+var _children_watchers: Observer<TreeNode<$tree_type>>? = null
+var _branch_watchers: Observer<TreeNode<$tree_type>>? = null
+var _watched_count = 0
 var _owner: $tree_type
 
 func TreeNode(owner: $tree_type) {
@@ -197,7 +200,7 @@ func insert_child(child: $tree_type, index: Integer) {
     placed.remove_from_parent()
     placed._parent = this
     _children.insert(index, child)
-    placed._tell_the_move()
+    placed._tell_the_move(this, true)
 }
 
 func remove_from_parent() {
@@ -207,8 +210,7 @@ func remove_from_parent() {
     crash place.class == Integer
     above._children.remove_at(place)
     _parent = null
-    above._tell_up()
-    _tell_down()
+    _tell_the_move(above, false)
 }
 
 func remove_children(start: Integer, count: Integer) {
@@ -230,53 +232,167 @@ func _key_of(owner: $tree_type): String? {
     return owner.key
 }
 
-func _watch_changes(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
-    if not _watchers {
-        _watchers = Observer<TreeNode<$tree_type>>()
+func _watch_changes(
+    heard: Spite.Function<TreeNode<$tree_type>, Nothing>,
+    reads_above: Boolean,
+    reads_children: Boolean,
+    reads_below: Boolean,
+) {
+    if reads_above {
+        _watch_the_place(heard)
     }
-    crash _watchers
-    _watchers.subscribe(heard)
+    if reads_children {
+        _watch_the_children(heard)
+    }
+    if reads_below {
+        _watch_the_branch(heard)
+    }
+}
+
+func _watch_the_place(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
+    if not _place_watchers {
+        _place_watchers = Observer<TreeNode<$tree_type>>()
+        _count_the_watched(1)
+    }
+    crash _place_watchers
+    _place_watchers.subscribe(heard)
+}
+
+func _watch_the_children(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
+    if not _children_watchers {
+        _children_watchers = Observer<TreeNode<$tree_type>>()
+    }
+    crash _children_watchers
+    _children_watchers.subscribe(heard)
+}
+
+func _watch_the_branch(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
+    if not _branch_watchers {
+        _branch_watchers = Observer<TreeNode<$tree_type>>()
+    }
+    crash _branch_watchers
+    _branch_watchers.subscribe(heard)
 }
 
 func _unwatch_changes(heard: Spite.Function<TreeNode<$tree_type>, Nothing>) {
-    fallback _watchers
-    _watchers.unsubscribe(heard)
-}
-
-func _tell_the_move() {
-    if _parent {
-        _parent._tell_up()
+    if _place_watchers {
+        _place_watchers.unsubscribe(heard)
     }
-    _tell_down()
-}
-
-func _tell_up() {
-    var told: TreeNode<$tree_type>? = this
-    while told {
-        told._tell()
-        told = told._parent
+    if _children_watchers {
+        _children_watchers.unsubscribe(heard)
+    }
+    if _branch_watchers {
+        _branch_watchers.unsubscribe(heard)
     }
 }
 
-func _tell_down() {
+func _tell_the_move(above: TreeNode<$tree_type>, is_placed: Boolean) {
+    if _watched_count > 0 and is_placed {
+        above._count_the_watched(_watched_count)
+    } else if _watched_count > 0 {
+        above._count_the_watched(-_watched_count)
+    }
+    fallback _watched_count > 0 or above._is_watched_above()
+    var watched = List<Observer<TreeNode<$tree_type>>>()
+    above._join_who_reads_the_children(watched)
+    var higher: TreeNode<$tree_type>? = above
+    while higher {
+        higher._join_who_reads_the_branch(watched)
+        higher = higher._parent
+    }
+    _join_who_reads_a_place(watched)
+    var present = List<Integer>()
+    var index = 0
+    while index < watched.count {
+        var starting = watched[index]
+        crash starting
+        var count = starting._start_telling()
+        present.append(count)
+        index = index + 1
+    }
+    index = 0
+    while index < watched.count {
+        var told = watched[index]
+        var count = present[index]
+        crash told
+        crash count.class == Integer
+        told._tell_the_first(this, count)
+        index = index + 1
+    }
+    watched.each(_finish_telling_of)
+}
+
+func _finish_telling_of(told: Observer<TreeNode<$tree_type>>) {
+    told._finish_telling()
+}
+
+func _count_the_watched(change: Integer) {
+    var higher: TreeNode<$tree_type>? = this
+    while higher {
+        higher._watched_count = higher._watched_count + change
+        higher = higher._parent
+    }
+}
+
+func _is_watched_above(): Boolean {
+    if _children_watchers {
+        return true
+    }
+    var higher: TreeNode<$tree_type>? = this
+    while higher {
+        if higher._branch_watchers {
+            return true
+        }
+        higher = higher._parent
+    }
+    return false
+}
+
+func _join_who_reads_the_children(watched: List<Observer<TreeNode<$tree_type>>>) {
+    fallback _children_watchers
+    if _children_watchers._tells_nobody() {
+        _children_watchers = null
+        return
+    }
+    watched.append(_children_watchers)
+}
+
+func _join_who_reads_the_branch(watched: List<Observer<TreeNode<$tree_type>>>) {
+    fallback _branch_watchers
+    if _branch_watchers._tells_nobody() {
+        _branch_watchers = null
+        return
+    }
+    watched.append(_branch_watchers)
+}
+
+func _join_who_reads_a_place(watched: List<Observer<TreeNode<$tree_type>>>) {
+    fallback _watched_count > 0
     var waiting = List<TreeNode<$tree_type>>()
     waiting.append(this)
     while not waiting.is_empty {
         var next_node = waiting.remove_last()
         crash next_node
-        next_node._tell()
+        next_node._join_who_reads_the_place(watched)
         var index = 0
         while index < next_node._children.count {
-            var child = next_node._children[index]
-            waiting.append(child.node)
+            var child = next_node._children[index].node
+            if child._watched_count > 0 {
+                waiting.append(child)
+            }
             index = index + 1
         }
     }
 }
 
-func _tell() {
-    fallback _watchers
-    _watchers.notify(this)
+func _join_who_reads_the_place(watched: List<Observer<TreeNode<$tree_type>>>) {
+    fallback _place_watchers
+    if _place_watchers._tells_nobody() {
+        _place_watchers = null
+        _count_the_watched(-1)
+        return
+    }
+    watched.append(_place_watchers)
 }
 
 func _is_above(other: TreeNode<$tree_type>): Boolean {

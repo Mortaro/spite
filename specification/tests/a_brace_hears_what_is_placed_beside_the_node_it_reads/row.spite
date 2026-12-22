@@ -1,0 +1,44 @@
+var console = Console()
+
+var node = TreeNode(this)
+
+func Row() {
+    <Label name="place" shown={_place()} />
+    <Label name="beside" shown={node.siblings.count} />
+    <Label name="after" shown={_crates_in_the_next()} />
+    <Label name="above" shown={node.find_all_parents(Crate).count} />
+    <Label name="children" shown={node.find_direct_children(Crate).count} />
+    <Label name="below" shown={node.find_all_children(Crate).count} />
+}
+
+func report(step: String) {
+    var labels = node.find_direct_children(Label)
+    var parts = List<String>()
+    var index = 0
+    while index < labels.count {
+        var label = labels[index]
+        if label.runs > 0 {
+            parts.append("{label.name} {label.shown} ran {label.runs}")
+        }
+        label.runs = 0
+        index = index + 1
+    }
+    if parts.is_empty {
+        parts.append("nothing ran")
+    }
+    var joined = parts.join(", ")
+    console.print("{step}: {joined}")
+}
+
+func _place(): Integer {
+    if node.index.class == Integer {
+        return node.index
+    }
+    return -1
+}
+
+func _crates_in_the_next(): Integer {
+    var after = node.next
+    fallback after
+    return after.node.find_all_children(Crate).count
+}

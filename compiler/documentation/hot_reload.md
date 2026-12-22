@@ -43,7 +43,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
    manifest, compiles the program, and compares the digest of every function's machine code with the manifest's.
    A digest leaves out the four bytes of every reference that leaves the function and puts in its place what it
    names (`call Hero.grow`, `state singleton.World`, `import Sleep`, the text a constant holds), so a function
-   whose code is the same compiles to the same digest wherever it lands. A foreign call's site, the number a fault report reads back as `foreign=` and `from=`, is a number worked out from that text, not its place in the compile, for the same reason. Every function whose digest changed, and
+   whose code is the same compiles to the same digest wherever it lands. A foreign call's site, the number a fault report reads back as `foreign=` and `from=`, is a number worked out from that text, not its place in the compile, for the same reason. A reload or typed line that lowers only its changed functions writes the table those numbers are looked up in from every site the running program holds plus its own, so a fault in a C library still names the call and its line in a function the save did not touch (mortaro/spite#1218). Every function whose digest changed, and
    every function the running program lacks, is written into `<program>.reload_<n>`, laid out at the given address,
    with every reference resolved against the running program: a call to a function the program has goes to its
    start (and so through its slot), state the program holds is the program's, and new state and constants are
@@ -385,11 +385,13 @@ can translate a changed function alone. Every study whose answer would carry a f
 code gives its general answer instead (the plan's `translates_alone`, `compiler/build_plan`, which registers the
 passes below differently or not at all): no parameter is taken without a count
 (`taken_parameters`), no object is embedded in or lent to its holder (`embedded_attributes`, `lent_attributes`),
-no list stores its items inline (`inline_items`), no chain is fused and no loop banded (`fused_chains`,
-`banded_loops`), no making leaves out a default by what the code after it writes (`replaced_defaults` keeps only
+no list stores its items inline (`inline_items`), no loop is banded (`banded_loops`), no making leaves out a default by what the code after it writes (`replaced_defaults` keeps only
 what each constructor leaves out, [asked again on every reload](#a-reload-asks-again-which-defaults-a-constructor-leaves-out)), and no attribute counts as one nothing writes
 (`numbers_nothing_writes` of the range proof stays: it decides which conversions a program may write). The passes that were already off in such a build stay off. The
 program behaves as the plain build; it only runs slower.
+
+A chain of `filter_` steps is still one loop, since that decides the order its members are called in
+([below](#a-reload-asks-again-which-chains-are-one-loop)).
 
 Some facts are the language's meaning and still read every body: which functions wait (`Waits`, so which become
 resumable and which singletons are locked), what each call may write (`Assignments`), which classes can close a
@@ -595,7 +597,7 @@ as before. Other builds write none of this: their code is unchanged (identity).
   A native fault (a division by zero) is rescued the same way; its report is printed but not kept for the answer.
   A stack overflow uses up the stack's guard page, so both resumptions call `_rearm_the_stack_guard`
   (`StackGuardWriting`) once the stack is back where the record was armed: it calls the C library's `_resetstkoflw`,
-  which puts the guard page back under the committed stack, above the thread's 64 KB stack guarantee, so the next
+  which puts the guard page back under the committed stack, above the 64 KB [the thread keeps for a report](../../documentation/failure.md#every-thread-keeps-room-for-the-report), so the next
   overflow in the same run is reported and rescued too.
 - **A swap.** The check point that ends a pass of a loop of the program's own code calls the routine
   `_rescued_check_point` instead of the check point (a resumable function's does not; `Statements.call_the_reload_check_point`
@@ -766,6 +768,17 @@ reads again too (`QuickReload.lower_the_defaults_read_again`), or there would be
 save that only changed a body then ran on objects whose slots still held nothing, a fault for an object
 (mortaro/spite#1181) and a silent 0 for a number.
 
+## A brace that reads more is compiled in full
+
+A class whose writes a brace hears tells them from its setters, and each write in the program tells beside its store
+([markup.md](../../documentation/markup.md#another-objects-attribute)). When a save makes a brace read an attribute its
+class does not tell yet, or makes a function a brace reads through (`hero.total`, answered by `Hero.get_total`) read
+something else, functions outside the changed file change too, so the compile server answers `full`
+(`HeardClasses`, which compares what the fresh classes tell, and what each followed function reads
+(`SymbolTable.live_followed`), with the kept ones). A changed list of what a file's pieces read, or of what one of its
+followed functions reads, never takes the path that parses that file alone. The `String(from:)` of an object a brace
+shows as text is such a function: once a brace hears one, a save of a program's `spite/string.spite` is answered `full`.
+
 ## A reload keeps making what the running program makes
 
 An attribute the running program makes and a save stops reading stays made: a reload leaves out only a default the
@@ -787,6 +800,30 @@ value, starts and hands on nothing new, writes no singleton's
 attribute itself and waits exactly when it waited before cannot change which functions wait or which singletons are
 locked, shared, atomic or steady, so the kept study takes its new calls and nothing else is studied. Any other
 rebuilt function has the whole program studied again, as before.
+
+## A reload asks again which chains are one loop
+
+`teams.filter_is_active().sum_counted_size()` calls its members item by item in every build (D3350, mortaro/spite#1177),
+so a build that swaps code fuses chains too
+([optimizations.md](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop)). The fused loop calls the members, it
+does not hold their bodies, so a changed member is swapped alone and the next item runs the new one. Two things do
+rest on a member's body, through the proof that no member changes the list the chain walks
+([proofs.md](proofs.md#a-fused-chain-leaves-its-first-list)):
+
+- **A member now changes the list.** It may write what it could not write before, so the answer is `full`
+  ([The studies read only the rebuilt functions again](#the-studies-read-only-the-rebuilt-functions-again)), and the
+  function holding the chain runs step by step.
+- **A member no longer changes the list.** The functions that keep a chain step by step are noted
+  (`HighProgram.keys_keeping_a_chain`). An answer asks the proof about their chains again, from the kept study of what
+  each call may write, and swaps in the ones that are one loop now (`FusedChains.Pass.fused_again`), though their own
+  file did not change.
+
+The server fuses the chains of the functions it built again the same way, after it noted their printed text: what it
+compares with the kept program is always the code as built, before any pass (tests/hot_reload_changes_a_fused_member).
+A chain that is already running when a member changes finishes the loop it started, like any call in progress. The
+changed member may append to the list or shorten it, so in a build that swaps code the loop reads the list's count
+once at its start and stops at the smaller of that count and the present one: an appended item waits for the next
+run, so the loop always ends (tests/hot_reload_changes_a_member_of_a_running_chain).
 
 ## A drop kept local is asked again after a save
 
@@ -855,7 +892,9 @@ code cannot be compiled for this run and that the program starts again, so the p
 
 Any other run builds as before. `<program>.build_kept` says which it did, on every such run: `started the kept
 build`, or `built again:` and why (there is no kept build, the kept build has no key or no manifest, the compiler
-changed, the flags differ, the first program or library file that changed, or a folder or file added or removed; `tests/hot_reload_says_why_it_built_again`,
+changed, the flags differ, the first program or library file that changed, a folder or file added or removed, or a
+setting that asks for what a compile writes, such as `--low-ir` or `--optimization-report`, which a kept build has no
+compile to write from; `tests/hot_reload_says_why_it_built_again`, `tests/a_run_writes_what_its_flags_ask`,
 `tests/hot_reload_waiting_kept_build_starts_at_once`). The standard library is installed with the compiler, so a new
 compiler is the only way it changes.
 
@@ -867,14 +906,31 @@ refuses what they refuse, with the same words, and a refused program does not st
 after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
 ([The checks run after the swap](#the-checks-run-after-the-swap)).
 
-## An unread attribute waits for the next start
+## An unread attribute is told while a session runs
 
 The start judges every attribute as a release build does, so what one removes or refuses the other does too
-(mortaro/spite#987, D4530). A save and a typed line leave that one proof, `every_attribute_is_read`, to the next start
-(D5300): the code reading a new attribute is often in a file not saved yet, and removing the attribute between the two
-saves would lose what was just written. A program started with `--repl` or `--repl-port` leaves it out at its start too
-(D5301): its typed lines read any attribute, and show whole objects, where no compile sees it. `--validate-unreached` and a release
-build still judge that program.
+(mortaro/spite#987, D4530). While a `--hot-reload` session runs, a reload's compile and the checks after a swap judge
+them too (D5287, mortaro/spite#1235), with two differences, since the code reading a new attribute is often in a file
+not saved yet:
+
+- nothing is removed for it: the fix that deletes an attribute nobody reads waits for the next start or a release
+  build, so writing an attribute, saving, and reading it from the next file works;
+- a public attribute nobody reads is told as an error with its line
+  (`error: the attribute 'speed' is never read: remove it, or read it from another file (the reload goes on; the
+  next start removes or refuses it)`), but the reload goes on and the running program takes the save. After a swap the program's
+  console shows `spite: an attribute nobody reads yet; the running program keeps it:` with the list, and
+  `spite: every attribute is read again` once a later save reads them all. A private `_name` attribute can only be
+  read in its own file, so it is an error at once, as in a release build.
+
+The judge is the release build's, on the same sets (`Proofs.EveryAttributeIsRead`): the reads are taken from each
+function as it is built, before any pass, and from each file's names (`FunctionReads`, `NameReads`), and one
+`judge` turns the sets into the answer. The compile server keeps the sets its start build took
+(`SessionReads`); a save replaces the sets of the functions it built again and of the files it changed, and the check
+after the swap judges the kept sets instead of walking the program, so it never reads a body a pass has folded. A save
+that adds a class takes every file's names again, since a name's class can change with it. The judge runs after the
+answer is sent, so a reload answers as fast as before. A program started with `--repl` or `--repl-port` leaves it out, at its
+start and after (D5301): its typed lines read any attribute, and show whole objects, where no compile sees it; the
+variables typed lines keep are never judged. `--validate-unreached` and a release build still judge that program.
 
 ## A compile server ends with its program
 
@@ -923,6 +979,15 @@ already holds takes that site's answer, since the kept program's bodies have bee
 evaluator would give up on them; a new pair is evaluated, and the log's `spent` line counts the new ones it could not
 evaluate. So the checks after the swap accept what the plain build accepts.
 
+## A build that swaps code counts with a lock
+
+A build that swaps code counts every class with a lock (`Proofs.NoThreadCounts.Proof(swaps)`). Which classes another
+thread counts ([proofs.md](proofs.md#no-other-thread-counts-a-class)) is read from the whole program, and a save changes
+it: when a changed body hands a `Horse` to a `type` that another thread walks, that thread counts the horse from then on,
+while code the reload leaves as it was still counts the same horse. If that code counted it without a lock, two threads
+would lose counts and free the horse while it is still held. A development build that does not swap
+(`--development --hot-reload=false`) keeps its plain counts, since nothing changes it while it runs.
+
 ## A development build runs no optimisation pass
 
 A build that swaps code runs no low pass over any function, the standard library's included (D3746, D4433: a
@@ -944,7 +1009,8 @@ always has: no register allocation, no live sets, no shared slots (D4439, mortar
 of register and block pairs, and an unoptimised generated body of a big program (a slice of 69 pods) grew one past
 268 million entries. Each instruction now reads its operands from the frame and writes its answer back, so
 development code runs slower than before; a release build allocates registers as it did. The frame holds one slot per
-value, so a very long function takes a big frame: the prologue still touches each page as it lowers the stack.
+value, so a very long function takes a big frame: the prologue still touches each page as it lowers the stack, and
+each thread [reserves 1 GiB of stack](architecture.md#a-thread-reserves-the-stack-its-frames-need) for them.
 
 ## Not built yet
 

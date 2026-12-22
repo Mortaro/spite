@@ -1,0 +1,175 @@
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+
+var asked = List<Values.ShapeCall>()
+var getters_behind_a_type = List<Model.FunctionModel>()
+var getters_of_a_class = List<Model.FunctionModel>()
+var asks_the_item_readers = false
+var path_parts = Parts()
+var lists = Building.ShrunkLists()
+var library = Mapping.LibraryFile()
+var model: Model.ProgramModel
+
+func Getters(starting_model: Model.ProgramModel) {
+    model = starting_model
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func gather(way: Compiler.Value?) {
+    fallback way
+    if way.class == Values.Call {
+        note_a_getter(way)
+    }
+    if way.class == Values.ShapeCall {
+        ask_the_fillers(way)
+    }
+    var parts = path_parts.of(way)
+    parts.each(gather_a_part)
+}
+
+func gather_a_part(part: Compiler.Value) {
+    gather(part)
+}
+
+func note_a_getter(call: Values.Call) {
+    if asks_the_item_readers and is_an_item_reader(call.function) {
+        getters_of_a_class.append(call.function)
+        return
+    }
+    var names = Model.AccessorNames()
+    var read_name = names.read_by(call.function.name)
+    fallback call.arguments.is_empty and not read_name.is_empty and not call.function.is_synthetic
+    getters_of_a_class.append(call.function)
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func is_an_item_reader(function: Model.FunctionModel): Boolean {
+    fallback function.name == "get_at" and not lists.holds_items(function.owner)
+    return function.owner != "String" and function.owner != "Buffer"
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func is_a_library_item_reader(getter: String): Boolean {
+    fallback getter.ends_with(".get_at")
+    var owner = item_reader_owner(getter)
+    return is_in_the_library(owner)
+}
+
+func item_reader_owner(getter: String): String {
+    var words = getter.split(".")
+    crash words.remove_last().class == String
+    return words.join(".")
+}
+
+func is_in_the_library(class_key: String): Boolean {
+    var owner = model.class_named(class_key)
+    fallback owner
+    return library.holds(owner.file.path)
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func attributes_behind(
+    read: NarrowedRead,
+    getter: String,
+    every: List<Model.AttributeModel>,
+): List<Model.AttributeModel> {
+    if read.watched_lists.is_empty and not is_a_library_item_reader(getter) {
+        return every
+    }
+    var kept = List<Model.AttributeModel>()
+    var index = 0
+    while index < every.count {
+        var attribute = every[index]
+        if decides_an_item(attribute, getter) {
+            kept.append(attribute)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func decides_an_item(attribute: Model.AttributeModel, getter: String): Boolean {
+    if attribute.name == lists.items or not is_in_the_library(attribute.owner) {
+        return true
+    }
+    return attribute.owner == item_reader_owner(getter) and not lists.holds_items(attribute.owner)
+}
+
+func get_runs_one(): Boolean {
+    return not asked.is_empty or not getters_of_a_class.is_empty
+}
+
+func every_getter(): List<Model.FunctionModel> {
+    var every = getters_of_a_class.copy()
+    getters_behind_a_type.each(every.append)
+    return every
+}
+
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func ask_the_fillers(call: Values.ShapeCall) {
+    fallback call.arguments.is_empty or asks_the_item_readers and call.member.name_as_asked() == "get_at"
+    asked.append(call)
+    var fillers = model.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        ask(filler.name, call)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func gather_the_copied_fits(fits: List<String>) {
+    var index = 0
+    while index < asked.count {
+        var call = asked[index]
+        var ending = ">{call.shape.key}"
+        var fit_index = 0
+        while fit_index < fits.count {
+            var fit = fits[fit_index]
+            if fit.ends_with(ending) {
+                var class_key = fit.slice(0, fit.length - ending.length)
+                crash class_key.class == String
+                ask(class_key, call)
+            }
+            fit_index = fit_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func ask(class_key: String, call: Values.ShapeCall) {
+    var getter = getter_of(class_key, call.member)
+    fallback getter
+    getters_behind_a_type.append(getter)
+}
+
+# ../../../../documentation/values_and_types.md#what-fits-a-type
+func getter_of(class_key: String, member: Model.FunctionModel): Model.FunctionModel? {
+    var owner = model.class_named(class_key)
+    fallback owner
+    var asked_name = member.name_as_asked()
+    if not member.is_an_attribute {
+        var called = owner.function_named(asked_name)
+        if called or member.answers_for.is_empty {
+            return called
+        }
+    }
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(asked_name)
+    var getter = owner.function_named(getter_name)
+    fallback getter
+    var attribute = owner.attribute_named(asked_name)
+    if attribute {
+        var accessors = Building.Accessors()
+        fallback not accessors.reads_its_storage(getter, attribute)
+    }
+    return getter
+}
+
+func shown_name_of(getter: Model.FunctionModel): String {
+    var owner = model.class_named(getter.owner)
+    crash owner
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var class_name = rules.plain_class_name(owner.shown)
+    return "{class_name}.{getter.name}"
+}

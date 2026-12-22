@@ -547,6 +547,53 @@ func specialized(
     return made
 }
 
+# ../high_intermediary_representation/desugaring/contract.md#a-form-a-list-answers-is-a-plain-member
+func read_as_a_typed_form(
+    template: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    model: Model.ClassModel,
+    bound_name: String,
+    bound: Model.Type,
+    called_name: String,
+): Model.FunctionModel {
+    var outer_name = state.bound_member_name
+    var outer_type = state.bound_member_type
+    var outer_is_a_class = state.bound_member_is_a_class
+    var outer = state.context
+    state.context = model
+    state.line = template.line
+    bind_a_type(bound_name, bound)
+    state.read_parameters = List<Model.ParameterModel>()
+    template.parameters.each(read_parameter)
+    var parameters = state.read_parameters
+    var answer: Model.Type? = null
+    if template.result {
+        answer = types.type_of(template.result)
+    }
+    var made = Model.FunctionModel(
+        called_name,
+        model.key,
+        answer,
+        template,
+        null,
+        null,
+        null,
+        null,
+        false,
+        true,
+        false,
+        false,
+    )
+    made.parameters = parameters
+    made.bound_type_name = bound_name
+    made.bound_type = bound
+    state.bound_member_name = outer_name
+    state.bound_member_type = outer_type
+    state.bound_member_is_a_class = outer_is_a_class
+    state.context = outer
+    monomorphiser.fill_the_waiting()
+    return made
+}
+
 # ../../../documentation/reflection.md#spitefunctiondeclaration
 func read_as_a_walker(
     template: Model.FunctionModel,
