@@ -802,7 +802,8 @@ func InterceptionInside() {
 30 2
 ```
 
-The default of an attribute is where it starts and doesn't run the setter.
+The default of an attribute is where it starts and doesn't run the setter. A value read from JSON or bytes does
+([json.md](json.md#a-value-from-outside-goes-through-the-setters)).
 
 You don't have to write any of them. An attribute without a setter or getter has one that only stores and reads, which costs nothing while the program
 runs. [Reflection](reflection.md) lists them like the ones you write.

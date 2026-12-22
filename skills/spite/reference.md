@@ -1555,7 +1555,7 @@ where the system has it): `Tls.Server()` takes a `certificate: Tls.Certificate` 
 `accept(): Tls.Connection?` answers each client as it connects and shakes hands on that connection's first read or
 write (a failed one closes only that connection); `Tls.Client()` has `connect(address, port)` (checking the
 certificate against the name the `IpAddress` was read from, or the address itself), `connect_locally(port)` (checks
-`localhost`), `trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered
+`localhost`), `trust(certificate)` for a self-signed one (exactly that certificate; an authority given there vouches for nothing it signed), and `refusal: String`, why the last connect answered
 `false`; then both talk exactly as TCP does. A certificate is `Tls.Certificate()` then
 `make_self_signed("localhost"): Boolean`, or read from PEM, `var read: Tls.Certificate? = text` (certificates and a
 PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the certificate alone. A handshake needs both ends at once, so one

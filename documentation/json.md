@@ -151,6 +151,39 @@ Lisbon 21.5
 kettle 100
 ```
 
+### A value from outside goes through the setters
+
+JSON and bytes come from outside, so nobody has checked them. If the class has a [setter](functions_and_operators.md#settergetter-interception) for an attribute,
+reading an object calls it, just as an assignment in your program does. So a setter that keeps a value within limits does so here too:
+
+```gdscript title=json_setters/member.spite
+var limit = 100
+var age = 0
+
+func set_age(value: Integer) {
+    attributes["age"].value = value.clamp(0, limit)
+}
+```
+```gdscript title=json_setters/json_setters.spite entry
+var console = Console()
+
+func JsonSetters() {
+    var json: Json? = "\{\"age\": 500, \"limit\": 120}"
+    crash json
+    var member: Member? = json
+    crash member
+    console.print(member.age)
+}
+```
+```output
+120
+```
+
+- **The order is that of the class**, not that of the text. `limit` is declared above `age`, so `set_age` already sees the 120 that was read.
+- **An attribute that isn't in the JSON** keeps its default, and its setter isn't called.
+- **The first value that doesn't fit** ends the reading with `null`. Setters of the attributes before it have run by then.
+- **Correct a wrong value, don't `crash`.** A `crash` in a setter would let anybody who sends you JSON stop your program.
+
 ### A class made with arguments converts through its first conversion
 
 A class whose constructor takes arguments can't be made first and filled later. It is read through the first conversion that it declares. This `Version` can be made
@@ -211,8 +244,8 @@ An object becomes a JSON object with its public attributes, in the order in whic
   plain `Json`.
 - **Private attributes are left out**, in JSON and in bytes, and keep their defaults when an object is read. So you choose what travels with a `_`.
 - **So are attributes with a singleton**, since that belongs to the whole program.
-- Values are read and written directly, not through a `get_` or `set_` of the class. A `set_` that checks its value hasn't seen what came from outside, so check
-  it after reading.
+- What is written is the stored value, not what a `get_` of the class makes of it. Reading does go
+  [through the setters](#a-value-from-outside-goes-through-the-setters).
 
 ### A class that writes its own
 

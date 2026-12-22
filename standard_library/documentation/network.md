@@ -224,7 +224,7 @@ func SecretGreeting() {
 | `client.connect(address, 443)` | connects and checks the server's certificate. `false` if nobody answers or the certificate isn't right |
 | `client.connect_locally(443)` | the same with this computer. The certificate has to be for `localhost` |
 | `client.refusal` | answers in words why the last `connect` failed. Empty if it didn't |
-| `client.trust(certificate)` | also accepts a server that shows exactly this certificate. For tests with one you made yourself |
+| `client.trust(certificate)` | also accepts a server that shows exactly this certificate. For tests with one you made yourself. A server whose certificate was only signed by this one is still refused |
 
 `connect` checks that somebody your system trusts signed the certificate, that it is for the name you asked for, and that it hasn't
 run out. So make the address from the name, `"example.com"`, and not from numbers. It doesn't ask whether the certificate was called
@@ -235,7 +235,7 @@ Once connected, both have what a [`Tcp.Connection`](#read-and-write) has, and it
 | Write | You get |
 |---|---|
 | `client.read_line()`, `client.read_as_string()`, `client.read_as_buffer()` | what the other side sent, or `null` |
-| `client.write_line("hello")`, `client.write_string("hello")`, `client.write_buffer(bytes)` | whether it could be sent |
+| `client.write_line("hello")`, `client.write_string("hello")`, `client.write_buffer(bytes)` | whether it could be sent. An empty text sends nothing and is `true` |
 | `client.closed`, `client.remote_address`, `client.remote_port` | whether it ended, and who is at the other end |
 | `client.close()` | nothing. It ends the connection |
 

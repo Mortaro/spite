@@ -263,7 +263,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Every attribute has a setter and a getter (the compiler writes plain ones where the class writes none, and compiles
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
-  `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
+  `attributes["age"].value` (a value read from `Json` or a `Buffer` runs the setters too, in the order of declaration, so
+  a setter corrects outside data and never crashes on it), which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. So a function of one
   parameter named `set_age` beside an attribute `age` is its setter: it takes the attribute's type and answers nothing,
   anything else is an error; give a function that does more another name. With no parameter or several `set_age` is an
