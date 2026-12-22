@@ -1295,9 +1295,10 @@ one that nothing reads is renamed `_damage`. These two wait for the next read of
 fix, such as a loop rewritten as a member template, so neither is lost to the other. Inside a function that holds tags, a fix found after building is
 written for every statement that holds no tag: the statement at the fix's line reads the same as written, so it
 takes the fix in the file as it is written, and the tags around it stay tags (`fallback item` before
-`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around). A fix on a
-statement that holds a tag, and an `if` that only guards the statements after it, which would move them, are told
-as errors instead, except the ones below.
+`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around), and an `if`
+that only returns before the code after it becomes a `fallback` there too (`if not _ready { return null }` before
+`return <Label text="ready" />` is written `fallback _ready`). A fix on a statement that holds a tag is told as an
+error instead, except the ones below.
 
 ### A fix of one value reaches a tag
 
