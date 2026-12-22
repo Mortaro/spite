@@ -338,9 +338,11 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it.
 - **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
   `crash` text, or one that does not end in a stop.
-- **Lives in**: `high_intermediary_representation/assignments.spite` (`only_reports_a_crash`, asked by `read_an_if`).
+- **Lives in**: `high_intermediary_representation/statements/if.spite` (`If.only_reports_a_crash`), asked by
+  `assignments.spite` (`read_an_if`) and by `proofs/calls_that_never_end/call_walk.spite` (`walk_an_if`, while it
+  gathers who calls whom, for [A function that always calls itself is an error](#a-function-that-always-calls-itself-is-an-error)).
 - **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash,
-  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof.
+  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
 
 ### A drop whose objects stay where they are made runs only there
 
@@ -1378,7 +1380,10 @@ what they call, so it runs in every build.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value or a `type` may be such a call when the program has one. Functions whose certain calls lead back to
+a function value or a `type` may be such a call when the program has one. The report of a failed `crash` in a function
+it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
+call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
+Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
 are walked, and only the program's own functions are told of. It runs in every build.
 
