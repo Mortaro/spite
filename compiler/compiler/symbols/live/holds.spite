@@ -397,14 +397,14 @@ func hold_a_path(
         open_a_holder(piece, number, qualified, held_test, lines)
     } else {
         note_the_overlap(written, where)
-        var told = "_live_held_heard_{piece}"
+        var told_function = "_live_held_heard_{piece}"
         var types_written = watches.whole.library_types
         var holder = Holder(
             piece,
             number,
             qualified,
-            "jsx_watch_writes({told})",
-            "jsx_unwatch_writes({told})",
+            "jsx_watch_writes({told_function})",
+            "jsx_unwatch_writes({told_function})",
             types_written,
         )
         holder.is_a_class = true
@@ -464,14 +464,14 @@ func hold_a_node(
     var joined = nodes.reads_joined(written, where, root, roots, members)
     var calls = follow_the_members(reader, piece, root, shown, written, where, roots, members, lines)
     var node_type = watches.node_written(written, where)
-    var told = "_live_node_heard_{piece}_{number}"
-    add_a_told_function(piece, told, "_changed: {node_type}", lines)
+    var told_function = "_live_node_heard_{piece}_{number}"
+    add_a_told_function(piece, told_function, "_changed: {node_type}", lines)
     var holder = Holder(
         piece,
         number,
         node_type,
-        "_watch_changes({told}, {joined})",
-        "_unwatch_changes({told})",
+        "_watch_changes({told_function}, {joined})",
+        "_unwatch_changes({told_function})",
         watches.whole.library_types,
     )
     kept_holders.append(holder)
@@ -513,18 +513,18 @@ func hold_a_list(
     if is_fresh {
         open_a_holder(piece, number, qualified, held_test, lines)
     } else {
-        var told = "_live_list_heard_{piece}_{number}"
+        var told_function = "_live_list_heard_{piece}_{number}"
         var change = change_of(written, where)
         var types_written = watches.whole.library_types
-        add_a_told_function(piece, told, "_change: {change}", lines)
+        add_a_told_function(piece, told_function, "_change: {change}", lines)
         var observed = "{types_written.observer}<{change}>"
-        var holder = Holder(piece, number, observed, "subscribe({told})", "unsubscribe({told})", types_written)
+        var holder = Holder(piece, number, observed, "subscribe({told_function})", "unsubscribe({told_function})", types_written)
         kept_holders.append(holder)
         holder.declare(lines)
         open_a_holder(piece, number, qualified, held_test, lines)
         lines.append("    var observer = held._observer")
         holder.keep("observer", lines)
-        lines.append("    held.subscribe({told})")
+        lines.append("    held.subscribe({told_function})")
     }
     items.each(lines.append)
     lines.append("}")

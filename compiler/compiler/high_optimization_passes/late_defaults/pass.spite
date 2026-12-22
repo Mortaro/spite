@@ -6,6 +6,7 @@ var makings: Makings? = null
 var written_by_constructors = Dictionary<String, Boolean>()
 var first_reads = Dictionary<String, Model.FunctionModel>()
 var made_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var singletons_made_first = List<HighIntermediaryRepresentation.Values.MakeObject>()
 
 var _fewest_objects = 8
 
@@ -93,8 +94,11 @@ func move_the_defaults_of(function: HighIntermediaryRepresentation.HighFunction)
     var index = 0
     while index < function.body.statements.count {
         var statement = function.body.statements[index]
+        singletons_made_first = List<HighIntermediaryRepresentation.Values.MakeObject>()
         if not starts_here or not is_moved(statement) {
             kept.append(statement)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            keep_the_singletons_made_first(kept, statement)
         }
         starts_here = statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
         index = index + 1
@@ -109,16 +113,34 @@ func is_moved(statement: Compiler.Statement): Boolean {
     return true
 }
 
+# ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
+func keep_the_singletons_made_first(kept: List<Compiler.Statement>, moved: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var index = 0
+    while index < singletons_made_first.count {
+        var first_use = singletons_made_first[index]
+        var no_arguments = List<Compiler.Value>()
+        var made = HighIntermediaryRepresentation.Values.MakeObject(first_use.value_type, first_use.constructor, no_arguments, "", false)
+        var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(made, moved.line)
+        kept.append(evaluated)
+        index = index + 1
+    }
+}
+
 func is_made_late(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     fallback written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback has_an_empty_slot_to_tell(written.attribute)
     var made = written.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    crash program
+    var made_model = program.model.class_named(made.value_type.name)
+    fallback made_model and not made_model.is_singleton
     crash makings and quiet
     fallback makings.stands_alone(made) and makings.are_at_least(made, _fewest_objects)
     var first_uses = quiet.first_uses_of_a_write(written)
     fallback first_uses
-    return first_uses.is_empty
+    fallback first_uses.is_empty or quiet.first_uses_are_certain
+    singletons_made_first = first_uses
+    return true
 }
 
 func has_an_empty_slot_to_tell(attribute: Model.AttributeModel): Boolean {

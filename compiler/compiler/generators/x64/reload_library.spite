@@ -28,7 +28,7 @@ var data = Buffer()
 var answer = List<String>()
 var bytes = Buffer()
 var rules = Validators.CommandLine.HotReload.Validator()
-var declared_keys = Dictionary<String, Boolean>()
+var known_names = Model.ReloadNames()
 var address: Long
 
 var _breakpoint_padding: Byte = 204
@@ -100,7 +100,7 @@ func note_the_removed() {
         var is_machinery = key.starts_with("Spite.")
         var is_shown = not key.starts_with("_") and not key.contains("$") and not is_machinery
         var found = spans.span_of(key)
-        var is_still_declared = declared_keys.contains(key)
+        var is_still_declared = known_names.declared_keys.contains(key)
         var still_runs = emitter.state.program.running_keys.contains(key)
         if is_shown and found.class != Integer and not is_still_declared and not still_runs {
             answer.append("removed {key}")
@@ -683,6 +683,7 @@ func add_a_new_function(key: String, digest: String, owner: String) {
     host.add_a_function(key, stub, slot, digest, owner)
 }
 
+# ../../../../documentation/repl.md#what-a-reload-can-change
 func name_the_rebuilt() {
     var owners = List<String>()
     var index = 0
@@ -690,7 +691,9 @@ func name_the_rebuilt() {
         var key = copied_keys[index]
         var owner = spans.owner_of(key)
         var is_machinery = owner.starts_with("Spite.")
-        var is_shown = not owner.is_empty and not is_machinery
+        var has_changed = changed_keys.contains(key)
+        var is_first_reached = known_names.is_first_reached(owner, has_changed)
+        var is_shown = not owner.is_empty and not is_machinery and not is_first_reached
         if is_shown and not owners.contains(owner) {
             owners.append(owner)
         }

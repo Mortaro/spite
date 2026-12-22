@@ -345,12 +345,13 @@ func append_the_frames(start: Long) {
             while index < line_count {
                 var line_placed = _read_long(text + 8 + index * 8)
                 var line = texts + line_placed
+                var calls = times_called(line)
                 if is_the_same_text(line, previous) {
-                    repeated = repeated + 1
+                    repeated = repeated + calls
                 } else {
                     lines = lines + frame_appended(previous, repeated, lines)
                     previous = line
-                    repeated = 1
+                    repeated = calls
                 }
                 index = index + 1
             }
@@ -368,7 +369,7 @@ func append_the_frames(start: Long) {
 
 func frame_appended(line: Long, repeated: Integer, lines: Integer): Integer {
     fallback line != 0
-    var length = _read_long(line)
+    var length = shown_length(line)
     fallback length > 0
     if lines < 16 {
         append("spite.frame\t")
@@ -376,6 +377,22 @@ func frame_appended(line: Long, repeated: Integer, lines: Integer): Integer {
         append_the_repeats(repeated)
     }
     return 1
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#a-report-names-what-is-written
+func times_called(line: Long): Integer {
+    fallback shown_length(line) == _read_long(line)
+    return 1
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/failure.md#a-report-names-what-is-written
+func shown_length(line: Long): Long {
+    var length = _read_long(line)
+    fallback length > 0
+    if _read_byte(line + 7 + length) == 9 {
+        return length - 1
+    }
+    return length
 }
 
 func append_the_repeats(repeated: Integer) {
@@ -391,8 +408,8 @@ func is_the_same_text(first: Long, second: Long): Boolean {
         return true
     }
     fallback second != 0
-    var length = _read_long(first)
-    fallback length == _read_long(second)
+    var length = shown_length(first)
+    fallback length == shown_length(second)
     var index: Long = 0
     while index < length and _read_byte(first + 8 + index) == _read_byte(second + 8 + index) {
         index = index + 1

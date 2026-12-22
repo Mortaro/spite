@@ -889,8 +889,15 @@ A `fallback` prints nothing when it is taken, since that is normal and may happe
 ### A report names what is written
 
 The report, its fallbacks and the `.crashes` file name the function you wrote, also when the compiler made its own functions out of it. A crash inside
-a tag is in the constructor that the tag stands in, and the values are yours and not the ones the compiler keeps for the tag. Only `spite.frame` lines
-may name a function the compiler made, since those are the calls that really ran.
+a tag is in the constructor that the tag stands in, and the values are yours and not the ones the compiler keeps for the tag. The
+`spite.frame` lines do the same:
+
+- The tags, and a block or brace among them, are the constructor they are written in, at their own line.
+- Making the defaults of a class is its constructor, at the default's line.
+- A function the compiler needs only for itself is left out.
+
+If the compiler made two functions out of the same line, you see that line once. `repeated=` still counts the calls that you wrote.
+An error that goes through your tags says `the markup at shelf.spite:6`.
 
 If the compiler finds an error in code it wrote for your markup, about a name you never wrote, the message says that the mistake is the compiler's.
 

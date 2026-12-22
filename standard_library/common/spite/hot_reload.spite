@@ -308,7 +308,11 @@ func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): 
     var address_text: String = address
     crash asked.write_string(address_text)
     fallback socket.connect_locally(port)
-    if socket.write_line("program {address} id={id}") {
+    var question = "program {address} id={id}"
+    if quiet {
+        question = "{question} line"
+    }
+    if socket.write_line(question) {
         return true
     }
     socket.close()

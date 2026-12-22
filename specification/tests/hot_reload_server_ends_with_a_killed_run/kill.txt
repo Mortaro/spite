@@ -12,8 +12,8 @@ while (-not (Test-Path $portFile) -and $waited -lt 1200) { Start-Sleep -Millisec
 if (-not (Test-Path $portFile)) { 'the compile server never listened'; Stop-Process -Id $run.Id -Force; Left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; exit 0 }
 'the compile server listens'
 $program = Join-Path $build 'lasting.exe'
-Get-Process -Name 'lasting' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
 Stop-Process -Id $run.Id -Force -ErrorAction SilentlyContinue
+Get-Process -Name 'lasting' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
 'the program and its run are killed'
 $waited = 0
 while ($waited -lt 40 -and (Left).Count -gt 0) { Start-Sleep -Milliseconds 250; $waited++ }

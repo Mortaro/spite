@@ -5,7 +5,6 @@ singleton
 var written_lines = Dictionary<String, Integer>()
 var site_lines = Dictionary<String, Integer>()
 var standing_names = Dictionary<String, String>()
-var reported_names = Dictionary<String, String>()
 var written_names = Dictionary<String, Boolean>()
 var held_rows = Dictionary<String, List<String>>()
 
@@ -37,23 +36,6 @@ func named_at(path: String, name: String): String {
     var written = standing_names["{forward}:{name}"]
     if written.class == String {
         return written
-    }
-    return name
-}
-
-# ../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
-func report_as(path: String, generated_name: String, reported_name: String) {
-    var forward = path.replace("\\", "/")
-    reported_names["{forward}:{generated_name}"] = reported_name
-    keep_a_row(forward, "report\t{generated_name}\t{reported_name}")
-}
-
-# ../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
-func reported_at(path: String, name: String): String {
-    var forward = path.replace("\\", "/")
-    var reported = reported_names["{forward}:{name}"]
-    if reported.class == String {
-        return reported
     }
     return name
 }
@@ -145,10 +127,6 @@ func hold_a_row(path: String, row: String) {
     var written_part = parts[2]
     if kind == "name" {
         hold_a_name(path, generated_part, written_part)
-        return
-    }
-    if kind == "report" {
-        report_as(path, generated_part, written_part)
         return
     }
     if kind == "written" {

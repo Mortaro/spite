@@ -530,6 +530,9 @@ false
 They hold what the library needs and not everything that the system has. A program that names `Windows.` can only be built for Windows, and one that names
 `Linux.` only for Linux.
 
+`Linux.Kernel` opens no file: its system calls are written into the program. So a print, a crash or a `Console` on Linux never
+reaches a file, a wait or the system's linker, and a proof about a list holds across them as it does on Windows.
+
 ## Each operating system reopens what it changes
 
 The standard library has a folder `common` for all systems and one for each system, which [reopens](packages.md#monkey-patching-mods) the classes that work

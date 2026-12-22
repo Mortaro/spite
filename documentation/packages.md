@@ -30,6 +30,9 @@ work.
 the standard library, then the other loaded folders. The nearest one wins. A package never sees the classes of the program that loads it, so it means the
 same thing wherever it is loaded.
 
+A program or a loaded folder may be named like a class of the library. Inside a program `json`, `Json` is the program's own class and the library's is
+`Spite.Json`. In a program that loads a folder `color`, `Color` is the library's class and `Color.Shade` is the class in the folder.
+
 The entry class of a program can therefore be called `Entry`, although `Directory` in the library has something of that name:
 
 ```gdscript title=own_entry_class/entry.spite

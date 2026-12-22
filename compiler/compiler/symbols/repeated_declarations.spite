@@ -242,7 +242,7 @@ func place_the_entry(repeat: Repetition) {
     repeat.folder_namespace = namespace_of(repeat, depth)
     repeat.entry_namespace = repeat.folder_namespace
     if depth == 0 {
-        repeat.entry_namespace = repeat.entry_name
+        repeat.entry_namespace = table.map.root_keys.key_of(repeat.entry_name)
     }
 }
 
@@ -288,7 +288,8 @@ func namespace_of(repeat: Repetition, depth: Integer): String {
     var counted = depth
     var root = table.map.root_at(repeat.root_path)
     if root and table.map.makes_a_class(root) {
-        counted = depth + 1
+        var above = root.key_prefix.split(".")
+        counted = depth + above.count
     }
     fallback counted > 0
     var first = repeat.trees[0]
@@ -373,7 +374,7 @@ func decide_without_an_entry(repeat: Repetition) {
         if is_another and (map.has(outer) or map.folder_named(outer)) {
             repeat.stays = 'captured_name'
         }
-        keep_going = not searched.is_empty
+        keep_going = not searched.is_empty and not map.root_keys.is_an_outer(searched)
     }
 }
 

@@ -200,8 +200,8 @@ subscribes ([optimizations.md](optimizations.md#a-development-build-makes-an-obs
 
 ### The program asks the compile server itself
 
-The program talks to the server over a socket on `127.0.0.1`. It sends `program <address> id=<id>`, where the address is where the next library
-goes, and gets the lines of the answer up to `end`. A server with another id answers `elsewhere`, since a port can have been taken over by the server of
+The program talks to the server over a socket on `127.0.0.1`. It sends `program <address> id=<id>`, with ` line` behind it when a
+typed line waits for the answer. The address is where the next library goes. It gets the lines of the answer up to `end`. A server with another id answers `elsewhere`, since a port can have been taken over by the server of
 another program.
 
 The program never starts a compiler for a save. If no server is listening, because it is still building or starting again, a save waits and the program goes
@@ -274,7 +274,8 @@ The server keeps the errors that it told last (`ToldErrors`), by their place and
 ### A waiting line is given every error
 
 Whoever typed a line, or sent it to the port, waits for its answer and may never have read the console. So this answer has every error in full, also those that were
-told before (`ToldErrors.a_line_waits`, which the session file decides before the compile, `QuickCall.a_line_waits`). An error that only a line was told is told in full again
+told before (`ToldErrors.a_line_waits`). The program says in its question that a line waits. The session file can't tell, since an answered line stays
+in it: the next save would look like a line, and its errors would count as unread. An error that only a line was told is told in full again
 after the next save, since the console didn't show it. `void:` and the count are the same as after a save.
 
 ### A run starts from the kept build

@@ -276,7 +276,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
    After it, `late_defaults` takes the large defaults of ordinary classes out of `_attribute_defaults` and turns each
-   read of such an attribute into a call of a made function that makes it once
+   read of such an attribute into a call of a made function that makes it once, leaving where the default stood a
+   making of each singleton it would make first
    ([optimizations.md](optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read)). It runs after the bands
    are cut and before every study of what a call assigns, so those studies see that the first read writes.
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
@@ -709,6 +710,23 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 (`SymbolTable.find_files`, then `FolderMap.library_class_files_of`, which takes `X` and `Spite.X` alike), a library
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
+
+## A root named like a class of the library has its own key
+
+A program's folder, or a loaded one, may be named like a class of the library (`json/json.spite`, whose class is `Json`),
+and its key must not be the library's, or the two files would be read as one class (mortaro/spite#1273). Every root's key
+is made in one place, `FolderMap.add_a_commit_root`, which asks `Mapping.RootKeys.key_of`: a name the library has gets the
+key `Own_Json.Json`, any other keeps its name. No folder can make a class named `Own_Json`, since a class name holds no
+underscore, and only that root is under it, so the ordinary lookup outwards finds the root's class before the library's, and
+nothing outside the root finds it by accident. `Json.Note` written elsewhere reaches a class inside the root last
+(`FolderMap.reached_last`), after the library's own.
+
+No author sees the key: a class's shown name leaves the outer part out (`FolderMap.written_name_of`), and so do the
+diagnostics printer, the optimisation report, the texts a program halts with, the `.functions` map a crash report reads its
+names from, the lines a reload answers and the compile server's log (`RootKeys.shown`). A text an author wrote is never
+changed. Code that asks for the class around a root asks `SymbolTable.outer_class_of` or `DescribedNames.namespace_of`,
+which answer none. The code a session writes stands among the library's classes, where `Json` is the library's, so it names a
+root's class by its key (`Context.written_in_the_library`).
 
 ## The library's members are named by reflection
 
@@ -1317,6 +1335,12 @@ What plain Spite cannot say stays the builder's, reached from those members as h
 between the same two objects, which the builder puts around any `equals` of a class that can reach itself, moving
 its body into `_equals_unguarded` (`building/equality.spite`). A program that makes no
 handle writes none of it, and a program that never starts calls in a row has no table.
+
+Every function made here or for a program's markup has an answer in `Diagnostics.MadeFunctions`: what a report and an
+error call it (its constructor, the attribute's setter, `copy`), or that it is left out. A new made function is entered
+there, or the test `compiler_made_functions_stand_for_what_is_written` fails; one of the markup without an answer also
+stops the compiler where it is added. A made function's place ends in a tab: `Spite.Fault` doesn't print it, and joins
+the frame with a neighbour of the same text without counting it in `repeated=`.
 
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports
 `Spite.Fault`, the program's settings check `Spite.Settings`, the fallback ring `Spite.Asserts` and the deep copy

@@ -403,13 +403,22 @@ if _packer is null {
 return _packer
 ```
 
-Inlined, a read costs one test. In a Slop scene of 1,024 walkers, 1,024 geometries each held a codec whose eight
-packers held 328,640 blocks and 31.6 of the scene's 60.0 MB, almost none of it used (#1129).
+Inlined, a read costs one test. In a Slop scene of 1,024 walkers, 1,024 geometries each held a codec whose nine
+packers held 328,640 blocks and 31.6 of the scene's 60.0 MB, almost none of it used (#1129). Each packer keeps the
+`Pacer` singleton, so the codecs and their packers wait for their first read only since the pacer is made where the
+default stood; a geometry reads its codec to name its mesh, so its codec is made and its packers still wait.
 
 **When it applies:** to a default that is one making (`Packer()`), in a release build, where
 
-- the making is [quiet](#defaults-the-constructor-replaces-are-never-made) and uses no singleton first, so it makes the
-  same object whenever it runs and nobody can tell when it ran;
+- the making is [quiet](#defaults-the-constructor-replaces-are-never-made), so it makes the same object whenever it
+  runs and nobody can tell when it ran;
+- a singleton the making would make first (a packer's `var _pacer = Pacer()`) is still made where the default stood,
+  one plain making of the singleton each, in the order the making would have made them, so its constructor prints,
+  writes or stops the program at the same moment and before the same later effects. This holds only for a singleton
+  made by a default of the classes the making makes, outside any `if`: one made inside a constructor, on a
+  condition, or by a making that is not quiet by its parts keeps the whole default where it is. A making that reads a
+  value a singleton holds (`size = settings.size`), and not only keeps it, is not quiet, since the value may have
+  changed by the first read, so that default stays too;
 - it names nothing of its holder, holds an object itself (one of plain numbers
   [lives inside its holder](#an-object-only-its-holder-holds-lives-inside-it)), and makes at least 8 objects counting
   those its own defaults and constructors make;
