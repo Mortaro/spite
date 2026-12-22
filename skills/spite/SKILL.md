@@ -484,8 +484,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - JSON is the class `Json` (`value`: a union of `Double`, `String`, `Boolean`, `List<Json>`, `Dictionary<String, Json>`):
   `var json: Json = order` (`Json?` when it holds a `Float` or `Double`: null for infinity or not-a-number; `[]` is an empty list), `var read: Order? = json`, `json.text`, `var json: Json? = text` reads JSON text (a text
   is held by `json.value = text`), and chained lookups
-  `json["player"]["name"]` that answer a `Json` with a null value when missing. No `JsonWriter`, `JsonReader` or
-  `to_json()`; a class with special needs writes `Json(from: X)` in the program's reopen of `Json`.
+  `json["player"]["name"]` that answer a `Json` with a null value when missing. A class
+  with special needs writes `Json(from: X)` in the program's reopen of `Json`.
 - Between Spite programs and for saves, `var bytes: Buffer = value` and `var read: T? = bytes` carry every value a message holds
   with no code of yours: an enum as its number (number an enum's values with `=` so saves survive reordering), `T?`,
   lists and dictionaries of them, a `Class` as its `.fingerprint` (read back from `Class.instances`, the program's own

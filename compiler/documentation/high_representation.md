@@ -96,6 +96,33 @@ writes an ordinary function, as Spite text, in which the type is called `Answer`
 The text is parsed and built like a function that the program wrote, though it is never put into a file. No later stage knows these functions by name. A pass that makes one
 faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
 
+### A conversion to JSON or bytes calls the library
+
+When a class meets a `Json` or a `Buffer` and declares no conversion for it, the builder writes one. It is short: it calls a class of the library that walks
+over the attributes. These four are internal, so a program that names one is refused:
+
+| Class | Does |
+|---|---|
+| `JsonWriter<T>`, `JsonReader<T>` | make a `Json` from a `T`, and fill a `T` from a `Json` |
+| `BinaryWriter<T>`, `BinaryReader<T>` | the same with bytes |
+
+They are ordinary Spite. Each asks `$value_type` what it is, so only the branch for that type is compiled. For a class, `write_attributes(shown)` is unrolled into one call
+for each attribute:
+
+```gdscript
+func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+    var name = attribute.name
+    fallback not name.starts_with("_")
+    fallback not attribute.class.is_singleton
+    var attribute_json = JsonWriter<attribute.class>()
+    var member = attribute_json.write(shown.attributes[attribute].value)
+    ...
+}
+```
+
+A class with a conversion of its own, and a union, go through that conversion, wherever in a value the class is met. A reader makes the object first and then fills it,
+so an attribute without a default holds nothing until its value arrives. The text of JSON is read by `Json.Parsing` and written by `Json`.
+
 ## What the later stages record on it
 
 The representation is data. What a proof or pass finds out is kept beside it, in the same folder, for the

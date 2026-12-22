@@ -696,33 +696,61 @@ JSON's cost is making and parsing text: every number is formatted and parsed, ev
 every member is a `Json` of its own. Bytes store each number with one instruction and read it with one; what they
 allocate is the buffer and each value read back.
 
-## How it is written
+## Write a format of your own
 
-The conversions the compiler writes call two walks of the standard library, ordinary Spite, which a program does not
-name: `JsonWriter<T>` makes a `Json` from a value and `JsonReader<T>` fills a value from a `Json`, and `BinaryWriter<T>`
-and `BinaryReader<T>` do the same with bytes. Each asks `$value_type` at compile time, so only the branch that fits
-is compiled, and a class is walked over its attributes ([metaprogramming.md](metaprogramming.md)):
-`write_attributes(shown)` calls `write_attribute` once for each attribute of the value's class
-([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk is unrolled while compiling into one call
-per attribute, and each call is compiled for its attribute, so `shown.attributes[attribute].value` has the
-attribute's own type and the questions on the attribute fold away:
+JSON and bytes know your class because they walk over its attributes. You can write such a walk yourself, for a settings file, a table or a debug panel. `Outline` prints one line for each value, however deep it is:
 
-```gdscript
-func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+```gdscript title=own_format/point.spite
+var x = 3
+var y = 4
+```
+```gdscript title=own_format/chest.spite
+var label = "treasure"
+var is_open = false
+var position = Point()
+```
+```gdscript title=own_format/outline.spite
+generic $value_type
+
+var console = Console()
+var prefix = ""
+
+func show(shown: $value_type) {
+    show_attributes(shown)
+}
+
+func show_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     var name = attribute.name
-    fallback not name.starts_with("_")
-    fallback not attribute.class.is_singleton
-    var attribute_json = JsonWriter<attribute.class>()
-    var member = attribute_json.write(shown.attributes[attribute].value)
-    _members[name] = member
+    var value = shown.attributes[attribute].value
+    if attribute.class.satisfies_type(Console.Printable) {
+        console.print("{prefix}{name} = {value}")
+    } else {
+        var inner = Outline<attribute.class>()
+        inner.prefix = "{prefix}{name}."
+        inner.show(value)
+    }
 }
 ```
+```gdscript title=own_format/own_format.spite entry
+func OwnFormat() {
+    var chest = Chest()
+    var outline = Outline<Chest>()
+    outline.show(chest)
+}
+```
+```output
+label = treasure
+is_open = false
+position.x = 3
+position.y = 4
+```
 
-A value the walk does not take apart itself (a class with its own `Json(from:)`, or a union) goes through its
-conversion, so a class's own conversion is used wherever the class is met. `JsonReader` fills the object it made the
-same way, `read_attributes(created)`, each attribute from the member with its name or its camelCase or PascalCase
-spelling. JSON text is read by `Json.Parsing` and written by `Json` itself. `--final-classes` prints each generic
-class once, as the template, and each copy as a `type` listing the signatures it made under `instantiated/`.
+- `show_attributes(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
+- `attribute.class` is the class of that attribute. It is known while compiling, so only the branch that fits is compiled, and `Outline<attribute.class>` is an `Outline` for exactly that class.
+- `shown.attributes[attribute].value` is the attribute's value, with its own type.
+- Private attributes are walked as well. To leave them out, begin with `fallback not name.starts_with("_")`.
+
+[metaprogramming.md](metaprogramming.md#walking-a-programs-structure) has all of it.
 
 ---
 

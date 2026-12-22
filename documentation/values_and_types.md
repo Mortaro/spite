@@ -367,6 +367,19 @@ On a `Float` or `Double` there are `square_root`, `power(exponent)`, `exponentia
 
 They give the same bits on every system. Short names from other languages, such as `sqrt`, are corrected.
 
+### The last digits of a decimal
+
+Don't rely on the last digits of a calculation with decimals. In a loop, the compiler may do a multiplication and an addition in one step, and may add up a sum in
+another order, so that it can work on several numbers at once. The result then differs a little from the one you get by going through the numbers one by one. To
+compare two results, ask whether they are close enough:
+
+```gdscript
+var difference = measured - expected
+if difference.absolute < 0.001 { }
+```
+
+A loop that itself compares decimals with `==` or `!=` keeps every step in the order in which you wrote it.
+
 Special values belong to the class and are written with a capital: `Float.Pi()`, `Float.Tau()`, `Float.EulerNumber()`, `Float.Infinity()`,
 `Float.NotANumber()`, and `Integer.Largest()` and `Integer.Smallest()`, which every number class has. `Float.Smallest()` is the most negative one.
 
