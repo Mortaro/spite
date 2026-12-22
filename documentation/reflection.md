@@ -228,11 +228,51 @@ field. There the walked `attribute` is known in each copy ([Known while compilin
 declaration does that: another one used as the key in the same copy, such as
 `var other = Monster.attributes["name"]`, indexes as it would anywhere else, and a declaration parameter is refused for
 the same reason it is outside a walk. There is no shorter
-form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is, so the compiler rewrites it in a
-template over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
-`troll.attributes[attribute].value`, with a `fixed:` line. Where it cannot (inside a text's `{}` hole) the error names
-the read: "its body reads 'troll[attribute]', which is 'troll.get_at(attribute)' on the value itself". An instance's attributes are
-never replaced, so a walk copies a field through `.value`:
+form: `troll[attribute]` is `troll.get_at(attribute)` here too, as every `[ ]` is. So a dictionary keyed by
+declarations is read with the walked attribute itself, `keys[attribute]`, one keyed by text with its name, as any
+`String` parameter takes it, and a class that declares a `get_at` is asked through it:
+
+```gdscript title=indexed_by_the_walk/order.spite
+var amount = 3
+var note = "fine"
+```
+```gdscript title=indexed_by_the_walk/indexed_by_the_walk.spite entry
+var console = Console()
+
+func IndexedByTheWalk() {
+    var order = Order()
+    var amount = Order.attributes["amount"]
+    var keys = Dictionary<AttributeDeclaration, String>()
+    keys[amount] = "price"
+    var remarks = {"note": "remark"}
+    label_attributes(order, keys, remarks)
+}
+
+func label_attribute(
+    attribute: AttributeDeclaration,
+    order: Order,
+    keys: Dictionary<AttributeDeclaration, String>,
+    remarks: Dictionary<String, String>,
+) {
+    var held = order.attributes[attribute].value
+    var key = keys[attribute]
+    var remark = remarks[attribute]
+    console.print(attribute.name, held, key, remark)
+}
+```
+```output
+amount 3 price null
+note fine null remark
+```
+
+On a value whose class declares neither `get_at` nor `set_at`, the compiler rewrites `troll[attribute]` in a template
+over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
+`troll.attributes[attribute].value`, with a `fixed:` line, inside a text's `{}` hole too. It reads the class off the
+declaration of the parameter, `var` or attribute that is indexed; where that names none, as in a generic class over
+`$value_type`, the error names the read: "its body reads 'troll[attribute]', which is 'troll.get_at(attribute)' on the
+value itself".
+
+An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
 ```gdscript
 func copied(attribute: AttributeDeclaration) {

@@ -1,77 +1,87 @@
-var indexed_kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = ['name', 'close_parenthesis', 'close_bracket']
-
 # ../../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
-func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Validators.Answer {
+func check(
+    walk: AbstractSyntaxTree.Walk,
+    function_name: String,
+    indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    questions: Symbols.FileQuestions,
+): Validators.Answer {
     var answer = Validators.Answer()
-    fallback index > 0 and index + 2 < tokens.count()
-    var opening = tokens[index]
-    var before = tokens[index - 1]
-    var walked = tokens[index + 1]
-    var closing = tokens[index + 2]
-    crash before
-    fallback opening.kind == 'open_bracket' and indexed_kinds.contains(before.kind) and before.line == opening.line
-    fallback walked.kind == 'name' and closing.kind == 'close_bracket'
-    fallback before.lexeme != "attributes"
-    var function_index = enclosing_function(tokens, index)
-    fallback function_index >= 0
-    if walks_the_parameter(tokens, function_index, walked.lexeme) {
-        answer.fix = "read '{walked.lexeme}' as '.attributes[{walked.lexeme}].value'"
-    }
+    var function = walk.function_named(function_name)
+    fallback function
+    var name = name_of(indexed.index)
+    fallback not name.is_empty() and walks_the_attributes(function, name)
+    var value = name_of(indexed.target)
+    var held = class_held_by(walk, function, value, questions)
+    fallback not held.is_empty() and not questions.may_answer_an_index(held, walk.file.namespace)
+    answer.fix = name
     return answer
 }
 
-func enclosing_function(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Integer {
-    var place = index
-    while place >= 0 and not is_a_function_keyword(tokens, place) {
-        place = place - 1
+func name_of(expression: Compiler.Expression?): String {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return expression.name
     }
-    return place
+    return ""
 }
 
-func is_a_function_keyword(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
-    var token = tokens[index]
-    crash token
-    return token.kind == 'keyword_function'
-}
-
-func walks_the_parameter(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    function_index: Integer,
-    name: String,
-): Boolean {
-    var function_name = tokens[function_index + 1]
-    crash function_name
-    var words = function_name.lexeme.split("_")
+func walks_the_attributes(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+    var words = function.name.split("_")
     fallback words.contains(name)
-    var place = function_index + 2
-    while place + 2 < tokens.count() and not closes_the_parameters(tokens, place) {
-        if declares_a_declaration(tokens, place, name) {
-            return true
+    var parameter = function.parameters.find_by_name(name)
+    fallback parameter
+    var declared = class_written(parameter.declared_type)
+    return declared == "AttributeDeclaration" or declared == "Spite.AttributeDeclaration"
+}
+
+# ../../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
+func class_held_by(
+    walk: AbstractSyntaxTree.Walk,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+    questions: Symbols.FileQuestions,
+): String {
+    fallback not name.is_empty()
+    var parameter = function.parameters.find_by_name(name)
+    if parameter {
+        return class_written(parameter.declared_type)
+    }
+    var function_name = function.declared_key()
+    var is_a_local = false
+    var held = ""
+    var index = 0
+    while index < walk.statements.count() {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if found.function_name == function_name and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            var local_class = class_given(statement.declared_type, statement.value, questions)
+            fallback not is_a_local or local_class == held
+            is_a_local = true
+            held = local_class
         }
-        place = place + 1
+        index = index + 1
     }
-    return false
+    if is_a_local {
+        return held
+    }
+    var attribute = walk.attribute_declarations.find_by_name(name)
+    fallback attribute
+    return class_given(attribute.declared_type, attribute.value, questions)
 }
 
-func closes_the_parameters(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
-    var token = tokens[index]
-    crash token
-    return token.kind == 'close_parenthesis' or token.kind == 'open_brace'
+func class_given(declared: Compiler.Type?, value: Compiler.Expression?, questions: Symbols.FileQuestions): String {
+    if declared {
+        return class_written(declared)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var looking = Symbols.SingletonAttributes(questions.symbols)
+        return looking.class_made_by(value.callee)
+    }
+    return ""
 }
 
-func declares_a_declaration(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer, name: String): Boolean {
-    var token = tokens[index]
-    var colon = tokens[index + 1]
-    var named = tokens[index + 2]
-    crash token
-    crash colon
-    crash named
-    fallback token.kind == 'name' and token.lexeme == name and colon.kind == 'colon'
-    if named.lexeme == "AttributeDeclaration" {
-        return true
+func class_written(declared: Compiler.Type?): String {
+    if declared.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        return declared.path.join(".")
     }
-    var dot = tokens[index + 3]
-    var declared = tokens[index + 4]
-    fallback dot and declared
-    return named.lexeme == "Spite" and dot.kind == 'dot' and declared.lexeme == "AttributeDeclaration"
+    return ""
 }
