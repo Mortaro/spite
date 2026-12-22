@@ -18,6 +18,8 @@ var pieces = [
     "_children_of_"
     "_live_assemble"
 ]
+var band_mark = "$band"
+var split_endings = ["$band_split", "$split"]
 var making_an_object = ["_attribute_defaults", "_first_read_of_", "_rebuilt_", "_made_anew"]
 var left_out = [
     "_live_take_"
@@ -90,6 +92,7 @@ func declares(file: AbstractSyntaxTree.Shapes.SourceFile, attribute: String): Bo
 
 # ../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func reported(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback not splits_a_loop(function)
     var name = before_its_mark(function)
     if function.declaration and name.starts_with("{function.declaration.name}_") {
         return function.declaration.name
@@ -120,7 +123,7 @@ func reported(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.Sou
 # ../../../documentation/failure.md#a-report-names-what-is-written
 func stands_beside_what_is_written(function: Model.FunctionModel, reported_name: String): Boolean {
     var written = function.written_name()
-    fallback reported_name != written
+    fallback reported_name != written and not written.contains(band_mark)
     if not function.declaration {
         return true
     }
@@ -167,8 +170,25 @@ func is_an_accessor(name: String): Boolean {
 
 # ../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
 func goes_on_in(function: Model.FunctionModel): Boolean {
+    if function.written_name().contains(band_mark) {
+        return true
+    }
     fallback function.declaration and generated_lines.is_written_after_the_file(function.declaration)
     return function.name == assembling
+}
+
+# ../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func splits_a_loop(function: Model.FunctionModel): Boolean {
+    var name = function.written_name()
+    var index = 0
+    while index < split_endings.count {
+        var ending = split_endings[index]
+        if name.ends_with(ending) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line

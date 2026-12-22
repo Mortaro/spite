@@ -895,6 +895,7 @@ a tag is in the constructor that the tag stands in, and the values are yours and
 - The tags, and a block or brace among them, are the constructor they are written in, at their own line.
 - Making the defaults of a class is its constructor, at the default's line.
 - A function the compiler needs only for itself is left out.
+- A loop that ran on several threads at once reads as one that ran in order, with everything that called it.
 
 If the compiler made two functions out of the same line, you see that line once. `repeated=` still counts the calls that you wrote.
 An error that goes through your tags says `the markup at shelf.spite:6`.

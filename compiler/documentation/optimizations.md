@@ -6071,6 +6071,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `clock_ticks`, `clock_frequency` | `the clock's ticks into r7` | `QueryPerformanceCounter`, `QueryPerformanceFrequency` | `clock_gettime` |
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
+| `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
 | `large_blocks_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
@@ -6637,7 +6638,9 @@ proof changes. A first item that stops the program stops it before another one s
 share the work, never what comes out.
 
 **What it costs.** Two readings of the counter, about 60 ticks, and a load of
-[the number of processors](#the-number-of-processors-is-asked-once).
+[the number of processors](#the-number-of-processors-is-asked-once). A first item that is slow for a reason of its own (it
+opens a file, or the machine is busy) makes the driver start bands that don't pay. That is the worst case, and costs one start
+of the bands each time the loop runs.
 
 **When it does not apply:** a pass that weighs less than 256, a pass that
 [appends to a list by chunks](proofs.md#a-list-the-function-made-is-appended-to-by-chunks), and an `each_x()` walk. A list whose first
@@ -6645,6 +6648,41 @@ two items are light and the others heavy still runs in order. A `--debug-memory`
 counts is the same in every run.
 
 **What a program can observe:** the time.
+
+## A stop in a band reads as in order
+
+A stop names the calls that led to it. In a loop that ran in bands, this list named the compiler's own functions
+(`run$band1$band_split`, as often as the bands had been halved), and it ended where the band's thread began, so the
+callers of the loop were missing. It differed from run to run. Now it's the list of a loop that runs in order:
+
+```
+spite.frame	jobs/job.spite:48	Jobs.Job	run_or_stop
+spite.frame	jobs/jobs.spite:38	Jobs	run_or_stop
+spite.frame	jobs/jobs.spite:73	Jobs	run_all
+spite.frame	jobs/jobs.spite:13	Jobs	Jobs
+```
+
+- **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
+  calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in
+  `diagnostics/made_functions.spite`).
+- **Callers.** Before a band is handed to the pool, the splitting function notes where its own stack stands
+  (`stack_noted`: the stack pointer, the frame pointer and the place in the code), with the note of the band it runs in itself.
+  The band's thread keeps that note in a thread slot (`starter.slot`) while the band runs. When the report reaches the end of
+  the thread's stack, it goes on at the note (`go_on_at_the_starter` in `lowering/fault_report_writing.spite`,
+  `lowering/starter_notes.spite`).
+
+**Why it is right.** The splitting function joins each band it started before it returns, so the noted frame and everything above it
+stand still while the band runs.
+
+**What it costs.** For each band four stores, two writes and one read of a thread slot, a few nanoseconds beside the
+microseconds of handing the band over. A program without bands has no slot.
+
+**When it does not apply:** a call that the compiler runs beside its caller, and a `Parallel`. The caller may have moved on, so the
+list still ends at the place where it started, marked `started`. Which item stops first when several would is
+[open in bands](#the-first-crash-stops-every-thread).
+
+**What a program can observe:** the `spite.frame` lines of a stop (`spite_spec` test
+`a_stop_reads_the_same_in_order_and_in_bands`).
 
 ## A counted loop of one banded pass runs its count inside each band
 
