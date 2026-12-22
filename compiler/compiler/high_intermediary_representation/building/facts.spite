@@ -7,6 +7,9 @@ var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
 var waiting_keys = List<String>()
 var system_keys = List<String>()
+var known_waits = Dictionary<String, Boolean>()
+var waits_learned = 0
+var known_after = 0
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -58,15 +61,37 @@ func Facts(
     }
 }
 
+# ../../../documentation/proofs.md#whether-a-function-waits
 func waits(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
+    forget_the_old_answers()
+    var learned = waits_learned
     var seen = List<String>()
-    return waits_through(key, seen)
+    var found = waits_through(key, seen)
+    if not found and learned == waits_learned {
+        seen.each(know_it_never_waits)
+    }
+    return found
+}
+
+func forget_the_old_answers() {
+    fallback known_after != waits_learned
+    known_waits.clear()
+    known_after = waits_learned
+}
+
+func know_it_never_waits(key: String) {
+    known_waits[key] = false
 }
 
 func waits_through(key: String, seen: List<String>): Boolean {
+    var known = known_waits[key]
+    if known == true {
+        return true
+    }
+    fallback known != false
     if waiting_keys.contains(key) {
         return true
     }
@@ -74,6 +99,7 @@ func waits_through(key: String, seen: List<String>): Boolean {
     seen.append(key)
     if key.starts_with("$value") {
         study_everything()
+        forget_the_old_answers()
     }
     var called = waits_callees[key]
     fallback called.class == List<String>
@@ -81,6 +107,7 @@ func waits_through(key: String, seen: List<String>): Boolean {
     while index < called.count {
         var callee = called[index]
         if waits_through(callee, seen) {
+            known_waits[key] = true
             return true
         }
         index = index + 1
@@ -708,6 +735,7 @@ func add_callee(key: String) {
     crash waited.class == List<String>
     if not waited.contains(key) {
         waited.append(key)
+        waits_learned = waits_learned + 1
     }
 }
 
@@ -727,6 +755,7 @@ func note_waiting() {
     fallback not starting
     if not waiting_keys.contains(current_key) {
         waiting_keys.append(current_key)
+        waits_learned = waits_learned + 1
     }
 }
 
@@ -1352,6 +1381,7 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
     crash listed.class == List<String>
     if not listed.contains(key) {
         listed.append(key)
+        waits_learned = waits_learned + 1
     }
     if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
         pending.append(key)
@@ -1373,6 +1403,7 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
     var is_told = not untold_observers.contains(current_owner)
     if not starting and is_told and not waited.contains(through) {
         waited.append(through)
+        waits_learned = waits_learned + 1
     }
     fallback is_told
     var reached = mentions(called)
