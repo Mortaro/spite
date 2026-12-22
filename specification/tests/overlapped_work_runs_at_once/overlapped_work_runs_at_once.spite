@@ -26,16 +26,19 @@ func started_on_the_pool(): Integer {
     crash written.class == String
     var lines = written.split("\n")
     var in_the_entry = false
+    var was_found = false
     var started = 0
     var index = 0
     while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
             in_the_entry = line.starts_with("function OverlappedWorkRunsAtOnce.OverlappedWorkRunsAtOnce:")
+            was_found = was_found or in_the_entry
         } else if in_the_entry and line.contains("address of _parallel_") {
             started = started + 1
         }
         index = index + 1
     }
+    crash was_found
     return started
 }

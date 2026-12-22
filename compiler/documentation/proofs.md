@@ -3087,8 +3087,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: code that can run on another thread is every function a `Parallel` or a `Concurrent` starts (a band of
   a banded loop among them: the compiler starts it with the same IR node), every function those call, every constructor and attribute defaults of what they make, and, where they call a function
   value, every function that can flow into it ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), the one `Waits.reach`). A class is counted by another thread when that code names a
-  value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute, a list's
-  or a dictionary's items, a union's member, a shape's filler); a function value there counts every class whose
+  value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute that has
+  a slot, a list's or a dictionary's items, a union's member, a shape's filler). An attribute the whole program
+  leaves out (`HighProgram.absent_attributes`) has no slot, so no object holds anything there and its class is not
+  followed. A function value there counts every class whose
   function is taken as a value, and a union or shape whose members are not known counts every class. A program that
   makes a `ForeignCallback` counts every class atomically.
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
@@ -3102,7 +3104,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
   walk it reads; it records `HighProgram.thread_counted_classes`.
 - **Checked by**: tests/plain_counts, tests/thread_counted_classes (output only), tests/plain_counts_in_bands
-  (a class only a band's passes make takes no locked count, read from the low representation).
+  (a class only a band's passes make takes no locked count, and one the bands share keeps them, read from the low
+  representation).
 
 ### A function only one thread runs counts plainly
 

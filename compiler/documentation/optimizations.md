@@ -1498,8 +1498,8 @@ it records each class some value of which was made in the pass (`Writes.fresh_cl
 value that was not, and of everything a pass writes through its item (`Writes.held_types`), since a write there
 may let go of what the slot held. [No other thread counts a class](proofs.md#no-other-thread-counts-a-class) then
 walks each band on its own, and leaves out of its classes those made in the pass that nothing held can reach
-(the held types followed through their attributes, list items, union members and shape fillers). Code that only
-ends the program counts every class it names, since the proof does not follow it.
+(the held types followed through the attributes that have a slot, list items, union members and shape fillers).
+Code that only ends the program counts every class it names, since the proof does not follow it.
 
 **What a program can observe:** the time. Only a loop over positions that bands is covered; an `each_<member>()`
 walk in bands, a `Parallel` and overlapped calls count every class they name, as before. A class reached through
