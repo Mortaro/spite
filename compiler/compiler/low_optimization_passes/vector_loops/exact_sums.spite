@@ -312,7 +312,8 @@ func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, ind
         var parameter = 0
         while parameter < function.parameter_count {
             var whole = fact_in(wholes, index, parameter)
-            whole.forget()
+            var declared = declared_parameter(function, parameter)
+            whole.take(declared)
             var single = fact_in(floats, index, parameter)
             single.forget()
             var double = fact_in(doubles, index, parameter)
@@ -320,6 +321,34 @@ func open_when_uncalled(function: LowIntermediaryRepresentation.LowFunction, ind
             parameter = parameter + 1
         }
     }
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func declared_parameter(function: LowIntermediaryRepresentation.LowFunction, parameter: Integer): Exact {
+    if function.integer_parameters[parameter] == true {
+        return integer_range(true)
+    }
+    return unknown_fact()
+}
+
+func answered_whole(call: LowIntermediaryRepresentation.Instructions.Call, target: Integer): Exact {
+    if target == call.target and indexes.contains(call.function) {
+        var called = indexes[call.function]
+        crash called
+        var callee = program.lowered_functions[called]
+        crash callee
+        if callee.answers_an_integer {
+            return integer_range(true)
+        }
+    }
+    return unknown_fact()
+}
+
+func answered_whole_at(call: LowIntermediaryRepresentation.Instructions.CallAt, target: Integer): Exact {
+    if target == call.target and (call.answers_32_bits or call.answers_an_integer) {
+        return integer_range(true)
+    }
+    return unknown_fact()
 }
 
 func fact_in(lists: List<List<Exact>>, function_index: Integer, register: Integer): Exact {
@@ -352,6 +381,17 @@ func decimal_of(function_index: Integer, register: Integer, size: Integer): Exac
         return double_of(function_index, register)
     }
     return float_of(function_index, register)
+}
+
+func is_an_integer(function_index: Integer, register: Integer): Boolean {
+    fallback is_settled
+    var fact = fact_in(wholes, function_index, register)
+    return fact.is_known and not fact.is_empty and fits_an_integer(fact.low, fact.high)
+}
+
+func fits_an_integer(lowest: Long, highest: Long): Boolean {
+    var smallest: Long = -2147483648
+    return lowest >= smallest and highest <= _largest_integer
 }
 
 func joined_or_taken(known: Exact, adding: Exact): Exact {
@@ -770,7 +810,7 @@ func spread_one(instruction: Compiler.Instruction) {
     while index < targets.count() {
         var target = targets[index]
         crash target
-        var whole = defined_whole(instruction)
+        var whole = defined_whole(instruction, target)
         var whole_known = fact_in(wholes, current, target)
         join_whole_into(whole_known, whole, target)
         var single = defined_decimal(instruction, 4)
@@ -901,6 +941,9 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
             var argument = call.arguments[index]
             crash argument
             var whole = read_fact(wholes, local_wholes, argument)
+            if not whole.is_known {
+                whole = declared_parameter(callee, index)
+            }
             var whole_parameter = fact_in(wholes, called, index)
             join_into(whole_parameter, whole)
             var single = read_fact(floats, local_floats, argument)
@@ -914,7 +957,7 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
     }
 }
 
-func defined_whole(instruction: Compiler.Instruction): Exact {
+func defined_whole(instruction: Compiler.Instruction, target: Integer): Exact {
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Constant: return whole_range(instruction.number, instruction.number)
         LowIntermediaryRepresentation.Instructions.Copy: return read_fact(wholes, local_wholes, instruction.source)
@@ -926,8 +969,8 @@ func defined_whole(instruction: Compiler.Instruction): Exact {
         LowIntermediaryRepresentation.Instructions.Load: return range_of_width(instruction.width, instruction.is_signed)
         LowIntermediaryRepresentation.Instructions.Select: return selected_whole(instruction)
         LowIntermediaryRepresentation.Instructions.Store: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.Call: return unknown_fact()
-        LowIntermediaryRepresentation.Instructions.CallAt: return unknown_fact()
+        LowIntermediaryRepresentation.Instructions.Call: return answered_whole(instruction, target)
+        LowIntermediaryRepresentation.Instructions.CallAt: return answered_whole_at(instruction, target)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return unknown_fact()
         LowIntermediaryRepresentation.Instructions.DataAddress: return unknown_fact()
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return unknown_fact()
