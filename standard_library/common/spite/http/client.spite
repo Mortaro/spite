@@ -7,6 +7,7 @@ var _no_content_status = 204
 var _not_modified_status = 304
 var _first_success_status = 200
 var _most_header_lines = 200
+var _longest_line = 65536
 var _lowercase_f_code = 102
 
 func send(address: IpAddress, port: Integer, request: Http.Request): Http.Response? {
@@ -70,7 +71,7 @@ func _ask(connection: Tcp.Connection, opening: String, request: Http.Request): S
     bytes.append_buffer(request._body, 0, body_length)
     var written = connection.write_buffer(bytes)
     fallback written
-    return connection.read_line()
+    return connection._read_line_within(_longest_line)
 }
 
 func _finish(connection: Tcp.Connection, key: String, request: Http.Request, first_line: String): Http.Response? {
@@ -113,9 +114,8 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
         fallback chunked.class == Buffer
         response._body = chunked
     } else if declared.class == String {
-        var length: Integer? = declared
-        fallback length.class == Integer
-        fallback length >= 0 and length <= largest_body
+        var length = request._plain_number(declared)
+        fallback length.class == Integer and length <= largest_body
         var body = connection._read_exactly(length)
         fallback body.class == Buffer
         response._body = body
@@ -134,7 +134,7 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
 func _read_headers(connection: Tcp.Connection, headers: Dictionary<String, String>): Boolean {
     var count = 0
     while count < _most_header_lines {
-        var line = connection.read_line()
+        var line = connection._read_line_within(_longest_line)
         fallback line.class == String
         if line.is_empty {
             return true
@@ -148,6 +148,8 @@ func _read_headers(connection: Tcp.Connection, headers: Dictionary<String, Strin
         crash value.class == String
         var lowered = name.lower_case
         var trimmed = value.trimmed
+        var before = headers[lowered]
+        fallback before.class != String or before == trimmed or lowered != "content-length"
         headers[lowered] = trimmed
         count = count + 1
     }
@@ -158,7 +160,7 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
     var body = Buffer(0)
     var finished = false
     while not finished {
-        var size_line = connection.read_line()
+        var size_line = connection._read_line_within(_longest_line)
         fallback size_line.class == String
         var size = _hex_value(size_line)
         fallback size >= 0
@@ -168,7 +170,7 @@ func _read_chunks(connection: Tcp.Connection): Buffer? {
             var chunk = connection._read_exactly(size)
             fallback chunk.class == Buffer
             body.append_buffer(chunk, 0, size)
-            var ending = connection.read_line()
+            var ending = connection._read_line_within(_longest_line)
             fallback ending.class == String
             fallback ending.is_empty
         }

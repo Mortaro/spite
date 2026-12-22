@@ -1222,6 +1222,7 @@ the client left: true
 | `write_line(text): Boolean`, `write_string(text): Boolean`, `write_buffer(buffer): Boolean` | sends all of it, waiting while the system's buffer is full |
 | `closed: Boolean` | `true` once the other end has closed the connection (or it broke, or `close()` was called) |
 | `remote_address: IpAddress`, `remote_port: Integer` | get-only: the peer, the address and port a client connected to or a server accepted from (an IPv4 address inside `::ffff:` is that IPv4 address), so a server can tell its callers apart; they stay after the connection closes, and reading them on a client that never connected halts, since it has no peer |
+| `idle_limit: Duration?` | on a `Tcp.Connection`: how long a read or a write waits for the other end; `null`, the default, waits for ever ([below](#a-silent-client)) |
 | `close()` | closes it |
 
 **Every read waits.** There is one read per kind, and it waits for what it answers or for the end: inside a
@@ -1236,6 +1237,27 @@ always waits in place.
 after it, so a peer's bytes never ride inside a `String`. A write to a closed connection sends nothing, answers `false`, and sets `closed` too; nothing crashes. A `Tcp.Client` that was
 never connected is closed from the start, so its reads answer `null` and its writes `false` without asking the system, and so
 is one after `close()`. A write that fails because the peer went away closes the connection.
+
+### A silent client
+
+A server that reads a line from anybody can wait for ever, since a client may connect and say nothing. `idle_limit` ends
+that wait: the read answers `null`, the write `false`, and the connection is `closed`, as if the client had left.
+
+```gdscript
+func serve(server: Tcp.Server) {
+    var client = server.accept()
+    fallback client
+    client.idle_limit = Duration(5, 'seconds')
+    var line = client.read_line()
+    fallback line.class == String
+    client.write_line("you said {line}")
+}
+```
+
+A read ends when nothing has come for that long. A line that comes a letter at a time ends too: after its first bytes it
+has `idle_limit` and one millisecond for each byte. A write ends when the client has taken nothing for that long. Set it on
+every connection a stranger can open, and leave it `null` for one that may rightly be silent for minutes, like a chat.
+An `Http.Server` sets its own on every connection ([HTTP limits](#http-limits)).
 Every read answers a buffer of its own, as a `Udp.Datagram`'s does, and the numbers in it are read from it
 ([below](#bytes-are-a-buffer)). UDP, HTTP and WebSocket are [below](#udp).
 
@@ -1440,7 +1462,7 @@ or `write_body_buffer(buffer)`, so an image or a compressed body is never forced
 | Member | Does |
 |---|---|
 | `Http.Server.listen_locally(port)`, `listen_everywhere(port)` | listens, like `Tcp.Server` |
-| `Http.Server.next_request(): Http.Request?` | waits for the next well-formed request, on a new connection or on one kept open; a malformed one is answered `400 Bad Request` and its connection closed, and a body over `largest_body` (1 MiB) counts as malformed; `null` when the listener fails or is closed |
+| `Http.Server.next_request(): Http.Request?` | waits for the next well-formed request, on a new connection or on one kept open; a malformed or oversized one is answered with [its error](#http-limits) and its connection closed; `null` when the listener fails or is closed |
 | `Http.Server.respond(request, response): Boolean` | writes the response with its `content-length`, and keeps the connection open for the client's next request unless the client asked to close it; `false` when the response could not be written whole |
 | `Http.Server.close()` | stops listening and closes every connection kept open |
 | `Http.Client.send(address: IpAddress, port, request): Http.Response?` | sends the request with `host` (the name the address was resolved from, or the address itself) and `content-length` over a connection kept open to that host and port, or a new one, and reads the response, whether its body is sized, chunked or ends when the connection closes; `null` when nobody answers or the response is malformed |
@@ -1451,7 +1473,7 @@ answers `connection: keep-alive` and waits on every open connection and on its l
 keeps the connection after a response and sends its next request to the same host and port over it. A connection
 closes when either side says `connection: close` (a request that sets that header gets its answer and then the
 close), when an HTTP/1.0 client does not ask for `keep-alive`, when a response's body ends with the connection,
-and when it has been idle too long: a server closes one after `idle_limit`, a `Duration` (5 seconds), without a request,
+and when it has been idle too long: a server closes one that has sent nothing for `idle_limit`, a `Duration` (5 seconds),
 and keeps at most `largest_waiting` (64) open, closing each further one after its answer; a client keeps at most
 `largest_idle` (8). A server accepts a body of up to `largest_body` (1 MiB) and a client a response body of up to its
 own `largest_body` (16 MiB). A kept connection the server has closed meanwhile is noticed when the client's next request
@@ -1468,8 +1490,27 @@ where the message is written. The headers that say where a message ends (`conten
 response's `connection`) are always the library's own; one the program sets is left out.
 
 Inside a state machine the compiler writes, `next_request` and `send` wait the way a `Tcp.Connection` does, so a server serves while its program
-runs ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)). A server reads one request at a time:
-while a client is slow to send the rest of a request, the other connections wait for it.
+runs ([concurrency.md](concurrency.md#what-the-compiler-does-at-a-wait)).
+
+### HTTP limits
+
+**One client can't hold up the others.** `next_request` reads from every connection as its bytes arrive and answers the
+first request that is whole, so a client that stops in the middle of one delays nobody. A server only reads while the
+program waits in `next_request`, and only that time counts for what a client sends:
+
+| A client | The server |
+|---|---|
+| takes nothing of its answer for `idle_limit` (5 seconds) | closes the connection; `respond` answers `false` |
+| sends nothing for `idle_limit`, between two requests or in the middle of one | closes the connection |
+| takes longer over a request than `idle_limit` and one millisecond for each byte that has arrived | closes the connection |
+| sends a first line over 8 KiB | answers `414 URI Too Long` and closes |
+| sends over 32 KiB of headers, or over 200 of them | answers `431 Request Header Fields Too Large` and closes |
+| declares a body over `largest_body` (1 MiB) | answers `400 Bad Request` and closes |
+| gives `content-length` or `host` twice, a length that is not plain digits, a `transfer-encoding`, a header name with a character HTTP doesn't allow (a space before the colon too), or a control character in the path or a value | answers `400 Bad Request` and closes |
+
+Past `largest_waiting` + 192 open connections the one that has been silent for longest makes room for a new one, and
+bodies still arriving hold at most 32 times `largest_body` together. A length a client declares reserves nothing: the
+room grows with what has arrived. An `Http.Client` closes on a header line over 64 KiB, and answers `null`.
 
 ## WebSocket
 
@@ -1815,13 +1856,17 @@ carries none of them.
 | `Base64` | `encode(bytes): String`, `encode_url(bytes): String` | RFC 4648 base64 with `=` padding; base64url (`-` and `_`) without it, as JWTs write it |
 | | `decode(text): Buffer?`, `decode_url(text): Buffer?` | the bytes back; `null` for a character outside the alphabet, a length no encoding has, missing padding in `decode`, or set bits after the last byte |
 | `Deflate`, `Zlib`, `Gzip` | `compress(bytes): Buffer` | raw DEFLATE (RFC 1951), zlib (RFC 1950, Adler-32) or gzip (RFC 1952, CRC-32 and size) |
-| | `decompress(bytes): Buffer?` | the bytes back, with no length given in advance; `null` for a truncated or malformed stream, a checksum or size that does not match, or bytes after the end |
+| | `decompress(bytes): Buffer?` | the bytes back, with no length given in advance; `null` for a truncated or malformed stream, a checksum or size that does not match, bytes after the end, or more than 1 GiB unpacked |
 | `Cryptography.Sha256` | `hash(bytes): Buffer` | the 32-byte SHA-256 digest (FIPS 180-4) |
 | | `hmac(key, message): Buffer` | HMAC-SHA256 (RFC 2104), a key longer than 64 bytes hashed first |
 | `Cryptography.SecureRandom` | `random_buffer(count): Buffer?` | bytes from the operating system's secure source: `BCryptGenRandom` on Windows, `getrandom` on Linux, `getentropy` on macOS; `null` when the source gives none, and a negative `count` crashes. Keys, tokens and salts come from here; a game's dice come from [`Random`](game_maths.md#random-numbers), whose sequence a seed repeats |
 | `Cryptography.Argon2` | `hash(password): String?` | `null` when no random bytes came for the salt; otherwise a new Argon2id (RFC 9106) hash as a PHC string, `$argon2id$v=19$m=65536,t=3,p=1$<salt>$<tag>`: 64 MiB, 3 passes, 1 lane, a 16-byte random salt and a 32-byte tag |
 | | `verify(password, stored): Boolean?` | whether the password is the one `stored` was made from, for `argon2id`, `argon2i` and `argon2d` PHC strings of version 19 with any cost; `null` when `stored` is not such a string, so a damaged record is not taken for a wrong password; the tags are compared in constant time |
 | | `derive(password, salt, time_cost, memory_cost, lanes, tag_length): Buffer` | the raw Argon2id tag, `memory_cost` in KiB |
+
+**Packed bytes from outside** become at most about a thousand times as large: 1 MiB can unpack to 1 GiB, which is where `decompress` stops.
+The room grows with what is really unpacked, never by a size the data claims. So a server that wants less in memory
+limits what it accepts: a `largest_body` of 64 KiB can't unpack to more than about 64 MiB.
 
 The three live in the `Cryptography` namespace (`var hashing = Cryptography.Sha256()`); a program that still names
 one bare (`Sha256()`) has it written with its namespace by its next build, with a `fixed:` line

@@ -34,6 +34,7 @@ var _switching_protocols_status = 101
 var _bad_request_status = 400
 var _upgrade_required_status = 426
 var _most_header_lines = 200
+var _longest_line = 65536
 var _sha1_initial_a: UnsignedInteger = 1732584193
 var _sha1_initial_b: UnsignedInteger = 4023233417
 var _sha1_initial_c: UnsignedInteger = 2562383102
@@ -48,6 +49,7 @@ var _masking: Boolean
 
 func Connection(connection: Tcp.Connection, masking: Boolean) {
     _connection = connection
+    _connection.idle_limit = null
     _masking = masking
 }
 
@@ -171,13 +173,13 @@ func _refusal(request: Http.Request): Integer {
 }
 
 func _answer_fits(key: String, request: Http.Request): Boolean {
-    var status_line = _connection.read_line()
+    var status_line = _connection._read_line_within(_longest_line)
     fallback status_line.class == String and status_line.starts_with("HTTP/1.1 101")
     var headers = Dictionary<String, String>()
     var count = 0
     var ended = false
     while not ended {
-        var line = _connection.read_line()
+        var line = _connection._read_line_within(_longest_line)
         fallback line.class == String and count < _most_header_lines
         if line.is_empty {
             ended = true

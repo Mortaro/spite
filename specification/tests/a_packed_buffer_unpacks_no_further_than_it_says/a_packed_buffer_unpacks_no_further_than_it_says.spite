@@ -1,0 +1,48 @@
+var console = Console()
+var clock = Clock()
+var gzip = Gzip()
+
+var _whole = 16777216
+var _whole_took = Duration(0, 'seconds')
+
+func APackedBufferUnpacksNoFurtherThanItSays() {
+    var plain = Buffer()
+    while plain.filled_bytes < _whole {
+        plain.append(97)
+    }
+    var packed = gzip.compress(plain)
+    var began = clock.elapsed()
+    var unpacked = gzip.decompress(packed)
+    _whole_took = clock.elapsed() - began
+    crash unpacked.class == Buffer
+    console.print("16 MiB come back:", unpacked.filled_bytes == _whole)
+    var at = packed.filled_bytes - 4
+    packed.write_integer_little_endian_at(at, 10)
+    show_early("says 10 bytes and holds 16 MiB", packed)
+    packed.write_integer_little_endian_at(at, -1)
+    show_early("says 4 GiB and holds 16 MiB", packed)
+    var small = gzip.compress("abc")
+    var last = small.filled_bytes - 4
+    small.write_integer_little_endian_at(last, 4)
+    show_refused("says a byte more than it holds", small)
+    small.write_integer_little_endian_at(last, 2)
+    show_refused("says a byte less than it holds", small)
+    small.write_integer_little_endian_at(last, 3)
+    var right = gzip.decompress(small)
+    crash right.class == Buffer
+    var text = right.read_as_string()
+    crash text.class == String
+    console.print(text)
+}
+
+func show_early(what: String, packed: Buffer) {
+    var began = clock.elapsed()
+    show_refused(what, packed)
+    var took = clock.elapsed() - began
+    console.print("  without unpacking it all:", took + took < _whole_took)
+}
+
+func show_refused(what: String, packed: Buffer) {
+    var unpacked = gzip.decompress(packed)
+    console.print("{what}: refused", unpacked.class != Buffer)
+}
