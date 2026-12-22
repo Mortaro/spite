@@ -124,8 +124,9 @@ func gathered_piece(piece: Compiler.Value): Boolean {
         return gathered(piece)
     }
     if piece.class == HighIntermediaryRepresentation.Values.Call and is_a_whole_text(piece) {
-        crash piece.receiver
-        var whole = widened(piece.receiver)
+        var shown = whole_number_of(piece)
+        crash shown
+        var whole = widened(shown)
         pieces.append(whole)
         shape = "{shape}w"
         return true
@@ -139,14 +140,31 @@ func gathered_piece(piece: Compiler.Value): Boolean {
 
 # ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
 func is_a_whole_text(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.arguments.is_empty and call.receiver and call.function.declaration
-    var key = call.function.key()
-    var names = Model.LanguageNames()
-    fallback key == "Integer.{names.value_text}" or key == "Long.{names.value_text}"
+    if whole_number_of(call) {
+        return true
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
+func whole_number_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    fallback call.function.declaration
     fallback library.holds(call.function.declaration.path)
-    var number_type = call.receiver.value_type
+    var key = call.function.key()
+    var shown = call.receiver
+    if key == "String.String" {
+        fallback call.arguments.count == 1
+        shown = call.arguments[0]
+    } else {
+        var names = Model.LanguageNames()
+        fallback key == "Integer.{names.value_text}" or key == "Long.{names.value_text}"
+        fallback call.arguments.is_empty
+    }
+    fallback shown
+    var number_type = shown.value_type
     fallback number_type.kind == 'scalar' and not number_type.is_nullable
-    return number_type.name == "Integer" or number_type.name == "Long"
+    fallback number_type.name == "Integer" or number_type.name == "Long"
+    return shown
 }
 
 func widened(number: Compiler.Value): Compiler.Value {

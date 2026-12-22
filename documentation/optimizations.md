@@ -1714,7 +1714,9 @@ positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the funct
 writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
 a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
 call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
-function is a value kept in a `var`, the walk runs in order as written.
+function is a value kept in a `var`, the walk runs in order as written. The compiler knows a map by its loop, not
+its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
+appends the given function's answer, the list returned) runs in bands the same way.
 
 **What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
 its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`

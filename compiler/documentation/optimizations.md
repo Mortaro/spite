@@ -694,9 +694,9 @@ func label(index: Integer, round: Integer): String {
 ```
 
 The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
-A hole is turned into text through a function the compiler writes for every class with a conversion to `String`
-(`text_bridges.spite`); for `Integer` and `Long` that written function is recognised as the library's conversion,
-since a program cannot declare a second `String(from: Integer)`. It applies inside an
+A hole is turned into text by a call of that conversion, `String(from: index)`, and the join reads the number from
+its argument (`lowering/number_texts.spite`, `constant_texts/compared_joins.spite`), since a program cannot declare a
+second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
 number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
 can observe: fewer texts made, and the time.
@@ -6342,7 +6342,10 @@ and calls the function directly. A `map` makes its answer list first and fills i
 first element's answer, computed in order; each later position then writes its answer into its own slot
 (`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
 handed to the position-loop banding, and only when it bands does it replace the call; otherwise the call to the
-library's `each` or the compiler's `_map_to_` stays exactly as it was.
+library's `each` or the map member stays exactly as it was. A map is known by the shape of its member's loop, never
+by its name (`map_loops.spite`, mortaro/spite#953): a new list, a walk over the positions (`_read_value`) or a
+range's values (`_reaches`, `step`), the given function's answer appended, the list returned. The member the
+compiler writes for `map` is that loop, and so is one a reopening of `List` writes the same way.
 
 **When it pays.** As for any loop over positions: the function must weigh 256 or more, and the walk runs in bands
 only from the count at which the work per band reaches a million (and never under 64 elements). Below it the driver

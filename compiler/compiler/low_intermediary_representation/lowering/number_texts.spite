@@ -12,15 +12,30 @@ func NumberTexts(starting_lowering: FunctionLowering) {
 }
 
 func is_a_number_text(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var number = shown_number_of(call)
+    fallback number
+    return is_held_as_a_value(number)
+}
+
+# ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
+func shown_number_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
     var key = call.function.key()
-    var file_name = "integer.spite"
-    if key == "Long.{language_names.value_text}" {
-        file_name = "long.spite"
-    } else {
-        fallback key == "Integer.{language_names.value_text}"
+    var long_text = "Long.{language_names.value_text}"
+    if key == long_text or key == "Integer.{language_names.value_text}" {
+        var file_name = "integer.spite"
+        if key == long_text {
+            file_name = "long.spite"
+        }
+        fallback call.arguments.is_empty and is_the_librarys_text(call.function, file_name)
+        return call.receiver
     }
-    fallback call.arguments.is_empty and is_the_librarys_text(call.function, file_name)
-    return is_held_as_a_value(call.receiver)
+    fallback key == "String.String" and call.arguments.count == 1
+    fallback is_the_librarys_text(call.function, "string.spite")
+    var number = call.arguments[0]
+    var number_type = number.value_type
+    fallback number_type.kind == 'scalar' and not number_type.is_nullable
+    fallback number_type.name == "Integer" or number_type.name == "Long"
+    return number
 }
 
 # ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
@@ -41,8 +56,9 @@ func is_held_as_a_value(receiver: Compiler.Value?): Boolean {
 }
 
 func number_of(call: HighIntermediaryRepresentation.Values.Call): Integer {
-    crash call.receiver
-    var lowered = lowering.lower_value(call.receiver)
+    var number = shown_number_of(call)
+    crash number
+    var lowered = lowering.lower_value(number)
     return lowered.value
 }
 

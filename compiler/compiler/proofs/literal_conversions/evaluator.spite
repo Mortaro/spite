@@ -191,8 +191,6 @@ func evaluated(value: Compiler.Value?): Held {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return given_up()
         HighIntermediaryRepresentation.Values.NumberRoom: return number_room(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
-        HighIntermediaryRepresentation.Values.EnumText: return enum_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return enum_from_text(value)
         HighIntermediaryRepresentation.Values.Class.Object: return given_up()
         HighIntermediaryRepresentation.Values.Class.OfValue: return given_up()
         HighIntermediaryRepresentation.Values.Function.Fact: return given_up()
@@ -613,41 +611,4 @@ func shape_called(called: HighIntermediaryRepresentation.Values.ShapeCall): Held
         return given_up()
     }
     return function_called(found.function, receiver, arguments)
-}
-
-func enum_text(asked: HighIntermediaryRepresentation.Values.EnumText): Held {
-    var number = evaluated(asked.number)
-    if failed or number.kind != 'whole' {
-        return given_up()
-    }
-    var index = 0
-    while index < asked.enumeration.numbers.count {
-        if asked.enumeration.numbers[index] == number.whole {
-            var name = asked.enumeration.values[index]
-            if name.class != String {
-                return given_up()
-            }
-            return text_held(name)
-        }
-        index = index + 1
-    }
-    return given_up()
-}
-
-func enum_from_text(asked: HighIntermediaryRepresentation.Values.EnumFromText): Held {
-    var text = evaluated(asked.text)
-    var object = numbers.object_in(text)
-    if failed or not object {
-        return given_up()
-    }
-    var written = intrinsics.text_of(object)
-    var place = asked.enumeration.values.index_of(written)
-    if place.class != Integer {
-        return Held('absent')
-    }
-    var number = asked.enumeration.numbers[place]
-    if number.class != Long {
-        return given_up()
-    }
-    return numbers.whole_held(number)
 }
