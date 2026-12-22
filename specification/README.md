@@ -153,11 +153,17 @@ part 4 names the flag that validates the whole codebase, which then replaces it 
 
 A development build may be slower or faster than a release build, never answer differently (D4530,
 [development_builds.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/development_builds.md)).
-`runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, with its `flags.txt` plus `--build`
-(and `--release`, [Which build a test is](#which-build-a-test-is)) and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
-`arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), whose executable
+`runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, once as the release build and once
+with `--hot-reload`, and both executables are run as the runner runs any test. The test's own `flags.txt` is kept but for
+the flags that say which build it is (`--release`, `--development`, `--hot-reload`), so a test of a development build is
+compared too; a `--repl` test's release side is `--hot-reload=false`. A test built for another system (`runs_on.txt`) must
+compile both ways, its development side without the reload. A test with no
+`arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), in a copy of its own
+(`.copies_started/<name>`), whose executable
 compiles each function at its first call through its compile server (mortaro/spite#866), and what that run prints
-is compared too (the compiler's `fixed:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
+is compared too (what the compiler prints left out: its `fixed:`, `note:`, `formatted`, progress and listening lines). A
+started program runs in its own folder, not in this one, so when it answers differently the release build is built and
+run once more from its copy, and that answer is the one compared. It fails when the exit codes or what they print differ, or when only one of them compiles; the
 expected files are not read. Each
 `conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
 list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and

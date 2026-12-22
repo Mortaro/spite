@@ -24,6 +24,7 @@ var linux_suite_failures_file = ".suite_failed_for_linux.txt"
 var both_builds_file = "runner/same_in_both_builds.txt"
 var parent_folder = ""
 var copies_folder = ".copies"
+var started_copies_folder = ".copies_started"
 var elsewhere_folder = ".copies_elsewhere/in/another/folder"
 var linux_folder = ".linux_suite"
 var cache_folder = ".suite_cache"
@@ -46,6 +47,7 @@ var _listening_mark = "spite: repl listening on 127.0.0.1:"
 var _most_removals = 500
 var _last_plain_character = 127
 var _freed_alike = "allocations: A frees: A"
+var _build_flags = ["--development", "--hot-reload", "--release"]
 
 func Runner() {
     load "../spite"
@@ -750,11 +752,7 @@ func run_test(folder: String) {
     }
     var program_arguments = optional_text(folder, "arguments.txt")
     var running = Process("{executable} {program_arguments} {input} 2>&1", no_arguments)
-    running.environment_variables["SPITE_COMPILER"] = compiler_under_test()
-    var cache_given = shared_cache_of(folder)
-    if not cache_given.is_empty() {
-        running.environment_variables["CACHE_PATH"] = cache_given
-    }
+    give_the_compiler(running, folder)
     var answered = running.run()
     crash answered
     var answer = answered.to_string()
@@ -790,9 +788,12 @@ func run_in_both_builds(folder: String) {
         fail(folder, "--both runs tests/<name> and conformance/<name>")
         return
     }
-    var release = answer_of_a_build(folder, "")
+    var written_flags = optional_text(folder, "flags.txt")
+    var release_flags = flags_of_a_release(written_flags)
+    var development_flags = flags_of_a_development_build(written_flags)
+    var release = answer_of_a_build(folder, release_flags, false)
     fallback release
-    var development = answer_of_a_build(folder, " --hot-reload")
+    var development = answer_of_a_build(folder, development_flags, false)
     fallback development
     if release != development {
         fail(
@@ -803,8 +804,12 @@ func run_in_both_builds(folder: String) {
     }
     var takes_arguments = file_at("{folder}/arguments.txt")
     if release.starts_with(_ran_mark) and not takes_arguments.exists() {
-        var started = answer_of_a_start(folder)
+        var started = answer_of_a_start(folder, development_flags)
         fallback started
+        if release != started {
+            release = answer_of_a_build(folder, release_flags, true)
+            fallback release
+        }
         if release != started {
             fail(
                 folder,
@@ -817,25 +822,51 @@ func run_in_both_builds(folder: String) {
 }
 
 # ../README.md#the-same-answers-in-both-builds
-func answer_of_a_start(folder: String): String? {
-    var copy = copy_of(folder)
-    fallback copy
-    var project = project_in(copy)
-    var last_build = folder_at("{project}/.spite")
-    if last_build.exists() {
-        crash last_build.remove_all()
+func flags_of_a_release(written_flags: String): String {
+    var flags = without_the_build(written_flags)
+    if flags.contains("--repl") {
+        return "{flags} --hot-reload=false"
     }
-    var flags = optional_text(folder, "flags.txt")
+    return flags
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func flags_of_a_development_build(written_flags: String): String {
+    var flags = without_the_build(written_flags)
+    if flags.contains("--target-operating-system") {
+        return "{flags} --development --hot-reload=false"
+    }
+    return "{flags} --hot-reload"
+}
+
+func without_the_build(written_flags: String): String {
+    var flags = written_flags.split(" ")
+    var kept = List<String>()
+    var index = 0
+    while index < flags.count() {
+        var flag = flags[index]
+        var parts = flag.split("=")
+        var name = parts[0]
+        crash name
+        if not _build_flags.contains(name) {
+            kept.append(flag)
+        }
+        index = index + 1
+    }
+    return kept.join(" ")
+}
+
+# ../README.md#the-same-answers-in-both-builds
+func answer_of_a_start(folder: String, flags: String): String? {
+    var directory = folder_at(folder)
+    var name = directory.folder_name
+    var copy = "{started_copies_folder}/{name}"
+    fallback mirrored(folder, copy)
     var no_arguments = List<String>()
-    var compiling = compiling_in(copy, "{flags} --hot-reload")
-    var input = "<nul"
-    var input_file = file_at("{folder}/input.txt")
-    if input_file.exists() {
-        var working = absolute_working()
-        var windows_folder = folder.replace("/", "\\")
-        input = "<\"{working}\\{windows_folder}\\input.txt\""
-    }
-    var running = Process("{compiling} {flags} --hot-reload {input} 2>&1", no_arguments)
+    var compiling = compiling_in(copy, flags)
+    var input = input_from_anywhere(folder)
+    var running = Process("{compiling} {flags} {input} 2>&1", no_arguments)
+    give_the_compiler(running, folder)
     var answered = running.run()
     crash answered
     var printed = printed_by(running)
@@ -846,6 +877,25 @@ func answer_of_a_start(folder: String): String? {
     return "{_ran_mark} {answered}, printed:\n{output}"
 }
 
+func input_from_anywhere(folder: String): String {
+    var input_file = file_at("{folder}/input.txt")
+    if not input_file.exists() {
+        return "<nul"
+    }
+    var working = absolute_working()
+    var windows_folder = folder.replace("/", "\\")
+    return "<\"{working}\\{windows_folder}\\input.txt\""
+}
+
+# ../README.md#a-test-that-compiles-a-program
+func give_the_compiler(running: Process, folder: String) {
+    running.environment_variables["SPITE_COMPILER"] = compiler_under_test()
+    var cache_given = shared_cache_of(folder)
+    if not cache_given.is_empty() {
+        running.environment_variables["CACHE_PATH"] = cache_given
+    }
+}
+
 # ../README.md#the-same-answers-in-both-builds
 func without_the_fixes(printed: String, folder: String): String {
     var lines = printed.split("\n")
@@ -853,7 +903,8 @@ func without_the_fixes(printed: String, folder: String): String {
     var index = 0
     while index < lines.count() {
         var line = lines[index]
-        var is_a_fix = line.starts_with(folder) and line.contains(": fixed: ")
+        var is_told_by_the_compile = line.contains(": fixed: ") or line.contains(": note: ")
+        var is_a_fix = line.starts_with(folder) and is_told_by_the_compile
         var is_progress = line.starts_with("spite --hot-reload: ") and line.ends_with(" s)")
         if not is_a_fix and not is_progress and not line.starts_with("formatted ") {
             kept.append(line)
@@ -887,13 +938,12 @@ func stop_the_compile_server(copy: String) {
 }
 
 # ../README.md#the-same-answers-in-both-builds
-func answer_of_a_build(folder: String, added: String): String? {
+func answer_of_a_build(folder: String, flags: String, runs_in_the_copy: Boolean): String? {
     var copy = copy_of(folder)
     fallback copy
-    var flags = optional_text(folder, "flags.txt")
     var no_arguments = List<String>()
-    var compiling = compiling_in(copy, "{flags}{added}")
-    var compile = Process("{compiling} {flags}{added} --build 2>&1 1>nul", no_arguments)
+    var compiling = compiling_in(copy, flags)
+    var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     if compiled != 0 {
         var compile_output = printed_by(compile)
@@ -901,14 +951,22 @@ func answer_of_a_build(folder: String, added: String): String? {
         var errors = cleaned(moved_errors)
         return "it did not compile (exit code {compiled}): {errors}"
     }
-    var executable = executable_of(copy)
-    var input = "<nul"
-    var input_file = file_at("{folder}/input.txt")
-    if input_file.exists() {
-        input = "<{folder}/input.txt"
+    if runs_elsewhere(folder) {
+        return "it was built for another system"
     }
+    var working = absolute_working()
+    var executable = executable_of(copy)
+    var place = working
+    if runs_in_the_copy {
+        var project = project_in(copy)
+        var windows_project = project.replace("/", "\\")
+        place = "{working}\\{windows_project}"
+    }
+    var input = input_from_anywhere(folder)
     var program_arguments = optional_text(folder, "arguments.txt")
-    var running = Process("{executable} {program_arguments} {input} 2>&1", no_arguments)
+    var started = "cd /d \"{place}\" && \"{working}\\{executable}\""
+    var running = Process("{started} {program_arguments} {input} 2>&1", no_arguments)
+    give_the_compiler(running, folder)
     var answered = running.run()
     crash answered
     var printed = printed_by(running)
@@ -919,9 +977,12 @@ func answer_of_a_build(folder: String, added: String): String? {
 
 # ../README.md#the-same-answers-in-both-builds
 func refused_in_both_builds(folder: String) {
-    var release = refusal_of_a_build(folder, "")
+    var written_flags = built_only(folder)
+    var release_flags = flags_of_a_release(written_flags)
+    var development_flags = flags_of_a_development_build(written_flags)
+    var release = refusal_of_a_build(folder, release_flags)
     fallback release
-    var development = refusal_of_a_build(folder, " --hot-reload")
+    var development = refusal_of_a_build(folder, development_flags)
     fallback development
     if release != development {
         fail(
@@ -933,13 +994,12 @@ func refused_in_both_builds(folder: String) {
     passed = passed + 1
 }
 
-func refusal_of_a_build(folder: String, added: String): String? {
+func refusal_of_a_build(folder: String, flags: String): String? {
     var copy = copy_of(folder)
     fallback copy
-    var flags = built_only(folder)
     var no_arguments = List<String>()
-    var compiling = compiling_in(copy, "{flags}{added}")
-    var compile = Process("{compiling} {flags}{added} 2>&1 1>nul", no_arguments)
+    var compiling = compiling_in(copy, flags)
+    var compile = Process("{compiling} {flags} 2>&1 1>nul", no_arguments)
     var compiled = compile.run()
     var output = printed_by(compile)
     var moved = in_the_folder(output, copy, folder)
