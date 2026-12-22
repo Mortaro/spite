@@ -1032,8 +1032,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: the check stays and is listed by `--optimization-report`.
 - **Names it asks for**: the library functions that bound their answer (`get_absolute`, `minimum`, `maximum`, `clamp`,
   `bits_and`, `shifted_right`, `get_count`, `get_length`) are known by the name of their function, a getter's with its
-  `get_`. They stand in `Symbols.LibraryNames.relied_on`, and a library that declares no function or attribute of
-  exactly that name is refused, so a rename there never turns the proof off unseen (mortaro/spite#1231).
+  `get_`. The proof reads them from `Symbols.LibraryMembers`, which names each by reflection on the library the
+  compiler is built with, so a rename there fails the compiler's own build instead of turning the proof off unseen
+  (mortaro/spite#1231, mortaro/spite#970).
 - **Lives in**: the proof `proofs/ranges`, a speed proof run after the acceptance proofs, over every function built from
   the source; it records its fact on each operation (`proves_no_ranges`, the unchecked arithmetic) for the lowering.
   An operation is lowered once wherever the tree holds it, so one the proof visits again (a value two places share)

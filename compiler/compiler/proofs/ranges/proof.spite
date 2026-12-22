@@ -2062,7 +2062,7 @@ func is_a_count(call: HighIntermediaryRepresentation.Values.Call, owner: Model.C
     var library_members = Symbols.LibraryMembers()
     fallback call.arguments.is_empty
     var name = call.function.name
-    if name == "get_length" {
+    if name == library_members.string_length {
         return owner.key == "String"
     }
     fallback name == library_members.list_count
@@ -2079,26 +2079,27 @@ func masked_range(call: HighIntermediaryRepresentation.Values.Call): NumberRange
 }
 
 func number_function_range(call: HighIntermediaryRepresentation.Values.Call): NumberRange? {
+    var library_members = Symbols.LibraryMembers()
     fallback scalars.is_a_scalar(call.function.owner)
     var name = call.function.name
-    if name == "bits_and" {
+    if name == library_members.number_bits_and {
         return masked_range(call)
     }
-    if name == "shifted_right" or name == "_shifted_right" {
+    if name == library_members.number_shifted_right or name == library_members.number_shifted_right_unchecked {
         return shifted_right_range(call)
     }
     var receiver = range_of(call.receiver)
     fallback receiver
-    if name == "get_absolute" {
+    if name == library_members.number_absolute {
         return absolute_of(receiver)
     }
     var first = argument_range(call, 0)
     fallback first
-    if name == "minimum" {
+    if name == library_members.number_minimum {
         return smallest_of(receiver, first)
-    } else if name == "maximum" {
+    } else if name == library_members.number_maximum {
         return largest_of(receiver, first)
-    } else if name == "clamp" {
+    } else if name == library_members.number_clamp {
         return clamped(call, first)
     } else {
         return null
@@ -2107,6 +2108,7 @@ func number_function_range(call: HighIntermediaryRepresentation.Values.Call): Nu
 
 # ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
 func shifted_right_range(call: HighIntermediaryRepresentation.Values.Call): NumberRange? {
+    var library_members = Symbols.LibraryMembers()
     var count = argument_range(call, 0)
     fallback count
     var scalar = scalars.of(call.value_type.name)
@@ -2115,7 +2117,7 @@ func shifted_right_range(call: HighIntermediaryRepresentation.Values.Call): Numb
     var zero: Long = 0
     var fewest = larger(count.lowest, zero)
     var most = count.highest
-    if call.function.name == "_shifted_right" {
+    if call.function.name == library_members.number_shifted_right_unchecked {
         fallback count.lowest >= 0 and most < width
     }
     fallback fewest <= most
