@@ -1336,6 +1336,14 @@ a file and never changes its input.
 
 A text that is an identity (a type's key, an instance's name) is not printing: it belongs to the step that owns it.
 
+### The optimisation report sorts each section once
+
+A section of the optimisation report (`printers/optimization_report/section.spite`) keeps its lines in the order they
+were added, with a dictionary of the lines it holds so a repeated line is left out at once, and the line numbers of each
+file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
+the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
+and a sorted insert for every line.
+
 ## Passes
 
 `<stage>/<name>/pass.spite` is the pass of the folder (a proof's is `proof.spite`); a high pass's and every proof's fits the stage's type, and a low pass's entry class is `<name>.spite`. What several low passes
