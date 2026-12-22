@@ -563,6 +563,10 @@ func is_made(made: Operation?): Boolean {
 }
 ```
 
+The `T?` in front is read once and asked for presence, not cast to a `Boolean`: a getter in front (`shelf.box.size == 3`,
+with `get_box()` answering a `Box?`) is asked once for the whole comparison, and an empty text or a `0` in front is
+there (`label.length == 0` is `true` for `""`).
+
 Outside a comparison, reading a member through a `T?` still needs it narrowed, and so does assigning through one.
 
 ```gdscript title=nullable_comparison/nullable_comparison.spite entry

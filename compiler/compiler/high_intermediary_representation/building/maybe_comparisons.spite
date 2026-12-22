@@ -1,0 +1,105 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var tests = List<Compiler.Expression>()
+
+func MaybeComparisons(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value? {
+    var asks_equality = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
+    fallback asks_equality and not binary.is_a_maybe_comparison
+    crash binary.left.class != Null and binary.right.class != Null
+    tests = List<Compiler.Expression>()
+    var left = side(binary.left)
+    var right = side(binary.right)
+    fallback not tests.is_empty
+    var equal = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, 'equal_equal', right)
+    equal.is_a_maybe_comparison = true
+    equal.line = binary.line
+    var guarded: Compiler.Expression = equal
+    var index = tests.count - 1
+    while index >= 0 {
+        var test = tests[index]
+        guarded = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(test, 'and', guarded)
+        index = index - 1
+    }
+    if binary.operator == 'equal_equal' {
+        return values.value_of(guarded, null)
+    }
+    var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', guarded)
+    return values.value_of(negated, null)
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func side(written: Compiler.Expression): Compiler.Expression {
+    var link = maybe_link_of(written)
+    if link.class == Null {
+        return written
+    }
+    crash written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    if not reads_plainly(link) {
+        tests.append(link)
+        return written
+    }
+    var held = held_link(link)
+    tests.append(presence_of(held))
+    var read = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, written.name)
+    read.line = written.line
+    read.column = written.column
+    read.generic_arguments = written.generic_arguments
+    return read
+}
+
+func maybe_link_of(written: Compiler.Expression): Compiler.Expression? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var operators = Operators(context, values)
+    fallback not written.is_a_class_name and operators.is_a_value_path(written.target)
+    crash written.target.class != Null
+    var target_value = values.value_of(written.target, null)
+    fallback target_value.value_type.is_nullable
+    return written.target
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func reads_plainly(link: Compiler.Expression): Boolean {
+    if link.class != AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return true
+    }
+    crash link.target.class != Null
+    var target = values.value_of(link.target, null)
+    return not target.value_type.is_nullable
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func held_link(link: Compiler.Expression): Compiler.Expression {
+    if link.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return link
+    }
+    var read = values.value_of(link, null)
+    values.temporary_count = values.temporary_count + 1
+    var written_name = "linked {values.temporary_count}"
+    var name = context.scope.declare(written_name, read.value_type)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, read.value_type, read, context.line, "")
+    context.pending.append(declared)
+    var held = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(written_name)
+    held.line = context.line
+    return held
+}
+
+func presence_of(held: Compiler.Expression): Compiler.Expression {
+    var classed = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, "class")
+    classed.line = context.line
+    var missing = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Null")
+    missing.is_a_class_name = true
+    missing.line = context.line
+    var asked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(classed, 'not_equal', missing)
+    asked.line = context.line
+    return asked
+}
