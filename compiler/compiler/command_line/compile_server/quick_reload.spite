@@ -21,6 +21,7 @@ var changed_digests = Dictionary<String, String>()
 var replaced = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var rebuilt_keys = List<String>()
 var mismatch = ""
+var changed_on_disk = ""
 var skeletons = Dictionary<String, String>()
 var kept_defaults = Dictionary<String, String>()
 var changed_default_classes = List<String>()
@@ -488,9 +489,11 @@ func runs_the_files_on_disk(): Boolean {
     while index < command_line.reload_host.file_paths.count {
         var path = command_line.reload_host.file_paths[index]
         var running = command_line.reload_host.file_digests[path]
+        changed_on_disk = path
         fallback running == digest_of(path)
         index = index + 1
     }
+    changed_on_disk = ""
     return true
 }
 
