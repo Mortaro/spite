@@ -1,4 +1,4 @@
-# ../../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
+# ../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
 
 var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var weights = Dictionary<String, Integer>()
@@ -6,6 +6,8 @@ var studying = List<String>()
 var heaviest = 100000000
 var unknown_bound = 8
 var largest_bound = 1000000
+var lightest_banded = 256
+var work_per_band_start = 1000000
 var numbers_nothing_writes: Dictionary<String, Compiler.Value>
 
 func WorkWeights(high: HighIntermediaryRepresentation.HighProgram) {
@@ -23,7 +25,8 @@ func weight_of_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
     var key = call.function.key()
     var body_weight = weight_of_function(key)
     var arguments_weight = weight_of_values(call.arguments)
-    return capped(body_weight + arguments_weight)
+    var receiver_weight = weight_of_value(call.receiver)
+    return capped(body_weight + arguments_weight + receiver_weight)
 }
 
 func weight_of_function(key: String): Integer {
@@ -38,6 +41,15 @@ func weight_of_function(key: String): Integer {
     crash studying.remove_last().class == String
     weights[key] = weight
     return weight
+}
+
+# ../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
+func least_count_of_weight(weight: Integer): Integer {
+    var least = (work_per_band_start + weight - 1) / weight
+    if least < 2 {
+        least = 2
+    }
+    return least
 }
 
 func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): Integer {
@@ -62,8 +74,8 @@ func weight_of_statement(statement: Compiler.Statement): Integer {
         HighIntermediaryRepresentation.Statements.Assign: return weight_of_a_line(statement.value)
         HighIntermediaryRepresentation.Statements.Evaluate: return weight_of_a_line(statement.value)
         HighIntermediaryRepresentation.Statements.Return: return weight_of_a_line(statement.value)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return 1
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return 1
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return weight_of_a_line(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return weight_of_a_line(statement.value)
         HighIntermediaryRepresentation.Statements.Stop: return 1
     }
 }
@@ -91,7 +103,7 @@ func weight_of_a_loop(loop: HighIntermediaryRepresentation.Statements.While): In
 func bound_of(condition: Compiler.Value?): Integer {
     if condition.class == HighIntermediaryRepresentation.Values.MachineOperation {
         var is_counted = condition.operator == 'less' or condition.operator == 'less_or_equal'
-        var right = condition.right
+        var right = as_counted(condition.right)
         if is_counted and right.class == HighIntermediaryRepresentation.Values.WholeNumber {
             return literal_bound(right.number)
         }
@@ -102,7 +114,15 @@ func bound_of(condition: Compiler.Value?): Integer {
     return unknown_bound
 }
 
-# ../../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
+# ../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
+func as_counted(bound: Compiler.Value?): Compiler.Value? {
+    if bound.class == HighIntermediaryRepresentation.Values.Conversion and bound.kind == 'widen' {
+        return bound.converted
+    }
+    return bound
+}
+
+# ../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
 func attribute_bound(read: HighIntermediaryRepresentation.Values.AttributeRead): Integer {
     var key = "{read.attribute.owner}.{read.attribute.name}"
     var number = numbers_nothing_writes[key]
@@ -124,7 +144,7 @@ func literal_bound(written: Long): Integer {
     return fitted
 }
 
-# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Integer {
     var links = List<HighIntermediaryRepresentation.Statements.If>()
     var link: HighIntermediaryRepresentation.Statements.If? = branch
@@ -191,7 +211,7 @@ func weight_of_value(value: Compiler.Value?): Integer {
     }
 }
 
-# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+# ../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
 func weight_of_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Integer {
     var links = [operation]
     var lowest = operation

@@ -203,7 +203,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    item's class. This is what makes a stage's `run` direct calls in order.
 2. `fused_chains`: a `List` or `Vector` template called on the answer of `filter_` and `map_` steps is one call to
    a function written from the last template's body, with the steps inside its loop.
-3. `banded_loops`: an `each_` over a `List` whose passes write only their own item calls the template that runs it
+3. `banded_loops`: right after the proof `banded_walks`, registered through `HighOptimizationPasses.Proving`, notes each
+   `each_` over a `List` whose passes write only what they alone reach and the count from which it pays, the walk calls the template that runs it
    in bands, and a counted loop of one such call runs its count inside each band. A loop over a list's positions,
    and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.

@@ -2808,18 +2808,6 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 - **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/row_of_classes (output only).
 
-### Passes that write only their own item
-
-- **Status**: partly built.
-- **Rule**: every pass of `list.each_f()` writes only its own element and reads nothing another pass writes, so the
-  passes run in bands.
-- **Missing**: `Vector`; writes other than the element's number and enum attributes; calls other than its own
-  number functions; a kept thread pool.
-- **Falls back**: the loop in order.
-- **Lives in**: embedded, the high pass `high_optimization_passes/banded_loops` (`pass_weights.spite`).
-- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
-  and nothing after it, as running in order does, mortaro/spite#222).
-
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
 - **Status**: built (mortaro/spite#421): the five obligations below are proved, the optimisation report names the
@@ -2961,7 +2949,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### Passes that write only what they alone reach
 
 - **Status**: partly built (mortaro/spite#411).
-- **Rule**: a pass of `list.each_f()` that the number rule above refuses still runs in bands when every value it
+- **Rule**: a pass of `list.each_f()` runs in bands when every value it
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
   pass (an object or a list it makes), the element itself, or shared (anything else: a text written in the
@@ -2996,17 +2984,21 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   answer list the compiler made just before the loop (`set_at` at the counter): no other code holds that list yet.
 - **Buys**: [bands](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
   makes objects, lists and texts per element and writes any attribute of its element.
-- **Missing** (mortaro/spite#411): writes through objects the element alone reaches (a run-time walk that every
+- **Missing** (mortaro/spite#411): a `Vector`; writes through objects the element alone reaches (a run-time walk that every
   one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
   it and the function it was in (and the program's own function that reached it, when that one is the library's).
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, tried by the high pass `banded_loops` (and by `position_loops.spite` for a loop over positions)
-  when `pass_weights.spite` refuses; the pass is weighed as [calls in a row](optimizations.md#independent-calls-in-a-row-run-at-once)
-  weigh theirs (`overlapped_work/work_weights.spite`), every function it reaches included.
-- **Checked by**: tests/band_passes_that_make_objects, tests/loops_run_in_order_reported (the report names a
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the proof `banded_walks` for each
+  `each_f()` (it runs right before the high pass `banded_loops`, which reads the walks and counts it noted) and by
+  `position_loops.spite` for a loop over positions. A pass is weighed as [calls in a
+  row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
+  reaches included.
+- **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
+  and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
+  tests/a_pass_is_weighed_through_what_it_assigns, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--check` report).
 
@@ -3269,9 +3261,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
   it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
   such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
-  positions after the join, so the singleton sees the calls in the order running in order makes them. A pass the number
-  rule bands (`pass_weights.spite`) calls no singleton but the fallback ring, through its `fallback`s, whose site texts
-  are written in the source. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
+  positions after the join, so the singleton sees the calls in the order running in order makes them. A `fallback` is such a call as
+  well, on the fallback ring. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
   through a function value taken to reach every function made a value, whose value made in a copy names the copy. Code
   outside bands is lowered as written.
@@ -3284,7 +3275,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
-  `banded_loops/pass.spite` (`keep_the_fallback_ring`), `high_intermediary_representation/waits.spite`
+  `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
   tests/band_deferred_singleton_read_back_runs_in_order.

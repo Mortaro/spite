@@ -6013,9 +6013,8 @@ written under its lock by every band (a third of a banded self-build's processor
 **Which calls.** A call whose receiver is a singleton (made with no arguments), whose function answers nothing and
 is not a constructor, and whose arguments, at most two, are each a text written in the source, a whole number, a
 `Boolean` or an enum. The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
-accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes; a
-pass the number rule bands calls no singleton but the fallback ring, through its `fallback`s. The functions are
-listed in `HighProgram.deferred_functions`.
+accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes.
+A `fallback` is such a call as well, on the fallback ring. The functions are listed in `HighProgram.deferred_functions`.
 
 **What the compiler writes.** Each band chunk opens a log (`_log_room` and `_log_open`: a 24-byte room in the band's
 frame that the thread's slot points at while the chunk runs) and closes it into the chunk's place of a table kept
@@ -6046,11 +6045,9 @@ already lets a banded crash report a later position first).
 ## A loop whose passes write only their own item runs in bands
 
 `orbits.each_advance()` on a `List` of a class of the program runs on several threads at once, one band of the
-list for each processor, when every pass writes only its own element: the compiler reads `advance` (and every
-function of the class it calls) and finds that it writes only number attributes of the element and its own locals,
-reads only number attributes of the element, its locals and literals, and calls only functions of the class that
-take and answer numbers. Nothing else may appear in it: no member call, no index, no text, no object made, no
-`crash`, no `switch`. There is no parallel form to write: the program
+list for each processor, when every pass [writes only what it alone
+reaches](proofs.md#passes-that-write-only-what-they-alone-reach): the attributes of its element, its own locals and
+whatever it makes. There is no parallel form to write: the program
 writes `each_advance()`, and when the compiler cannot prove the pass, the loop is the loop as written (the high pass
 `high_optimization_passes/banded_loops`).
 
@@ -6080,8 +6077,7 @@ func advance() {
 first band and waits for the others, so whatever comes after the loop (`orbits.sum_turns()`) runs after every pass,
 as written.
 
-A pass may also make what it works with. When the number rule refuses a pass, the compiler tries a wider one
-([passes that write only what they alone reach](proofs.md#passes-that-write-only-what-they-alone-reach)): every
+A pass may also make what it works with: every
 object and list the pass makes is its own, so it may write them, call any function on them (the library's
 `List` functions among them) and keep them in any attribute of its element; it may read anything nothing in the
 pass writes (a shared table, its element's other objects), and it writes nothing else. `shapes.each_settle()`,
@@ -6101,13 +6097,13 @@ given one band runs `_each_range_advance(start, end)` `times` times. Otherwise i
 the upper half on the pool with the IR's own work node (the `into_handle` conversion, as `Parallel`'s lowering
 does), runs the lower half itself, and joins (the `join` conversion); each band then takes chunks of the list until
 none is left ([a band that finishes early takes the next chunk](#a-band-that-finishes-early-takes-the-next-chunk)).
-Which loops may band is proven in `pass_weights.spite`.
+Which walks may band, and from which count, is proven before the pass runs, in `proofs/banded_walks`.
 
 **When it pays.** A band costs handing it to a thread of the [pool](#a-parallel-runs-on-a-thread-the-program-keeps)
-(the start of one the first time), so the compiler weighs the pass while compiling: each statement 1,
+(the start of one the first time), so the compiler weighs the pass while compiling, on the high representation (`proofs/work_weights.spite`): each statement 1,
 a loop's body times its bound (the literal it is counted to, or the number a named constant nothing writes holds,
-`while round < _rounds`, or else 8), a call what its function weighs (a pass the wider rule proves is weighed through
-every function it reaches, the library's included). A pass that
+`while round < _rounds`, or else 8), a call what its function weighs, through
+every function the pass reaches, the library's included. A pass that
 weighs less than 256 never runs in bands (it is bound by memory, not by the processor). For a heavier pass the
 compiler writes the smallest count at which the bands pay, the count times the weight reaching a million; the loop
 compares the list's count with it when it starts and runs in order below it.
@@ -6358,7 +6354,7 @@ func blend(seed: Integer): Double {
 `var left = mixer.blend(3)` then `var right = mixer.blend(5)` start `left` on a pool thread and run `right` on the
 calling thread.
 
-**When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`work_weights.spite`:
+**When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`proofs/work_weights.spite`:
 each statement 1, a loop's body times its bound, the literal it is counted to, the number a named constant nothing
 writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
 band they start. Otherwise the run stays in order, as written.
