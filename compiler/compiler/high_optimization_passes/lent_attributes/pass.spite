@@ -297,12 +297,14 @@ func look_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var library_members = Symbols.LibraryMembers()
     var name = call.function.name
     var owner = call.function.owner
-    if name == library_members.list_write_value or name == "_forget_value" {
+    var on_a_list = gets.is_the_library_list(call.function, "list.spite")
+    if on_a_list and (name == library_members.list_write_value or name == "_forget_value") {
         judge_an_item_write(owner)
     } else if is_an_unread_intrinsic(call.function) {
         unsafe_list_classes.append(owner)
     }
-    if name == language_names.set_at_name {
+    var holds_slots = on_a_list or gets.is_the_library_list(call.function, "dictionary.spite")
+    if holds_slots and name == language_names.set_at_name {
         judge_a_slot_write(call)
     }
     look_in(call.receiver)

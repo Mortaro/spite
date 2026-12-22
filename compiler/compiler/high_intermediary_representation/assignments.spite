@@ -1069,10 +1069,12 @@ func read_a_call(call: Values.Call) {
         note_a_wait()
     }
     var name = call.function.name
-    if name == library_members.list_write_value and writes_past_the_end(call) {
-        current_writes.append("[+]{call.function.owner}")
-    } else if name == library_members.list_write_value or name == "_forget_value" {
-        current_writes.append("[]{call.function.owner}")
+    if shrunk_lists.holds_items(call.function.owner) {
+        if name == library_members.list_write_value and writes_past_the_end(call) {
+            current_writes.append("[+]{call.function.owner}")
+        } else if name == library_members.list_write_value or name == "_forget_value" {
+            current_writes.append("[]{call.function.owner}")
+        }
     }
     if writes_bytes(call.function) {
         current_writes.append("Buffer.$bytes")
