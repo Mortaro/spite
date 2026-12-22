@@ -1,6 +1,7 @@
 var constructor: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
 var own_functions = List<String>()
 var own_declarations = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var shadowing: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
 var leaving = ""
 var one_sided = ""
 var reading = ""
@@ -87,7 +88,9 @@ func read_before(name: String): String {
     reading_path = ""
     fallback constructor
     fallback not names_a_parameter(constructor, name)
+    shadowing = constructor
     look_for_reads_in(constructor.body, name)
+    shadowing = null
     return reading
 }
 
@@ -339,7 +342,7 @@ func reaches(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaratio
     var index = 0
     while index < own_declarations.count {
         var called = own_declarations[index]
-        if block_names_the_function(function.body, called.name) and reaches(called, name) {
+        if block_names_the_function(function, called.name) and reaches(called, name) {
             return true
         }
         index = index + 1
@@ -352,7 +355,7 @@ func names_the_function(value: Compiler.Expression, function_name: String): Bool
     if mentions(value, function_name) {
         return true
     }
-    var read_name = getter_read_name(function_name)
+    var read_name = getter_read_name(function_name, shadowing)
     if not read_name.is_empty and mentions(value, read_name) {
         return true
     }
@@ -368,19 +371,27 @@ func names_the_function(value: Compiler.Expression, function_name: String): Bool
 }
 
 # ../../../../spite_documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
-func getter_read_name(function_name: String): String {
+func getter_read_name(
+    function_name: String,
+    within: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?,
+): String {
     fallback function_name.starts_with("get_")
     var length = function_name.length
     var read_name = function_name.slice(4, length)
     crash read_name.class == String
+    fallback not within or not names_a_parameter(within, read_name)
     return read_name
 }
 
-func block_names_the_function(block: AbstractSyntaxTree.Shapes.Statements.Block?, function_name: String): Boolean {
+func block_names_the_function(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    function_name: String,
+): Boolean {
+    var block = function.body
     if block_mentions(block, function_name) {
         return true
     }
-    var read_name = getter_read_name(function_name)
+    var read_name = getter_read_name(function_name, function)
     if not read_name.is_empty and block_mentions(block, read_name) {
         return true
     }

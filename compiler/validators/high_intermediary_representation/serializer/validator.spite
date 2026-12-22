@@ -16,11 +16,7 @@ func check(serializer: String, made: Model.ClassModel): Validators.Answer {
     fallback is_a_serializer.contains(serializer)
     var serialized = made.bound_types["$value_type"]
     fallback serialized
-    if serializer.starts_with("Binary") {
-        format = "binary"
-    }
-    is_reading = serializer.ends_with("Reader")
-    var problem = problem_of(serialized, "")
+    var problem = problem_of_a_walk(serializer, serialized)
     fallback not problem.is_empty
     var serialized_shown = context.shown(serialized)
     var written = plain_name(serialized_shown)
@@ -77,6 +73,16 @@ func plain_class_name(shown: String): String {
     var sliced = shown.slice(0, opening)
     crash sliced.class == String
     return sliced
+}
+
+# ../../../../../spite_documentation/json.md#write-and-read-bytes
+func problem_of_a_walk(serializer: String, serialized: Model.Type): String {
+    format = "JSON"
+    if serializer.starts_with("Binary") {
+        format = "binary"
+    }
+    is_reading = serializer.ends_with("Reader")
+    return problem_of(serialized, "")
 }
 
 func problem_of(serialized: Model.Type, path: String): String {

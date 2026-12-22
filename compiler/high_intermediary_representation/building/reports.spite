@@ -171,6 +171,7 @@ func held_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
         var printer = Printers.Spite.ExpressionPrinter(member)
         var printed = printer.text()
         note_a_shown_part(printed, member)
+        show_what_a_read_reads(member)
         state.reads_before = true
         return member
     }
@@ -180,6 +181,15 @@ func held_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     var made = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(target, member.name)
     made.is_a_class_name = member.is_a_class_name
     return made
+}
+
+# ../../../../spite_documentation/failure.md#what-a-crash-reports
+func show_what_a_read_reads(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    fallback is_a_read_of(member)
+    crash member.target
+    var printer = Printers.Spite.ExpressionPrinter(member.target)
+    var printed = printer.text()
+    note_a_shown_part(printed, member.target)
 }
 
 func held_index(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, mode: Integer): Compiler.Expression {
@@ -886,8 +896,10 @@ func gather_a_binary_conjunct(binary: AbstractSyntaxTree.Shapes.Expressions.Bina
         gather_the_conjuncts(binary.left)
         gather_the_conjuncts(binary.right)
     } else if asks_presence(binary) {
-        crash binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-        state.missing_conjuncts.append(binary.left.target)
+        var asked = binary.left
+        crash asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        crash asked.target
+        state.missing_conjuncts.append(asked.target)
     } else {
         state.missing_conjuncts.append(binary)
     }
@@ -902,7 +914,7 @@ func asks_presence(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
     if is_null {
         return binary.operator == 'not_equal'
     }
-    fallback binary.operator == 'equal'
+    fallback binary.operator == 'equal_equal'
     return asks_its_own_class(binary)
 }
 
