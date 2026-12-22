@@ -3166,10 +3166,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### A singleton that remembers answers is read under its lock
 
 - **Status**: built for the band proof (mortaro/spite#788, D4909), the lock form.
-- **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a list or dictionary
+- **Rule**: a pass may call a function of a singleton that remembers answers: one with a cache, a dictionary
   attribute that only the singleton's own functions make and use, and only by key (`get_at`, `set_at`, `contains`,
-  `append`, each given a parameter of the function it is in). The function, through what it calls, is studied as a
-  pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
+  each given a parameter of the function it is in), whose answers
+  [depend on their key alone](#a-remembered-answer-depends-on-its-key-alone). The function, through what it calls, is
+  studied as a pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
   else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
   no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
@@ -3186,6 +3187,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`).
 - **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+
+### A remembered answer depends on its key alone
+
+- **Status**: built for the band proof (mortaro/spite#788).
+- **Rule**: bands ask a cache in an order that changes from run to run, so a cache is one only when no answer tells who
+  asked first. One function answers from it: it takes one parameter, which is the key of every use, and only it may
+  call the other functions that use the cache, handing the key on unchanged; none of them assigns the key again, is
+  taken as a value or is called through a shape, and nothing makes the cache again once its class has its defaults. So
+  everything that function works out follows from the key. The first thing it does with the cache is to look the key up
+  and answer what it finds, storing nothing on that path. After that check, an answer given once something may have
+  been stored is what the cache holds, or the local just stored in it, so the first asker hears what every later one
+  does.
+- **Example that must not run in bands**: `first_of(name, number)`, which stores `number` under a new `name`: with one
+  thread the first item of each name decides, in bands whichever came first. The same for `is_new(name)`, which answers
+  true the first time only, and for a second function that looks into the cache without filling it.
+- **Missing**: a function of several parameters whose others follow from the key; a list used as a cache; two caches
+  one function fills.
+- **Falls back**: the attribute is shared as any other, so the write into it refuses the band.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`.
+- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files.
 
 ### A list the function made is appended to by chunks
 

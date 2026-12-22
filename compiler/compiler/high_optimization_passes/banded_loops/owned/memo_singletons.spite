@@ -75,7 +75,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
 
 func is_a_cache(attribute: Model.AttributeModel): Boolean {
     var of_type = attribute.attribute_type
-    var is_a_container = of_type.name.starts_with("List_of_") or of_type.name.starts_with("Dictionary_of_")
+    var is_a_container = of_type.name.starts_with("Dictionary_of_")
     fallback of_type.kind == 'object' and is_a_container
     var model = high.model.class_named(attribute.owner)
     fallback model
@@ -89,7 +89,9 @@ func is_a_cache(attribute: Model.AttributeModel): Boolean {
         count_the_keyed_uses(built, model, attribute)
         index = index + 1
     }
-    return reads == keyed_uses
+    fallback reads == keyed_uses
+    var answers = SteadyAnswers(high, model, attribute)
+    return answers.answers_by_its_key()
 }
 
 func count_the_keyed_uses(
