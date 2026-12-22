@@ -1842,7 +1842,9 @@ and the compiler does not yet prove which locks are free (#1121).
 [proofs.md](proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs) states the rule.
 
 What you can observe: the time and the same output. `--optimization-report` names a loop run in order for this
-under "Loops run in order".
+under "Loops run in order", and the singleton's line under "Singletons other threads reach" names each function
+whose loop runs its bands under the lock it holds: ``the bands of a loop in `keep_the_chosen` run under the lock it
+holds``.
 
 ### Calls in a row that only compute a number run at once
 

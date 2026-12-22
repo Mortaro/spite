@@ -25,6 +25,7 @@ func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
 func fix_if(found: AbstractSyntaxTree.Walk.Found.Statement, guard: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var answer = rule.check_a_guard(found, guard)
     fallback answer.is_fixable()
+    fallback not walk.waits(found)
     crash guard.then_branch
     var only = guard.then_branch.statements[0]
     if only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
@@ -65,14 +66,20 @@ func replace(
     crash found.holder
     var replacement = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(turned)
     replacement.line = guard.line
+    var written = List<Compiler.WrittenStatement>()
+    written.append(replacement)
+    walk.mark_replaced(found, written)
+    var replaced = 0
     var index = 0
     while index < found.holder.statements.count() {
         var statement = found.holder.statements[index]
-        if statement.line == guard.line {
+        if statement === guard {
             found.holder.statements[index] = replacement
+            replaced = replaced + 1
         }
         index = index + 1
     }
+    fallback replaced > 0
     var problem = Diagnostics.Problem(walk.file.path, guard.line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name
@@ -84,6 +91,7 @@ func replace(
 func hoist_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var answer = rule.check_a_hoist(found)
     fallback answer.is_fixable()
+    fallback not walk.waits(found)
     var statement = found.statement
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     crash statement.else_branch
@@ -110,6 +118,10 @@ func hoist_the_guard(
     crash statement.then_branch
     var alone = AbstractSyntaxTree.Shapes.Statements.IfStatement(statement.condition, statement.then_branch, null)
     alone.line = statement.line
+    var written = List<Compiler.WrittenStatement>()
+    written.append(hoisted)
+    written.append(alone)
+    walk.mark_replaced(found, written)
     insert_above(found.holder.statements, statement.line, hoisted, alone)
     var problem = Diagnostics.Problem(
         walk.file.path,

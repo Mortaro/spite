@@ -3459,7 +3459,11 @@ everywhere, each for a reason:
   `high_optimization_passes/singleton_locks/bands_in_order.spite`.
 - **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
-  band_asking_a_remembering_singleton_under_a_held_lock.
+  band_asking_a_remembering_singleton_under_a_held_lock, band_in_a_fixer_names_who_holds_the_lock (the report names the
+  function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
+  singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
+  band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
+  band_appending_in_a_singleton_ends, band_summing_in_a_singleton_ends.
 
 ### A loop that starts no task tests for tasks once
 

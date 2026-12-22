@@ -3,6 +3,7 @@
 var callers = Dictionary<String, List<String>>()
 var roots = List<String>()
 var unguarded = Dictionary<String, Boolean>()
+var held_over_bands = Dictionary<String, List<String>>()
 var in_order = List<String>()
 var in_order_calls = List<String>()
 var in_order_classes = List<String>()
@@ -124,6 +125,35 @@ func run_under_the_starters_lock(waits: Waits, root: String) {
         unguarded[piece] = true
         index = index + 1
     }
+    fallback not pieces.is_empty()
+    note_the_holders(owner_key, root)
+}
+
+# ../../../documentation/optimizations.md#a-loop-in-a-locked-singleton-runs-in-bands-under-its-lock
+func note_the_holders(owner_key: String, root: String) {
+    if not held_over_bands.contains(owner_key) {
+        var made = List<String>()
+        held_over_bands[owner_key] = made
+    }
+    var holders = held_over_bands[owner_key]
+    crash holders
+    var starters = starters_of(root)
+    var index = 0
+    while index < starters.count() {
+        var starter = starters[index]
+        if not holders.contains(starter) {
+            holders.append(starter)
+        }
+        index = index + 1
+    }
+}
+
+func holders_of(class_key: String): List<String> {
+    var holders = held_over_bands[class_key]
+    if holders {
+        return holders
+    }
+    return List<String>()
 }
 
 func every_starter_holds(waits: Waits, root: String, owner_key: String): Boolean {
