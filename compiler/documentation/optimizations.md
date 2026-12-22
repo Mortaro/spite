@@ -1294,7 +1294,7 @@ gets two functions (`low_intermediary_representation/lowering/freeing.spite`):
 `_free_onto_by_class` frees it by its class, onto the same list when its class is freed that way and by its
 `_free_{key}` otherwise (`pending_frees.spite`). The list is one block (how many links wait, how many fit, the links),
 made at the first link that is not `null` and doubled when full; it is given back when it is empty. It comes from the
-process heap directly (`HeapAlloc`, `HeapReAlloc`, `HeapFree`), outside the program's own blocks, so it is no object
+system's heap directly (`heap_block`, `heap_block_grown`, `heap_block_given_back`), outside the program's own blocks, so it is no object
 of the program and `--debug-memory` never counts it.
 
 The first link of an object is on top, so it is counted down, and what it alone holds is freed, before the object's
@@ -1579,7 +1579,7 @@ Every object, list storage, text and task frame used to be one `HeapAlloc` and o
 Mortaro's machine). The generator now writes its own allocator into every program that allocates
 (`generators/x64/small_blocks.spite`): a block of up to 1016 bytes takes one of 127 size classes, 8 bytes
 apart from 16 bytes up, and comes from that class's free list; a class whose list is empty carves blocks from a
-64 KiB chunk taken from the system (`VirtualAlloc`), and a freed block goes back on its class's list. Larger blocks
+64 KiB chunk taken from the system (the `pages` primitive), and a freed block goes back on its class's list. Larger blocks
 are the system heap's, as before. Each block carries 8 bytes in front of it, its tag: its size class and whether it is
 live or free, in a program with threads the number of the thread that owns it, and the class number of the object
 made in it ([below](#the-allocators-tag-carries-the-class-number)). With size classes 8 bytes apart an object of 40
@@ -1649,7 +1649,7 @@ the cases in the report (`objects_that_never_leave_their_function_live_in_the_fr
 
 ## A chunk whose blocks are all free goes back to the system
 
-The chunks small blocks are carved from are 64 KiB each, taken with `VirtualAlloc` so each starts at a multiple of
+The chunks small blocks are carved from are 64 KiB each, taken with the `pages` primitive so each starts at a multiple of
 64 KiB, and the first 96 bytes of a chunk are its own: where its carving has reached, the counts a sweep uses (for
 the chunk and for each of its sixteen 4 KiB pages) and the bytes it has cut away. A
 block's chunk is its address with the low 16 bits cleared. A thread sweeps its own lists when it asks for a block of
@@ -1661,7 +1661,7 @@ else), so a program that keeps making and letting go of objects of the same size
 lets go of their lists' storage too, gives their chunks back then, not only when the thread next asks for a large
 block: it adds up the free bytes of each chunk
 and page over every list, takes out of its lists the blocks of every chunk all of whose carved bytes are free (but
-the chunk it is carving from) and gives those chunks back with `VirtualFree`. In a chunk that keeps live blocks, a
+the chunk it is carving from) and gives those chunks back (`pages_given_back`). In a chunk that keeps live blocks, a
 page (but the first, which holds the chunk's own bytes) whose carved bytes all lie in free blocks is given back on its
 own: the blocks on it are taken out of the lists, and their bytes, those on the pages beside it included, count as
 cut away, so the whole chunk still goes once every other block of it is free. Only the owner touches its lists, so the sweep
@@ -5692,11 +5692,31 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `clock_ticks`, `clock_frequency` | `the clock's ticks into r7` | `QueryPerformanceCounter`, `QueryPerformanceFrequency` | `clock_gettime` |
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
+| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
+| `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
+| `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | `mmap`, trimmed to a 64 KiB boundary |
+| `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`, `munmap` |
+| `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
+| `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 
-No system's function name appears in the low representation for them; each generator writes its own system's form
-(`generators/windows_x64/system_names.spite` names Windows'; Linux answers them with system routines). The passes
-treat a primitive as a call of the system: it reads its operands, may write memory and is never moved, folded or
-removed.
+No system's function name appears in the low representation for them, nor in the machine code the shared generator
+writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
+its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
+they need around them, the process heap and the flags; Linux answers with its system routines, named after the
+primitives). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
+`rax`. `low_intermediary_representation/system_primitives.spite` is the one list of them, and says beside each what
+it answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
+when it cannot grow, 0 from `written` when the stream takes no more. The passes treat a primitive as a call of the
+system: it reads its operands, may write memory and is never moved, folded or removed.
+
+The `spite_spec` test `compiler_shared_code_names_no_system_function` reads every file of the compiler but
+`generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; the places that still
+name one wait on mortaro/spite#969 in its list, which only shrinks.
+
+Windows asks `GetProcessHeap` before each heap call, as before, keeping the primitive's arguments on the stack across
+it (the process's environment block holds the heap too, but code reading `gs:[60h]` by hand looks like shellcode to
+virus scanners).
 
     var total = sum_of_squares()
 

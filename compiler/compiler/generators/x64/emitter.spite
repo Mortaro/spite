@@ -72,6 +72,8 @@ func Emitter(
 # ../../../documentation/architecture.md#the-targets
 func take_the_system(given: SystemEmitting) {
     system = given
+    state.system = given
+    state.small_blocks.system = given
     call_at_instruction = Instructions.CallAt(state, system)
     foreign_address_instruction = Instructions.ForeignAddress(state, system)
     import_call_instruction = Instructions.ImportCall(state, system)
@@ -416,13 +418,5 @@ func hexadecimal_of(value: Integer): String {
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func emit_a_system_primitive(primitive: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
-    var system_name = system.primitive_name(primitive.primitive)
-    var calling = LowIntermediaryRepresentation.Instructions.ImportCall(
-        primitive.target,
-        system_name,
-        primitive.arguments,
-        "",
-        0,
-    )
-    import_call_instruction.emit(calling)
+    import_call_instruction.emit_a_primitive(primitive)
 }

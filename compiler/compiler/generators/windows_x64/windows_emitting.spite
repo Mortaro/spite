@@ -1,11 +1,25 @@
 # ../../../documentation/architecture.md#the-targets
 
 var names = SystemNames()
+var emitter_state = Generators.X64.EmitterState()
 var system_libraries = List<String>()
 var system_imports = List<List<String>>()
 var system_fixups = List<Generators.X64.Fixup>()
 var fault_unblocking = List<Integer>()
 var imports_share_one_table = false
+
+var _flags_none = "31 D2"
+var _flags_zeroed = "BA 08 00 00 00"
+var _rcx_kept = "51 48 83 EC 28"
+var _rcx_back_into_r8 = "48 83 C4 28 41 58"
+var _rcx_and_rdx_kept = "51 52 48 83 EC 20"
+var _rcx_and_rdx_back_into_r8_and_r9 = "48 83 C4 20 41 59 41 58"
+var _heap_into_rcx = "48 89 C1"
+var _write_file_words = 6
+
+func WindowsEmitting(starting_state: Generators.X64.EmitterState) {
+    emitter_state = starting_state
+}
 
 # ../../../documentation/hot_reload.md#system-functions-a-reload-adds
 func reload_library_of(from_the_library: Boolean): String {
@@ -28,8 +42,63 @@ func entry_offset(state: Generators.X64.EmitterState): Integer {
 }
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
-func primitive_name(name: String): String {
-    return names.windows_name(name)
+func call_a_primitive(name: String) {
+    var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)
+    var fixups = Generators.X64.Fixups(emitter_state)
+    if name == "heap_block" or name == "zeroed_heap_block" {
+        routine_code.code(_rcx_kept)
+        fixups.call_import("GetProcessHeap")
+        routine_code.code(_rcx_back_into_r8)
+        routine_code.code(_heap_into_rcx)
+        routine_code.code(heap_flags(name))
+        fixups.call_import("HeapAlloc")
+    } else if name == "heap_block_grown" or name == "zeroed_heap_block_grown" {
+        routine_code.code(_rcx_and_rdx_kept)
+        fixups.call_import("GetProcessHeap")
+        routine_code.code(_rcx_and_rdx_back_into_r8_and_r9)
+        routine_code.code(_heap_into_rcx)
+        routine_code.code(heap_flags(name))
+        fixups.call_import("HeapReAlloc")
+    } else if name == "heap_block_given_back" {
+        routine_code.code(_rcx_kept)
+        fixups.call_import("GetProcessHeap")
+        routine_code.code(_rcx_back_into_r8)
+        routine_code.code(_heap_into_rcx)
+        routine_code.code(_flags_none)
+        fixups.call_import("HeapFree")
+    } else if name == "pages" {
+        routine_code.code("48 89 CA 31 C9 41 B8 00 30 00 00 41 B9 04 00 00 00")
+        fixups.call_import("VirtualAlloc")
+    } else if name == "pages_emptied" {
+        routine_code.code("41 B8 00 40 00 00")
+        fixups.call_import("VirtualFree")
+    } else if name == "pages_given_back" {
+        routine_code.code("31 D2 41 B8 00 80 00 00")
+        fixups.call_import("VirtualFree")
+    } else if name == "standard_stream" {
+        routine_code.code("F7 D9 83 E9 0A")
+        fixups.call_import("GetStdHandle")
+    } else if name == "written" {
+        routine_code.code("4C 8D 4C 24 28 48 C7 44 24 20 00 00 00 00")
+        fixups.call_import("WriteFile")
+    } else {
+        fixups.call_import(names.windows_name(name))
+    }
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func words_of_a_primitive(name: String, count: Integer): Integer {
+    if name == "written" {
+        return _write_file_words
+    }
+    return count
+}
+
+func heap_flags(name: String): String {
+    if name.starts_with("zeroed_") {
+        return _flags_zeroed
+    }
+    return _flags_none
 }
 
 # ../../../documentation/optimizations.md#the-stack-guard-is-a-call-of-the-system

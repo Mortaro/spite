@@ -8,6 +8,7 @@ var writing = FunctionLowering(no_state)
 var layout: HighIntermediaryRepresentation.Layout = no_layout
 var program: LowIntermediaryRepresentation.LoweredProgram = no_low
 var slots: Dictionary<String, Integer> = no_slots
+var primitives = LowIntermediaryRepresentation.SystemPrimitives()
 
 func MachineWriting(starting_lowering: FunctionLowering) {
     writing = starting_lowering
@@ -215,6 +216,38 @@ func system_primitive(primitive: String, arguments: List<Integer>) {
     writing.emit(made)
 }
 
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func answered_by_the_system(primitive: String, arguments: List<Integer>): Integer {
+    var target = writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(target, primitive, arguments)
+    writing.emit(made)
+    return target
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func heap_block(size: Integer): Integer {
+    var asked = one_listed(size)
+    return answered_by_the_system("heap_block", asked)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func zeroed_heap_block(size: Integer): Integer {
+    var asked = one_listed(size)
+    return answered_by_the_system("zeroed_heap_block", asked)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func heap_block_grown(block: Integer, size: Integer): Integer {
+    var asked = two_listed(block, size)
+    return answered_by_the_system("heap_block_grown", asked)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func heap_block_given_back(block: Integer) {
+    var asked = one_listed(block)
+    system_primitive("heap_block_given_back", asked)
+}
+
 func call_imported(name: String, arguments: List<Integer>) {
     var target = writing.new_register()
     var made = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "", 0)
@@ -349,20 +382,16 @@ func room(size: Integer): Integer {
 }
 
 func written_to_the_errors(text: String) {
-    var which = constant_of(-12)
+    var which = constant_of(primitives.errors_stream)
     var asked = one_listed(which)
-    var errors = imported("GetStdHandle", asked)
+    var errors = answered_by_the_system("standard_stream", asked)
     var bytes: Buffer = text
     var length = bytes.filled_bytes
     var label = writing.text_label(text)
     var address = data_at(label)
     var length_register = constant_of(length)
-    var counted = room(8)
-    var nothing = constant_of(0)
     var arguments = three_listed(errors, address, length_register)
-    arguments.append(counted)
-    arguments.append(nothing)
-    call_imported("WriteFile", arguments)
+    system_primitive("written", arguments)
 }
 
 func halted(text: String) {

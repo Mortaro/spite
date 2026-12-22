@@ -1,0 +1,53 @@
+# ../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+#
+# Everything a system does differently, named after what it does and not after any system. A primitive takes its
+# arguments in their natural order (rcx, rdx, r8, r9 on x64) and answers one number in rax. Each target answers
+# every primitive here: Windows by its imports (generators/windows_x64), Linux by its routines
+# (generators/linux_x64/system_routines.spite). What a primitive answers when it fails is written here and is the
+# same on every system.
+#
+# heap_block(size): a block of at least size bytes; 0 when there is no memory left.
+# zeroed_heap_block(size): the same, with every byte zero; 0 when there is no memory left.
+# heap_block_grown(block, size): the block, moved or not, holding size bytes and what it held; 0 when there is no
+#     memory left, and the block is then kept as it was.
+# zeroed_heap_block_grown(block, size): the same, with the new bytes zero; 0 and the block kept when there is no
+#     memory left.
+# heap_block_given_back(block): the block goes back to the heap; never fails.
+# pages(size): size bytes of fresh zeroed pages, readable and writable, starting on a 64 KiB boundary; 0 when the
+#     system has no room for them.
+# pages_emptied(at, size): the pages' memory goes back to the system while their addresses stay reserved; the
+#     program does not touch them again before it gives them back. Never fails.
+# pages_given_back(at, size): the pages pages(size) made go back to the system; never fails.
+# standard_stream(number): the system's handle of the program's output (1) or its errors (2).
+# written(stream, bytes, length): writes the length bytes at bytes to the stream; answers 1, or 0 when the stream
+#     takes no more (a closed pipe, a full disk). A failed write never stops the program.
+#
+# lock(lock), unlock(lock), wait_on_condition(condition, lock), wake_one_on_condition(condition),
+# wake_all_on_condition(condition), let_the_thread_go(thread), clock_ticks(at), clock_frequency(at),
+# processor_count(), pause(milliseconds): the thread primitives, as the page lists them.
+
+var names = [
+    "heap_block"
+    "zeroed_heap_block"
+    "heap_block_grown"
+    "zeroed_heap_block_grown"
+    "heap_block_given_back"
+    "pages"
+    "pages_emptied"
+    "pages_given_back"
+    "standard_stream"
+    "written"
+    "lock"
+    "unlock"
+    "wait_on_condition"
+    "wake_one_on_condition"
+    "wake_all_on_condition"
+    "let_the_thread_go"
+    "clock_ticks"
+    "clock_frequency"
+    "processor_count"
+    "pause"
+]
+
+var output_stream = 1
+var errors_stream = 2

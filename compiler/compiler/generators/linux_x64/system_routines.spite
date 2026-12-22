@@ -100,6 +100,7 @@ var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF F
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
+var _rcx_into_r8 = "49 89 C8"
 var _largest_pooled_block = "00 00 04 00"
 var _heap_chunk_size = "00 00 40 00"
 var _heap_state_size = 160
@@ -362,12 +363,15 @@ func written_routines(): List<String> {
     return [
         "LoadLibraryA"
         "GetProcAddress"
-        "WriteFile"
-        "HeapAlloc"
-        "HeapFree"
-        "HeapReAlloc"
-        "VirtualAlloc"
-        "VirtualFree"
+        "written"
+        "heap_block"
+        "zeroed_heap_block"
+        "heap_block_given_back"
+        "heap_block_grown"
+        "zeroed_heap_block_grown"
+        "pages"
+        "pages_emptied"
+        "pages_given_back"
         "TlsAlloc"
         "lstrlenA"
         "GetCommandLineW"
@@ -407,18 +411,20 @@ func emit_the_body(name: String) {
         emit_the_library_opening()
     } else if name == "GetProcAddress" {
         emit_the_function_finding()
-    } else if name == "WriteFile" {
+    } else if name == "written" {
         emit_the_writing()
-    } else if name == "HeapAlloc" {
+    } else if name == "heap_block" or name == "zeroed_heap_block" {
         emit_the_heap_allocating()
-    } else if name == "HeapFree" {
+    } else if name == "heap_block_given_back" {
         emit_the_heap_freeing()
-    } else if name == "HeapReAlloc" {
+    } else if name == "heap_block_grown" or name == "zeroed_heap_block_grown" {
         emit_the_heap_resizing()
-    } else if name == "VirtualAlloc" {
+    } else if name == "pages" {
         emit_the_page_reserving()
-    } else if name == "VirtualFree" {
-        emit_the_page_freeing()
+    } else if name == "pages_emptied" {
+        emit_the_page_emptying()
+    } else if name == "pages_given_back" {
+        emit_the_page_giving_back()
     } else if name == "TlsAlloc" {
         emit_the_slot_counting()
     } else if name == "lstrlenA" {
@@ -489,8 +495,7 @@ func simple_body(name: String): String? {
 func simple_bodies(): Dictionary<String, String> {
     var bodies = Dictionary<String, String>()
     bodies["ExitProcess"] = "89 CF B8 E7 00 00 00 0F 05"
-    bodies["GetStdHandle"] = "B8 F6 FF FF FF 29 C8 48 63 C0"
-    bodies["GetProcessHeap"] = _answer_one
+    bodies["standard_stream"] = "48 89 C8"
     bodies["FreeLibrary"] = _answer_one
     bodies["TlsFree"] = _answer_one
     bodies["SetEvent"] = _answer_one
@@ -767,6 +772,7 @@ func refer_to(target: Integer) {
 }
 
 func emit_the_writing() {
+    code("45 31 C9")
     code("48 89 CF 48 89 D6 44 89 C2 4D 89 CA")
     var writing = encoder.position()
     code("48 85 D2")
@@ -789,11 +795,13 @@ func emit_the_writing() {
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heap_allocating() {
+    code(_rcx_into_r8)
     take_a_heap_block()
 }
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heap_freeing() {
+    code(_rcx_into_r8)
     code("4D 85 C0")
     var nothing = encoder.jump_if(_jump_if_equal)
     give_a_heap_block_back()
@@ -803,6 +811,8 @@ func emit_the_heap_freeing() {
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heap_resizing() {
+    code("49 89 D1")
+    code(_rcx_into_r8)
     code("49 8B 40 F0 48 83 F8 10")
     var mapped = encoder.jump_if(_jump_if_above_or_equal)
     code("89 C1 BA 20 00 00 00 48 D3 E2 48 83 EA 10 49 39 D1")
@@ -909,6 +919,7 @@ func heap_label(): Integer {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_page_reserving() {
+    code("48 89 CA")
     code("52 48 8D B2 00 00 01 00")
     code(_map_anonymous_pages)
     code("5A")
@@ -927,6 +938,16 @@ func emit_the_page_reserving() {
     land(failed)
     code(_answer_zero)
     land(done)
+}
+
+func emit_the_page_emptying() {
+    code("41 B8 00 40 00 00")
+    emit_the_page_freeing()
+}
+
+func emit_the_page_giving_back() {
+    code("41 B8 00 80 00 00")
+    emit_the_page_freeing()
 }
 
 func emit_the_page_freeing() {
