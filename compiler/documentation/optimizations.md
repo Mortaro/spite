@@ -295,6 +295,31 @@ prints.
 **What a program can observe:** fewer allocations and less time. The run is the making's own work, so leaving it out
 leaves out nothing but that work.
 
+## A default handed another left-out default runs on it
+
+```spite
+var no_functions = List<HighFunction>()
+var facts = Facts(no_functions)
+
+func Study(starting_facts: Facts) {
+    facts = starting_facts
+}
+```
+
+`Facts` loops over the list it is handed, so its making is only quiet when it can be
+[run](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet), and the run doesn't know what `this.no_functions`
+holds. But `no_functions` is left out with `facts`: it is a list this class's own defaults make, and nothing else ever
+sees it. So the compiler gives the run an object of its own, writes the defaults left out so far into it, in their
+order, and then runs the making on that (`Closed.Makings.runs_to_its_end_after`). `Study(facts)` makes one object.
+
+**When it applies:** to a default the constructor replaces, or one nothing reads, whose making is handed an attribute of
+its own class and cannot be run without it. If one of the defaults before it cannot be run, neither is this one. When a
+default it reads turns out to stay, because something that stays reads it too, this one is judged again as any default
+that reads what stays, so a making that could change it stays as well.
+
+**What a program can observe:** fewer allocations and less time (mortaro/spite#960,
+`tests/a_default_handed_a_left_out_default_is_never_made`).
+
 ## A default only left-out defaults read is never made
 
 ```spite

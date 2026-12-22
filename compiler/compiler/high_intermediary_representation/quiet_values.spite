@@ -11,6 +11,7 @@ var functions_not_quiet = List<String>()
 var fresh_names = List<String>()
 var this_is_fresh = false
 var closed = Closed.Makings()
+var earlier_writes = List<Statements.Assign.Attribute>()
 
 func QuietValues(high: HighProgram) {
     model = high.model
@@ -137,9 +138,17 @@ func is_a_quiet_making(made: Values.MakeObject, bound: Dictionary<String, Long>)
     fallback for_dropped_defaults
     first_uses.truncate(uses_before)
     var singletons_used = closed.runs_to_its_end(made)
+    if singletons_used.class == Null and visiting.is_empty and made.arguments.any(reads_this) {
+        singletons_used = closed.runs_to_its_end_after(earlier_writes, made)
+    }
     fallback singletons_used.class == List<Values.MakeObject>
     note_first_uses(singletons_used)
     return true
+}
+
+func reads_this(argument: Compiler.Value): Boolean {
+    fallback argument.class == Values.AttributeRead
+    return argument.object.class == Values.ThisRead
 }
 
 func is_quiet_by_its_parts(made: Values.MakeObject, bound: Dictionary<String, Long>): Boolean {

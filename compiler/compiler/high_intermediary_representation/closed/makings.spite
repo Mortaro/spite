@@ -36,15 +36,7 @@ func runs_to_its_end(
         return known
     }
     fallback not refused.contains(question)
-    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
-    locals = Dictionary<String, Value>()
-    texts = Dictionary<String, Object>()
-    this_object = null
-    answer = null
-    has_returned = false
-    has_failed = false
-    steps = 0
-    depth = 0
+    start_afresh()
     var result = value_of(made)
     if has_failed or result.kind != 'object' {
         remember_a_refusal(question)
@@ -54,6 +46,32 @@ func runs_to_its_end(
         answered[question] = singletons_made
     }
     return singletons_made
+}
+
+# ../../../documentation/optimizations.md#a-default-handed-another-left-out-default-runs-on-it
+func runs_to_its_end_after(
+    earlier: List<HighIntermediaryRepresentation.Statements.Assign.Attribute>,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+): List<HighIntermediaryRepresentation.Values.MakeObject>? {
+    start_afresh()
+    this_object = Object("")
+    earlier.each(write)
+    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    var result = value_of(made)
+    fallback not has_failed and result.kind == 'object'
+    return singletons_made
+}
+
+func start_afresh() {
+    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    locals = Dictionary<String, Value>()
+    texts = Dictionary<String, Object>()
+    this_object = null
+    answer = null
+    has_returned = false
+    has_failed = false
+    steps = 0
+    depth = 0
 }
 
 func forget_the_answers() {
