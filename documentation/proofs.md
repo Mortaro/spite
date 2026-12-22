@@ -86,6 +86,35 @@ if not monster or not monster.weapon {
 console.print(monster.weapon.name)
 ```
 
+### What follows a `while` starts with the opposite of its condition
+
+A loop ends only when its condition is false, so the next line knows that:
+
+```gdscript title=after_a_while/after_a_while.spite entry
+var console = Console()
+
+func AfterAWhile() {
+    var word: String? = null
+    var tries = 0
+    while not word {
+        tries = tries + 1
+        word = word_at(tries)
+    }
+    console.print(word.length, tries)
+}
+
+func word_at(tries: Integer): String? {
+    fallback tries > 2
+    return "found"
+}
+```
+```output
+5 3
+```
+
+- `while word.class != String { }` leaves a `String`, and `while found.is_empty { }` leaves a `found[0]` that is there.
+- Both sides of an `or` were false, so `while not first or not second { }` leaves both. An `and` says nothing, since either side may have ended the loop.
+
 ### A value proven present is a `T`
 
 A `T?` that never gets `null` anywhere in the program doesn't need a check at all. That goes for a local, for an attribute of your class, and for what your

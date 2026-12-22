@@ -4,13 +4,14 @@ func writes_its_storage(setter: Model.FunctionModel, attribute: Model.AttributeM
     if setter.parameters.count != 1 or setter.is_synthetic {
         return true
     }
-    fallback not setter.may_be_wrapped
+    fallback not setter.may_be_wrapped or not setter.has_a_wrapper
     return only_stores(setter, attribute)
 }
 
 # ../../../../documentation/markup.md#another-objects-attribute
 func stores_then_tells(setter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
-    fallback setter.parameters.count == 1 and not setter.is_synthetic and not setter.may_be_wrapped
+    fallback setter.parameters.count == 1 and not setter.is_synthetic
+    fallback not setter.may_be_wrapped or not setter.has_a_wrapper
     fallback setter.declaration and setter.declaration.body
     var statements = setter.declaration.body.statements
     fallback statements.count > 1
@@ -54,6 +55,9 @@ func told_name(statement: Compiler.WrittenStatement): String {
 func reads_its_storage(getter: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
     if not getter.parameters.is_empty or not getter.answer or getter.is_synthetic {
         return true
+    }
+    if getter.may_be_wrapped and getter.has_a_wrapper {
+        return false
     }
     return only_answers(getter, attribute)
 }

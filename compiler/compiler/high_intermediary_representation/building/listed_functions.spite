@@ -124,13 +124,10 @@ func is_a_templates_accessor(model: Model.ClassModel, declared: Model.FunctionMo
 func names_an_accessor(model: Model.ClassModel, name: String): Boolean {
     var names = Model.AccessorNames()
     var stored = names.written_by(name)
-    if stored.class == String {
-        fallback model.attribute_named(stored)
-        return true
+    if stored.is_empty {
+        stored = names.read_by(name)
     }
-    var read = names.read_by(name)
-    fallback read.class == String
-    fallback model.attribute_named(read)
+    fallback model.attribute_named(stored)
     return true
 }
 

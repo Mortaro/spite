@@ -58,6 +58,7 @@ Finding out is called narrowing: after it, the same name is a plain `Monster`.
 | `if not value { } else { }` | the first block runs. Inside the `else`, `value` is there |
 | `if not value { return ... }` | the block runs. After it, `value` is there |
 | `while value { }` | the loop ends. Inside it, `value` is there |
+| `while not value { ... }` | the loop goes on. After it, `value` is there |
 | `switch value { Monster: ... Null: ... }` | the `Null` case runs |
 
 ```gdscript title=nullable_narrowing/monster.spite

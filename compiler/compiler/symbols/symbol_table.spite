@@ -7,6 +7,7 @@ var program = Program()
 var wraps_functions = false
 var knows_its_namesakes = false
 var namesakes = List<String>()
+var wrapping_classes = List<String>()
 var load_reader = Mapping.LoadReader()
 var map = Mapping.FolderMap()
 var files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
@@ -173,11 +174,13 @@ func read_one_class(class_file: Mapping.ClassFile) {
 
 # ../../../documentation/metaprogramming.md#function-wrappers
 func note_a_wrapping(class_file: Mapping.ClassFile, text: String) {
-    fallback not wraps_functions
     var library = Mapping.LibraryFile()
     fallback not library.holds_the_class(class_file)
     var appending = "wrappers.append("
-    wraps_functions = text.contains(".{appending}")
+    fallback text.contains(".{appending}")
+    wraps_functions = true
+    fallback not wrapping_classes.contains(class_file.namespace)
+    wrapping_classes.append(class_file.namespace)
 }
 
 # ../../documentation/architecture.md#mentioned-classes-are-read-from-a-stack

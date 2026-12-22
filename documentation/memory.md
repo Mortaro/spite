@@ -143,6 +143,48 @@ Texts, numbers, enum values and singletons are shared by a copy, since a change 
 used wherever a deep copy reaches such an object. An object with a [`ForeignCallback`](foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback)
 can't be copied.
 
+### A copied branch stands alone
+
+An object's place in [a tree the language keeps](markup.md#a-tree-the-language-keeps) belongs to that object only, so a copy never takes it:
+
+- `deep_copy()` copies the object and everything below it. The copy has no `parent` and is its own `root`.
+- `deep_copy()` of something that holds the whole tree keeps the tree as it is.
+- `copy()` gives the copy a place of its own, with no parent and no children.
+- Nobody who listens to the original hears the copy.
+
+```gdscript title=copied_branch/part.spite
+var node = TreeNode<Part>(this)
+var name: String
+
+func Part(starting_name: String) {
+    name = starting_name
+}
+```
+```gdscript title=copied_branch/copied_branch.spite entry
+var console = Console()
+
+func CopiedBranch() {
+    var world = Part("world")
+    var tower = Part("tower")
+    var door = Part("door")
+    world.node.append_child(tower)
+    tower.node.append_child(door)
+    var twin = tower.deep_copy()
+    console.print("a deep copy:", twin.node.root.name, twin.node.children.count)
+    world.node.append_child(twin)
+    console.print("placed:", twin.node.root.name, world.node.children.count)
+    var single = tower.copy()
+    console.print("a copy:", single.node.root.name, single.node.children.count)
+    console.print("the original:", tower.node.root.name, tower.node.children.count)
+}
+```
+```output
+a deep copy: tower 1
+placed: world 2
+a copy: tower 0
+the original: world 1
+```
+
 ## `drop()` runs once, right before the object is freed
 
 Write `func drop()` to clean up, for example to close a file. It is called for you and never by name:
@@ -1008,7 +1050,8 @@ dictionary.
 ### The copy table
 
 A deep copy remembers each object that it copied in a `Spite.CopyTable`, so that an object reached twice is copied once. A reference back, such as a
-child's `parent`, is settled at the end: it points at the copy if there is one, and otherwise at the original.
+child's `parent`, is settled at the end: it points at the copy if there is one, and otherwise at the original. In a tree
+the language keeps it is `null` instead ([a copied branch](#a-copied-branch-stands-alone)).
 
 ---
 

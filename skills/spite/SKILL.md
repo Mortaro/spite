@@ -318,7 +318,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `call.arguments["amount"]` reads or replaces an argument, `call.call()` (or `wrapped(arguments)`) runs the next wrapper
   or the body, and not calling on skips the call. `wrapped(passed_arguments(call))` spreads a template over arguments,
   `passed_argument(argument: Argument, call: Call<T>): argument.class`, one copy per argument of the wrapped function. A branch `if wrapped.returns == Nothing` that runs `call.call()` and returns
-  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`), running on every write but a default; a getter that only answers its storage is read in place, so a wrapper on it never runs, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
+  serves functions that answer nothing. A declaration's `.wrappers` is a `List<Function>` of the wrapper functions, the first to run first. A setter or getter the compiler writes is wrapped like a written one (`Seat.functions["set_gold"]`, `Seat.functions["get_gold"]`): a setter's wrapper runs on every write but a default, a getter's on every read; a getter or setter nobody wraps still reads or writes in place, and the reflection classes' accessors are never wrapped. Spite never has decorators or annotations: wrappers are added only by code. A function nobody wraps costs
   nothing more. [metaprogramming.md](https://github.com/mortaro/spite/blob/master/documentation/metaprogramming.md#function-wrappers)
 - No exceptions and no error values. Absence is a `T?` the caller must narrow (`if`, `fallback`, `crash`, `switch`).
   `null` only goes where a `T?` is wanted: given to any type without `?` (assigned, passed, appended, answered or
@@ -342,7 +342,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
   and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if not one or not one.animal { }
-  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). A path or `path.class == T` proves every
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). What follows a `while` starts with it too: after `while not value { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
   link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
   none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local or parameter that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.

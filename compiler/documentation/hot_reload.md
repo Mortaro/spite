@@ -160,7 +160,8 @@ Every public attribute that a brace could read has a setter in these builds, eve
 ### A crash in a line or a swap leaves the program running
 
 A crash normally ends the program. In a build that swaps code, a crash in a typed line, or in new code right after a swap, goes back to a kept place instead.
-`Development.RescuedCrashes` puts this into the program, and other builds have `NoRescue`, which writes nothing.
+`Development.RescuedCrashes` puts this into the program, and other builds have `NoRescue`, which writes nothing. There the generator's
+`StoppedCrashes` ends a crashed program with the `program_ended` primitive, which each system writes in its own way.
 
 A **rescue record** holds the registers, the stack pointer and an address to go on at. Every way a crash can end the program calls `_crash_rescue`, which looks
 for an armed record of this thread, puts the registers back and goes on there.
