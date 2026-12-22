@@ -710,6 +710,20 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
 
+## A root named like a class of the library has its own key
+
+A program's folder, or a loaded one, may be named like a class of the library (`json/json.spite`, whose class is `Json`),
+and its key must not be the library's, or the two files would be read as one class (mortaro/spite#1273). Every root's key
+is made in one place, `FolderMap.add_a_commit_root`, which asks `Mapping.RootKeys.key_of`: a name the library has gets the
+key `Own_Json.Json`, any other keeps its name. No folder can make a class named `Own_Json`, since a class name holds no
+underscore, and only that root is under it, so the ordinary lookup outwards finds the root's class before the library's, and
+nothing outside the root finds it by accident. `Json.Note` written elsewhere reaches a class inside the root last
+(`FolderMap.reached_last`), after the library's own.
+
+No author sees the key: a class's shown name leaves the outer part out (`FolderMap.written_name_of`), and so do the
+diagnostics printer, the optimisation report and the texts a program halts with (`RootKeys.shown`). Code that asks for the
+class around a root asks `SymbolTable.outer_class_of` or `DescribedNames.namespace_of`, which answer none.
+
 ## The library's members are named by reflection
 
 The compiler names a library member it builds on (`List`'s `append`, `Buffer`'s `filled_bytes`) once, in

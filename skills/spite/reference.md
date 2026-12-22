@@ -112,7 +112,9 @@ without the prefix since a bare name looks from the inside out. Every class of t
 (`Spite.String`, `Spite.Class`, its `name_with_outer_classes` too), and `Spite` is reached last, so it is written
 `String` and `Class` where nothing nearer has the name (`Spite.Class` is rewritten to `Class` there, with a `fixed:`
 line, in the program's own files) and `Spite.Color` where the program's own `Color` is nearer: the nearest class wins. A file or folder named like a
-library class is the program's own (`game/string.spite` is `Game.String`, `game/color/` is `Game.Color`); the
+library class is the program's own (`game/string.spite` is `Game.String`, `game/color/` is `Game.Color`), and so is the class of
+a program or loaded folder named like one: in a program `json`, `Json` is its own class and `Spite.Json` the library's; with a loaded folder `color`,
+`Color` is the library's and `Color.Shade` the folder's; the
 library's class is reopened only from a loaded folder named `spite`: the one beside the program's folder
 (`repo/game/` the program, `repo/spite/string.spite`, `repo/spite/class.spite`, `repo/spite/build.spite`,
 `repo/spite/environment.spite`), which the entry loads with `load "../spite"`, and one inside a loaded folder
