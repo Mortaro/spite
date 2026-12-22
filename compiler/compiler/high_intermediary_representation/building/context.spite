@@ -20,6 +20,7 @@ var dropped_reads = List<Compiler.Value>()
 var waiting = List<Model.FunctionModel>()
 var queued = List<String>()
 var line = 0
+var names_the_keys = false
 var made_classes = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var synthetics_in_the_program = 0
@@ -574,10 +575,15 @@ func shown(of_type: Model.Type): String {
     if not of_type.written_name.is_empty {
         name = of_type.written_name
     }
-    name = root_keys.shown(name)
+    if not names_the_keys {
+        name = root_keys.shown(name)
+    }
     if has_a_class(of_type) {
         var model = class_of(of_type)
         name = model.shown
+        if names_the_keys {
+            name = root_keys.named_in_the_library(model.key, model.shown)
+        }
     }
     if of_type.kind == 'nothing' {
         name = "nothing"
@@ -589,6 +595,14 @@ func shown(of_type: Model.Type): String {
         return "{name}?"
     }
     return name
+}
+
+# ../../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func written_in_the_library(of_type: Model.Type): String {
+    names_the_keys = true
+    var written = shown(of_type)
+    names_the_keys = false
+    return written
 }
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
