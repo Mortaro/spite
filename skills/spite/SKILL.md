@@ -257,7 +257,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
-  after the written ones (a written private `_spark` included, so a walk and its wrappers reach it) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
+  after the written ones (a written private `_spark` included, so a walk and its wrappers reach it; naming it,
+  `Seat.functions["_spark"]`, is refused outside `Seat`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
