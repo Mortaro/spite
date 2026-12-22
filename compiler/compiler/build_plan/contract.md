@@ -17,7 +17,8 @@ A pass or proof never tests the mode itself.
   asked: the session calls the entry's functions without compiling, which builds every one of them, D4703), `translates_alone` (a lowered build that swaps code) and `starts_a_development_program` (the
   judges run after the start). `proofs()`, `high_passes()` and `low_passes()` answer the plan's lists; `class_layout()`, `call_shape()`, `value_allocation()`, `block_keeping(low)`, `session()`, `program_writing()`, `program_reading()`, `lowering_additions()` and `reloading()` the implementations the layout and the generators are given (below); `windows_generator(low)` is the Windows generator made with them and `crash_rescuing()`; `linux_generator(low)` the Linux one, with `linux_crash_rescuing()` and whether it carries every system routine.
 - `proof_list.spite`: the proofs `Proofs` runs, in order. An inspectable build leaves out `setup_lists`; a
-  reload, and a build `--repl` or `--repl-port` asks for, leave out `every_attribute_is_read` (D5300, D5301).
+  build `--repl` or `--repl-port` asks for leaves out `every_attribute_is_read` (D5301); a reload and the checks after
+  a swap judge it in a session (`in_a_session`: nothing removed, a public attribute told without stopping, D5287).
 - `high_pass_list.spite`: the high passes and the proofs registered among them, in order
   ([architecture.md](../../documentation/architecture.md#the-high-passes-in-order)). An inspectable build leaves out the passes
   that need the whole program and runs `unsubscribed_observers`' `HeldOwners` and `ToldWhenSubscribed` and `constant_texts`' `MadeEachTime`

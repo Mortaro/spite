@@ -20,6 +20,8 @@ var folders = Mapping.FolderMap()
 var program = Model.ProgramModel()
 var table = Symbols.SymbolTable(folders)
 var fixing = Fixes.AfterBuilding.EveryFix()
+var in_a_session = false
+var gathering = Diagnostics.Gathering()
 
 # ../../../documentation/proofs.md#unused-is-an-error
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -666,6 +668,7 @@ func check_an_attribute(
     loaded_folder: String,
 ) {
     fallback attribute.declaration and not attribute.is_made_by_the_compiler()
+    fallback model.key != "Spite.Session"
     var name = attribute.name
     var namespace = model.file.namespace
     var is_private = name.starts_with("_")
@@ -679,7 +682,11 @@ func check_an_attribute(
     var owner = plain_name(model.shown)
     var rule = Validators.HighIntermediaryRepresentation.ReadAttribute.Validator()
     rule.holds_a_singleton = binds_a_singleton(attribute)
+    rule.may_fix = not in_a_session
     var answer = rule.check(table, attribute.declaration, path, owner)
+    if in_a_session and not is_private {
+        answer.mistakes.each(wait_for_a_reader)
+    }
     if answer.is_fixable {
         fixing.fixed_an_attribute(table, attribute.declaration, path, owner)
     }
@@ -693,8 +700,24 @@ func check_an_attribute(
     unread_attributes.insert(place, unread)
 }
 
+# ../../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func wait_for_a_reader(problem: Diagnostics.Problem) {
+    problem.is_note = true
+    problem.waits_for_a_reader = true
+    problem.text = "{problem.text}, or read it from another file (the reload goes on; the next start removes or refuses it)"
+}
+
 func tell_an_unread(unread: Unread) {
-    unread.answer.tell()
+    var waiting = unread.answer.mistakes.filter(waits_for_its_reader)
+    if waiting.is_empty {
+        unread.answer.tell()
+        return
+    }
+    waiting.each(gathering.add)
+}
+
+func waits_for_its_reader(problem: Diagnostics.Problem): Boolean {
+    return problem.waits_for_a_reader
 }
 
 func is_earlier(unread: Unread, other: Unread): Boolean {

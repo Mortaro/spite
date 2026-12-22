@@ -864,14 +864,26 @@ refuses what they refuse, with the same words, and a refused program does not st
 after the start (D4439); on Slop they take about 0.14 s. A save is still checked after its swap
 ([The checks run after the swap](#the-checks-run-after-the-swap)).
 
-## An unread attribute waits for the next start
+## An unread attribute is told while a session runs
 
 The start judges every attribute as a release build does, so what one removes or refuses the other does too
-(mortaro/spite#987, D4530). A save and a typed line leave that one proof, `every_attribute_is_read`, to the next start
-(D5300): the code reading a new attribute is often in a file not saved yet, and removing the attribute between the two
-saves would lose what was just written. A program started with `--repl` or `--repl-port` leaves it out at its start too
-(D5301): its typed lines read any attribute, and show whole objects, where no compile sees it. `--validate-unreached` and a release
-build still judge that program.
+(mortaro/spite#987, D4530). While a `--hot-reload` session runs, a reload's compile and the checks after a swap judge
+them too (D5287, mortaro/spite#1235), with two differences, since the code reading a new attribute is often in a file
+not saved yet:
+
+- nothing is removed for it: the fix that deletes an attribute nobody reads waits for the next start or a release
+  build, so writing an attribute, saving, and reading it from the next file works;
+- a public attribute nobody reads is told as an error with its line
+  (`error: the attribute 'speed' is never read: remove it, or read it from another file (the reload goes on; the
+  next start removes or refuses it)`), but the reload goes on and the running program takes the save. After a swap the program's
+  console shows `spite: an attribute nobody reads yet; the running program keeps it:` with the list, and
+  `spite: every attribute is read again` once a later save reads them all. A private `_name` attribute can only be
+  read in its own file, so it is an error at once, as in a release build.
+
+The judge walks the whole program, as every other check after the swap does, after the answer is sent, so a
+reload's answer takes as long as before. A program started with `--repl` or `--repl-port` leaves it out, at its
+start and after (D5301): its typed lines read any attribute, and show whole objects, where no compile sees it; the
+variables typed lines keep are never judged. `--validate-unreached` and a release build still judge that program.
 
 ## A compile server ends with its program
 

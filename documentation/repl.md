@@ -73,7 +73,8 @@ monster count 2
 A REPL build is an [inspectable build](compiler.md#development-builds-and-tree-shaking): it builds what a plain
 build builds and accepts every program a release build accepts, and every function can still be called from a line,
 since a line that calls one the program never called compiles it and adds it to the running program. An attribute the program's own code never reads is still an error
-([style.md](style.md#nothing-unused)), which is why `Monster` above has an `is_alive()`.
+([style.md](style.md#nothing-unused)) when the program is built, which is why `Monster` above has an `is_alive()`;
+the lines you type are not judged for it, since they read any attribute.
 
 ## Typing Spite into a running program
 
