@@ -126,6 +126,20 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
   `assigning to '...' inside this loop undoes a narrowing made before the loop, and the next pass would read it
   unproven: narrow it inside the loop instead`.
 
+### A proof made on every way holds after the `if`
+
+- **Proves**: after an `if`, an `if`/`else` or an `else if` chain, a path is what every way that reaches the next line
+  proved it to be. A way that returns or halts does not count, and the way that skips an `if` with no `else` starts
+  with the opposite of its condition.
+- **Rule**: a branch that reaches its end hands what it proved of names declared outside it to the block around it,
+  and the ways are joined: a proof stays when each way proves the same type, so a union narrowed to two different
+  classes is not narrowed after. `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does
+  `register = numbers[i - 1]` followed by `crash register.class == Integer` inside the block when `register` was
+  proven before it. A loop's body hands nothing on: a path it assigns follows [Assigning undoes a
+  proof](#assigning-undoes-a-proof).
+- **Buys**: the plain code reads plainly, with no second local to hold a value proven again.
+- **Falls back**: a way that ends with the path unproven leaves it a `T?` after the `if`, and a read of it is refused.
+
 ### A call keeps a proof it cannot change
 
 - **Proves**: a narrowed attribute read is still valid after a call.

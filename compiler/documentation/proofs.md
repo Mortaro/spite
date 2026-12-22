@@ -182,9 +182,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   it unnarrowed (a check later in the same pass keeps it). An assignment in a block that always leaves undoes nothing
   after that block, and no next pass reads it, when the block sits inside the loop that holds the assignment; every
   other path keeps it undone: a block that falls through, an `else` that falls through, a loop inside the leaving
-  block that goes around. An `else` starts from what was proven before its `then`, and after the `if` a path stays
-  narrowed only where every branch that falls through kept it (`Scope.start_the_other_branch`, `join_the_branches`)
-  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
+  block that goes around. An `else` starts from what was proven before its `then`, and after the `if` a path is
+  narrowed where every way that falls through proved it with the same type: a branch hands what it proved of names
+  declared outside it to the block around it before its own frame goes (`Scope.lift_the_branch`, from
+  `Statements.closed_branch` and `narrowed_branch_of`), the way that skips an `if` with no `else` starts from the
+  opposite of its condition (`Ifs.join_the_skipped_way`), and the ways are joined (`Scope.start_the_other_branch`,
+  `join_the_branches`, `keep_only_what_both_kept`, two check texts joined with "and"); a loop's body hands nothing
+  on ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: nothing stale is read: a narrowed read has no run-time test.
 - **Falls back**: refused, "assigning to '...' inside this loop undoes a narrowing made before the loop, and the
   next pass would read it unproven: narrow it inside the loop instead"; after the assignment, a read is refused
@@ -193,7 +197,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   `assign_an_attribute`), `statements.spite` (`forget_the_stored_items`, `finish_a_stretch`), `context.spite` (`note_the_loop_writes_left_behind`), `scope.spite` (`forget`, `forget_below`, `forget_below_the_items`, `keep_present`, `hold_the_narrowings`, `let_go_of_the_narrowings`); the
   refusals in a loop are the proof `proofs/loop_narrowings`, judging what `note_an_undone_loop_check` and
   `note_an_undone_path` recorded.
-- **Checked by**: tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,
+- **Checked by**: tests/a_proof_made_on_every_way_holds_after_the_if, conformance/a_way_that_ends_unproven_leaves_a_maybe,
+  conformance/a_loop_body_hands_no_proof_on, conformance/two_members_proven_on_two_ways_stay_a_union,
+  tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,
   tests/loop_narrows_its_local_again, tests/narrowed_past_a_same_path_write_that_returns;
   conformance/same_path_write_falls_through, conformance/same_path_write_in_an_else,
   conformance/same_path_write_in_both_branches, conformance/same_path_write_in_a_then_that_stays,

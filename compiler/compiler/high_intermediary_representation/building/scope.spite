@@ -121,21 +121,106 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
         var frame = narrowed[index]
         var kept = after_the_first[index]
         crash kept.class == Dictionary<String, Compiler.Model.Type>
-        keep_only_what_both_kept(frame, kept)
+        var own_checks = checks[index]
+        crash own_checks.class == Dictionary<String, String>
+        var kept_checks = checks_after_the_first[index]
+        crash kept_checks.class == Dictionary<String, String>
+        keep_only_what_both_kept(frame, kept, own_checks, kept_checks)
         index = index + 1
     }
 }
 
-func keep_only_what_both_kept(frame: Dictionary<String, Model.Type>, kept: Dictionary<String, Model.Type>) {
+# ../../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if
+func keep_only_what_both_kept(
+    frame: Dictionary<String, Model.Type>,
+    kept: Dictionary<String, Model.Type>,
+    own_checks: Dictionary<String, String>,
+    kept_checks: Dictionary<String, String>,
+) {
     var paths = frame.keys
     var index = 0
     while index < paths.count {
         var path = paths[index]
-        if not kept.contains(path) {
+        var own = frame[path]
+        crash own
+        var other = kept[path]
+        if other and other.is_the_same_as(own) {
+            join_the_checks(path, own_checks, kept_checks)
+        } else {
             frame.remove_at(path)
+            own_checks.remove_at(path)
         }
         index = index + 1
     }
+}
+
+func join_the_checks(path: String, own_checks: Dictionary<String, String>, kept_checks: Dictionary<String, String>) {
+    var own = own_checks[path]
+    var other = kept_checks[path]
+    if own.class == String and other.class == String {
+        if own != other {
+            own_checks[path] = "{other} and {own}"
+        }
+        return
+    }
+    own_checks.remove_at(path)
+}
+
+# ../../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if
+func lift_the_branch() {
+    fallback narrowed.count > 1
+    var below = narrowed.count - 2
+    var inner = narrowed.last
+    crash inner.class == Dictionary<String, Compiler.Model.Type>
+    var declared = names.last
+    crash declared.class == Dictionary<String, String>
+    var inside = declared.values
+    var paths = inner.keys
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if not inside.contains(root_of(path)) {
+            lift(path, below)
+        }
+        index = index + 1
+    }
+}
+
+func lift(path: String, below: Integer) {
+    var inner = narrowed.last
+    crash inner.class == Dictionary<String, Compiler.Model.Type>
+    var proven = inner[path]
+    crash proven
+    var frame = narrowed[below]
+    frame[path] = proven
+    var inner_stamps = stamps.last
+    crash inner_stamps.class == Dictionary<String, Integer>
+    var frame_stamps = stamps[below]
+    var lifted_stamp = inner_stamps[path]
+    var earlier = frame_stamps[path]
+    if earlier.class == Integer and lifted_stamp.class == Integer and earlier < lifted_stamp {
+        lifted_stamp = earlier
+    }
+    if lifted_stamp.class == Integer {
+        frame_stamps[path] = lifted_stamp
+    }
+    var inner_checks = checks.last
+    crash inner_checks.class == Dictionary<String, String>
+    var frame_checks = checks[below]
+    var check = inner_checks[path]
+    if check.class == String {
+        frame_checks[path] = check
+    } else {
+        frame_checks.remove_at(path)
+    }
+}
+
+func root_of(path: String): String {
+    var before_a_dot = path.split(".").first
+    crash before_a_dot.class == String
+    var root = before_a_dot.split("[").first
+    crash root.class == String
+    return root
 }
 
 func declare(name: String, declared_type: Model.Type): String {

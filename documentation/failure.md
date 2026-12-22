@@ -94,6 +94,10 @@ so `if count` on an `Integer?` holding `0` skips its block, and `crash keys[inde
 `value.class == T`: `crash keys[index].class == Double` passes on `0.0`, `if count.class == Integer` runs on `0`, and both narrow
 the same way. `fallback flag` and `crash flag` on a `Boolean?` pass only when the flag is there and `true`.
 
+After an `if`, with or without its `else`, a value is what every way that reaches the next line proved it to be, a
+way that returns or halts left out: `if name.class == Null { name = "none" }` leaves `name` a `String`, and so does
+an assignment proven again inside the block ([proofs.md](proofs.md#a-proof-made-on-every-way-holds-after-the-if)).
+
 `fallback value and other_condition` narrows too, and `other_condition` already sees the narrowed type. Each side of
 an `and` narrows on its own, for `fallback`, `crash` and `if` alike, since each is known true when the whole is:
 `crash names[position] and ages[position]` proves both elements, exactly as two `crash` lines would.

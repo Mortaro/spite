@@ -22,6 +22,12 @@ func open_a_block(line: Integer): OpenedBlock {
     return opened
 }
 
+# ../../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if
+func closed_branch(opened: OpenedBlock): HighIntermediaryRepresentation.Statements.Block {
+    state.context.scope.lift_the_branch()
+    return closed_block(opened)
+}
+
 func closed_block(opened: OpenedBlock): HighIntermediaryRepresentation.Statements.Block {
     state.context.scope.leave()
     var made = HighIntermediaryRepresentation.Statements.Block(opened.line)
@@ -122,6 +128,26 @@ func narrowed_block_of(
     types: List<Model.Type>,
     check: String,
 ): HighIntermediaryRepresentation.Statements.Block {
+    return narrowed_body_of(written, paths, types, check, false)
+}
+
+# ../../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if
+func narrowed_branch_of(
+    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    paths: List<String>,
+    types: List<Model.Type>,
+    check: String,
+): HighIntermediaryRepresentation.Statements.Block {
+    return narrowed_body_of(written, paths, types, check, true)
+}
+
+func narrowed_body_of(
+    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    paths: List<String>,
+    types: List<Model.Type>,
+    check: String,
+    lifts_its_proofs: Boolean,
+): HighIntermediaryRepresentation.Statements.Block {
     crash written
     var outer = state.built
     state.built = List<Compiler.Statement>()
@@ -132,6 +158,9 @@ func narrowed_block_of(
     note_one_check(paths, check)
     var log_start = state.context.logged_calls.count
     build_all(written.statements)
+    if lifts_its_proofs {
+        state.context.scope.lift_the_branch()
+    }
     state.context.scope.leave()
     var made = HighIntermediaryRepresentation.Statements.Block(written.line)
     made.statements = state.built
@@ -1153,9 +1182,7 @@ func built_up_to_its_else_if(
     var types = state.facts_types
     var check = checking_text("if", written, statement.line)
     state.condition_start = condition_start
-    if statement.else_branch {
-        state.context.scope.hold_the_narrowings()
-    }
+    state.context.scope.hold_the_narrowings()
     var then_start = state.context.logged_calls.count
     var copies = ClassTestCopies(state)
     var then_branch = copies.then_branch_of(statement, paths, types, check)
@@ -1172,6 +1199,8 @@ func built_up_to_its_else_if(
     var else_branch: HighIntermediaryRepresentation.Statements.Block? = null
     if statement.else_branch {
         else_branch = ifs.other_branch_of(statement, then_start, then_branch)
+    } else {
+        ifs.join_the_skipped_way(statement, then_start, then_branch, written_condition)
     }
     var made = HighIntermediaryRepresentation.Statements.If(
         condition,

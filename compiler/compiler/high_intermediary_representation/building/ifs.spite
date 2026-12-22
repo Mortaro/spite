@@ -57,7 +57,7 @@ func close_an_else_if(link: ElseIfLink) {
     var statements = Statements(state)
     state.context.block_statements = link.statements.written
     statements.close_the_statements(link.statements)
-    var else_branch = statements.closed_block(link.block)
+    var else_branch = statements.closed_branch(link.block)
     close_the_other_branch(link.then_branch, else_branch)
     var made = HighIntermediaryRepresentation.Statements.If(
         link.condition,
@@ -81,9 +81,29 @@ func other_branch_of(
     var block = statements.open_a_block(statement.else_branch.line)
     narrow_by_the_denied_condition(statement)
     statements.build_all(statement.else_branch.statements)
-    var made = statements.closed_block(block)
+    var made = statements.closed_branch(block)
     close_the_other_branch(then_branch, made)
     return made
+}
+
+# ../../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if
+func join_the_skipped_way(
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    then_start: Integer,
+    then_branch: HighIntermediaryRepresentation.Statements.Block,
+    written_condition: String,
+) {
+    var statements = Statements(state)
+    if state.endings.always_leaves(then_branch) {
+        state.context.scope.let_go_of_the_narrowings(false)
+        return
+    }
+    open_the_other_branch(statement, then_start)
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.stamp_the_facts_before_a_call()
+    statements.note_one_check(state.facts_paths, "the 'if {written_condition}' on line {statement.line} when it is false")
+    var skipped = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    close_the_other_branch(then_branch, skipped)
 }
 
 func open_the_other_branch(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, then_start: Integer) {
