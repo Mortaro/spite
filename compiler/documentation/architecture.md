@@ -1096,7 +1096,8 @@ agent publishes a release; only Mortaro does (D1761).
 A step holds no error text. When it finds something to judge (a folder name, a token it cannot read, a parsed
 file), it hands it to the validator of that rule at once. The validator answers fine or a mistake, and the step
 or entry that called it tells a mistake through `Diagnostics.Failure` right after the call. A mistake with one fix is fixed before it is told: the layer's fix rule changes the tree
-first (below).
+first (below). The fixed files are written when the check ends, and a check that goes on building writes them only
+then, never from inside the build, so a restart for the fixes holds nothing the build made.
 
 Reading a file judges nothing (D1975). The lexer reads every mark as a token of its own and keeps what starts no token
 (a character with no token, a text, symbol or hole that never closes, a `$` with no name) as an
