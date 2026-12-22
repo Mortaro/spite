@@ -139,7 +139,7 @@ the standard library. That gives three places a class can come from:
 
 - **The program.** The entry class is the root, and every other class of the program is nested in it: `game/ui/ui.spite` is `Game.Ui`.
   You never have to write `Game.` inside the program.
-- **A loaded folder** is a root of its own: `kal/physics.spite` is `Kal.Physics` ([packages.md](packages.md)).
+- **A loaded folder** is a root of its own: `weather/forecast.spite` is `Weather.Forecast` ([packages.md](packages.md)).
 - **The standard library**, whose classes are all nested in `Spite`. It comes last, so a class of yours called `String` hides the
   library's, which is then written `Spite.String`. It never changes the library's. To do that,
   [reopen it](#reopening-a-class).

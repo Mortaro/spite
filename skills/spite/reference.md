@@ -125,7 +125,7 @@ and refuses when `../spite/` already holds a file of that name, when other progr
 beside `repo/game/spite/`). Several programs in one folder share the `spite/` beside them; a package reopens the
 library from a `spite/` beside its own folder, which it loads. A call the library's class lacks while a root file is
 named like it says to move that file to `../spite/`. Every loaded folder is a root class
-named after it: `kal/kal.spite` is `Kal` and `kal/physics.spite` `Kal.Physics`, and a loaded `package/` without
+named after it: `weather/weather.spite` is `Weather` and `weather/forecast.spite` `Weather.Forecast`, and a loaded `package/` without
 `package.spite` gets an implied plain class `Package`, so `package/engine/renderer.spite` is `Package.Engine.Renderer`,
 written `Engine.Renderer` where nothing nearer has `Engine`; a repository's source folder named like it (`framework/framework/ui/text_field.spite`, loaded as `framework`) is written and named `Framework.Ui.TextField`, in `name_with_outer_classes`, test names and errors too; the standard library's folders make no root class. Nesting is naming only: a nested class holds
 no object of its outer class, reads none of its attributes, and privacy is unchanged. Inside a class, every class
@@ -1517,6 +1517,39 @@ its read is the error everywhere.
 
 ## Built in classes
 
+Each class has a page with every function of it. What follows the table is only what goes wrong most often without it.
+
+| Page | Classes |
+|---|---|
+| [text.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/text.md) | `String`, `Rune` |
+| [numbers.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/numbers.md) | every number class, `Boolean` |
+| [list.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/list.md) | `List`, `ListChange` |
+| [dictionary.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/dictionary.md) | `Dictionary`, `DictionaryChange` |
+| [range.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/range.md) | `Range` |
+| [observer.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/observer.md) | `Observer` |
+| [json.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/json.md) | `Json` |
+| [time.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/time.md) | `Clock`, `Instant`, `Duration`, `Period`, `Date`, `Time`, `DateTime`, `TimeZone`, `TimeZones` |
+| [random.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/random.md) | `Random`, `Random.Bag` |
+| [console.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md) | `Console`, `Console.Styled`, `Console.Look` |
+| [program.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/program.md) | `Program`, `Environment`, `Build`, `Reload` |
+| [files.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md) | `File`, `Path`, `Directory`, `LockedFile`, `FileSystemWatcher` (which files changed), `Volume`, `GitPath` |
+| [processes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md) | `Process` |
+| [network.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md) | `IpAddress`, `Tcp`, `Udp`, `Tls` |
+| [web.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/web.md) | `Http`, `WebSocket` |
+| [window.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md) | `Window` |
+| [bytes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/bytes.md) | `Buffer`, `Base64` |
+| [compression.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/compression.md) | `Gzip`, `Zlib`, `Deflate` |
+| [cryptography.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/cryptography.md) | `Cryptography.Sha256`, `.SecureRandom`, `.Argon2` |
+| [testing.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/testing.md) | `Test`, `Benchmark` |
+| [vectors.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/vectors.md) | `Vector2`, `Vector3`, `Vector4`, `Radians`, `Degrees` |
+| [matrices.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/matrices.md) | `Matrix3`, `Matrix4`, `Quaternion` |
+| [shapes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/shapes.md) | `Ray`, `RayHit`, `AxisAlignedBox`, `Plane`, `Frustum` |
+| [color.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/color.md) | `Color` |
+| [curves_and_noise.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/curves_and_noise.md) | `Easing`, `CubicBezier`, `Noise` |
+| [tree.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/tree.md) | `TreeNode` |
+| [reflection.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/reflection.md) | `Class`, `Attribute`, `Function`, their declarations, `Call`, `CallDeclaration`, `Enum`, `Union`, `Type` |
+| [foreign_libraries.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/foreign_libraries.md) | `DynamicLibrary`, its C classes, `ForeignCallback` |
+
 `Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its text, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its text, `String(from: X)`, so
 a class prints once the program's `spite/string.spite` declares `func String(from: Game.Monster): String`, and `debug` shows any value's state, a class as
 `Name { attribute: value }`, through reflection), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
@@ -1660,7 +1693,7 @@ converts to one and back: `var json: Json = order` (the compiler writes `Json(fr
 declaration order, a list as an array, an enum as its name, every number as a `Double`, a union as the member it
 holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
-JSON; an attribute is filled past its setter, so check after the read what a setter would check; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
+JSON; an attribute whose class writes a setter for it is filled through that setter, in the order the attributes are declared, so write the setter to keep a wrong value from outside within limits, never to crash on it; one whose key is missing keeps its default with no setter run; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
 dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain

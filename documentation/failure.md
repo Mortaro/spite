@@ -88,7 +88,7 @@ func find_monster(missing: Boolean): Monster? {
 
 func find_name(missing: Boolean): String? {
     fallback not missing
-    return "kal"
+    return "ada"
 }
 
 func report_health() {
@@ -105,7 +105,7 @@ func report_health() {
 ```output
 health 30
 done
-found kal
+found ada
 ```
 
 **`0`, `""` and an empty list count as false** in all of these. To ask only whether a value is there, ask for its class: `fallback
