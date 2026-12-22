@@ -402,6 +402,7 @@ couldn't, each with a link to the line and the reason:
 | Singletons other threads reach | which lock each one has, or why it needs none | |
 | Lookups that walk their parents | `find_first_parent` calls whose [distance isn't always the same](optimizations.md#a-lookup-at-one-distance-reads-its-parents) | |
 | Setter calls in loops of writes | whether the setter's calls run [once after the loop](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes) or for each write | |
+| Neighbouring numbers computed in pairs | the functions where [two `Float`s side by side](optimizations.md#two-neighbouring-numbers-are-computed-at-once) share their instructions, with how many that saves | |
 | Drop places | where each value is let go | |
 
 With `--validate-unreached` alone the report takes no longer than the check, but the loops, singletons and drop places are only known to a

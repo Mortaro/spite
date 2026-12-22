@@ -28,6 +28,10 @@ func emit(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithme
         decimals.decimal_into(working, arithmetic.left, is_double)
     }
     var source = decimals.decimal_register_of(arithmetic.right, 1, is_double)
-    encoder.scalar_operation(code, working, source, is_double)
+    if arithmetic.is_packed {
+        encoder.packed_operation(code, working, source)
+    } else {
+        encoder.scalar_operation(code, working, source, is_double)
+    }
     decimals.decimal_from(arithmetic.target, working, is_double)
 }

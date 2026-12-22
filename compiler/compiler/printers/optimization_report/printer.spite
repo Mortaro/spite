@@ -16,6 +16,7 @@ var singletons = Section("Singletons other threads reach")
 var fixpoint_loops = Section("Fixed-point loops that run every pass")
 var lookups = Section("Lookups that walk their parents")
 var setter_loops = Section("Setter calls in loops of writes")
+var packed_pairs = Section("Neighbouring numbers computed in pairs")
 var drops = Section("Drop places")
 var is_lowered = false
 var source_lines = Dictionary<String, List<String>>()
@@ -82,6 +83,7 @@ func text(): String {
     add_a_section(written, fixpoint_loops)
     add_a_section(written, lookups)
     add_a_section(written, setter_loops)
+    add_a_section(written, packed_pairs)
     add_the_drop_places(written)
     written.append("")
     var report = written.join("\n")
@@ -93,6 +95,29 @@ func take_the_drops(low: LowIntermediaryRepresentation.LoweredProgram) {
     is_lowered = true
     var places = DropPlaces(low)
     places.sites.each(add_a_drop_place)
+    low.lowered_functions.each(add_the_pairs)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func add_the_pairs(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback function.packed_pairs > 0 and function.has_a_written_place
+    var parts = function.place.split("\t")
+    var head = parts[0]
+    var owner = parts[1]
+    var name = parts[2]
+    crash head.class == String
+    fallback owner.class == String and name.class == String
+    var colon = head.last_index_of(":")
+    fallback colon.class == Integer
+    var path = head.slice(0, colon)
+    crash path.class == String
+    fallback is_the_programs(path, owner)
+    var line_text = head.slice(colon + 1, head.length)
+    crash line_text.class == String
+    var line: Integer? = line_text
+    fallback line.class == Integer
+    var counted = "{function.packed_pairs} pairs of neighbouring numbers are computed at once"
+    packed_pairs.add(path, line, "`{owner}.{name}`: {counted}, {function.saved_by_pairs} instructions fewer")
 }
 
 func add_a_drop_place(site: LowIntermediaryRepresentation.DropSite) {

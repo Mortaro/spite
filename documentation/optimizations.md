@@ -1582,6 +1582,24 @@ the compiler proves that no addition rounds: every term is a multiple of one pow
 and the total the loop starts with is such a multiple too. A term that may round (a division, a square root, a decimal
 read from a file) keeps the loop's order, so the answer is always the same to the last bit.
 
+### Two neighbouring numbers are computed at once
+
+Outside such a loop, two `Float` attributes that lie side by side in an object and get the same calculation share their
+instructions:
+
+```spite
+func move(speed: Spot, time: Float) {
+    across = across + speed.across * time
+    along = along + speed.along * time
+}
+```
+
+`across` and `along` are read, multiplied, added and written together. It works for any class: a `Vector3`'s `x` and `y`,
+the columns of a `Matrix4`, or a class of your own whose first two attributes are `Float`s. Only sums, differences,
+products and quotients are paired, and only where it saves instructions. `--optimization-report` lists the functions it
+changed under "Neighbouring numbers computed in pairs". What you can observe: only time. Every number is the same to the
+last bit.
+
 ### An `if` that only adds or picks a value has no branch
 
 An `if` with no `else` whose body only adds to a running number, or sets a variable to a value, is run without a
