@@ -79,12 +79,10 @@ picks, every lookup answers what yours would.
 This is why you should not shape a class for speed. Group fields by what they mean; the compiler groups them by
 how they are used.
 
-## No runtime, so it runs anywhere
+## No runtime beside your program
 
 All of that happens while compiling. Nothing ships beside your program to do it while it runs: no scheduler, no
-collector, no interpreter, no registry. That is what lets one language reach from an operating system kernel to a
-web page: a microcontroller with a few kilobytes has no room for a runtime, and a WebAssembly module downloaded
-with a page should not carry one. A program that uses no threads has no thread code in it; a program that never
+collector, no interpreter, no registry. A program that uses no threads has no thread code in it; a program that never
 waits has no waiting machinery. Where only the run can know something (how long a list read from a file is), the
 compiler may leave one choice to the run, a branch between two forms it compiled, and
 [Optimisations](optimizations.md) says so wherever it does.

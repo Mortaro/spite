@@ -14,8 +14,7 @@ size and speed so that a person can read it, and nobody reads the messages two p
 that every message describes itself, and that is only needed when the reader is unknown. Here it is not. Two Spite programs compile from
 the same source, so both ends already know every type and nothing has to describe itself; the bytes are about a
 quarter the size of the JSON, more than ten times faster to write and twenty-five times faster to read
-([measured below](#how-fast-and-how-small)). JSON is for talking to systems that are not Spite
-([The wire format](targets.md#the-wire-format)).
+([measured below](#how-fast-and-how-small)). JSON is for talking to systems that are not Spite.
 
 ## Write and read a class
 
@@ -698,10 +697,8 @@ from the new source, since nothing in the bytes says which class they are or wha
 
 - **No header, no keys, no padding.** The bytes are the value and nothing else, so values can follow each other in
   one buffer and a program frames them however its transport needs.
-- **Little-endian everywhere.** It is the order of every machine Spite compiles for (x86-64, ARM64 and
-  WebAssembly), so a number is one store and one load with no swapping. The format is little-endian whatever
-  orders the rest of the buffer holds (a `Buffer` has no reading position for it to move); a big-endian target
-  would swap each number's bytes, and the format would not change.
+- **Little-endian everywhere.** It is the order of the machines Spite compiles for (x86-64), so a number is one store and one load with no swapping. The format is little-endian whatever
+  orders the rest of the buffer holds (a `Buffer` has no reading position for it to move).
 - **Reading never trusts a count.** A text length or an element count larger than the bytes left fails the read
   before anything is allocated, so a corrupt or hostile buffer cannot make a reader allocate gigabytes.
 

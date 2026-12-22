@@ -142,9 +142,6 @@ with a link to the next.
 26. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
     not apply, so you know when to write the check yourself.
 
-[targets.md](documentation/targets.md) is outside this order: it records what is decided about other targets, the web,
-isomorphic classes and the wire format, which the compiler does not build yet.
-
 ## About these pages
 
 Every titled Spite program on these pages is built by the runner of

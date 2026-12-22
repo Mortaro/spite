@@ -89,7 +89,7 @@ leave to an expert, or to nobody:
   are in the executable only when the program reads them, and identical generated functions are folded into one.
 
 Every one of them, with what it costs when it cannot apply and a program that shows it, is in
-[docs/optimizations.md](optimizations.md), and each has a benchmark against plain and hand-tuned C.
+[optimizations.md](optimizations.md), and each has a benchmark against plain and hand-tuned C.
 
 **The proof, measured.** Every benchmark is one program written three ways: plainly in Spite, plainly in C the way
 a C programmer would (naive C), and in C tuned by hand (expert C). Each result is how long Spite takes to do the
@@ -124,7 +124,7 @@ cost of software can be moved out of the people and the machines that write and 
   change to any source. The knowledge of every moron who finds a faster way adds up in one place, and every user
   gets the sum of it.
 - **Knowledge that outlives its backend.** Every optimisation is written down with an example program in
-  [docs/optimizations.md](optimizations.md), and every proof the compiler makes in [docs/proofs.md](proofs.md),
+  [optimizations.md](optimizations.md), and every proof the compiler makes in [proofs.md](proofs.md),
   as the specification another backend is rebuilt from. Nothing the research finds is lost when the code generator
   changes.
 - **Research in the open, measured.** Every decision is in the [decision log](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), with its date, who made
@@ -190,14 +190,14 @@ var msg = "hello"
 
 The same goes for a local that is never read, an attribute nothing reads, a check that proves what is already
 proven, and dozens of habits from other languages (`&&`, `for`, `++`, `new`, `self.`, `import`, `value == null`),
-each with the Spite form in the message ([docs/style.md](style.md)).
+each with the Spite form in the message ([style.md](style.md)).
 
 ## Nothing fails silently
 
 Anything that can go wrong silently is a bug in Spite. There are no exceptions, and a failure has three outcomes
 and no others: a compile error when the compiler can know, `fallback` when a missing answer is fine, and `crash`
 when it is a developer mistake. A value that may be absent is a `T?`, and using it without checking is a compile
-error; the compiler tracks the proof, so a value it has proven is never checked again ([docs/proofs.md](proofs.md)).
+error; the compiler tracks the proof, so a value it has proven is never checked again ([proofs.md](proofs.md)).
 A `fallback` that would answer a default a caller cannot tell from a real answer is an error too. A crash carries no
 prose message: it names the file and line, and shows the values there.
 
@@ -206,7 +206,7 @@ spite: the program stopped at crash_report/crash_report.spite:17 in CrashReport.
 ```
 
 Even a fault inside a foreign C library prints where it happened and the Spite line that called it
-([docs/failure.md](failure.md#nothing-fails-silently)).
+([failure.md](failure.md#nothing-fails-silently)).
 
 ## What Spite refuses
 
@@ -253,7 +253,7 @@ fixed: this 'while' walked every element of 'monsters' only to add up 'health'; 
 Classes are ordinary objects too: every class is an instance of `Class`, so `Monster.attributes.each(show)`
 walks every attribute of `Monster`, and a library can write a function once for every attribute of a class. The
 compiler unrolls the walk while compiling, and each call becomes an ordinary typed function. Nothing is looked up
-while the program runs ([docs/metaprogramming.md](metaprogramming.md)).
+while the program runs ([metaprogramming.md](metaprogramming.md)).
 
 ## Your architecture, proven by the compiler
 
@@ -279,7 +279,7 @@ game.spite:10: error: 'crash component.is_fixed_size' always halts: its conditio
 The error names the rule and the class that broke it, and it costs nothing at run time. A framework can hold you to
 "a component holds data only", "a system's functions end in its phase", "a link holds only an entity" or "no
 sentinel values" the same way, with a class's functions, a function's arguments, an attribute's class and the
-other questions in [docs/metaprogramming.md](metaprogramming.md). Your architecture stops being a convention
+other questions in [metaprogramming.md](metaprogramming.md). Your architecture stops being a convention
 people forget and becomes something the compiler proves, which matters twice over when morons, human or AI, write
 most of the code.
 
@@ -294,7 +294,7 @@ Nothing is left to get wrong by hand either. An item read from a list is the ite
 after the list grows as you like, wherever the compiler chose to store it. Two objects that hold each other
 are freed together: a parent that owns its children and a child that knows its parent are plain references, and
 the compiler decides which one of the cycle holds no count, and decides what runs at once
-([docs/concurrency.md](concurrency.md)): there is no form to ask for threads.
+([concurrency.md](concurrency.md)): there is no form to ask for threads.
 
 ## Its own compiler, and fast builds
 
@@ -302,7 +302,7 @@ The compiler is written in Spite and builds itself. It writes machine code direc
 program needs no C compiler, linker or toolchain beside it, and a build is one program doing one job from source to
 executable. Compilation speed and live reload matter more than anything else in the toolchain: `--check` lists
 the errors without building, and `--hot-reload` swaps changed functions into a running program.
-[docs/compiler.md](compiler.md)
+[compiler.md](compiler.md)
 
 ## A running program that answers questions
 
@@ -310,7 +310,7 @@ Run a program with `--hot-reload --repl-port=4000` and it keeps running while yo
 functions whose code changed are swapped in, and every object keeps its state. Ask it anything in Spite
 (`World().player.health`, `Monster.attributes`), as a line compiled into the running program. Every answer is one
 line of JSON, so a script or a model can drive it as easily as a person
-([docs/repl.md](repl.md)).
+([repl.md](repl.md)).
 
 ## Written by AI, decided by a person
 
@@ -363,8 +363,8 @@ habits from other languages the compiler rejects.
 ## Optimisations belong to the compiler
 
 Because the compiler owns the whole path from source to machine code, every optimisation lives in Spite's own
-compiler, and each one is written down with an example in [docs/optimizations.md](optimizations.md). A new backend
-for another system starts from that page and from [docs/proofs.md](proofs.md), and the specification programs
+compiler, and each one is written down with an example in [optimizations.md](optimizations.md). A new backend
+for another system starts from that page and from [proofs.md](proofs.md), and the specification programs
 say what it must pass. The compiler compiles itself.
 
 ## Questions
@@ -376,7 +376,7 @@ been measured.
 
 **How fast does it compile?** The compiler writes machine code itself, with no C compiler to wait for, and compiles
 itself. Compile times are not quoted here until they are measured on the compiler as it is now.
-[docs/compiler.md](compiler.md)
+[compiler.md](compiler.md)
 
 **Is it production-ready?** No. The language changes daily (thousands of recorded decisions since
 2026-09-19), and syntax still changes when a decision calls for it. The compiler is real and compiles itself, but
@@ -385,47 +385,47 @@ treat Spite as an experiment. [DECISIONS.md](https://github.com/mortaro/spite/bl
 **Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
 A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a
 self-contained shared object with Spite's own loader; hot reload and the REPL are not built for it yet
-([compiler.md](compiler.md#linux-builds)). Other systems and the web are planned. [docs/targets.md](targets.md)
+([compiler.md](compiler.md#linux-builds)).
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
-that writes the executable itself. [docs/getting_started.md](getting_started.md)
+that writes the executable itself. [getting_started.md](getting_started.md)
 
 **Can it call C, and can C call it?** Yes and yes: `DynamicLibrary` opens a library and each exported function it uses is declared once in its `functions`, with
 no binding file, and `ForeignCallback` hands C a Spite function to call back. The same goes for C++, Rust, Zig and
-Go libraries, through the C ABI they export. [docs/foreign_libraries.md](foreign_libraries.md)
+Go libraries, through the C ABI they export. [foreign_libraries.md](foreign_libraries.md)
 
 **Where are the packages?** You don't need a big ecosystem on day one: any mature library with a C ABI is one
 binding away, and it reads like Spite. A binding is a small class that wraps the library so only Spite names,
 Spite enums and objects come out of it.
-[docs/foreign_libraries.md](foreign_libraries.md#a-binding-speaks-spite)
+[foreign_libraries.md](foreign_libraries.md#a-binding-speaks-spite)
 
 **How do I test?** A test is a function that `crash`es when a fact is wrong, and a test program beside the project
 runs them with `Test(Folder).run()`, which builds each test class with its constructor as the setup and runs
 every test on its own. There is no framework and no assertion prose: a test stops at its first broken fact, so
 failures never cascade, and the report points at the line and shows the values there, which an AI reads directly. Whatever the compiler can prove is a compile error instead of a test.
-[docs/testing.md](testing.md)
+[testing.md](testing.md)
 
 **How is memory managed, and is it safe?** Reference counting, no garbage collector and no pause. Absence is a `T?`
-you must check, a read past the end of a list answers nothing instead of reading memory, and a fault prints where it happened. Two objects holding each other, a parent and its children, are freed together. [docs/memory.md](memory.md)
+you must check, a read past the end of a list answers nothing instead of reading memory, and a fault prints where it happened. Two objects holding each other, a parent and its children, are freed together. [memory.md](memory.md)
 
 **How do errors work without exceptions?** A compile error, `fallback` (the function answers "nothing"), or `crash`
-(the program halts and shows the line and the values). [docs/failure.md](failure.md)
+(the program halts and shows the line and the values). [failure.md](failure.md)
 
 **What does concurrency look like?** Nothing: the compiler runs independent calls at once, splits loops across
 the cores and lets a frame go on while a call waits, with no `async`, no handle and no form to ask for it. Built on
 Windows.
-[docs/concurrency.md](concurrency.md)
+[concurrency.md](concurrency.md)
 
 **What tooling is there?** The compiler is the formatter and linter; a REPL of Spite lines and live reload come
 with it; `--debug-memory` counts every allocation. No language server or editor highlighting yet.
-[docs/repl.md](repl.md)
+[repl.md](repl.md)
 
 **Is there a package manager?** No, by design: a dependency is a git URL pinned to a commit in a `load` line, and
-the ordinary compile fetches it. No registry, manifest or lockfile. [docs/packages.md](packages.md)
+the ordinary compile fetches it. No registry, manifest or lockfile. [packages.md](packages.md)
 
 **How big is the standard library?** Over a hundred files, all of them Spite: text, lists, dictionaries, files,
 folders, processes, sockets, HTTP, JSON and binary, time and time zones, game maths, hashing and compression.
-[docs/standard_library.md](standard_library.md)
+[standard_library.md](standard_library.md)
 
 **Games, servers, command-line tools?** All three: the standard library has game maths, sockets and an
 HTTP server, the compiler lays lists out inline where that is faster, and the compiler itself is a command-line

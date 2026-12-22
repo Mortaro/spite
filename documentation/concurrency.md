@@ -148,8 +148,7 @@ compiler writes while compiling. Every function that can reach a wait is compile
 version: its locals and parameters live in a small frame on the heap instead of on the stack, and every wait
 inside it is a numbered point the function can return from and later jump back to. Starting the work makes that
 frame and runs it to its first wait; when the wait is over, the program's event loop runs it again from where it
-stopped. There is no stack per piece of work, no stack switching and nothing to ship that a WebAssembly build
-could not carry:
+stopped. There is no stack per piece of work, no stack switching and no runtime to ship:
 
 | The program writes | While it waits |
 |---|---|
@@ -403,7 +402,7 @@ nothing carries none of it; the compiler's side of each is on
 | has calls in a row or a loop in bands that the compiler runs at once | the thread pool, one start per call or band handed to it and a small, fixed number of allocations |
 | is built with `--repl`, `--repl-port` or `--hot-reload` | the scheduler, and one check-point call at the end of every pass of every loop of its own code; nothing of either in any other build |
 
-What is never there: a stack per piece of work, a stack switch, a runtime that a WebAssembly build could not carry.
+What is never there: a stack per piece of work, a stack switch, a runtime.
 
 ---
 
