@@ -839,8 +839,8 @@ stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server
 `stop` as well. The executable is written before the program's first line; the digests, the manifest and the kept
 build come right after it, while the program runs, and the server writes `<program>.development_start_kept` once
 they are on disk. A program that ends sooner (a short one ends in a second) has the watcher wait for that file, for
-as long as the server still runs and two minutes at most, so even a short run leaves a kept build; the server only
-finishes writing, it answers nothing more. A run ended before that leaves only what it finished; the next run starts
+as long as the start's own compiler runs (until `development_start_ended`) and two minutes at most, so even a short
+run leaves a kept build; the server only finishes writing, it answers nothing more. A run ended before that leaves only what it finished; the next run starts
 the kept build when it is whole on disk and builds again otherwise (`tests/hot_reload_says_why_it_built_again` runs a
 program that ends at once).
 `tests/hot_reload_server_ends_with_a_killed_run` kills the program and its run and counts what is left.
