@@ -323,6 +323,25 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/function_value_reach_flows_there, conformance/function_value_handed_to_a_function_that_calls_it,
   tests/value_call_reaches_functions_taken_later.
 
+### A crash's report changes no proof
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: the report a failed `crash` builds runs only on the way out of the program: it prints and stops, so no
+  read after the call that reached it ever runs. What that report calls and writes (`Spite.Fault`'s own state, the
+  lists its frames walk appends to) is left out of what a call may assign, for drops and ordinary calls alike, in
+  every build, so a program proves the same for Windows and Linux, plain and swapping builds. The `crash`'s
+  condition and the values its report shows are worked out before the test and return, so they still count.
+  The REPL goes on after a crashed line, but it reaches the line through a function value whose `Spite.Session`
+  line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
+  never counted the new code at all.
+- **Buys**: a call that may reach a `crash` (on Linux, every `drop()` of a `DynamicLibrary`, through
+  `_close_library`) no longer undoes every proof of every list: `segments.first` holds across it.
+- **Falls back**: the branch counts as any other when it is not the compiler's report: an `if` that holds no
+  `crash` text, or one that does not end in a stop.
+- **Lives in**: `high_intermediary_representation/assignments.spite` (`only_reports_a_crash`, asked by `read_an_if`).
+- **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash,
+  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof.
+
 ### A drop whose objects stay where they are made runs only there
 
 - **Status**: built (mortaro/spite#908), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
