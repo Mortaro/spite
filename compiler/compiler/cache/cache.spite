@@ -74,7 +74,11 @@ func record_of(early_key: String): Record? {
         aside = file
     }
     fallback opened.class == Buffer
-    return opened
+    var read: Record? = opened
+    if not read {
+        aside = file
+    }
+    return read
 }
 
 # ../../documentation/cache.md#keys
@@ -115,6 +119,14 @@ func write_once(path: String, bytes: Buffer) {
         var removed = written.remove()
         fallback removed
     }
+}
+
+# ../../documentation/cache.md#a-damaged-entry-counts-as-missing
+func put_aside(key: String) {
+    var path = place_of("objects", key)
+    var file_path: Path? = path
+    fallback file_path
+    aside = File(file_path)
 }
 
 # ../../documentation/cache.md

@@ -58,6 +58,10 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 
 - A shape of the tree that gains an attribute gains a line in `cache/file_entry/tree_writing.spite` and in
   `tree_reading.spite`, and the format's version in `cache/file_reading.spite` goes up.
+- A cache entry is outside data: its reader never stops on its bytes. Read counts with `count`, tags and places in a list
+  with `index_below(limit)`, and let `is_whole` decide at the end; a broken reading answers `null` and the entry is put aside.
+- A file the compiler writes and reads back whole (like the reload manifest) is a class converted to `Json` or `Buffer`,
+  not code written by hand.
 - A rule or fix of a file asks about another class or the file's place only through `Symbols.FileQuestions`.
 - A setting that changes what a cached stage answers goes into that stage's key.
 - Nothing kept may hold an absolute path.
