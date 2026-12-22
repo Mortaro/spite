@@ -45,7 +45,8 @@ func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func log_a_blocks_end(block_start: Integer, line: Integer) {
     fallback holds_a_local_with_an_object()
-    var nothing_called = HighIntermediaryRepresentation.Values.WholeNumber(state.context.boolean(), 0, false)
+    var boolean = state.context.boolean()
+    var nothing_called = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
     var statements = Statements(state)
     statements.log_a_value(nothing_called, line)
     var at = state.context.logged_calls.count - 1
@@ -53,9 +54,8 @@ func log_a_blocks_end(block_start: Integer, line: Integer) {
 }
 
 func holds_a_local_with_an_object(): Boolean {
-    var declared = state.context.scope.names.last
-    crash declared.class == Dictionary<String, String>
-    var internal_names = declared.values
+    crash state.context.scope.names.last.class == Dictionary<String, String>
+    var internal_names = state.context.scope.names.last.values
     var index = 0
     while index < internal_names.count {
         var internal_name = internal_names[index]
