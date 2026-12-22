@@ -25,8 +25,8 @@ compiler places it ([memory.md](memory.md#memory-belongs-to-the-compiler)).
 | `Clock()` | `now()` for the wall clock, and elapsed time for measuring | |
 | `Benchmark(work)` | one run of a function, timed | what it answered and a `Duration` |
 
-The zone-less types are spelled `Date`, `Time` and `DateTime`. The `Local` spellings other libraries use are errors that
-name the right one: `LocalDate` is "'LocalDate' is spelled 'Date'", and the same for `LocalTime` and `LocalDateTime`.
+The zone-less types are spelled `Date`, `Time` and `DateTime`. The `Local` spellings other libraries use,
+`LocalDate`, `LocalTime` and `LocalDateTime`, are unknown types here.
 Their parts are attributes: `year`, `month` and `day` of a `Date`; `hour`, `minute`, `second`, `nanosecond` and
 `second_of_day` of a `Time`; `date` and `time` of a `DateTime`. All three compare with `==`, `<` and `>`.
 

@@ -1194,7 +1194,7 @@ where the token at hand does not continue it, it keeps an `AbstractSyntaxTree.Sh
 the token's index) and reads on at the next safe point: the next statement of the same block, or the next
 declaration of the file, past the braces the broken one opened (a `}` closing the block ends the skip). `syntax` is
 handed the tokens and those pieces and finds every mistake: what each piece is (a keyword or reserved word where a
-name goes, a codegen list, a `<<`, an `else` with no `if` ...) and the forms the grammar reads that Spite is not
+name goes, a `<<`, an `else` with no `if` ...) and the forms the grammar reads that Spite is not
 (`this.`, `load(`, a reserved word after a dot). It reports one mistake for each piece's region (the first,
 form or piece), one on each line, none after a `func` met where a value goes (an unclosed brace swallowed the rest),
 one for a run of statements standing in the file, one for every stray `}` there, and none where a keyword it told as
