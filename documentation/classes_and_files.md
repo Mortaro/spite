@@ -317,47 +317,9 @@ count 2
 first name unnamed level 1
 ```
 
-```gdscript title=empty_constructor_error/holder.spite
-var held = 0
-
-func Holder() { }
-```
-```gdscript title=empty_constructor_error/empty_constructor_error.spite entry
-var console = Console()
-
-func EmptyConstructorError() {
-    var holder = Holder()
-    console.print(holder.held)
-}
-```
-
 There is no `new`. A constructor is for setting up: `fallback` isn't allowed in it, and `crash` is how it says that something is a bug
 ([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). An empty constructor is removed by the compiler, unless it takes
 parameters, which is an error:
-
-```gdscript title=team_roster/member.spite
-var name = "unnamed"
-var level = 1
-```
-```gdscript title=team_roster/team_roster.spite entry
-var console = Console()
-
-func TeamRoster() {
-    var members = List<Member>()
-    var first_member = Member()
-    members.append(first_member)
-    var second_member = Member()
-    members.append(second_member)
-    var members_count = members.count
-    console.print("count", members_count)
-    crash members.count == 2
-    console.print("first name", members[0].name, "level", members[0].level)
-}
-```
-```output
-count 2
-first name unnamed level 1
-```
 
 ```gdscript title=empty_constructor_error/holder.spite
 var held = 0

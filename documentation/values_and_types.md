@@ -219,35 +219,9 @@ func WiderFirst() {
 'width * area' is a multiplication in Integer, since arithmetic takes the left side's type, and the right side is a Long, which would be cut to fit: write the Long first ('area * width')
 ```
 
-```gdscript title=constant_overflow/constant_overflow.spite entry error
-var console = Console()
-
-func ConstantOverflow() {
-    var pixels: Long = (65536 - 120) * 65536
-    console.print(pixels)
-}
-```
-```diagnostic
-'(65536 - 120) * 65536' is 4287102976, which does not fit in an Integer, the type its arithmetic is done in, so it would wrap: write the number itself, 4287102976, which is a Long
-```
-
 For `-`, `/` and `%` the order matters, so put the left side into a wider variable first. A number written in the code takes the type it is
 used with, as long as it fits:
 
-```gdscript title=wider_first/wider_first.spite entry error
-var console = Console()
-
-func WiderFirst() {
-    var width = 65536
-    var area: Long = 4294967296
-    var scaled = width * area
-    console.print(scaled)
-}
-```
-```diagnostic
-'width * area' is a multiplication in Integer, since arithmetic takes the left side's type, and the right side is a Long, which would be cut to fit: write the Long first ('area * width')
-```
-
 ```gdscript title=constant_overflow/constant_overflow.spite entry error
 var console = Console()
 
@@ -260,7 +234,8 @@ func ConstantOverflow() {
 '(65536 - 120) * 65536' is 4287102976, which does not fit in an Integer, the type its arithmetic is done in, so it would wrap: write the number itself, 4287102976, which is a Long
 ```
 
-If only one copy of a function is sure to overflow, made for one of the classes it is used with, the check stays and the program stops there instead.
+This is an error only for numbers that you wrote. If the compiler knows a number because it made a copy of the function for one class, as in
+`stage.functions.count * 1000` for each class of a list, the program is built, and stops there when the result doesn't fit.
 
 In a comparison, too, the wider number stands on the left. The compiler turns it around for you.
 
@@ -485,27 +460,6 @@ which it is.
 
 ## `String`
 
-```gdscript title=text_building/text_building.spite entry
-var console = Console()
-
-func TextBuilding() {
-    var line = "count:"
-    var index = 0
-    while index < 3 {
-        line = "{line} {index}"
-        index = index + 1
-    }
-    var before = line
-    line = "{line} done"
-    console.print(before)
-    console.print(line)
-}
-```
-```output
-count: 0 1 2
-count: 0 1 2 done
-```
-
 ```gdscript title=string_basics/string_basics.spite entry
 var console = Console()
 
@@ -590,46 +544,6 @@ func TextBuilding() {
 ```output
 count: 0 1 2
 count: 0 1 2 done
-```
-
-```gdscript title=string_basics/string_basics.spite entry
-var console = Console()
-
-func StringBasics() {
-    var subject = "Spite"
-    var greeting = "Hello, {subject}"
-    console.print(greeting)
-    var greeting_length = greeting.length
-    console.print("length", greeting_length)
-    var upper_case_greeting = greeting.upper_case
-    console.print("upper", upper_case_greeting)
-    var mentions_spite = greeting.contains("Spite")
-    console.print("contains", mentions_spite)
-    var parts = greeting.split(", ")
-    var parts_count = parts.count
-    console.print("parts count", parts_count)
-    var joined_parts = parts.join(" - ")
-    console.print("joined", joined_parts)
-    var age: Integer = "42"
-    console.print("parsed", age)
-    var typed = "not a number"
-    var not_a_number: Integer? = typed
-    if not_a_number.class == Integer {
-        console.print("parsed", not_a_number)
-    } else {
-        console.print("not a number")
-    }
-}
-```
-```output
-Hello, Spite
-length 12
-upper HELLO, SPITE
-contains true
-parts count 2
-joined Hello - Spite
-parsed 42
-not a number
 ```
 
 [standard_library.md](standard_library.md#string) lists all functions of `String`.
