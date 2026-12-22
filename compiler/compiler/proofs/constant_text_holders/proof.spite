@@ -12,12 +12,14 @@ var marked_owner = ""
 var dictionary_owners = List<String>()
 var dictionary_families = List<String>()
 var refused_dictionaries = Dictionary<String, Boolean>()
-var keyed_names = ["get_at", "set_at", "contains", "remove_at"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var keyed_names = [language_names.get_at_name, language_names.set_at_name, language_names.contains_name, library_members.remove_at]
 var compared = List<HighIntermediaryRepresentation.Values.Call>()
 var compared_receivers = List<String>()
 var compared_arguments = List<String>()
-var item_reading_names = ["get_at", "get_first", "get_last", "remove_last", "remove_first", "find"]
-var item_writing_names = ["append", "prepend", "set_at", "insert"]
+var item_reading_names = [language_names.get_at_name, library_members.first, library_members.last, library_members.list_remove_last, library_members.list_remove_first, library_members.find]
+var item_writing_names = [library_members.list_append, library_members.list_prepend, language_names.set_at_name, library_members.list_insert]
 var copying_names = ["copy", "filter", "sort_by", "get_values"]
 var reading_names = [
     "get_count"
@@ -100,7 +102,6 @@ func mark_the_comparisons() {
 
 # ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
 func mark_the_dictionaries() {
-    var library_members = Symbols.LibraryMembers()
     var proven = Dictionary<String, Boolean>()
     var index = 0
     while index < dictionary_owners.count {
@@ -499,7 +500,6 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
 
 # ../../../documentation/proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func note_a_comparison(call: HighIntermediaryRepresentation.Values.Call, receiver: String, given: List<String>) {
-    var language_names = Model.LanguageNames()
     var function = call.function
     fallback function.name == language_names.equals_name and function.owner == "String" and given.count == 1
     fallback is_the_librarys(function)
@@ -555,7 +555,6 @@ func place_of_a_collection_call(
     collection: String,
     given: List<String>,
 ): String {
-    var language_names = Model.LanguageNames()
     var name = call.function.name
     var owner = call.function.owner
     var is_a_dictionary = owner.starts_with("Dictionary_of_")

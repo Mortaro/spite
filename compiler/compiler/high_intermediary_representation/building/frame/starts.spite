@@ -37,7 +37,9 @@ var site_count = 0
 var held = List<String>()
 var held_paths = List<String>()
 var held_lines = List<Integer>()
-var changes = ["insert", "set_at", "remove_at", "remove", "swap", "truncate", "remove_swapping"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var changes = [library_members.list_insert, language_names.set_at_name, library_members.remove_at, library_members.list_remove, library_members.list_swap, library_members.list_truncate, library_members.list_remove_swapping]
 var ignores_the_waits = false
 var studied = List<HighIntermediaryRepresentation.HighFunction>()
 var unreached = List<String>()
@@ -348,7 +350,6 @@ func note_a_loop(body: HighIntermediaryRepresentation.Statements.Block) {
 }
 
 func block_sleeps(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    var library_members = Symbols.LibraryMembers()
     var found_calls = mentions()
     found_calls.gather_block(block)
     var index = 0
@@ -397,7 +398,6 @@ func settle_the_functions_reached_from(first_key: String) {
 }
 
 func note_the_calls_of(key: String) {
-    var library_members = Symbols.LibraryMembers()
     var callees = List<String>()
     var high = bodies[key]
     if high {
@@ -635,7 +635,6 @@ func is_rooted(object: Compiler.Value?): Boolean {
 }
 
 func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    var language_names = Model.LanguageNames()
     fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
     var position = call.arguments[0]
     var is_a_name = position.class == HighIntermediaryRepresentation.Values.LocalRead

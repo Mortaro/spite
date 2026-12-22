@@ -39,7 +39,8 @@ var wordless = Dictionary<String, Boolean>()
 var tags_classes = false
 var placing: ClassPlacing = Packed()
 var never_made = List<String>()
-var protected_names = ["_buffer", "_length", "filled_bytes", "handle", "address", "context", "_function", "_cell"]
+var library_members = Symbols.LibraryMembers()
+var protected_names = [library_members.buffer, library_members.length, library_members.buffer_filled_bytes, library_members.dynamic_library_handle, library_members.foreign_callback_address, library_members.foreign_callback_context, library_members.foreign_callback_function, library_members.foreign_callback_cell]
 
 var _smallest_room = 64
 
@@ -909,7 +910,6 @@ func inline_offset(): Integer {
 }
 
 func holds_texts_whole(): Boolean {
-    var library_members = Symbols.LibraryMembers()
     var language_names = Model.LanguageNames()
     fallback not is_back_held("String") and not is_back_held("Buffer")
     var owner = program.class_named("String")
@@ -933,14 +933,12 @@ func holds_texts_whole(): Boolean {
 }
 
 func text_flag_offset(): Integer {
-    var library_members = Symbols.LibraryMembers()
     var length_at = offsets["String.{library_members.length}"]
     crash length_at.class == Integer
     return length_at + 4
 }
 
 func embedded_flag_offset(): Integer {
-    var library_members = Symbols.LibraryMembers()
     var count_at = offsets["Buffer.{library_members.buffer_filled_bytes}"]
     crash count_at.class == Integer
     return count_at + 4
