@@ -178,7 +178,7 @@ ADA 3 null da d
 | `index_of(text)` | `Integer?` | the byte where `text` first starts; `null` when it is absent |
 | `last_index_of(text)` | `Integer?` | the byte where `text` last starts; `null` when it is absent |
 | `runes()` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
-| `replace(from, to)` | `String` | replaces every occurrence |
+| `replace(from, to)` | `String` | replaces every occurrence; an empty `from` leaves the text as it is |
 | `trimmed`, `upper_case`, `lower_case` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
 | `lines` | `List<String>` | the text split at each line break |
@@ -192,13 +192,14 @@ There is no `to_integer()` or `to_float()`: text becomes a number by its convers
 
 ### Rune
 
-One character is a `Rune`: `text[index]` answers the one that starts at byte `index`, and `rune.unicode` is its
+One character is a `Rune`: `text[index]` answers the one that starts at byte `index` (`null` past the end, inside a
+character, or on bytes that are no UTF-8, such as a program argument or variable from outside), and `rune.unicode` is its
 Unicode number, which is what a font or a parser looks a character up by. `Rune(233)` makes one, and a number outside
 Unicode (below 0, past `1114111`) or a surrogate (`55296` to `57343`, which UTF-8 never holds) halts, since it is no
 character. Its text, `String(from: rune)`, is its character (`var character: String = rune`), so printing a rune or placing it in text, `"[{rune}]"`, writes the
 character; `==` compares the numbers. A text becomes a rune through `Rune(from: String)`, the cast every comparison
-and argument gets: a text of one character is that character's rune, and any other text (empty, or several
-characters) halts, like a cast that cannot fit. So a test of one character is written `letter == "/"` (it compares
+and argument gets: a text of one character is that character's rune, and any other text (empty, several characters,
+or bytes that are no UTF-8) is `null`, like any conversion that can fail, so text from outside never stops a program. So a test of one character is written `letter == "/"` (it compares
 `letter` with the rune of `"/"`), and a `Rune?` such as `text[index]` compares the same way, `false` when it is `null`.
 
 ```gdscript title=rune_members/rune_members.spite entry

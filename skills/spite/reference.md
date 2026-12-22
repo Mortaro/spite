@@ -405,7 +405,7 @@ its read is the error everywhere.
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),
   `Rune(233)` makes one (halting outside Unicode or on a surrogate), `String(from: rune)` its text
   (`var character: String = rune`), which is how it prints and sits in `"[{rune}]"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
-  other text halts), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
+  other text, empty, several characters or bytes that are no UTF-8, is `null`, never a halt), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
 - A `String` is immutable (D4090): no function writes into a text, every member answers a new one. A text is an
   object, so `second = first` names the same one, and `second = "{second}A"` gives `second` a new text, `first`
   unchanged. Build text by assigning the name again: `text = "{text}{piece}"`, `text = text + piece`, one character

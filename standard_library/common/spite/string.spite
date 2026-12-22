@@ -63,6 +63,12 @@ var _three_byte_lead_start = 224
 var _four_byte_lead_start = 240
 var _continuation_start = 128
 var _continuation_room = 64
+var _largest_unicode = 1114111
+var _lowest_surrogate = 55296
+var _highest_surrogate = 57343
+var _smallest_of_two_bytes = 128
+var _smallest_of_three_bytes = 2048
+var _smallest_of_four_bytes = 65536
 var _seconds_per_day: Long = 86400
 var _seconds_per_hour = 3600
 var _largest_integer = 2147483647
@@ -413,9 +419,12 @@ func get_at(index: Integer): Rune? {
     var place = 1
     while place < size {
         var following: Integer = _byte_at(index + place)
+        fallback following >= _continuation_start and following < _continuation_start + _continuation_room
         unicode = unicode * _continuation_room + following - _continuation_start
         place = place + 1
     }
+    fallback unicode >= _smallest_of(size) and unicode <= _largest_unicode
+    fallback unicode < _lowest_surrogate or unicode > _highest_surrogate
     return Rune(unicode)
 }
 
@@ -572,10 +581,9 @@ func runes(): List<Rune> {
         var lead: Integer = _byte_at(index)
         var size = _character_size(lead)
         var rune = get_at(index)
-        if rune {
+        if rune.class == Rune {
             listed.append(rune)
-        }
-        if size < 1 {
+        } else {
             size = 1
         }
         index = index + size
@@ -584,7 +592,9 @@ func runes(): List<Rune> {
 }
 
 func replace(from: String, to: String): String {
-    crash not from.is_empty
+    if from.is_empty {
+        return this
+    }
     var replaced = String()
     var start = 0
     var found = _found_at(from, 0)
@@ -822,6 +832,19 @@ func _append_unsigned_whole(value: UnsignedLong) {
         more = left != 0
     }
     _length = wanted
+}
+
+func _smallest_of(size: Integer): Integer {
+    if size == 2 {
+        return _smallest_of_two_bytes
+    }
+    if size == 3 {
+        return _smallest_of_three_bytes
+    }
+    if size == 4 {
+        return _smallest_of_four_bytes
+    }
+    return 0
 }
 
 func _lead_start(size: Integer): Integer {
