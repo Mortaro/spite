@@ -34,6 +34,8 @@ var fresh_walks = List<AbstractSyntaxTree.Walk>()
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
 var spent = ""
 var whole_uses_threads = false
+var whole_foreign_sites = List<String>()
+var whole_foreign_site_numbers = List<Long>()
 var whole_uses_the_pool = false
 var whole_watches_waits = false
 var whole_gates_crashes = false
@@ -1174,6 +1176,8 @@ func keep_the_routines(whole: LowIntermediaryRepresentation.LoweredProgram) {
     whole_vector_loops = whole.vector_loops
     whole_counts_memory = whole.counts_memory
     whole_counts_in_states = whole.counts_in_states
+    whole_foreign_sites = whole.foreign_sites
+    whole_foreign_site_numbers = whole.foreign_site_numbers
 }
 
 # ../../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
@@ -1228,7 +1232,11 @@ func lowered_alone(
     var lowering = LowIntermediaryRepresentation(high)
     lowering.counts_like_the_running = whole_counts_memory
     lowering.counts_in_states_like_the_running = whole_counts_in_states
+    lowering.kept_foreign_sites = whole_foreign_sites
+    lowering.kept_foreign_site_numbers = whole_foreign_site_numbers
     var low = lowering.run()
+    whole_foreign_sites = low.foreign_sites
+    whole_foreign_site_numbers = low.foreign_site_numbers
     high.built_functions = everything
     low.uses_threads = whole_uses_threads
     low.uses_the_pool = whole_uses_the_pool
