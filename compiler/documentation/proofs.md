@@ -3068,8 +3068,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   step by step" naming the member. Nothing is an error, and the output is the step-by-step output.
 - **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each chain it would fuse;
   it reads the program's assignments itself, the first time a chain has a member function, since `call_assignments`
-  runs later.
-- **Checked by**: tests/fused_chain_changes_its_list.
+  runs later. A compile server asks it again from the assignments it keeps
+  ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
+- **Checked by**: tests/fused_chain_changes_its_list, tests/hot_reload_changes_a_fused_member.
 
 ### Which singletons another thread reaches
 

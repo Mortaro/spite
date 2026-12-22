@@ -13,6 +13,7 @@ var chained_program = HighIntermediaryRepresentation.HighProgram(no_program)
 var walking: HighOptimizationPasses.Rewriting? = null
 var walked_function: Model.FunctionModel? = null
 var kept_chains = List<String>()
+var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var chain_steps = List<String>()
 var chain_functions = List<Model.FunctionModel>()
@@ -31,23 +32,62 @@ var fused_templates = [
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized()
+    start_on(high)
+    var built = high.built_functions.copy()
+    built.each(fuse_the_chains_of)
+    building.build_the_needed()
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func fused_again(
+    high: HighIntermediaryRepresentation.HighProgram,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    start_on(high)
+    proving.read_from(high.assignments)
+    fused_keys = List<String>()
+    var asked = rebuilt.copy()
+    var asked_keys = rebuilt.map(key_of)
+    var index = 0
+    while index < high.built_functions.count() {
+        var function = high.built_functions[index]
+        var key = key_of(function)
+        if high.keys_keeping_a_chain.contains(key) and not asked_keys.contains(key) {
+            asked.append(function)
+        }
+        index = index + 1
+    }
+    high.keys_keeping_a_chain = List<String>()
+    asked.each(fuse_the_chains_of)
+    building.build_the_needed()
+    var changed = asked.filter(is_now_fused)
+    building.last_built.each(changed.append)
+    return changed
+}
+
+func key_of(function: HighIntermediaryRepresentation.HighFunction): String {
+    return function.function.key()
+}
+
+func is_now_fused(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var key = key_of(function)
+    return fused_keys.contains(key)
+}
+
+func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     values = HighIntermediaryRepresentation.Building.Values(context)
     building = HighOptimizationPasses.FunctionBuilding(high)
     chained_program = high
     proving = Proofs.ChainsLeaveTheirList.Proof(high)
+}
+
+func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
     var rewriting = HighOptimizationPasses.Rewriting(this)
     walking = rewriting
-    var built = high.built_functions.copy()
-    var index = 0
-    while index < built.count() {
-        var function = built[index]
-        walked_function = function.function
-        rewriting.rewrite_block(function.body)
-        index = index + 1
-    }
-    building.build_the_needed()
+    walked_function = function.function
+    rewriting.rewrite_block(function.body)
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
@@ -66,6 +106,11 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     call.function = fused
     call.receiver = first
     building.need(fused)
+    crash walked_function
+    var key = walked_function.key()
+    if not fused_keys.contains(key) {
+        fused_keys.append(key)
+    }
 }
 
 func fused_step(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {
@@ -95,6 +140,10 @@ func fused_step(call: HighIntermediaryRepresentation.Values.Call): Model.Functio
 func note_a_chain_kept(first_class: Model.ClassModel) {
     crash walking
     crash walked_function
+    var walked_key = walked_function.key()
+    if not chained_program.keys_keeping_a_chain.contains(walked_key) {
+        chained_program.keys_keeping_a_chain.append(walked_key)
+    }
     fallback walked_function.declaration
     var member = proving.changing_member
     var path = walked_function.declaration.path

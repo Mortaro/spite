@@ -51,6 +51,10 @@ var fresh_typed_tree: AbstractSyntaxTree.Shapes.SourceFile? = null
 var kept_fill_texts = Dictionary<String, String>()
 var reflection_grew = false
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
+var rebuilt_raw_texts = Dictionary<String, String>()
+var rebuilt_plain_texts = Dictionary<String, String>()
+var chained_anew = List<String>()
+var fused_now = List<HighIntermediaryRepresentation.HighFunction>()
 var keeps_the_build = true
 var fillers_as_built = 0
 var checks = SwapChecks(command_line)
@@ -104,6 +108,49 @@ func keep_the_session() {
             var text = symbols.generated_texts[path]
             crash text
             kept_session_text = text
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func note_the_rebuilt_texts(rebuilt: List<HighIntermediaryRepresentation.HighFunction>) {
+    rebuilt_raw_texts = Dictionary<String, String>()
+    rebuilt_plain_texts = Dictionary<String, String>()
+    chained_anew = List<String>()
+    var index = 0
+    while index < rebuilt.count() {
+        var built = rebuilt[index]
+        var key = built.function.key()
+        rebuilt_raw_texts[key] = masked_text(built)
+        rebuilt_plain_texts[key] = plain_text(built)
+        index = index + 1
+    }
+}
+
+func keep_a_rebuilt_text(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key()
+    var raw_text = rebuilt_raw_texts[key]
+    var whole_text = rebuilt_plain_texts[key]
+    fallback raw_text and whole_text and is_the_programs(built)
+    raw_texts[key] = raw_text
+    plain_texts[key] = whole_text
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func fuse_the_chains(rebuilt: List<HighIntermediaryRepresentation.HighFunction>) {
+    var kept_step_by_step = high.keys_keeping_a_chain
+    var fusing = HighOptimizationPasses.FusedChains.Pass()
+    fused_now = fusing.fused_again(high, rebuilt)
+    var index = 0
+    while index < fused_now.count() {
+        var function = fused_now[index]
+        var key = function.function.key()
+        if kept_step_by_step.contains(key) {
+            chained_anew.append(key)
+        }
+        if not rebuilt_raw_texts.contains(key) {
+            rebuilt.append(function)
         }
         index = index + 1
     }
@@ -191,9 +238,10 @@ func changed_once_built(
         var key = built.function.key()
         var before = plain_texts[key]
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
-        var now = plain_text(built)
+        var now = text_as_built(built)
         var runs = runs_in_the_program(key)
-        var is_same = keeps_the_facts and before and runs and not is_changed_defaults and before == now
+        var chains_the_same = not chained_anew.contains(key)
+        var is_same = keeps_the_facts and before and runs and chains_the_same and not is_changed_defaults and before == now
         if not is_same and before and first_lowered_change.is_empty() {
             first_lowered_change = first_changed_line(key, before, now)
         }
@@ -204,6 +252,14 @@ func changed_once_built(
         index = index + 1
     }
     return changed
+}
+
+func text_as_built(built: HighIntermediaryRepresentation.HighFunction): String {
+    var noted = rebuilt_plain_texts[built.function.key()]
+    if noted {
+        return noted
+    }
+    return plain_text(built)
 }
 
 # ../../../documentation/hot_reload.md#a-function-built-the-same-is-not-lowered-again
@@ -360,7 +416,10 @@ func answered(address: String): List<String> {
     }
     studied_again = ""
     studies_spent = ""
-    if not keeps_every_reach(rebuilt) {
+    note_the_rebuilt_texts(rebuilt)
+    if keeps_every_reach(rebuilt) {
+        fuse_the_chains(rebuilt)
+    } else {
         var first_differing = mismatch.split(" ")
         studied_again = first_differing[0]
         crash studied_again
@@ -405,7 +464,8 @@ func answered(address: String): List<String> {
     if fresh_typed_tree {
         kept_trees[typed_path] = fresh_typed_tree
     }
-    rebuilt.each(keep_a_raw_text)
+    rebuilt.each(keep_a_rebuilt_text)
+    refilled.each(keep_a_raw_text)
     return answer
 }
 
@@ -1095,7 +1155,8 @@ func keeps_every_reach(rebuilt: List<HighIntermediaryRepresentation.HighFunction
         if is_changed_defaults {
             before = masked_text(built)
         }
-        var now = masked_text(built)
+        var now = rebuilt_raw_texts[key]
+        crash now
         var is_same = false
         if before {
             is_same = before == now
@@ -1287,6 +1348,9 @@ func keeps_the_program_facts(
     var taken_before = high.assignments.taken_as_values.count()
     var assignments = high.assignments
     assignments.read_again(rebuilt)
+    read_the_fused_again(assignments, rebuilt)
+    mismatch = "{reached} calls, reads, writes or makes other things than before, and its chain makes a class the program never made"
+    fallback high.context.made_classes.count() == made_count
     var assigned = clock.now()
     var started_before = List<String>()
     old_waits.started.each(started_before.append)
@@ -1321,6 +1385,18 @@ func keeps_the_program_facts(
     }
     high.waits = waits
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func read_the_fused_again(
+    assignments: HighIntermediaryRepresentation.Assignments,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+) {
+    var gone = assignments.drops_gone_wide
+    fuse_the_chains(rebuilt)
+    fallback not fused_now.is_empty()
+    assignments.read_again(fused_now)
+    gone.each(assignments.drops_gone_wide.append)
 }
 
 # ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
