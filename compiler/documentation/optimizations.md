@@ -2589,6 +2589,23 @@ func Lists() {
 
 `marks[0] = 1` is `set_at`'s bounds check and store, written in `Lists` with no call.
 
+## Small functions are inlined
+
+A call costs more than the work of a very small function. So the pass `low_optimization_passes/inlining` puts a copy of
+the function where the call was, anywhere in the program:
+
+| The function | Copied up to |
+|---|---|
+| calls nothing, makes nothing and has no loop | 40 instructions |
+| makes an object | 40 |
+| calls something | 24 |
+| was written by the compiler and calls others | 12 |
+| anything else | 24 |
+
+What only stops the program, such as the report of a `crash`, doesn't count. A caller takes no more copies once it holds
+4000 instructions or 64 copies. A crash report still names the function as if it had been called. A build that swaps
+code inlines nothing, since every call has to find [the newest code](hot_reload.md#the-parts).
+
 ## A function called in a loop is inlined into it
 
 A call inside a loop is inlined when the callee is written in the program and holds at most 96 instructions,
