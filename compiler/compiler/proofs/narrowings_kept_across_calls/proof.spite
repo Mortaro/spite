@@ -21,15 +21,15 @@ func check(starting: HighIntermediaryRepresentation.HighProgram) {
 func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     fallback read.copy_line == 0 and not read.is_a_new_check
     assignments.logged_function_key = read.function_key
-    if not read.getter.is_empty {
-        check_a_getter_read(read)
-        return
-    }
     if not read.watched_lists.is_empty {
         check_an_item_read(read)
         return
     }
-    check_the_getters_through_a_type(read)
+    check_the_getters_on_the_path(read)
+    if not read.getter.is_empty {
+        check_a_getter_read(read)
+        return
+    }
     var attributes = writes.attributes_of(read, high.model)
     var index = read.start
     while index < read.loop_end {
@@ -42,19 +42,22 @@ func check_a_read(read: HighIntermediaryRepresentation.NarrowedRead) {
     }
 }
 
-# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
-func check_the_getters_through_a_type(read: HighIntermediaryRepresentation.NarrowedRead) {
-    var found = writes.getters_through_a_type(read, high.model)
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func check_the_getters_on_the_path(read: HighIntermediaryRepresentation.NarrowedRead) {
+    var found = writes.getters_on_the_path(read, high.model)
+    var getters = found.every_getter()
+    var last_getter = read.getter
+    var last_name = read.getter_name
     var index = 0
-    while index < found.getters.count {
-        var getter = found.getters[index]
+    while index < getters.count {
+        var getter = getters[index]
         read.getter = getter.key()
         read.getter_name = found.shown_name_of(getter)
         check_a_getter_read(read)
         index = index + 1
     }
-    read.getter = ""
-    read.getter_name = ""
+    read.getter = last_getter
+    read.getter_name = last_name
 }
 
 # ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads

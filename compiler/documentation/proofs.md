@@ -279,7 +279,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   may change what it answers, so a read of it after the check is refused. One that only reads keeps the proof
   until a call or a write between the check and the read may assign an attribute it reads, followed as in
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change). `if`, `while`, `crash`, `fallback`
-  and `switch` agree, since all narrow the same path.
+  and `switch` agree, since all narrow the same path. Every getter on the path is asked, wherever it stands
+  (`hero.best.life`, where `get_best()` may answer another friend the second time), once: a step the path narrowed by
+  itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
+  fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360).
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
@@ -289,10 +292,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (a write: "this write"; in a loop, at the change, "... inside this loop may assign 'store', which 'get_plain'
   reads, ..."). A read the proof could not see change still tests what the getter answers, and halts, "'thing.plain'
   was proven present, but reading it again answered nothing, since what it reads changed after the check".
-- **Lives in**: `reads.spite` (`note_a_getter_read`), the pass `proofs/narrowings_kept_across_calls`
-  (`check_a_getter_read`), `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
+- **Lives in**: `reads.spite` (`note_a_getter_read`, `note_a_narrowed_read`), `path_getters.spite`, the pass
+  `proofs/narrowings_kept_across_calls` (`check_a_getter_read`, `check_the_getters_on_the_path`),
+  `proofs/proven_checks/kept_copies.spite` (`may_a_getter_on_the_path_change`), `assignments.spite` (`may_have_an_effect`, `attributes_read_by`), and
   `low_intermediary_representation/lowering/conversions.spite` (`missing_words_of`).
-- **Checked by**: tests/getter_that_only_reads_keeps_narrowing, tests/copy_of_a_getter_with_an_effect_is_kept;
+- **Checked by**: tests/getter_that_only_reads_keeps_narrowing, tests/copy_of_a_getter_with_an_effect_is_kept,
+  tests/a_getter_that_only_reads_in_the_middle_of_a_path, tests/a_copy_of_a_path_with_a_changing_getter_is_kept;
+  conformance/a_getter_with_an_effect_in_the_middle_of_a_path,
+  conformance/a_getter_with_an_effect_before_one_that_only_reads,
+  conformance/a_getter_with_an_effect_in_the_middle_of_a_switch,
+  conformance/a_getter_with_an_effect_in_the_middle_of_a_class_test,
+  conformance/a_path_that_begins_with_a_getter_with_an_effect,
   conformance/getter_with_an_effect_after_if, conformance/getter_with_an_effect_after_while,
   conformance/getter_with_an_effect_after_crash, conformance/getter_with_an_effect_after_fallback,
   conformance/getter_with_an_effect_after_switch, conformance/getter_read_after_a_call_that_changes_it,
@@ -309,16 +319,17 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   stores the member: where one answers it with a getter, two reads may differ, so the copy keeps a value and stays. The
   classes a call hands to a function's own copy per class count too, though the `type` itself never holds them.
 - **How**: the classes are known only once the program is built, so the builder narrows the path and records a
-  `NarrowedRead` with its `member_read`, and both proofs ask `Writes.getters_through_a_type`: the one that refuses a read
+  `NarrowedRead` with its `member_read`, and both proofs ask `Writes.getters_on_the_path`: the one that refuses a read
   and the one that lets the fixer rename a copy. So no fix writes a narrowing the build refuses.
 - **Buys**: a `T?` behind a `type` is read with no second name, like any other.
 - **Falls back**: refused, "'fighter.life' calls 'Ghost.get_life' again here, and 'Ghost.get_life' may change what it
   answers, so the check before proves nothing about this read: hold it once with 'var held = fighter.life' and narrow
   'held'". The read still tests what it finds, and halts where a setter of the class stored something else than the
   value assigned.
-- **Lives in**: `building/member_reads.spite` (`read_of`, `note_a_copy_read`), `member_getters.spite`, `writes.spite`
-  (`getters_through_a_type`, `attributes_of`), `proofs/narrowings_kept_across_calls`
-  (`check_the_getters_through_a_type`) and `proofs/proven_checks/kept_copies.spite` (`is_answered_by_a_getter`).
+- **Lives in**: `building/member_reads.spite` (`read_of`, `note_a_copy_read`), `path_getters.spite`, `writes.spite`
+  (`getters_on_the_path`, `attributes_of`), `proofs/narrowings_kept_across_calls`
+  (`check_the_getters_on_the_path`) and `proofs/proven_checks/kept_copies.spite`
+  (`may_a_getter_on_the_path_change`).
 - **Checked by**: tests/a_member_behind_a_type_is_narrowed,
   tests/a_copy_of_what_a_getter_answers_behind_a_type_is_kept; conformance/a_copy_of_a_member_behind_a_type,
   conformance/a_getter_with_an_effect_behind_a_type, conformance/a_write_undoes_what_was_proven_behind_a_type,

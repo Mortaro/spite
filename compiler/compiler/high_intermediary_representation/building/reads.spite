@@ -437,6 +437,7 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
         return value
     }
     if narrowed_type and narrowed_type.kind == 'shape' and holds_one_class(value.value_type) {
+        note_a_read_of_one_class(value, path)
         return held_as_its_class(value)
     }
     if narrowed_type {
@@ -455,6 +456,14 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
 func holds_one_class(value_type: Model.Type): Boolean {
     var present = value_type.present()
     return present.kind == 'object' or present.kind == 'scalar' or present.kind == 'enumeration'
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func note_a_read_of_one_class(value: Compiler.Value, path: String) {
+    fallback value.value_type.is_nullable
+    var present = value.value_type.present()
+    note_a_loop_read(path)
+    note_a_narrowed_read(value, path, present)
 }
 
 # ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
@@ -482,7 +491,9 @@ func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Mo
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
-    fallback start < end or not context.loop_bases.is_empty
+    var getters = HighIntermediaryRepresentation.PathGetters(context.program)
+    getters.gather(value.object)
+    fallback start < end or not context.loop_bases.is_empty or getters.runs_one
     var read = read_since_its_check(path, value.attribute, narrowed_type)
     read.object = value.object
     read.path_value = value

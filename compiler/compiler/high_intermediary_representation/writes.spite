@@ -125,9 +125,14 @@ func gather_a_member(
     gather_the_way_there(call.receiver, model, found)
 }
 
-# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
-func getters_through_a_type(read: NarrowedRead, model: Model.ProgramModel): MemberGetters {
-    var found = MemberGetters(model)
+# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func getters_on_the_path(read: NarrowedRead, model: Model.ProgramModel): PathGetters {
+    var found = PathGetters(model)
+    if read.copy_line != 0 {
+        found.gather(read.path_value)
+        return found
+    }
+    found.stops_at_a_narrowed_step = not read.is_a_new_check
     if read.member_read {
         found.gather(read.member_read)
     } else {

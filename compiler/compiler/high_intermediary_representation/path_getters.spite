@@ -1,23 +1,27 @@
 # ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
 
 var asked = List<Values.ShapeCall>()
-var getters = List<Model.FunctionModel>()
+var getters_behind_a_type = List<Model.FunctionModel>()
+var getters_of_a_class = List<Model.FunctionModel>()
+var stops_at_a_narrowed_step = false
 var model: Model.ProgramModel
 
-func MemberGetters(starting_model: Model.ProgramModel) {
+func PathGetters(starting_model: Model.ProgramModel) {
     model = starting_model
 }
 
-# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func gather(way: Compiler.Value?) {
     fallback way
     if way.class == Values.Conversion {
+        fallback not stops_at_a_narrowed_step or not is_a_narrowed_step(way)
         gather(way.converted)
     }
     if way.class == Values.AttributeRead {
         gather(way.object)
     }
     if way.class == Values.Call {
+        note_a_getter(way)
         gather(way.receiver)
     }
     if way.class == Values.ShapeCall {
@@ -26,6 +30,32 @@ func gather(way: Compiler.Value?) {
     }
 }
 
+# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func is_a_narrowed_step(way: Values.Conversion): Boolean {
+    if way.converted.class == Values.Call and not way.converted.arguments.is_empty {
+        return false
+    }
+    return way.kind == 'present' or way.kind == 'unbox' or way.kind == 'proven' and not way.shown.is_empty
+}
+
+func note_a_getter(call: Values.Call) {
+    var names = Model.AccessorNames()
+    var read_name = names.read_by(call.function.name)
+    fallback call.arguments.is_empty and not read_name.is_empty and not call.function.is_synthetic
+    getters_of_a_class.append(call.function)
+}
+
+func get_runs_one(): Boolean {
+    return not asked.is_empty or not getters_of_a_class.is_empty
+}
+
+func every_getter(): List<Model.FunctionModel> {
+    var every = getters_of_a_class.copy()
+    getters_behind_a_type.each(every.append)
+    return every
+}
+
+# ../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
 func ask_the_fillers(call: Values.ShapeCall) {
     fallback call.arguments.is_empty
     asked.append(call)
@@ -61,7 +91,7 @@ func gather_the_copied_fits(fits: List<String>) {
 func ask(class_key: String, call: Values.ShapeCall) {
     var getter = getter_of(class_key, call.member)
     fallback getter
-    getters.append(getter)
+    getters_behind_a_type.append(getter)
 }
 
 # ../../../documentation/values_and_types.md#what-fits-a-type

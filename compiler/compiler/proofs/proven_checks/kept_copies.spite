@@ -31,11 +31,11 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         has_read_the_program = true
     }
     assignments.logged_function_key = read.function_key
+    if may_a_getter_on_the_path_change(read) {
+        return true
+    }
     if not read.getter.is_empty {
         return getter_may_change_under(read)
-    }
-    if is_answered_by_a_getter(read) {
-        return true
     }
     var attributes = writes.attributes_of(read, high.model)
     var is_shared = is_in_a_shared_file(read)
@@ -55,28 +55,30 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     return false
 }
 
-# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
-func is_answered_by_a_getter(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func may_a_getter_on_the_path_change(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
     crash high
-    var found = writes.getters_through_a_type(read, high.model)
+    var found = writes.getters_on_the_path(read, high.model)
     if read.copy_line != 0 {
         if high.context {
             found.gather_the_copied_fits(high.context.copied_fits)
         }
-        return not found.getters.is_empty
-    }
-    var index = 0
-    while index < found.getters.count {
-        var getter = found.getters[index]
-        read.getter = getter.key()
-        var may_change = getter_may_change_under(read)
-        read.getter = ""
-        if may_change {
+        if not found.getters_behind_a_type.is_empty {
             return true
         }
+    }
+    var getters = found.every_getter()
+    var last_getter = read.getter
+    var may_change = false
+    var index = 0
+    while index < getters.count and not may_change {
+        var getter = getters[index]
+        read.getter = getter.key()
+        may_change = getter_may_change_under(read)
         index = index + 1
     }
-    return false
+    read.getter = last_getter
+    return may_change
 }
 
 # ../../../../documentation/packages.md#a-package-is-fixed-by-its-own-compile

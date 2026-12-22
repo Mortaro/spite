@@ -182,7 +182,8 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 - **Rule**: such a path narrows like an attribute, and every read runs the getter again. A getter that reaches a
   write of any attribute, or a foreign call, may change what it answers, so reading it again after its check is
   refused, under `if`, `while`, `crash`, `fallback` and `switch` alike. One that only reads keeps the proof until a
-  call or a write between the check and the read may assign an attribute it reads.
+  call or a write between the check and the read may assign an attribute it reads. Every getter on the path counts,
+  the ones in the middle too: `hero.best.life` is refused on its second read when `get_best()` may write anything.
 - **Buys**: a getter that only reads needs no `var`; one with an effect is never trusted on a second answer.
 - **Falls back**: refused: `'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
   answers, so the check before proves nothing about this read: hold it once with 'var held = thing.reading' and
