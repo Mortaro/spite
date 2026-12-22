@@ -2103,6 +2103,24 @@ what they call, so it runs in every build.
   comparison was false for it; a store it finds is compared as before; and the stores of one key are visited in the
   order the old pass met them, so every link, slot and summary entry is noted in the same order.
 
+### The back-reference study ends
+
+- **Status**: built.
+- **Rule**: the rounds of the back-reference study above end on every program: a key can only grow a bounded number
+  of parts, and a summary only grows, so the rounds reach a fixed point.
+- **How**: two things make that so. First, every call the study follows is in the cycles it folds around: a call is
+  noted as an edge whenever it is followed, in any round, not only in the first one, and the cycles are worked out
+  again after a round that found a new edge. Before, a call found only in a later round (on an object made in
+  another function, whose class is known only once that function's summary is placed) was followed without being
+  in any cycle, so a recursion through it deepened its keys every round without end, and `--check` of the
+  compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary is kept with what
+  its earlier rounds found, so it never shrinks and the count it is compared by only grows.
+- **Why it ends**: a key grows only when a call places it under an argument, and an argument's key is a path
+  written in the calling function. Along calls that form no cycle, a key can grow only as many times as the chain of
+  calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
+  found late can make one round deepen through it before the cycles are worked out again, and the program has
+  finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
+
 ### Children that never outlive their owner point back without a count
 
 - **Status**: built (#26, Mortaro 2026-11-18, D2598; reach D2601 to D2604 to confirm).
