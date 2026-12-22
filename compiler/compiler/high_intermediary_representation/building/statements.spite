@@ -1413,6 +1413,10 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         loops.read_a_negated_count(binary, binary.left)
         return
     }
+    if binary.operator == 'not_equal' {
+        read_a_negated_inequality(binary)
+        return
+    }
     if binary.operator == 'greater' {
         read_a_bound_at_most(binary)
         return
@@ -1422,6 +1426,14 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         crash binary.right
         loops.read_a_count(binary, binary.right)
     }
+}
+
+# ../../../../documentation/proofs.md#every-side-of-an-and-narrows
+func read_a_negated_inequality(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    crash binary.left and binary.right
+    var asked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.left, 'equal_equal', binary.right)
+    asked.line = binary.line
+    read_a_binary_fact(asked)
 }
 
 # ../../../documentation/proofs.md#a-proven-count-or-bound-proves-a-read

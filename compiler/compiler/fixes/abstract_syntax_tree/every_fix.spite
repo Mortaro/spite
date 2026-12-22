@@ -6,6 +6,9 @@ func fixed(
 ): List<Diagnostics.Problem> {
     var found = Diagnostics.Report()
     var conversion_walk = AbstractSyntaxTree.Walk(file)
+    file.rewrites.conditions_before = conversion_walk.counted_conditions()
+    var called_before = conversion_walk.called_names()
+    file.rewrites.called_before = called_before.count
     var conversions = ConversionParameter.Fix()
     var named_from = conversions.fixed(conversion_walk, class_name)
     found.add_all(named_from)

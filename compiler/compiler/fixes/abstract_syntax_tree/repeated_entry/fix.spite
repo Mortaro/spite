@@ -4,6 +4,7 @@ var keys_rule = Validators.HighIntermediaryRepresentation.DuplicateKey.Validator
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var found = List<Diagnostics.Problem>()
 var class_name = ""
+var walked = AbstractSyntaxTree.Walk(file)
 
 # ../../../../../documentation/values_and_types.md#enums
 func fixed(
@@ -67,6 +68,7 @@ func fixed_the_dictionaries(walk: AbstractSyntaxTree.Walk, starting_class_name: 
     found = List<Diagnostics.Problem>()
     file = walk.file
     class_name = starting_class_name
+    walked = walk
     walk.expressions.each(fix_an_expression)
     return found
 }
@@ -83,6 +85,9 @@ func fix_a_dictionary(
     dictionary: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
 ) {
     var answer = keys_rule.check_a_repeated_entry(dictionary, file.path)
+    fallback answer.is_fixable
+    fallback not walked.waits_at(expression_found)
+    walked.mark_changed_at(expression_found)
     while answer.is_fixable {
         var index = keys_rule.repeated_entry_index(dictionary)
         var entry = dictionary.pairs[index]

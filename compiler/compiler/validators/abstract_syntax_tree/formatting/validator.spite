@@ -46,6 +46,49 @@ func check_the_texts(
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_the_kept_code(
+    checked_path: String,
+    held: AbstractSyntaxTree.Walk.Conditions,
+    conditions: AbstractSyntaxTree.Walk.Conditions,
+    called_before: Integer,
+    called: Integer,
+    problems: List<Diagnostics.Problem>,
+) {
+    fallback not removes_code(problems)
+    var keeps_the_conditions = conditions.keeps(held)
+    var keeps_the_calls = called >= called_before
+    var kept = keeps_the_conditions and keeps_the_calls
+    fallback not kept
+    var made = shown_fixes(problems)
+    if not keeps_the_conditions {
+        var left = conditions.shown()
+        var before = held.shown()
+        console.error("the fixes of {checked_path} would leave {left} where it held {before}, so they are not written: {made}")
+    }
+    if not keeps_the_calls {
+        console.error(
+            "the fixes of {checked_path} would leave {called} functions called where it called {called_before}, so they are not written: {made}",
+        )
+    }
+    crash kept
+}
+
+func shown_fixes(problems: List<Diagnostics.Problem>): String {
+    var lines = List<String>()
+    var index = 0
+    while index < problems.count {
+        var problem = problems[index]
+        lines.append("line {problem.line} {problem.text}")
+        index = index + 1
+    }
+    return lines.join("; ")
+}
+
+func removes_code(problems: List<Diagnostics.Problem>): Boolean {
+    return problems.any_removes_code()
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func replace_the_texts(written: AbstractSyntaxTree.Shapes.SourceFile, held: List<String>) {
     var walked = AbstractSyntaxTree.Walk(written)
     var index = 0

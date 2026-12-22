@@ -16,6 +16,7 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
 func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = statement_found.statement
     if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+        fallback not walked.waits(statement_found)
         fix_a_switch(statement_found, statement)
     }
 }
@@ -55,11 +56,14 @@ func remove_a_repeated_case(
     crash repeated
     var name = printed(repeated.value)
     statement.cases.remove_at(index)
+    var nothing_written = List<Compiler.WrittenStatement>()
+    walked.mark_replaced(statement_found, nothing_written)
     tell(
         statement_found,
         statement.line,
         "this switch had two cases for {name} that did the same thing; removed the second",
     )
+    told_a_removal()
 }
 
 func write_the_question(
@@ -130,6 +134,7 @@ func write_an_if_and_else(
         statement.line,
         "every case of this switch but '{name}' did the same thing; wrote 'if {shown}' with the shared case in its 'else'",
     )
+    told_a_removal()
 }
 
 func case_other_than(
@@ -187,6 +192,7 @@ func replace(
     written: List<Compiler.WrittenStatement>,
 ) {
     crash statement_found.holder
+    walked.mark_replaced(statement_found, written)
     var statements = statement_found.holder.statements
     var index = 0
     while index < statements.count {
@@ -215,6 +221,12 @@ func printed(expression: Compiler.Expression?): String {
     crash expression
     var printer = Printers.Spite.ExpressionPrinter(expression)
     return printer.text()
+}
+
+func told_a_removal() {
+    var told = found.last
+    crash told
+    told.removes_code = true
 }
 
 func tell(statement_found: AbstractSyntaxTree.Walk.Found.Statement, line: Integer, text: String) {

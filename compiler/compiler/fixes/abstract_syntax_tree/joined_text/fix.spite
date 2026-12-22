@@ -4,12 +4,15 @@ var rule = Validators.AbstractSyntaxTree.JoinedText.Validator()
 var found = List<Diagnostics.Problem>()
 var path = ""
 var class_name = ""
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
 
 # ../../../../../documentation/values_and_types.md#values-in-text
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()
     path = walk.file.path
     class_name = starting_class_name
+    walked = walk
     walk.expressions.each(fix_found)
     return found
 }
@@ -27,6 +30,8 @@ func fix_a_join(
 ) {
     var answer = rule.check_a_join(binary)
     fallback answer.is_fixable
+    fallback not walked.waits_at(expression_found)
+    walked.mark_changed_at(expression_found)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     add_the_pieces(pieces, binary.left)
     add_the_pieces(pieces, binary.right)

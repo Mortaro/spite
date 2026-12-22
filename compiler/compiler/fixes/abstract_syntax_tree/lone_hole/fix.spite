@@ -20,7 +20,9 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
 func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     function_name = statement_found.function_name
     crash statement_found.statement
+    fallback not walked.waits_inside(statement_found)
     line = statement_found.statement.line
+    var told_before = found.count
     switch statement_found.statement {
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: fix_an_assignment(statement_found.statement)
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: fix_a_declaration(statement_found.statement)
@@ -34,6 +36,8 @@ func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
         AbstractSyntaxTree.Shapes.Statements.Block: return
     }
+    fallback found.count > told_before
+    walked.mark_changed(statement_found)
 }
 
 func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {

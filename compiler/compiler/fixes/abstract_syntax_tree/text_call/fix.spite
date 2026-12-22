@@ -21,6 +21,8 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
 # ../../../../../documentation/values_and_types.md#values-in-text
 func fix_a_statement(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash statement_found.statement
+    fallback not walked.waits_inside(statement_found)
+    var told_before = found.count
     if statement_found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         fix_a_declaration(statement_found.statement, statement_found.function_name)
     } else if statement_found.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
@@ -28,6 +30,8 @@ func fix_a_statement(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     } else if statement_found.statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
         write_directly(statement_found.statement.value, statement_found.statement.line, statement_found.function_name)
     }
+    fallback found.count > told_before
+    walked.mark_changed(statement_found)
 }
 
 func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement, function_name: String) {
@@ -43,12 +47,16 @@ func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableS
 func fix_the_arguments(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     var call = expression_found.expression
     fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback not walked.waits_at(expression_found)
+    var told_before = found.count
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
         write_directly(argument, expression_found.line, expression_found.function_name)
         index = index + 1
     }
+    fallback found.count > told_before
+    walked.mark_changed_at(expression_found)
 }
 
 func write_directly(value: Compiler.Expression?, line: Integer, function_name: String) {
@@ -88,6 +96,8 @@ func fix_found(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     var target = text_call_target(call)
     fallback target and call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback not was_written_directly(call)
+    fallback not walked.waits_at(expression_found)
+    walked.mark_changed_at(expression_found)
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", target)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
     pieces.append(piece)
@@ -124,5 +134,6 @@ func tell(written: String, shown: String, line: Integer, function_name: String) 
     problem.class_name = class_name
     problem.function_name = function_name
     problem.is_fix = true
+    problem.removes_code = true
     found.append(problem)
 }
