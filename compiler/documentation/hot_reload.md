@@ -719,6 +719,18 @@ attribute itself and waits exactly when it waited before cannot change which fun
 locked, shared, atomic or steady, so the kept study takes its new calls and nothing else is studied. Any other
 rebuilt function has the whole program studied again, as before.
 
+## A class a library made counts as made
+
+The server builds a typed session without the line being answered, so a class only that line's code makes is new
+to its build even when the running program already makes it: the holder of a variable kept at the REPL
+(`Spite.KeptXAsInteger` for `var x = 5`) is made by the line that kept it, which ran from a library, and every later
+line reading `x` would make it "a class the program never made" and cost a whole compile (mortaro/spite#1165). A
+class the rebuilt code makes for the first time in the server's build counts as made when the running manifest lists
+its maker (`_make_<class>`, which the program has only when some code it runs makes the class, from the start or
+from a library) and the server's build did not leave its functions out as never made (`never_made_classes`), so no
+code the server built leaned on it not being made (`QuickReload.makes_only_what_the_program_makes`). Any other class
+made for the first time still answers in full.
+
 ## A drop kept local is asked again after a save
 
 A proof may rest on a class's `drop()` running only in the functions that make its objects
