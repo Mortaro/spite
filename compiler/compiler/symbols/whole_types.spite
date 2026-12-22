@@ -36,6 +36,10 @@ func known_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): S
     if not library_types.namesakes.contains(name) {
         return name
     }
+    var declared = written_names.declared(name, where)
+    if declared and not library.holds(declared.owner.path) {
+        return declared.qualified
+    }
     var class_file = symbols.find(name, where.namespace)
     if class_file and not class_file.reopens_the_library and not library.holds_the_class(class_file) {
         return class_file.namespace
@@ -53,7 +57,7 @@ func learn_the_namesakes(where: AbstractSyntaxTree.Shapes.SourceFile) {
     fallback not library_types.namesakes.is_empty and not learned.contains(where.path)
     learned[where.path] = true
     var namesakes = Namesakes(symbols)
-    where.namesakes = namesakes.names_taken_in(where.namespace)
+    where.namesakes = namesakes.names_taken_in(where)
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
