@@ -1223,13 +1223,18 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--check` of the
   compiler took 628 s instead of about 60 s.
+  An answer is kept until the study learns a call that waits, a function that waits by itself or a function taken as
+  a value (`waits_learned` counts them; mortaro/spite#963): then every kept answer is forgotten. A "no" is kept for
+  everything its walk passed, but only when the walk itself learned nothing, since asking through a function value may
+  read every body and add calls to what was already passed.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
 - **Lives in**: the proof `proofs/compile_time_facts`, which answers every question asked while building and
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
-- **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox.
+- **Checked by**: tests/entry_function_waits, tests/function_waits_asked_again, tests/reflection_objects;
+  conformance/function_waits_paradox.
 
 ### How many arguments a function takes
 
