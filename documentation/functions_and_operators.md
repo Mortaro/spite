@@ -482,6 +482,47 @@ copy, since the local may later hold any value of that type. A copy that calls a
 way to it with bigger types (a recursion that wraps its argument, `wrapped([value])`) calls that function as
 written, so the copies always end; with types no bigger it gets its copy as any call does.
 
+### A copy keeps what each line means
+
+A copy only knows its values better; it never reads a line another way. `attribute.class` is the class an
+`Attribute` declares, since `Attribute` has its own `class`. Handed in as a `type`, though, the attribute is just a value,
+and `value.class` in the copy is the class of that value, as the function was written. So `kind_of(attribute)`
+with `func kind_of(value: Console.Printable)` tests the `Attribute`, never its declared class, and `console.print(attribute)`
+shows its text:
+
+```gdscript title=spite/string.spite
+func String(from: Shelf.Crate): String {
+    return "crate of {from.count}"
+}
+```
+```gdscript title=shelf/crate.spite
+var count = 4
+```
+```gdscript title=shelf/shelf.spite entry
+var console = Console()
+var crate = Crate()
+
+func Shelf() {
+    load "../spite"
+    attributes.each(show)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    var kind = kind_of(attribute)
+    console.print(attribute, kind, attribute.class == Crate)
+}
+
+func kind_of(value: Console.Printable): String {
+    if value.class == Crate {
+        return "a crate"
+    }
+    return "an attribute"
+}
+```
+```output
+crate an attribute true
+```
+
 ## Every operator is a function
 
 Every operator is a shortcut for a function a class can define to support it, with the parameters the table shows. Any other count is an error where the operator is used: `this operator on a 'Thing' needs it to define 'sum(other)', and its 'sum' takes 0 arguments`. `equals`, `less_than` and `greater_than` are checked where they are declared instead ([Functions the compiler calls by name](#functions-the-compiler-calls-by-name)).

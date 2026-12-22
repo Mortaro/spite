@@ -259,7 +259,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
-  after the written ones and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
+  after the written ones (a written private `_spark` included, so a walk and its wrappers reach it) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
@@ -503,7 +503,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   argument type a call hands it, and each copy is checked as if written for that type: `shown(healths)` with a
   `List<Health>` compiles while the body only does what a `List<Health>` can, and `items.append(sword)` in it is
   `a Sword cannot be used where a Health is needed: ..., in its copy for (List<Health>) that the call at line 3 in
-  Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class.
+  Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class. A copy never reads a line another way: in `func kind_of(value: Console.Printable)`, `value.class` is the value's own class even when an `Attribute` (whose `attribute.class` is its declared class) is handed in.
 - `list.sum` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
   `null` when empty; `list.sum_by(measure)` adds what a function answers for each, in the number class it answers (`Float`, `Long`, `Integer`, ...).
 - Bytes are a `Buffer` (`Buffer()`, `append(byte)`, its size `filled_bytes`, no reading position: `read_<number>_at(at)`, `slice(at)`), never a list: `List<Byte>` is an error, written or made (a literal
