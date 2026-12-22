@@ -6797,6 +6797,12 @@ whole numbers that cannot overflow, a comparison, or a conversion of a whole num
 and writes memory only at `counter * size` past a place the loop does not change, `size` being the width of what is
 read; and no value it computes is read after the loop, except the counter and the sums of the next section.
 
+A comparison or a picked value runs eight at a time only where both of its numbers fit in 32 bits. A `Long` that comes
+from outside the loop, or a constant past an `Integer`, takes 64 bits, so that loop runs four at a time. An outside
+number declared `Integer` (or anything narrower) always counts as 32 bits, a parameter and the answer of a call too: the
+low representation keeps what was declared. A `Long` counts as 32 bits where every value the program can give it is known
+to fit.
+
 **What runs at run time, and why:** a few tests each time the loop is entered, before any vector instruction. The
 first takes the smallest of the bounds and halt tests, so the vector loop runs only passes that cannot halt, and goes
 straight on to the loop as written when fewer than one group of passes is left (a list of six items costs four

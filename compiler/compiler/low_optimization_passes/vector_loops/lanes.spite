@@ -41,6 +41,10 @@ func is_wide(format: LowIntermediaryRepresentation.Vector.Step.Format): Boolean 
 }
 
 func broadcast(register: Integer, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
+    if state.kinds[register] == 5 {
+        var number = long_at(state.shifts, register)
+        return number_lane(number, format)
+    }
     var code = format_code(format)
     var source = register
     var alias = state.aliases[register]
@@ -48,12 +52,8 @@ func broadcast(register: Integer, format: LowIntermediaryRepresentation.Vector.S
     if alias >= 0 {
         source = alias
     }
-    var in_loop_constant = state.kinds[register] == 5
     var key: Long = source
     key = key * 4 + code
-    if in_loop_constant {
-        key = 0 - key - 1
-    }
     if state.broadcast_keys.contains(key) {
         var held = state.broadcast_keys[key]
         crash held
@@ -62,15 +62,27 @@ func broadcast(register: Integer, format: LowIntermediaryRepresentation.Vector.S
     var lane = new_lane(format)
     var step = LowIntermediaryRepresentation.Vector.Step('broadcast', lane)
     step.format = format
-    if in_loop_constant {
-        var number = state.shifts[register]
-        crash number
-        step.number = number
-    } else {
-        step.source = source
-    }
+    step.source = source
     state.looping.setup.append(step)
     state.broadcast_keys[key] = lane
+    return lane
+}
+
+func number_lane(number: Long, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
+    var index = 0
+    while index < state.looping.setup.count() {
+        var made = state.looping.setup[index]
+        var is_a_number = made.operation == 'broadcast' and made.source < 0
+        if is_a_number and made.number == number and made.format == format {
+            return made.target
+        }
+        index = index + 1
+    }
+    var lane = new_lane(format)
+    var step = LowIntermediaryRepresentation.Vector.Step('broadcast', lane)
+    step.format = format
+    step.number = number
+    state.looping.setup.append(step)
     return lane
 }
 
