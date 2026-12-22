@@ -99,7 +99,17 @@ func is_written_or_given(declared: Model.FunctionModel): Boolean {
 func is_listed(declared: Model.FunctionModel): Boolean {
     fallback not declared.is_a_constructor() and not declared.is_a_member_template() and not declared.is_a_walk_copy
     fallback not is_a_copy_the_compiler_made(declared)
-    return not declared.name.starts_with("_")
+    if not declared.name.starts_with("_") {
+        return true
+    }
+    return is_written_in_its_class(declared)
+}
+
+# ../../../../documentation/reflection.md#the-compilers-own-attributes-are-not-listed
+func is_written_in_its_class(declared: Model.FunctionModel): Boolean {
+    fallback not declared.is_synthetic and not declared.is_written_by_the_compiler
+    fallback declared.declaration
+    return declared.declaration.source == "written"
 }
 
 # ../../../../documentation/reflection.md#known-while-compiling

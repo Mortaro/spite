@@ -195,7 +195,7 @@ See [Nothing fails silently](failure.md#nothing-fails-silently).
 
 - **Proves**: nothing is checked twice.
 - **Rule**: a check of a `T?` already narrowed, a `[]` read already proven (by a bound, a count or an earlier
-  check), a divisor already proven, a class test the type already answers, the same call-free condition on the next
+  check), a divisor already proven, a class test the type already answers (unless its subject is a call, which runs either way: `thing.pop().class == Thing` stays), the same call-free condition on the next
   line, or a `fallback` or `crash` that folds true is refused, naming where it was proven.
 - **Buys**: no dead checks in the source.
 - **Falls back**: delete the repeated check; the compiler does when it is a `crash`, a `fallback` or an `if` of a program's own file.

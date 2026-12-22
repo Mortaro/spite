@@ -255,7 +255,8 @@ can be any the compiler reads from a `Json`: a class with `func Level(from: Inte
 number, one with `func Version(from: String): Version?` from a JSON text. A class made without arguments converts
 this way too when its first conversion takes a number, a `Boolean`, a text, a list or a dictionary. A class with
 several conversions converts through the first one it declares, so a JSON text where that one takes a number is
-`null` even when a later conversion takes text.
+`null` even when a later conversion takes text. Only a conversion written in the class counts: the ones the compiler
+writes, such as reading the class from bytes, never decide how it reads from a `Json`.
 
 ```gdscript title=json_converted/version.spite
 var major: Integer
@@ -522,6 +523,7 @@ reading program with that fingerprint, found among `Class.instances`, so a serve
 parts of one source, or a later release reading an older save, get the same class back. A fingerprint that no class of
 the reading program has fails the read; that includes the standard library's classes, which `Class.instances` does not
 list, so a `Class` that crosses is one of the program's own.
+A `Class` crosses alone the same way: `var bytes: Buffer = Look.Hair`, then `var read: Class? = bytes`.
 
 ```gdscript title=class_crosses_as_its_fingerprint/look/hair.spite
 var color = "red"
