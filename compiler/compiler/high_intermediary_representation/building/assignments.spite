@@ -168,10 +168,8 @@ func assign_a_member(
     var accessors = Accessors()
     setter = accessors.setter_to_run(state.context, owner, setter, attribute)
     var writes_through_a_setter = is_outside or not attribute
-    if setter and attribute {
-        if not writes_through_a_setter or not setter.is_synthetic {
-            writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
-        }
+    if setter and attribute and (not writes_through_a_setter or not setter.is_synthetic) {
+        writes_through_a_setter = not accessors.writes_its_storage(setter, attribute)
     }
     fallback not attribute or not setter or not store_and_tell_in(statement, object, attribute, setter)
     if writes_through_a_setter and setter {
