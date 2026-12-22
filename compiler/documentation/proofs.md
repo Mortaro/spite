@@ -3555,12 +3555,14 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   can let the object go. A loop between them is crossed only when the loop names the local just to write it
   (`tally.count = round`, `first = round` for a local read from a list item); any other mention in the loop may be
   its next pass reading the write.
-- **Falls back**: not refused for a library class's answer or a loop that reads the local.
+- **Falls back**: not refused for a library class's answer, a loop that reads the local, a class with a `drop()`, or an
+  attribute whose class writes its own setter (the setter the compiler writes for every attribute does not count).
 - **Lives in**: the proof `proofs/lost_writes`, judging every assignment the builder recorded (a `StatementSite`),
   and `validators/high_intermediary_representation/lost_write`, handed whether anything lets the object go.
 - **Checked by**: conformance/lost_writes, conformance/lost_write_in_a_branch, conformance/lost_write_in_a_loop,
   conformance/lost_item_in_a_loop, conformance/lost_write_answered_elsewhere, conformance/lost_write_after_a_new_object,
-  conformance/lost_write_made_by_a_function, conformance/memory_replaced_depth_5 (an item answered through five calls);
+  conformance/lost_write_made_by_a_function, conformance/lost_writes_copy_kept, conformance/lost_writes_made_object,
+  conformance/attribute_list_in_a_local, conformance/memory_replaced_depth_5 (an item answered through five calls);
   tests/lost_writes_read_later keeps writes that are read.
 
 ### A name read from a list, assigned and never read, is an error

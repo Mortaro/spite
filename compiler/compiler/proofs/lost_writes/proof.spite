@@ -674,10 +674,18 @@ func is_a_judged_attribute(
     fallback not library.holds(model.file.path) and not model.function_named("drop")
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(member.name)
-    fallback not model.function_named(setter_name)
+    fallback not is_a_setter_of_its_own(model.function_named(setter_name))
     var attribute = model.attribute_named(member.name)
     fallback attribute
     return attribute.attribute_type.kind != 'handle'
+}
+
+# ../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
+func is_a_setter_of_its_own(setter: Model.FunctionModel?): Boolean {
+    fallback setter
+    fallback setter.declaration
+    var written = Symbols.WrittenMembers()
+    return not written.is_a_written_member(setter.declaration)
 }
 
 func check_the_lost_write(
