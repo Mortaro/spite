@@ -1,0 +1,72 @@
+var console = Console()
+var program = Program()
+var ledger = Ledger()
+var press = Press()
+
+var stirrer = Stirrer()
+var keeper = Keeper()
+
+var _rounds = 40
+
+# ../../../compiler/documentation/proofs.md#a-helper-thread-counts-beside-started-work-only
+func AHelperLocksOnlyWhatStartedWorkCounts() {
+    var frames = 0
+    var pause = Duration(1, 'milliseconds')
+    while frames < 3 {
+        frames = frames + 1
+        if frames == 1 {
+            stirrer.stir()
+        }
+        program.sleep(pause)
+    }
+    var round = 0
+    while round < _rounds {
+        hand_on(round)
+        round = round + 1
+    }
+    stirrer.ended = true
+    var noted = ledger.noted > 0 and stirrer.stirred > 0
+    console.print("stirred {noted}, kept {keeper.said()}")
+    show("kept_path")
+    show("kept_ring")
+    show("kept_page")
+}
+
+func hand_on(round: Integer) {
+    var path: Path? = ".spite/handed_{round}.txt"
+    crash path
+    var file = File(path)
+    crash file.write_string("handed on")
+    keeper.keep(path, ledger.ring, press.page)
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var counts = 0
+    var locked = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("retain r") and line.contains("`{name}`") {
+            counts = counts + 1
+            if line.contains("is_atomic=true") {
+                locked = locked + 1
+            }
+        }
+        index = index + 1
+    }
+    var said = "none"
+    if locked > 0 {
+        said = "locked"
+    } else if counts > 0 {
+        said = "plain"
+    }
+    console.print("{name}: {said}")
+}
