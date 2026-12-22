@@ -290,6 +290,11 @@ func note_a_caller(instruction: Compiler.Instruction) {
         var count = callers[called]
         crash count
         callers[called] = count + 1
+        var callee = program.lowered_functions[called]
+        crash callee
+        if callee.parameter_count != instruction.arguments.count() {
+            open_the_function(instruction.function)
+        }
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
         open_the_function(instruction.function)
@@ -965,10 +970,7 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         crash called
         var callee = program.lowered_functions[called]
         crash callee
-        if callee.parameter_count != call.arguments.count() {
-            open_the_function(call.function)
-            return
-        }
+        fallback callee.parameter_count == call.arguments.count()
         var index = 0
         while index < call.arguments.count() {
             var argument = call.arguments[index]
