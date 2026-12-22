@@ -790,7 +790,9 @@ after the start (D4439); on Slop they take about 0.14 s. A save is still checked
 The start judges every attribute as a release build does, so what one removes or refuses the other does too
 (mortaro/spite#987, D4530). A save and a typed line leave that one proof, `every_attribute_is_read`, to the next start
 (D5300): the code reading a new attribute is often in a file not saved yet, and removing the attribute between the two
-saves would lose what was just written.
+saves would lose what was just written. A program started with `--repl` or `--repl-port` leaves it out at its start too
+(D5301): its typed lines read any attribute, and show whole objects, where no compile sees it. `--check` and a release
+build still judge that program.
 
 ## A program started again reuses its compile server
 
