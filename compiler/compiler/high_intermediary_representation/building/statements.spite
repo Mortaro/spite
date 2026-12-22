@@ -321,6 +321,7 @@ func build(statement: Compiler.WrittenStatement) {
 }
 
 func start_a_statement(statement: Compiler.WrittenStatement) {
+    state.context.removes_a_plain_check = false
     state.context.rechecked_path = ""
     state.context.rechecked_paths = List<String>()
     state.context.line = statement.line
@@ -1248,6 +1249,18 @@ func note_a_check_of_a_plain_name(
     site.keyword = keyword
     site.written = condition.name
     state.context.note_a_check_site(site)
+    note_a_removed_plain_check(site)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func note_a_removed_plain_check(site: CheckSite) {
+    var library = Mapping.LibraryFile()
+    var path = state.context.path()
+    fallback not site.is_converted and not library.is_written_by_the_compiler(path)
+    var checked_type = site.checked_type
+    var is_plain = checked_type.kind == 'object' or checked_type.kind == 'union' or checked_type.kind == 'shape'
+    fallback is_plain and not checked_type.is_nullable
+    state.context.removes_a_plain_check = true
 }
 
 func note_a_plain_local(
@@ -1287,6 +1300,7 @@ func note_a_check_of_a_plain_local(local_name: String, written: String, keyword:
     site.keyword = keyword
     site.written = written
     state.context.note_a_check_site(site)
+    note_a_removed_plain_check(site)
 }
 
 func is_a_parameter(name: String): Boolean {
@@ -1403,9 +1417,11 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
     var path = state.context.path()
     if parts.count < 2 or symbols.is_library_path(path) {
         var whole_holds = build_a_guard(statement, true)
+        state.context.removes_a_plain_check = false
         fallback whole_holds
         return
     }
+    state.context.removes_a_plain_check = false
     crashes.build_each_part(statement, parts)
 }
 
