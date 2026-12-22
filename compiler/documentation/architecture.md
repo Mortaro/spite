@@ -529,6 +529,16 @@ that removes an arithmetic as dead or hoists it as invariant leaves a checked on
 result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, a fold into a constant). The
 emitter writes the check with its arithmetic, as a jump to a cold stop, and writes nothing for the check itself.
 
+## A join is read from its shape
+
+A text template, `"a {x} b"`, is built as the plain calls it means, `"a ".sum(x.to_string()).sum(" b")` (D5050):
+the builder writes no mark on them. A call is a join (`Values.Call.is_a_join`, a getter) when it is the library's
+`String.sum` with one argument and its receiver is a fresh text, a text constant or another join, so the lowering may
+grow the receiver in place (`low_intermediary_representation/lowering/text_joins.spite`) and the passes that read joins
+(`constant_texts`, ownership, the loop and work proofs) see the same calls whether the program wrote the template or
+the sums. A template that opens with a hole starts from an empty text, `"".sum(...)`, so its first sum has a fresh
+receiver too.
+
 ## What a constructor takes
 
 A model, instruction or value class takes in its constructor every field a construction decides, so a field added
@@ -537,7 +547,7 @@ later is a compile error wherever the class is built (D1932, D2000). Three kinds
 - A fact a pass or a later step of the stage fills keeps its default, even where one construction already knows it:
   the ranges and folds on a `MachineOperation`, `Load.is_invariant` and `cannot_fault`, the `line` and `frames` a low
   call gets as it is emitted and inlined, `Call.is_guarded` and `hands_over`, the known arguments `split_classes` marks
-  on a high call and its lowering carries, `Values.Call.is_a_join` (marked on the call `method_call` made), the case
+  on a high call and its lowering carries, the case
   a `switch` names on its `Block` once the body is built, a `VectorLoop`'s steps and lanes, and a `Join`'s sources.
 - A list starts empty and the constructions that have items fill it (`Block.statements`, `Stop.labels` and `numbers`,
   `CallAt.decimal_sizes`); it is a parameter only when every construction hands one over (`Call.arguments`), since a

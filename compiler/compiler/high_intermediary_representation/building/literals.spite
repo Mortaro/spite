@@ -361,8 +361,16 @@ func this_value(): Compiler.Value {
     return HighIntermediaryRepresentation.Values.ThisRead(own)
 }
 
+# ../../../documentation/architecture.md#a-join-is-read-from-its-shape
 func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Value {
     var joined: Compiler.Value? = null
+    var first = literal.pieces.first
+    var opens_with_a_hole = first.class == AbstractSyntaxTree.Shapes.Expressions.TextPiece and first.text.is_empty and first.hole
+    if opens_with_a_hole and literal.pieces.count > 1 {
+        need_text_constants()
+        var value_type = Model.Type('object', "String")
+        joined = HighIntermediaryRepresentation.Values.TextConstant("", value_type, false)
+    }
     var index = 0
     while index < literal.pieces.count {
         var piece = literal.pieces[index]
@@ -476,7 +484,6 @@ func joined_with(joined: Compiler.Value?, next: Compiler.Value): Compiler.Value 
     arguments.append(next)
     var summed = calls.method_call(joined, "sum", arguments)
     if summed.class == HighIntermediaryRepresentation.Values.Call {
-        summed.is_a_join = true
         need_the_join_in_one_piece()
     }
     return summed
