@@ -25,6 +25,7 @@ What the compiler changes in a program's own files instead of refusing them, and
   moved to another statement; the pair probes of each new fix and the specs keep those.
 - `read_back.spite`: the tree `write` read back from the text it saved, for its safety check (`check_it_reads_back`), with the reading that made it and whether that reading raised and fixed nothing; the read that asked for the rewrite goes on with it (`read_back_of`) instead of parsing the saved file again (mortaro/spite#967).
 - `move.spite`: a file or folder `run` renames once every file is written, through a passing name when only the case changes.
+- `followed_moves.spite`: what a move changes in the text about to be saved: comment links, `load`s and page links, each in its own line, counted for the end of the move's `fixed:` line (`Move.what_followed`).
 - `whole_program.spite` and `changed_files.spite`: which files a fix may write (`FixedFiles`): every file, or after a reload only the files the reload changed ([repl.md](../../../documentation/repl.md#what-a-reload-can-change)).
 - `later_change.spite`, `renaming.spite`: what `fixes.spite` does for a fix found while the proofs still read the blocks, a statement replaced (by statements the fix wrote, then statements moved out of it, which leave their old block) or a name renamed; a rename only changes names, every use of the name included, a path an earlier rename wrote from it too, and the tree it leaves is for printing.
 - `tokens`, `abstract_syntax_tree`, `symbols`, `after_building`: the layers, by when their facts exist.

@@ -32,6 +32,7 @@ The program's folders: which class file each name reaches.
 - `misplaced_library_folder.spite`: the program's own `spite/` folder, a folder like any other; the map still joins it to the
   library for the compile that finds it, `validators/mapping/library_folder` decides whether it can move, and
   `fixes/symbols/library_folder` moves it beside the program and adds `load "../spite"` to the entry (mortaro/spite#718).
+- `markdown_pages.spite`: the pages whose links may follow a move: those in the program's folder and those of its repository that git does not ignore.
 - `beside_the_program.spite`: the `spite` folder beside the program's folder, what it holds, and whether it is outside the
   program's repository (the program's folder holds `.git`).
 
