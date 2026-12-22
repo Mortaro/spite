@@ -700,7 +700,9 @@ function that fits, in the order they were made, and `run_render_each` for the o
 name between the pattern's fixed words, with no enum behind it, so `phase_each` would also walk a `sum_each` the class
 happened to have; a name that fits nothing (`run_rendr_each`) is an error that lists the functions that fit. Inside the
 copy, `phase.name` is the function's name (`update_each`), `phase.hole` the text that took the place of `phase`
-(`update`), and `phase.index` its place; `phase.argument_count()` stays. Used whole, `phase` is the function's
+(`update`), and `phase.index` its place; `phase.argument_count()` stays. `phase.returns == Boolean` (or any class, or `Nothing`) is decided in each
+copy, so an `if` on it keeps one branch, and a call whose answer must be used can be written for each kind:
+`if phase.returns == Boolean { fallback system.phase() } else { system.phase() }`. Used whole, `phase` is the function's
 declaration, `Mover.functions["update_each"]`: a copy or a list keeps it, a hole shows its name, and
 `phase.upper_case` is the error `a Spite.FunctionDeclaration has no attribute or function 'upper_case'`. The class can also come from a pattern
 written as text on a class value: `$system_type.argument_count("<phase>_each")`. No call decides the pattern, whichever
