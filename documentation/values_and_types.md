@@ -818,8 +818,8 @@ A value's text is its cast to `String`, `String(from: value)`, written on `Strin
 ([D5010](classes_and_files.md#constructors-conversions-and-presets)): a hole, `console.print` and a `String` place
 all apply it. The library writes one for every class it has, `Null` included, and a program gives its own class a
 text by reopening `String` in the `spite` folder beside it. The cast reads the class from outside, so it uses
-what the class shows (its public attributes and functions). A class that still declares `to_string(): String`
-writes its text the old way, and the compiler moves it there as `String(from: X)` with its reads going through
+what the class shows (its public attributes and functions). A class that declares `to_string(): String` has
+its text in the wrong place, and the compiler moves it there as `String(from: X)` with its reads going through
 `from` (`fixed:`), adding `load "../spite"` to the entry when it is missing; one that reads a private member is
 refused, naming it, since `String` cannot reach it:
 
@@ -858,6 +858,11 @@ A value whose class is known only as the program runs, a `T?` of a `type` or a v
 exists for its class, and a null shows `null` through `String(from: Null)`. A class without one is refused where it
 reaches the hole: `'Crate' does not fit type 'Printable': a value shows as text through String(from: Crate), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program`.
 Write its `String(from:)` first.
+
+An item of a `type` has a text when the type asks for one with `to_string: Spite.Function<String>`, which every
+class with a `String(from:)` meets. A `type` that does not ask promises no text, even when each class fitting it
+has one today, so a list of it has none either. `console.debug` and a crash report still show such a value with
+what they can read, and never refuse the program for it.
 
 #### A hole on a nullable value shows null
 

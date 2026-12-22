@@ -343,6 +343,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (it calls again); write `var held = thing.pop().held` and narrow `held`. A getter path (`thing.reading`, running
   `get_reading()`) narrows while the getter only reads; if it may write anything, a second read after the check is an
   error: hold it in a `var` the same way. `thing.pop().class == Thing` still calls `pop` once.
+- In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
+  narrowing, whatever the right side reads, calls or asks of the path.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused
@@ -353,6 +355,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a `switch` case is never a type, and a value of a `type`, `Component?` too, is not switched on); in a generic, `$item_type.satisfies_type(Named)`, never `$item_type == Named`,
   and `Pet.satisfies_type(Named)` is true when every class of the union `Pet` fits. `if amount > 100 or
   amount < 0 { return 1 }` proves both sides below it.
+- `==` and `!=` take a `T?` on either side with no narrowing, and so does a member read through one: `made.kind == "make"` is `false` when `made` is null. The `T?` in front is read once and asked for presence (a getter in front is asked once; `label.length == 0` is `true` for `""`).
 - A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
@@ -482,7 +485,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   item by item (`[Parcel { weight: 3 }, null]`), so a collection class of your own shows its items by having both. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
-  'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. `troll.attributes[declaration]` is troll's `Attribute<...>`
+  'Printable': a value shows as text through String(from: Crate), and there is none; ...`); one holding none shows `null`. A
+  `type` promises a text only when it asks for one (`to_string: Spite.Function<String>`), so a `List<Part>` of a `type Part`
+  that does not ask has no text, even if each class fitting it has one. `troll.attributes[declaration]` is troll's `Attribute<...>`
   everywhere, in a walk or a template too: read and write the field through `.value`
   (`copy.attributes[attribute].value = price.attributes[attribute].value`); any other declaration as the key, in a
   walk too, must be of troll's own class and kept in a `var` given once, and `troll.attributes[health].value` read

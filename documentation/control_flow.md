@@ -138,6 +138,22 @@ func said(text: String, loud: Boolean): String {
 3 apples!
 ```
 
+### The left of `and` is there for the right
+
+`a and b` only reads `b` when `a` held, so everything to the right of a condition may treat it as proven. A bare
+path such as `stall` or `stall.animal`, on a `T?` of a class with no false value of its own, proves that the value
+is there, and the right side reads through it however long the chain and whatever it does with it: a member, a
+call, a list read, a number compared, or a class asked.
+
+```gdscript
+if stall and stall.animal and stall.animal.class == Dog {
+    console.print(stall.animal.name)
+}
+```
+
+The same holds in a `while` condition, a `fallback`, a `crash` and a value kept in a `var`. The compiler's own
+rewrites read the right side the same way, so a fix it writes there never leaves a condition it then refuses.
+
 ### An `if` inside an `if` is one `and`
 
 An `if` with nothing in its body but another `if`, and no `else` on either, is one condition said twice, and the
@@ -724,7 +740,6 @@ func show(scores: Dictionary<String, Integer>, name: String) {
 ```
 ```output
 ana has 0
-ana has no points
 cy has no points
 ```
 
@@ -746,7 +761,9 @@ another `type` it may fit: inside `if value.class.satisfies_type(Named) { }` the
 copy for `Integer`, where the value stays an `Integer`. A union none of whose members fits the `type` is refused,
 since the answer could only be `false`: `'creature' is a 'Creature', which holds only Cat, Fish, and none of them
 fits the type 'Named', so it never fits it: ask for a type one of them fits`. Given a union, it asks whether the
-class is one of the union's members (`creature.class.satisfies_type(Furry)`), narrowing nothing.
+class is one of the union's members (`creature.class.satisfies_type(Furry)`), narrowing nothing, except on a
+`T?` of that same union: `pet.class.satisfies_type(Animal)` on an `Animal?` asks only whether `pet` is there, and
+narrows it to an `Animal` like `if pet`.
 
 Nothing is searched while running. A function taking the `type` is copied per argument type, so in each copy the
 class is known and the question folds to `true` or `false`, the dead branch removed, as for any class test in a copy;
