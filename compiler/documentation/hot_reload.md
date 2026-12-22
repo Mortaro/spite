@@ -781,8 +781,8 @@ the run just checked; the run also forgets the last run's session and puts back 
 `<program>.build_typed_lines`), and every build is deterministic, so what it writes for a waiting function is what the first
 run's server would have written. A file saved between the run's check and the server's reading is a program the
 kept executable was not built from: that server holds no build of what runs (`runs_the_files_on_disk`), answers a
-save or a typed line in full, and answers a waiting function's first call that its code cannot be compiled for this
-run and that the program starts again, so the program never runs code of two different builds.
+save or a typed line in full, and answers a waiting function's first call with the file that changed, that its
+code cannot be compiled for this run and that the program starts again, so the program never runs code of two different builds.
 
 Any other run builds as before. `<program>.build_kept` says which it did, on every such run: `started the kept
 build`, or `built again:` and why (there is no kept build, the kept build has no key or no manifest, the compiler
