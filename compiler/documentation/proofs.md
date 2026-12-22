@@ -166,7 +166,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Falls back**: read again from the source when anything could differ: the facts were read into a state that
   already held some, the scope's innermost narrowings changed, or a path was rechecked since.
 - **Lives in**: `building/negated_reading.spite`, `statements.spite` (`read_the_negated_left`,
-  `remember_a_negated_reading`), `operators.spite` (`right_condition_of`).
+  `remember_a_negated_reading`), `operators.spite` (`right_condition_of`),
+  `fixes/after_building/type_test/fix.spite` (`narrow_by_the_left`, which walks the same chains before they are built).
 - **Checked by**: tests/a_function_of_more_than_32768_blocks_is_built (its time), tests/leaving_or_narrows,
   conformance/while_or_proves_nothing.
 
