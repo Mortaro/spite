@@ -1420,6 +1420,10 @@ for every append:
 - `wrapper` is a function of that singleton, named bare.
 - It is written at the top of its function, never inside an `if`, `while` or `switch`: a walk picks the functions
   it wraps with a `fallback` before it, as `wrap_controller` does.
+- Every `fallback` before it, in its function and in the walks that reach it, is decided while compiling, in each
+  copy ([reflection.md](reflection.md#a-name-looked-up-in-each-copy-of-a-walk)): `function.name == "open"`,
+  `controller.has_function("controlled_by")` or `function.owner_class.functions["authorize_{function.name}"]`. A test
+  that is not decided would be taken as true for every function the walk reaches, so it is refused.
 
 An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
 Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
@@ -1443,6 +1447,64 @@ A wrapper is compiled once for each function it wraps, as a walker is for each m
   body, with the call's arguments, and answers what it answers.
 - The wrapper answers what the wrapped function answers. It may answer without calling on, which skips the call,
   or answer something other than what the next one gave, which changes the call's answer.
+
+### Handing the call on
+
+A wrapper hands the call's arguments on, one by one, with a [template over arguments](#templates-over-arguments)
+spread into `wrapped(...)`. The arguments are those of the function the copy of the wrapper wraps, so the template is
+compiled once for each of them, and not at all for a function that takes none. A function handed `call` is compiled
+for it, as a function handed a constant is: inside it `call.arguments[argument.name]` reads the argument, and
+`call.call()` runs the call.
+
+```gdscript title=wrapper_spread/seat.spite
+var console = Console()
+
+func spark(count: Integer) {
+    console.print("spark", count)
+}
+```
+```gdscript title=wrapper_spread/watcher.spite
+singleton
+
+var console = Console()
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "spark"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Debuggable>): wrapped.returns {
+    wrapped(passed_arguments(call))
+}
+
+func passed_argument(argument: Argument, call: Call<Console.Debuggable>): argument.class {
+    console.print("passing", argument.name)
+    return call.arguments[argument.name]
+}
+```
+```gdscript title=wrapper_spread/wrapper_spread.spite entry
+var watcher = Watcher()
+
+func WrapperSpread() {
+    var seat = Seat()
+    seat.spark(3)
+}
+```
+```output
+passing count
+spark 3
+```
+
+`passed_arguments(call)` is `passed_count(call)` in the copy of `cross` that wraps `spark`, so the call is the plain
+`next(count)`. Each argument may be checked or changed on the way, since each is its own copy of `passed_argument`.
 
 ### What a wrapped call does
 
@@ -1475,7 +1537,10 @@ The mistakes are compile errors at the append:
 - a target the wrapped class does not fit: `'traced' wraps a function of 'Door', which does not fit its call's
   target 'call: Call<Rock>'`;
 - a wrapper appended to itself: `'traced' would wrap itself, so every call of it would run it again: leave it out
-  of the functions it wraps`.
+  of the functions it wraps`;
+- an append after a `fallback` the compiler does not decide: `'is_public(function)' at line 14 of 'wrap' is not decided while compiling, so the 'wrappers.append' after it would wrap every function the walk
+  reaches: pick the functions with a test the compiler decides, as 'function.name == "open"' or
+  'function.owner_class.functions["allow_{function.name}"]'`.
 
 ## Markup is metaprogramming too
 

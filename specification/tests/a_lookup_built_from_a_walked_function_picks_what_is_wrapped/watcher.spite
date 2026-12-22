@@ -1,0 +1,21 @@
+singleton
+
+var console = Console()
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.owner_class.functions["authorize_{function.name}"]
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Debuggable>): wrapped.returns {
+    console.print("crossing", wrapped.name)
+    call.call()
+}

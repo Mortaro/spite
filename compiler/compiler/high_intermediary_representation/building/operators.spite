@@ -2013,6 +2013,11 @@ func collect_prefixes(expression: Compiler.Expression?, into: List<Compiler.Expr
 }
 
 func condition_of(expression: Compiler.Expression?): Compiler.Value {
+    var lookups = Folded.WalkedLookups(context, values)
+    var looked_up = lookups.decided_presence(expression)
+    if looked_up {
+        return looked_up
+    }
     var written_value = values.value_of(expression, null)
     var is_a_maybe_handle = written_value.value_type.kind == 'handle' and written_value.value_type.is_nullable
     if is_a_maybe_handle {

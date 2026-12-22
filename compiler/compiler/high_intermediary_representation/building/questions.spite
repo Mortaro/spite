@@ -348,10 +348,7 @@ func pattern_of_the_walk(pattern: String): String {
 func written_pattern_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String? {
     fallback not call.arguments.is_empty()
     var written = call.arguments[0]
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        return values.plain_text_of(written)
-    }
-    return null
+    return values.known_key_name_of(written)
 }
 
 func folded_function_count(target: Compiler.Expression?): Compiler.Value? {
@@ -491,8 +488,19 @@ func constant_class_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.Me
         fallback context.has_a_class(walked) and not walked.is_nullable
         return walked.name
     }
+    if member.name == "owner_class" {
+        return walked_owner_of(member)
+    }
     var path = values.class_path_of(member)
     return class_key_of_path(path, member.generic_arguments)
+}
+
+# ../../../../documentation/reflection.md#known-while-compiling
+func walked_owner_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String? {
+    var constants = Folded.Constants(context, values)
+    var owner = constants.known_listed_owner(member)
+    fallback owner
+    return owner.text
 }
 
 # ../../../../documentation/reflection.md#whether-a-class-satisfies-a-type

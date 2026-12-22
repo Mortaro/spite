@@ -1116,7 +1116,7 @@ its read is the error everywhere.
   tested the same way (`else if $value_type.element_type == Float`) in any branch of a chain. Only
   what the taken branch reaches is compiled (helper functions, and the code after a chain whose branch returns),
   so keep one generic class with a helper per kind, not one class per kind.
-- Names, classes and counts over known classes fold (`Part.name`, `Part.nested_classes.count()`, `Part.Axle.attributes.count()`, `Part.nested_classes.map_names().contains("X")`, `Part.nested_classes.first()`, `Part.nested_classes[0]`, `Part.nested_classes["X"]`, `folder.name_with_outer_classes.starts_with("Y.")`, `Part.Axle.outer_class`, `Class.instances.each(check)`), so a `crash` on them is decided. An item that is not there (`Part.nested_classes["Nope"]`, `[n]` past the end) is read at run time. A class object is a fixed object of the executable, so reading one (`Monster`, `value.class`) allocates nothing, unless a `drop()` at exit can reach it or the build keeps everything. A class object an attribute holds folds the same when only its class's defaults give it (`var held: Class = Monster`, never assigned again: `keeper.held.name`). A name over a class's `.functions` or `.attributes` does not fold, unless it is in a `var` read only by an `if` and a `Call`: `Part.Axle.functions["spun"]` reads its class's table at run time (a `T?`, narrow it) and `Part.Axle.attributes["turns"]` too (already a `T`); only a missing name folds, a function to `null` (its `if` keeps one branch), an attribute to a compile error.
+- Names, classes and counts over known classes fold (`Part.name`, `Part.nested_classes.count()`, `Part.Axle.attributes.count()`, `Part.nested_classes.map_names().contains("X")`, `Part.nested_classes.first()`, `Part.nested_classes[0]`, `Part.nested_classes["X"]`, `folder.name_with_outer_classes.starts_with("Y.")`, `Part.Axle.outer_class`, `Class.instances.each(check)`), so a `crash` on them is decided. An item that is not there (`Part.nested_classes["Nope"]`, `[n]` past the end) is read at run time. A class object is a fixed object of the executable, so reading one (`Monster`, `value.class`) allocates nothing, unless a `drop()` at exit can reach it or the build keeps everything. A class object an attribute holds folds the same when only its class's defaults give it (`var held: Class = Monster`, never assigned again: `keeper.held.name`). A name over a class's `.functions` or `.attributes` does not fold, unless it is in a `var` read only by an `if` and a `Call`: `Part.Axle.functions["spun"]` reads its class's table at run time (a `T?`, narrow it) and `Part.Axle.attributes["turns"]` too (already a `T`); only a missing name folds, a function to `null` (its `if` keeps one branch), an attribute to a compile error. In each copy of a walk a lookup by a name the copy knows (written, or `"authorize_{function.name}"`) over the walked class's `.functions` or `.attributes` (the walk's parameter, `function.owner_class`, a class handed in) is decided, there or missing, attributes included: `fallback part.functions["interest_gold"]` keeps the rest only for the classes that have it. So are `has_function(...)`, `functions.any_name_starts_with(...)`, `count_name_starts_with(...)` and `functions.filter(is_rule)` (a one-`return` filter) asked `is_empty()` or `count()`.
 - `fallback`/`crash` on such a condition folds too. A `crash` that folds to false refuses the build
   (`'crash ...' always halts: its condition is decided while compiling and is false`, naming the instance, as
   `Slot<List<String>>`) when the function reaches it every time it runs and the program reaches the function; one
@@ -1288,8 +1288,14 @@ its read is the error everywhere.
   `.wrappers` (a `List<Function>` of the wrapper functions) runs first, in the order the compiler reached the appends.
   Constructors are never wrapped. No decorators or annotations, ever (D4436): only code adds wrappers. A wrapper
   nothing wraps is never compiled, and an unwrapped function costs nothing more.
-- Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), outside a singleton, on a function value, a wrapper without that signature, a target the wrapped class does not
-  fit, a wrapper appended to itself.
+- A wrapper hands the arguments on one by one with a template over arguments spread into `wrapped(...)`:
+  `wrapped(passed_arguments(call))` with `func passed_argument(argument: Argument, call: Call<T>): argument.class`
+  is one copy per argument of each wrapped function (none for a function without arguments); a function handed `call`
+  is compiled for it, so `call.arguments[argument.name]` and `call.call()` work inside.
+- Refused at the append: inside an `if`, `while` or `switch` (pick with a `fallback` before it), after a `fallback`
+  the compiler does not decide (in the function or a walk that reaches it: it would wrap everything), outside a
+  singleton, on a function value, a wrapper without that signature, a target the wrapped class does not fit, a wrapper
+  appended to itself.
 
 ## Markup: JSX
 

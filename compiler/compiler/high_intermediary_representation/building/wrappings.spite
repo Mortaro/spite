@@ -28,6 +28,9 @@ func added_by(
     crash wrapped
     rule_answer = rule.check_the_place(context, call)
     context.tell(rule_answer)
+    var guard = context.undecided_fallback_before()
+    rule_answer = rule.check_a_decided_guard(context, guard)
+    context.tell(rule_answer)
     var holder = context.current_class
     rule_answer = rule.check_the_holder(context, holder)
     context.tell(rule_answer)
@@ -390,7 +393,7 @@ func argument_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
     var call_name = named.name
     var declared = context.known_calls[call_name]
     fallback declared and context.known_call_replaces.contains(call_name)
-    var argument_name = values.key_name_of(index.index)
+    var argument_name = values.known_key_name_of(index.index)
     fallback argument_name
     var signature = signature_of(declared)
     var parameter = signature.parameters.find_by_name(argument_name)
@@ -443,26 +446,37 @@ func wrapped_called(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, 
     var signature = Model.Signature(parameter_types, wrapped.answer, false)
     var function_type = Model.Type('function', "Spite.Function")
     function_type.signature = signature
-    var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
-    var argument_count_answer = argument_count.check_a_value_call(context, call, function_type)
-    if not argument_count_answer.mistakes.is_empty() {
-        context.tell(argument_count_answer)
-        return values.unbuilt()
-    }
-    var fitting = Fitting(context, values)
     var target = target_read(wrapping)
     var arguments = List<Compiler.Value>()
     if not wrapping.next_holder.is_empty() {
         arguments.append(target)
     }
-    var index = 0
-    while index < wrapped.parameters.count() {
-        var parameter = wrapped.parameters[index]
-        var argument = call.arguments[index]
-        crash argument
-        var value = fitting.fitted_value_of(argument, parameter.parameter_type)
-        arguments.append(value)
-        index = index + 1
+    var passing = Arguments(context, values)
+    var spread = passing.spread_arguments(wrapped, call.arguments)
+    if spread {
+        var spread_index = 0
+        while spread_index < spread.count() {
+            var spread_value = spread[spread_index]
+            arguments.append(spread_value)
+            spread_index = spread_index + 1
+        }
+    } else {
+        var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
+        var argument_count_answer = argument_count.check_a_value_call(context, call, function_type)
+        if not argument_count_answer.mistakes.is_empty() {
+            context.tell(argument_count_answer)
+            return values.unbuilt()
+        }
+        var fitting = Fitting(context, values)
+        var index = 0
+        while index < wrapped.parameters.count() {
+            var parameter = wrapped.parameters[index]
+            var argument = call.arguments[index]
+            crash argument
+            var value = fitting.fitted_value_of(argument, parameter.parameter_type)
+            arguments.append(value)
+            index = index + 1
+        }
     }
     context.need(wrapping.next)
     if wrapping.next_holder.is_empty() {
@@ -472,4 +486,158 @@ func wrapped_called(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, 
     crash holder
     var running = singleton_object(holder)
     return HighIntermediaryRepresentation.Values.Call(wrapping.next, running, arguments, "", "")
+}
+
+# ../../../../documentation/metaprogramming.md#handing-the-call-on
+func handed_a_call(
+    function: Model.FunctionModel,
+    receiver: Compiler.Value,
+    written: List<Compiler.Expression>,
+): Compiler.Value? {
+    fallback written.count() == function.parameters.count()
+    var place = place_of_a_known_call(written)
+    fallback place
+    var at: Integer = place
+    var call_written = written[at]
+    var parameter = function.parameters[at]
+    crash call_written
+    crash parameter
+    fallback call_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var call_name = call_written.name
+    var parameter_type = parameter.parameter_type.name
+    fallback parameter_type == "Spite.Call" or parameter_type.starts_with("Spite.Call_of_")
+    var made = copy_handed(function, parameter.name, call_name)
+    fallback made
+    crash made.wrapping
+    var fitting = Fitting(context, values)
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < function.parameters.count() {
+        var kept = function.parameters[index]
+        var argument = written[index]
+        crash argument
+        if index != at {
+            var value = fitting.fitted_value_of(argument, kept.parameter_type)
+            arguments.append(value)
+        }
+        index = index + 1
+    }
+    var target = context.known_call_instances[call_name]
+    crash target
+    var target_value = HighIntermediaryRepresentation.Values.LocalRead(made.wrapping.target_type, target)
+    arguments.append(target_value)
+    var known = KnownCalls(context, values)
+    var signature = made.wrapping.wrapped
+    var argument_index = 0
+    while argument_index < signature.parameters.count() {
+        var passed = signature.parameters[argument_index]
+        var key = "{call_name}.{passed.name}"
+        var filled = context.known_call_arguments[key]
+        crash filled
+        var value = known.filled_value(key, passed.parameter_type, filled)
+        arguments.append(value)
+        argument_index = argument_index + 1
+    }
+    context.need(made)
+    return HighIntermediaryRepresentation.Values.Call(made, receiver, arguments, "", "")
+}
+
+func place_of_a_known_call(written: List<Compiler.Expression>): Integer? {
+    var index = 0
+    while index < written.count() {
+        var argument = written[index]
+        if names_a_known_call(argument) {
+            return index
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func names_a_known_call(written: Compiler.Expression?): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not context.scope.internal_name_of(written.name)
+    fallback context.known_calls[written.name]
+    return not context.known_foreign_symbols[written.name]
+}
+
+# ../../../../documentation/metaprogramming.md#handing-the-call-on
+func copy_handed(function: Model.FunctionModel, parameter_name: String, call_name: String): Model.FunctionModel? {
+    var declared = context.known_calls[call_name]
+    var target_type = context.known_call_types[call_name]
+    fallback declared and target_type
+    var signature = signature_of(declared)
+    fallback every_argument_is_filled(signature, call_name)
+    var next_holder = ""
+    var holder = context.known_call_holders[call_name]
+    if holder {
+        next_holder = holder
+    }
+    var owner = context.program.class_named(function.owner)
+    crash owner
+    var function_key = function.key()
+    var declared_key = declared.key()
+    var copy_key = "handed|{function_key}|{parameter_name}|{declared_key}|{next_holder}"
+    var known = owner.function_copied_for(copy_key)
+    if known {
+        return known
+    }
+    var name = owner.unused_function_name("{function.name}_handed_{declared.name}")
+    var walk_copy = Model.WalkCopy(null, "", false, null)
+    if function.walk_copy {
+        walk_copy = function.walk_copy
+    }
+    var made = Model.FunctionModel(
+        name,
+        function.owner,
+        function.answer,
+        function.declaration,
+        function.declared,
+        function.binding,
+        walk_copy,
+        function.fused,
+        false,
+        false,
+        false,
+        false,
+    )
+    var index = 0
+    while index < function.parameters.count() {
+        var parameter = function.parameters[index]
+        if parameter.name != parameter_name {
+            made.parameters.append(parameter)
+        }
+        index = index + 1
+    }
+    var target_name = "{parameter_name}_owner"
+    var target = Model.ParameterModel(target_name, target_type, false)
+    made.parameters.append(target)
+    var wrapping = Model.Wrapping(signature, "", parameter_name, target_name, target_type, declared, next_holder)
+    var argument_index = 0
+    while argument_index < signature.parameters.count() {
+        var passed = signature.parameters[argument_index]
+        var hidden = "{parameter_name}_{passed.name}"
+        var hidden_parameter = Model.ParameterModel(hidden, passed.parameter_type, false)
+        made.parameters.append(hidden_parameter)
+        wrapping.argument_names.append(hidden)
+        argument_index = argument_index + 1
+    }
+    made.wrapping = wrapping
+    made.known_parameter_functions = function.known_parameter_functions
+    made.bound_type_name = function.bound_type_name
+    made.bound_type = function.bound_type
+    made.typed_copy = function.typed_copy
+    made.copy_key = copy_key
+    owner.declared_functions.append(made)
+    return made
+}
+
+func every_argument_is_filled(signature: Model.FunctionModel, call_name: String): Boolean {
+    var index = 0
+    while index < signature.parameters.count() {
+        var parameter = signature.parameters[index]
+        fallback context.known_call_arguments["{call_name}.{parameter.name}"]
+        index = index + 1
+    }
+    return true
 }

@@ -212,6 +212,7 @@ var program_classes_listed = false
 var written_privates = Dictionary<String, List<String>>()
 var built_comparisons = Dictionary<String, Boolean>()
 var undecided_guards = List<String>()
+var undecided_fallback = ""
 var undecided_guard_starts = List<Integer>()
 
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
@@ -481,10 +482,40 @@ func note_where_it_was_taken(index: Integer) {
 }
 
 func need(function: Model.FunctionModel) {
+    hand_on_an_undecided_fallback(function)
     var key = function.key()
     fallback not queued.contains(key)
     queued.append(key)
     waiting.append(function)
+}
+
+# ../../../../documentation/metaprogramming.md#adding-a-wrapper
+func note_an_undecided_fallback(written: Compiler.Expression?, line: Integer) {
+    fallback undecided_fallback.is_empty() and written
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    var shown_test = printer.text()
+    var written_in = current_function.name
+    if current_function.declaration {
+        written_in = current_function.declaration.name
+    }
+    undecided_fallback = "'{shown_test}' at line {line} of '{written_in}'"
+}
+
+# ../../../../documentation/metaprogramming.md#adding-a-wrapper
+func undecided_fallback_before(): String {
+    if not undecided_fallback.is_empty() {
+        return undecided_fallback
+    }
+    var walk_copy = current_function.walk_copy_or_empty()
+    return walk_copy.undecided_fallback
+}
+
+# ../../../../documentation/metaprogramming.md#adding-a-wrapper
+func hand_on_an_undecided_fallback(function: Model.FunctionModel) {
+    fallback function.walk_copy
+    var guard = undecided_fallback_before()
+    fallback not guard.is_empty() and function.walk_copy.undecided_fallback.is_empty()
+    function.walk_copy.undecided_fallback = guard
 }
 
 # ../../../documentation/architecture.md#a-failure-stops-its-own-check
