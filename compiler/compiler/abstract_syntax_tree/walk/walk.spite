@@ -426,8 +426,8 @@ func place_of(statement: Compiler.WrittenStatement): Integer {
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func counted_conditions(): AbstractSyntaxTree.Walk.Conditions {
-    var counted = AbstractSyntaxTree.Walk.Conditions()
+func counted_conditions(): Conditions {
+    var counted = Conditions()
     var index = 0
     while index < expressions.count() {
         var found = expressions[index]
@@ -475,7 +475,7 @@ func called_name(callee: Compiler.Expression?): String {
     return ""
 }
 
-func count_in_an_expression(counted: AbstractSyntaxTree.Walk.Conditions, expression: Compiler.Expression?) {
+func count_in_an_expression(counted: Conditions, expression: Compiler.Expression?) {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         count_in_a_binary(counted, expression)
     }
@@ -484,10 +484,7 @@ func count_in_an_expression(counted: AbstractSyntaxTree.Walk.Conditions, express
     }
 }
 
-func count_in_a_binary(
-    counted: AbstractSyntaxTree.Walk.Conditions,
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-) {
+func count_in_a_binary(counted: Conditions, binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     if is_a_comparison(binary.operator) {
         count_a_comparison(counted, binary)
         return
@@ -498,29 +495,23 @@ func count_in_a_binary(
     counted.others = counted.others + on_the_left + on_the_right
 }
 
-func count_a_comparison(
-    counted: AbstractSyntaxTree.Walk.Conditions,
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-) {
+func count_a_comparison(counted: Conditions, binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var null_test = Validators.AbstractSyntaxTree.NullClassTest.Validator()
     if null_test.tests_for_null(binary) {
         counted.others = counted.others + 1
-    } else if is_an_equality(binary.operator) {
+    } else if compares_for_equality(binary.operator) {
         counted.equalities = counted.equalities + 1
     } else {
         counted.orders = counted.orders + 1
     }
 }
 
-func is_an_equality(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+func compares_for_equality(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
     var is_an_equal = operator == 'equal_equal' or operator == 'not_equal'
     return is_an_equal or operator == 'equal_equal_equal' or operator == 'not_equal_equal'
 }
 
-func count_under_a_not(
-    counted: AbstractSyntaxTree.Walk.Conditions,
-    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
-) {
+func count_under_a_not(counted: Conditions, unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     fallback unary.operator == 'not'
     var under = lone_condition(unary.operand)
     counted.others = counted.others + under
