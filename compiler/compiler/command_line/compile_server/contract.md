@@ -2,7 +2,7 @@
 
 The compile server a `--hot-reload` or REPL run starts beside the program (`documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone`).
 
-`launch.spite` writes the batch file that starts the server, lets it rest for the next run of the same build or stops it when the program ends, and takes a resting one (`documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server`), `kept_build.spite` starts the kept build and marks it, `server.spite` builds
+`launch.spite` writes the batch file that starts the server and the watcher that stops the server and its start loop when the program ends (`documentation/hot_reload.md#a-compile-server-ends-with-its-program`), `kept_build.spite` starts the kept build, `server.spite` builds
 the program once, keeps it and answers on a local port, `client.spite` is a reload compile's question to it, and
 `quick_reload.spite` translates the changed bodies alone, or answers `full`; `swap_checks.spite` runs the checks after a
 swap and the checks of a typed line, and lists what a check refuses;

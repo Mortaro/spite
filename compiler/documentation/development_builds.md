@@ -71,6 +71,27 @@ From these, rough per-function costs (one thread):
 
 Start cost follows program size because every start redoes all of this for every file, every time.
 
+### What a start costs (mortaro/spite#1135)
+
+Measured on 2026-12-22 with the installed compiler, `spite --repl` in the program's folder, each with its own cache;
+seconds to the program's first line, and to the answer of a typed `1 + 1`, with the compile server resting after
+the last run (D4438, before D5239) and without one:
+
+| start | hello: first line | typed | Slop shared_cache_check: first line | typed | peak memory (Slop) |
+|---|---|---|---|---|---|
+| cold, empty cache | 4.0 | 0.1 | 85 | 7.0 | 4.1 GB |
+| same build again, server resting | 0.3 | 2.9 | 3.4 | 139 | 0.4 GB |
+| same build again, no server | 2.9 | 0.1 | 80 | 6.5 | 4.2 GB |
+| one file changed, no server | 3.7 | 0.1 | 80 | 6.8 | 4.2 GB |
+| a new folder on a warm cache | 3.7 | 0.1 | 77 | 6.4 | 4.2 GB |
+
+The typed line after a resting server was taken went `full` every time, and a changed file beside a resting server
+held two servers (6 GB, a typed line of 94 s): D5239 ended resting. Where Slop's start goes: built and proved 45 s
+cold, 37-39 s on a warm cache (the cache holds only the front end's file entries); lowered 20 s; linked 0.8 s;
+written 15-16 s (24,303 functions, 3,263 left to their first call, a 315 MB executable); then, while the program
+runs, the digests 5.4 s and the manifest up to 1.1 s, which the first typed line waits for. The spec runner as its
+README runs it (`--build`, then `runner.exe`) builds 5-7 s on every start, since `--build` keeps nothing.
+
 ## 2. The cache
 
 ### Units
@@ -202,10 +223,10 @@ with `--writes-the-start`, its error stream into `<name>.development_start_said`
    and the kept build, with each source's digest as it was built (a file the start fixed, the text its fixes wrote,
    so a late change notice of that write is answered `unchanged`), so a save made while it digests is a change like any other; then it answers what was asked
    meanwhile, in order, and goes on answering saves, typed lines and first calls. A first call asked before then
-   waits for the server, as it waits for any answer. When the program ends, the run sends `ended` and returns at
-   once without waiting for the answer (D4670): the server rests at once, and a next run first asks it `settled`
-   and reads the kept build only once it is answered, so it never reads a half-written one. That run takes the
-   resting server and runs the started executable again (D4760).
+   waits for the server, as it waits for any answer. When the program ends, the server ends with it and writes
+   nothing (D5239, [hot_reload.md](hot_reload.md#a-compile-server-ends-with-its-program)); the next run of the same
+   build starts the started executable again at once, with a new server beside it
+   ([hot_reload.md](hot_reload.md#a-run-starts-from-the-kept-build)).
 
 When the server ends without writing `<name>.development_start` (a compile error), the batch
 writes `<name>.development_start_ended`, the watcher started for the program ends at once, and the run builds and
@@ -300,20 +321,14 @@ and writes it, as above. `Class.instances` is a list the reading function builds
 rule. A typed line or a save whose new code asks reflection of something the running program never described is
 answered `full` (`QuickReload.reflection_grew`), not by a crash of the server.
 
-### The kept build is written whole
+### The kept build is the started executable
 
 While the server has answered only first calls, it holds the start's lowering, and writes a first call's functions
-from it instead of lowering them again. When its quiet while ends with no run taking it, right before it ends, it
-writes the whole executable from that lowering, every function with its machine code, with its manifest (the
-sources' digests as built) and kept build: the next start of the same build runs it at once, as a kept build did
-before, and asks for nothing. It writes nothing when the program ends (D4760): on Slop that write took 25 s, which
-a run started again within a minute waited for. Until then the kept build leaves functions to their first calls,
-so a run starts it only by taking the resting server, which answers them, and builds again otherwise. A save or a typed line forgets the
-start's lowering (a reload answered `unchanged` keeps it); then a first call lowers its functions again as a save
-does, and the kept build stays as it is. A server writes nothing either when the kept build on disk is no longer
-the one it holds (its manifest and key digest to another mark: a later build of the same folder, with its own
-server, wrote them since): it logs `left the kept build alone: a later build wrote it since` and ends, so an
-older server never puts its program back over a newer one (mortaro/spite#961).
+from it instead of lowering them again. A save or a typed line forgets the start's lowering (a reload answered
+`unchanged` keeps it); then a first call lowers its functions again as a save does. Nothing is written when the
+program ends (D5239): the kept build is the executable the start wrote, with the functions it left to their first
+calls, and the next run of the same build starts it at once beside a new server, which answers those first calls
+once it has read the program ([hot_reload.md](hot_reload.md#a-run-starts-from-the-kept-build)).
 
 ### What waits for the first call
 

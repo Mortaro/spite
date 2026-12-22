@@ -32,8 +32,8 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
    port). A line first swaps in every save, so its answer is the reload's answer: whether your save compiled (the
    compiler's error, with the fix to write) and what the code now does. Drive the program's own checks this way.
 4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
-5. **A program that ended** (its tests ran): edit and run `spite` again. The same build starts at once, and after an
-   edit its resting compile server builds only what changed.
+5. **A program that ended** (its tests ran): edit and run `spite` again. The same build starts at once; after an edit
+   it builds again.
 6. **`--release` only at the end:** `spite --release` for the final build, the tests before calling the work done,
    and any speed you measure. Never measure a plain `spite`.
 
@@ -71,9 +71,9 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    now running`) and stays until a save fixes it. A save whose new code crashes right after the swap is reported and
    taken back (`spite: the new code crashed right after the reload, so the program goes on with the code it ran
    before`): fix it and save again, no restart. Another run of the program started meanwhile never takes the code that crashed. Starting the program again with nothing changed runs the last build at once; `.spite/build/<program>.build_kept`
-   says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed, or its compile server is gone while functions still wait for their first calls).
-   Its compile server rests when the program ends and the next run of the same build takes it, so the first typed
-   line after a restart answers in seconds; an unused server ends by itself after five quiet minutes.
+   says on every run whether it did, or why it built again (no kept build, the compiler changed, a file changed).
+   Its compile server ends with the program; after a restart a new one reads the program while it runs, and a typed
+   line sent before it listens waits for it and says so.
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
    in the environment or the program's `.env`) names another, and programs naming the same folder share it, so a
    library or engine another program already loaded is read again only when its files change; it never changes a

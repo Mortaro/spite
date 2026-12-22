@@ -1,0 +1,22 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$folder = (Resolve-Path -LiteralPath $folder).Path
+$build = Join-Path $folder '.spite\build'
+$portFile = Join-Path $build 'lasting.compile_server'
+if (Test-Path $portFile) { Remove-Item -LiteralPath $portFile -Force }
+function Left {
+  return @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Replace('/', '\').ToLower().Contains($folder.ToLower()) -and $_.ProcessId -ne $PID })
+}
+$run = Start-Process -FilePath $compiler -ArgumentList @('--hot-reload', "--standard-library-path=$library") -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+$waited = 0
+while (-not (Test-Path $portFile) -and $waited -lt 1200) { Start-Sleep -Milliseconds 250; $waited++ }
+if (-not (Test-Path $portFile)) { 'the compile server never listened'; Stop-Process -Id $run.Id -Force; Left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; exit 0 }
+'the compile server listens'
+$program = Join-Path $build 'lasting.exe'
+Get-Process -Name 'lasting' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
+Stop-Process -Id $run.Id -Force -ErrorAction SilentlyContinue
+'the program and its run are killed'
+$waited = 0
+while ($waited -lt 40 -and (Left).Count -gt 0) { Start-Sleep -Milliseconds 250; $waited++ }
+$left = Left
+if ($left.Count -eq 0) { 'nothing is left within 10 seconds' } else { 'left after 10 seconds: ' + (($left | ForEach-Object { $_.Name }) -join ', ') }
+$left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

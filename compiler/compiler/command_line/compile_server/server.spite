@@ -8,9 +8,6 @@ var program = Program()
 var command_line = CommandLine()
 var holds_the_program = false
 var listening_port_now = 0
-var kept_build_mark = ""
-var resting = false
-var rests = 0
 var first_calls = FirstCalls(command_line)
 
 var _first_port = 47300
@@ -68,8 +65,6 @@ func serve() {
         var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
         unchanged.note_the_digests()
         first_calls.note_the_calls(low)
-        var kept_build = KeptBuild(command_line)
-        kept_build_mark = kept_build.mark_of_the_running_build()
     }
     if not plan.writes_the_start {
         launch.write_the_port(port, id)
@@ -119,8 +114,6 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     outputs.built_digests = quick.file_digests
     outputs.write_the_start_manifest(kept, generator)
     outputs.built_digests = Dictionary<String, String>()
-    var kept_build = KeptBuild(command_line)
-    kept_build_mark = kept_build.mark_of_the_running_build()
     var noted = clock.now()
     var building = built - started
     var lowering_time = lowered - built
@@ -198,11 +191,6 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     var asked = connection.read_line()
-    if asked.class == String and asked.starts_with("settled ") {
-        var settled = ["settled"]
-        write_every_line(connection, settled)
-        return true
-    }
     var launch = Launch(command_line)
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     launch.remove_a_file(asked_path)
@@ -218,9 +206,6 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     }
     var asking = words[0]
     first_calls.put_backs.notice()
-    if asking == "ended" or asking == "quiet" or asking == "take" {
-        return answered_about_its_rest(connection, quick, words)
-    }
     if asking == "first" {
         return answered_a_first_call(connection, quick, words)
     }
@@ -245,6 +230,14 @@ func answered_a_first_call(connection: Tcp.Connection, quick: QuickReload, words
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     var launch = Launch(command_line)
     launch.remove_a_file(asked_path)
+    if not holds_the_program {
+        var not_held = [
+            "a program file changed after this run started and before its compile server read it, so the code this run started with cannot be compiled again: start the program again",
+            "end",
+        ]
+        write_every_line(connection, not_held)
+        return true
+    }
     var started = clock.now()
     gathering.answers_a_question = true
     var told = first_calls.answered(quick, words)
@@ -260,91 +253,6 @@ func answered_a_first_call(connection: Tcp.Connection, quick: QuickReload, words
     told.append("end")
     write_every_line(connection, told)
     return true
-}
-
-# ../../../documentation/hot_reload.md#a-program-started-again-reuses-its-compile-server
-func answered_about_its_rest(connection: Tcp.Connection, quick: QuickReload, words: List<String>): Boolean {
-    var launch = Launch(command_line)
-    var log_path = command_line.beside_the_executable("compile_server.log")
-    var asking = words[0]
-    var keeps_the_build = holds_the_program and quick.keeps_the_build and not kept_build_mark.is_empty
-    if asking == "ended" {
-        if not resting and not keeps_the_build {
-            launch.append_a_line(log_path, "ended with its program: it holds other code than the kept build")
-            return ends(connection, launch)
-        }
-        if not resting {
-            first_calls.forget_the_libraries()
-            resting = true
-            rests = rests + 1
-            quick.forget_the_typed_lines()
-            launch.append_a_line(
-                log_path,
-                "resting {rests} after its program ended: the next run of the same build takes it",
-            )
-        }
-        var told_rest = ["resting {rests}"]
-        write_every_line(connection, told_rest)
-        return true
-    }
-    var said = ""
-    if words.count > 1 {
-        said = words[1]
-    }
-    if asking == "quiet" and resting and said == rests.to_string() {
-        if keeps_the_build and still_holds_the_kept_build(launch, log_path) {
-            write_the_whole_build(quick, launch, log_path)
-        }
-        launch.append_a_line(log_path, "ended after a quiet while with no program (rest {rests})")
-        return ends(connection, launch)
-    }
-    if asking == "take" and resting and keeps_the_build and said == kept_build_mark {
-        resting = false
-        first_calls.forget_the_libraries()
-        launch.append_a_line(log_path, "taken by a run of the same build after rest {rests}")
-        var taken = ["taken"]
-        write_every_line(connection, taken)
-        return true
-    }
-    var busy = ["busy"]
-    write_every_line(connection, busy)
-    return true
-}
-
-# ../../../documentation/development_builds.md#the-kept-build-is-written-whole
-func still_holds_the_kept_build(launch: Launch, log_path: String): Boolean {
-    var kept_build = KeptBuild(command_line)
-    var on_disk = kept_build.mark()
-    if on_disk == kept_build_mark {
-        return true
-    }
-    launch.append_a_line(log_path, "left the kept build alone: a later build wrote it since")
-    return false
-}
-
-# ../../../documentation/development_builds.md#the-kept-build-is-written-whole
-func write_the_whole_build(quick: QuickReload, launch: Launch, log_path: String) {
-    var started = clock.now()
-    quick.outputs.built_digests = quick.file_digests
-    var wrote = first_calls.wrote_the_whole_build(quick)
-    quick.outputs.built_digests = Dictionary<String, String>()
-    fallback wrote
-    var kept_build = KeptBuild(command_line)
-    kept_build_mark = kept_build.mark_of_the_running_build()
-    var finished = clock.now()
-    var spent = finished - started
-    var took = spent.total('milliseconds')
-    launch.append_a_line(log_path, "wrote the kept build whole in {took} ms, so the next start runs it")
-}
-
-func ends(connection: Tcp.Connection, launch: Launch): Boolean {
-    var id = command_line.flags["compile_server"]
-    crash id.class == String
-    var stop_path = launch.stop_path_of(id)
-    launch.write_a_file(stop_path, id)
-    var ending = ["ending"]
-    write_every_line(connection, ending)
-    return false
 }
 
 # ../../../documentation/hot_reload.md#a-question-that-ends-the-server-is-answered-in-full
@@ -401,7 +309,6 @@ func answered_the_question(
     if not quick.answered_unchanged {
         first_calls.forget_the_start()
     }
-    quick.note_what_the_answer_changed()
     var finished = clock.now()
     var spent = finished - started
     var took = spent.total('milliseconds')

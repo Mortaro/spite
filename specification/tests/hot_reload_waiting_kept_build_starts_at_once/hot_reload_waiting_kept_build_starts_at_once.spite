@@ -10,9 +10,9 @@ var outside: String
 var child: String
 var built: String
 
-# ../../../documentation/repl.md#how-it-works
-func HotReloadRunAgainTakesTheRestingServer() {
-    outside = "{build.program}/../kept_greeter"
+# ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func HotReloadWaitingKeptBuildStartsAtOnce() {
+    outside = "{build.program}/../kept_waits"
     child = "{outside}/greeter"
     built = "{child}/.spite/build"
     make_a_folder(outside)
@@ -32,27 +32,22 @@ func HotReloadRunAgainTakesTheRestingServer() {
     remove_a_file("{built}/greeter.compile_server")
     remove_a_file("{built}/greeter.compile_server.log")
     run_once("first run")
-    var first = server_id()
-    var first_port = server_port()
-    var rests = logged("resting 1 after its program ended")
-    console.print("the server rests after the first run: {rests}")
+    var host_text = read_a_text("{built}/greeter.build_host")
+    var host_lines = host_text.replace("\r", "").split("\n")
+    var leaves_them = host_lines.any(is_a_waiting_line)
+    console.print("the kept build leaves functions to their first calls: {leaves_them}")
+    var first_gone = stops_listening(server_port())
+    console.print("no compile server listens after the first run: {first_gone}")
     run_once("second run")
-    var same = not first.is_empty and server_id() == first
-    console.print("the second run took the same server: {same}")
-    var taken = logged("taken by a run of the same build after rest 1")
-    console.print("the server was taken: {taken}")
     var waited_for_a_compile = logged("compiled by the server")
     var no_wait = not waited_for_a_compile
     console.print("no line waited for a full compile: {no_wait}")
-    var source = read_a_text("{child}/greeter.spite")
-    var edited = source.replace("\"greeted\"", "\"greeted again\"")
-    write_a_text("{child}/greeter.spite", edited)
-    run_once("after an edit")
-    var stopped = stops_listening(first_port)
-    console.print("the changed build stopped the resting server: {stopped}")
-    stop_the_compile_server(first)
-    var last = server_id()
-    stop_the_compile_server(last)
+    var second_gone = stops_listening(server_port())
+    console.print("no compile server listens after the second run: {second_gone}")
+}
+
+func is_a_waiting_line(line: String): Boolean {
+    return line.starts_with("waiting\t")
 }
 
 func executable_name(): String {
@@ -78,6 +73,10 @@ func run_once(step: String) {
     var printed = running.read_output_as_string()
     crash printed.class == String
     var greeted = printed.contains("greeted")
+    if step == "second run" {
+        var said_it_waits = printed.contains("the compile server is still reading the program")
+        console.print("the typed line said it waits for the server: {said_it_waits}")
+    }
     var said = read_a_text("{built}/greeter.build_kept").trimmed
     var forward = said.replace("\\", "/")
     var hidden = with_folders_hidden(forward)
@@ -97,13 +96,6 @@ func server_told(): List<String> {
     return parts
 }
 
-func server_id(): String {
-    var parts = server_told()
-    var id = parts.last
-    fallback id
-    return id
-}
-
 func server_port(): Integer {
     var parts = server_told()
     var port_text = parts.first
@@ -113,18 +105,10 @@ func server_port(): Integer {
     return port
 }
 
-func logged(text: String): Boolean {
-    var log_path: Path? = "{built}/greeter.compile_server.log"
-    crash log_path
-    var log = File(log_path)
-    fallback log.exists()
-    var written = log.read_as_string()
-    fallback written.class == String
-    return written.contains(text)
-}
-
 func stops_listening(port: Integer): Boolean {
-    fallback port > 0
+    if port == 0 {
+        return true
+    }
     var pause = Duration(_pause_milliseconds, 'milliseconds')
     var waited = 0
     while waited < _most_pauses {
@@ -139,15 +123,14 @@ func stops_listening(port: Integer): Boolean {
     return false
 }
 
-func stop_the_compile_server(id: String) {
-    fallback not id.is_empty
-    write_a_text("{built}/greeter.compile_server_stop_{id}", id)
-    var port = server_port()
-    fallback port > 0 and server_id() == id
-    var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
-    }
+func logged(text: String): Boolean {
+    var log_path: Path? = "{built}/greeter.compile_server.log"
+    crash log_path
+    var log = File(log_path)
+    fallback log.exists()
+    var logged_text = log.read_as_string()
+    fallback logged_text.class == String
+    return logged_text.contains(text)
 }
 
 func with_folders_hidden(text: String): String {

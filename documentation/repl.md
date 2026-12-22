@@ -610,11 +610,10 @@ worked out while compiling, so the check folds away with the branch it guards.
   and the last one built (`spite --hot-reload: building, 5120 functions built, 312 waiting, last Game.Hero.update
   (95 s)`), so a stuck build can be told from a slow one. A reload and `--check` print none. Redirected to a file or a pipe, only the phases entered after the
   first 5 seconds print, so a small build stays quiet.
-- **A run started again keeps its compile server.** When the program ends, its compile server rests instead of
-  ending, as long as it still holds the build (no save changed a file since it started): the next run of the same
-  build takes it, so its first typed line or save is answered at once instead of waiting for a new server to build
-  the whole program. A run of another build stops it and starts a new one, and a server no run takes ends by itself
-  after five quiet minutes, so it never holds memory for long. The server's log says `resting`, `taken` or `ended`.
+- **Nothing stays after the program ends.** Its compile server ends with it, killed included. A run started again
+  with nothing changed starts the last build at once, beside a new compile server that reads the program while it
+  runs; a typed line sent before that server listens waits for it and says so
+  (`spite: the compile server is still reading the program, so the line runs once it listens`).
 - **What else a reload refuses.** Besides a file that does not compile, a class's attributes and an enum's values
   (above), a reload is refused, and the program keeps all of its code, when the routines every function shares
   (allocating, freeing, stopping) are compiled differently, when it reaches state the compiler did not name, when
