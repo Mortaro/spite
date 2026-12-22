@@ -83,6 +83,23 @@ func check_a_write(
     )
 }
 
+# ../../../../../documentation/functions_and_operators.md#settergetter-interception
+func check_a_taken_write(
+    context: HighIntermediaryRepresentation.Building.Context,
+    union_name: String,
+    model: Model.ClassModel,
+    name: String,
+    taken: Model.Type?,
+): Validators.Answer {
+    fallback not taken
+    var names = Model.AccessorNames()
+    var setter_name = names.setter_of(name)
+    return mistake(
+        context,
+        "'{name}' cannot be written through '{union_name}': {model.shown} has no attribute '{name}' and no '{setter_name}(value)': write it in each case of a 'switch', where the class is known",
+    )
+}
+
 func kind_shown(member: Model.FunctionModel): String {
     if member.is_an_attribute {
         return "an attribute"

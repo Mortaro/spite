@@ -98,6 +98,27 @@ func judge_a_write(shape: Model.ShapeModel, name: String, written: Model.Type) {
     }
 }
 
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func type_written_through(union_type: Model.Type, name: String): Model.Type? {
+    var fitting = Fitting(context, values)
+    var writes_by_class = WritesByClass(context, values)
+    var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+    var united = fitting.union_model_of(union_type)
+    var types = List<Model.Type>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        var model = context.class_of(held)
+        var taken = writes_by_class.type_taken_by(model, name)
+        var rule_answer = rule.check_a_taken_write(context, united.name, model, name, taken)
+        context.tell(rule_answer)
+        fallback taken
+        types.append(taken)
+        index = index + 1
+    }
+    return type_every_class_takes(united, name, types)
+}
+
 func function_of_all(
     name: String,
     owner: String,

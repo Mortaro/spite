@@ -966,6 +966,47 @@ runs, and runs no setter. `Spite.Class` and `Spite.Type`, whose own `attributes`
 class they describe, get none of these written members, since `attributes["age"]` inside them would read those
 declarations instead of their own storage.
 
+A write through a `type` or a union runs the setter of the class the value really is, as a read asks that class's
+getter ([a member is read as each class answers it](values_and_types.md#a-member-is-read-as-each-class-answers-it)):
+
+```gdscript title=setters_through_a_type/cat.spite
+var lives = 9
+
+func set_lives(value: Integer) {
+    attributes["lives"].value = value.clamp(0, 9)
+}
+```
+```gdscript title=setters_through_a_type/dog.spite
+var lives = 1
+```
+```gdscript title=setters_through_a_type/setters_through_a_type.spite entry
+type Lived {
+    lives: Integer
+}
+
+var console = Console()
+
+func SettersThroughAType() {
+    var tom = Cat()
+    var rex = Dog()
+    var lived = List<Lived>()
+    lived.append(tom)
+    lived.append(rex)
+    lived.each(revive)
+    console.print(tom.lives, rex.lives)
+}
+
+func revive(one: Lived) {
+    one.lives = one.lives + 10
+}
+```
+```output
+9 11
+```
+
+Through a union the value written is one every class takes. Where a class has no such attribute, or two take types no
+value fits both of, the write is refused naming them, and each case of a `switch` writes it instead.
+
 The ones the compiler writes are functions like written ones, as if the class were reopened with them (D4185).
 Reflection sees them: `has_function("set_age")` and `argument_count("set_age")` answer for them (`_set_` and `_get_`
 of a private attribute too), and a class's `functions` lists `get_age` and `set_age` after the functions it writes

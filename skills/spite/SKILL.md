@@ -271,6 +271,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
+  A write or read through a `type` or a union runs the setter or getter of the class the value really is; through a union
+  the value must be one every class takes.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
   `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
