@@ -22,7 +22,6 @@ var value_classes = [
     "Float"
     "Double"
     "List"
-    "Vector"
     "Dictionary"
     "Buffer"
 ]
@@ -38,7 +37,6 @@ func check(
     walk = starting_walk
     class_name = starting_class_name
     questions = starting_questions
-    walk.function_declarations.each(check_the_singleton_function)
     function_name = ""
     walk.attribute_declarations.each(check_attribute)
     if binds_its_singletons_at_the_top() {
@@ -51,34 +49,6 @@ func check(
 func binds_its_singletons_at_the_top(): Boolean {
     var library = Mapping.LibraryFile()
     return not library.is_typed_lines(walk.file.path)
-}
-
-func check_the_singleton_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback function.name == "is_singleton"
-    fallback walk.file.namespace != "Spite.Class"
-    line = function.line
-    function_name = ""
-    refuse(
-        "a class says it is a singleton with a 'singleton' line at the top of its file, not with a function: delete 'is_singleton()' and write 'singleton' as the file's first line",
-    )
-}
-
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_singleton_line(
-    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-    file: AbstractSyntaxTree.Shapes.SourceFile,
-): Validators.Answer {
-    fallback function.name == "is_singleton" and file.namespace != "Spite.Class"
-    fallback function.parameters.is_empty() and function.comments.is_empty() and function.body
-    fallback function.body.statements.count() == 1
-    var only = function.body.statements[0]
-    fallback only and only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
-    fallback only.value and only.value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
-    fallback only.value.kind == 'keyword_true'
-    fallback not file.declarations.any(is_a_singleton_line)
-    var fixable = Validators.Answer()
-    fixable.fix = "write 'singleton' as the file's first line"
-    return fixable
 }
 
 func check_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
@@ -313,10 +283,6 @@ func refuse(text: String) {
     problem.function_name = function_name
     problem.is_among_the_attributes = function_name.is_empty()
     gathered.mistakes.append(problem)
-}
-
-func is_a_singleton_line(declaration: Compiler.Declaration): Boolean {
-    return declaration.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

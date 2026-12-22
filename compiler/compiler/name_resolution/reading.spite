@@ -136,13 +136,12 @@ func read_shape_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Type
         state.line = declaration.line + index + 1
         var member = declaration.members[index]
         state.read_parameters = List<Model.ParameterModel>()
-        member.parameters.each(read_parameter)
         var answer: Model.Type? = null
         if member.result {
             answer = types.type_of(member.result)
         }
-        var is_an_attribute = member.is_an_attribute
-        var held = function_held_by(answer, is_an_attribute)
+        var is_an_attribute = true
+        var held = function_held_by(answer)
         if held {
             held.parameters.each(read_a_held_parameter)
             answer = held.answer
@@ -169,8 +168,8 @@ func read_shape_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Type
     }
 }
 
-func function_held_by(answer: Model.Type?, is_an_attribute: Boolean): Model.Signature? {
-    fallback answer and is_an_attribute
+func function_held_by(answer: Model.Type?): Model.Signature? {
+    fallback answer
     var held: Model.Type = answer
     fallback held.kind == 'function' and not held.is_nullable
     return held.signature_or_empty()
@@ -241,7 +240,7 @@ func read_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     var is_constructor = declaration.is_a_constructor_of(simple_name)
     var is_a_conversion = declaration.is_a_conversion()
     var is_a_preset = declaration.is_a_preset_of(simple_name)
-    declaration.parameters.each(check_an_old_range)
+    declaration.parameters.each(check_a_range)
     var template_index = template_index_of(declaration)
     if template_index >= 0 {
         var collecting = Validators.NameResolution.CollectingTemplate.Validator()
@@ -377,7 +376,7 @@ func reflection_parameter_named(
     return -1
 }
 
-func check_an_old_range(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+func check_a_range(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
     var written = parameter.declared_type
     if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
         check_a_written_range(parameter.name, written)
@@ -391,13 +390,11 @@ func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Type
     var path = state.symbols.map.key_reached(reached, written_path)
     var argument = written.arguments[0]
     var owner = generic_argument_text(argument)
-    var symbol_advice = advice_for_a_written_symbol(name, path, owner)
     var rule = Validators.NameResolution.TemplateRange.Validator()
     var rule_answer = rule.check_a_range(
         name,
         path,
         owner,
-        symbol_advice,
         state.read_function_path,
         state.line,
         state.context.shown,
@@ -406,71 +403,12 @@ func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Type
     rule_answer.tell()
 }
 
-func advice_for_a_written_symbol(name: String, path: String, owner: String): String {
-    fallback path == "Symbol"
-    return advice_for_a_symbol(name, owner)
-}
-
 func generic_argument_text(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): String {
     var written = argument.type_reference
     if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
         return written.path.join(".")
     }
     return argument.text
-}
-
-func advice_for_a_symbol(name: String, owner: String): String {
-    var parts = owner.split(".")
-    var last_part = parts.last()
-    crash last_part
-    var initial = last_part.slice(0, 1)
-    crash initial
-    var names_a_function = parts.count() == 2 and initial == initial.lower_case()
-    if names_a_function {
-        return advice_for_a_function(name, parts)
-    }
-    var attribute_advice = "write '{name}: Spite.AttributeDeclaration' and read the attribute as 'value.attributes[{name}].value' on a value of '{owner}'"
-    if owner.starts_with("$") {
-        return attribute_advice
-    }
-    var folder = state.symbols.folder_reached(owner, state.context.file.namespace)
-    if folder and state.symbols.map.makes_a_class(folder) {
-        return "walk the nested classes of '{owner}' as ordinary code, '{owner}.nested_classes.each({state.read_function_name})', with '{name}: Spite.Class'"
-    }
-    var declared = types.declared_type_in(parts, state.context)
-    if declared and declared.kind == 'enumeration' {
-        return "walk the values of '{owner}' as ordinary code, '{owner}.values.each({state.read_function_name})', with '{name}: {owner}'"
-    }
-    return attribute_advice
-}
-
-func advice_for_a_function(name: String, parts: List<String>): String {
-    var class_part = parts[0]
-    var function_part = parts[1]
-    crash class_part
-    crash function_part
-    var words = function_part.split("_")
-    if words.contains(name) {
-        return "write '{name}: Spite.FunctionDeclaration' and call the function as 'value.{function_part}(...)' on a value of '{class_part}'"
-    }
-    var plural = replaced_name_word(state.read_function_name, name, "{name}s")
-    return "write '{name}: Spite.Argument' and spread its plural into the call, as in 'value.{function_part}({plural}())'"
-}
-
-func replaced_name_word(text: String, word: String, replacement: String): String {
-    var words = text.split("_")
-    var renamed = List<String>()
-    var index = 0
-    while index < words.count() {
-        var each_word = words[index]
-        if each_word == word {
-            renamed.append(replacement)
-        } else {
-            renamed.append(each_word)
-        }
-        index = index + 1
-    }
-    return renamed.join("_")
 }
 
 func template_index_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Integer {

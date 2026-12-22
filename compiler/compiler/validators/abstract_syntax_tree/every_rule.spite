@@ -11,6 +11,7 @@ func check_the_spelling(
 ) {
     var found = List<Diagnostics.Problem>()
     var spelling = Spelling.Validator()
+    spelling.borrowed.note_the_declared_words(tokens)
     spelling.check(path, tokens, unread, comments, found)
     end_the_reading_with(found)
 }
@@ -26,6 +27,7 @@ func check_the_syntax(
     var found = List<Diagnostics.Problem>()
     var no_comments = List<AbstractSyntaxTree.Shapes.Comment>()
     var spelling = Spelling.Validator()
+    spelling.borrowed.note_the_declared_words(tokens)
     var syntax = Syntax.Validator()
     var index = 0
     while index < holes.count() {
@@ -107,14 +109,8 @@ func check(
     var answer = order.check(file, class_name, questions)
     tell(answer)
     var walk = AbstractSyntaxTree.Walk(file)
-    var removed = RemovedForms.Validator()
-    answer = removed.check(walk, class_name)
-    tell(answer)
     var after_return = AfterReturn.Validator()
     answer = after_return.check(walk, class_name)
-    tell(answer)
-    var libraries = ForeignLibrary.Validator()
-    answer = libraries.check(walk, class_name)
     tell(answer)
     var rooms = RoomMaking.Validator()
     answer = rooms.check(walk, class_name)
@@ -136,9 +132,6 @@ func check(
     tell(answer)
     var once = DeclaredOnce.Validator()
     answer = once.check(file, class_name)
-    tell(answer)
-    var json_keys = JsonKeyFunction.Validator()
-    answer = json_keys.check(file, class_name)
     tell(answer)
     var lone_declarations = LoneDeclaration.Validator()
     answer = lone_declarations.check(file, class_name)
@@ -162,14 +155,7 @@ func check(
     answer = loads.check(file, class_name)
     tell(answer)
     var type_uses = TypeUse.Validator()
-    answer = type_uses.check(walk, class_name, questions)
-    if answer.is_fixable() {
-        var spellings = Fixes.Symbols.OldSpelling.Fix()
-        spellings.fixed(walk, type_uses)
-    }
-    tell(answer)
-    var anything = AnythingNamed.Validator()
-    answer = anything.check(walk, class_name)
+    answer = type_uses.check(walk, class_name)
     tell(answer)
     var receivers = ComputedReceiver.Validator()
     answer = receivers.check(walk, class_name)

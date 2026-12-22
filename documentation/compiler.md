@@ -69,8 +69,7 @@ the program's `spite/build.spite` says `true`. `--target-operating-system=linux`
 `Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
 static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the compiler writes no
 Mac executable and the library's `mac` folder holds only `Program`, so a `mac` compile is refused before it reads the
-program, with one error saying so. There is no `--mode`,
-no `--output` and no `--format`: each is an unknown flag.
+program, with one error saying so.
 
 ## Development and release builds
 
@@ -347,7 +346,7 @@ for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on an alternate stack each thread
 `spite.fault` line and function lines.
 
 A foreign library a program opens without calling it
-(`DynamicLibrary("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
+(`library.load_file("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
 
 ## Build options
 
@@ -777,8 +776,7 @@ checks kept.
 ## Errors and usage
 
 A word given by position (`spite game`, `spite format`), a folder with no entry file, an entry constructor that takes
-arguments, an entry class with a `generic` line, `--check` given with `--build` or `--executable-path`, a flag
-the compiler no longer has (`--run`, `--executable`, `--tune-for-this-machine`, `--translation-units`), a flag given
+arguments, an entry class with a `generic` line, `--check` given with `--build` or `--executable-path`, a flag given
 twice, a flag with an underscore, a `--name=value` that names no field of `Build` or `Environment`, and a bare `--`
 are errors, each naming the fix. The underscore one reads `'--player_name' is written '--player-name': flags and
 settings are kebab-case on the command line, and the field they set is 'player_name'`, and it is checked before

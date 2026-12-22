@@ -25,7 +25,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | Old program | Status | SpiteSpec | Note |
 |---|---|---|---|
 | conformance/stage1/arithmetic | covered | tests/arithmetic |  |
-| conformance/stage1/assert_default | covered | tests/assert_default |  |
+| conformance/stage1/assert_default | covered | tests/fallback_default |  |
 | conformance/stage1/byte_order_mark | covered | tests/byte_order_mark |  |
 | conformance/stage1/control_flow | covered | tests/control_flow |  |
 | conformance/stage1/functions | covered | tests/functions |  |
@@ -61,9 +61,9 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | conformance/stage6/and_narrowing | covered | tests/and_narrowing |  |
 | conformance/stage6/any_keys | covered | tests/any_keys |  |
 | conformance/stage6/argument_class | covered | tests/argument_class |  |
-| conformance/stage6/assert_maybe_boolean | covered | tests/assert_maybe_boolean |  |
-| conformance/stage6/assert_ring_threads | covered | tests/assert_ring_threads |  |
-| conformance/stage6/assert_runs | covered | tests/assert_runs |  |
+| conformance/stage6/assert_maybe_boolean | covered | tests/fallback_maybe_boolean |  |
+| conformance/stage6/assert_ring_threads | covered | tests/fallback_ring_threads |  |
+| conformance/stage6/assert_runs | covered | tests/fallback_runs |  |
 | conformance/stage6/atomic_values | not applicable (D662) | removed | removed; last at 56e86911 (D665) |
 | conformance/stage6/attribute_object | covered | tests/attribute_object |  |
 | conformance/stage6/attribute_uses | covered | tests/attribute_uses |  |
@@ -247,7 +247,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | conformance/stage6/locked_bare_return | covered | tests/locked_bare_return |  |
 | conformance/stage6/locked_waits | covered | tests/locked_waits |  |
 | conformance/stage6/lone_atomic_counter | covered | tests/lone_atomic_counter |  |
-| conformance/stage6/loop_after_assert | ported | tests/loop_after_assert |  |
+| conformance/stage6/loop_after_assert | ported | tests/loop_after_fallback |  |
 | conformance/stage6/loop_reads_changed_attribute | ported | tests/loop_reads_changed_attribute |  |
 | conformance/stage6/mapped_files | ported | tests/file_as_buffer | MappedFile went (#23); its reads are a Buffer |
 | conformance/stage6/maths_folding | covered | tests/maths_folding |  |
@@ -314,8 +314,8 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | conformance/stage6/proven_ranges | covered | tests/proven_ranges |  |
 | conformance/stage6/proven_read_outside | covered | tests/proven_read_outside |  |
 | conformance/stage6/queued_borrows | covered | tests/queued_borrows |  |
-| conformance/stage6/quiet_asserts | covered | tests/quiet_asserts |  |
-| conformance/stage6/quiet_asserts_optimized | covered | tests/quiet_asserts_optimized |  |
+| conformance/stage6/quiet_asserts | covered | tests/quiet_fallbacks |  |
+| conformance/stage6/quiet_asserts_optimized | covered | tests/quiet_fallbacks_optimized |  |
 | conformance/stage6/rebinding | covered | tests/rebinding |  |
 | conformance/stage6/receiver_call_effects | covered | tests/receiver_call_effects |  |
 | conformance/stage6/reflection | covered | tests/reflection |  |
@@ -399,8 +399,8 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | conformance/stage6/threaded_class_objects | covered | tests/threaded_class_objects |  |
 | conformance/stage6/time_text_errors | covered | tests/time_text_errors |  |
 | conformance/stage6/time_text_round_trips | covered | tests/time_text_round_trips |  |
-| conformance/stage6/trace_asserts | covered | tests/trace_asserts |  |
-| conformance/stage6/trace_asserts_optimized | covered | tests/trace_asserts_optimized |  |
+| conformance/stage6/trace_asserts | covered | tests/trace_fallbacks |  |
+| conformance/stage6/trace_asserts_optimized | covered | tests/trace_fallbacks_optimized |  |
 | conformance/stage6/type_function_values | not applicable (D1715) | removed | removed; last at 56e86911 |
 | conformance/stage6/type_size | covered | tests/type_size |  |
 | conformance/stage6/typed_functions | covered | tests/typed_functions |  |
@@ -441,7 +441,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/atomic_misuse | not applicable (D662) | removed | removed; last at 56e86911 (D665) |
 | diagnostics/bitwise_on_float | covered | conformance/bitwise_on_float |  |
 | diagnostics/blank_line | covered | conformance/blank_line |  |
-| diagnostics/borrowed_name | covered | conformance/borrowed_name |  |
 | diagnostics/borrowed_new | covered | conformance/borrowed_new |  |
 | diagnostics/borrowed_operators | covered | conformance/borrowed_operators |  |
 | diagnostics/borrowed_syntax | covered | conformance/borrowed_syntax |  |
@@ -470,7 +469,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/conditions_and_returns | covered | conformance/conditions_and_returns |  |
 | diagnostics/console_flush | covered | conformance/console_flush |  |
 | diagnostics/constructor_as_argument | covered | conformance/constructor_as_argument |  |
-| diagnostics/constructor_codegen_list | covered | conformance/constructor_codegen_list |  |
 | diagnostics/copy_to_narrow | covered | conformance/copy_to_narrow |  |
 | diagnostics/copy_to_narrow_conditions | covered | conformance/copy_to_narrow_conditions |  |
 | diagnostics/count_proves_no_key | covered | conformance/count_proves_no_key |  |
@@ -510,9 +508,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/folder_name | covered | tests/folder_name | a misnamed folder with one right spelling is renamed (mortaro/spite#392) |
 | diagnostics/foreign_call_mistakes | covered | conformance/foreign_call_mistakes |  |
 | diagnostics/foreign_callback_mistakes | covered | conformance/foreign_callback_mistakes |  |
-| diagnostics/foreign_library_mistakes | covered | conformance/foreign_library_mistakes |  |
-| diagnostics/format_flag | covered | conformance/format_flag |  |
-| diagnostics/format_setting | covered | conformance/format_setting |  |
 | diagnostics/found_item_borrows | removed (D1707) | - |  |
 | diagnostics/from_conversion | covered | conformance/from_conversion |  |
 | diagnostics/function_owner | covered | tests/function_instance | `.owner` is `.instance` (D1903) |
@@ -536,7 +531,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/items_nullable_unproven | covered | conformance/list_nullable_unproven |  |
 | diagnostics/joined_maybe_boolean | not applicable (D1715) | - | conformance/joined_maybe_boolean removed with mortaro/spite#224 |
 | diagnostics/joined_text | covered | conformance/joined_text |  |
-| diagnostics/json_key | covered | conformance/json_key |  |
 | diagnostics/json_split | covered | conformance/json_split |  |
 | diagnostics/json_unwritable | covered | conformance/json_unwritable |  |
 | diagnostics/known_fact_checked | covered | conformance/known_fact_checked |  |
@@ -583,16 +577,14 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/number_memory_read | covered | conformance/number_memory_read |  |
 | diagnostics/number_memory_spelling | not applicable (D662) | removed | removed; last at 56e86911 (D665) |
 | diagnostics/number_type_mistakes | covered | conformance/number_type_mistakes |  |
-| diagnostics/old_ampersand | covered | conformance/old_ampersand |  |
-| diagnostics/old_break | covered | conformance/old_break |  |
+| diagnostics/old_ampersand | covered | conformance/ampersand_operator |  |
+| diagnostics/old_break | covered | conformance/break_statement |  |
 | diagnostics/old_declaration_equal | covered | conformance/declaration_one_per_line |  |
-| diagnostics/old_do | covered | conformance/old_do |  |
-| diagnostics/old_let | covered | conformance/old_let |  |
-| diagnostics/old_list_names | covered | conformance/old_list_names |  |
-| diagnostics/old_nullable_spelling | ported | conformance/old_nullable_spelling | error line written in the SpiteSpec form (old one was the formatter's line:column form) |
-| diagnostics/old_reference_type | covered | conformance/old_reference_type |  |
-| diagnostics/old_shift | covered | conformance/old_shift |  |
-| diagnostics/old_type_spellings | covered | conformance/old_type_spellings |  |
+| diagnostics/old_do | covered | conformance/do_statement |  |
+| diagnostics/old_let | covered | conformance/let_declaration |  |
+| diagnostics/old_list_names | covered | conformance/list_add_and_pop |  |
+| diagnostics/old_reference_type | covered | conformance/reference_type_mark |  |
+| diagnostics/old_shift | covered | conformance/shift_left_operator |  |
 | diagnostics/operator_function_call | covered | conformance/operator_function_call |  |
 | diagnostics/overlapping_load | covered | conformance/overlapping_load |  |
 | diagnostics/own_template_borrows | removed (D1707) | - |  |
@@ -610,7 +602,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/path_narrow_loop | covered | conformance/path_narrow_loop |  |
 | diagnostics/plain_get_at | covered | conformance/plain_get_at |  |
 | diagnostics/plain_items | removed (D1707) | - |  |
-| diagnostics/plain_symbol_on_list | covered | conformance/plain_symbol_on_list |  |
 | diagnostics/plural_templates | covered | conformance/plural_templates |  |
 | diagnostics/print_without_to_string | covered | conformance/print_without_to_string |  |
 | diagnostics/proven_element | covered | conformance/proven_element |  |
@@ -619,10 +610,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/receiver_call_undoes_proof | covered | conformance/receiver_call_undoes_proof |  |
 | diagnostics/reflection_names | covered | conformance/reflection_names |  |
 | diagnostics/reflection_read_only | covered | conformance/reflection_read_only |  |
-| diagnostics/removed_executable_flag | covered | conformance/removed_executable_flag |  |
-| diagnostics/removed_run_flag | covered | conformance/removed_run_flag |  |
-| diagnostics/removed_translation_units_flag | covered | conformance/removed_translation_units_flag |  |
-| diagnostics/removed_tuning_flag | covered | conformance/removed_tuning_flag |  |
 | diagnostics/reopened_vector_borrows | removed (D1707) | - |  |
 | diagnostics/repeated_branch_call | covered | conformance/repeated_branch_call |  |
 | diagnostics/replaced_items | covered | conformance/replaced_items |  |
@@ -640,10 +627,8 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | diagnostics/shadowed_function | covered | conformance/shadowed_function |  |
 | diagnostics/shape_function_mismatch | covered | conformance/shape_function_mismatch |  |
 | diagnostics/shape_mismatch | covered | conformance/shape_mismatch |  |
-| diagnostics/shape_parameter_name | covered | conformance/shape_parameter_name |  |
 | diagnostics/singleton_arguments | covered | conformance/singleton_arguments |  |
 | diagnostics/singleton_circle | covered | conformance/singleton_circle |  |
-| diagnostics/singleton_function | covered | conformance/singleton_function |  |
 | diagnostics/snapshot_argument_writes | covered | conformance/snapshot_argument_writes |  |
 | diagnostics/sparse_rows | removed (D1707) | - |  |
 | diagnostics/spinning_loop | covered | conformance/spinning_loop |  |
@@ -747,7 +732,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | docs/collections.md#plain_vector | covered | tests/plain_items |  |
 | docs/collections.md#fused_chain | covered | tests/fused_chains |  |
 | docs/collections.md#list_average | covered | tests/own_collection_templates |  |
-| docs/collections.md#plain_symbol_template | covered | conformance/plain_symbol_on_list | D798: the error now names Spite.AttributeDeclaration instead of Symbol<$element_type> |
 | docs/concurrency.md#concurrent_tour | not applicable (D1715) | removed | removed; last at 56e86911 |
 | docs/concurrency.md#reads_in_a_row | ported | tests/reads_in_a_row |  |
 | docs/concurrency.md#written_order | covered | tests/wait_order |  |
@@ -767,7 +751,7 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | docs/control_flow.md#if_chains | ported | tests/if_chains |  |
 | docs/control_flow.md#nested_decision_error | covered | conformance/control_nested_in_else_if |  |
 | docs/control_flow.md#nested_decision | ported | tests/nested_decision |  |
-| docs/control_flow.md#for_rejected | covered | conformance/control_old_for |  |
+| docs/control_flow.md#for_rejected | covered | conformance/for_statement |  |
 | docs/control_flow.md#while_basics | covered | tests/number_keys |  |
 | docs/control_flow.md#early_exit | ported | tests/early_exit |  |
 | docs/control_flow.md#switch_cases | ported | tests/switch_cases |  |
@@ -791,18 +775,18 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | docs/failure.md#kept_read | covered | tests/narrowed_read_local |  |
 | docs/failure.md#read_in_index_error | covered | conformance/nested_index_read | same error text |
 | docs/failure.md#nullable_comparison | covered | tests/nullable_comparison |  |
-| docs/failure.md#assert_guard | covered | tests/assert_answers_empty |  |
+| docs/failure.md#fallback_guard | covered | tests/fallback_answers_empty |  |
 | docs/failure.md#default_answer_error | covered | conformance/default_answer_enum |  |
 | docs/failure.md#default_answer_fixed | ported | tests/default_answer_fixed |  |
 | docs/failure.md#leaving_if | covered | tests/leaving_if |  |
 | docs/failure.md#falling_end_error | covered | conformance/falling_end |  |
 | docs/failure.md#falling_end_fixed | covered | tests/every_path_returns |  |
 | docs/failure.md#default_guard_error | covered | conformance/guard_inside_loop |  |
-| docs/failure.md#default_guard_fixed | covered | tests/assert_answers_empty |  |
+| docs/failure.md#default_guard_fixed | covered | tests/fallback_answers_empty |  |
 | docs/failure.md#default_answer | ported | tests/default_answer_doc | the default answer written as a fallback (D1765) |
 | docs/failure.md#terminal_if_error | covered | conformance/terminal_if |  |
 | docs/failure.md#terminal_if_fixed | ported | tests/terminal_if_fixed |  |
-| docs/failure.md#constructor_assert_error | covered | conformance/assert_in_entry_constructor |  |
+| docs/failure.md#constructor_fallback_error | covered | conformance/fallback_in_entry_constructor |  |
 | docs/failure.md#crash_guard | covered | tests/crash |  |
 | docs/foreign_libraries.md#foreign_call | ported | tests/foreign_call | a system library (ucrtbase strlen), not a fixture |
 | docs/foreign_libraries.md#sorted_by_c | not applicable (D662) | - | the comparator reads TypedMemory at a Memory.Address; C calling back is covered by tests/foreign_callbacks |
@@ -835,7 +819,6 @@ pass since pinned loads are fetched and the library has its `Reload` singleton (
 | docs/json.md#schema_header | covered | tests/binary_schema |  |
 | docs/json.md#json_input | ported | tests/json_input |  |
 | docs/json.md#json_camel_case | covered | tests/json_camel_case |  |
-| docs/json.md#json_key_function | covered | conformance/json_key |  |
 | docs/json.md#json_values | ported | tests/json_values |  |
 | docs/memory.md#sharing_basics | covered | tests/copy_semantics |  |
 | docs/memory.md#copy_basics | covered | tests/copy_semantics |  |

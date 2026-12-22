@@ -1450,12 +1450,7 @@ paths, then of their lines. A construction a typed copy repeats is listed once, 
 
 Like every reflection it is answered while compiling, and a program carries the list only when some code reads
 `.call_declarations`; a program that never asks has none of it in its executable. The same holds for each member:
-`.function_declaration` and a declaration's `.source_line` are in a program only when some code reads them. A
-program written when the member was `.line` reads `call.line`; the compiler rewrites it to `call.source_line` with a
-`fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)). In the same way `.owner` on a `Function` or an
-`Attribute` is rewritten to `.instance` (`'shout.owner': a Spite.Function names its 'owner' 'instance'; wrote
-'shout.instance' in its place`); where the code cannot be rewritten, as in a walk, it is the error `a
-Spite.Attribute<Integer> has no 'owner', it names it 'instance': write '.instance'`.
+`.function_declaration` and a declaration's `.source_line` are in a program only when some code reads them.
 
 ## Members are lists
 

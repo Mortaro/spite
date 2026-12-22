@@ -14,8 +14,6 @@ func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Valid
         answer.fix = "remove the ',' between two entries"
     } else if token.kind == 'close_parenthesis' and answers_without_a_colon(tokens, index) {
         answer.fix = "write ':' before '{next.lexeme}'"
-    } else if token.kind == 'name' and next.kind == 'colon' and names_a_shape_parameter(tokens, index) {
-        answer.fix = "write the type alone for '{token.lexeme}: '"
     }
     return answer
 }
@@ -99,15 +97,4 @@ func matching_parenthesis(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: 
         place = place - 1
     }
     return -1
-}
-
-func names_a_shape_parameter(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
-    var previous = tokens[index - 1]
-    crash previous
-    fallback previous.kind == 'open_parenthesis' or previous.kind == 'comma'
-    var brace = enclosing_brace(tokens, index)
-    fallback brace >= 2
-    var keyword = tokens[brace - 2]
-    crash keyword
-    return keyword.kind == 'keyword_type'
 }

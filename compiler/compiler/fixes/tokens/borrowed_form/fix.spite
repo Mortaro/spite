@@ -3,6 +3,7 @@ var found_problems = List<Diagnostics.Problem>()
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(path: String, class_name: String, tokens: List<AbstractSyntaxTree.Tokens.Token>): List<Diagnostics.Problem> {
+    rule.borrowed.note_the_declared_words(tokens)
     var index = 0
     while index < tokens.count() {
         var answer = rule.check(tokens, index)
@@ -21,21 +22,13 @@ func fix_the_form(path: String, class_name: String, tokens: List<AbstractSyntaxT
     crash token
     crash next
     crash third
-    if token.kind == 'keyword_fallback' {
-        write_fallback(path, class_name, token)
-    } else if token.kind == 'keyword_this' or token.lexeme == "self" {
+    if token.kind == 'keyword_this' or token.lexeme == "self" {
         drop_this(path, class_name, tokens, index, third)
     } else if token.kind == 'name' {
         drop_new(path, class_name, tokens, index, next)
     } else {
         drop_the_parentheses(path, class_name, tokens, index, third)
     }
-}
-
-func write_fallback(path: String, class_name: String, token: AbstractSyntaxTree.Tokens.Token) {
-    tell(path, class_name, token.line, "'assert' is now 'fallback'; wrote 'fallback'")
-    token.lexeme = "fallback"
-    token.text = "fallback"
 }
 
 func drop_this(

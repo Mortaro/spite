@@ -889,31 +889,6 @@ literals, or a key is changed later (`writer.keys[detail] = "lod"`), or the map 
 function, the compiler stops folding that class's map and each serializer reads its own map as it runs, so every
 change is seen.
 
-A class that still declares a function `json_key_<attribute>()`, the old way to name a key, is an error at that
-function naming the map, so a key it gave is never silently dropped:
-
-```gdscript title=json_key_function/mesh_record.spite
-var name = ""
-var minimum_level_of_detail = 0
-
-func json_key_minimum_level_of_detail(): String {
-    return "min_lod"
-}
-```
-```gdscript title=json_key_function/json_key_function.spite entry error
-var console = Console()
-
-func JsonKeyFunction() {
-    var reader = JsonReader<MeshRecord>()
-    var mesh = reader.read("\{\"name\": \"rock\"}")
-    crash mesh
-    console.print(mesh.name, mesh.minimum_level_of_detail)
-}
-```
-```diagnostic
-'MeshRecord.json_key_minimum_level_of_detail' would name the JSON key of 'minimum_level_of_detail', and JsonReader and JsonWriter do not read a function for it
-```
-
 Bytes have no keys to skip, so `BinaryReader` is strict throughout: the bytes are exactly the class, or the read
 is `null`.
 

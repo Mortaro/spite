@@ -15,8 +15,7 @@ compiler applies wherever the value meets the class.
 
 For the same reason there are no warnings. A warning is a decision left to the reader, and a reader who skims will
 skip it. The compiler either rewrites your code into the one style or refuses it. Syntax follows the same rule:
-before a new form is added, check whether something that exists already says it. The old `generics` header line
-went because it sat outside the patterns the rest of the language uses.
+before a new form is added, check whether something that exists already says it.
 
 ## What the formatter rewrites
 
@@ -205,21 +204,19 @@ What the compiler fixes for you, and what it leaves as an error:
   `and`, `or` and `not`, a `;` ending a line goes, `&Type` becomes `Type`, `let` and `const` become `var`, `fn` and
   `def` become `func`, `nil` becomes `null`, `} elif` becomes `} else if`, `new Creature(` becomes `Creature(`,
   `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
-  `assert` becomes `fallback`, and `load("level")` becomes `load "level"`. A number written with an exponent is written
+  and `load("level")` becomes `load "level"`. A number written with an exponent is written
   in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`, and one too large for a `Long` ends in `.0`) and a misplaced `_` in a number goes (`1__000` becomes
-  `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and a
-  `generic` line inside a function, or a function's `<$a, $b>` list, becomes `generic` lines at the top of the file.
+  `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and
+  `generic $a, $b` becomes a line for each.
   A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
   becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
   `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted()`), and so does `a ? b : c` with plain `b`
   and `c` there, written as an `if` (`var cold = wait > 10 ? "long" : "short"` becomes `var cold = "short"` and an
   `if` setting `"long"`); anywhere else they stay errors. A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
   writing it out would make the call twice.
-- **Old and abbreviated spellings.** A class written the way it used to be spelled, `Int`, `UnsignedInt`, `Bool`,
-  `LocalDate`, `LocalTime` and `LocalDateTime`, becomes `Integer`, `UnsignedInteger`, `Boolean`, `Date`, `Time` and
-  `DateTime`, unless the program declares a class of that name. A maths function called by its abbreviation on a
-  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), text's
-  `upper()` and `lower()` become `upper_case()` and `lower_case()`, and a number's `text()` becomes `to_string()`.
+- **Abbreviated spellings.** A maths function called by its abbreviation on a
+  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root()`, `abs` becomes `absolute`), and text's
+  `upper()` and `lower()` become `upper_case()` and `lower_case()`.
   An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
 - **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
   declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
@@ -240,8 +237,7 @@ What the compiler fixes for you, and what it leaves as an error:
   Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
   (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
   `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
-  constructor taking no parameters goes, since a class without one is made from its defaults, and an
-  `is_singleton()` that returns `true` becomes the `singleton` line.
+  constructor taking no parameters goes, since a class without one is made from its defaults.
 - **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name` becomes
   `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`, and a local
   declared only to be returned on the next line is returned itself. A text of one value and nothing else, `"{count}"`,
@@ -273,15 +269,13 @@ What the compiler fixes for you, and what it leaves as an error:
   (`calcTotal`, `hit__count`, `strike_`, `Knight`) is renamed everywhere the program names it, its own files and
   every other file of the root, unless another declaration already has the new name. An enum, union or type named
   in the wrong case (`enum job_kind`) is renamed in PascalCase (`JobKind`) in its file, unless that name is also a
-  value there; another file naming it the old way then gets the one-suggestion fix of an unknown type.
+  value there; another file naming it as it was then gets the one-suggestion fix of an unknown type.
 - **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
   and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
   ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
 - **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
   file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
-  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)). A read of a library member
-  that was renamed is rewritten to its new name: `call.line` on a `Spite.CallDeclaration` becomes `call.source_line`
-  ([reflection.md](reflection.md#the-calls-written-in-the-source)).
+  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).
 - **Placement.** A declaration out of order is moved with the comment lines above it (attributes grouped as
   singletons, public, private, and public functions before private ones, [below](#a-file-is-ordered)), a comment in
   the wrong place moves to the top of the file, and a `union` or `type` two
@@ -317,7 +311,7 @@ spelling (an abbreviation of several meanings, a single letter) stays an error, 
   and releases one, under names with `___` in them) out of the way of yours, so `allocate`, `make`, `release`,
   `destroy`, `discard`, `default`, `perform`, `hot`, `slot` or `waiting` are ordinary names. The exceptions are the
   few words reflection answers for every object: a function or attribute cannot be named `attributes`, `functions`,
-  `instances`, `class` or `memory`.
+  `instances` or `class`.
 - **Never a function's name.** A local, parameter or attribute named like a function of its class is an error,
   since the function's name is already a value ([functions_and_operators.md](functions_and_operators.md#functions-are-values)):
   `var stem = file_stem(path)`, not `var file_stem = file_stem(path)`.
@@ -348,9 +342,6 @@ you mean: `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temp
 are `temp`, `res`, `dir`, `init`, `ext`, `desc`, `pos`, `cur`, `curr`, `auth`, `proc`, `ver`, `sep`, `conf`, `req`, `prev`,
 `val`, `doc`, `spec`, `calc`, `arr`, `cb`, `int`, `opt`, `lst` and `fmt`. A keyword one letter off at the start of a line is
 corrected the same way: `retrun` to `return`.
-
-The old spellings of the class names are rewritten the same way: `Int` becomes `Integer`, `Bool` `Boolean` and
-`UnsignedInt` `UnsignedInteger` ([above](#the-compiler-fixes-what-has-one-fix)).
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()

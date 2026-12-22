@@ -504,7 +504,7 @@ type says what it ranges over:
 | `FunctionDeclaration` | the functions of a class whose names fit a pattern | the constant declaration of that function |
 | `Argument` | the arguments of a function | the constant argument |
 
-There is no `Symbol<...>` to write: the name of the parameter is the signal, and the context says the rest.
+The name of the parameter is the signal, and the context says the rest.
 `show_attribute(attribute: AttributeDeclaration, monster: Monster)` answers `show_name` and `show_health`, one
 copy for each name a program calls. Inside, `attribute` is the constant declaration of that member (the instance
 comes as its own argument), so `attribute.class` is its type, and `monster.attributes[attribute].value` is that member
@@ -929,8 +929,7 @@ given for `$left_type`; `var left: $left_type = $left_type()` is a default only 
 no arguments.
 
 The `generic` lines come first in the file, after a `singleton` line if there is one and before everything else, one
-value per line: `generic $left_type, $right_type` is an error asking for two lines, and so is a `generics` list, a
-`generic` line inside a function, and `func Pair<$left_type>(...)`. The values may be left out when every one of
+value per line: `generic $left_type, $right_type` is written as two lines by the compiler, with a `fixed:` line. The values may be left out when every one of
 them can be read from the constructor's arguments: a parameter typed `$name`, `$name?` (a `T` or a `T?` argument both
 give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. When several
 arguments give a value, the first one gives it, unless a later one is a decimal and the first is not: then the decimal

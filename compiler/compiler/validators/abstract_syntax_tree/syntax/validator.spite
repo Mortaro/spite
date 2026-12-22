@@ -60,9 +60,6 @@ func find_the_forms(path: String, namespace: String, tokens: List<AbstractSyntax
         crash next
         if token.kind == 'keyword_function' {
             function_name = declared_name(next)
-        } else if token.kind == 'keyword_fallback' and token.lexeme == "assert" {
-            var assert_words = assert_text()
-            keep_a_form(index, path, token.line, assert_words)
         } else if token.kind == 'keyword_this' and next.kind == 'dot' {
             check_a_this(path, namespace, function_name, tokens, index)
         } else if token.kind == 'keyword_load' and next.kind == 'open_parenthesis' {
@@ -252,7 +249,7 @@ func text_of(
 ): String {
     var written = found.lexeme
     switch piece.place {
-        'declaration': return declaration_text(tokens, piece.at, found)
+        'declaration': return declaration_text(found)
         'statement': return "this 'else' follows no 'if': an 'else' comes right after the brace closing the branch it answers"
         'statement_end': return statement_end_text(tokens, piece, found)
         'generic_value': return "expected a codegen value after 'generic', as in 'generic $name', and found '{written}'"
@@ -261,8 +258,7 @@ func text_of(
         'union_name': return "a union is named in PascalCase, and found '{written}'"
         'union_member': return "a union's members are classes, as in 'Player', and found '{written}'"
         'type_name': return "a type is named in PascalCase, and found '{written}'"
-        'type_member': return "a type's members are written 'name: Type' or 'name(Type, Type): Type', and found '{written}'"
-        'shape_parameter': return shape_parameter_text(tokens, piece.at, found)
+        'type_member': return "a type's members are written 'name: Type', and found '{written}'"
         'path_name': return "expected a class name after the dot and found '{written}'"
         'member_name': return "expected a name after the dot and found '{written}'"
         'variable_name': return name_text(found, "variable", "expected the name of a variable and found '{written}'")
@@ -273,7 +269,7 @@ func text_of(
             "function",
             "a function is declared 'func name()', so a name follows 'func', and found '{written}'",
         )
-        'function_parameters': return function_parameters_text(tokens, piece.at, found)
+        'function_parameters': return "a function takes its parameters in parentheses, as in 'func name(value: Type)'"
         'parameter_name': return name_text(found, "parameter", "a parameter is declared 'name: Type', and found '{written}'")
         'parameter_colon': return parameter_colon_text(tokens, piece.at)
         'parameters_close': return "expected the closing parenthesis of the parameters and found '{written}'"
@@ -292,22 +288,9 @@ func text_of(
     }
 }
 
-func declaration_text(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    at: Integer,
-    found: AbstractSyntaxTree.Tokens.Token,
-): String {
+func declaration_text(found: AbstractSyntaxTree.Tokens.Token): String {
     if found.text == "class" {
         return "there is no 'class' keyword: a file is a class, named after the file, and its attributes and functions are written at the top of that file"
-    }
-    if found.text == "generics" {
-        var next = tokens[at + 1]
-        crash next
-        var value = "$damage_type"
-        if next.kind == 'generic_name' {
-            value = next.text
-        }
-        return "there is no 'generics' list: a class declares each codegen value on its own line at the top of the file, like 'generic {value}'"
     }
     return "a file holds declarations and nothing else, so a statement cannot stand here"
 }
@@ -350,20 +333,6 @@ func is_a_generic_list(
     return start.kind == 'keyword_generic' and found.kind == 'comma'
 }
 
-func shape_parameter_text(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    at: Integer,
-    found: AbstractSyntaxTree.Tokens.Token,
-): String {
-    var before = tokens[at - 1]
-    crash before
-    if found.kind == 'colon' and before.kind == 'name' {
-        var first = "a shape names the types it needs, not the names they are given"
-        return "{first}: write the type alone, since a class satisfies it whatever it calls its parameters"
-    }
-    return "expected a type and found '{found.lexeme}'"
-}
-
 func name_text(found: AbstractSyntaxTree.Tokens.Token, named: String, otherwise: String): String {
     if found.kind == 'keyword_load' {
         return "'load' is a keyword and cannot name a {named}: give it a name that says what it loads, like 'load_texture'"
@@ -375,39 +344,6 @@ func name_text(found: AbstractSyntaxTree.Tokens.Token, named: String, otherwise:
         return reserved_name_text(found.lexeme)
     }
     return otherwise
-}
-
-func function_parameters_text(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    at: Integer,
-    found: AbstractSyntaxTree.Tokens.Token,
-): String {
-    if found.kind != 'less' {
-        return "a function takes its parameters in parentheses, as in 'func name(value: Type)'"
-    }
-    var name = tokens[at - 1]
-    crash name
-    var values = codegen_values_from(tokens, at)
-    var listed = values.join(", ")
-    return "a function no longer lists codegen values between '<' and '>': declare each at the top of the file on its own line ({listed}), and write 'func {name.text}(' here"
-}
-
-func codegen_values_from(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer): List<String> {
-    var opening = tokens[at]
-    crash opening
-    var values = List<String>()
-    var last = tokens.count() - 1
-    var index = at
-    var keep_going = true
-    while keep_going and index < last {
-        var token = tokens[index]
-        keep_going = token.kind != 'greater' and token.line == opening.line
-        if keep_going and token.kind == 'generic_name' {
-            values.append("'generic {token.text}'")
-        }
-        index = index + 1
-    }
-    return values
 }
 
 func parameter_colon_text(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer): String {
@@ -464,10 +400,6 @@ func doubles_the_mark(tokens: List<AbstractSyntaxTree.Tokens.Token>, at: Integer
     crash before
     var same = before.kind == mark.kind
     return same and mark.line == before.line and mark.column == before.column + 1
-}
-
-func assert_text(): String {
-    return "'assert' is now 'fallback': it returns what the function's answer type builds with no arguments when its condition fails, so write 'fallback' with the same condition"
 }
 
 func load_parentheses_text(): String {

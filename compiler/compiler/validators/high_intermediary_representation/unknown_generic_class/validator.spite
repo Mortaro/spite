@@ -9,17 +9,10 @@ func check(
     var initial = written.slice(0, 1)
     crash initial
     var is_a_class_name = initial != initial.lower_case() and not scalars.is_a_scalar(written)
-    var built_in = ["Spite.Function", "Symbol", "Parallel", "Concurrent"]
-    var is_generic = not call.generic_arguments.is_empty() and not built_in.contains(written)
+    var is_generic = not call.generic_arguments.is_empty() and written != "Spite.Function"
     fallback is_generic and is_a_class_name
     var found = context.resolver.state.symbols.find(written, context.current_class.file.namespace)
     fallback not found
-    if written == "Heap" {
-        return mistake(
-            context,
-            "there is no 'Heap<T>': a class, a list and a text are references already, so a class that holds one of its own kind declares an ordinary attribute, like 'var left: Expression? = null'",
-        )
-    }
     return mistake(
         context,
         "there is no generic class '{written}' here: a class name is looked up in this class's folder, each parent folder, then the whole program",

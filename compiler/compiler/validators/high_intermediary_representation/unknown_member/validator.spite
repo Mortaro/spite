@@ -28,7 +28,7 @@ func check_a_member(
         var article = every_rule.article_of(shown)
         return mistake(context, "{article} {shown} has no function '{name}': {hole_advice}")
     }
-    var reopening = an_old_reopening(context, receiver_type)
+    var reopening = a_class_named_like_it(context, receiver_type)
     if reopening and not function {
         var article = every_rule.article_of(shown)
         var parts = reopening.path.replace("\\", "/").split("/")
@@ -58,20 +58,15 @@ func advice_for_a_private_function(
     fallback model
     fallback model.function_named("_{name}")
     var library = Mapping.LibraryFile()
-    var is_a_text_write = model.shown == "String" and name == "append_code"
-    fallback is_a_text_write or not library.holds(model.file.path)
+    fallback not library.holds(model.file.path)
     var privacy = Validators.HighIntermediaryRepresentation.PrivateName.Validator()
     fallback privacy.is_a_written_file(context)
     fallback model.file.path != context.current_class.file.path
-    var advice = "'{name}' is private to '{model.shown}', as '_{name}': a name starting with '_' is used only inside its own class"
-    if is_a_text_write {
-        return "{advice}, and a text never changes once made: build a new one, as 'text = \"\{text}\{Rune(code)}\"'"
-    }
-    return advice
+    return "'{name}' is private to '{model.shown}', as '_{name}': a name starting with '_' is used only inside its own class"
 }
 
 # ../../../../../documentation/classes_and_files.md#reopening-a-class
-func an_old_reopening(
+func a_class_named_like_it(
     context: HighIntermediaryRepresentation.Building.Context,
     receiver_type: Model.Type,
 ): Mapping.ClassFile? {
@@ -179,9 +174,6 @@ func spelled_member(shown: String, name: String): String {
         return "{name}_case"
     }
     fallback every_rule.is_a_number(shown)
-    if name == "text" {
-        return "to_string"
-    }
     var is_decimal = shown == "Float" or shown == "Double"
     var whole_spellings = ["abs", "min", "max"]
     fallback is_decimal or whole_spellings.contains(name)
@@ -241,9 +233,6 @@ func advice_for_member(shown: String, name: String): String {
     if every_rule.is_a_number(shown) {
         return number_advice(shown, name)
     }
-    if shown == "Spite.Class" and name == "source_folder" {
-        return "a class has no one folder, since a reopening may live anywhere a program loads: ask its '.source_files', every file that declares or reopens it, and '.source_directories', every folder that makes it"
-    }
     var through = read_through(shown, name)
     if through == "declaration" {
         return "a Spite.Function has no '{name}' of its own, and this code is written once for each function it is made for, so the compiler does not rewrite it: write 'function.declaration.{name}'"
@@ -263,93 +252,19 @@ func advice_for_member(shown: String, name: String): String {
     if shown == "String" and (name == "upper" or name == "lower") {
         return "text has no '{name}()': write '{name}_case()', which names what it does without abbreviating"
     }
-    if shown.starts_with("List<") and is_a_byte_function(name) {
-        return "List has no method '{name}': bytes are a Buffer, which has it: make them with 'Buffer()'"
-    }
     if shown.starts_with("List<") {
         return list_advice(name)
-    }
-    if shown == "Buffer" and name.starts_with("write_") and not name.ends_with("_at") {
-        var length = name.length()
-        var rest = name.slice(6, length)
-        crash rest
-        return "Buffer has no method '{name}': write '{name}_at(position, value)', or 'append_{rest}(value)' to add at the end"
     }
     if shown.starts_with("Dictionary<") and name.starts_with("remove_where") {
         return "a Dictionary has no '{name}': its templates work on a copy of its values, so removing from it would change nothing: walk 'keys()' and call 'remove_at(key)' for each key to remove"
     }
-    if shown.starts_with("Vector<") and name == "each" {
-        var shown_length = shown.length()
-        var element = shown.slice(7, shown_length)
-        crash element
-        if element != "String>" {
-            return "'each' passes each item to a function, and an item of a Vector is borrowed from it, never passed on: give the item's class a function and call it with a member template, such as 'each_<function>()'"
-        }
-        return "'each' passes each item to a function, which a Vector never does: keep the values in a 'List<{element}' to pass them on"
-    }
-    if shown.starts_with("Items<") and name == "each" {
-        return "'each' passes each item to a function, which Items never does, whichever storage it chose: give the item's class a function and call it with a member template, such as 'each_<function>()'"
-    }
     return ""
-}
-
-func is_a_byte_function(name: String): Boolean {
-    var whole_names = ["append_buffer", "read_buffer_at", "read_as_string", "read_string_at"]
-    if whole_names.contains(name) {
-        return true
-    }
-    var prefixes = ["read_", "append_", "write_"]
-    var rest = ""
-    var index = 0
-    while index < prefixes.count() {
-        var prefix = prefixes[index]
-        if name.starts_with(prefix) {
-            var length = name.length()
-            var prefix_length = prefix.length()
-            var sliced_rest = name.slice(prefix_length, length)
-            crash sliced_rest
-            rest = sliced_rest
-        }
-        index = index + 1
-    }
-    fallback not name.starts_with("read_") or name.ends_with("_at")
-    rest = without_suffix(rest, "_at")
-    rest = without_suffix(rest, "_little_endian")
-    rest = without_suffix(rest, "_big_endian")
-    var numbers = [
-        "byte"
-        "tiny"
-        "short"
-        "integer"
-        "long"
-        "unsigned_tiny"
-        "unsigned_short"
-        "unsigned_integer"
-        "unsigned_long"
-        "float"
-        "double"
-    ]
-    return numbers.contains(rest)
-}
-
-func without_suffix(text: String, suffix: String): String {
-    if not text.ends_with(suffix) {
-        return text
-    }
-    var length = text.length()
-    var suffix_length = suffix.length()
-    var sliced = text.slice(0, length - suffix_length)
-    crash sliced
-    return sliced
 }
 
 func number_advice(shown: String, name: String): String {
     var on_an_angle = angle_function(shown, name)
     if not on_an_angle.is_empty() {
         return "a Float has no function '{name}': an angle is a Radians or a Degrees, and '{on_an_angle}()' is the angle's, so the unit is never guessed: write 'var angle = Radians(value)' and call 'angle.{on_an_angle}()'"
-    }
-    if name == "text" {
-        return "{shown} turns into text with 'to_string()', a cast like 'to_integer()': write 'to_string()'"
     }
     var bitwise = [
         "shifted_left"

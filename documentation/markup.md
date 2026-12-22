@@ -268,8 +268,8 @@ the attribute that holds it, the locals, parameters and answers it passes throug
 from another class, `shelf.names = ["pot", "pan"]` or `shelf.names.append("cup")`, included), and any other attribute
 it is stored in. Only a change made on one of those runs the piece, so an `append` on another `List<String>`
 elsewhere in the program reaches no piece, and a proof across that `append` is kept. A list handed somewhere the
-compiler cannot follow (stored as an item of another list or dictionary, read through a `type`, converted to
-`Anything`, returned by a function used as a value) may be changed by anyone holding it, so a change of any list of
+compiler cannot follow (stored as an item of another list or dictionary, read through a `type`,
+returned by a function used as a value) may be changed by anyone holding it, so a change of any list of
 its type may run the piece, and a proof across it is undone as for any call that may write
 ([failure.md](failure.md#nothing-fails-silently)).
 

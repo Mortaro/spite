@@ -1,4 +1,5 @@
 var keyword_lines: List<AbstractSyntaxTree.Tokens.Token.Kind> = ['keyword_load', 'keyword_preload']
+var borrowed = BorrowedWord.Validator()
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Validators.Answer {
@@ -9,9 +10,7 @@ func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Valid
     var third = tokens[index + 2]
     var fourth = tokens[index + 3]
     var fifth = tokens[index + 4]
-    if token.kind == 'keyword_fallback' and token.lexeme == "assert" {
-        answer.fix = "write 'fallback' for 'assert'"
-    } else if keyword_lines.contains(token.kind) and next.kind == 'open_parenthesis' {
+    if keyword_lines.contains(token.kind) and next.kind == 'open_parenthesis' {
         var is_one_folder = third.kind == 'text_literal' and fourth.kind == 'close_parenthesis'
         if is_one_folder and fourth.line == token.line and fifth.line != token.line {
             answer.fix = "write '{token.lexeme} \"{third.lexeme}\"'"
@@ -32,7 +31,10 @@ func names_the_object_itself(tokens: List<AbstractSyntaxTree.Tokens.Token>, inde
         crash previous
         fallback previous.kind != 'dot'
     }
-    return token.kind == 'keyword_this' or token.kind == 'name' and token.lexeme == "self"
+    if token.kind == 'keyword_this' {
+        return true
+    }
+    return token.kind == 'name' and token.lexeme == "self" and not borrowed.declared_words.contains("self")
 }
 
 func is_a_bare_member(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {

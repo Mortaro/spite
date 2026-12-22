@@ -412,7 +412,7 @@ cleared
 
 ## One list
 
-`List<T>` is the only list: there is no `Vector` and no `Items` to choose between. You say what you keep, and
+`List<T>` is the only list. You say what you keep, and
 how it is stored is the compiler's business. Numbers, `Boolean` and enums already sit flat in
 the list's buffer, and a list whose items are never held anywhere else may keep them inline, one after another
 the way the processor's cache likes to read them.
@@ -448,11 +448,8 @@ func OneList() {
 1.5 1.5
 ```
 
-There is no `Vector` or `Items` class: `Vector<Integer>` or `Items<Integer>`, a list of numbers or `Boolean`s, is
-rewritten to `List<Integer>` with a `fixed:` line, and one of any other class is an error, since no `Vector` class
-exists. There is no `Heap<Integer>` either:
-a class, a list and a text are references already, so a class that holds one of its own kind declares an ordinary
-attribute (`var left: Expression? = null`).
+A class, a list and a text are references, so a class that holds one of its own kind declares an ordinary attribute
+(`var left: Expression? = null`).
 
 ## Removing many at once
 

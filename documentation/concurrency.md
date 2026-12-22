@@ -20,8 +20,7 @@ else to run its work, because nothing else exists to ask.
 
 The third is the person choosing. Which calls are independent is a fact about what each one reads and writes, and
 the compiler reads every function a call reaches; a person guesses, and a guess that is wrong is a race. So there
-is no form to ask for threads or for waiting work: `Parallel(...)` and `Concurrent(...)` are not part of Spite, and
-writing either is a compile error that says to call the function itself.
+is no form to ask for threads or for waiting work: a program calls the function itself.
 
 Whatever the compiler runs at once, the program prints what running it in order prints. Where it cannot yet prove
 work independent, the work simply runs in order.
@@ -134,8 +133,7 @@ the call that ran apart.
 ### No lock to write
 
 Work the compiler runs at once never shares anything one of them writes, so it needs no lock, and there is no
-lock, thread-local, atomic or scheduler class for a program to name (`Lock`, `Atomic<Integer>`, `ThreadLocal<Integer>`
-and `Scheduler` are unknown, as any misspelt class is); naming anything in `Spite.Internal` is a compile error.
+lock, thread-local, atomic or scheduler class in the library; naming anything in `Spite.Internal` is a compile error.
 A program that starts a thread counts references with atomic operations where another thread may count them at
 the same time, and every other program keeps the plain, cheaper counts: the code around a loop that runs in bands
 counts plainly, since no band runs while it does

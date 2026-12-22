@@ -2,7 +2,7 @@ var literal_kinds = ["Boolean", "Integer", "String"]
 
 func check(folder: String, build: Model.ClassModel?, environment: Model.ClassModel?): Validators.Answer {
     if build {
-        var build_answer = check_the_build(folder, build)
+        var build_answer = check_the_build(build)
         if build_answer.is_a_mistake() {
             return build_answer
         }
@@ -11,16 +11,7 @@ func check(folder: String, build: Model.ClassModel?, environment: Model.ClassMod
     return check_the_environment(folder, environment, build)
 }
 
-func check_the_build(folder: String, build: Model.ClassModel): Validators.Answer {
-    var format = build.attribute_named("format")
-    if format {
-        var where = beside(folder, "build.spite")
-        return mistake_at(
-            where,
-            format,
-            "'Build.format' cannot be declared: every compile formats the program's own files first, and nothing turns that off: '--check' formats and checks a program without building it",
-        )
-    }
+func check_the_build(build: Model.ClassModel): Validators.Answer {
     var target_answer = check_a_supplied_field(
         build,
         "target_operating_system",

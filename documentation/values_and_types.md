@@ -919,21 +919,7 @@ s null
 
 An attribute, a parameter, an answer, a local and a generic's value each say what they hold: a class, a union of
 classes, a `type` of the functions and attributes the value is used through, or a generic class's `$name`. There is
-no type of every class: `Anything` is not part of Spite, and a program that writes it is refused at the line,
-naming the place:
-
-```gdscript title=anything_named/anything_named.spite entry error
-var console = Console()
-
-var held: Anything? = null
-
-func AnythingNamed() {
-    console.print("held")
-}
-```
-```diagnostic
-'Anything' is not a type: say what the attribute 'held' holds, with its class, a union of its classes, a 'type' of the functions and attributes it is used through (like a 'Component'), or a generic class's '$name'
-```
+no type of every class.
 
 So a value is always used through what its place says, and the compiler optimises from that: a function taking a
 `type` is copied for each class that reaches it ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)),
@@ -1491,7 +1477,7 @@ error ([functions_and_operators.md](functions_and_operators.md#null-only-goes-wh
 A `type` may require functions as well as attributes, and a member has one form: `render: Function<Integer, String>`
 takes an `Integer` and answers a `String`, and `finish: Function<Nothing>` answers nothing. It names the types
 it takes and returns, never the names of its parameters, because the name a class gives its own parameter does not
-matter to the shape. The compiler rewrites the old `render(Integer): String` to this form with a `fixed:` line.
+matter to the shape.
 
 Any class with a function of that signature fits, which is how a list holds "any class that can render" without a
 union naming every class in advance:
