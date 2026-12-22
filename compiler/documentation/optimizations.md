@@ -6408,6 +6408,9 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `thread_started` | (in `StartThread`) | `CreateThread` | `clone` on a region of its own |
 | `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
 | `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
+| `own_image`, `image_holding`, `image_path` | `r4 = where the program's own image starts` | `GetModuleHandleA`, `GetModuleHandleExA`, `GetModuleFileNameA` | the fixed load address, and `/proc/self/exe` |
+| `file_mapped` | `r5 = the file r3 mapped to be read, its size into r4` (a report reading the `.functions` file) | `CreateFileA`, `GetFileSize`, `CreateFileMappingA`, `MapViewOfFile`, the size and the file kept at `[rsp+38h]` and `[rsp+40h]` between the calls | `open`, `lseek`, `mmap` |
+| `context_captured`, `unwind_entry`, `caller_unwound` | `this thread's registers into the context r4` (a crash report's walk of its callers) | `RtlCaptureContext`, `RtlLookupFunctionEntry`, `RtlVirtualUnwind` | the `rbp` chain, and the table of resumable frames |
 
 No system's function name appears in the low representation for them, nor in the machine code the shared generator
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes

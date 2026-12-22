@@ -120,6 +120,9 @@ var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF F
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
+var _file_opened = "52 48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 78 48"
+var _file_measured = "50 48 89 C7 31 F6 BA 02 00 00 00 B8 08 00 00 00 0F 05 48 8B 4C 24 08 48 89 01"
+var _file_mapped_to_read = "48 89 C6 4C 8B 04 24 31 FF BA 01 00 00 00 41 BA 02 00 00 00 45 31 C9 B8 09 00 00 00 0F 05 48 83 C4 10 48 3D 00 F0 FF FF 76 02 31 C0 EB 03 5A 31 C0"
 var _past_the_last_slot_is_none_left = "3D 50 01 00 00 72 05 B8 FF FF FF FF"
 var _closed_pipes_ignored = "6A 00 6A 00 6A 00 6A 01 BF 0D 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 83 C4 20"
 var _interrupted_sleep_resumed = "48 89 E7 48 89 E6 B8 23 00 00 00 0F 05 48 83 F8 FC 74 ED"
@@ -421,8 +424,8 @@ func written_routines(): List<String> {
         "thread_slot"
         "lstrlenA"
         "command_line"
-        "RtlLookupFunctionEntry"
-        "RtlVirtualUnwind"
+        "unwind_entry"
+        "caller_unwound"
         "AddVectoredExceptionHandler"
         "last_fault_handler"
         "thread_started"
@@ -475,9 +478,9 @@ func emit_the_body(name: String) {
         emit_the_text_length()
     } else if name == "command_line" {
         emit_the_command_line()
-    } else if name == "RtlLookupFunctionEntry" {
+    } else if name == "unwind_entry" {
         emit_the_function_entry()
-    } else if name == "RtlVirtualUnwind" {
+    } else if name == "caller_unwound" {
         emit_the_unwinding()
     } else if name == "AddVectoredExceptionHandler" {
         emit_the_fault_listening()
@@ -553,7 +556,7 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["rearm_the_guard"] = _answer_one
     bodies["last_error"] = _answer_zero
     bodies["last_error_restored"] = _answer_zero
-    bodies["RtlCaptureContext"] = "48 8B 44 24 40 48 89 81 F8 00 00 00 48 8D 44 24 48 48 89 81 98 00 00 00 48 89 A9 A0 00 00 00 {_answer_zero}"
+    bodies["context_captured"] = "48 8B 44 24 40 48 89 81 F8 00 00 00 48 8D 44 24 48 48 89 81 98 00 00 00 48 89 A9 A0 00 00 00 {_answer_zero}"
     bodies["rest"] = "89 C8 31 D2 41 B8 E8 03 00 00 41 F7 F0 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 {_interrupted_sleep_resumed} 48 83 C4 10 {_answer_one}"
     bodies["prompt_woken"] = "C7 01 01 00 00 00 48 89 CF BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 {_answer_one}"
     bodies["rested_or_prompted"] = "49 89 C8 89 D0 31 D2 41 B9 E8 03 00 00 41 F7 F1 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 4C 89 C7 BE 80 00 00 00 31 D2 49 89 E2 B8 CA 00 00 00 0F 05 48 83 C4 10 31 C0 41 87 00"
@@ -562,13 +565,10 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["thread_slot_written"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
-    bodies["GetModuleHandleA"] = "48 B8 00 00 40 00 00 00 00 00"
-    bodies["GetModuleHandleExA"] = "48 8D 82 00 00 C0 FF 48 C1 E8 1F 75 0E 49 C7 00 00 00 40 00 {_answer_one} EB 02 {_answer_zero}"
-    bodies["GetModuleFileNameA"] = "48 B8 6C 66 2F 65 78 65 00 00 50 48 B8 2F 70 72 6F 63 2F 73 65 50 48 89 E7 48 89 D6 44 89 C2 B8 59 00 00 00 0F 05 48 83 C4 10 48 85 C0 79 02 {_answer_zero}"
-    bodies["CreateFileA"] = "48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 79 04 48 83 C8 FF"
-    bodies["GetFileSize"] = "48 89 CF 31 F6 BA 02 00 00 00 B8 08 00 00 00 0F 05"
-    bodies["CreateFileMappingA"] = "48 89 C8"
-    bodies["MapViewOfFile"] = "48 8B 74 24 68 49 89 C8 31 FF BA 01 00 00 00 41 BA 02 00 00 00 45 31 C9 B8 09 00 00 00 0F 05 48 3D 00 F0 FF FF 76 02 {_answer_zero}"
+    bodies["own_image"] = "48 B8 00 00 40 00 00 00 00 00"
+    bodies["image_holding"] = "49 89 D0 48 89 CA 48 8D 82 00 00 C0 FF 48 C1 E8 1F 75 0E 49 C7 00 00 00 40 00 {_answer_one} EB 02 {_answer_zero}"
+    bodies["image_path"] = "48 B8 6C 66 2F 65 78 65 00 00 50 48 B8 2F 70 72 6F 63 2F 73 65 50 48 89 E7 48 89 D6 44 89 C2 B8 59 00 00 00 0F 05 48 83 C4 10 48 85 C0 79 02 {_answer_zero}"
+    bodies["file_mapped"] = "{_file_opened} {_file_measured} {_file_mapped_to_read}"
     return bodies
 }
 
@@ -1299,7 +1299,7 @@ func emit_the_unwinding() {
     if resumable_table_label < 0 {
         resumable_table_label = resumable_table()
     }
-    code("48 8B 4C 24 68 48 8B 81 F8 00 00 00 48 2D 00 10 40 00")
+    code("48 8B 81 F8 00 00 00 48 2D 00 10 40 00")
     at_label("48 8D 35", resumable_table_label)
     code("48 8B 16 48 83 C6 08 48 85 D2 74 44 8B 3E 48 39 F8 72 34 8B 7E 04 48 39 F8 73 2C 8B 7E 08")
     code("48 03 B9 98 00 00 00 48 8B 07 48 89 81 A0 00 00 00 48 8B 47 08 48 89 81 F8 00 00 00")

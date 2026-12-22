@@ -1165,6 +1165,13 @@ What each takes and answers:
 - `rested_or_prompted(event, milliseconds)`: waits like rest until the time has passed or the event is prompted; answers 1 for a prompt, taking it, and 0 otherwise, which may come early, so the caller checks its own clock; any other answer means the system could not wait.
 - `thread_started(entry, value)`: a thread running entry(value); 0 when the system could not start one.
 - `thread_joined(thread)`: waits until the thread a StartThread made has ended. Never fails.
+- `own_image()`: where the program's own image starts in memory. Never fails.
+- `image_holding(address, at)`: writes at `at` where the image (the program or a library) holding the address starts; answers 1, or 0 when no image holds it.
+- `image_path(image, path, size)`: writes the file path of the image at path, at most size bytes ending in a 0; answers its length, 0 when the system tells none.
+- `file_mapped(path, size_at)`: the file whose path is the text ending in a 0 at path, mapped to be read, with its size written at size_at; 0 when it cannot be opened or mapped.
+- `context_captured(room)`: the calling thread's registers written into room, a context as `unwind_entry` and `caller_unwound` read it (the instruction at 248, the stack at 152, the frame at 160). Answers 0.
+- `unwind_entry(instruction, base_at)`: the unwind entry of the function holding the instruction, with where its image starts written at base_at; 0 when no function the program's unwind tables describe holds it.
+- `caller_unwound(context, entry, base)`: the context, stopped in the function the entry describes in the image starting at base, moves out to the function that called it. Never fails.
 - `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
@@ -1275,7 +1282,7 @@ writes read only, a stack that never runs, and section headers for the tools). I
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
 ([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
-`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's RtlVirtualUnwind` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
+`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's AddVectoredExceptionHandler` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
@@ -1356,8 +1363,8 @@ stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard pag
 do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
 mortaro/spite#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
 with the Windows generator.
-A crash report walks its callers through the frame pointers: `RtlCaptureContext`, `RtlLookupFunctionEntry` and
-`RtlVirtualUnwind` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
+A crash report walks its callers through the frame pointers: `context_captured`, `unwind_entry` and
+`caller_unwound` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
@@ -1486,14 +1493,14 @@ when it returns, so after a foreign call made from a callback the outer call's s
 reaches a Spite frame and any unwinding through one; `_unhandled_fault`, the unhandled-exception filter, reports one
 that reaches the bottom of a thread with no Spite frame on the way. All three call `_report_the_fault`
 (`fault_report_writing.spite`), which steps a copy of the faulting context out frame by frame with the same tables
-(`RtlLookupFunctionEntry`, `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
+(the primitives `unwind_entry` and `caller_unwound`, Windows' `RtlLookupFunctionEntry` and `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
 Spite function (an entry of the program's own image that names `_frame_handler`), since `rbp` in a resumable
 function is its heap frame. On Linux code a reload swapped in has no entries: an address inside a reload's place record
 (hot_reload.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
 the same frames (mortaro/spite#874). A stop's
 `spite.frame` lines walk the same way: `_callers`, which `Spite.Fault.frames` reads, captures the current context
-(`RtlCaptureContext`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
+(`context_captured`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
 256 the library reads still says `more`. That room is taken from the system before the first line of the program runs
 (`set_the_report_room_aside`): `Spite.Fault` writes a report into it byte by byte and hands it to the error stream, and
 maps the `.functions` file to read it in place, so no report allocates
