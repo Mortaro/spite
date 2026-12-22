@@ -14,9 +14,8 @@ func GameMatricesBasics() {
     model.set_transform(place, turn, size)
     var corner = Vector3(1.0, 1.0, 1.0)
     console.print("{model.transform_point(corner)} {model.transform_direction(corner)} {model.determinant}")
-    var inverse = model.inverse
-    crash inverse
-    var back = inverse.transform_point(corner)
+    crash model.inverse
+    var back = model.inverse.transform_point(corner)
     console.print("{back} {model.translation_part} {model.scale_part}")
     var projection = Matrix4<Float>()
     projection.set_orthographic(-2.0, 2.0, -1.0, 1.0, 1.0, 3.0)
