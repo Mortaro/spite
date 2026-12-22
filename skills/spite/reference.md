@@ -522,7 +522,7 @@ its read is the error everywhere.
   entries, `{"cactus": "cacti", "foot": "feet"}` or `{1: 1, 2: 4}` (keyed `String` or `Integer` unless declared);
   a key written twice is an error, and an empty one is `{}` where its type is declared
   (`var scores: Dictionary<String, Integer> = {}`), `Dictionary<Key, Value>()` elsewhere. A list or a dictionary shows as text when its items do (`[1, 2]`, `{ada: 36}`), in
-  `console.print`, a hole and a `String` place; `list.join(", ")` leaves the brackets out, and `console.debug(list)` shows any list. All write a null item of a `List<T?>` (or a null value of a
+  `console.print`, a hole and a `String` place; `list.join(", ")` leaves the brackets out, and `console.debug(list)` shows any list, text items quoted (`["Bo"]`). All write a null item of a `List<T?>` (or a null value of a
   `Dictionary<K, V?>`) as `null`: `[null, 4]`.
 - `Observer<Value>` tells who subscribed: `subscribe(function)` and `unsubscribe(function)` take a
   `Function<Value, Nothing>` (subscribing the same function of an equal instance twice is once; two function
@@ -752,7 +752,9 @@ its read is the error everywhere.
   shows its class's text in a hole, `console.print` or a `String` place (a class without one is refused there), and
   a `type` or constraint that wants "has a text" is `Console.Printable`.
   `console.debug(driver)` is library code over reflection, compiled per class it is given,
-  showing a text quoted, a value with a `String(from:)` as its text, and any other object as `Holder { mounted: 0 }`.
+  showing a text quoted, a list item by item and a dictionary (any value with `keys` and `values`, `Console.Description.Keyed`)
+  entry by entry with text quoted inside (`["Bo"]`, `{"gold": 2}`), another value with a `String(from:)` as its text, and any
+  other object as `Holder { mounted: 0 }`.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
   is a class, a union of classes, a `type` of the functions and attributes it is used through, or a `$name`. There is
   no type of every class; `Class.instances` lists the classes of the program. For any object write the `type` of what the code uses: every value (numbers, enums, function values)

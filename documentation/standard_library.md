@@ -897,11 +897,16 @@ next: A12 for 3 boarding true 2.5 Ticket
 reflection (`Console.Description`), with nothing the compiler writes for it. It takes `...values: List<Shown?>`,
 `type Shown { class: Class }`, which every value meets, and like any function taking a `type` it is compiled once per
 class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
-Text is quoted, a value with a text (`String(from:)`, [values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom))
-shows that text, so a number, an enum value and a `Dictionary` show as they print, and an absent `T?` is
-`null`. A value with a `count` and a `get_at(index)` (a `List`, or a class of the program with both) shows its items
-one by one, `[Parcel { weight: 3 }, null]`, read through the type `Console.Description.Listed`, then its public
-attributes in braces when it has any (`["salt", "rice"] { label: "pantry" }`). Any other object shows its class name
+Text is quoted, inside a list or a dictionary too, so `["1"]` and `[1]` read apart. A value with `keys` and
+`values` (a `Dictionary`, or a class of the program with both) shows its entries, `{"gold": 2, "silver": null}`, read
+through the type `Console.Description.Keyed`: the item at each position of `keys` beside the item at the same position
+of `values`, so the two list the same entries in the same order (a `Dictionary` adds a key and its value together at
+the end, removes both from the same position, and growing moves neither). A value with a `count` and a
+`get_at(index)` (a `List`, or a class of the program with both) shows its items one by one, `[Parcel { weight: 3 }, null]`,
+read through the type `Console.Description.Listed`. Either then shows its public attributes in braces when it has any
+(`["salt", "rice"] { label: "pantry" }`), and either is shown this way even when it has a text. Any other value with a
+text (`String(from:)`, [values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)) shows that
+text, so a number and an enum value show as they print, and an absent `T?` is `null`. Any other object shows its class name
 and its public attributes, nesting into the ones that are objects;
 private attributes (a name starting with `_`) are the class's own business and stay out. An object already being
 shown further up (the same object, not one `==` calls equal) is written `Name {...}`, so a cycle ends.
@@ -934,7 +939,7 @@ func DebugDoc() {
 }
 ```
 ```output
-Crew { captain: "Ana", sailors: [Bo], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
+Crew { captain: "Ana", sailors: ["Bo"], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
 ```
 
 ### How text looks
