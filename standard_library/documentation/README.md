@@ -86,7 +86,7 @@ A program of the specification, [library_pages_are_true](../../specification/tes
 reads these pages and the library's code. It fails when something public isn't described, and when a page lists something
 the library doesn't have. It reads a page like this:
 
-- A heading with class names in backticks starts the part about those classes: ``## `Vector2`, `Vector3` ``. That part goes on
+- A heading that begins with class names in backticks starts the part about those classes: ``## `Vector2`, `Vector3` ``. That part goes on
   until the next such heading, with any headings in between.
 - Everything public has to stand in backticks somewhere in its class's part, outside of the examples.
 - What the first column of a table calls has to exist.

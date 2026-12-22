@@ -11,6 +11,7 @@ var operators = {
     "less_than": "<"
     "greater_than": ">"
     "at": "["
+    "set_at": "["
 }
 var name: String
 
@@ -28,7 +29,7 @@ func read(text: String) {
         var opening = words[0]
         var declared = words[1]
         if opening.class == String and declared.class == String {
-            read_a_declaration(opening, declared)
+            read_a_declaration(line, opening, declared)
         }
         if opening == "enum" {
             is_in_an_enum = true
@@ -42,7 +43,7 @@ func read(text: String) {
     }
 }
 
-func read_a_declaration(opening: String, declared: String) {
+func read_a_declaration(line: String, opening: String, declared: String) {
     var member = first_word(declared)
     fallback not member.is_empty and not member.starts_with("_")
     if opening == "var" or opening == "enum" or opening == "union" {
@@ -51,18 +52,19 @@ func read_a_declaration(opening: String, declared: String) {
     var own_name = name.split(".").last
     crash own_name.class == String
     fallback opening == "func" and member != own_name
-    var read_name = read_name_of(member)
-    keep_a_member(read_name)
+    if member.starts_with("get_") or member.starts_with("set_") and is_a_setter(line) {
+        var length = member.length
+        var read_name = member.slice(4, length)
+        crash read_name.class == String
+        member = read_name
+    }
+    keep_a_member(member)
 }
 
-func read_name_of(function: String): String {
-    if function.starts_with("get_") or function.starts_with("set_") {
-        var length = function.length
-        var read_name = function.slice(4, length)
-        crash read_name.class == String
-        return read_name
-    }
-    return function
+func is_a_setter(line: String): Boolean {
+    var takes_nothing = line.contains("()")
+    var takes_several = line.contains(", ") or line.ends_with("(")
+    return not takes_nothing and not takes_several
 }
 
 func keep_a_member(member: String) {

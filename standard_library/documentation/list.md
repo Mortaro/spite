@@ -260,6 +260,6 @@ table has none.
 | `'set'` | the place | what is there now | `names[2] = …`, and twice for `swap` |
 | `'removed'` | where it was | what was removed | every way to remove one |
 | `'cleared'` | 0 | | `clear` |
-| `'rewritten'` | 0, or how many are left after `truncate` | | `reverse`, `remove_where`, `truncate`. Read the whole list again |
+| `'rewritten'` | the first place that may be different | | `reverse`, `remove_where`, `truncate`. Read the list again from there |
 
 `remove_swapping` tells two changes: `'set'` for the place it filled, then `'removed'` for the last place, without an `item`.
