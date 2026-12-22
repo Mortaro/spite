@@ -1326,6 +1326,17 @@ What the program printed is flushed after the report, and the program ends with 
 point of the exit is reported too: in a `drop()` the last collection at exit runs, after `Console` was destroyed,
 the report makes `Console` again to print.
 
+### Every thread keeps room for the report
+
+A recursion that never ends uses up its thread's stack, and the report is written on what is left of it. So each thread
+sets 64 KB aside for it before it runs any of the program's code: the first thread at the start, a thread the program
+makes for its own work when it starts, and a thread a foreign library made each time it calls the program back. An
+overflow is reported on any of them, in every build.
+
+A thread has 64 MiB of stack, and 1 GiB in a development build, whose frames are bigger because every value has a
+place of its own there: a recursion that a release build finishes finishes in a development build too. Only the part a
+thread has used takes memory.
+
 ### A fault a foreign library catches itself
 
 Some C libraries fault on purpose and catch it: a graphics driver probes memory inside a `__try`/`__except`, or
