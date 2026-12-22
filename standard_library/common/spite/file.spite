@@ -55,11 +55,24 @@ func read_as_string(): String? {
 }
 
 func write_string(text: String): Boolean {
-    return _put(text, "wb")
+    var length: Long = text.length
+    var handle = _opened_to_replace(length)
+    fallback handle != 0
+    var written = _write_text(text, handle)
+    return _replaced(handle, written, length)
 }
 
 func append_string(text: String): Boolean {
-    return _put(text, "ab")
+    if _has_volumes() {
+        var place = _place_on_a_volume()
+        fallback not place
+    }
+    var handle = _open_handle("ab")
+    fallback handle != 0
+    var written = _write_text(text, handle)
+    var closed = _close_handle(handle)
+    var length: Long = text.length
+    return written == length and closed == 0
 }
 
 func byte_count(): Long? {
@@ -120,7 +133,7 @@ func read_as_buffer(): Buffer? {
 }
 
 func read_buffer_at(position: Long, count: Integer): Buffer? {
-    crash position >= 0 and count >= 0
+    fallback position >= 0 and count >= 0
     if _has_volumes() {
         var place = _place_on_a_volume()
         if place {
@@ -152,16 +165,11 @@ func read_buffer_at(position: Long, count: Integer): Buffer? {
 }
 
 func write_buffer(bytes: Buffer): Boolean {
-    if _has_volumes() {
-        var place = _place_on_a_volume()
-        fallback not place
-    }
-    var handle = _open_handle("wb")
+    var counted: Long = bytes.filled_bytes
+    var handle = _opened_to_replace(counted)
     fallback handle != 0
     var written = _write_buffer(bytes, handle)
-    var closed = _close_handle(handle)
-    var counted: Long = bytes.filled_bytes
-    return written == counted and closed == 0
+    return _replaced(handle, written, counted)
 }
 
 func append_buffer(bytes: Buffer): Long? {
@@ -193,17 +201,39 @@ func _write_buffer(bytes: Buffer, handle: Long): Long {
     return _write_from(bytes, counted, handle)
 }
 
-func _put(text: String, mode: String): Boolean {
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func _opened_to_replace(new_count: Long): Long {
     if _has_volumes() {
         var place = _place_on_a_volume()
         fallback not place
     }
-    var handle = _open_handle(mode)
+    var handle = _open_handle("wb")
     fallback handle != 0
-    var written = _write_text(text, handle)
+    var old_count = _byte_count_behind(handle)
+    var ready = _is_ready_to_replace(handle, old_count, new_count)
+    if not ready {
+        fallback _close_handle(handle) == 0
+        return 0
+    }
+    return handle
+}
+
+func _byte_count_behind(handle: Long): Long {
+    var sought = _seek(handle, 0, 2)
+    fallback sought == 0
+    var count = _tell(handle)
+    var rewound = _seek(handle, 0, 0)
+    fallback rewound == 0 and count >= 0
+    return count
+}
+
+func _replaced(handle: Long, written: Long, new_count: Long): Boolean {
+    var whole = written == new_count
+    if whole {
+        whole = _is_cut_to(handle, new_count)
+    }
     var closed = _close_handle(handle)
-    var length: Long = text.length
-    return written == length and closed == 0
+    return whole and closed == 0
 }
 
 func exists(): Boolean {
@@ -228,6 +258,10 @@ func lock(): LockedFile? {
     fallback held
     return locked
 }
+
+func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean
+
+func _is_cut_to(handle: Long, new_count: Long): Boolean
 
 func _exists_on_the_disk(): Boolean
 

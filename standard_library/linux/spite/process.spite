@@ -19,8 +19,7 @@ var _nanoseconds_per_millisecond: Long = 1000000
 
 func run_attached(): Integer? {
     fallback _runs_on_the_disk()
-    var command_text = _command_line()
-    var child = _started(command_text, -1, -1, false)
+    var child = _started("", -1, -1, false)
     fallback child > 0
     var status = _status_when_ended(child)
     fallback status.class == Integer
@@ -30,13 +29,11 @@ func run_attached(): Integer? {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean {
     fallback _runs_on_the_disk()
-    var command_text = _command_line()
-    var alone = "{command_text} > /dev/null 2>&1 < /dev/null"
-    var child = _started(alone, -1, -1, true)
+    var child = _started(" > /dev/null 2>&1 < /dev/null", -1, -1, true)
     return child > 0
 }
 
-func _run_child(line: String): Integer? {
+func _run_child(): Integer? {
     var output_ends = _pipe_ends()
     fallback output_ends.class == Buffer
     var output_reading = _end_at(output_ends, 0)
@@ -57,7 +54,7 @@ func _run_child(line: String): Integer? {
     if time_limit {
         in_its_own_group = true
     }
-    var child = _started(line, output_writing, errors_writing, in_its_own_group)
+    var child = _started("", output_writing, errors_writing, in_its_own_group)
     _system.close(output_writing)
     if errors_writing >= 0 {
         _system.close(errors_writing)
@@ -77,8 +74,12 @@ func _run_child(line: String): Integer? {
     return code
 }
 
-func _started(line: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
-    var block = _command_block(line)
+func _started(ending: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
+    var line = _command_line()
+    if line.class != String {
+        return -1
+    }
+    var block = _command_block("{line}{ending}")
     if block.class != Buffer {
         return -1
     }
@@ -113,7 +114,11 @@ func _command_block(line: String): Buffer? {
     texts.append("-c")
     texts.append(line)
     var argument_count = texts.count
-    _add_environment_texts(texts)
+    var names = environment_variables.keys
+    fallback names.all(_is_a_shell_name)
+    var environment = _environment_texts()
+    fallback environment
+    environment.each(texts.append)
     var pointer_bytes = (texts.count + 2) * 8 + 16
     var size = pointer_bytes
     var index = 0
@@ -163,9 +168,52 @@ func _unmap(block: Buffer) {
     _system.give_back_memory(mapped_start, size)
 }
 
-func _add_environment_texts(texts: List<String>) {
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _is_a_shell_name(name: String): Boolean {
+    fallback not name.is_empty
+    var letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+    var digits = "0123456789"
+    var index = 0
+    while index < name.length {
+        var character_rune = name[index]
+        crash character_rune.class == Rune
+        var character: String = character_rune
+        fallback letters.contains(character) or index > 0 and digits.contains(character)
+        index = index + character.length
+    }
+    return true
+}
+
+func _spelled_name(name: String): String {
+    return name
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _command_line(): String? {
+    var program_name = command
+    if _command_names_a_file() {
+        program_name = _quoted_text(command)
+    }
+    var line = _quoted_arguments(program_name)
+    fallback line
+    if with_errors {
+        line = "{line} 2>&1"
+    }
+    if working_directory {
+        var folder = working_directory.written
+        fallback not _holds_a_zero(folder) and Directory(working_directory).exists()
+        var changed = _quoted_text(folder)
+        line = "cd {changed} && {line}"
+    }
+    return line
+}
+
+func _parent_environment(): List<String> {
+    var texts = List<String>()
     var file = _system.open(_environment_file, _close_on_exec, 0)
-    fallback file >= 0
+    if file < 0 {
+        return texts
+    }
     var whole = Buffer(0)
     var reading = true
     while reading {
@@ -198,6 +246,7 @@ func _add_environment_texts(texts: List<String>) {
         }
         index = index + 1
     }
+    return texts
 }
 
 func _read_until_finished(child: Integer, output_reading: Integer, errors_reading: Integer): Integer? {
@@ -350,24 +399,6 @@ func _end_at(ends: Buffer, at: Integer): Integer {
     var end = ends.read_integer_little_endian_at(at)
     crash end.class == Integer
     return end
-}
-
-func _system_spelling(path: String): String {
-    return path
-}
-
-func _shell_line(line: String): String {
-    return line
-}
-
-func _change_directory(folder: String): String {
-    var quoted = _quoted_text(folder)
-    return "cd {quoted}"
-}
-
-func _set_variable(name: String, value: String): String {
-    var quoted = _quoted_text(value)
-    return "export {name}={quoted}"
 }
 
 func _quoted_argument(argument: String): String {

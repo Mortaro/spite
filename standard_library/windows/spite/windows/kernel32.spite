@@ -521,6 +521,16 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["set_file_information"] = DynamicLibrary.FunctionDeclaration(
+        "SetFileInformationByHandle",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("information", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        Boolean,
+    )
     _library.declarations["set_file_pointer"] = DynamicLibrary.FunctionDeclaration(
         "SetFilePointerEx",
         [
@@ -1233,6 +1243,15 @@ func set_console_mode(handle: Long, mode: Integer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["set_console_mode"])
     call.arguments["handle"] = handle
     call.arguments["mode"] = mode
+    return call.call()
+}
+
+func _set_file_information(handle: Long, kind: Integer, information: Buffer, size: Integer): Boolean {
+    var call = DynamicLibrary.Call(_library.declarations["set_file_information"])
+    call.arguments["handle"] = handle
+    call.arguments["kind"] = kind
+    call.arguments["information"] = information
+    call.arguments["size"] = size
     return call.call()
 }
 

@@ -55,8 +55,14 @@ memory.
 | `file.append_string("more")` | adds to the end, and makes the file if there is none. `false` if that failed |
 | `file.append_buffer(bytes)` | the same with bytes. Answers the place in the file where they start, or `null` if that failed |
 
-The folder has to be there already: [`Directory.create()`](#directory) makes one. When `write_string` or `write_buffer` fails half way,
-the old content is gone. If it matters, write to a new file, then remove the old one and move the new one to its name.
+The folder has to be there already: [`Directory.create()`](#directory) makes one.
+
+### A write that is refused changes nothing
+
+If `write_string` or `write_buffer` can't write, because somebody has locked the file or the disk is full, the answer is `false` and the
+old content is still there. Only a write that is cut off in the middle, when the power fails for example, can leave some of both. Another
+program that reads at that moment can see that too. If it matters, write to a new file, then remove the old one and move the new one to
+its name.
 
 ## Move, remove, run
 
@@ -238,7 +244,7 @@ The lock also ends when nothing holds the `LockedFile` any more, and when your p
 need it. `lock()` makes the file if there is none, and answers `null` if it can't be opened. There is no limit on how long it waits.
 
 **Lock a file that is only there for the lock, and not the file with your data.** On Windows nobody can read a locked file, not even
-you, and `write_string` or `write_buffer` on it answers `false` but leaves it empty. On Linux the lock only holds back those who
+you, and `write_string` and `write_buffer` on it answer `false`. On Linux the lock only holds back those who
 also ask for it.
 
 # `FileSystemWatcher`

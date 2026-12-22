@@ -134,8 +134,11 @@ What comes back.
 
 `response.headers` holds all headers, with names in small letters. You don't set `content-length` or `connection`: the server does.
 
-**No line ends in a header, a method or a path.** A text from a stranger with `\r\n` in it can add headers of its own, or a whole second
-request. Refuse such a text before you put it there.
+**A text from a stranger can't add headers of its own.** With a line end in a header, a method or a path it could, or even send a whole
+second request. So a message with one is never sent: `send` answers `null`, `respond` answers `false` and ends the connection, and
+`connect` of a WebSocket answers `false`. The same happens for a path that is empty or has a space in it, and for a header's name with
+anything but letters, digits and a few signs such as `-`. The headers that say where a message ends, `content-length` and
+`transfer-encoding`, are always the library's own.
 
 # `WebSocket.Client`, `WebSocket.Connection`
 

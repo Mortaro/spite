@@ -1,5 +1,6 @@
 var _sockets = Windows.Ws2()
 var _winsock_version_2_2 = 514
+var _reset_by_an_earlier_send = 10054
 
 func _start_sockets() {
     var information = Buffer(512)
@@ -24,7 +25,16 @@ func _send(address: Buffer, length: Integer, room: Buffer, count: Integer): Inte
     return _send_to(handle, room, count, 0, address, length)
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md
 func _receive_from(room: Buffer, count: Integer, sender: Buffer): Integer {
+    var received = _received_once(room, count, sender)
+    while received < 0 and _sockets.socket_last_error() == _reset_by_an_earlier_send {
+        received = _received_once(room, count, sender)
+    }
+    return received
+}
+
+func _received_once(room: Buffer, count: Integer, sender: Buffer): Integer {
     var length_slot = Buffer(4)
     length_slot.append_integer_little_endian(28)
     return _receive_from_socket(handle, room, count, 0, sender, length_slot)

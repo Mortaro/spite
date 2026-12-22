@@ -40,7 +40,7 @@ func respond(request: Http.Request, response: Http.Response): Boolean {
     var keep = _keeps_alive(request) and waiting_count < largest_waiting and not _listener.closed
     var with_body = request.method != "HEAD" and response.status != _no_content_status and response.status != _not_modified_status
     var announce = keep and request.version == "HTTP/1.0"
-    var written = _write_response(client, response, with_body, announce or not keep)
+    var written = _write_response(request, response, with_body, announce or not keep)
     if keep and not client.closed {
         _waiting.append(client)
         var now = _clock.elapsed()
@@ -210,33 +210,29 @@ func _read_headers(client: Tcp.Connection, headers: Dictionary<String, String>):
 }
 
 func _refuse(client: Tcp.Connection) {
+    var unread = Http.Request()
+    unread._connection = client
     var refused = Http.Response()
     refused.status = _bad_request_status
-    fallback _write_response(client, refused, true, true)
+    fallback _write_response(unread, refused, true, true)
 }
 
-func _write_response(client: Tcp.Connection, response: Http.Response, with_body: Boolean, closing: Boolean): Boolean {
+func _write_response(request: Http.Request, response: Http.Response, with_body: Boolean, closing: Boolean): Boolean {
+    var client = request._connection
+    var lines = request._header_lines(response.headers, ["content-length", "transfer-encoding", "connection"])
+    if lines.class != String {
+        client.close()
+    }
+    fallback lines.class == String
     var reason = response.reason
     var body_length = response._body.filled_bytes
     var status = response.status
-    var head = "HTTP/1.1 {status} {reason}\r\n"
-    var names = response.headers.keys
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = response.headers[name]
-        crash value.class == String
-        if name != "content-length" and name != "connection" {
-            head = "{head}{name}: {value}\r\n"
-        }
-        index = index + 1
-    }
     var connection_line = "keep-alive"
     if closing {
         connection_line = "close"
     }
-    head = "{head}content-length: {body_length}\r\nconnection: {connection_line}\r\n\r\n"
-    var bytes: Buffer = head
+    var head = "HTTP/1.1 {status} {reason}\r\n{lines}content-length: {body_length}"
+    var bytes: Buffer = "{head}\r\nconnection: {connection_line}\r\n\r\n"
     if with_body {
         bytes.append_buffer(response._body, 0, body_length)
     }

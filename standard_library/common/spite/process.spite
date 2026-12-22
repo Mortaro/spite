@@ -22,8 +22,7 @@ func run(): Integer? {
     _output = null
     _errors = null
     _was_stopped = false
-    var command_text = _command_line()
-    return _run_child(command_text)
+    return _run_child()
 }
 
 func read_output_as_string(): String? {
@@ -55,49 +54,6 @@ func _command_names_a_file(): Boolean {
     return file.exists()
 }
 
-# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
-func _command_line(): String {
-    var names_a_file = _command_names_a_file()
-    var line = command
-    if names_a_file {
-        line = _system_spelling(command)
-    }
-    if names_a_file and command.contains(" ") {
-        line = "\"{line}\""
-    }
-    var index = 0
-    while index < arguments.count {
-        var argument = arguments[index]
-        var quoted = _quoted_argument(argument)
-        line = "{line} {quoted}"
-        index = index + 1
-    }
-    if with_errors {
-        line = "{line} 2>&1"
-    }
-    var prefix = _settings_prefix()
-    return _shell_line("{prefix}{line}")
-}
-
-func _settings_prefix(): String {
-    var prefix = ""
-    if working_directory {
-        var changed = _change_directory(working_directory.written)
-        prefix = "{changed} && "
-    }
-    var names = environment_variables.keys
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = environment_variables[name]
-        crash value.class == String
-        var assigned = _set_variable(name, value)
-        prefix = "{prefix}{assigned} && "
-        index = index + 1
-    }
-    return prefix
-}
-
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files
 func _has_volumes(): Boolean
 
@@ -126,6 +82,72 @@ func _needs_quotes(text: String): Boolean {
 }
 
 func _needs_quotes_for(character: String): Boolean
+
+func _quoted_arguments(program_name: String): String? {
+    var line = program_name
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        fallback not _holds_a_zero(argument)
+        var quoted = _quoted_argument(argument)
+        line = "{line} {quoted}"
+        index = index + 1
+    }
+    return line
+}
+
+func _holds_a_zero(text: String): Boolean {
+    var zero_rune = Rune(0)
+    var zero: String = zero_rune
+    return text.contains(zero)
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _environment_texts(): List<String>? {
+    var texts = _parent_environment()
+    var names = environment_variables.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = environment_variables[name]
+        crash value.class == String
+        fallback not name.is_empty and not name.contains("=")
+        fallback not _holds_a_zero(name) and not _holds_a_zero(value)
+        texts = _without_the_name(texts, name)
+        texts.append("{name}={value}")
+        index = index + 1
+    }
+    return texts
+}
+
+func _without_the_name(texts: List<String>, name: String): List<String> {
+    var wanted = _spelled_name(name)
+    var kept = List<String>()
+    var index = 0
+    while index < texts.count {
+        var text = texts[index]
+        if _name_of(text) != wanted {
+            kept.append(text)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func _name_of(entry: String): String {
+    fallback not entry.is_empty
+    var after_the_first = entry.slice(1, entry.length)
+    crash after_the_first.class == String
+    var equals = after_the_first.index_of("=")
+    fallback equals.class == Integer
+    var name = entry.slice(0, equals + 1)
+    crash name.class == String
+    return _spelled_name(name)
+}
+
+func _parent_environment(): List<String>
+
+func _spelled_name(name: String): String
 
 func _keep_what_was_read(output_bytes: Buffer, errors_bytes: Buffer, errors_were_kept_apart: Boolean) {
     _output = output_bytes

@@ -198,6 +198,15 @@ The functions it builds get the same rewrite as the first build that makes a lis
 subscribes ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)), so a
 `subscribe` the save calls for the first time finds the list's observer missing and makes it.
 
+### A web page cannot ask
+
+The compile server and the REPL port listen on `127.0.0.1`, which a web page open in a browser on the same machine
+reaches too (mortaro/spite#1280). A browser always sends its request line first, `METHOD target HTTP/1.1`, a WebSocket
+handshake included, and a TLS handshake or any other binary start holds control bytes before its first newline. So a
+connection whose first line ends in a word starting `HTTP/`, or holds a control byte other than a tab, is closed at
+once: the compile server answers nothing of it, and the REPL closes it before any line of it is run, however the bytes
+arrive. Every other program on the machine can still reach both ports.
+
 ### The program asks the compile server itself
 
 The program talks to the server over a socket on `127.0.0.1`. It sends `program <address> id=<id>`, with ` line` behind it when a

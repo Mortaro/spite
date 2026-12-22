@@ -176,7 +176,9 @@ The lines are the ones you would type at the prompt, in the same session.
   them it ends as written, unless somebody is connected just then.
 - **One at a time.** The program talks to one client at a time.
 - **There is no password.** Whoever can reach the port can run any code in your program. It listens on `127.0.0.1` only, so that is your own computer. Never
-  make it reachable from elsewhere.
+  make it reachable from elsewhere. A web page open in a browser reaches `127.0.0.1` too, so a connection that starts like a
+  browser's request (`POST / HTTP/1.1`, a WebSocket handshake, a TLS handshake) is closed before any line of it runs
+  ([A web page cannot ask](../compiler/documentation/hot_reload.md#a-web-page-cannot-ask)).
 
 ## The wire protocol
 

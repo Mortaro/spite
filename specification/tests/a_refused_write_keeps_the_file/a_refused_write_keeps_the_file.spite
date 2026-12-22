@@ -1,0 +1,43 @@
+var console = Console()
+
+var file = File(".spite/a_refused_write_keeps_the_file.txt")
+
+# ../../../standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
+func ARefusedWriteKeepsTheFile() {
+    writes_a_text("a shorter text", "two")
+    writes_a_text("a longer text", "a text that is longer than the old one")
+    writes_a_text("a text as long", "seven!!")
+    writes_a_text("an empty text", "")
+    writes_bytes()
+    crash file.remove()
+}
+
+func writes_a_text(name: String, text: String) {
+    crash file.write_string("content")
+    var held = file.lock()
+    crash held
+    var written = file.write_string(text)
+    held.unlock()
+    tell(name, written, text)
+}
+
+func writes_bytes() {
+    crash file.write_string("content")
+    var bytes: Buffer = "six"
+    var held = file.lock()
+    crash held
+    var written = file.write_buffer(bytes)
+    held.unlock()
+    tell("bytes", written, "six")
+}
+
+func tell(name: String, written: Boolean, text: String) {
+    var wanted = "content"
+    if written {
+        wanted = text
+    }
+    var found = file.read_as_string()
+    crash found.class == String
+    var is_as_answered = found == wanted
+    console.print("{name}: the file holds what the answer says", is_as_answered)
+}

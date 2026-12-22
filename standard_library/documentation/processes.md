@@ -38,7 +38,7 @@ It also couldn't be started if:
 
 - `working_directory` doesn't exist,
 - a text has a zero byte in it,
-- a variable has no name, or one with a `=` in it,
+- a variable has no name, or one with a `=` in it. On Linux its name may only have letters, digits and `_`, and no digit first,
 - on Windows, a text for a `.bat` or `.cmd` file has a `"` or a `%` in it, or one for these or for something like `echo` has a line end.
 
 A program that doesn't exist isn't a `null`: the shell answers with a code of its own, 1 on Windows and 127 on Linux. On Linux a
