@@ -1,4 +1,4 @@
-# ../../../documentation/development_builds.md#units
+# ../../../documentation/cache.md#units
 
 var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = AbstractSyntaxTree.Tokens.Token.Kind.values
 var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyntaxTree.Shapes.Markup.Child.Kind.values
@@ -6,13 +6,13 @@ var read_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>
 var read_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var reading: ByteReading
 
-# ../../../documentation/development_builds.md#units
+# ../../../documentation/cache.md#units
 func TreeReading(bytes: Buffer, path: String) {
     reading = ByteReading(bytes)
     reading.known_text(path)
 }
 
-# ../../../documentation/development_builds.md#units
+# ../../../documentation/cache.md#units
 func entry(): FileEntry {
     var tree = file()
     var tokens = List<AbstractSyntaxTree.Tokens.Token>()
@@ -26,7 +26,7 @@ func entry(): FileEntry {
     return FileEntry(tree, tokens)
 }
 
-# ../contract.md#the-desugared-entry
+# ../../../documentation/cache.md#the-desugared-entry
 func desugared_entry(): DesugaredEntry {
     var tree = file()
     var held_rows = reading.texts()
@@ -243,7 +243,9 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     var name = reading.text()
     var declared_type = optional_type()
     var value = optional_expression()
+    var written = optional_expression()
     var read = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, declared_type, value)
+    read.written = written
     read.line = line
     read.path = path
     read.holds_a_singleton = holds_a_singleton
@@ -251,7 +253,7 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     return read
 }
 
-# ../contract.md#the-desugared-entry
+# ../../../documentation/cache.md#the-desugared-entry
 func kept_attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     var place = reading.count
     if place == 0 {
@@ -783,7 +785,7 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     return read
 }
 
-# ../contract.md#the-desugared-entry
+# ../../../documentation/cache.md#the-desugared-entry
 func kept_binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     var place = reading.count
     if place == 0 {

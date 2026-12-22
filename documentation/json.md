@@ -12,7 +12,7 @@ size and speed so that a person can read it, and nobody reads the messages two p
 that every message describes itself, and that is only needed when the reader is unknown. Here it is not. Two Spite programs compile from
 the same source, so both ends already know every type and nothing has to describe itself; the bytes are about a
 quarter the size of the JSON and much faster to write and read ([measured below](#how-fast-and-how-small)). JSON is
-for talking to systems that are not Spite ([The wire format](targets.md#the-wire-format)).
+for talking to systems that are not Spite.
 
 ## A Json value
 
@@ -24,7 +24,7 @@ nothing and holds `null`; writing `value` makes it hold something, `json.value =
 a list or a dictionary converts to one, `var json: Json = 3`, empty literals included (`var items: Json = []`
 holds an empty `List<Json>`, `var object: Json = {}` an empty `Dictionary<String, Json>`), and a decimal to a `Json?`
 ([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
-([below](#json-text)), so a text alone is held by writing `value` (D5280), and in a literal as it is
+([below](#json-text)), so a text alone is held by writing `value`, and in a literal as it is
 ([below](#a-literal-in-a-json-place-is-that-json)).
 
 ```gdscript title=json_kinds/json_kinds.spite entry
@@ -143,14 +143,14 @@ unclosed object
 ### Infinity and not-a-number
 
 JSON (RFC 8259) holds neither, and a decimal becomes one through a division by zero or an overflow the program did not
-guard. So a `Float` or `Double` converts to a `Json?`, `null` for infinity, minus infinity and not-a-number (D5281),
+guard. So a `Float` or `Double` converts to a `Json?`, `null` for infinity, minus infinity and not-a-number,
 and so does whatever holds one: a list, a dictionary or a class with a decimal attribute converts to a `Json?` that is
 `null` as a whole when one of its decimals is not a JSON number. Whole numbers, texts and flags always convert, so a
 value that holds no decimal converts to a plain `Json`. A program decides what a refused value means: `crash` when it
 is a bug, `fallback` when, as with a value received from outside, the program should carry on. Nothing about it
 crashes on its own, so a value from outside cannot stop a server.
 
-Writing `json.value` directly cannot hold such a number either: `Json`'s setter stores `null` in its place (D5283), so
+Writing `json.value` directly cannot hold such a number either: `Json`'s setter stores `null` in its place, so
 `json.text` never meets one. Bytes hold both, so a `Float` or `Double` that was infinity or not-a-number is read back
 from a `Buffer` as it was.
 
@@ -359,7 +359,11 @@ spite 2 7
 attributes that hold no singleton, in the order the class declares them; a list an array; a dictionary an object,
 its keys as text; an enum value its name; every number a `Double`; an empty `T?` a `null`; and a union value what the
 member it holds becomes. A text inside the value, an attribute, an item, a dictionary's value or a union's member,
-is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text. A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
+is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text.
+An attribute is read from its storage and written to it, past a getter or a setter the class writes for it, here and in a
+[`Buffer`](#write-and-read-bytes): what comes back is what the object held, and a setter that checks or clamps has not
+seen a value that came from outside, so check it after the read.
+A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
 the `spite/json/json.spite` beside the program (`Json` is the library's folder `json/`, and a folder's own class is
 the file inside it named like it), loaded with `load "../spite"`, and it is used wherever a `Circle` is written:
 alone, as an attribute, in a list or in a union.
@@ -747,33 +751,61 @@ JSON's cost is making and parsing text: every number is formatted and parsed, ev
 every member is a `Json` of its own. Bytes store each number with one instruction and read it with one; what they
 allocate is the buffer and each value read back.
 
-## How it is written
+## Write a format of your own
 
-The conversions the compiler writes call two walks of the standard library, ordinary Spite, which a program does not
-name: `JsonWriter<T>` makes a `Json` from a value and `JsonReader<T>` fills a value from a `Json`, and `BinaryWriter<T>`
-and `BinaryReader<T>` do the same with bytes. Each asks `$value_type` at compile time, so only the branch that fits
-is compiled, and a class is walked over its attributes ([metaprogramming.md](metaprogramming.md)):
-`write_attributes(shown)` calls `write_attribute` once for each attribute of the value's class
-([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk is unrolled while compiling into one call
-per attribute, and each call is compiled for its attribute, so `shown.attributes[attribute].value` has the
-attribute's own type and the questions on the attribute fold away:
+JSON and bytes know your class because they walk over its attributes. You can write such a walk yourself, for a settings file, a table or a debug panel. `Outline` prints one line for each value, however deep it is:
 
-```gdscript
-func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+```gdscript title=own_format/point.spite
+var x = 3
+var y = 4
+```
+```gdscript title=own_format/chest.spite
+var label = "treasure"
+var is_open = false
+var position = Point()
+```
+```gdscript title=own_format/outline.spite
+generic $value_type
+
+var console = Console()
+var prefix = ""
+
+func show(shown: $value_type) {
+    show_attributes(shown)
+}
+
+func show_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     var name = attribute.name
-    fallback not name.starts_with("_")
-    fallback not attribute.class.is_singleton
-    var attribute_json = JsonWriter<attribute.class>()
-    var member = attribute_json.write(shown.attributes[attribute].value)
-    _members[name] = member
+    var value = shown.attributes[attribute].value
+    if attribute.class.satisfies_type(Console.Printable) {
+        console.print("{prefix}{name} = {value}")
+    } else {
+        var inner = Outline<attribute.class>()
+        inner.prefix = "{prefix}{name}."
+        inner.show(value)
+    }
 }
 ```
+```gdscript title=own_format/own_format.spite entry
+func OwnFormat() {
+    var chest = Chest()
+    var outline = Outline<Chest>()
+    outline.show(chest)
+}
+```
+```output
+label = treasure
+is_open = false
+position.x = 3
+position.y = 4
+```
 
-A value the walk does not take apart itself (a class with its own `Json(from:)`, or a union) goes through its
-conversion, so a class's own conversion is used wherever the class is met. `JsonReader` fills the object it made the
-same way, `read_attributes(created)`, each attribute from the member with its name or its camelCase or PascalCase
-spelling. JSON text is read by `Json.Parsing` and written by `Json` itself. `--final-classes` prints each generic
-class once, as the template, and each copy as a `type` listing the signatures it made under `instantiated/`.
+- `show_attributes(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
+- `attribute.class` is the class of that attribute. It is known while compiling, so only the branch that fits is compiled, and `Outline<attribute.class>` is an `Outline` for exactly that class.
+- `shown.attributes[attribute].value` is the attribute's value, with its own type.
+- Private attributes are walked as well. To leave them out, begin with `fallback not name.starts_with("_")`.
+
+[metaprogramming.md](metaprogramming.md#walking-a-programs-structure) has all of it.
 
 ---
 

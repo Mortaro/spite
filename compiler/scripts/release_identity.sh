@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/release_identity.sh OLD NEW [--tests=<prefix>,...] [--jobs=N] [--no-compiler]: release identity
-# (documentation/development_builds.md, section 9, "Release identity"). Builds the compiler (compiler/ with spite/ beside it) and
+# (documentation/development_builds.md). Builds the compiler (compiler/ with spite/ beside it) and
 # every program of ../specification/tests with `--build`, once with the compiler OLD and once with NEW, and compares the
 # executables and their .functions byte for byte. Prints every program that differs, the first one again at the end,
 # and how many are identical; leaves 1 when any differs.

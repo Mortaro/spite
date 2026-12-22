@@ -1,9 +1,11 @@
 var library = Mapping.LibraryFile()
 var symbols: SymbolTable
+var written_names: Live.Names
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
 func WholeTypes(starting_symbols: SymbolTable) {
     symbols = starting_symbols
+    written_names = Live.Names(starting_symbols)
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
@@ -194,6 +196,10 @@ func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceF
 func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     if name.is_empty {
         return name
+    }
+    var declared = written_names.declared(name, where)
+    if declared {
+        return declared.qualified
     }
     var class_file = symbols.find(name, where.namespace)
     if class_file and not library.holds(class_file.path) {

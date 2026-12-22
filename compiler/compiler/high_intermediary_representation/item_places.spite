@@ -1,0 +1,84 @@
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+
+var shrunk = Building.ShrunkLists()
+var path_parts = Path.Parts()
+var places = List<Values.Call>()
+var shown = List<String>()
+var read: NarrowedRead
+
+func ItemPlaces(starting_read: NarrowedRead) {
+    read = starting_read
+    if read.is_in_the_programs_own_file {
+        gather_every_place()
+    }
+}
+
+func gather_every_place() {
+    if read.copy_line != 0 {
+        gather(read.path_value, "")
+        return
+    }
+    if read.maybe_item {
+        note_an_item(read.maybe_item, read.shown)
+    }
+    if read.item_read {
+        gather_the_parts_of(read.item_read)
+        return
+    }
+    gather(read.object, "")
+}
+
+func gather(way: Compiler.Value?, place_shown: String) {
+    fallback way
+    if way.class == Values.Conversion {
+        gather(way.converted, way.shown)
+        return
+    }
+    if way.class == Values.Call {
+        note_an_item(way, place_shown)
+    }
+    gather_the_parts_of(way)
+}
+
+func gather_the_parts_of(way: Compiler.Value) {
+    var parts = path_parts.of(way)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        gather(part, "")
+        index = index + 1
+    }
+}
+
+func note_an_item(call: Values.Call, place_shown: String) {
+    fallback call.function.name == "get_at" and shrunk.holds_items(call.function.owner)
+    places.append(call)
+    shown.append(place_shown)
+}
+
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func keys_watching(index: Integer): List<String> {
+    var call = places[index]
+    crash call
+    var place = shrunk.place_of(call.receiver)
+    crash place
+    var watching = NarrowedRead(read.shown, read.attribute)
+    watching.watched_lists = shrunk.keys_watching(call)
+    watching.list_type = place.value_type.present()
+    watching.shared_lists = read.shared_lists
+    watching.shared_types = read.shared_types
+    if place.class == Values.LocalRead {
+        watching.own_list = place.name
+    }
+    var watched = watching.lists_to_watch()
+    var moves = List<String>()
+    var key_index = 0
+    while key_index < watched.count {
+        var key = watched[key_index]
+        var watched_list = key.slice(3, key.length)
+        crash watched_list.class == String
+        moves.append("[~]{watched_list}")
+        key_index = key_index + 1
+    }
+    return moves
+}

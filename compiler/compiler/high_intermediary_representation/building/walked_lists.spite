@@ -16,8 +16,9 @@ func walked_classes_or_values(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var literals = Literals(context, values)
-    fallback callee.name == "each" and call.arguments.count == 1
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var listed = callee.target
     var argument = call.arguments[0]
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -173,7 +174,8 @@ func walked_attributes(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "each" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var listed = callee.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return walked_attributes_of(call, listed)
@@ -220,6 +222,7 @@ func walked_by(
     listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     argument: Compiler.Expression?,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var operators = Operators(context, values)
     var walker = walker_written_as(argument)
     fallback walker
@@ -259,7 +262,7 @@ func walked_by(
     }
     fallback object.value_type.kind == 'object' and not object.value_type.is_nullable
     var model = context.class_of(object.value_type)
-    fallback not model.attribute_named("attributes")
+    fallback not model.attribute_named(language_names.attributes_member)
     var held = operators.held_once(object)
     return walked_over_the_attributes(walker, object.value_type, held)
 }
@@ -300,6 +303,7 @@ func walked_declarations_of_a_named_instance(
     walker: Model.FunctionModel,
     target: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var is_a_value = not target.is_a_class_name and not target.name.starts_with("$")
     fallback is_a_value
     var object = values.value_of(target, null)
@@ -308,7 +312,7 @@ func walked_declarations_of_a_named_instance(
     var is_described = walked.name == "Spite.Class" or walked.name == "Spite.Type"
     fallback is_an_instance and not is_described
     var model = context.class_of(walked)
-    fallback not model.attribute_named("attributes")
+    fallback not model.attribute_named(language_names.attributes_member)
     return walked_over_the_attributes(walker, walked, null)
 }
 
@@ -952,12 +956,13 @@ func walked_receiver(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var listed = callee.target
     var names_the_attributes = listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "attributes"
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         names_the_attributes = listed.name == "attributes"
     }
-    if names_the_attributes and callee.name == "each" and call.arguments.count == 1 {
+    if names_the_attributes and callee.name == library_members.list_each and call.arguments.count == 1 {
         context.walker_of_the_listing = call.arguments[0]
     }
     var receiver = values.value_of(callee.target, null)

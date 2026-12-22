@@ -1,0 +1,57 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 2400
+var _most_rounds = 6000
+
+func Compiling() {
+    var first = greeter.greeting()
+    console.print(first)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    write_greeter_with_a_long_count()
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var rounds_while_answering = 0
+    var rounds = 0
+    var now = greeter.greeting()
+    while now == first and rounds < _most_rounds {
+        if exists("compile_server_answering") {
+            rounds_while_answering = rounds_while_answering + 1
+        }
+        program.sleep(ten_milliseconds)
+        now = greeter.greeting()
+        rounds = rounds + 1
+    }
+    console.print("the loop went on while the server answered: {rounds_while_answering > 0}")
+    console.print("the new code runs: {now.starts_with("goodbye")}")
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/compiling.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_greeter_with_a_long_count() {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var count: Long = 2\n\nfunc greeting(): String \{\n    return \"goodbye \{count}\"\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("greeter.spite could not be written")
+    }
+}

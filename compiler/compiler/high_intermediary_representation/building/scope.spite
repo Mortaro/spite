@@ -121,21 +121,105 @@ func join_the_branches(first_left: Boolean, other_left: Boolean) {
         var frame = narrowed[index]
         var kept = after_the_first[index]
         crash kept.class == Dictionary<String, Compiler.Model.Type>
-        keep_only_what_both_kept(frame, kept)
+        var own_checks = checks[index]
+        crash own_checks.class == Dictionary<String, String>
+        var kept_checks = checks_after_the_first[index]
+        crash kept_checks.class == Dictionary<String, String>
+        keep_only_what_both_kept(frame, kept, own_checks, kept_checks)
         index = index + 1
     }
 }
 
-func keep_only_what_both_kept(frame: Dictionary<String, Model.Type>, kept: Dictionary<String, Model.Type>) {
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func keep_only_what_both_kept(
+    frame: Dictionary<String, Model.Type>,
+    kept: Dictionary<String, Model.Type>,
+    own_checks: Dictionary<String, String>,
+    kept_checks: Dictionary<String, String>,
+) {
     var paths = frame.keys
     var index = 0
     while index < paths.count {
         var path = paths[index]
-        if not kept.contains(path) {
+        var own = frame[path]
+        crash own
+        var other = kept[path]
+        if other and other.is_the_same_as(own) {
+            join_the_checks(path, own_checks, kept_checks)
+        } else {
             frame.remove_at(path)
+            own_checks.remove_at(path)
         }
         index = index + 1
     }
+}
+
+func join_the_checks(path: String, own_checks: Dictionary<String, String>, kept_checks: Dictionary<String, String>) {
+    var own = own_checks[path]
+    var other = kept_checks[path]
+    if own.class == String and other.class == String {
+        if own != other {
+            own_checks[path] = "{other} and {own}"
+        }
+        return
+    }
+    own_checks.remove_at(path)
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func lift_the_branch() {
+    fallback narrowed.count > 1
+    var below = narrowed.count - 2
+    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
+    crash names.last.class == Dictionary<String, String>
+    var inside = names.last.values
+    var paths = narrowed.last.keys
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var root = root_of(path)
+        if not inside.contains(root) {
+            lift(path, below)
+        }
+        index = index + 1
+    }
+}
+
+func lift(path: String, below: Integer) {
+    crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
+    var proven = narrowed.last[path]
+    crash proven
+    var frame = narrowed[below]
+    crash frame.class == Dictionary<String, Compiler.Model.Type>
+    frame[path] = proven
+    crash stamps.last.class == Dictionary<String, Integer>
+    var frame_stamps = stamps[below]
+    crash frame_stamps.class == Dictionary<String, Integer>
+    var lifted_stamp = stamps.last[path]
+    var earlier = frame_stamps[path]
+    if earlier.class == Integer and lifted_stamp.class == Integer and earlier < lifted_stamp {
+        lifted_stamp = earlier
+    }
+    if lifted_stamp.class == Integer {
+        frame_stamps[path] = lifted_stamp
+    }
+    crash checks.last.class == Dictionary<String, String>
+    var frame_checks = checks[below]
+    crash frame_checks.class == Dictionary<String, String>
+    var check = checks.last[path]
+    if check.class == String {
+        frame_checks[path] = check
+    } else {
+        frame_checks.remove_at(path)
+    }
+}
+
+func root_of(path: String): String {
+    var before_a_dot = path.split(".").first
+    crash before_a_dot.class == String
+    var root = before_a_dot.split("[").first
+    crash root.class == String
+    return root
 }
 
 func declare(name: String, declared_type: Model.Type): String {
@@ -323,11 +407,53 @@ func forget_below(frame: Dictionary<String, Model.Type>, path: String) {
     while path_index < paths.count {
         var known = paths[path_index]
         var is_below = known.starts_with("{path}.") or known.starts_with("{path}[")
-        if is_below {
+        if is_below or reads_in_an_index(known, path) {
             frame.remove_at(known)
         }
         path_index = path_index + 1
     }
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func reads_in_an_index(known: String, path: String): Boolean {
+    fallback not path.is_empty and known.contains("[") and known.contains(path)
+    var opening = known.index_of("[")
+    fallback opening.class == Integer
+    var inside = known.slice(opening, known.length)
+    crash inside.class == String
+    var pieces = inside.split(path)
+    var index = 1
+    while index < pieces.count {
+        var before = pieces[index - 1]
+        var after = pieces[index]
+        crash before.class == String
+        if ends_a_word(before) and starts_a_word(after) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func ends_a_word(before: String): Boolean {
+    if before.is_empty {
+        return true
+    }
+    var last = before.byte_at(before.length - 1)
+    return not is_a_word_byte(last) and last != 46
+}
+
+func starts_a_word(after: String): Boolean {
+    if after.is_empty {
+        return true
+    }
+    var first = after.byte_at(0)
+    return not is_a_word_byte(first)
+}
+
+func is_a_word_byte(code: Integer): Boolean {
+    var is_a_letter = code >= 97 and code <= _lowercase_z_code or code >= 65 and code <= 90
+    return is_a_letter or code >= 48 and code <= 57 or code == 95
 }
 
 func forget_reads_of(listed: String) {
@@ -438,8 +564,7 @@ func mentions(path: String, name: String): Boolean {
     var index = 0
     while index < path.length {
         var code = path.byte_at(index)
-        var is_a_letter = code >= 97 and code <= _lowercase_z_code or code >= 65 and code <= 90 or code >= 48 and code <= 57 or code == 95
-        if is_a_letter {
+        if is_a_word_byte(code) {
             var letter = path[index]
             crash letter
             word = "{word}{letter}"

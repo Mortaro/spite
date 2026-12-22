@@ -1,0 +1,169 @@
+var known = List<String>()
+var counts = Dictionary<String, Integer>()
+var lines = Dictionary<String, Integer>()
+var holes = List<String>()
+var reads_the_file = true
+var is_in_a_closing_tag = false
+var lexer = Lexer("", 1)
+
+var _backslash_code = 92
+var _open_brace_code = 123
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func read_a_file(text: String) {
+    var first_line = 1
+    var reading = Lexer(text, first_line)
+    var tokens = reading.tokens_of()
+    read_the_tokens(tokens)
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func read_the_tokens(tokens: List<Tokens.Token>) {
+    reads_the_file = true
+    holes = List<String>()
+    tokens.each(take_a_token)
+    read_the_holes()
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func read_a_piece_of_code(code: String) {
+    reads_the_file = false
+    holes = ["return {code}"]
+    read_the_holes()
+}
+
+func read_the_holes() {
+    reads_the_file = false
+    while not holes.is_empty {
+        var text = holes.join("\n")
+        holes = List<String>()
+        var first_line = 1
+        var reading = Lexer(text, first_line)
+        var tokens = reading.tokens_of()
+        tokens.each(take_a_token)
+    }
+}
+
+func take_a_token(token: Tokens.Token) {
+    if token.lexeme == "</" {
+        is_in_a_closing_tag = true
+    }
+    if is_in_a_closing_tag {
+        is_in_a_closing_tag = token.kind != 'greater'
+        return
+    }
+    if token.kind == 'text_literal' and token.is_markup {
+        take_the_text_between_tags(token)
+        return
+    }
+    if token.kind == 'text_literal' {
+        take_a_text(token)
+        return
+    }
+    if token.kind == 'symbol_literal' {
+        take("'{token.text}'", token.line)
+        return
+    }
+    var is_a_name = token.kind == 'name' or token.kind == 'class_name' or token.kind == 'generic_name'
+    var is_a_number = token.kind == 'integer_literal' or token.kind == 'decimal_literal'
+    fallback is_a_name or is_a_number
+    take(token.text, token.line)
+}
+
+func take_the_text_between_tags(token: Tokens.Token) {
+    var spaced = token.text.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+    var pieces = spaced.split(" ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if not piece.is_empty {
+            take(piece, token.line)
+        }
+        index = index + 1
+    }
+}
+
+func take_a_text(token: Tokens.Token) {
+    var content = token.text
+    var start = 0
+    var index = 0
+    while index < content.length {
+        var code = content.byte_at(index)
+        if code == _backslash_code {
+            index = index + 2
+        } else if code == _open_brace_code {
+            take_a_text_piece(content, start, index, token.line)
+            var end = lexer.past_inner_hole(content, index)
+            var hole = content.slice(index + 1, end - 1)
+            crash hole.class == String
+            holes.append(hole)
+            index = end
+            start = end
+        } else {
+            index = index + 1
+        }
+    }
+    var length = content.length
+    take_a_text_piece(content, start, length, token.line)
+}
+
+func take_a_text_piece(content: String, start: Integer, end: Integer, line: Integer) {
+    fallback start < end
+    var piece = content.slice(start, end)
+    crash piece.class == String
+    take("\"{piece}\"", line)
+}
+
+func take(word: String, line: Integer) {
+    if reads_the_file and not lines.contains(word) {
+        lines[word] = line
+    }
+    add(word, 1)
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func add(word: String, times: Integer) {
+    var held = count_of(word)
+    if held == 0 {
+        known.append(word)
+    }
+    counts[word] = held + times
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func add_all(other: Words) {
+    var index = 0
+    while index < other.known.count {
+        var word = other.known[index]
+        var times = other.count_of(word)
+        add(word, times)
+        index = index + 1
+    }
+}
+
+func count_of(word: String): Integer {
+    var held = counts[word]
+    fallback held.class == Integer
+    return held
+}
+
+func line_of(word: String): Integer {
+    var line = lines[word]
+    fallback line.class == Integer
+    return line
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func beyond(other: Words): Words {
+    var left = Words()
+    var index = 0
+    while index < known.count {
+        var word = known[index]
+        var more = count_of(word) - other.count_of(word)
+        if more > 0 {
+            left.add(word, more)
+        }
+        index = index + 1
+    }
+    return left
+}

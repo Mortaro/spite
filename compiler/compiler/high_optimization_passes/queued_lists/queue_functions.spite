@@ -15,8 +15,14 @@ var shrinking: Model.FunctionModel = no_function
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
 var start_name = "_start$queue"
-var used_names = ["_read_value", "_forget_value", "_move_values", "_shrink_to"]
-var built_names = ["_move_values", "_shrink_to"]
+var library_members = Symbols.LibraryMembers()
+var used_names: List<String> = [
+    library_members.list_read_value
+    library_members.list_forget_value
+    library_members.list_move_values
+    library_members.list_shrink_to
+]
+var built_names: List<String> = [library_members.list_move_values, library_members.list_shrink_to]
 var smallest_moved_start = 32
 var able_owners = List<String>()
 var unable_owners = List<String>()
@@ -44,7 +50,7 @@ func finds_what_it_needs(class_key: String): Boolean {
     var list_owner = program.context.program.class_named(class_key)
     fallback list_owner
     fallback list_owner.bound_types["$element_type"]
-    fallback list_owner.attribute_named("_length")
+    fallback list_owner.attribute_named(library_members.length)
     var index = 0
     while index < used_names.count {
         var name = used_names[index]
@@ -74,13 +80,14 @@ func is_built(key: String): Boolean {
 
 # ../../../documentation/optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts
 func queued_function_of(plain: Model.FunctionModel): Model.FunctionModel {
+    var language_names = Model.LanguageNames()
     crash program.context
     integer = program.context.scalar_type("Integer")
     boolean = program.context.scalar_type("Boolean")
     var list_owner = program.context.program.class_named(plain.owner)
     crash list_owner
     owner = list_owner
-    var length = owner.attribute_named("_length")
+    var length = owner.attribute_named(library_members.length)
     crash length
     length_attribute = length
     reading = list_function("_read_value")
@@ -93,22 +100,22 @@ func queued_function_of(plain: Model.FunctionModel): Model.FunctionModel {
     if known {
         return known
     }
-    if plain.name == "get_count" {
+    if plain.name == library_members.list_count {
         return made_count(name, plain)
     }
-    if plain.name == "get_is_empty" {
+    if plain.name == library_members.list_is_empty {
         return made_is_empty(name, plain)
     }
-    if plain.name == "get_first" {
+    if plain.name == library_members.first {
         return made_first(name, plain)
     }
-    if plain.name == "get_at" {
+    if plain.name == language_names.get_at_name {
         return made_get_at(name, plain)
     }
-    if plain.name == "clear" {
+    if plain.name == language_names.clear_name {
         return made_clear(name, plain)
     }
-    crash plain.name == "remove_first"
+    crash plain.name == library_members.list_remove_first
     return made_remove_first(name, plain)
 }
 

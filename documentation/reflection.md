@@ -502,8 +502,8 @@ branch is never compiled: `copy_told` is the plain write `kept.told = fresh.told
 lookup that finds nothing (`functions["reset_{name}"]` for an attribute with no `reset_` function), where it is the
 branch kept.
 
-A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it
-(D4185): a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
+A setter or getter the compiler writes is a function like a written one, as if the class were reopened with it:
+a `var` naming one is read like any other (`setter.name` is `set_told`). A walk over `.functions` lists
 the functions a class writes, the `equals`, `copy` and `deep_copy` it is given and the setters and getters the
 compiler writes, as a lookup by a name known only while running does, so a class never has an empty `.functions`.
 
@@ -616,6 +616,40 @@ outer Shop
 One `fallback` proves the whole path it names and every prefix of it, so `described.outer_class` is a plain value
 too after `fallback described.outer_class.outer_class` ([failure.md](failure.md#narrowing-a-path)).
 
+### A class held is no object of it
+
+`held == Rock` and `held.class == Rock` ask the same of a `held: Class`: which class it is. Neither makes a `Rock`,
+so inside the `if` `held` is still a `Class`, with a class's own members (`held.name`), and `held()` makes the object:
+
+```gdscript title=class_held/rock.spite
+var weight = 7
+```
+```gdscript title=class_held/shelf.spite
+var kind: Class = Rock
+```
+```gdscript title=class_held/class_held.spite entry
+var console = Console()
+
+func ClassHeld() {
+    var shelf = Shelf()
+    var held = shelf.kind
+    if held == Rock {
+        var made = held()
+        if made.class == Rock {
+            console.print(held.name, "makes one weighing", made.weight)
+        }
+    }
+}
+```
+```output
+Rock makes one weighing 7
+```
+
+`held.weight` there is an error: `a Spite.Class has no attribute or function 'weight': 'held' holds a class, and what
+its objects have belongs to an object, which 'held()' makes`. A declaration's class and a function's declared answer
+are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
+`alive.returns.name` inside `if alive.returns == Boolean`.
+
 ## The `Spite` classes
 
 Each class below is ordinary Spite in `common/spite/`. Every member is a get-only attribute named for what it
@@ -660,7 +694,9 @@ A class's `.functions` lists the functions it declares, the template instances g
 compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
 and the `get_` and `set_` it writes for each attribute that has none written
 ([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
-ends and in the order they were made, so it does not depend on the order classes were compiled in. The `copy` and
+ends: the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An
+accessor that a template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it,
+so every listing of a class, while compiling and while running, names the same functions. The `copy` and
 `deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
 are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
 them: it makes an instance, it does not answer on one. A class of the standard library describes its members the same
@@ -668,7 +704,9 @@ way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that
-stores them. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
+stores them. So naming one of their attributes, `List<Integer>.attributes["_length"]`, is an error while compiling
+(`'List<Integer>' describes no attributes, since the compiler stores its values itself, ...`), never an empty list the
+running program indexes. A name starting with `_` is private to its class, reflection's own fields (`_name`) included: from outside,
 the error names the getter that reads it. A walk over another class's attributes still sees its private ones, so a
 serializer or a column built from a walk is never silently incomplete; naming `_x` outside its class stays the error.
 Inside its class, any of its functions names a private attribute by text, `attributes["_shown"]` (or
@@ -683,12 +721,12 @@ inside `Tag`'s own functions, and outside it is refused with the same words, `fu
 The state the compiler writes into a class for its tags (`_live_count_0`, `_live_site_box_3`, the `_live_reload` and
 `_live_shape` of a build that swaps code) is not an attribute the program declared, so neither `.attributes` nor a walk
 over them lists it, in any build: a walk over a component's attributes sees what its file writes, whatever the build
-adds for its tags. A build that swaps code keeps a handle for each tag of an assembly, and a framework that walks the
-attributes of every component made a function per tag per walk for it: a game with 112,000 tags in its map blocks never
-finished its first hot-reload build (mortaro/spite#857).
+adds for its tags.
 
 The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
-`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
+`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is. A class whose
+writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `_jsx_writes` nor the
+functions that go with it, nor a setter the compiler wrote to tell them.
 
 ### `Spite.Class`
 
@@ -698,7 +736,7 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 | `.outer_class` | the `Class?` of the folder it sits in, `null` at a program's root | `Shop.Tools.Hammer.outer_class` is `Shop.Tools` |
 | `.nested_classes` | a `List<Class>`: the classes of its folder, its own file left out, then its folders' classes; empty for a file's class | `Shop.Tools.nested_classes.count` |
 | `.attributes` | a `Dictionary<String, AttributeDeclaration>` keyed by name, in declaration order | `Monster.attributes["health"]` |
-| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order they were made | `Monster.functions["alive"]` |
+| `.functions` | a `Dictionary<String, FunctionDeclaration>` keyed by name, in the order above | `Monster.functions["alive"]` |
 | `.enums` | a `Dictionary<String, Enum>` of the enums it declares, keyed by name, in declaration order | `Player.enums["Job"]` |
 | `.unions` | a `Dictionary<String, Union>` of the unions it declares | `Component.unions["Replication"].members` |
 | `.types` | a `Dictionary<String, Type>` of the types it declares | `Player.types["Named"].owner` |
@@ -1182,7 +1220,7 @@ A function named without calling it (`troll.alive`) given where a `Function` is 
 What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
 rewritten for you (`fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote
 'function.declaration.returns'`). In the same way, whether an attribute's class is a singleton is
-`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it (D4764). In a walk or a generic class,
+`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it. In a walk or a generic class,
 code written once for each function or attribute it is made for, neither is rewritten and each stays the error naming
 the right read.
 
@@ -1701,6 +1739,21 @@ with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_class
 `Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
 walked as one.
 
+### A member named while compiling is known
+
+A member looked up by a name written in the code, in a class the compiler can identify, is that member:
+`Shelf.attributes["count"].name` is the text `"count"` and its `.index` its place among `Shelf`'s attributes, both
+written into the generated code with no lookup while the program runs. A
+function's lookup answers a `FunctionDeclaration?`, so its `.name` folds once a `crash` (or a `fallback` or an `if`)
+proved the lookup present: after `crash List<Integer>.functions["append"]`, `List<Integer>.functions["append"].name`
+is `"append"`. The same holds through a `var` given such a lookup and never given anything else. Any copy of a
+generic class lists the same members, so `List<Integer>` answers for every list. A class the program asks nothing
+else of carries no reflection data for it.
+
+What stays a lookup: the object itself (handed on, kept, or compared with `==`, which asks which object it is), a
+function's `.index`, and an attribute's `.index` in a build that swaps code or answers typed lines, where a save can
+add attributes before it.
+
 ### A name looked up in each copy of a walk
 
 In a copy of a walk, a lookup by name over the walked class's `.functions` or `.attributes` is decided for that class,
@@ -1761,7 +1814,7 @@ that get past what is asked of it right after it. A name in `[]` is decided from
 `Gear.nested_classes["Wheel"]` and `Class.instances["Wheel"]` read the files named `wheel.spite` and no other;
 `Gear.nested_classes[1]`, `first` and `is_empty` read the folder's classes in their order only up to the one that
 answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
-all, as before. The answers are the same either way: what is skipped is only what the answer never depended on, so a
+all. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
 `--validate-unreached` reads every file.
 

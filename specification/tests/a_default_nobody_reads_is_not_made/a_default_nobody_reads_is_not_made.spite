@@ -1,0 +1,93 @@
+var console = Console()
+var program = Program()
+var settings = Settings()
+
+var holders = List<Holder>()
+var watched = List<Watched>()
+
+var _holder_count = 1000
+var _bytes_of_the_tables = 200
+
+func ADefaultNobodyReadsIsNotMade() {
+    make_the_holders()
+    read_one()
+    copy_and_compare()
+    write_before_reading()
+    make_a_watched_one()
+    change_what_a_default_read()
+    read_them_all_in_a_loop()
+    holders = List<Holder>()
+    console.print("done")
+}
+
+func make_the_holders() {
+    var before = program.live_bytes()
+    var index = 0
+    while index < _holder_count {
+        var made = Holder(index)
+        holders.append(made)
+        index = index + 1
+    }
+    var grown = program.live_bytes() - before
+    var is_small = grown < _holder_count * _bytes_of_the_tables
+    console.print("a thousand holders are made without their tables:", is_small)
+}
+
+func read_one() {
+    var holder = holders[7]
+    crash holder
+    var before = program.live_bytes()
+    var first = holder.tables.sum()
+    var after_the_first = program.live_bytes()
+    var again = holder.tables.sum()
+    var after_the_second = program.live_bytes()
+    var is_made = after_the_first - before > _bytes_of_the_tables
+    var is_kept = after_the_second == after_the_first
+    console.print("read", first, again, "made by the first read:", is_made, "kept for the second:", is_kept)
+}
+
+func copy_and_compare() {
+    var holder = holders[8]
+    crash holder
+    var copied = holder.copy()
+    copied.tables.first.append(100)
+    var held = holder.tables.sum()
+    var held_by_the_copy = copied.tables.sum()
+    console.print("a copy holds the same tables:", held, held_by_the_copy)
+    var one = Tables()
+    var other = holders[9]
+    crash other
+    console.print("equal to one made at once:", other.tables == one)
+}
+
+func write_before_reading() {
+    var holder = holders[10]
+    crash holder
+    var given = Tables()
+    given.first.append(1000)
+    holder.tables = given
+    var held = holder.tables.sum()
+    console.print("written before it is read:", held)
+}
+
+func make_a_watched_one() {
+    var made = Watched()
+    watched.append(made)
+    var told = made.told.sum()
+    var halved = made.half.sum()
+    console.print("made with what it tells:", told, halved)
+}
+
+func change_what_a_default_read() {
+    var made = Measured()
+    settings.size = 50
+    var later = Measured()
+    var first_size = made.weight()
+    var later_size = later.weight()
+    console.print("read from a singleton when it is made:", first_size, later_size)
+}
+
+func read_them_all_in_a_loop() {
+    var total = holders.sum_weighed()
+    console.print("all of them read:", total)
+}
