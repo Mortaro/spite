@@ -329,3 +329,51 @@ func boxed_for_a_place(value: Lowered, union_type: Model.Type): Lowered {
     lowering.switch_to(after)
     return counting.owned(target)
 }
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func class_word_of_a_place(object: Integer, attribute: Model.AttributeModel, region: String): Integer {
+    var lowering = FunctionLowering(state)
+    var offset = state.layout.class_word_offset_of(attribute)
+    if offset < 0 {
+        return -1
+    }
+    var class_word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_word, object, offset, 'bits_64', false, "", false)
+    if not region.is_empty {
+        loaded.region = "{region}?"
+    }
+    lowering.emit(loaded)
+    return class_word
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func class_word_for_a_place(value: Lowered, attribute: Model.AttributeModel, value_type: Model.Type): Lowered {
+    if state.layout.class_word_offset_of(attribute) < 0 {
+        return for_a_place(value, value_type)
+    }
+    var conversions = Conversions(state)
+    return conversions.into_a_union_of_two_words(value, attribute.attribute_type)
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func store_the_class_word(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    var lowering = FunctionLowering(state)
+    var offset = state.layout.class_word_offset_of(attribute)
+    fallback offset >= 0
+    var class_word = value.presence
+    if not value.holds_a_class or class_word < 0 {
+        class_word = lowering.constant(0)
+    }
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, class_word, 'bits_64', "", false)
+    if not region.is_empty {
+        stored.region = "{region}?"
+    }
+    lowering.emit(stored)
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func note_the_old_class_word(object: Integer, attribute: Model.AttributeModel, old: Integer, region: String) {
+    var class_word = class_word_of_a_place(object, attribute, region)
+    fallback class_word >= 0
+    state.class_words[old] = class_word
+}

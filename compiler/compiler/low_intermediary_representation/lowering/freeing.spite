@@ -381,9 +381,12 @@ func clear_an_attribute(attribute: Model.AttributeModel, object: Integer) {
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, held, "")
     var zero = lowering.constant(0)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(object, offset, zero, 'bits_64', "", false)
     lowering.emit(cleared)
+    two_words.store_the_class_word(object, attribute, lowering.single(zero), "")
     releasing_site = attribute_site(attribute, "its holder is cleared")
     release_known(held, attribute.attribute_type)
     releasing_site = no_site
@@ -798,6 +801,8 @@ func hold_the_last_link(attribute: Model.AttributeModel, object: Integer) {
     last_link = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(last_link, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, last_link, "")
     last_link_type = attribute.attribute_type
     last_link_site = attribute_site(attribute, "its holder is freed, and it goes last so a long chain takes no stack")
 }
@@ -841,6 +846,8 @@ func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, held, "")
     if layout.is_back(attribute) {
         var slot = layout.back_slot_of(attribute)
         var site = attribute_site(
@@ -1298,7 +1305,12 @@ func leave_an_attribute_pending(attribute: Model.AttributeModel, object: Integer
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, held, "")
+    var counting = Counting(lowering.state)
+    var skipped = counting.skip_unless_it_points(held)
     leave_pending(held)
+    counting.close_the_skip(skipped)
 }
 
 func let_go_at_once(attribute: Model.AttributeModel) {

@@ -677,10 +677,10 @@ holds such a value as two words: the value itself and which class it is. Putting
 a function, answering it, testing its class and reading it back allocate nothing; an object in the same union is its
 pointer, with no class word beside it. `amount == 7` tests the class and then compares with `Integer`'s own `equals`.
 
-It does not apply yet where the union value is stored: an attribute, a list item, a dictionary value or the value a
-`Json` holds keeps an 8-byte place, so the number is put into a small object of its own there, as before. A union
-handed to a `type` (`console.print`, `Printable`) is one too. What you can observe: one allocation fewer for each
-number that only passes through registers, and the time.
+An attribute of such a union keeps both words too, so the number a `Json` holds is no object of its own. A list item
+and a dictionary value of such a union still keep an 8-byte place, so the number is put into a small object of its own
+there, as before. A union handed to a `type` (`console.print`, `Printable`) is one too. What you can observe: one
+allocation fewer for each number that is only passed around or kept in an attribute, and the time.
 
 ### Small blocks come from the program's own free lists
 

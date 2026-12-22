@@ -621,7 +621,7 @@ func lowered_or_shared(assign: HighIntermediaryRepresentation.Statements.Assign.
     var two_words = TwoWordValues(state)
     var kept = counting.lower_a_kept_value(assign.value)
     crash assign.value
-    return two_words.for_a_place(kept, assign.value.value_type)
+    return two_words.class_word_for_a_place(kept, assign.attribute, assign.value.value_type)
 }
 
 func is_an_empty_list_room(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
@@ -691,10 +691,12 @@ func is_a_fresh_slot(assign: HighIntermediaryRepresentation.Statements.Assign.At
 func store_in_a_fresh_slot(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
+    var two_words = TwoWordValues(state)
     var offset = state.layout.offset_of(attribute)
     counting.kept(value, attribute.attribute_type)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', region, false)
     lowering.emit(stored)
+    two_words.store_the_class_word(object, attribute, value, region)
 }
 
 # ../../../documentation/optimizations.md#a-default-nobody-reads-is-not-made-until-it-is-read
@@ -702,6 +704,7 @@ func store_the_first(object: Integer, attribute: Model.AttributeModel, value: Lo
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var offset = state.layout.offset_of(attribute)
+    crash state.layout.class_word_offset_of(attribute) < 0
     counting.kept(value, attribute.attribute_type)
     var zero = lowering.constant(0)
     var before = lowering.new_register()
@@ -739,6 +742,7 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     var offset = state.layout.offset_of(attribute)
     var attribute_type = attribute.attribute_type
     var width = lowering.width_of(attribute_type)
+    var two_words = TwoWordValues(state)
     counting.kept(value, attribute_type)
     var old = lowering.new_register()
     if lowering.may_point(attribute_type) {
@@ -752,9 +756,11 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
             false,
         )
         lowering.emit(loaded_old)
+        two_words.note_the_old_class_word(object, attribute, old, region)
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, width, region, false)
     lowering.emit(stored)
+    two_words.store_the_class_word(object, attribute, value, region)
     if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
@@ -905,7 +911,7 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Low
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var two_words = TwoWordValues(state)
-    var value = two_words.for_a_place(given, value_type)
+    var value = two_words.class_word_for_a_place(given, attribute, value_type)
     var offset = state.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
     var old = lowering.new_register()
@@ -920,9 +926,11 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Low
             false,
         )
         lowering.emit(loaded_old)
+        two_words.note_the_old_class_word(object, attribute, old, "")
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, width, "", false)
     lowering.emit(stored)
+    two_words.store_the_class_word(object, attribute, value, "")
     fallback lowering.may_point(value_type)
     counting.release_overwritten(old, value_type, "the attribute `{attribute.name}`")
 }

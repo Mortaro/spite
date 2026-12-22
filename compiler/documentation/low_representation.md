@@ -71,11 +71,28 @@ among its members, and a `type`, stay one word.
 - `TwoWordValues.class_of` answers word 1, or the class word of the object when word 1 is 0; `.class`, a class test, a
   `switch` and a call through the union read it there.
 - `FunctionLowering.is_a_pointer` stops the compiler on such a type, so a place that would use word 0 as a pointer
-  cannot be missed. A place in memory asks `may_point` instead: attributes, list items and dictionary values still
-  hold one word, so `TwoWordValues.for_a_place` makes the number its small object where it is stored, and a read from there
-  is a pointer.
+  cannot be missed. A place in memory asks `may_point` instead. An attribute holds both words (below); list items and
+  dictionary values still hold one word, so `TwoWordValues.for_a_place` makes the number its small object where it is
+  stored, and a read from there is a pointer.
 - A development build stops a release whose object holds no count, which is what a number taken for a pointer would
   be ([development builds](development_builds.md#a-number-is-never-counted)).
+
+## An attribute of two words
+
+An attribute of such a union has a second 8-byte place for the class word, beside its value: `Layout.class_word_offsets`,
+which `Layout.class_word_offset_of` answers (-1 for an attribute of one word). Packed layouts take it after the
+attributes, as they take a nullable number's presence; a movable layout keeps it as the `+` place of the attribute in
+the manifest. Every read loads both words (`Values.load_attribute_in`), every store writes both
+(`TwoWordValues.store_the_class_word`), and every place that lets go of the old value loads its class word first
+(`note_the_old_class_word`), so the release, the free of the holder, a free left pending and the cycle walk skip a
+number. Clearing a place clears both.
+
+Two stores are not one, so a reader on another thread could see the new word 0 beside the old class word and follow a
+number as an address. That cannot happen to an attribute: what runs at once never shares an object one of them changes,
+and a singleton a `ForeignCallback` reaches takes its lock for such an attribute, because neither the steady nor the
+atomic form accepts a union attribute (`SingletonForms.stays_the_same`, `is_a_plain_slot`). Nothing about it is
+decided per program. A default made at its first read (`store_the_first`) claims its place with one compare-exchange,
+so it is only ever an object, never such a union, and the lowering stops if that changes.
 
 ## The passes after it
 

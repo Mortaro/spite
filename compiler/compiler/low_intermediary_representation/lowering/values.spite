@@ -124,6 +124,11 @@ func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): L
     var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
     fallback register.class == Integer
     var lowering = FunctionLowering(state)
+    var class_word = state.class_words[register]
+    if class_word.class == Integer {
+        var two_words = TwoWordValues(state)
+        return two_words.in_its_form(Lowered(register, class_word), read.attribute.attribute_type)
+    }
     return lowering.single(register)
 }
 
@@ -186,6 +191,11 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     lowering.emit(loaded)
     if state.layout.is_back(attribute) {
         return held_back(target)
+    }
+    var two_words = TwoWordValues(state)
+    var class_word = two_words.class_word_of_a_place(object.value, attribute, region)
+    if class_word >= 0 {
+        return two_words.in_its_form(Lowered(target, class_word), attribute_type)
     }
     if not lowering.is_a_nullable_scalar(attribute_type) {
         return lowering.single(target)
@@ -251,6 +261,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
 func copy_a_number(from: Integer, into: Integer, copied: Model.AttributeModel) {
     var lowering = FunctionLowering(state)
     fallback state.layout.has_a_slot(copied)
+    crash state.layout.class_word_offset_of(copied) < 0
     var offset = state.layout.offset_of(copied)
     var width = lowering.width_of(copied.attribute_type)
     var region = "{copied.owner}.{copied.name}"

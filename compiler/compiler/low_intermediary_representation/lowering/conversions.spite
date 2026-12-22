@@ -982,6 +982,10 @@ func read_a_filling_attribute(
     var attribute = model.attribute_named(call.member.name)
     crash attribute
     var loaded = values.load_attribute(object, attribute)
+    if loaded.holds_a_class and not lowering.carries_its_class(call.value_type) {
+        var two_words = TwoWordValues(state)
+        loaded = two_words.for_a_place(loaded, attribute.attribute_type)
+    }
     if is_boxed_when_read(attribute.attribute_type, call.value_type) {
         loaded = boxed_into_a_shape(loaded, attribute.attribute_type)
     }
