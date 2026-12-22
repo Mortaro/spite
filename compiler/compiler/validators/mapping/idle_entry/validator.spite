@@ -1,0 +1,146 @@
+var library = Mapping.LibraryFile()
+
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var asked_classes = List<String>()
+
+# ../../../../../documentation/programs.md#a-program-that-never-runs-anything
+func check(entry: Mapping.ClassFile, starting_symbols: Symbols.SymbolTable): Validators.Answer {
+    symbols = starting_symbols
+    asked_classes = List<String>()
+    fallback not may_run_without_its_constructor()
+    var file = symbols.file_for(entry.path)
+    fallback file
+    var function = first_function_of(file)
+    fallback function and makes_nothing_that_runs(entry, file)
+    var problem = Diagnostics.Problem(
+        entry.path,
+        function.line,
+        "nothing in this program ever runs: a program runs by constructing its class, and '{entry.simple_name}' has no constructor. Write 'func {entry.simple_name}() \{ }' and call its functions there; a folder that other programs load is checked with --check",
+    )
+    problem.class_name = entry.simple_name
+    var answer = Validators.Answer()
+    answer.mistakes.append(problem)
+    return answer
+}
+
+func may_run_without_its_constructor(): Boolean {
+    var plan = symbols.plan
+    return not plan.is_lowered or plan.reads_the_console or plan.repl_port != "0"
+}
+
+func first_function_of(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    var index = 0
+    while index < file.declarations.count() {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            return declaration
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../../documentation/programs.md#a-program-that-never-runs-anything
+func makes_nothing_that_runs(class_file: Mapping.ClassFile, file: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    if asked_classes.contains(class_file.path) {
+        return true
+    }
+    asked_classes.append(class_file.path)
+    var is_in_the_library = library.holds_the_class(class_file)
+    var index = 0
+    while index < file.declarations.count() {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            fallback not declaration.is_a_constructor_of(class_file.simple_name)
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and not is_in_the_library {
+            fallback is_an_idle_default(declaration, class_file.namespace)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_an_idle_default(
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    namespace: String,
+): Boolean {
+    var written = attribute.value
+    if not written or is_null(written) {
+        return true
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return makes_an_idle_object(written, namespace)
+    }
+    return is_written_out(written) and not is_converted(attribute.declared_type, namespace)
+}
+
+func is_null(expression: Compiler.Expression): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return expression.kind == 'keyword_null'
+}
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func is_converted(declared: Compiler.Type?, namespace: String): Boolean {
+    fallback declared
+    fallback declared.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var name = declared.path.join(".")
+    var found = symbols.find(name, namespace)
+    fallback found
+    return not library.holds_the_class(found)
+}
+
+func is_written_out(expression: Compiler.Expression?): Boolean {
+    fallback expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return expression.kind != 'keyword_this'
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return not expression.pieces.any(holds_a_hole)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return is_written_out(expression.operand)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return expression.entries.all(is_written_out)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return expression.pairs.all(is_written_out)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return is_a_written_pair(expression)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return false
+    }
+}
+
+func is_a_written_pair(pair: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral): Boolean {
+    return is_written_out(pair.key) and is_written_out(pair.value)
+}
+
+func holds_a_hole(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
+    if piece.hole {
+        return true
+    }
+    return false
+}
+
+func makes_an_idle_object(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    namespace: String,
+): Boolean {
+    fallback call.arguments.all(is_written_out)
+    var inference = NameResolution.Inference()
+    var path = inference.class_path_of(call.callee)
+    fallback not path.is_empty()
+    var written = path.join(".")
+    var found = symbols.find(written, namespace)
+    fallback found
+    var every_file = symbols.map.class_files_of(found.namespace)
+    return every_file.all(is_idle)
+}
+
+func is_idle(class_file: Mapping.ClassFile): Boolean {
+    var file = symbols.file_for(class_file.path)
+    if not file {
+        file = symbols.tree_to_ask_about(class_file)
+    }
+    fallback file
+    return makes_nothing_that_runs(class_file, file)
+}

@@ -241,6 +241,9 @@ func is_alive(): Boolean {
   name starting with `_` is private to its class, for reads and writes alike (`'_hidden' is private to 'Secret'`).
 - The function named like the class is the constructor. Do not write an empty one: a class without a constructor
   is made from its defaults, and `func Monster() { }` is an error (`has an empty constructor: delete it`).
+- The entry class needs one: a program whose entry has functions, no constructor and only idle attributes (literals,
+  `Console()`) never runs anything, and building it is an error (`nothing in this program ever runs: ...`). No other
+  name starts a program, `main` and `constructor` included. `--check` does not ask, since a folder others load needs none.
 - A constructed object is kept and used: `Report(text)` written as a statement of its own is an error. A class
   whose construction is the whole point is a function instead (`report(text)` on the class that needs it).
 - A program is a folder, and it starts by constructing the class of the file named after the folder
