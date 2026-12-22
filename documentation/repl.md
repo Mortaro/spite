@@ -569,8 +569,9 @@ worked out while compiling, so the check folds away with the branch it guards.
   changed nothing answers `unchanged`. Otherwise it compiles the program and compares every function's digest with
   the manifest's: the functions whose code changed, and the ones the running program lacks, are written into
   `game.reload_<n>` beside the executable, laid out at the address the program keeps for new code, and every
-  other function keeps the code the program runs. It answers `rebuilt Monster` (the classes of the rebuilt
-  functions), `removed Greeter.old` for a function that is gone, or `no code the program runs changed, so nothing
+  other function keeps the code the program runs. It answers `rebuilt Monster` (the program's classes of those
+  functions, and a library class only where its code changed: library code the new code is the first to call was not
+  rebuilt), `removed Greeter.old` for a function that is gone, or `no code the program runs changed, so nothing
   was rebuilt`. The next manifest is written as `game.reload_pending`, and takes the place of `game.reload_host`
   once the code is swapped in, so the manifest always describes the code the program runs.
 - **A changed body is translated alone.** A `--hot-reload` or REPL run that starts the program also starts a
