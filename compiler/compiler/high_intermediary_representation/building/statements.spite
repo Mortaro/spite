@@ -292,13 +292,12 @@ func log_a_value(value: Compiler.Value?, line: Integer) {
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_what_the_next_pass_starts_proven(reads_start: Integer) {
-    var base = state.context.loop_bases.last
-    crash base.class == Integer
+    crash state.context.loop_bases.last.class == Integer
     var index = reads_start
     while index < state.context.narrowed_reads.count {
         var read = state.context.narrowed_reads[index]
         var frame = state.context.scope.frame_of(read.shown)
-        var is_proven_again_in_the_body = read.proven_in_frame < base and frame >= base
+        var is_proven_again_in_the_body = read.proven_in_frame < state.context.loop_bases.last and frame >= state.context.loop_bases.last
         if is_proven_again_in_the_body {
             read.next_pass_start = state.context.scope.stamp_of(read.shown)
         }

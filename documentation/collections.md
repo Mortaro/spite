@@ -8,13 +8,15 @@ prices["map"] = 5
 var total = items.sum_price()                   # adds up the price of every item
 ```
 
-A list keeps values in order, and a dictionary finds a value by a key. The last line is a loop you don't have to write. This page has all their functions,
-those loops, ranges of numbers, and how to be told when a list changes.
+A list keeps values in order, and a dictionary finds a value by a key. The last line is a loop you don't have to write. This page is about what the
+language adds to them: how you write them out, and the loops that you don't have to write. All their functions are in the library's pages:
+[`List`](../standard_library/documentation/list.md), [`Dictionary`](../standard_library/documentation/dictionary.md), [`Range`](../standard_library/documentation/range.md) and [`Observer`](../standard_library/documentation/observer.md), which
+tells you when one of them changes.
 
-Both classes are written in Spite, in `common/spite/list.spite` and `common/spite/dictionary.spite` of the standard library. You can read there what each
-function does.
+Both classes are written in Spite. How a list is stored is up to the compiler: if your program uses one only as a queue, as a set or for taking out the smallest, it
+takes the form that suits that ([optimizations.md](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index)).
 
-## `List<T>`
+## Write a list
 
 Write a short list with commas, or one entry on each line:
 
@@ -26,29 +28,6 @@ var names = [
 ]
 var empty = List<String>()
 ```
-
-| To | Write |
-|---|---|
-| **read** | `list[index]`, `first`, `last`: a `T?`, since there may be nothing ([failure.md](failure.md#reading-with--answers-t)) |
-| **count** | `count`, `is_empty` |
-| **add** | `append(value)` at the end, `prepend(value)` at the front, `insert(index, value)` |
-| **replace** | `list[index] = value`, `swap(first, second)` |
-| **take out one** | `remove_at(index)`, `remove_first()`, `remove_last()`, `remove(value)`: the first one equal to `value` |
-| | `remove_swapping(index)`: quick, puts the last one in its place |
-| **take out many** | `remove_where(test)`, `truncate(count)` keeps the first `count`, `clear()` |
-| **search** | `contains(value)`, `index_of(value)`: an `Integer?` |
-| **turn around** | `reverse()` |
-| **make a text** | `join(", ")` |
-| **copy** | `copy()`, `deep_copy()` ([memory.md](memory.md#do-call-copydeep_copy-for-an-independent-object)) |
-
-- Writing to an index that isn't there, or removing at one, stops the program.
-- `contains`, `index_of` and `remove` compare with `==`, so in a list of objects they find one with
-  [equal attributes](functions_and_operators.md#every-class-has-equals).
-- What works at the end of the list is quick however long the list is. What works at the front or in the middle moves everything after it.
-- If your program uses a list only as a queue, as a set or for taking out the smallest, the compiler stores it in the form that suits that
-  ([optimizations.md](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index)).
-
-Bytes have a class of their own, [`Buffer`](standard_library.md#bytes-are-a-buffer). There is no `List<Byte>`.
 
 A line that starts with `[` or `(` is a new statement and doesn't belong to the line before it.
 
@@ -69,55 +48,9 @@ A dictionary literal does the same: `var json: Json = {"ada": 1}`. A class of yo
 - An empty `[]` doesn't say what it is a list of. Where it would have to be converted, make the list first: `var items = List<String>()`.
 - Where a union is wanted, the literal becomes [the member it fits](values_and_types.md#a-literal-becomes-the-member-it-fits).
 
-## `Dictionary<Key, Value>`
+## Write a dictionary
 
-The first type is what you look up by, the second what you find: `Dictionary<Integer, Monster>` finds a monster by its number.
-
-| To | Write |
-|---|---|
-| **read** | `dictionary[key]`: a `Value?`, `null` when there is none |
-| **write** | `dictionary[key] = value` |
-| **ask** | `contains(key)`, `count`, `is_empty` |
-| **take out** | `remove_at(key)`, `clear()` |
-| **list** | `keys`, `values`: new lists |
-| **copy** | `copy()`, `deep_copy()`: the keys stay the same objects |
-
-```gdscript title=dictionary_tasks/dictionary_tasks.spite entry
-var console = Console()
-
-func DictionaryTasks() {
-    var inventory = Dictionary<String, Integer>()
-    inventory["sword"] = 1
-    inventory["potion"] = 4
-    inventory["potion"] = 6
-    var inventory_count = inventory.count
-    console.print("count", inventory_count)
-    var has_shield = inventory.contains("shield")
-    console.print("has shield", has_shield)
-    crash inventory["potion"].class == Integer
-    console.print("potions", inventory["potion"])
-    console.print("shields", inventory["shield"] == 0)
-    var total = 0
-    var values = inventory.values
-    var index = 0
-    while index < values.count {
-        total = total + values[index]
-        index = index + 1
-    }
-    console.print("total items", total)
-}
-```
-```output
-count 2
-has shield false
-potions 6
-shields false
-total items 7
-```
-
-Entries stay in the order in which you added them. Looking up is quick however many there are. Removing one takes longer in a large dictionary.
-
-You can write one out:
+Each entry is a key, a colon and a value:
 
 ```gdscript title=dictionary_literals/dictionary_literals.spite entry
 var console = Console()
@@ -140,65 +73,6 @@ cacti 9 50
 - A key written twice is an error.
 - `{}` is an empty dictionary where a type is given. Elsewhere, write `Dictionary<String, Integer>()`.
 - `{x: 1, y: 2}`, without quotes, is an object and no dictionary.
-
-### Any type is a key
-
-Numbers, texts, `Boolean`s and enum values are found by their value:
-
-```gdscript title=number_keys_tasks/number_keys_tasks.spite entry
-var console = Console()
-
-var names = Dictionary<Integer, String>()
-
-func NumberKeysTasks() {
-    names[3] = "fern"
-    names[11] = "moss"
-    names[7] = "reed"
-    names.remove_at(11)
-    crash names[7].class == String
-    console.print("seven", names[7])
-    var ids = names.keys
-    crash ids[0].class == Integer
-    var first_id = ids[0] + 100
-    var joined_ids = ids.join(",")
-    console.print("ids", joined_ids, "first plus 100", first_id)
-}
-```
-```output
-seven reed
-ids 3,7 first plus 100 103
-```
-
-An object is found as that very object. Two players with the same name are two keys:
-
-```gdscript title=party_keys/player.spite
-var name: String
-
-func Player(new_name: String) {
-    name = new_name
-}
-```
-```gdscript title=party_keys/party_keys.spite entry
-var console = Console()
-
-func PartyKeys() {
-    var ada = Player("ada")
-    var other_ada = Player("ada")
-    var parties = Dictionary<Player, String>()
-    parties[ada] = "red team"
-    crash parties[ada].class == String
-    var other_found = parties.contains(other_ada)
-    console.print(ada.name, "plays for", parties[ada], "and the other ada is found:", other_found)
-}
-```
-```output
-ada plays for red team and the other ada is found: false
-```
-
-A class with an `equals` of its own can't be a key. Use an id or a name in its place. The same goes for a type that may be null, a union and a function.
-A dictionary with objects as keys doesn't convert to JSON or to bytes.
-
-A key is converted to the key's type, as any argument: in a `Dictionary<String, Integer>`, `scores[7]` finds the key `"7"`.
 
 ## One list
 
@@ -233,76 +107,6 @@ func OneList() {
 ```output
 1.5 1.5
 ```
-
-## Removing many at once
-
-Removing in a loop is slow and easy to get wrong. `remove_where(test)` goes through the list once and keeps the others in order:
-
-```gdscript title=bulk_removal_doc/velocity.spite
-var across: Float
-var stopped: Boolean
-
-func Velocity(new_across: Float) {
-    across = new_across
-    stopped = new_across == 0.0
-}
-```
-```gdscript title=bulk_removal_doc/bulk_removal_doc.spite entry
-var console = Console()
-
-var despawned = [false, true, false, true, false]
-
-func BulkRemovalDoc() {
-    var numbers = [4, 7, 10, 13, 16]
-    numbers.remove_where(is_odd)
-    numbers.truncate(2)
-    var velocities = List<Velocity>()
-    var entities = List<Integer>()
-    var entity = 0
-    while entity < 5 {
-        var velocity = Velocity(1.0 * entity)
-        velocities.append(velocity)
-        entities.append(entity)
-        entity = entity + 1
-    }
-    var moving = velocities.copy()
-    moving.remove_where_stopped()
-    var kept = 0
-    var row = 0
-    while row < velocities.count {
-        crash entities[row].class == Integer
-        var owner = entities[row]
-        if not is_despawned(owner) {
-            velocities.swap(row, kept)
-            kept = kept + 1
-        }
-        row = row + 1
-    }
-    velocities.truncate(kept)
-    entities.remove_where(is_despawned)
-    var joined = numbers.join(", ")
-    var across = velocities.sum_across()
-    var rows = entities.count
-    var moving_count = moving.count
-    console.print(joined, moving_count, across, rows)
-}
-
-func is_odd(number: Integer): Boolean {
-    return number % 2 == 1
-}
-
-func is_despawned(entity: Integer): Boolean {
-    crash entity < despawned.count
-    return despawned[entity]
-}
-```
-```output
-4, 10 4 6 3
-```
-
-If the test needs more than the item, do as the loop here does: `swap` what stays to the front, then `truncate`.
-
-`remove_where` changes the list you call it on, so it can't end a chain such as `names.filter(is_short).remove_where(is_long)`.
 
 ## Member templates: loops you do not write
 
@@ -354,18 +158,7 @@ first title write docs
 all done now true
 ```
 
-| Write | You get |
-|---|---|
-| `filter_<member>()` | the items where it is true |
-| `count_<member>()` | how many those are |
-| `any_<member>()`, `all_<member>()` | whether it is true for one, for all |
-| `sum_<member>()` | the numbers added up |
-| `map_<members>()` | a list of the values. The name is in the plural: `map_names()` |
-| `find_by_<member>(value)` | the first item with that value, or `null` |
-| `find_index_by_<member>(value)` | its place, or `null` |
-| `sort_by_<member>()` | a new list, sorted by a number or a text, smallest first |
-| `each_<member>()` | nothing. It calls a function on every item |
-| `remove_where_<member>()` | nothing. It removes the items where it is true |
+The list of them, `filter_`, `sum_`, `sort_by_`, `find_by_` and the others, is in [`List`](../standard_library/documentation/list.md#ask-by-an-attribute). They can follow each other:
 
 ```gdscript title=list_query/item.spite
 var name: String
@@ -641,14 +434,7 @@ letters, doubled: 16
 first long name: Barbara
 ```
 
-| Write | The function takes an item and returns |
-|---|---|
-| `each(f)` | nothing |
-| `map(f)` | anything. You get a list of it |
-| `filter(f)`, `count(f)`, `any(f)`, `all(f)`, `find(f)` | a `Boolean` |
-| `sum_by(f)`, `sort_by(f)` | a number |
-| `remove_where(f)` | a `Boolean`. For lists only |
-| `each_with_index(f)`, `map_with_index(f)` | as above, and it also takes the item's place, from 0 |
+Which functions take one is in [`List`](../standard_library/documentation/list.md#do-something-with-each-one). Two of them also give yours the item's place, from 0:
 
 ```gdscript title=mapped_names/mapped_names.spite entry
 var console = Console()
@@ -736,29 +522,6 @@ func double_of(weight: Float): Float {
 1.5, 2.5, 4 13 1.5
 ```
 
-### Sum adds the members up
-
-`sum` adds the items themselves with their own `+`: numbers, texts, or objects of a class with a function `sum`. For an empty list it is `null`:
-
-```gdscript title=list_sum/list_sum.spite entry
-var console = Console()
-
-func ListSum() {
-    var counts = [3, 4, 5]
-    var total = counts.sum
-    crash total.class == Integer
-    var words = ["ab", "cd"]
-    var joined = words.sum
-    crash joined.class == String
-    var empty = List<Integer>()
-    var nothing = empty.sum
-    console.print(total, joined, nothing)
-}
-```
-```output
-12 abcd null
-```
-
 ## A range of numbers
 
 `1..3` is 1, 2 and 3, with both ends included. `Range(0, 10, 5)` has a step: 0, 5 and 10.
@@ -791,12 +554,7 @@ func square(number: Integer): Integer {
 6 10 5 0 0
 ```
 
-- `0..count - 1` are the places in a list with `count` items. For an empty list the range is empty as well.
-- With a decimal end it counts in decimals: `1.0..2.5` is 1 and 2.
-- To count down, use a negative step: `Range(3, 1, -1)`. A step of 0 is an error.
-- A range has `each`, `map`, `filter`, `count`, `sum`, `any`, `all`, `find`, `contains`, `first`, `last`, `is_empty`, `reversed`, `to_list()`,
-  `each_with_index` and `map_with_index`.
-- It holds only its two ends and the step, never a list.
+[`Range`](../standard_library/documentation/range.md) has the rest.
 
 A `while` that only counts and calls a function becomes `(1..count).each(show)`.
 
@@ -843,134 +601,6 @@ func FusedChain() {
 ```
 
 You notice it in one way: the first item goes through the whole chain before the second one starts. A chain ends where you keep a list in a `var`.
-
-## Observer tells who subscribed
-
-An `Observer<Value>` lets one object tell others that something has changed:
-
-```gdscript title=observer_doc/thermostat.spite
-var _degrees = 20
-var _degrees_observer = Observer<Integer>()
-
-func watch_degrees(reader: Function<Integer, Nothing>) {
-    _degrees_observer.subscribe(reader)
-}
-
-func set_degrees(new_degrees: Integer) {
-    fallback new_degrees != _degrees
-    _degrees = new_degrees
-    _degrees_observer.notify(new_degrees)
-}
-```
-```gdscript title=observer_doc/display.spite
-var console = Console()
-
-func show(degrees: Integer) {
-    console.print("now", degrees)
-}
-```
-```gdscript title=observer_doc/observer_doc.spite entry
-func ObserverDoc() {
-    var thermostat = Thermostat()
-    var display = Display()
-    thermostat.watch_degrees(display.show)
-    thermostat.degrees = 21
-    thermostat.degrees = 21
-    thermostat.degrees = 18
-}
-```
-```output
-now 21
-now 18
-```
-
-- `subscribe(function)` takes a function that takes the value. Subscribing it twice changes nothing.
-- `unsubscribe(function)` takes the same function again.
-- `notify(value)` calls all of them, in the order in which they subscribed, before it returns.
-
-Subscribing doesn't keep the subscriber alive. When it is freed, it is no longer called ([memory.md](memory.md#cycles-are-freed)). An observer that
-nobody ever subscribes to is left out of the program.
-
-A copy of an observer starts with nobody subscribed, and so does the one in a `deep_copy()` of an object that has an observer. A `copy()` of that object
-shares its observer, as it shares every object it holds, so the subscribers hear both. To give the copy its own, write
-`twin.changed = Observer<Integer>()`.
-
-### A list tells its changes
-
-A list has `subscribe` too, so that a row on the screen can follow its item:
-
-```gdscript title=list_changes_doc/rows.spite
-var console = Console()
-
-func changed(change: ListChange<String>) {
-    if change.item.class == String {
-        console.print(change.kind, change.index, change.item)
-    } else {
-        console.print(change.kind, change.index)
-    }
-}
-```
-```gdscript title=list_changes_doc/list_changes_doc.spite entry
-func ListChangesDoc() {
-    var names = ["ada", "grace"]
-    var rows = Rows()
-    names.subscribe(rows.changed)
-    names.append("alan")
-    names[0] = "barbara"
-    names.remove_at(1)
-    names.clear()
-}
-```
-```output
-appended 2 alan
-set 0 barbara
-removed 1 grace
-cleared 0
-```
-
-| `kind` | After | `index` and `item` |
-|---|---|---|
-| `'appended'` | `append` | the new item and its place |
-| `'inserted'` | `insert`, `prepend` | the new item and its place |
-| `'set'` | `list[index] = value`, `swap`, `remove_swapping` | the place and what is there now |
-| `'removed'` | `remove_at`, `remove_first`, `remove_last`, `remove_swapping` | the place it had, and the item, except after `remove_swapping` |
-| `'cleared'` | `clear` | 0 and no item |
-| `'rewritten'` | `reverse`, `truncate`, `remove_where` | the first place that may have changed. Read the list again |
-
-A program that never subscribes to a list pays nothing for this.
-
-### A dictionary tells its changes
-
-It tells `kind`, `key` and `value`. The kinds are `'added'`, `'set'`, `'removed'` and `'cleared'`:
-
-```gdscript title=dictionary_changes_doc/ledger.spite
-var console = Console()
-
-func changed(change: DictionaryChange<String, Integer>) {
-    if change.key.class == String {
-        console.print(change.kind, change.key)
-    } else {
-        console.print(change.kind)
-    }
-}
-```
-```gdscript title=dictionary_changes_doc/dictionary_changes_doc.spite entry
-func DictionaryChangesDoc() {
-    var stock = Dictionary<String, Integer>()
-    var ledger = Ledger()
-    stock.subscribe(ledger.changed)
-    stock["apples"] = 3
-    stock["apples"] = 5
-    stock.remove_at("apples")
-    stock.clear()
-}
-```
-```output
-added apples
-set apples
-removed apples
-cleared
-```
 
 ## How the member templates are written
 

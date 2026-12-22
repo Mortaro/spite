@@ -14,8 +14,13 @@ than it says is not written at all, and told as `compiler fault: this fix would 
 
 The whole language, every rule the compiler enforces and the habits from other languages it rejects, is in
 [reference.md](reference.md) beside this file. Read it before writing more than a few lines of Spite: each habit
-it lists costs a compile round trip to rediscover. The full documentation is
-[docs/](https://github.com/mortaro/spite/blob/master/README.md).
+it lists costs a compile round trip to rediscover. The full documentation starts at
+[README.md](https://github.com/mortaro/spite/blob/master/README.md).
+
+What the standard library has is in no page of the language: each class, with every function of it, what it answers and
+when it stops the program, is on [a page of the library's own folder](https://github.com/mortaro/spite/blob/master/standard_library/documentation/README.md).
+[Which class is on which page](reference.md#built-in-classes). Read the page before you use a class for the first time,
+and before you write a function the library may have.
 
 ## The flow: one running program, every change through it
 
@@ -119,7 +124,7 @@ Leave the loop only when you need to:
 - `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
   loads, reached or not, without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
   Every compile formats first; there is no `spite format`.
-- A full run from a fresh start, and the tests (`spite` in `tests`, [docs/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
+- A full run from a fresh start, and the tests (`spite` in `tests`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
 - A development build proves only locals present, never attributes (a running object may hold a
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
@@ -137,8 +142,9 @@ Leave the loop only when you need to:
 
 Every compile, a reload included, rewrites your files into the one style first: read a file back before editing it
 again. Every error comes as `path:line: error: message (in Class.function)` and says what to write instead: write
-that, and nothing cleverer. A compile lists its errors together, at most 25 in the program, followed by `and N more in
-the program`, so fix them all before compiling again. A file that does not read lists every mistake in it at once:
+that, and nothing cleverer. A compile lists every error it found and ends with their number (`3 errors`), and the same mistake
+in another place is one short line ending `(as above)`, so fix them all before compiling again. A wrong name is told once in each
+function, so the next compile may name another in the same one. A file that does not read lists every mistake in it at once:
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
 mistake, one for each broken statement. A later stage does not run on a broken input: type errors come
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
@@ -146,7 +152,7 @@ be null) once it builds, so a clean list can be followed by a new one. In a runn
 attribute nobody reads yet is told with its line but the save still goes in and nothing is removed, so write it, save,
 and read it from the next file; the next start judges it as a release build does. A failure at run time is a `spite: the program stopped at ...` or `spite.fault` line naming the file (from the program's folder, as `shop/orders/cart.spite`), the line
 and the values there: open that line, and do not add logging. The REPL is in
-[docs/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
+[documentation/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
 Write the plain, readable version first. Do not hand-optimise: the compiler fuses chains, specialises generics,
 places memory, removes what is unused (a branch only a constant no call passes would run included) and gives freed
@@ -187,7 +193,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
   into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16,
   cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
-  and call again. Never `Buffer(reserved_bytes)` or `take_written` in a program.
+  and call again. Never size a `Buffer` by hand for it.
 - Memory C hands out (a mapped Vulkan buffer) is a `DynamicLibrary.CMemory(size)` passed where C writes the address,
   or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over
   C's memory, written in place with no copy, never freed by Spite, a write past its size halting.
@@ -202,7 +208,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - What crosses is numbers, `Boolean`, text, lists of numbers and number-only `type`s; a class instance never does.
   Exceptions, generics, varargs and another runtime's memory cannot cross: wrap them on the library's side.
 
-[docs/foreign_libraries.md](https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-binding-speaks-spite)
+[documentation/foreign_libraries.md](https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-binding-speaks-spite)
 
 ## Rules that matter most
 
@@ -226,7 +232,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
   `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Prompt`, `PromptPath` and `Settings`
   are never named or reopened. Every loaded folder is a root class
-  named after it (`kal/physics.spite` is `Kal.Physics`; a `package/` without `package.spite` gets an implied
+  named after it (`weather/forecast.spite` is `Weather.Forecast`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
   named like it, `framework/framework/ui/text_field.spite`, is `Framework.Ui.TextField`, its reflected name too); the library's folders make none
   (every library class is `Spite.<Name>`, `Spite.String` or `Spite.Class`, written `String` and `Class` wherever
@@ -262,7 +268,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Every attribute has a setter and a getter (the compiler writes plain ones where the class writes none, and compiles
   them back to the plain field), and every write and read runs them, inside the class and in the constructor too: a
   bare `age = 1` calls `set_age(1)`, a bare `age` calls `get_age()`. The one way past them is the storage,
-  `attributes["age"].value`, which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
+  `attributes["age"].value` (a value read from `Json` or a `Buffer` runs the setters too, in the order of declaration, so
+  a setter corrects outside data and never crashes on it), which is also the only way `set_age` and `get_age` reach their attribute (a bare `age`
   there is refused, and fixed to it). A private `_open` goes through `_set_open` / `_get_open`. So a function of one
   parameter named `set_age` beside an attribute `age` is its setter: it takes the attribute's type and answers nothing,
   anything else is an error; give a function that does more another name. With no parameter or several `set_age` is an
@@ -562,7 +569,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   from a list), between values of two `type`s (it compares the objects they hold), and a `T?` side needs none (two missing are the same); on a number, `Boolean`, `String` or enum it
   is an error naming `==`, and `a.is_same_instance(b)` written is refused naming `a === b`. A `Dictionary` keyed by an object still keys by identity.
 - Only a generic class takes `<Type>`: `Phase<Integer>` on an enum, a union, a `type` or a number is an error. The
-  entry class is never generic; put what needs `generic` lines in a class it makes.
+  entry class is never generic; put what needs `generic` lines in a class it makes. A union declared in a generic class
+  may use its generics (`List<$left>`): each filled class has its own union.
 - A union or `type` that two classes of a folder declare alike is moved by the compiler to the folder's class
   (`farm/farm.spite`, created if missing); every class inside the folder writes `Pet`, a class outside `Farm.Pet`.
 - A union lists classes directly: a `type` or another union as a member is an error at its line; a class written

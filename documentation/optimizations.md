@@ -89,7 +89,7 @@ When no reached code calls `subscribe` on an `Observer<Value>` type, nothing can
 type, so every `notify` and `unsubscribe` on one is left out, with the value made only to be told (a list's
 `ListChange`, the item it read for it), and a field holding the observer has no slot. A `List<Integer>` no code
 subscribes to is a plain list: the same code, the same layout and the same
-`--debug-memory` counts ([collections.md](collections.md#a-list-tells-its-changes)). It is decided per observer type: one
+`--debug-memory` counts ([list.md](../standard_library/documentation/list.md#listchange)). It is decided per observer type: one
 `subscribe` on any `List<Integer>` keeps the telling in every `List<Integer>`. An inspectable build keeps every observer.
 
 ### A move in a tree nobody hears walks nothing

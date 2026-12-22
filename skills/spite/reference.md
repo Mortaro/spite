@@ -125,7 +125,7 @@ and refuses when `../spite/` already holds a file of that name, when other progr
 beside `repo/game/spite/`). Several programs in one folder share the `spite/` beside them; a package reopens the
 library from a `spite/` beside its own folder, which it loads. A call the library's class lacks while a root file is
 named like it says to move that file to `../spite/`. Every loaded folder is a root class
-named after it: `kal/kal.spite` is `Kal` and `kal/physics.spite` `Kal.Physics`, and a loaded `package/` without
+named after it: `weather/weather.spite` is `Weather` and `weather/forecast.spite` `Weather.Forecast`, and a loaded `package/` without
 `package.spite` gets an implied plain class `Package`, so `package/engine/renderer.spite` is `Package.Engine.Renderer`,
 written `Engine.Renderer` where nothing nearer has `Engine`; a repository's source folder named like it (`framework/framework/ui/text_field.spite`, loaded as `framework`) is written and named `Framework.Ui.TextField`, in `name_with_outer_classes`, test names and errors too; the standard library's folders make no root class. Nesting is naming only: a nested class holds
 no object of its outer class, reads none of its attributes, and privacy is unchanged. Inside a class, every class
@@ -1517,6 +1517,39 @@ its read is the error everywhere.
 
 ## Built in classes
 
+Each class has a page with every function of it. What follows the table is only what goes wrong most often without it.
+
+| Page | Classes |
+|---|---|
+| [text.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/text.md) | `String`, `Rune` |
+| [numbers.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/numbers.md) | every number class, `Boolean` |
+| [list.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/list.md) | `List`, `ListChange` |
+| [dictionary.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/dictionary.md) | `Dictionary`, `DictionaryChange` |
+| [range.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/range.md) | `Range` |
+| [observer.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/observer.md) | `Observer` |
+| [json.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/json.md) | `Json` |
+| [time.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/time.md) | `Clock`, `Instant`, `Duration`, `Period`, `Date`, `Time`, `DateTime`, `TimeZone`, `TimeZones` |
+| [random.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/random.md) | `Random`, `Random.Bag` |
+| [console.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md) | `Console`, `Console.Styled`, `Console.Look` |
+| [program.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/program.md) | `Program`, `Environment`, `Build`, `Reload` |
+| [files.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md) | `File`, `Path`, `Directory`, `LockedFile`, `FileSystemWatcher` (which files changed), `Volume`, `GitPath` |
+| [processes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md) | `Process` |
+| [network.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md) | `IpAddress`, `Tcp`, `Udp`, `Tls` |
+| [web.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/web.md) | `Http`, `WebSocket` |
+| [window.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/window.md) | `Window` |
+| [bytes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/bytes.md) | `Buffer`, `Base64` |
+| [compression.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/compression.md) | `Gzip`, `Zlib`, `Deflate` |
+| [cryptography.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/cryptography.md) | `Cryptography.Sha256`, `.SecureRandom`, `.Argon2` |
+| [testing.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/testing.md) | `Test`, `Benchmark` |
+| [vectors.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/vectors.md) | `Vector2`, `Vector3`, `Vector4`, `Radians`, `Degrees` |
+| [matrices.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/matrices.md) | `Matrix3`, `Matrix4`, `Quaternion` |
+| [shapes.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/shapes.md) | `Ray`, `RayHit`, `AxisAlignedBox`, `Plane`, `Frustum` |
+| [color.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/color.md) | `Color` |
+| [curves_and_noise.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/curves_and_noise.md) | `Easing`, `CubicBezier`, `Noise` |
+| [tree.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/tree.md) | `TreeNode` |
+| [reflection.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/reflection.md) | `Class`, `Attribute`, `Function`, their declarations, `Call`, `CallDeclaration`, `Enum`, `Union`, `Type` |
+| [foreign_libraries.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/foreign_libraries.md) | `DynamicLibrary`, its C classes, `ForeignCallback` |
+
 `Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its text, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its text, `String(from: X)`, so
 a class prints once the program's `spite/string.spite` declares `func String(from: Game.Monster): String`, and `debug` shows any value's state, a class as
 `Name { attribute: value }`, through reflection), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
@@ -1555,7 +1588,7 @@ where the system has it): `Tls.Server()` takes a `certificate: Tls.Certificate` 
 `accept(): Tls.Connection?` answers each client as it connects and shakes hands on that connection's first read or
 write (a failed one closes only that connection); `Tls.Client()` has `connect(address, port)` (checking the
 certificate against the name the `IpAddress` was read from, or the address itself), `connect_locally(port)` (checks
-`localhost`), `trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered
+`localhost`), `trust(certificate)` for a self-signed one (exactly that certificate; an authority given there vouches for nothing it signed), and `refusal: String`, why the last connect answered
 `false`; then both talk exactly as TCP does. A certificate is `Tls.Certificate()` then
 `make_self_signed("localhost"): Boolean`, or read from PEM, `var read: Tls.Certificate? = text` (certificates and a
 PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the certificate alone. A handshake needs both ends at once, so one
@@ -1660,7 +1693,7 @@ converts to one and back: `var json: Json = order` (the compiler writes `Json(fr
 declaration order, a list as an array, an enum as its name, every number as a `Double`, a union as the member it
 holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
-JSON; an attribute is filled past its setter, so check after the read what a setter would check; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
+JSON; an attribute whose class writes a setter for it is filled through that setter, in the order the attributes are declared, so write the setter to keep a wrong value from outside within limits, never to crash on it; one whose key is missing keeps its default with no setter run; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
 does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
 dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain
@@ -1676,7 +1709,7 @@ program's reopen of `Json` (`spite/json/json.spite` beside the program, since `J
 `load "../spite"`), used wherever a `Circle` is written. A `Float` or `Double`, and whatever holds one (a list, a dictionary, a class with a
 decimal attribute), converts to `Json?`: `null` when a decimal is infinity or not-a-number, so write
 `var json: Json? = order` and narrow it; a value holding no decimal converts to a plain `Json`. `json.value = speed` stores `null`
-for such a number ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#infinity-and-not-a-number)).
+for such a number ([json.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/json.md#make-one)).
 **Between Spite programs, and for files a Spite program reads back, use bytes instead**: `var bytes: Buffer = order`
 and `var read: Order? = bytes`, `null` on bytes that are not exactly one `Order`; many values are one
 value, a `List<T>` or a class holding them;
@@ -1717,9 +1750,9 @@ reads a local reading: `var zones = TimeZones()`, `zones.find("America/New_York"
 IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: Instant? = "2024-03-10T07:00:00Z"`,
 `Date?`, `Duration?`, ...) and its text, `String(from:)`, writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
-do ([time.md](https://github.com/mortaro/spite/blob/master/documentation/time.md)).
+do ([time.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/time.md)).
 `DynamicLibrary()` is a plain class: `load_file(path)` opens a native library and answers whether it opened (`LoadLibrary`/`dlopen`), `file_name` and `handle` say what is open, `drop()` closes it, and `exports` is a `List<DynamicLibrary.Export>` (`name`, `address`) read from the file's export table on first read (on Linux the shared object's defined symbols, empty for the system calls `Linux.Kernel` holds; one that needs `libc.so.6` is opened through the system's own dynamic linker, its calls running at once on every thread and free to call back into Spite), searched with `exports.find_by_name(...)`. A wrapper's constructor loads the file and writes each function it calls into `declarations`, a `Dictionary<String, DynamicLibrary.FunctionDeclaration>`: `c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", DynamicLibrary.CString)], DynamicLibrary.CSize)`, the key the Spite name, then the C name or an `Export`, C's arguments in order (`DynamicLibrary.Argument(name, class)`) and its answer. An entry is a description, never callable: `var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])`, `call.arguments["text"] = text` (cast to the declared class when filled, taken as for a `Call`), `return call.call()`. The compiler follows the declarations written into `declarations` while compiling, types `call.arguments` by them and makes each call one direct call through the address looked up at that call's first run (a missing function halts there, naming it and the file); one name written with two declarations is a compile error, and an entry written only on some paths (in an `if`, a loop, or outside the constructor) is read into a variable and guarded before `DynamicLibrary.Call` takes it. A declaration naming an `Export` (from `exports`, or `DynamicLibrary.Export(name, address)` for an address C hands out) calls through that address. C's types are the C classes, each made by a cast with no `null` path and cast back: `CString`, `CWideString` (Windows), `CBool` (4 bytes), `CInt`, `CLong` (32 bits on Windows, 64 on Linux), `CSize`, `CPointer`, back into `String`, `Boolean`, `Integer`, `Long`; a plain number, `String`, `Buffer`, a list of numbers or a number-only `type` (by address, `null` as `NULL`; by value as `DynamicLibrary.CValue<T>`, in a register when 1, 2, 4 or 8 bytes, else through a copy's address, and an answer declared `CValue<T>` is a new `T`) still crosses as before; a `type` passed by address may also hold another `type` inline, a `T?` as a pointer to it, `String` (`char*`), `CWideString` (`wchar_t*`), `Buffer`, a list of numbers or a number C class, laid out by C's alignment, with C's writes coming back into its numbers and the structs it reaches (`Buffer(from: wide)` gives a `CWideString`'s UTF-16 bytes); a C enum is a Spite enum with every value numbered, an unlisted answer halting at the call. Memory C writes into is a room, `DynamicLibrary.CBuffer(size)` (set `count` to what C wrote, then cast into `Buffer` or `String`) or `DynamicLibrary.CWideBuffer(size)` (Windows), with the retry for a short room written in Spite. `c_runtime.strlen(...)` by its C name is a compile error whose words write the declaration. The standard library declares its system calls in public singletons, one per library, in each system's folder: `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`, `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`, each with Spite-named functions (`Windows.Kernel32().move_file(from, to, 0)`); every library class reaches the system through them, and a program naming `Windows.` builds only for Windows. In an optimised build a call whose file every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`, `ucrtbase.dll`, ...) is bound in the import table, with no lookup at run time; `icu.dll` and your own libraries stay lazy. The standard library's
-`windows/`, `linux/` and `mac/` folders reopen the classes each system changes (docs/foreign_libraries.md).
+`windows/`, `linux/` and `mac/` folders reopen the classes each system changes ([foreign_libraries.md](https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
 C calls back into Spite without any C written: a function value given as a foreign call's argument is a C function
 pointer for that call only (`call.arguments["compare"] = ascending` for a `qsort` declared with a `Function<Long, Long, Integer>` argument); a function C keeps or calls from its
 own thread is handed over as `var handler = ForeignCallback(owner.function, 'context_last')` (or `'context_first'`),
@@ -1733,7 +1766,7 @@ may reach only its own value attributes, its locals and singletons. A COM-style 
 `address` (a declared `set_voice_started`, its argument filled with `started.address`). Memory C hands out (such as a mapped Vulkan buffer) is a `DynamicLibrary.CMemory` carrying its size: `DynamicLibrary.CMemory(size)` passed where C writes the address (`void**`), or a `CPointer` answer cast into one with its `size` set; `var bytes: Buffer? = memory` casts it into a `Buffer` over C's memory (`null` for a null pointer), read and written in place, never freed or grown, a write past its size halting. There are no headers: a C constant is a numbered enum or the number, and a C struct is a `type`. A
 struct's size is `PointPair.size`, a `Long`, only on a number-only `type`, whose layout and padding you declare in
 C's order; nothing checks it against C. A `Buffer` crosses by address too.
-Game maths (docs/game_maths.md): `Vector2`, `Vector3`, `Vector4` are generic over a number class taken from their
+Game maths ([its pages](https://github.com/mortaro/spite/blob/master/standard_library/documentation/README.md)): `Vector2`, `Vector3`, `Vector4` are generic over a number class taken from their
 parts, `Vector3(1.0, 2.0, 3.0)` a `Vector3<Float>` and `Vector2(5, 1)` a `Vector2<Integer>` (never `Vector3i`), written
 `Vector3<Float>` where a type is named; every member answers the vector's own class (whole numbers truncate).
 Read as `x`, `y`, `z`, `w`, with `+ - * /` part by part, `scaled(factor)`,

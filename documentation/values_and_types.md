@@ -300,18 +300,7 @@ func BitwiseBasics() {
 0 -1 4
 ```
 
-| Function | Gives |
-|---|---|
-| `shifted_left(count)` | the bits moved up, zeros coming in |
-| `shifted_right(count)` | the bits moved down. A type with negative numbers keeps the sign |
-| `bits_and(other)`, `bits_or(other)`, `bits_exclusive_or(other)` | the bits set in both, in either, in exactly one |
-| `bits_inverted` | every bit flipped |
-| `set_bit_count()`, `leading_zero_count`, `trailing_zero_count` | how many bits are set, how many zeros stand before the highest and after the lowest |
-| `bits_as_unsigned`, `bits_as_signed` | the same bits, read as a type without or with negative numbers |
-| `bits`, on a `Float` or `Double` | the bits of the decimal. `bits_as_float` and `bits_as_double` turn them back |
-
-They exist on whole numbers. `<<`, `&` and the other symbols of C are corrected to these functions. Shifting by the width or more gives 0, or
--1 for a negative number. Shifting by a negative count stops the program.
+All of them are in [numbers.md](../standard_library/documentation/numbers.md#look-at-the-bits). `<<`, `&` and the other symbols of C are corrected to these functions.
 
 ### Maths functions
 
@@ -338,11 +327,8 @@ func MathsBasics() {
 nan true 2147483647
 ```
 
-On a `Float` or `Double` there are `square_root`, `power(exponent)`, `exponential`, `logarithm`, `logarithm_base_2`, `logarithm_base_10`,
-`floor`, `ceiling`, `rounded` (halves away from zero), `truncated`, `is_finite`, `is_infinite` and `is_not_a_number`, and the arcs `arc_sine`,
-`arc_cosine`, `arc_tangent` and `rise.arc_tangent_over(run)`. `sine`, `cosine` and `tangent` are functions of an angle
-([game_maths.md](game_maths.md#angles)) and of a `Double`. All numbers have `absolute`, `minimum(other)`, `maximum(other)` and
-`clamp(low, high)`.
+[numbers.md](../standard_library/documentation/numbers.md#float-double) has them all, and the special numbers such as `Float.Pi()`. `sine`, `cosine` and `tangent` are functions of
+[an angle](../standard_library/documentation/vectors.md#radians-degrees) and of a `Double`.
 
 They give the same bits on every system. Short names from other languages, such as `sqrt`, are corrected.
 
@@ -358,9 +344,6 @@ if difference.absolute < 0.001 { }
 ```
 
 A loop that itself compares decimals with `==` or `!=` keeps every step in the order in which you wrote it.
-
-Special values belong to the class and are written with a capital: `Float.Pi()`, `Float.Tau()`, `Float.EulerNumber()`, `Float.Infinity()`,
-`Float.NotANumber()`, and `Integer.Largest()` and `Integer.Smallest()`, which every number class has. `Float.Smallest()` is the most negative one.
 
 ### Named numbers
 
@@ -521,7 +504,7 @@ func DirectText() {
 ```
 
 One character of a text is a `Rune`. `text[index]` gives the one that starts at that byte, or `null`
-([standard_library.md](standard_library.md#rune)).
+([text.md](../standard_library/documentation/text.md#rune)).
 
 Adding to a text in a loop is fast. The compiler adds in place when nobody else holds the text:
 
@@ -546,7 +529,7 @@ count: 0 1 2
 count: 0 1 2 done
 ```
 
-[standard_library.md](standard_library.md#string) lists all functions of `String`.
+All functions of `String` are in [text.md](../standard_library/documentation/text.md).
 
 **Text and numbers become each other.** Where a text is wanted, a number, a `Boolean` or an enum value becomes one by itself: `label.text =
 clicks`. The other way may fail, so it gives a `T?`: `var age: Integer? = line`. A text written in the code is read while compiling, so `var
@@ -1083,6 +1066,57 @@ a rope of length 30
 a lamp of brightness 7
 numbers 1
 ```
+
+### A union in a generic class
+
+A generic class can declare a union whose members use its own generics. Each filled class has its own union, with the
+types it was filled with:
+
+```gdscript title=union_in_a_generic/pair.spite
+generic $left
+
+union Held {
+    List<$left>
+    Dictionary<String, $left>
+}
+
+var console = Console()
+
+var shelf = List<Held>()
+
+func keep(first: $left) {
+    var row = List<$left>()
+    row.append(first)
+    shelf.append(row)
+    var named = Dictionary<String, $left>()
+    named["first"] = first
+    shelf.append(named)
+    shelf.each(show)
+}
+
+func show(value: Held) {
+    switch value {
+        List<$left>: console.print("a row starting with", value[0])
+        Dictionary<String, $left>: console.print("named first:", value["first"])
+    }
+}
+```
+```gdscript title=union_in_a_generic/union_in_a_generic.spite entry
+func UnionInAGeneric() {
+    var numbers = Pair<Integer>()
+    numbers.keep(3)
+    var words = Pair<String>()
+    words.keep("left")
+}
+```
+```output
+a row starting with 3
+named first: 3
+a row starting with left
+named first: left
+```
+
+A member that names a generic the class doesn't declare is an error, as anywhere else in the class.
 
 ### A literal becomes the member it fits
 
