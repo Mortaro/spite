@@ -637,6 +637,9 @@ token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write
 ```
 
 A `get_` function that reads another object's attribute is refused under any name too, so renaming it does not help.
+The attribute is one that is stored: declared with `var`, or answered by a getter that only returns a private
+attribute, as `List`'s `count` returns its length, so `get_mark_count` answering `lefts.count` is refused. A getter
+that works its answer out is a question of its own, so `get_shouted_name` answering `name.upper_case` stays.
 Four things are not an alias, and stay:
 
 - **The attribute is private with no getter**, so there is no other way in: `Tcp.Client.read_line` over `_connection`.

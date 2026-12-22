@@ -103,17 +103,25 @@ func appended_in_place(statement: Compiler.Statement): List<Compiler.Statement> 
 func pieces_after(name: String, value: Compiler.Value): List<Compiler.Value> {
     var pieces = List<Compiler.Value>()
     var next: Compiler.Value? = value
-    while next and next.class == HighIntermediaryRepresentation.Values.Call and is_a_sum(next) {
-        var piece = next.arguments[0]
+    var sum = sum_in(next)
+    while sum {
+        var piece = sum.arguments[0]
         crash piece
         pieces.append(piece)
-        joining = next.function
-        next = next.receiver
+        joining = sum.function
+        next = sum.receiver
+        sum = sum_in(next)
     }
     fallback next and next.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback next.name == name and is_plain_text(next.value_type)
     pieces.reverse()
     return pieces
+}
+
+func sum_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback is_a_sum(value)
+    return value
 }
 
 func is_a_sum(call: HighIntermediaryRepresentation.Values.Call): Boolean {

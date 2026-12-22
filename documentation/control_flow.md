@@ -382,7 +382,8 @@ something that says meow
 **A switch names every member, and there is no `_:`.** A member added to the union later is then an error at
 every switch until it has a case, so nothing takes a body written before it existed. Two cases may share a one-line
 body, `Cat: show_sound(creature)` and `Dog: show_sound(creature)`. When every case but one shares its body, the switch
-is an `if` instead: `if creature.class == Fish { swim(creature) } else { walk() }` (the compiler writes it). A `_:`
+is an `if` instead: `if creature.class == Fish { swim(creature) } else { walk() }` (the compiler writes it,
+[when the cases name every value](#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value)). A `_:`
 is an error: `'_:' answers for what the switch does not name, so a value added later slips past it: name every
 value with a case of its own`. A `_:` after cases that already name every member answers for nothing, and the
 compiler removes it (`fixed: every member of 'Creature' already had a case, so '_:' answered for nothing; removed it`). A case of the switch is one statement (a call, an assignment, a `return` or a `crash`),
@@ -480,6 +481,45 @@ func seconds_for(light: Light): Integer {
 ```
 ```diagnostic
 this switch over 'light' has no case for 'amber'
+```
+
+### A switch with one exception is an if only when it names every value
+
+When every case of a switch but one does the same thing, and the cases name every value or member, the switch is an
+`if` on that one value with the shared case in its `else`, and the compiler writes it (`fixed: every case of this
+switch but 'Fish' did the same thing, and the cases named every value; wrote 'if creature.class == Fish' with the
+shared case in its 'else'`); in a file it does not rewrite, that `if` is the error. A switch over an enum that leaves
+values out stays a switch: a value it leaves out goes on after the switch, where an `else` would run the shared case
+for it.
+
+```gdscript title=switch_leaving_values_out/switch_leaving_values_out.spite entry
+enum Kind {
+    'sword'
+    'bow'
+    'staff'
+    'potion'
+}
+
+var console = Console()
+
+func SwitchLeavingValuesOut() {
+    var blade = family('sword')
+    var arrow = family('bow')
+    var drink = family('potion')
+    console.print(blade, arrow, drink)
+}
+
+func family(kind: Kind): Integer {
+    switch kind {
+        'sword': return 1
+        'bow': return 2
+        'staff': return 2
+    }
+    return 3
+}
+```
+```output
+1 2 3
 ```
 
 **Three `if`s that only compare one value with its enum values and return are a `switch`.** When they name every

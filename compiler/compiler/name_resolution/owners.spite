@@ -314,7 +314,36 @@ func class_of_a_value(
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         return class_of_an_element(target, declaration, walk, passed_names)
     }
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return class_of_a_member(target, declaration, walk, passed_names)
+    }
     return null
+}
+
+func class_of_a_member(
+    read: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    walk: AbstractSyntaxTree.Walk,
+    passed_names: List<String>,
+): Model.Type? {
+    var holder = class_of_a_value(read.target, declaration, walk, passed_names)
+    fallback holder and holder.kind == 'object'
+    var model = state.program.class_named(holder.name)
+    fallback model
+    return class_of_a_read(model, read.name)
+}
+
+# ../../../documentation/functions_and_operators.md#settergetter-interception
+func class_of_a_read(model: Model.ClassModel, name: String): Model.Type? {
+    var attribute = model.attribute_named(name)
+    if attribute {
+        return attribute.attribute_type.present()
+    }
+    var accessors = Model.AccessorNames()
+    var getter_name = accessors.getter_of(name)
+    var getter = model.function_named(getter_name)
+    fallback getter and getter.parameters.is_empty
+    return answer_of_a_function(getter)
 }
 
 func class_of_a_name(
@@ -342,11 +371,7 @@ func class_of_a_name(
         }
         statement_index = statement_index + 1
     }
-    var attribute = state.context.attribute_named(name)
-    if attribute {
-        return attribute.attribute_type.present()
-    }
-    return null
+    return class_of_a_read(state.context, name)
 }
 
 func class_of_a_local(
@@ -385,6 +410,10 @@ func class_of_a_called_name(
     var function = state.context.function_named(callee.name)
     if function {
         return answer_of_a_function(function)
+    }
+    var read = class_of_a_read(state.context, callee.name)
+    if read {
+        return read
     }
     var first = callee.name.slice(0, 1)
     crash first.class == String

@@ -352,6 +352,7 @@ func attribute_value_type_of(described: Model.Type, otherwise: Model.Type): Mode
 }
 
 func function_value(function: Model.FunctionModel): Compiler.Value {
+    values.judge_a_called_copy(function)
     var literals = Literals(context, values)
     context.need(function)
     var parameter_types = function.parameters.map_parameter_types()
@@ -368,6 +369,7 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
 }
 
 func bound_function_value(function: Model.FunctionModel, receiver: Compiler.Value): Compiler.Value {
+    values.judge_a_called_copy(function)
     context.need(function)
     var parameter_types = function.parameters.map_parameter_types()
     var signature = Model.Signature(parameter_types, function.answer, false)
@@ -504,7 +506,7 @@ func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Mo
     getters.asks_the_item_readers = context.is_in_the_programs_own_file()
     getters.gather(value.object)
     fallback start < end or not context.loop_bases.is_empty or getters.runs_one
-    var read = read_since_its_check(path, value.attribute, narrowed_type)
+    var read = KeptReads(context).read_since_its_check(path, value.attribute, narrowed_type)
     read.stands_for(value, value.object)
     context.narrowed_reads.append(read)
 }
@@ -514,47 +516,10 @@ func note_a_getter_read(value: Compiler.Value, path: String, narrowed_type: Mode
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = read_since_its_check(path, no_attribute, narrowed_type)
+    var read = KeptReads(context).read_since_its_check(path, no_attribute, narrowed_type)
     read.asks(value.function)
     read.stands_for(value, value.receiver)
     context.narrowed_reads.append(read)
-}
-
-func read_since_its_check(
-    path: String,
-    attribute: Model.AttributeModel,
-    narrowed_type: Model.Type,
-): HighIntermediaryRepresentation.NarrowedRead {
-    var read = read_so_far(path, attribute)
-    read.start = context.scope.stamp_of(path)
-    read.proven_in_frame = context.scope.frame_of(path)
-    read.narrowed_type = narrowed_type
-    read.line = context.line
-    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
-    read.owner = every_rule.plain_class_name(context.current_class.shown)
-    read.function_name = every_rule.shown_function_name(context.current_function)
-    return read
-}
-
-func read_so_far(path: String, attribute: Model.AttributeModel): HighIntermediaryRepresentation.NarrowedRead {
-    var read = HighIntermediaryRepresentation.NarrowedRead(path, attribute)
-    read.calls = context.logged_calls
-    read.function_key = context.current_function.key()
-    read.call_lines = context.logged_lines
-    read.let_go_points = context.let_go_points
-    read.writes = context.logged_writes
-    read.left_starts = context.left_starts
-    read.left_ends = context.left_ends
-    read.other_branch_starts = context.other_branch_starts.copy()
-    read.other_branch_ends = context.other_branch_ends.copy()
-    read.end = context.logged_calls.count
-    read.loop_end = read.end
-    read.loop_start = context.innermost_loop_start
-    read.path = context.path()
-    read.is_in_the_programs_own_file = context.is_in_the_programs_own_file()
-    read.shared_lists = context.shared_lists
-    read.shared_types = context.shared_types
-    return read
 }
 
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
@@ -570,7 +535,7 @@ func note_a_copy_read(internal_name: String) {
     var index = 0
     while index < attributes.count {
         var attribute = attributes[index]
-        var read = copy_read_of(internal_name, attribute)
+        var read = KeptReads(context).copy_read_of(internal_name, attribute)
         context.narrowed_reads.append(read)
         index = index + 1
     }
@@ -582,24 +547,9 @@ func note_a_copied_getter_read(internal_name: String) {
     fallback getter.class == String and not getter.is_empty
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = copy_read_of(internal_name, no_attribute)
+    var read = KeptReads(context).copy_read_of(internal_name, no_attribute)
     read.getter = getter
     context.narrowed_reads.append(read)
-}
-
-func copy_read_of(internal_name: String, attribute: Model.AttributeModel): HighIntermediaryRepresentation.NarrowedRead {
-    var start = context.scope.copied_stamps[internal_name]
-    crash start.class == Integer
-    var line = context.scope.copied_lines[internal_name]
-    crash line.class == Integer
-    var frame = context.scope.copied_frames[internal_name]
-    crash frame.class == Integer
-    var read = read_so_far(internal_name, attribute)
-    read.start = start
-    read.proven_in_frame = frame
-    read.copy_line = line
-    read.path_value = context.scope.copied_values[internal_name]
-    return read
 }
 
 func note_a_loop_read(path: String) {

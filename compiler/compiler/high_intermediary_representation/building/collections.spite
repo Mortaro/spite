@@ -559,6 +559,9 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
         if is_filled_by_items(present) {
             return present
         }
+        if literal.entries.is_empty and present.kind == 'object' and present.name == "Json" {
+            return context.resolver.monomorphiser.list_type_of(present)
+        }
     }
     var inference = NameResolution.Inference()
     var written = inference.list_type_of(literal)
@@ -607,9 +610,8 @@ func lists_named_by(place: Model.Type): List<Model.Type> {
         var index = 0
         while index < model.declared_functions.count {
             var function = model.declared_functions[index]
-            var only = function.parameters.first
-            if function.declared and function.declared.is_a_conversion and only {
-                named.append(only.parameter_type)
+            if function.declared and function.declared.is_a_conversion and function.parameters.first {
+                named.append(function.parameters.first.parameter_type)
             }
             index = index + 1
         }
@@ -1231,10 +1233,9 @@ func item_read_since_its_check(
     path: String,
     narrowed_type: Model.Type,
 ): HighIntermediaryRepresentation.NarrowedRead {
-    var reads = Reads(context, values)
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = reads.read_since_its_check(path, no_attribute, narrowed_type)
+    var read = KeptReads(context).read_since_its_check(path, no_attribute, narrowed_type)
     read.item_read = value
     return read
 }

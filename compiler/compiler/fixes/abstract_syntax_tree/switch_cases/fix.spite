@@ -39,11 +39,6 @@ func fix_a_switch(
     var early = rule.check_an_early_if(statement, path)
     if early.is_fixable {
         write_an_early_if(statement_found, statement)
-        return
-    }
-    var exception = rule.check_an_exception(statement, path)
-    if exception.is_fixable {
-        write_an_if_and_else(statement_found, statement)
     }
 }
 
@@ -108,11 +103,11 @@ func write_an_early_if(
     )
 }
 
-func write_an_if_and_else(
-    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
+func if_and_else_of(
     statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
-) {
-    var path = walked.file.path
+    path: String,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement {
     var exception_index = rule.exception_case_index(statement, path)
     var shared_index = rule.shared_index(statement, path)
     var exception = statement.cases[exception_index]
@@ -124,17 +119,7 @@ func write_an_if_and_else(
     var else_branch = block_of(shared.body)
     var chosen = AbstractSyntaxTree.Shapes.Statements.IfStatement(compared, then_branch, else_branch)
     chosen.line = statement.line
-    var written = List<Compiler.WrittenStatement>()
-    written.append(chosen)
-    replace(statement_found, statement, written)
-    var shown = printed(compared)
-    var name = printed(exception.value)
-    tell(
-        statement_found,
-        statement.line,
-        "every case of this switch but '{name}' did the same thing; wrote 'if {shown}' with the shared case in its 'else'",
-    )
-    told_a_removal()
+    return chosen
 }
 
 func case_other_than(

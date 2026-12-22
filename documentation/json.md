@@ -21,7 +21,8 @@ RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dict
 is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
 `json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
 nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A whole number, a `Boolean`,
-a list or a dictionary converts to one, `var json: Json = 3`, and a decimal to a `Json?`
+a list or a dictionary converts to one, `var json: Json = 3`, an empty list literal included (`var items: Json = []`
+holds an empty `List<Json>`), and a decimal to a `Json?`
 ([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
 ([below](#json-text)), so a text is held only by writing `value` (D5280).
 
@@ -561,7 +562,8 @@ A value held through a `type` of attributes ([values_and_types.md](values_and_ty
 is written as the attributes the `type` asks for, in the order it writes them, whatever class the value really is.
 It is read back as the `type`'s own object, its default object, with those attributes filled, so
 `.class` answers the `type`. A `type` that asks for a function is refused where it would become bytes, since a
-function value has no binary form. JSON refuses a `type`.
+function value has no binary form, and so is one that asks for `class`, since the object read back answers the `type`
+as its class, not the class written. JSON refuses a `type`.
 
 ```gdscript title=type_crosses_as_its_attributes/player.spite
 var name = "ada"

@@ -141,10 +141,12 @@ func is_the_standing_site(statement: Compiler.WrittenStatement): Boolean {
 
 # ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
 func type_a_write_takes(tagged: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
+    var members = WrittenMembers()
     var index = 0
     while index < tagged.declarations.count {
         var declaration = tagged.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == "set_{name}" {
+        var is_the_compilers = members.is_a_written_member(declaration)
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == "set_{name}" and not is_the_compilers {
             var parameter = declaration.parameters.first
             if parameter and parameter.declared_type and declaration.parameters.count == 1 {
                 var printer = Printers.Spite.TypePrinter(parameter.declared_type)
