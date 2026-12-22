@@ -1,0 +1,67 @@
+func is_a_quiet_condition(value: Compiler.Value?): Boolean {
+    if not value {
+        return true
+    }
+    switch value {
+        HighIntermediaryRepresentation.Values.WholeNumber: return true
+        HighIntermediaryRepresentation.Values.LocalRead: return true
+        HighIntermediaryRepresentation.Values.ThisRead: return true
+        HighIntermediaryRepresentation.Values.AttributeRead: return is_a_quiet_condition(value.object)
+        HighIntermediaryRepresentation.Values.PresenceTest: return is_a_quiet_condition(value.tested)
+        HighIntermediaryRepresentation.Values.Negation: return is_a_quiet_condition(value.negated)
+        HighIntermediaryRepresentation.Values.MachineOperation: return is_a_quiet_test(value)
+        HighIntermediaryRepresentation.Values.DecimalNumber: return false
+        HighIntermediaryRepresentation.Values.TextConstant: return false
+        HighIntermediaryRepresentation.Values.NullConstant: return false
+        HighIntermediaryRepresentation.Values.Call: return false
+        HighIntermediaryRepresentation.Values.MakeObject: return false
+        HighIntermediaryRepresentation.Values.ForeignCall: return false
+        HighIntermediaryRepresentation.Values.Class.Membership: return false
+        HighIntermediaryRepresentation.Values.Conversion: return false
+        HighIntermediaryRepresentation.Values.Function.Value: return false
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
+        HighIntermediaryRepresentation.Values.NumberRoom: return false
+        HighIntermediaryRepresentation.Values.ShapeCall: return false
+        HighIntermediaryRepresentation.Values.EnumText: return false
+        HighIntermediaryRepresentation.Values.EnumFromText: return false
+        HighIntermediaryRepresentation.Values.Class.Object: return false
+        HighIntermediaryRepresentation.Values.Class.OfValue: return false
+        HighIntermediaryRepresentation.Values.Function.Fact: return false
+    }
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func is_a_quiet_test(test: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    fallback answers_a_boolean(test)
+    var links = [test]
+    var lowest = test
+    var next = quiet_test_left_link_of(lowest)
+    while next {
+        fallback answers_a_boolean(next)
+        links.append(next)
+        lowest = next
+        next = quiet_test_left_link_of(lowest)
+    }
+    var quiet = is_a_quiet_condition(lowest.left)
+    var index = links.count - 1
+    while quiet and index >= 0 {
+        var link = links[index]
+        crash link
+        quiet = is_a_quiet_condition(link.right)
+        index = index - 1
+    }
+    return quiet
+}
+
+func answers_a_boolean(test: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var answers = test.value_type
+    return answers.kind == 'scalar' and answers.name == "Boolean"
+}
+
+func quiet_test_left_link_of(
+    test: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = test.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}
