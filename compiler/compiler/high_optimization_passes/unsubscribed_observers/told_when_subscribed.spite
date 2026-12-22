@@ -107,9 +107,10 @@ func told_name(statement: Compiler.Statement): String? {
 }
 
 func is_a_library_observer(key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var owner = program.model.class_named(key)
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
-    var count = owner.attribute_named("_count")
+    var count = owner.attribute_named(library_members.observer_count)
     fallback count
     return true
 }
@@ -219,11 +220,12 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 # ../../../documentation/optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to
 func guarded(statement: Compiler.Statement, told: String): Compiler.Statement {
+    var library_members = Symbols.LibraryMembers()
     crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     crash statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var observer = program.model.class_named(statement.value.function.owner)
     crash observer
-    var count = observer.attribute_named("_count")
+    var count = observer.attribute_named(library_members.observer_count)
     crash count
     var receiver = copied(statement.value.receiver)
     crash receiver

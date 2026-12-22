@@ -120,13 +120,14 @@ func answers_the_place(statement: Compiler.Statement): Boolean {
 }
 
 func compares_the_item(condition: Compiler.Value?): Boolean {
+    var language_names = Model.LanguageNames()
     fallback condition
     if condition.class == Values.MachineOperation {
         fallback condition.operator == 'equal'
         return is_the_item_and_a_name(condition.left, condition.right)
     }
     fallback condition.class == Values.Call
-    fallback condition.function.key() == "String.equals" and condition.arguments.count == 1
+    fallback condition.function.key() == "String.{language_names.equals_name}" and condition.arguments.count == 1
     var other = condition.arguments[0]
     return is_the_item_and_a_name(condition.receiver, other)
 }

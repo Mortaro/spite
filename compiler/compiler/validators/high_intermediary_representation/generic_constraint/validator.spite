@@ -2,6 +2,7 @@ func check_a_dictionary_key(
     context: HighIntermediaryRepresentation.Building.Context,
     key: Model.Type,
 ): Validators.Answer {
+    var language_names = Model.LanguageNames()
     var is_unkeyable = key.kind == 'union' or key.kind == 'shape' or key.kind == 'function'
     if is_unkeyable {
         var unkeyable_shown = context.shown(key)
@@ -14,7 +15,7 @@ func check_a_dictionary_key(
     fallback key.kind == 'object' and not key.is_nullable and key.name != "String"
     fallback context.has_a_class(key)
     var keyed = context.class_of(key)
-    var equals = keyed.function_named("equals")
+    var equals = keyed.function_named(language_names.equals_name)
     fallback equals and not equals.is_synthetic
     fallback not is_written_for_the_class(equals)
     var shown = context.shown(key)

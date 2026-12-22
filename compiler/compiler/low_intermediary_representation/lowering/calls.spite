@@ -187,6 +187,7 @@ func note_a_handed_call(callee: String) {
 }
 
 func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var statements = Statements(state)
@@ -220,16 +221,16 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if state.resumable_mode and lowering.is_resumable(called_key) {
         return working.waiting_call(call)
     }
-    if state.resumable_mode and called_key == "Program.sleep" {
+    if state.resumable_mode and called_key == "Program.{library_members.program_sleep}" {
         return working.waiting_sleep(call)
     }
     if state.makes_work and lowering.blocks(called_key) and not lowering.is_locked_here() {
         return working.helped(call)
     }
-    if state.makes_work and called_key == "Program.sleep" and not lowering.is_locked_here() {
+    if state.makes_work and called_key == "Program.{library_members.program_sleep}" and not lowering.is_locked_here() {
         return working.plain_sleep(call)
     }
-    if called_key == "Program.sleep" {
+    if called_key == "Program.{library_members.program_sleep}" {
         var slept = state.program.check_pointing.lowered_sleep(this, call)
         if slept {
             return slept
@@ -288,12 +289,13 @@ func sleep_answering_the_prompt(call: HighIntermediaryRepresentation.Values.Call
 
 # ../../../../documentation/concurrency.md#what-runs-at-once
 func sleep_milliseconds(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var duration_value = call.arguments[0]
     crash duration_value
     var duration_model = state.layout.program.class_named("Duration")
     crash duration_model
-    var total = duration_model.function_named("total")
+    var total = duration_model.function_named(library_members.duration_total)
     crash total
     var unit_parameter = total.parameters[0]
     crash unit_parameter
@@ -779,10 +781,11 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
 }
 
 func symbol_address(call: HighIntermediaryRepresentation.Values.ForeignCall, library: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var library_model = state.layout.program.class_named("DynamicLibrary")
     crash library_model
-    var handle_attribute = library_model.attribute_named("handle")
+    var handle_attribute = library_model.attribute_named(library_members.dynamic_library_handle)
     crash handle_attribute
     var handle_offset = state.layout.offset_of(handle_attribute)
     var handle = lowering.new_register()
@@ -922,10 +925,11 @@ func foreign_argument(argument: Compiler.Value): Integer {
 }
 
 func bytes_of_text(text: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var string_model = state.layout.program.class_named("String")
     crash string_model
-    var buffer_attribute = string_model.attribute_named("_buffer")
+    var buffer_attribute = string_model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()
@@ -945,10 +949,11 @@ func bytes_of_text(text: Integer): Integer {
 # ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists
 # ../../../documentation/optimizations.md#a-text-copied-for-a-foreign-call-lives-in-the-frame
 func terminated_text(text: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var string_model = state.layout.program.class_named("String")
     crash string_model
-    var length_attribute = string_model.attribute_named("_length")
+    var length_attribute = string_model.attribute_named(library_members.length)
     crash length_attribute
     var length_offset = state.layout.offset_of(length_attribute)
     var length = lowering.new_register()
@@ -1073,12 +1078,13 @@ func closes_a_cycle(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 }
 
 func holds_items(holder_model: Model.ClassModel): Boolean {
-    var reads_items = holder_model.function_named("_read_value")
+    var library_members = Symbols.LibraryMembers()
+    var reads_items = holder_model.function_named(library_members.list_read_value)
     if holder_model.bound_types.contains("$element_type") and reads_items {
         return true
     }
     fallback holder_model.bound_types.contains("$value_type")
-    var values = holder_model.attribute_named("_values")
+    var values = holder_model.attribute_named(library_members.dictionary_held_values)
     if values {
         return true
     }

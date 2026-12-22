@@ -203,6 +203,7 @@ func read_a_counted_local(
     condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     counted: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var internal_name = state.context.scope.internal_name_of(counted.name)
     fallback internal_name.class == String
@@ -234,7 +235,7 @@ func read_a_counted_local(
     fallback state.context.has_a_class(list_value.value_type) and not list_value.value_type.is_nullable
     var owner = state.context.class_of(list_value.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not holds_maybes(owner)
@@ -290,6 +291,7 @@ func read_a_counted_list(
     condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var statements = Statements(state)
     fallback not statements.holds_a_call(callee.target)
@@ -319,7 +321,7 @@ func read_a_counted_list(
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not holds_maybes(owner)

@@ -414,6 +414,7 @@ func walk_each(
     names: List<String>,
     filter: Model.FunctionModel?,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     values.temporary_count = values.temporary_count + 1
     var walk_count = values.temporary_count
@@ -435,7 +436,7 @@ func walk_each(
     }
     var listed = HighIntermediaryRepresentation.Values.LocalRead(listed_type, listed_name)
     var no_arguments = List<Compiler.Value>()
-    var counted = calls.method_call(listed, "get_count", no_arguments)
+    var counted = calls.method_call(listed, library_members.list_count, no_arguments)
     var position = HighIntermediaryRepresentation.Values.LocalRead(integer, position_name)
     var boolean = context.boolean()
     var unmatched = HighIntermediaryRepresentation.Values.MachineOperation(
@@ -468,6 +469,8 @@ func walk_one(
     walk_count: Integer,
     filter: Model.FunctionModel?,
 ) {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var operators = Operators(values.context, values)
     var literals = Literals(values.context, values)
@@ -482,7 +485,7 @@ func walk_one(
     } else {
         at_arguments.append(position)
     }
-    var read = calls.method_call(listed, "get_at", at_arguments)
+    var read = calls.method_call(listed, language_names.get_at_name, at_arguments)
     var item_type = read.value_type
     var item_name = context.scope.declare("walked_item_{walk_count}_{place}", item_type)
     add_a_declaration(item_name, item_type, read)
@@ -490,7 +493,7 @@ func walk_one(
     var present_type = item_type.present()
     var proven = HighIntermediaryRepresentation.Values.Conversion(present_type, 'proven', item, "")
     var item_model = context.class_of(present_type)
-    var name_attribute = item_model.attribute_named("_name")
+    var name_attribute = item_model.attribute_named(library_members.declaration_name)
     crash name_attribute
     var named = HighIntermediaryRepresentation.Values.AttributeRead(proven, name_attribute)
     var expected = values.described_text(name)

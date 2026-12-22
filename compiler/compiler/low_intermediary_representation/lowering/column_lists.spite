@@ -483,6 +483,7 @@ func load_a_column_value(element_key: String, attribute: Model.AttributeModel, o
 }
 
 func write_the_reserve(list_key: String) {
+    var library_members = Symbols.LibraryMembers()
     var owner = lowering.state.layout.program.class_named(list_key)
     crash owner
     var element_type = owner.bound_types["$element_type"]
@@ -522,7 +523,7 @@ func write_the_reserve(list_key: String) {
     var resizing = LowIntermediaryRepresentation.Instructions.Call(-1, "Buffer._reserve", passed, -1, false)
     lowering.emit(resizing)
     move_the_columns(owner, element_type.name, list, capacity, grown)
-    var capacity_attribute = owner.attribute_named("_capacity")
+    var capacity_attribute = owner.attribute_named(library_members.list_capacity)
     crash capacity_attribute
     var offset = lowering.state.layout.offset_of(capacity_attribute)
     var stored = LowIntermediaryRepresentation.Instructions.Store(

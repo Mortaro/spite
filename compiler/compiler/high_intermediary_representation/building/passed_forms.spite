@@ -11,6 +11,7 @@ func PassedForms(starting_context: Context, starting_values: Values) {
 }
 
 func sum_for(listing: Model.ClassModel, measure_type: Model.Type): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
     fallback measure_type.kind == 'function'
     var signature = measure_type.signature_or_empty()
     fallback signature.answer
@@ -21,9 +22,9 @@ func sum_for(listing: Model.ClassModel, measure_type: Model.Type): Model.Functio
     if known {
         return known
     }
-    var reader = listing.function_named("_read_value")
+    var reader = listing.function_named(library_members.list_read_value)
     fallback reader
-    var length = listing.attribute_named("_length")
+    var length = listing.attribute_named(library_members.length)
     fallback length
     var is_synthetic = true
     var made = Model.FunctionModel(
@@ -151,6 +152,7 @@ func walked_element_of(owner: Model.ClassModel): Model.Type? {
 
 # ../../../../documentation/collections.md#passing-a-function-for-each-element
 func map_for(listing: Model.ClassModel, function_type: Model.Type, with_index: Boolean): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
     fallback function_type.kind == 'function'
     var signature = function_type.signature_or_empty()
     fallback signature.answer
@@ -163,9 +165,9 @@ func map_for(listing: Model.ClassModel, function_type: Model.Type, with_index: B
     if listing.file.namespace == "Range" {
         return range_map_for(listing, function_type, answer_type, name, with_index)
     }
-    var reader = listing.function_named("_read_value")
+    var reader = listing.function_named(library_members.list_read_value)
     fallback reader
-    var length = listing.attribute_named("_length")
+    var length = listing.attribute_named(library_members.length)
     fallback length
     var collections = Collections(values.context, values)
     var calls = Calls(values.context, values)
@@ -223,7 +225,7 @@ func map_for(listing: Model.ClassModel, function_type: Model.Type, with_index: B
     var answered = HighIntermediaryRepresentation.Values.Function.ValueCall(function_read, given, answer_type)
     var appended_arguments = List<Compiler.Value>()
     appended_arguments.append(answered)
-    var appended = calls.method_call(mapped_read, "append", appended_arguments)
+    var appended = calls.method_call(mapped_read, library_members.list_append, appended_arguments)
     var append_evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
     loop_body.statements.append(append_evaluated)
     var one = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)
@@ -258,11 +260,12 @@ func range_map_for(
     name: String,
     with_index: Boolean,
 ): Model.FunctionModel? {
-    var reaching = range.function_named("_reaches")
+    var library_members = Symbols.LibraryMembers()
+    var reaching = range.function_named(library_members.range_reaches)
     fallback reaching
-    var from = range.attribute_named("from")
+    var from = range.attribute_named(library_members.range_from)
     fallback from
-    var step = range.attribute_named("step")
+    var step = range.attribute_named(library_members.range_step)
     fallback step
     var collections = Collections(values.context, values)
     var calls = Calls(values.context, values)
@@ -317,7 +320,7 @@ func range_map_for(
     var answered = HighIntermediaryRepresentation.Values.Function.ValueCall(function_read, given, answer_type)
     var appended_arguments = List<Compiler.Value>()
     appended_arguments.append(answered)
-    var appended = calls.method_call(mapped_read, "append", appended_arguments)
+    var appended = calls.method_call(mapped_read, library_members.list_append, appended_arguments)
     var append_evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
     loop_body.statements.append(append_evaluated)
     var stepper = HighIntermediaryRepresentation.Values.ThisRead(own_type)
@@ -352,6 +355,7 @@ func mapped_function_type(element: Model.Type, answer: Model.Type, with_index: B
 }
 
 func class_form(listing: Model.ClassModel, form: String, member: Model.Type): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
     var collections = Collections(values.context, values)
     var simple = member.name.replace(".", "_")
     var name = "_{form}_class_{simple}"
@@ -359,13 +363,13 @@ func class_form(listing: Model.ClassModel, form: String, member: Model.Type): Mo
     if known {
         return known
     }
-    var reader = listing.function_named("_read_value")
+    var reader = listing.function_named(library_members.list_read_value)
     fallback reader
-    var writer = listing.function_named("_write_value")
+    var writer = listing.function_named(library_members.list_write_value)
     fallback writer
-    var shrinker = listing.function_named("_shrink_to")
+    var shrinker = listing.function_named(library_members.list_shrink_to)
     fallback shrinker
-    var length = listing.attribute_named("_length")
+    var length = listing.attribute_named(library_members.length)
     fallback length
     context.need(reader)
     context.need(writer)
@@ -471,12 +475,13 @@ func gather_a_match(
     member: Model.Type,
     item_read: Compiler.Value,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     crash gathered
     var narrowed = HighIntermediaryRepresentation.Values.Conversion(member, 'present', item_read, "")
     var appended_arguments = List<Compiler.Value>()
     appended_arguments.append(narrowed)
-    var appended = calls.method_call(gathered, "append", appended_arguments)
+    var appended = calls.method_call(gathered, library_members.list_append, appended_arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
     matched.statements.append(evaluated)
 }

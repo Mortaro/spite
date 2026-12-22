@@ -11,6 +11,7 @@ func ListReads(starting_lowering: FunctionLowering) {
 }
 
 func is_a_tested_get(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback call.function.name == "get_at" and call.arguments.count == 1
     var is_listed = gets.is_the_library_list(call.function, "list.spite")
     if not is_listed {
@@ -24,7 +25,7 @@ func is_a_tested_get(call: HighIntermediaryRepresentation.Values.Call): Boolean 
     fallback owner
     var element = owner.bound_types["$element_type"]
     fallback element
-    fallback owner.attribute_named("_length")
+    fallback owner.attribute_named(library_members.length)
     return not element.is_nullable
 }
 
@@ -190,7 +191,8 @@ func address_of_item(
 }
 
 func load_the_length(owner: Model.ClassModel, list: Integer): Integer {
-    var length_attribute = owner.attribute_named("_length")
+    var library_members = Symbols.LibraryMembers()
+    var length_attribute = owner.attribute_named(library_members.length)
     crash length_attribute
     var offset = lowering.state.layout.offset_of(length_attribute)
     var length = lowering.new_register()
@@ -209,7 +211,8 @@ func load_the_length(owner: Model.ClassModel, list: Integer): Integer {
 }
 
 func item_address(owner: Model.ClassModel, list: Integer, at: Integer, element: Model.Type): Integer {
-    var buffer_attribute = owner.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var buffer_attribute = owner.attribute_named(library_members.buffer)
     crash buffer_attribute
     var offset = lowering.state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()

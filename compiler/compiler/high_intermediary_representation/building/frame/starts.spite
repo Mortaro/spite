@@ -348,12 +348,13 @@ func note_a_loop(body: HighIntermediaryRepresentation.Statements.Block) {
 }
 
 func block_sleeps(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var found_calls = mentions()
     found_calls.gather_block(block)
     var index = 0
     while index < found_calls.calls.count {
         var call = found_calls.calls[index]
-        if call.function.key() == "Program.sleep" or sleeps_through(call) {
+        if call.function.key() == "Program.{library_members.program_sleep}" or sleeps_through(call) {
             return true
         }
         index = index + 1
@@ -396,6 +397,7 @@ func settle_the_functions_reached_from(first_key: String) {
 }
 
 func note_the_calls_of(key: String) {
+    var library_members = Symbols.LibraryMembers()
     var callees = List<String>()
     var high = bodies[key]
     if high {
@@ -405,7 +407,7 @@ func note_the_calls_of(key: String) {
         while index < found_calls.calls.count {
             var call = found_calls.calls[index]
             var called = call.function.key()
-            if called == "Program.sleep" {
+            if called == "Program.{library_members.program_sleep}" {
                 sleeping_functions[key] = true
             } else if is_an_own_call(call) {
                 callees.append(called)

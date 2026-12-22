@@ -305,11 +305,12 @@ func write_the_work() {
 
 # ../../../../documentation/repl.md#the-wire-protocol
 func reads_the_live_memory(): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
-        if key == "Program.live_allocations" or key == "Program.live_bytes" {
+        if key == "Program.{library_members.program_live_allocations}" or key == "Program.{library_members.program_live_bytes}" {
             return true
         }
         index = index + 1
@@ -1302,6 +1303,7 @@ func note_the_program_thread(lowering: FunctionLowering) {
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func frees_cycles_at_the_end(): Boolean {
+    var language_names = Model.LanguageNames()
     if program.header.frees_every_cycle_at_the_end() or program.settings.frees_every_cycle_at_the_end {
         return true
     }
@@ -1311,7 +1313,7 @@ func frees_cycles_at_the_end(): Boolean {
         var key = keys[index]
         var class_model = layout.program.class_named(key)
         if class_model {
-            var dropping = class_model.function_named("drop")
+            var dropping = class_model.function_named(language_names.drop_name)
             if dropping {
                 return true
             }

@@ -215,6 +215,7 @@ func missing_words_of(shown: String): String {
 }
 
 func lower_symbol_from_text(read: HighIntermediaryRepresentation.Values.EnumFromText): Lowered {
+    var language_names = Model.LanguageNames()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var values = Values(state)
@@ -234,7 +235,7 @@ func lower_symbol_from_text(read: HighIntermediaryRepresentation.Values.EnumFrom
         arguments.append(text.value)
         arguments.append(lowered_name.value)
         var matches = lowering.new_register()
-        var compared = LowIntermediaryRepresentation.Instructions.Call(matches, "String.equals", arguments, -1, false)
+        var compared = LowIntermediaryRepresentation.Instructions.Call(matches, "String.{language_names.equals_name}", arguments, -1, false)
         lowering.emit(compared)
         var answering = lowering.new_block()
         var next = lowering.new_block()
@@ -256,6 +257,7 @@ func lower_symbol_from_text(read: HighIntermediaryRepresentation.Values.EnumFrom
 }
 
 func lower_enum_from_text(read: HighIntermediaryRepresentation.Values.EnumFromText): Lowered {
+    var language_names = Model.LanguageNames()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var values = Values(state)
@@ -283,7 +285,7 @@ func lower_enum_from_text(read: HighIntermediaryRepresentation.Values.EnumFromTe
         arguments.append(text.value)
         arguments.append(lowered_name.value)
         var matches = lowering.new_register()
-        var compared = LowIntermediaryRepresentation.Instructions.Call(matches, "String.equals", arguments, -1, false)
+        var compared = LowIntermediaryRepresentation.Instructions.Call(matches, "String.{language_names.equals_name}", arguments, -1, false)
         lowering.emit(compared)
         counting.release(lowered_name.value)
         var answering = lowering.new_block()
@@ -803,8 +805,9 @@ func compare_a_held_class(
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func held_equals_key(filler: Model.Type): String {
+    var language_names = Model.LanguageNames()
     if filler.is_a_walked_name {
-        return "String.equals"
+        return "String.{language_names.equals_name}"
     }
     var model = state.layout.program.class_named(filler.name)
     var is_compared_by_its_equals = filler.kind == 'object' or filler.kind == 'scalar'

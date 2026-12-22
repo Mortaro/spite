@@ -40,11 +40,12 @@ func can_queue(function: Model.FunctionModel): Boolean {
 }
 
 func finds_what_it_needs(class_key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     crash program.context
     var list_owner = program.context.program.class_named(class_key)
     fallback list_owner
     fallback list_owner.bound_types["$element_type"]
-    fallback list_owner.attribute_named("_length")
+    fallback list_owner.attribute_named(library_members.length)
     var index = 0
     while index < used_names.count {
         var name = used_names[index]
@@ -74,13 +75,14 @@ func is_built(key: String): Boolean {
 
 # ../../../documentation/optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts
 func queued_function_of(plain: Model.FunctionModel): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     crash program.context
     integer = program.context.scalar_type("Integer")
     boolean = program.context.scalar_type("Boolean")
     var list_owner = program.context.program.class_named(plain.owner)
     crash list_owner
     owner = list_owner
-    var length = owner.attribute_named("_length")
+    var length = owner.attribute_named(library_members.length)
     crash length
     length_attribute = length
     reading = list_function("_read_value")

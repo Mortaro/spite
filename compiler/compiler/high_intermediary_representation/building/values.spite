@@ -378,16 +378,17 @@ func constants_of(number: Model.ClassModel): String {
 }
 
 func has_its_own_class(target: Compiler.Value): Boolean {
+    var language_names = Model.LanguageNames()
     if target.value_type.kind == 'union' and not target.value_type.is_nullable {
         return every_member_reads_its_class(target.value_type)
     }
     fallback context.has_a_class(target.value_type)
     fallback not came_in_for_a_type(target.value_type)
     var owner = context.class_of(target.value_type)
-    if owner.attribute_named("class") {
+    if owner.attribute_named(language_names.class_member) {
         return true
     }
-    if owner.function_named("get_class") {
+    if owner.function_named(language_names.class_getter) {
         return true
     }
     return false
@@ -405,13 +406,14 @@ func present_class_of(value: Compiler.Value): Model.ClassModel {
 }
 
 func need_the_scheduler(handle_type: Model.Type) {
+    var library_members = Symbols.LibraryMembers()
     fallback handle_type.kind == 'handle'
     context.makes_work = true
     var found = context.resolver.state.symbols.find("Spite.Fault", "")
     fallback found
     var fault = context.resolver.monomorphiser.class_model_named("Spite.Fault")
     crash fault
-    var walking = fault.function_named("frames")
+    var walking = fault.function_named(library_members.fault_frames)
     crash walking
     context.need(walking)
 }
@@ -1099,6 +1101,7 @@ func stands_for_a_type(present: Model.Type, given: Model.Type, wanted: Model.Typ
 }
 
 func every_member_reads_its_class(union_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, this)
     var united = fitting.union_model_of(union_type)
     var index = 0
@@ -1106,7 +1109,7 @@ func every_member_reads_its_class(union_type: Model.Type): Boolean {
         var held = united.members[index]
         fallback context.has_a_class(held)
         var model = context.class_of(held)
-        fallback model.attribute_named("class") or model.function_named("get_class")
+        fallback model.attribute_named(language_names.class_member) or model.function_named(language_names.class_getter)
         index = index + 1
     }
     return true

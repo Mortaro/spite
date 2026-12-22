@@ -884,6 +884,7 @@ func converts_without_a_call(conversion: HighIntermediaryRepresentation.Values.C
 }
 
 func present_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var calls = Calls(context, values)
     var boolean = context.boolean()
     give_equals(left.value_type)
@@ -900,7 +901,7 @@ func present_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value 
     }
     var arguments = List<Compiler.Value>()
     arguments.append(right)
-    return calls.method_call(left, "equals", arguments)
+    return calls.method_call(left, language_names.equals_name, arguments)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
@@ -943,11 +944,12 @@ func give_equals(compared: Model.Type) {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func folded_equals(left: Compiler.Value, right: Compiler.Value): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var left_type = left.value_type
     fallback left_type.kind == 'object' and not left_type.is_nullable
     fallback context.has_a_class(left_type)
     var model = context.class_of(left_type)
-    var equals = model.function_named("equals")
+    var equals = model.function_named(language_names.equals_name)
     fallback equals and equals.is_synthetic
     fallback right.value_type.is_the_same_as(left_type)
     if is_the_same_read(left, right) {
@@ -989,8 +991,9 @@ func holds_nothing_compared(model: Model.ClassModel): Boolean {
 
 # ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
 func type_equals_takes(left_type: Model.Type): Model.Type {
+    var language_names = Model.LanguageNames()
     var owner = context.class_of(left_type)
-    var equals = owner.function_named("equals")
+    var equals = owner.function_named(language_names.equals_name)
     if not equals {
         return left_type
     }
@@ -1344,16 +1347,18 @@ func union_compares_identity(union_type: Model.Type): Boolean {
 }
 
 func class_compares_identity(left_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var model = context.class_of(left_type)
-    var equals = model.function_named("equals")
+    var equals = model.function_named(language_names.equals_name)
     fallback not equals or not equals.is_synthetic
     return declares_no_equals(left_type)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func declares_no_equals(left_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var model = context.class_of(left_type)
-    var equals = model.function_named("equals")
+    var equals = model.function_named(language_names.equals_name)
     if not equals or equals.is_synthetic {
         return true
     }
@@ -1371,10 +1376,11 @@ func is_a_decimal(value_type: Model.Type): Boolean {
 
 # ../../../../documentation/values_and_types.md#maths-functions
 func decimal_remainder(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var arguments = List<Compiler.Value>()
     arguments.append(right)
-    return calls.method_call(left, "remainder", arguments)
+    return calls.method_call(left, library_members.double_remainder, arguments)
 }
 
 func operator_function_name(operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator): String {
@@ -1660,12 +1666,13 @@ func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.
 }
 
 func declares_its_class(of_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var present = of_type.present()
     fallback context.has_a_class(present)
     fallback not values.came_in_for_a_type(present)
     var model = context.class_of(present)
-    var getter = model.function_named("get_class")
-    var attribute = model.attribute_named("class")
+    var getter = model.function_named(language_names.class_getter)
+    var attribute = model.attribute_named(language_names.class_member)
     return getter or attribute
 }
 
@@ -2116,6 +2123,7 @@ func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, e
 
 # ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func negation_of(operand: Compiler.Value): String {
+    var language_names = Model.LanguageNames()
     var negated = "get_negated"
     if not context.has_a_class(operand.value_type) {
         return negated
@@ -2124,7 +2132,7 @@ func negation_of(operand: Compiler.Value): String {
     if model.function_named(negated) {
         return negated
     }
-    var verb = model.function_named("negate")
+    var verb = model.function_named(language_names.negate_name)
     if verb and verb.parameters.is_empty {
         return "negate"
     }

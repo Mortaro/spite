@@ -348,6 +348,7 @@ func shared_empty_room(): Integer {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
     fallback not made.constructor and made.arguments.is_empty
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
@@ -355,7 +356,7 @@ func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepres
     fallback owner and owner.bound_types["$element_type"]
     var written = owner.file.path.replace("\\", "/")
     fallback written.ends_with("/common/spite/list.spite")
-    var buffer = owner.attribute_named("_buffer")
+    var buffer = owner.attribute_named(library_members.buffer)
     fallback buffer and state.layout.has_a_slot(buffer)
     return owner.declared_attributes.all(holds_only_a_number_or_its_room)
 }
@@ -366,12 +367,13 @@ func holds_only_a_number_or_its_room(attribute: Model.AttributeModel): Boolean {
 }
 
 func list_with_the_shared_room(class_key: String): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var object = make_object_with(class_key, "")
     var shared = shared_empty_room()
     var owner = state.layout.program.class_named(class_key)
     crash owner
-    var buffer = owner.attribute_named("_buffer")
+    var buffer = owner.attribute_named(library_members.buffer)
     crash buffer
     var offset = state.layout.offset_of(buffer)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, shared, 'bits_64', "", false)
@@ -904,6 +906,7 @@ func lower_presence_test(test: HighIntermediaryRepresentation.Values.PresenceTes
 }
 
 func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Lowered {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var made = lowering.lower_value(room.made)
@@ -915,7 +918,7 @@ func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): 
     lowering.emit(stored)
     var buffer_model = state.layout.program.class_named("Buffer")
     crash buffer_model
-    var count_attribute = buffer_model.attribute_named("filled_bytes")
+    var count_attribute = buffer_model.attribute_named(library_members.buffer_filled_bytes)
     crash count_attribute
     var count_offset = state.layout.offset_of(count_attribute)
     var counted = lowering.constant(room.width)

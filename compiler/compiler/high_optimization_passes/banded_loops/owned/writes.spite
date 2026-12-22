@@ -160,9 +160,10 @@ func give_up_on_a_read_element_a_pass_writes() {
 
 # ../../../../documentation/proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
 func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
+    var language_names = Model.LanguageNames()
     var model = high.model.class_named(own_class)
     crash model
-    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named("drop") {
+    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named(language_names.drop_name) {
         give_up("it writes its own `{model.shown}`, whose objects are not plain to copy")
         return
     }
@@ -197,12 +198,13 @@ func drops_with_work(name: String): Boolean {
 }
 
 func may_run_a_drop(of_type: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     if of_type.kind == 'function' or of_type.kind == 'shape' {
         return true
     }
     if of_type.kind == 'object' {
         var model = high.model.class_named(of_type.name)
-        if not model or model.function_named("drop") {
+        if not model or model.function_named(language_names.drop_name) {
             return true
         }
     }
@@ -1192,13 +1194,14 @@ func note_a_singleton_read(class_key: String) {
 }
 
 func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
+    var language_names = Model.LanguageNames()
     if of_type.kind == 'function' or of_type.kind == 'shape' {
         return true
     }
     if of_type.kind == 'object' and not seen.contains(of_type.name) {
         seen.append(of_type.name)
         var model = high.model.class_named(of_type.name)
-        if not model or model.function_named("drop") {
+        if not model or model.function_named(language_names.drop_name) {
             return true
         }
         var index = 0

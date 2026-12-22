@@ -909,11 +909,13 @@ func inline_offset(): Integer {
 }
 
 func holds_texts_whole(): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    var language_names = Model.LanguageNames()
     fallback not is_back_held("String") and not is_back_held("Buffer")
     var owner = program.class_named("String")
     var buffer_model = program.class_named("Buffer")
     fallback owner and buffer_model
-    fallback not owner.function_named("drop") and not buffer_model.function_named("drop")
+    fallback not owner.function_named(language_names.drop_name) and not buffer_model.function_named(language_names.drop_name)
     var index = 0
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
@@ -921,23 +923,25 @@ func holds_texts_whole(): Boolean {
         fallback is_kept or not offsets.contains("String.{attribute.name}")
         index = index + 1
     }
-    var has_both = offsets.contains("String._buffer") and offsets.contains("String._length")
-    fallback has_both and offsets.contains("Buffer.filled_bytes")
+    var has_both = offsets.contains("String.{library_members.buffer}") and offsets.contains("String.{library_members.length}")
+    fallback has_both and offsets.contains("Buffer.{library_members.buffer_filled_bytes}")
     var flag = text_flag_offset()
-    var buffer_at = offsets["String._buffer"]
+    var buffer_at = offsets["String.{library_members.buffer}"]
     crash buffer_at.class == Integer
     var apart = flag + 1 <= buffer_at or flag >= buffer_at + 8
     return apart and flag + 1 <= size_of("String")
 }
 
 func text_flag_offset(): Integer {
-    var length_at = offsets["String._length"]
+    var library_members = Symbols.LibraryMembers()
+    var length_at = offsets["String.{library_members.length}"]
     crash length_at.class == Integer
     return length_at + 4
 }
 
 func embedded_flag_offset(): Integer {
-    var count_at = offsets["Buffer.filled_bytes"]
+    var library_members = Symbols.LibraryMembers()
+    var count_at = offsets["Buffer.{library_members.buffer_filled_bytes}"]
     crash count_at.class == Integer
     return count_at + 4
 }

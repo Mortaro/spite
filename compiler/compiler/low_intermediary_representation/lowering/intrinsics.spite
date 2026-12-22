@@ -29,6 +29,7 @@ func Intrinsics(starting_lowering: FunctionLowering) {
 }
 
 func lowered(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
     var preloaded = PreloadedFiles(lowering)
     if preloaded.is_one(key) {
@@ -36,11 +37,11 @@ func lowered(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     }
     if key == "Buffer._resize_room" {
         return resize_room(call)
-    } else if key == "Buffer._use_foreign_storage" {
+    } else if key == "Buffer.{library_members.buffer_use_foreign_storage}" {
         return use_foreign_storage(call)
-    } else if key == "DynamicLibrary._open_library" {
+    } else if key == "DynamicLibrary.{library_members.dynamic_library_open}" {
         return open_library(call)
-    } else if key == "DynamicLibrary._close_library" {
+    } else if key == "DynamicLibrary.{library_members.dynamic_library_close}" {
         return close_library(call)
     } else {
         return typed_access(call, key)
@@ -974,9 +975,10 @@ func store_a_count(name: String, buffer: Integer, size: Integer) {
 
 # ../../../../documentation/foreign_libraries.md#memory-c-hands-out
 func is_over_foreign_memory(buffer: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
     var owner = lowering.state.layout.program.class_named("Buffer")
     crash owner
-    var attribute = owner.attribute_named("_is_foreign")
+    var attribute = owner.attribute_named(library_members.buffer_is_foreign)
     crash attribute
     var flag_offset = lowering.state.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
@@ -988,7 +990,8 @@ func is_over_foreign_memory(buffer: Integer): Integer {
 }
 
 func stop_growing_foreign_memory(buffer: Integer) {
-    fallback lowering.state.layout.has_slot_named("Buffer._is_foreign")
+    var library_members = Symbols.LibraryMembers()
+    fallback lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_is_foreign}")
     var is_foreign = is_over_foreign_memory(buffer)
     var stopping = lowering.new_block()
     var growing = lowering.new_block()
@@ -1217,13 +1220,14 @@ func slot_size_of(list_key: String, element: Model.Type): Integer {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var library_members = Symbols.LibraryMembers()
     if not lowering.state.program.settings.shares_the_empty_room {
         return lowering.single(-1)
     }
     var list = lowering.lower_value(call.receiver)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
     crash owner
-    var buffer_attribute = owner.attribute_named("_buffer")
+    var buffer_attribute = owner.attribute_named(library_members.buffer)
     crash buffer_attribute
     var offset = lowering.state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()
@@ -1270,11 +1274,12 @@ func item_size(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 func item_address(call: HighIntermediaryRepresentation.Values.Call, element: Model.Type): Integer {
+    var library_members = Symbols.LibraryMembers()
     var list = lowering.lower_value(call.receiver)
     var at = argument(call, 0)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
     crash owner
-    var buffer_attribute = owner.attribute_named("_buffer")
+    var buffer_attribute = owner.attribute_named(library_members.buffer)
     crash buffer_attribute
     var offset = lowering.state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()

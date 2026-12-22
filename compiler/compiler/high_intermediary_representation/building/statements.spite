@@ -930,11 +930,12 @@ func stop_a_refilled_argument(
     position: Compiler.Value,
     line: Integer,
 ) {
+    var language_names = Model.LanguageNames()
     fallback object.class == HighIntermediaryRepresentation.Values.Call
     fallback object.function.name == "get_arguments" and object.function.owner == "Spite.Call"
     fallback position.class == HighIntermediaryRepresentation.Values.TextConstant
     var owner = state.values.present_class_of(object)
-    var containing = owner.function_named("contains")
+    var containing = owner.function_named(language_names.contains_name)
     crash containing
     state.context.need(containing)
     var asked = List<Compiler.Value>()
@@ -1700,6 +1701,7 @@ func read_an_empty_question(asked: Compiler.Expression) {
 }
 
 func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
     fallback not holds_a_call(callee.target)
@@ -1707,7 +1709,7 @@ func read_an_empty_member(callee: AbstractSyntaxTree.Shapes.Expressions.MemberEx
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not loops.holds_maybes(owner)
@@ -1730,6 +1732,7 @@ func read_a_counted_member(
     counted: Compiler.Expression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(state.values.context, state.values)
     var loops = Loops(state)
     fallback not holds_a_call(callee.target)
@@ -1753,7 +1756,7 @@ func read_a_counted_member(
     fallback state.context.has_a_class(listed.value_type) and not listed.value_type.is_nullable
     var owner = state.context.class_of(listed.value_type)
     fallback collections.is_a_counted_collection(owner)
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     fallback not loops.holds_maybes(owner)

@@ -198,10 +198,11 @@ func is_a_list(answer: Model.Type): Boolean {
 
 # ../../../../../documentation/reflection.md#a-list-of-the-class-compared
 func holds_what_fits(declared: Model.Type, fitting: Fitting): Boolean {
+    var language_names = Model.LanguageNames()
     fallback context.has_a_class(declared)
     var model = context.class_of(declared)
     fallback model.key.starts_with("List_of_")
-    var reader = model.function_named("get_at")
+    var reader = model.function_named(language_names.get_at_name)
     fallback reader and reader.answer
     var item = reader.answer.present()
     return fitting.fits_the_needed_type(compared_type, item)
@@ -234,12 +235,13 @@ func indexed_type_of(
     indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     proven: Dictionary<String, Model.Type>,
 ): Model.Type? {
+    var language_names = Model.LanguageNames()
     var target = indexed.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var held = proven[target.name]
     fallback held and context.has_a_class(held)
     var model = context.class_of(held)
-    var reader = model.function_named("get_at")
+    var reader = model.function_named(language_names.get_at_name)
     fallback reader
     return reader.answer
 }

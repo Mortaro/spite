@@ -61,11 +61,12 @@ func takes_the_reflection(expected: Model.Type?, reflected: String): Boolean {
 
 # ../../../../documentation/metaprogramming.md#walking-a-types-members
 func attributes_of_a_type(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     fallback member.name == "attributes"
     var described = types_as_values.type_named_as_a_value(member.target)
     fallback described
     var model = context.class_of(described.value_type)
-    var getter = model.function_named("get_attributes")
+    var getter = model.function_named(language_names.attributes_getter)
     crash getter
     var printer = Printers.Spite.ExpressionPrinter(member)
     var path = printer.text()
@@ -910,6 +911,7 @@ func read_through_the_declaration(function: Model.FunctionModel, asked: String):
 
 # ../../../../documentation/reflection.md#reaching-a-reflection-object
 func member_declaration(class_key: String, listing: String, name: String): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var calls = Calls(context, values)
     var reflection = Reflection(context, values)
     var described = reflection.class_objects.class_object(class_key)
@@ -918,7 +920,7 @@ func member_declaration(class_key: String, listing: String, name: String): Compi
     var named = values.described_text(name)
     var keys = List<Compiler.Value>()
     keys.append(named)
-    var found = calls.method_call(listed, "get_at", keys)
+    var found = calls.method_call(listed, language_names.get_at_name, keys)
     var present_type = found.value_type.present()
     return HighIntermediaryRepresentation.Values.Conversion(
         present_type,
@@ -1099,6 +1101,7 @@ func generic_enum_values(member: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 }
 
 func reflected_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var class_path = values.class_path_of(member.target)
     fallback not class_path.is_empty
@@ -1115,7 +1118,7 @@ func reflected_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpres
     if written == names.empty and member.name == "members" and type_arguments.is_empty {
         var described = reflection.class_objects.language_union_object(written)
         var no_arguments = List<Compiler.Value>()
-        return calls.method_call(described, "get_members", no_arguments)
+        return calls.method_call(described, library_members.union_members, no_arguments)
     }
     if member.name == "size" {
         var sized = shape_size_of(class_path, type_arguments)

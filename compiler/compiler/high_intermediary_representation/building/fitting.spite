@@ -420,7 +420,7 @@ func text_read_into_an_enum(value: Compiler.Value, wanted: Model.Type): Compiler
     var enumeration = values.enum_model_of(wanted)
     literals.need_text_constants()
     var string_model = context.class_of(value.value_type)
-    var equals = string_model.function_named("equals")
+    var equals = string_model.function_named(language_names.equals_name)
     crash equals
     context.need(equals)
     return HighIntermediaryRepresentation.Values.EnumFromText(wanted, enumeration, value)
@@ -462,14 +462,15 @@ func receiver_of_a_function(given: Compiler.Value): Compiler.Value? {
 }
 
 func reflected_function(described: Model.FunctionModel): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var literals = Literals(context, values)
     var calls = Calls(context, values)
     var reflection = Reflection(context, values)
     var class_value = reflection.class_objects.class_object(described.owner)
     var no_arguments = List<Compiler.Value>()
-    var functions = calls.method_call(class_value, "get_functions", no_arguments)
+    var functions = calls.method_call(class_value, library_members.class_functions, no_arguments)
     var listing = values.present_class_of(functions)
-    var finder = listing.function_named("get_at")
+    var finder = listing.function_named(language_names.get_at_name)
     crash finder
     context.need(finder)
     literals.need_text_constants()
@@ -652,6 +653,7 @@ func fill_with_the_members(given: Model.Type, wanted: Model.Type) {
 }
 
 func fits_as_an_enum(shape: Model.ShapeModel, shown: String) {
+    var library_members = Symbols.LibraryMembers()
     var literals = Literals(context, values)
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var index = 0
@@ -666,7 +668,7 @@ func fits_as_an_enum(shape: Model.ShapeModel, shown: String) {
     literals.need_text_constants()
     var text_type = context.text()
     var text_model = context.class_of(text_type)
-    var joining = text_model.function_named("sum")
+    var joining = text_model.function_named(library_members.string_sum)
     crash joining
     context.need(joining)
 }
