@@ -298,6 +298,13 @@ What the compiler fixes for you, and what it leaves as an error:
   and a path that spells the folder a class is in becomes the plain name
   ([packages.md](packages.md#a-class-of-its-own-folder-is-named-plainly)).
 
+### A saved file holds what its author wrote
+
+A fix changes the lines its `fixed:` line names, and nothing else. What the compiler works out for itself while it
+builds stays with the compiler: `var node = TreeNode(this)` stays as written although the node is a
+`TreeNode<Spite.Tree.Placed>`, and `if next.name { }` stays as written although the check asks for `next` first.
+Messages quote the code of the file too.
+
 ## Names
 
 A name with one right spelling is renamed for you ([above](#the-compiler-fixes-what-has-one-fix)): a local or a
