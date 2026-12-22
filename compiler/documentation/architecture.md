@@ -807,6 +807,19 @@ A plan that swaps code chooses `Slotted` and `OwnSlots`, a held development buil
 the same plain translation, mortaro/spite#946), and every other plan `Direct` and `Registers`, which write the bytes
 a release build wrote before.
 
+### A thread reserves the stack its frames need
+
+A `ValueAllocation` also says how much stack a thread reserves (`reserved_stack`, D4530, mortaro/spite#1179): 64 MiB
+where values live in registers, and 1 GiB where each has its own slot, whose frames were measured up to a hundred
+times as big (17 KB for a function of 300 values, which reached 3,800 calls deep in 64 MiB). Reserved stack is address
+space: a page takes memory once the thread touches it.
+
+A Windows executable names the number in its header (`SizeOfStackReserve`), which the first thread and every thread
+started with no size of its own get, a foreign library's too. A Linux build maps it for each thread it starts
+([below](#the-linux-target)). The first thread's stack is the kernel's, which keeps only 128 MiB free under it, so a
+build that reserves more maps the first thread a region like the others' and moves to it before the entry runs; where
+the system refuses the region the thread stays on the kernel's stack.
+
 ### The allocator keeps its blocks plainly or walkably
 
 The small-block allocator each target writes (`small_blocks.spite`) keeps its chunks and large blocks through a
@@ -890,7 +903,7 @@ on Linux too, and `fs` is left to the C library (D4849). The start routine
 `arch_prctl(ARCH_SET_GS)`: its identity at `0x48`, the thread slots from `0x1480`, where Windows keeps them) and
 leaves with what the entry answers.
 Before that it raises its own stack limit (`RLIMIT_STACK`, read with `getrlimit` and written with `setrlimit`) to the
-64 MiB a Windows build reserves for every thread and a Linux build maps for each thread it starts, never above the
+64 MiB a release build [reserves for every thread](#a-thread-reserves-the-stack-its-frames-need), never above the
 hard limit and never lowering a higher one: the first thread's stack grows to the limit as it is used, so a deep
 expression needs the same room on both systems, not the 8 MiB a shell usually gives (#918).
 A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
@@ -933,7 +946,7 @@ primitives it is made of are low instructions (D4432): `StartThread`, `JoinThrea
 `ThreadPrimitive` (`lock`, `unlock`, `wait_on_condition`, `wake_one_on_condition`, `wake_all_on_condition`,
 `let_the_thread_go`, `clock_ticks`, `clock_frequency`, `processor_count` and `pause`). Each target gives them its
 system's form (Windows' `windows_x64/system_names.spite` names its kernel32 functions). On Linux they are system routines: `CreateThread` maps one region per thread (a guard
-page, a 64 MiB stack as a Windows build reserves, a 256 KiB signal stack and the thread's 8 KiB block, its record at
+page, the stack [each build reserves](#a-thread-reserves-the-stack-its-frames-need), a 256 KiB signal stack and the thread's 8 KiB block, its record at
 `0x1F00`) and starts it with `clone` (`CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|
 CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID`): the new thread's `fs` is zero, for the C library's state
 to come, and it puts its block in `gs` itself, keeps its identity at `0x48`, sets its signal stack, calls the entry

@@ -928,29 +928,8 @@ func listen_for_faults(lowering: FunctionLowering) {
         0,
     )
     lowering.emit(filtered)
-    var room = Buffer()
-    room.append(0)
-    room.append(0)
-    room.append(1)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    var label = lowering.state.data_label(room)
-    var guarantee = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(guarantee, label)
-    lowering.emit(addressed)
-    var guaranteeing = List<Integer>()
-    guaranteeing.append(guarantee)
-    var guaranteed = LowIntermediaryRepresentation.Instructions.ImportCall(
-        -1,
-        "SetThreadStackGuarantee",
-        guaranteeing,
-        "",
-        0,
-    )
-    lowering.emit(guaranteed)
+    var guarding = MachineWriting(lowering)
+    guarding.keep_room_for_a_report()
 }
 
 # ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
