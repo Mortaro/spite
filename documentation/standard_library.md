@@ -517,6 +517,18 @@ so the choices the umask made stay; setting it `false` takes execute away; it re
 On Windows a file runs by its ending, so it reads `false` and setting it does nothing. The compiler writes each
 executable and hot-reload library with `write_buffer` and then sets `is_executable = true`.
 
+### A write that is refused changes nothing
+
+`write_string(text)` and `write_buffer(buffer)` replace the whole content: a shorter text leaves nothing of the longer
+one behind. The file is not emptied when it is opened, so a write the system refuses answers `false` and leaves the
+old content whole. That holds for a file another program keeps locked ([below](#lock-a-file)), an empty text included,
+and for a disk without room: a longer text reserves its room before the first old byte is written over.
+
+The file stays the same file: its permissions, its links and whoever watches it see one changed file, not a new one.
+So a write that is stopped halfway, by a power cut or a failing disk, can leave part of each content behind, and
+another program that reads during the write can see that too. A disk that compresses files, or copies a block before it
+writes over it (Btrfs, ZFS), can still run out of room while old bytes are written over.
+
 ### Lock a file
 
 `file.lock()` waits until no other process holds a lock on the file, and answers a `LockedFile` you hold until you
@@ -525,6 +537,12 @@ let go by `unlock()`, when the last reference to the `LockedFile` goes (a functi
 without keeping it has let it go), and when the program ends or crashes, so it is never left held. `lock()` creates
 the file empty when it is missing, and answers `null` when the path cannot be opened or the system refuses the lock.
 There is nothing to write for the operating system: the same call works on Windows, Linux and macOS.
+
+What a lock does to a program that does not ask for it differs. Windows keeps everyone else out of a locked file, and
+every other `File` of the program that holds the lock too: until `unlock()`, `read_as_string()` answers `null` and the
+writes answer `false`. On Linux and macOS a lock only makes other calls of `lock()` wait; reads and writes go through.
+So lock a file beside the one you share, such as `scores.lock` for `scores.txt`, and never read or write the locked
+file itself: then a program does the same on every system.
 
 ### Rename or move a file or folder
 

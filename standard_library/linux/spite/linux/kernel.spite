@@ -58,6 +58,14 @@ func Kernel() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["cut_file"] = DynamicLibrary.FunctionDeclaration(
+        "ftruncate",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["directory_entries"] = DynamicLibrary.FunctionDeclaration(
         "getdents64",
         [
@@ -563,6 +571,13 @@ func control(file: Integer, request: Long, argument: Buffer): Integer {
     call.arguments["file"] = file
     call.arguments["request"] = request
     call.arguments["argument"] = argument
+    return call.call()
+}
+
+func _cut_file(file: Integer, size: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["cut_file"])
+    call.arguments["file"] = file
+    call.arguments["size"] = size
     return call.call()
 }
 

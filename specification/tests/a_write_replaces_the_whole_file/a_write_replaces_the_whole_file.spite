@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var file = File(".spite/a_write_replaces_the_whole_file.txt")
+
+var _large_text_lines = 40_000
+
+# ../../../documentation/standard_library.md#a-write-that-is-refused-changes-nothing
+func AWriteReplacesTheWholeFile() {
+    if file.exists() {
+        crash file.remove()
+    }
+    replace("a new file", "the first text")
+    replace("a shorter text", "short")
+    replace("a longer text", "a text that is longer than both before it")
+    replace("an empty text", "")
+    replace("an empty text again", "")
+    replace("a text after an empty one", "back")
+    var lines = List<String>()
+    var index = 0
+    while index < _large_text_lines {
+        lines.append("line {index}")
+        index = index + 1
+    }
+    var large = lines.join("\n")
+    replace("a large text", large)
+    replace("a small text after a large one", "small")
+    crash file.append_string(" and more")
+    var appended = file.read_as_string()
+    crash appended.class == String
+    console.print("appended", appended)
+    var bytes: Buffer = "bytes"
+    crash file.write_buffer(bytes)
+    var no_bytes = Buffer()
+    var held = file.read_as_string()
+    crash held.class == String
+    console.print("fewer bytes", held)
+    crash file.write_buffer(no_bytes)
+    var left = file.byte_count()
+    crash left.class == Long
+    console.print("no bytes leave", left)
+    write_again("the same text written again moves the file's time", "same")
+    write_again("an empty text written again moves it too", "")
+    crash file.remove()
+}
+
+func write_again(name: String, text: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    crash file.write_string(text)
+    var before = file.last_written()
+    program.sleep(fifty_milliseconds)
+    crash file.write_string(text)
+    var after = file.last_written()
+    crash before and after
+    console.print(name, before < after)
+}
+
+func replace(name: String, text: String) {
+    var written = file.write_string(text)
+    var found = file.read_as_string()
+    crash found.class == String
+    var length = found.length
+    var is_whole = found == text
+    console.print(name, written, is_whole, length)
+}
