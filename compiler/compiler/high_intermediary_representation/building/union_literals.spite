@@ -26,29 +26,22 @@ func braces_member(literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLite
     var collections = Collections(context, values)
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(place)
+    var has_keys = collections.is_written_with_keys(literal)
+    var may_be_a_dictionary = has_keys or literal.pairs.is_empty
     var likely = List<Model.Type>()
-    if literal.pairs.is_empty or collections.is_written_with_keys(literal) {
-        likely = united.members.filter(collections.is_filled_by_entries)
-    }
-    if not collections.is_written_with_keys(literal) {
-        add_the_classes(likely, literal, united)
-    }
-    return the_one_it_fits(literal, place, likely)
-}
-
-func add_the_classes(
-    likely: List<Model.Type>,
-    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
-    united: Model.UnionModel,
-) {
     var index = 0
     while index < united.members.count {
         var member = united.members[index]
-        if fit.is_made_by_the_fields(literal, member) {
+        var is_likely = may_be_a_dictionary and collections.is_filled_by_entries(member)
+        if not is_likely and not has_keys {
+            is_likely = fit.is_made_by_the_fields(literal, member)
+        }
+        if is_likely {
             likely.append(member)
         }
         index = index + 1
     }
+    return the_one_it_fits(literal, place, likely)
 }
 
 func the_one_it_fits(literal: Compiler.Expression, place: Model.Type, likely: List<Model.Type>): Model.Type? {
