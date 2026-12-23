@@ -1868,8 +1868,8 @@ every build.
   because an inspectable build keeps it (`BuildPlan.holds`), or called only from a branch a late fact drops, is not refused.
 - **Reach**: `proofs/folded_crashes/reach.spite`, walked only once a `crash` is found, so a program with none pays nothing:
   from the entries, what tree shaking protects and the constructors of singletons, through `HighOptimizationPasses.References`, without the branch a decided
-  condition drops. A function value in a reflection table's fill is not followed, so a function only `call_function()` runs
-  is not refused and halts at run time naming its `crash`.
+  condition drops. What lists a class's functions (`.functions`, and the functions that call one from there) is not followed, so a function that is only
+  listed is not refused. One called by its name is judged by [the next section](#a-crash-only-a-name-reaches).
 - **Buys**: a generic class that cannot work for a class is refused for it, and a broken shape of the program stops the
   build.
 - **Falls back**: refused, "'crash ...' always halts in ...: its condition is decided while compiling and is false
@@ -1879,6 +1879,21 @@ every build.
 - **Checked by**: conformance/folded_crash, conformance/folded_build_crash, conformance/folded_crash_and_side,
   conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
   conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
+
+### A crash only a name reaches
+
+- **Status**: built (mortaro/spite#1295).
+- **Rule**: `troll.functions["roar"]` names a function that nothing else may call. When `call_function()` calls it and the program gets there on every
+  path from its start, a `crash` in it that folds false is refused with the words of the section above.
+- **Followed**: from the entry's attributes and constructor, line by line, into every function of the program that a line always calls. The local that
+  holds the function found is followed until something under a condition may have given it another.
+- **Ends the walk**: a `while`; a `return` or a `fallback` that may leave; anything that may not come back, which is a call through a function value or a
+  `type`, a C function, a call of the program's own that holds one of these, and every function of the library outside `_finite_classes`
+  (`Console` without its reads, texts, lists, dictionaries, numbers). What the walk doesn't reach compiles and halts when it runs.
+- **Buys**: a program that can only stop there is refused, and one that may work never is.
+- **Lives in**: `proofs/folded_crashes/sure_runs.spite`, made only once a `crash` that folds false was found.
+- **Checked by**: conformance/folded_crash_called_by_its_name; tests/a_folded_crash_that_is_only_listed_runs,
+  tests/a_folded_crash_called_by_its_name_on_some_paths_runs.
 
 ### A walk over known classes is decided while compiling
 
@@ -4228,12 +4243,18 @@ everywhere, each for a reason:
   and the same thread asking for it again while it is made is handed that object instead of halting; since nothing
   on the circle reads a link while it is made, nobody sees the attributes not yet given. Another thread still waits
   until it is made.
-- **Falls back**: a circle only a constructor's body closes, which this does not follow, halts at run time,
+- **A constructor's lines**: a circle that needs a line of a constructor is refused too, with the same words, when that line always runs: a construction
+  before the constructor's first `if`, `while`, `switch`, `return`, `fallback` or `crash`. Such a singleton isn't handed out while it is made, so the
+  program would stop each time it is asked for, whether or not anything on the circle is read. A circle one of whose singletons is also on a circle
+  of attributes alone isn't refused, since that singleton is handed out.
+- **Falls back**: a circle that needs a line after one of those, or a function the constructor calls, halts at run time if it closes,
   "spite: singleton ...: singletons initialise each other in a circle".
-- **Lives in**: `validators/name_resolution/singleton_circle`, `model/binding_circles.spite`,
+- **Lives in**: `validators/name_resolution/singleton_circle`, `validators/name_resolution/making_circle` (the circles with a constructor's
+  line, its second walk), `model/binding_circles.spite`,
   `low_intermediary_representation/lowering/singletons.spite`.
-- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object;
-  tests/singleton_circle, tests/singletons_bind_each_other,
+- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object,
+  conformance/singleton_circle_through_a_constructor, conformance/a_singleton_makes_an_object_that_binds_it;
+  tests/singleton_circle, tests/classes_singleton_reaches_itself, tests/a_circle_whose_condition_never_holds_runs, tests/singletons_bind_each_other,
   tests/a_singleton_made_through_a_literal_conversion_binds_in_a_circle.
 
 ### Objects that make each other in a circle are an error

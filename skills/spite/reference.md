@@ -1165,7 +1165,8 @@ its read is the error everywhere.
 - `fallback`/`crash` on such a condition folds too. A `crash` that folds to false refuses the build
   (`'crash ...' always halts: its condition is decided while compiling and is false`, naming the instance, as
   `Slot<List<String>>`) when the function reaches it every time it runs and the program reaches the function; one
-  under an `if`, `while` or `switch` case only the run decides is left to the run. Write a library's rules as
+  under an `if`, `while` or `switch` case only the run decides is left to the run. A function that `.functions` only lists isn't reached by that; one that
+  `troll.functions["roar"]` and `call_function()` call is judged only when every path from the program's start gets there. Write a library's rules as
   `crash $row_type.functions["update_each"]` and a class that breaks one fails the build.
 - A getter with no setter makes a read-only attribute: `get_fahrenheit()` answers `.fahrenheit`, and assigning
   it is an error.
@@ -1308,7 +1309,8 @@ its read is the error everywhere.
 `var home: Path = "home"`), are allowed while no default or
   constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
   reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
-  them in the class that uses both. Ordinary
+  them in the class that uses both. A circle closed by an object that a constructor makes on a line that always runs is
+  the same error, read or not; under a condition it halts when it runs. Ordinary
   objects whose defaults, or constructor lines before any `if`/`while`/`switch`/`return`/`fallback`/`crash`, make
   each other in a circle are an error too (`'Flow' makes 'Grid', which makes 'Flow': objects that make each other in a
   circle never finish being made, ...`): leave one `null` until it is set, make it under a condition, or hand it in
