@@ -8,6 +8,7 @@ var assignments = HighIntermediaryRepresentation.Assignments(no_high)
 var library = Mapping.LibraryFile()
 var compared = List<String>()
 var compares_unknown = false
+var used_classes = Dictionary<String, Boolean>()
 var declared_after = List<String>()
 var keeps_nothing = true
 var shareable = List<String>()
@@ -348,9 +349,11 @@ func follow_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
 func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgram) {
     compared = List<String>()
     compares_unknown = false
+    used_classes = Dictionary<String, Boolean>()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
+        used_classes[built.function.owner] = true
         if not is_a_given_equals(built.function) {
             ask_in_a_block(built.body)
         }
@@ -360,7 +363,7 @@ func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgra
     while class_index < program.order.count {
         var model = program.order[class_index]
         var key_type = model.bound_types["$key_type"]
-        if key_type {
+        if key_type and used_classes.contains(model.key) {
             note_a_compared(key_type)
         }
         class_index = class_index + 1
@@ -470,7 +473,7 @@ func ask_in_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.Value: ask_in_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: ask_in_a_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: ask_in_an_operation(value)
-        HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(ask_in_a_present)
+        HighIntermediaryRepresentation.Values.MakeObject: ask_in_a_made(value)
         HighIntermediaryRepresentation.Values.Negation: ask_in_a_value(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: ask_in_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.PresenceTest: ask_in_a_value(value.tested)
@@ -533,6 +536,12 @@ func note_the_compared_sides(operation: HighIntermediaryRepresentation.Values.Ma
 func ask_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     ask_in_a_value(call.receiver)
     call.arguments.each(ask_in_a_present)
+}
+
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func ask_in_a_made(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    used_classes[made.value_type.name] = true
+    made.arguments.each(ask_in_a_present)
 }
 
 func ask_in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
