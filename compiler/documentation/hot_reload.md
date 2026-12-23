@@ -484,7 +484,8 @@ The server answers a reload itself (`CommandLine.CompileServer.QuickReload`) whe
   (`QuickReload.keeps_the_program_facts`): the same functions wait, the same singletons are locked, shared, atomic or
   steady, the same work is started, no function becomes a function value, and no rebuilt function may write an
   attribute it could not write before (new attributes aside). The new answers then replace the kept ones. New code that
-  asks what a function does, or makes a class the program never made, goes `full`.
+  asks what a function does goes `full`. Code that makes a class the program never made does not: a build that swaps
+  code never counts on a class not being made.
 
 It then lowers only those functions (and what the lowering writes for the whole program), leaves out of the reload
 every function whose lowered digest the program already runs and keeps every function it did not lower as running
@@ -742,8 +743,14 @@ type's classes before it builds (`GrownTypes.count_the_fillers`), and when a typ
 rebuilt functions, every built function that calls through it (`dispatches_again`, `asks_a_grown_shape`: a
 `ShapeCall` on that type or a `Class.OfValue` of it among its values, read from the representation,
 mortaro/spite#842); their built code is unchanged, so no study runs
-for them. A type with an attribute among its members is answered `full`, since its attributes may be laid out
-for the classes it held.
+for them. A type with an attribute that has one place in every class it held (`Layout.shared_offset_of`) is
+answered `full`, since the new class may hold it elsewhere. A development build shares no places, so there each read
+picks the class's own.
+
+A new class in a type can also close a ring: objects of a class the program runs could now hold each other through
+it, and the running code stores them without looking for that. The lowering finds the rings of the whole program at
+each reload; when a running class is in one it was not in before, or two rings of the running classes became one, the
+answer is `full` (`KeptCycles.first_that_changed`).
 
 ## A reload reaches only what the running program has
 
