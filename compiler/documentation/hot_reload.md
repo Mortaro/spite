@@ -218,7 +218,8 @@ Every such build digests each lowered function (`UnchangedFunctions`, run by the
 for such a plan: the printed low representation, its flags and its place) and the manifest keeps the digest (`lowered <key> <digest>`). The digest names data by what it is, not by its number, since a line or a new text moves
 the numbering of everything after it: a named state by its name (two states that both start as zeroes differ only
 there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
-as its bytes (`UnchangedFunctions.data_said`). A reload still builds and lowers the whole
+as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what
+the data is too (`_let_go_before_<slot>`), never after its number. A reload still builds and lowers the whole
 program, then leaves out of the emission every function whose digest equals the running one: the program already
 runs that code, so only the rest is allocated, emitted and compared. A call into a function left out is resolved
 through the manifest like any call into the running program (`Fixups.fix_a_call` leaves it to the reload library),
@@ -310,7 +311,10 @@ A reflection object (`Psd` as a `Spite.Class`, its `call_declarations`, a `Spite
 program asks for it, by its fill function `<kind>._fill_<described>`, and kept in the named state
 `singleton.<kind>:<described>` (mortaro/spite#806). A reload whose compile lowers a fill whose digest differs from the
 running one has `_reload_settle` fill that object again in place, once, when its slot holds a made object: the
-constructor runs again on it, so every reference the program holds answers the new source. An object the program
+constructor runs again on it, so every reference the program holds answers the new source. `_reload_settle` runs a
+fill on whichever thread reaches the check point, so in a build that swaps code every fill and what it calls count
+atomically, whoever else calls them (`AloneCounts.settle_with`): the count a function keeps is part of its digest,
+and it is settled before the fills are compared. An object the program
 never asked for is made from the new fill when it first asks. The compile server does the same for a changed body: it
 forgets the constructions the rebuilt functions wrote (`CallDeclarations.Notes.forget_the_calls_of`), notes them again
 as it builds them, fills again every reflection object of a class of a changed file or whose constructions changed,

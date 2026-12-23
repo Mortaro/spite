@@ -1631,7 +1631,7 @@ The list is let go of newest first, but a singleton goes before every singleton 
 (`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
 holds reaches, through attribute types, generic arguments and union members, and through every function those
 `drop()`s call (`Waits.singletons_reached_from`). At its turn a slot is marked as going (state 4), and
-`_let_go_before_<label>` (`exit_turns.spite`) first lets go of each made slot that uses it, the same way and before
+`_let_go_before_<slot>` (`exit_turns.spite`) first lets go of each made slot that uses it, the same way and before
 its own users; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
 is going is not let go again, so singletons that use each other stop there: the newest goes last, and the other's
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
