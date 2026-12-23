@@ -624,7 +624,8 @@ as well, since judging one reads `Build` as it always did.
 
 Before a file is parsed as a class, three questions may be asked about it: whether it opens with `singleton`, whether it may write a `load`, and which
 classes it mentions. All of them and the parse take the bytes from `SymbolTable.source_texts` (`symbols/source_texts.spite`), so the disk is asked once
-for each file. The bytes are let go when the file's class is read, and those of files that nothing read go when `Symbols.run` ends.
+for each file. The bytes are let go when the file's class is read. Those of files that were only asked about go when
+the program and its library are read, before any fix or check runs, and what the packages ask for after that goes when `Symbols.run` ends.
 
 Whether a class is a singleton is settled by the first word of its file that isn't in a comment (`symbols/singleton_files.spite`). Nothing after that word is
 looked at, so the answer costs the same for a long file. Only a file that does open with it is parsed to answer the question.
