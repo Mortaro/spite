@@ -3702,7 +3702,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, unless `x`'s class is written where it is declared (a parameter's or local's type, a
   local made by a constructor or a list literal, an attribute of the file), when it counts for that class alone,
-  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a call `x.name()`
+  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a class
+  asked whether it fits a `type`, which it does, has the attributes the type names read (`Context.copied_fits`); a call `x.name()`
   counts only for an attribute holding a function; that is a function the unreached check skips (a generic class's, one taking a
   function, a shape or a walked member), an attribute default of a class never made, and a
   whole function from which the builder folded a branch away (it records each one, `Context.folded_functions`).
