@@ -4,6 +4,7 @@
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var numbers = LowIntermediaryRepresentation.Numbers()
 var places = Places()
+var model = Model.ProgramModel()
 
 var _largest_position: Long = 1073741823
 
@@ -41,7 +42,7 @@ func answer(
     var element = owner.bound_types["$element_type"]
     fallback element
     if name == "_item_size" {
-        var size = meanings.item_size_of(element)
+        var size = meanings.item_size_in(element, model)
         return number_of(size)
     }
     if name == "_resize_the_shared_room" {
@@ -193,7 +194,7 @@ func item_read(element: Model.Type, receiver: Value, arguments: List<Value>): Va
     }
     var storage = storage_of(buffer)
     fallback storage
-    var size = meanings.item_size_of(element)
+    var size = meanings.item_size_in(element, model)
     var cell = storage.cell_at(index * size, size)
     if not cell {
         return nothing()
@@ -208,7 +209,7 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
     fallback buffer and index.class == Integer and value and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
-    var size = meanings.item_size_of(element)
+    var size = meanings.item_size_in(element, model)
     var number_size = 0
     if element.kind == 'scalar' and not element.is_nullable {
         number_size = size
@@ -220,7 +221,7 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
 }
 
 func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>): Value? {
-    if not meanings.is_a_pointer(element) {
+    if not meanings.may_point(element) {
         return nothing()
     }
     var buffer = items_of(receiver)
@@ -228,7 +229,7 @@ func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>
     fallback buffer and index.class == Integer and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
-    var size = meanings.item_size_of(element)
+    var size = meanings.item_size_in(element, model)
     var gone = Value('null')
     crash buffer.object
     var cell = Cell(gone, size, 0)

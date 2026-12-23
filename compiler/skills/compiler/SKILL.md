@@ -56,6 +56,15 @@ is changed there too.
   ([records](../../documentation/high_representation.md#a-body-records-what-it-read)).
 - **A node the desugar makes** is marked `is_desugared` and never placed in the file's tree.
 - **An instruction does one job.** A run-time halt is a `Check` or a `Stop` of its own.
+- **A union that holds a number is two words** in the lowering: the value and its class, 0 for a pointer
+  ([a number in a union](../../documentation/low_representation.md#a-number-in-a-union-is-two-words)). Never take its word 0
+  for a pointer: `is_a_pointer` stops on such a type. In registers, count through `Counting` (it asks
+  `TwoWordValues.pointer_test`) and read the class with `TwoWordValues.class_of`; for a place in memory, ask `may_point` and
+  store `TwoWordValues.for_a_place`. An attribute of such a union has a class word place
+  (`Layout.class_word_offset_of` >= 0): code that loads, stores, clears or lets go of an attribute by its offset must
+  load or write that word too ([an attribute of two words](../../documentation/low_representation.md#an-attribute-of-two-words)).
+  A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
+  ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
 ## Changing what the cache keeps
 

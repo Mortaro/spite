@@ -1,0 +1,44 @@
+var console = Console()
+var program = Program()
+
+var _links_far_past_the_stack = 200000
+var _levels_far_past_what_text_allows = 10000
+var _a_half: Double = 1.5
+
+func ADeepChainThroughANumberUnionIsLetGo() {
+    var before = program.live_allocations()
+    make_and_let_go_a_chain(_links_far_past_the_stack)
+    make_and_let_go_a_json(_levels_far_past_what_text_allows)
+    var after = program.live_allocations()
+    console.print("left after both:", after - before)
+}
+
+func make_and_let_go_a_chain(links: Integer) {
+    var first = Node()
+    var current = first
+    var index = 0
+    while index < links {
+        var next = Node()
+        current.next = next
+        current = next
+        index = index + 1
+    }
+    current.next = links
+    console.print("a chain of", links, "links ends in a number")
+}
+
+func make_and_let_go_a_json(levels: Integer) {
+    var root = Json()
+    var current = root
+    var index = 0
+    while index < levels {
+        var child = Json()
+        var items = List<Json>()
+        items.append(child)
+        current.value = items
+        current = child
+        index = index + 1
+    }
+    current.value = _a_half
+    console.print("a Json", levels, "levels deep ends in a number")
+}

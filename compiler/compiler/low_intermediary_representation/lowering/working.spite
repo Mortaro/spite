@@ -137,23 +137,27 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call, counts_
     lowering.state.pending_releases = List<Integer>()
     var registers = List<Integer>()
     var pointers = List<Boolean>()
+    var carries = List<Boolean>()
     var receiver = lowering.lower_value(work.receiver)
     crash work.receiver
     lowering_counting.release_later(receiver, work.receiver.value_type)
     registers.append(receiver.value)
     var receiver_is_a_pointer = lowering.is_a_pointer(work.receiver.value_type)
     pointers.append(receiver_is_a_pointer)
+    carries.append(false)
     var index = 0
     while index < work.arguments.count {
         var argument = work.arguments[index]
         var lowered_argument = lowering.lower_value(argument)
         lowering_counting.release_later(lowered_argument, argument.value_type)
         registers.append(lowered_argument.value)
-        var argument_is_a_pointer = lowering.is_a_pointer(argument.value_type)
+        var argument_is_a_pointer = lowering.may_point(argument.value_type)
         pointers.append(argument_is_a_pointer)
+        carries.append(lowered_argument.holds_a_class)
         if lowered_argument.presence >= 0 {
             registers.append(lowered_argument.presence)
             pointers.append(false)
+            carries.append(false)
         }
         index = index + 1
     }
@@ -191,7 +195,7 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call, counts_
     lowering_counting.release_the_pending()
     lowering.state.pending_releases = outer
     var counts_tasks = counts_the_tasks()
-    var entry = thread_entry(work, pointers, counts_tasks, counts_for_its_caller)
+    var entry = thread_entry(work, pointers, carries, counts_tasks, counts_for_its_caller)
     if counts_tasks {
         lowering_singletons.count_a_task(1)
     }
@@ -204,6 +208,21 @@ func block_on_a_thread(work: HighIntermediaryRepresentation.Values.Call, counts_
     lowering.state.note_it_uses_the_pool()
     call_with("_pool_submit", block)
     return block
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func note_the_class_words(entering: FunctionLowering, registers: List<Integer>, carries: List<Boolean>) {
+    var index = 0
+    while index + 1 < registers.count {
+        var register = registers[index]
+        var class_word = registers[index + 1]
+        crash register.class == Integer
+        crash class_word.class == Integer
+        if carries[index] == true {
+            entering.state.class_words[register] = class_word
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/architecture.md#a-test-build-watches-every-count
@@ -226,6 +245,7 @@ func counts_the_tasks(): Boolean {
 func thread_entry(
     work: HighIntermediaryRepresentation.Values.Call,
     pointers: List<Boolean>,
+    carries: List<Boolean>,
     counts_tasks: Boolean,
     counts_for_its_caller: Boolean,
 ): String {
@@ -256,6 +276,7 @@ func thread_entry(
         arguments.append(register)
         index = index + 1
     }
+    note_the_class_words(entering, arguments, carries)
     if counts_for_its_caller {
         var caller = entering.new_register()
         var kept_at = 40 + 8 * pointers.count
@@ -444,7 +465,7 @@ func finished_at_once(work: Compiler.Value, carrier: String): Lowered {
             var present = lowering.constant(1)
             store(made, 32, present)
         }
-        var keeps_a_reference = lowering.is_a_pointer(work.value_type) and not value.owned
+        var keeps_a_reference = lowering.may_point(work.value_type) and not value.owned
         if keeps_a_reference {
             lowering_counting.retain(value.value)
         }
@@ -483,7 +504,7 @@ func joined(conversion: HighIntermediaryRepresentation.Values.Conversion): Lower
         kept_presence = presence
     }
     var made = Lowered(answer, kept_presence)
-    made.owned = lowering.is_a_pointer(conversion.value_type)
+    made.owned = lowering.may_point(conversion.value_type)
     return made
 }
 
@@ -640,7 +661,10 @@ func keep_the_arguments(model: Model.FunctionModel) {
     var index = 0
     while index < model.parameters.count {
         var parameter = model.parameters[index]
-        if lowering.is_a_pointer(parameter.parameter_type) {
+        if lowering.carries_its_class(parameter.parameter_type) {
+            lowering.state.class_words[register] = register + 1
+        }
+        if lowering.may_point(parameter.parameter_type) {
             counting.retain_counted(register, parameter.parameter_type)
         }
         register = register + 1

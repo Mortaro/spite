@@ -1,5 +1,10 @@
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
 
+enum SecondWord {
+    'presence'
+    'class'
+}
+
 enum Operand {
     'argument'
     'every_bit'
@@ -51,7 +56,7 @@ func is_a_decimal(of_type: Model.Type): Boolean {
     return scalar.is_decimal
 }
 
-func is_a_pointer(of_type: Model.Type): Boolean {
+func may_point(of_type: Model.Type): Boolean {
     var kind = of_type.kind
     if kind == 'handle' {
         return true
@@ -67,8 +72,23 @@ func is_a_nullable_scalar(of_type: Model.Type): Boolean {
     return is_held_in_place(of_type) and of_type.is_nullable
 }
 
-func travels_as_two_words(of_type: Model.Type): Boolean {
-    return is_a_nullable_scalar(of_type)
+# ../../../documentation/low_representation.md#a-value-of-two-words
+func second_word_of(of_type: Model.Type, united: Model.UnionModel): SecondWord {
+    if of_type.kind == 'union' and united.carries_its_class() {
+        return 'class'
+    }
+    return 'presence'
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func item_size_in(element: Model.Type, program: Model.ProgramModel): Integer {
+    if element.kind == 'union' {
+        var united = program.union_keyed(element.name)
+        if united and united.carries_its_class() {
+            return 16
+        }
+    }
+    return item_size_of(element)
 }
 
 func item_size_of(element: Model.Type): Integer {

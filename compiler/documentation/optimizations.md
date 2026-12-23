@@ -1327,7 +1327,10 @@ the next list, or a union value that wraps the next one takes the stack of one f
 and overflowed the stack.
 
 **When it applies:** to the free functions only (`_release`, `_free_by_class` and each `_free_` function), when the
-call frees the last link and nothing but the return follows it. Every other call keeps its frame, so a crash report
+call frees the last link and nothing but the return follows it. A last link of a union that holds a number tests its
+class word before the call and jumps around it for a number, so the call is followed by a jump to the bare return,
+which the generator takes as the same (`is_a_last_free`); `tests/a_deep_chain_through_a_number_union_is_let_go`
+lets go of 200,000 such links and of a `Json` built 10,000 levels deep by hand. Every other call keeps its frame, so a crash report
 names its callers as before.
 
 **When it does not apply:** a link that is not the last owned one, such as the first of two children, can hold a

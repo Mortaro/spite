@@ -411,7 +411,9 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered
 func writes(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     var address = address_of(assign.object, assign.attribute)
     fallback address >= 0
-    var value = lowering.lower_value(assign.value)
+    var two_words = TwoWordValues(lowering.state)
+    crash assign.value
+    var value = two_words.for_a_place(lowering.lower_value(assign.value), assign.value.value_type)
     var width = lowering.width_of(assign.attribute.attribute_type)
     var region = region_of(assign.object, assign.attribute)
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, width, region, false)

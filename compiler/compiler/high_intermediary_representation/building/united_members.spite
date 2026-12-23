@@ -194,7 +194,57 @@ func type_every_class_fits(
     if common {
         return common
     }
+    var each_their_own = union_of_what_each_answers(united, name, word, types)
+    if each_their_own {
+        return each_their_own
+    }
     return first_after_the_refusal(united, name, word, types)
+}
+
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func union_of_what_each_answers(
+    united: Model.UnionModel,
+    name: String,
+    word: String,
+    types: List<Model.Type>,
+): Model.Type? {
+    fallback types.all(is_held_by_a_union)
+    var parts = united.key.split(".")
+    var last = parts.count - 1
+    parts.remove_at(last)
+    var owner_key = parts.join(".")
+    var owner = context.program.class_named(owner_key)
+    fallback owner
+    var simple = "{united.name}_{name}_by_class"
+    var known = owner.union_named(simple)
+    if not known {
+        var members = List<Model.Type>()
+        var index = 0
+        while index < types.count {
+            var held = types[index]
+            crash held
+            var present = held.present()
+            if not members.any(present.is_the_same_as) {
+                members.append(present)
+            }
+            index = index + 1
+        }
+        var made = Model.UnionModel("{owner_key}.{simple}", simple, members)
+        var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+        made.member_read = name
+        made.read_through = united.name
+        made.answered_by_class = rule.each_class_answers(context, united, word, types)
+        owner.unions.append(made)
+    }
+    var each_their_own = Model.Type('union', "{owner_key}.{simple}")
+    return nullable_as_any(each_their_own, types)
+}
+
+func is_held_by_a_union(held: Model.Type): Boolean {
+    var present = held.present()
+    var kind = present.kind
+    fallback kind != 'enumeration' and kind != 'union' and kind != 'shape'
+    return context.has_a_class(present)
 }
 
 func type_that_fits_all(union_type: Model.Type, types: List<Model.Type>): Model.Type? {

@@ -282,7 +282,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
   A write or read through a `type` or a union runs the setter or getter of the class the value really is; through a union
-  the value must be one every class takes.
+  a write must be one every class takes. A read (attribute or function) whose classes answer different types, `Integer` in
+  `Cat` and `String` in `Dog`, gives each class's own value: a place that takes either (`console.print`, a hole) takes it,
+  and a place of one type (`var years: Integer = animal.age`) is an error naming both classes and types: use a `switch`.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
   `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
