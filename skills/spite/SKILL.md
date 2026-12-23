@@ -577,6 +577,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   inner union's classes into the outer one; for a `type`, list the classes that fit, or take the `type` itself where
   any class that fits will do (a function taking one is copied per class). Every member
   error points at the member's own line, and a union in a generic class nothing makes is checked all the same.
+  A union has at least two different members (one written twice counts once); for one class, write the class itself.
 - Name another class's union or `type` through its class, never bare and never by declaring a copy: `Sibling.Type` in
   the same folder, `Folder.Class.Type` from elsewhere, bare only inside the declaring class and the classes nested in
   it (`func shown(component: Framework.Component)`). It compiles

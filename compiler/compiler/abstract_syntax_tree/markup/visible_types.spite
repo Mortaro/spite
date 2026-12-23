@@ -41,7 +41,7 @@ func learn_a_result(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     results[function.name] = head
 }
 
-func learn_a_name(name: String, written_type: Compiler.Type?, value: Compiler.Expression?) {
+func learn_a_name(name: String, written_type: AbstractSyntaxTree.Shapes.Types.NamedType?, value: Compiler.Expression?) {
     var head = head_of(written_type)
     if not head.is_empty {
         declared[name] = head
@@ -52,17 +52,15 @@ func learn_a_name(name: String, written_type: Compiler.Type?, value: Compiler.Ex
     values[name] = value
 }
 
-func note_a_nullable(name: String, written_type: Compiler.Type?) {
+func note_a_nullable(name: String, written_type: AbstractSyntaxTree.Shapes.Types.NamedType?) {
     fallback written_type
-    fallback written_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and written_type.is_nullable
+    fallback written_type.is_nullable
     nullable.append(name)
 }
 
-func head_of(written_type: Compiler.Type?): String {
+func head_of(written_type: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     fallback written_type
-    switch written_type {
-        AbstractSyntaxTree.Shapes.Types.NamedType: return written_type.path.join(".")
-    }
+    return written_type.path.join(".")
 }
 
 # ../../../../documentation/markup.md#generated-names

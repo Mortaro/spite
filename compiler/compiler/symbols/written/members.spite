@@ -129,9 +129,8 @@ func place_of(words: List<String>, named: String): Integer {
     return -1
 }
 
-func names_a_declaration(written: Compiler.Type?): Boolean {
+func names_a_declaration(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     fallback written
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
     var joined = written.path.join(".")
     return joined == "AttributeDeclaration" or joined == "Spite.AttributeDeclaration"
 }
@@ -204,7 +203,7 @@ func member(
     attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
     name: String,
     parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>,
-    answer: Compiler.Type?,
+    answer: AbstractSyntaxTree.Shapes.Types.NamedType?,
     body: AbstractSyntaxTree.Shapes.Statements.Block,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
     var made = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(name, parameters, answer, body)
@@ -230,7 +229,9 @@ func body_of(
 }
 
 # ../../../../documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
-func type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Compiler.Type {
+func type_of(
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+): AbstractSyntaxTree.Shapes.Types.NamedType {
     if attribute.declared_type {
         return attribute.declared_type
     }
@@ -427,7 +428,10 @@ func bare_call(
     return call
 }
 
-func own_type_of(tree: AbstractSyntaxTree.Shapes.SourceFile, written: List<Compiler.Declaration>): Compiler.Type {
+func own_type_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    written: List<Compiler.Declaration>,
+): AbstractSyntaxTree.Shapes.Types.NamedType {
     var path = List<String>()
     var class_name = tree.class_name()
     path.append(class_name)
@@ -446,7 +450,7 @@ func own_type_of(tree: AbstractSyntaxTree.Shapes.SourceFile, written: List<Compi
     return AbstractSyntaxTree.Shapes.Types.NamedType(path, arguments)
 }
 
-func named_type(name: String): Compiler.Type {
+func named_type(name: String): AbstractSyntaxTree.Shapes.Types.NamedType {
     var path = List<String>()
     path.append(name)
     var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
@@ -458,7 +462,7 @@ func member_at(
     line: Integer,
     name: String,
     parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>,
-    answer: Compiler.Type?,
+    answer: AbstractSyntaxTree.Shapes.Types.NamedType?,
     body: AbstractSyntaxTree.Shapes.Statements.Block,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
     var made = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(name, parameters, answer, body)
