@@ -177,7 +177,7 @@ ADA 3 null da d
 | `contains(text)`, `starts_with(text)`, `ends_with(text)` | `Boolean` | |
 | `index_of(text)` | `Integer?` | the byte where `text` first starts; `null` when it is absent |
 | `last_index_of(text)` | `Integer?` | the byte where `text` last starts; `null` when it is absent |
-| `runes()` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
+| `runes` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
 | `replace(from, to)` | `String` | replaces every occurrence |
 | `trimmed`, `upper_case`, `lower_case` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
@@ -343,7 +343,7 @@ What each one answers at its edges, on a `Float` or a `Double`:
 | `clamp(low, high)` | not-a-number when any operand is it; `high` wins when `low` is above it |
 | `distance_to(other)` (a `Float`) | the gap either way, `(other - this).absolute`; not-a-number when either side is it |
 | `linear_interpolate(target, amount)` (a `Float`) | this at `0` and `target` at `1`, not clamped, as a vector's |
-| `sign()` (a `Float`) | `1`, `-1`, or the value itself at `0`, `-0` and not-a-number |
+| `sign` (a `Float`) | `1`, `-1`, or the value itself at `0`, `-0` and not-a-number |
 
 Whether two decimals are close is written with the gap, `a.distance_to(b) < tolerance`; there is no `is_near`, so
 there is one way to ask it. A whole number divided rounding up, the pages a count of items fills, is
