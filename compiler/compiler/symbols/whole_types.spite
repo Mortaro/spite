@@ -1,4 +1,5 @@
 var library = Mapping.LibraryFile()
+var standard_library = Mapping.StandardLibrary()
 var symbols: SymbolTable
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
@@ -28,7 +29,18 @@ func type_of_a_value(value: Compiler.Expression?, where: AbstractSyntaxTree.Shap
         return type_of_a_list(value, where)
     }
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(where)
-    return generated.type_of_a_value(value)
+    var written = generated.type_of_a_value(value)
+    return librarys_name(written, where)
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func librarys_name(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback not name.is_empty
+    var nearest = symbols.find(name, where.namespace)
+    if nearest and not library.holds(nearest.path) {
+        return "{standard_library.implied_namespace}.{name}"
+    }
+    return name
 }
 
 func type_of_a_list(
@@ -46,7 +58,8 @@ func type_of_a_list(
         index = index + 1
     }
     fallback not entry_type.is_empty
-    return "List<{entry_type}>"
+    var list = librarys_name("List", where)
+    return "{list}<{entry_type}>"
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
@@ -156,10 +169,11 @@ func type_of_an_argument(value: Compiler.Expression?, where: AbstractSyntaxTree.
 
 # ../../../documentation/collections.md#a-range-of-numbers
 func decimal_rank(written: String): Integer {
-    if written == "Double" {
+    var name = written.split(".").last
+    if name == "Double" {
         return 2
     }
-    if written == "Float" {
+    if name == "Float" {
         return 1
     }
     return 0
@@ -196,10 +210,17 @@ func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile
         return name
     }
     var class_file = symbols.find(name, where.namespace)
-    if class_file and not library.holds(class_file.path) {
+    if not class_file {
+        return name
+    }
+    if not library.holds(class_file.path) {
         return class_file.namespace
     }
-    return name
+    var prefix = "{standard_library.implied_namespace}."
+    if name.starts_with(prefix) {
+        return name
+    }
+    return "{prefix}{name}"
 }
 
 # ../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
