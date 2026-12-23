@@ -427,7 +427,7 @@ or `Boolean`) answers them as functions, each compiled to the one C operation an
 | `shifted_right(count)` | moved down: a signed type copies its sign bit in (arithmetic), an unsigned type zeros (logical); a negative `count` halts |
 | `bits_and(other)`, `bits_or(other)`, `bits_exclusive_or(other)` | the bits set in both, in either, in exactly one |
 | `bits_inverted` | every bit flipped |
-| `set_bit_count()`, `leading_zero_count`, `trailing_zero_count` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |
+| `one_bits`, `leading_zero_count`, `trailing_zero_count` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |
 
 Each answers the receiver's type, and `other` may not be wider than it, as in arithmetic: `flags.bits_and(mask)`
 with a `Byte` `flags` and a `Long` `mask` is a compile error naming the fix (store `flags` in a `Long` first), in a
@@ -456,7 +456,7 @@ func BitwiseBasics() {
     var negative = -16
     var small: Byte = _upper_four_bits_set
     console.print("{negative.shifted_right(2)} {small.shifted_right(2)} {small.bits_inverted}")
-    console.print("{flags.shifted_left(32)} {negative.shifted_right(40)} {small.set_bit_count()}")
+    console.print("{flags.shifted_left(32)} {negative.shifted_right(40)} {small.one_bits}")
 }
 ```
 ```output
