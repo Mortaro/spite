@@ -796,6 +796,8 @@ output build finished
 
 Each argument reaches the child whole, as one argument, whatever it holds, and no text given to a `Process` ever
 starts a second command. The command itself is shell text, so `Process("git --version", [])` and `Process("echo", ["hi"])` run.
+So the command never holds text from outside the program, such as a name someone typed or a line of a downloaded file:
+in the command that text could start anything. It goes in `arguments`, where it is only ever text.
 
 On Windows a command that is a program file, named as a path or found by its name in the working folder and then on
 the `PATH` with the `PATHEXT` endings (`git` finds `git.exe`), is started by the system directly, with no shell between:
