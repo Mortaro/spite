@@ -6048,6 +6048,8 @@ Eight C threads sorting with `compared` as their comparison callback are all ins
 (`tests/a_singleton_read_from_c_callbacks_does_not_serialise_them`). `compared` makes one call that reaches the changing
 state (`value_at` reads none), so it takes no lock, and `meet` reads `meeting` and `threads` under the lock and calls C
 without it. Before this, `compared` held the lock across the foreign call, so the eight ran one after another.
+An attribute nothing writes after its default has no slot: its constant stands in for it, so the function reads
+nothing for it under the lock (`tests/a_singleton_reading_an_attribute_nothing_writes_reads_the_rest_first`).
 
 **What a program can observe:** only the time. All the attributes are read together under the lock, so the function
 sees the singleton as it was between two calls that change it, never half-way through one. A later call that changes
