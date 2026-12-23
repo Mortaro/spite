@@ -354,6 +354,27 @@ such function whose built code is another one than the server kept is written to
 objects made already again. The step runs only when the new code asks for a description or hands a class to a `type`,
 or a class of a changed file is described.
 
+## A line brings along what it reaches
+
+A typed line runs once, at once, so its answer holds everything it needs, and nothing else. Two things decide what the
+server lowers and writes for it (`LineReach`), before anything new is studied:
+
+- **What nothing reaches is set aside.** A function that is copied per argument type is built as it was written too,
+  so its mistakes are found. In a whole build the pass for unreached functions drops it; in a line
+  the copy is the one that runs. The original, and what only the original reaches, is built and checked but neither
+  studied nor written, and while it is aside no later study reads it: `count + 1` writes the few functions that show an Integer, not all of `Console.Description`.
+  The server keeps what it set aside, and the checks after the swap still look at it. The first line or save that reaches such a function takes it out again, and
+  it is then studied and written like a function built that moment. A call the search did not see is answered `full`.
+- **What waits for its first call comes along.** In a development build a function the line reaches may still wait for
+  its first call ([development_builds.md](development_builds.md#what-waits-for-the-first-call)). Left waiting, each one
+  stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
+  library. A save does not do this: its new code may never run.
+
+The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (their
+fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
+server counts both: `2 functions studied, 18 brought along, 61 left aside`.
+`tests/repl_line_brings_along_what_it_reaches`.
+
 ## A type keeps every class the running program gave it
 
 A typed line or a save may put an object of a class into a `type` that never held that class (`box.held = Link(box)`).
@@ -858,7 +879,9 @@ answer and swapped when their code changed. When a constructor now leaves out ot
 too if it was rebuilt; when it was not, or when the set of constructors that leave defaults out changes (the code
 that makes their objects calls the other defaults), the answer is `full`. A constructor the running program never had
 does not count as a change: only the new code makes objects with it
-(`QuickReload.keys_the_running_code_makes_with`).
+(`QuickReload.keys_the_running_code_makes_with`). Neither does one whose left-out defaults the running program already
+has while the kept program lost it, as after a new compile server read the files without the lines typed before.
+`tests/repl_line_describes_a_class_for_the_first_time`.
 
 ## A reload makes a default it reads again
 
