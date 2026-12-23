@@ -1304,7 +1304,8 @@ its read is the error everywhere.
 `var home: Path = "home"`), are allowed while no default or
   constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
   reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
-  them in the class that uses both. Ordinary
+  them in the class that uses both. A circle closed by an object that a constructor makes on a line that always runs is
+  the same error, read or not; under a condition it halts when it runs. Ordinary
   objects whose defaults, or constructor lines before any `if`/`while`/`switch`/`return`/`fallback`/`crash`, make
   each other in a circle are an error too (`'Flow' makes 'Grid', which makes 'Flow': objects that make each other in a
   circle never finish being made, ...`): leave one `null` until it is set, make it under a condition, or hand it in

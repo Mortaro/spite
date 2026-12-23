@@ -4213,12 +4213,18 @@ everywhere, each for a reason:
   and the same thread asking for it again while it is made is handed that object instead of halting; since nothing
   on the circle reads a link while it is made, nobody sees the attributes not yet given. Another thread still waits
   until it is made.
-- **Falls back**: a circle only a constructor's body closes, which this does not follow, halts at run time,
+- **A constructor's lines**: a circle that needs a line of a constructor is refused too, with the same words, when that line always runs: a construction
+  before the constructor's first `if`, `while`, `switch`, `return`, `fallback` or `crash`. Such a singleton isn't handed out while it is made, so the
+  program would stop each time it is asked for, whether or not anything on the circle is read. A circle one of whose singletons is also on a circle
+  of attributes alone isn't refused, since that singleton is handed out.
+- **Falls back**: a circle that needs a line after one of those, or a function the constructor calls, halts at run time if it closes,
   "spite: singleton ...: singletons initialise each other in a circle".
-- **Lives in**: `validators/name_resolution/singleton_circle`, `model/binding_circles.spite`,
+- **Lives in**: `validators/name_resolution/singleton_circle`, `validators/name_resolution/making_circle` (the circles with a constructor's
+  line, its second walk), `model/binding_circles.spite`,
   `low_intermediary_representation/lowering/singletons.spite`.
-- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object;
-  tests/singleton_circle, tests/singletons_bind_each_other,
+- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object,
+  conformance/singleton_circle_through_a_constructor, conformance/a_singleton_makes_an_object_that_binds_it;
+  tests/singleton_circle, tests/classes_singleton_reaches_itself, tests/a_circle_whose_condition_never_holds_runs, tests/singletons_bind_each_other,
   tests/a_singleton_made_through_a_literal_conversion_binds_in_a_circle.
 
 ### Objects that make each other in a circle are an error

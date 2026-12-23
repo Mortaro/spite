@@ -698,6 +698,7 @@ One that uses another as it goes is let go before the other, so a `drop()` may u
 
 **Singletons may know each other.** `Flow` may have `var grid = Grid()` while `Grid` has `var flow = Flow()`, as long as neither uses
 the other while it is being made. That would be a half-made object, so it is an error.
+A singleton whose constructor makes an object that has the same singleton as an attribute is one as well, since it asks for itself before it is there.
 
 ### One instance per argument values
 
