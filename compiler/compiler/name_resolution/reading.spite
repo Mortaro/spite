@@ -38,6 +38,46 @@ func fill_the_new(
     state.context = outer
 }
 
+# ../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+func read_a_released(released: Symbols.WaitingConversions.Released) {
+    fallback was_there(released.declaration, released.tree.declarations)
+    var outer = state.context
+    var outer_line = state.line
+    var outer_parameters = state.read_parameters
+    var outer_name = state.read_function_name
+    var outer_path = state.read_function_path
+    var index = 0
+    while index < state.program.order.count {
+        var model = state.program.order[index]
+        var is_its_class = model.file === released.tree
+        if is_its_class and not has_read(model, released.declaration) {
+            state.context = model
+            read_function(released.declaration)
+        }
+        index = index + 1
+    }
+    state.context = outer
+    state.line = outer_line
+    state.read_parameters = outer_parameters
+    state.read_function_name = outer_name
+    state.read_function_path = outer_path
+}
+
+func has_read(
+    model: Model.ClassModel,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        if function.declaration and function.declaration === declaration {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func add_to_its_file(
     model: Model.ClassModel,
     grown: AbstractSyntaxTree.Shapes.SourceFile,

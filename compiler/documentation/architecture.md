@@ -620,6 +620,23 @@ save or a typed line that names an unread class reads it then (D4855, #926). `Ty
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
+## A conversion waits for the class it takes
+
+`String` has a conversion from each class of the library that shows as text, so reading every mention in `string.spite`
+would read the vectors, matrices, dates and certificates for a program that prints one word (mortaro/spite#872). No
+value of a class exists in a program that reads no file of it, so its conversion could never be called: in a file the
+build never rewrites (the library, a package), a conversion waits until something else reads a file of the class it takes.
+
+`Symbols.WaitingConversions` takes such a function out of its file's declarations as the file is read, with its tokens.
+When a file of the class is read, it goes back to its own place among them and its tokens are read for mentions. A
+class read late, while functions are built, gives it to the models already made (`Instances.read_the_released`), and a
+trial build that is put back reads them again. What exists without a file never waits: numbers, enums, unions, null,
+functions, types and classes themselves. Neither does anything in a generic class, or in a build that reads every file.
+
+**What a program can observe:** the time. A program whose code, or the library code it reaches, asks for a class's
+`functions`, `instances`, `nested_classes`, `call_declarations`, `fingerprint` or a function by name, waits for
+nothing, so those lists stay the same.
+
 ## A class of the library keeps its key
 
 Every class of the standard library is in a `spite/` folder of the library (`common/spite/string.spite`), so each is
