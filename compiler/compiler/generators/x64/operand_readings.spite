@@ -49,14 +49,13 @@ func count_a_definition(register: Integer) {
 }
 
 func note_a_constant(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        var target = instruction.target
-        var count = state.definitions[target]
-        crash count.class == Integer
-        if count == 1 and target >= state.function.parameter_count {
-            state.is_constant[target] = true
-            state.constants[target] = instruction.number
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    var target = instruction.target
+    var count = state.definitions[target]
+    crash count.class == Integer
+    if count == 1 and target >= state.function.parameter_count {
+        state.is_constant[target] = true
+        state.constants[target] = instruction.number
     }
 }
 
@@ -150,15 +149,14 @@ func note_the_decimals(instruction: Compiler.Instruction) {
 }
 
 func spread_through_a_copy(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var target_size = answers.decimal_size_of(instruction.target)
-        var source_size = answers.decimal_size_of(instruction.source)
-        if target_size > 0 and source_size == 0 {
-            spread_a_size(instruction.source, target_size)
-        }
-        if source_size > 0 and target_size == 0 {
-            spread_a_size(instruction.target, source_size)
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    var target_size = answers.decimal_size_of(instruction.target)
+    var source_size = answers.decimal_size_of(instruction.source)
+    if target_size > 0 and source_size == 0 {
+        spread_a_size(instruction.source, target_size)
+    }
+    if source_size > 0 and target_size == 0 {
+        spread_a_size(instruction.target, source_size)
     }
 }
 

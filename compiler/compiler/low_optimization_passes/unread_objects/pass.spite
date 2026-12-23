@@ -170,13 +170,12 @@ func note_the_release(tested_index: Integer, released: Integer) {
     var tested = function.blocks[tested_index]
     crash tested
     var last = tested.instructions.last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var counting = last.when_false
-        if only_follows(counting, tested_index) and counts_down(counting, released) {
-            releasing[counting] = released
-            release_heads[tested_index] = released
-            note_the_freeing(counting, released)
-        }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var counting = last.when_false
+    if only_follows(counting, tested_index) and counts_down(counting, released) {
+        releasing[counting] = released
+        release_heads[tested_index] = released
+        note_the_freeing(counting, released)
     }
 }
 
@@ -253,11 +252,10 @@ func note_the_freeing(counting_index: Integer, released: Integer) {
     var counting = function.blocks[counting_index]
     crash counting
     var last = counting.instructions.last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var freeing = last.when_true
-        if only_follows(freeing, counting_index) and only_frees(freeing, released) {
-            releasing[freeing] = released
-        }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var freeing = last.when_true
+    if only_follows(freeing, counting_index) and only_frees(freeing, released) {
+        releasing[freeing] = released
     }
 }
 
@@ -926,10 +924,9 @@ func skip_a_steady_release(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var last = block.instructions.last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var skipping = LowIntermediaryRepresentation.Instructions.Jump(last.when_true)
-        crash block.instructions.remove_last()
-        block.instructions.append(skipping)
-        release_heads[block_index] = -1
-    }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var skipping = LowIntermediaryRepresentation.Instructions.Jump(last.when_true)
+    crash block.instructions.remove_last()
+    block.instructions.append(skipping)
+    release_heads[block_index] = -1
 }

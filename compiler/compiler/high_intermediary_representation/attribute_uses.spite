@@ -131,14 +131,13 @@ func note_the_numbers_of(model: Model.ClassModel) {
 
 func note_a_number(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     crash span.first
-    if span.first.class == Statements.Assign.Attribute {
-        fallback span.first.value
-        if span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value) {
-            keep_a_number(attribute, span.first.value)
-        } else if may_come_to_a_number(span.first.value) {
-            uncounted_attributes.append(attribute)
-            uncounted_values.append(span.first.value)
-        }
+    fallback span.first.class == Statements.Assign.Attribute
+    fallback span.first.value
+    if span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value) {
+        keep_a_number(attribute, span.first.value)
+    } else if may_come_to_a_number(span.first.value) {
+        uncounted_attributes.append(attribute)
+        uncounted_values.append(span.first.value)
     }
 }
 

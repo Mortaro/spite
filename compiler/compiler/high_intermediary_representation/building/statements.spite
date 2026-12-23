@@ -666,35 +666,33 @@ func note_a_tested_copy(condition: Compiler.Expression?) {
 }
 
 func note_a_loop_copy(condition: Compiler.Expression?) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var fact_path = identifier_path(condition.name)
-        note_a_narrowed_copy(fact_path)
-    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var fact_path = identifier_path(condition.name)
+    note_a_narrowed_copy(fact_path)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) {
     var tested = TypeTests(state.values.context, state.values).tested_item_of(condition)
-    if tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        var printer = Printers.Spite.ExpressionPrinter(tested)
-        var written = printer.text()
-        var site = CheckSite("proven read", state.context)
-        site.written = written
-        site.check = state.context.scope.check_of(written)
-        site.keyword = keyword
-        var since = 0
-        if state.context.loop_bases.last.class == Integer {
-            since = state.context.loop_bases.last
-        }
-        var called_since = state.context.scope.stamp_of(written) < state.context.logged_calls.count
-        var is_a_loop_proof = false
-        if site.check.class == String {
-            is_a_loop_proof = site.check.starts_with("the loop condition ")
-        }
-        site.is_narrowed_outside = state.context.scope.frame_of(written) < since or called_since and not is_a_loop_proof
-        state.context.note_a_check_site(site)
-        note_a_tested_item(tested)
+    fallback tested.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    var written = printer.text()
+    var site = CheckSite("proven read", state.context)
+    site.written = written
+    site.check = state.context.scope.check_of(written)
+    site.keyword = keyword
+    var since = 0
+    if state.context.loop_bases.last.class == Integer {
+        since = state.context.loop_bases.last
     }
+    var called_since = state.context.scope.stamp_of(written) < state.context.logged_calls.count
+    var is_a_loop_proof = false
+    if site.check.class == String {
+        is_a_loop_proof = site.check.starts_with("the loop condition ")
+    }
+    site.is_narrowed_outside = state.context.scope.frame_of(written) < since or called_since and not is_a_loop_proof
+    state.context.note_a_check_site(site)
+    note_a_tested_item(tested)
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -801,9 +799,8 @@ func note_a_repeated_check(condition: Compiler.Expression?, line: Integer) {
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func note_a_proven_divisor(condition: Compiler.Expression?, line: Integer) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        note_a_proven_nonzero(condition, line)
-    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    note_a_proven_nonzero(condition, line)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -928,9 +925,8 @@ func note_a_counted_list(name: String, written: Compiler.Expression?) {
     if written.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
         note_a_literal_list(name, written)
     }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        note_a_lowered_count(name, written)
-    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    note_a_lowered_count(name, written)
 }
 
 func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
@@ -1011,15 +1007,13 @@ func build_evaluation(statement: AbstractSyntaxTree.Shapes.Statements.Expression
 }
 
 func note_the_dropped_call(written: Compiler.Expression?) {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        written.answer_is_dropped = true
-    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    written.answer_is_dropped = true
 }
 
 func forget_what_the_call_writes(written: Compiler.Expression?) {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        forget_after_a_call(written)
-    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    forget_after_a_call(written)
 }
 
 func forget_after_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
@@ -1061,9 +1055,8 @@ func forget_a_count_of(count_name: String, listed: String) {
 }
 
 func forget_what_a_receiver_call_shrinks(value: Compiler.Value) {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        forget_after_a_receiver_call(value)
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    forget_after_a_receiver_call(value)
 }
 
 func forget_after_a_receiver_call(call: HighIntermediaryRepresentation.Values.Call) {
@@ -1241,9 +1234,8 @@ func note_a_check_of_a_proven_value(written: Compiler.Expression?, condition: Co
 }
 
 func note_a_check_of_a_plain_value(condition: Compiler.Expression?, keyword: String) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        note_a_check_of_a_plain_name(condition, keyword)
-    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    note_a_check_of_a_plain_name(condition, keyword)
 }
 
 func note_a_check_of_a_plain_name(

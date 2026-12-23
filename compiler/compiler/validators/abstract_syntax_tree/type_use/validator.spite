@@ -88,27 +88,24 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 
 func check_found_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        line = statement.line
-        function_name = found.function_name
-        check_type(statement.declared_type)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    line = statement.line
+    function_name = found.function_name
+    check_type(statement.declared_type)
 }
 
 func check_found_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        line = found.line
-        function_name = found.function_name
-        check_call(expression)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    line = found.line
+    function_name = found.function_name
+    check_call(expression)
 }
 
 func check_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        check_generic_use(callee.name, call.generic_arguments)
-    }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    check_generic_use(callee.name, call.generic_arguments)
 }
 
 func check_type(declared: AbstractSyntaxTree.Shapes.Types.NamedType?) {
@@ -147,9 +144,8 @@ func check_dictionary(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArg
     crash arguments[0]
     var key = arguments[0]
     fallback key.is_type
-    if key.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        check_key(key.type_reference)
-    }
+    fallback key.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    check_key(key.type_reference)
 }
 
 func check_key(key_type: AbstractSyntaxTree.Shapes.Types.NamedType) {

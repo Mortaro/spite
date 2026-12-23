@@ -95,11 +95,10 @@ func fold_a_data_address(
     fallback at >= 0
     var found = block.instructions[at]
     crash found
-    if found.class == LowIntermediaryRepresentation.Instructions.DataAddress {
-        state.data_labels[address] = found.label
-        state.elided_targets[address] = true
-        note_a_rematerialised(block_index, loaded, found.label)
-    }
+    fallback found.class == LowIntermediaryRepresentation.Instructions.DataAddress
+    state.data_labels[address] = found.label
+    state.elided_targets[address] = true
+    note_a_rematerialised(block_index, loaded, found.label)
 }
 
 # ../../../documentation/optimizations.md#a-value-read-from-a-singleton-that-never-changes-is-read-again-rather-than-spilled
@@ -131,14 +130,13 @@ func fold_the_address(block: LowIntermediaryRepresentation.LowBlock, using: Inte
     fallback adding >= 0
     var found = block.instructions[adding]
     crash found
-    if found.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        var is_checked = checks.is_checked_at(block.instructions, adding)
-        var plain_add = found.operator == 'add' and not is_checked and found.width == 'bits_64'
-        var steady = unchanged_between(block, adding, using, found.left)
-        steady = steady and unchanged_between(block, adding, using, found.right)
-        if plain_add and steady {
-            fold_the_sum(block, adding, using, address, found.left, found.right)
-        }
+    fallback found.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    var is_checked = checks.is_checked_at(block.instructions, adding)
+    var plain_add = found.operator == 'add' and not is_checked and found.width == 'bits_64'
+    var steady = unchanged_between(block, adding, using, found.left)
+    steady = steady and unchanged_between(block, adding, using, found.right)
+    if plain_add and steady {
+        fold_the_sum(block, adding, using, address, found.left, found.right)
     }
 }
 

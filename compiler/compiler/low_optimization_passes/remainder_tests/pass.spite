@@ -81,12 +81,11 @@ func count_a_reading(register: Integer) {
 }
 
 func note_a_constant(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        var target = instruction.target
-        if definitions[target] == 1 and target >= function.parameter_count {
-            known[target] = true
-            values[target] = instruction.number
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    var target = instruction.target
+    if definitions[target] == 1 and target >= function.parameter_count {
+        known[target] = true
+        values[target] = instruction.number
     }
 }
 
@@ -96,13 +95,12 @@ func is_zero(register: Integer): Boolean {
 }
 
 func count_the_tests(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
-        var equality = instruction.comparison == 'equal' or instruction.comparison == 'not_equal'
-        if equality and is_zero(instruction.right) and instruction.left != instruction.right {
-            count_a_test(instruction.left)
-        } else if equality and is_zero(instruction.left) {
-            count_a_test(instruction.right)
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+    var equality = instruction.comparison == 'equal' or instruction.comparison == 'not_equal'
+    if equality and is_zero(instruction.right) and instruction.left != instruction.right {
+        count_a_test(instruction.left)
+    } else if equality and is_zero(instruction.left) {
+        count_a_test(instruction.right)
     }
 }
 

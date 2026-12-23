@@ -36,9 +36,8 @@ func check_a_statement(
     var library = Mapping.LibraryFile()
     var path = context.path()
     fallback not library.holds(path)
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        check_an_assignment(context, written, index, statement, enclosing)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    check_an_assignment(context, written, index, statement, enclosing)
 }
 
 func check_an_assignment(
@@ -52,9 +51,8 @@ func check_an_assignment(
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         check_a_replaced_item(context, written, index, statement, target.name, enclosing)
     }
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        check_a_member_write(context, written, index, statement, target, enclosing)
-    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    check_a_member_write(context, written, index, statement, target, enclosing)
 }
 
 func declaration_of(written: List<Compiler.WrittenStatement>, index: Integer, name: String): Integer {
@@ -117,9 +115,8 @@ func check_a_replaced_item(
     }
     fallback declared_at >= 0
     var declaration = written[declared_at]
-    if declaration.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        check_an_item_local(context, written, index, declared_at, statement, declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    check_an_item_local(context, written, index, declared_at, statement, declaration)
 }
 
 func check_an_enclosed_item(
@@ -213,9 +210,8 @@ func check_an_outer_item(
     var outer = enclosing[level]
     crash outer
     var declaration = outer.statements[declared_at]
-    if declaration.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        check_an_outer_item_local(context, written, index, statement, enclosing, level, declared_at, declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    check_an_outer_item_local(context, written, index, statement, enclosing, level, declared_at, declaration)
 }
 
 func check_an_outer_item_local(
@@ -229,9 +225,8 @@ func check_an_outer_item_local(
     declaration: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
 ) {
     var read = declaration.value
-    if read.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        check_an_outer_replaced_item(context, written, index, statement, enclosing, level, declared_at, read)
-    }
+    fallback read.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    check_an_outer_replaced_item(context, written, index, statement, enclosing, level, declared_at, read)
 }
 
 func check_an_outer_replaced_item(
@@ -308,9 +303,8 @@ func check_an_item_local(
     if read.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         check_a_listed_item(context, written, index, declared_at, statement, read)
     }
-    if read.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        check_an_answered_item(context, written, index, declared_at, statement, read)
-    }
+    fallback read.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    check_an_answered_item(context, written, index, declared_at, statement, read)
 }
 
 func check_an_answered_item(
@@ -322,9 +316,8 @@ func check_an_answered_item(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        check_a_member_answer(context, written, index, declared_at, statement, call, callee)
-    }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    check_a_member_answer(context, written, index, declared_at, statement, call, callee)
 }
 
 func check_a_member_answer(
@@ -401,9 +394,8 @@ func answered_item_of(
     if returned.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         answered_by_an_index(context, model, returned, found)
     }
-    if returned.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        answered_by_a_call(context, model, returned, found, passed)
-    }
+    fallback returned.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    answered_by_a_call(context, model, returned, found, passed)
 }
 
 func the_one_returned(walk: AbstractSyntaxTree.Walk): Compiler.Expression? {
@@ -586,9 +578,8 @@ func check_a_member_write(
     enclosing: List<HighIntermediaryRepresentation.Building.EnclosingBlock>,
 ) {
     var holder = member.target
-    if holder.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        check_a_held_write(context, written, index, statement, member, holder.name, enclosing)
-    }
+    fallback holder.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    check_a_held_write(context, written, index, statement, member, holder.name, enclosing)
 }
 
 func check_a_held_write(

@@ -41,10 +41,9 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
         check_arguments(expression.generic_arguments)
         check_a_serializer(expression.name)
     }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        line = found.line
-        check_arguments(expression.generic_arguments)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    line = found.line
+    check_arguments(expression.generic_arguments)
 }
 
 func check_member(
@@ -67,9 +66,8 @@ func check_declaration(declaration: Compiler.Declaration) {
         line = declaration.line
         declaration.members.each(check_type_member)
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-        check_union_members(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration
+    check_union_members(declaration)
 }
 
 func check_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
@@ -101,10 +99,9 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
 
 func check_found_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        line = statement.line
-        check_type(statement.declared_type)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    line = statement.line
+    check_type(statement.declared_type)
 }
 
 func check_type(declared: AbstractSyntaxTree.Shapes.Types.NamedType?) {
