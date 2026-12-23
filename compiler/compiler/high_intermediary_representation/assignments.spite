@@ -7,7 +7,7 @@ var called = List<List<String>>()
 var resolved = List<List<Integer>>()
 var is_resolved = List<Boolean>()
 var writers = Dictionary<String, List<Integer>>()
-var reaches = Dictionary<String, List<Boolean>>()
+var reaches = Dictionary<Integer, List<Boolean>>()
 var taken_as_values = List<String>()
 var drops = List<String>()
 var callbacks = List<String>()
@@ -75,7 +75,7 @@ func read_the_program(high: HighProgram) {
     resolved = List<List<Integer>>()
     is_resolved = List<Boolean>()
     writers = Dictionary<String, List<Integer>>()
-    reaches = Dictionary<String, List<Boolean>>()
+    reaches = Dictionary<Integer, List<Boolean>>()
     taken_as_values = List<String>()
     drops = List<String>()
     callbacks = List<String>()
@@ -181,7 +181,7 @@ func forget_the_reaches() {
         is_resolved[index] = false
         index = index + 1
     }
-    reaches = Dictionary<String, List<Boolean>>()
+    reaches = Dictionary<Integer, List<Boolean>>()
     held_drops.forget_what_drops_run()
 }
 
@@ -793,37 +793,54 @@ func any_written(reached: List<Boolean>, attribute_key: String): Boolean {
 }
 
 func reach_of(key: String): List<Boolean> {
-    if not reaches.contains(key) {
-        record_the_reach(key)
+    var start = indices[key]
+    crash start.class == Integer
+    var known = reaches[start]
+    if known.class == List<Boolean> {
+        return known
     }
-    var known = reaches[key]
-    crash known.class == List<Boolean>
-    return known
+    var reached = reach_from(start)
+    reaches[start] = reached
+    return reached
 }
 
-func record_the_reach(key: String) {
+# ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
+func reach_from(start: Integer): List<Boolean> {
     var reached = List<Boolean>()
     var filling = 0
     while filling < keys.count {
         reached.append(false)
         filling = filling + 1
     }
-    var start = indices[key]
-    crash start.class == Integer
-    var pending = List<Integer>()
-    pending.append(start)
+    var pending = [start]
     while not pending.is_empty {
-        var last = pending.count - 1
-        var node = pending[last]
+        var node = pending.remove_last()
         crash node.class == Integer
-        pending.remove_at(last)
         if reached[node] != true {
-            reached[node] = true
-            var targets = targets_of(node)
-            targets.each(pending.append)
+            var known = reaches[node]
+            if known.class == List<Boolean> and known.count == keys.count {
+                if known[start] == true {
+                    return known
+                }
+                add_what_it_reaches(known, reached)
+            } else {
+                reached[node] = true
+                var targets = targets_of(node)
+                targets.each(pending.append)
+            }
         }
     }
-    reaches[key] = reached
+    return reached
+}
+
+func add_what_it_reaches(known: List<Boolean>, reached: List<Boolean>) {
+    var index = 0
+    while index < known.count {
+        if known[index] == true {
+            reached[index] = true
+        }
+        index = index + 1
+    }
 }
 
 func targets_of(node: Integer): List<Integer> {

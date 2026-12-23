@@ -294,6 +294,16 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: `proofs/proven_checks/kept_copies.spite`, shared by the copy fixer (`keeps_a_value`) and the repeated-check refusal (`is_a_new_proof`).
 - **Checked by**: tests/copy_kept_across_a_call_handed_its_holder, conformance/copy_to_narrow_across_a_call_handed_only_the_copy, conformance/copy_to_narrow_across_an_own_call, tests/copy_kept_across_a_call_that_may_assign_it.
 
+### Functions that reach each other share one reach
+
+- **Status**: built.
+- **Rule**: what a call may write is read from every function it reaches. When the walk from one function meets another
+  whose reach is known, that reach is added as it stands. If it holds the function the walk started at, both reach
+  each other and therefore the same functions, so the known list is the answer for both (`Assignments.reach_from`).
+- **Buys**: most of the compiler's own functions reach each other. One walk and one list serve them all, instead of a
+  walk and a list as long as the program for each function asked about.
+- **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
+
 ### A call keeps a proof it cannot change
 
 - **Status**: built, for every narrowing a read relies on without a test and for the `[]` and count proofs, which keep a test.
