@@ -19,6 +19,8 @@ var comments = List<AbstractSyntaxTree.Shapes.Comment>()
 var comment_index = 0
 var beyond_every_line = 2147483647
 var numbers_are_the_compilers = false
+var depth = 0
+var _deepest = 256
 var path: String
 var namespace: String
 var tokens: List<AbstractSyntaxTree.Tokens.Token>
@@ -932,6 +934,18 @@ func simple_statement(line: Integer): Compiler.WrittenStatement {
 
 func block(): AbstractSyntaxTree.Shapes.Statements.Block {
     var start = current()
+    if not goes_deeper() {
+        comes_back()
+        var cut = AbstractSyntaxTree.Shapes.Statements.Block(no_statements)
+        cut.line = start.line
+        return cut
+    }
+    var written = block_inside(start)
+    comes_back()
+    return written
+}
+
+func block_inside(start: AbstractSyntaxTree.Tokens.Token): AbstractSyntaxTree.Shapes.Statements.Block {
     if lost or not opening_brace_expected() {
         var broken = AbstractSyntaxTree.Shapes.Statements.Block(no_statements)
         broken.line = start.line
@@ -982,7 +996,27 @@ func at_end_of_statement(): Boolean {
 }
 
 func expression(): Compiler.Expression {
-    return or_expression()
+    if not goes_deeper() {
+        comes_back()
+        return AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("")
+    }
+    var value = or_expression()
+    comes_back()
+    return value
+}
+
+# ../../../../documentation/compiler.md#nothing-nests-more-than-256-levels-deep
+func goes_deeper(): Boolean {
+    depth = depth + 1
+    if depth <= _deepest {
+        return true
+    }
+    keep_unfit('nesting')
+    return false
+}
+
+func comes_back() {
+    depth = depth - 1
 }
 
 func binary_of(
@@ -1040,7 +1074,12 @@ func and_expression(): Compiler.Expression {
 func not_expression(): Compiler.Expression {
     if check('not') {
         var keyword = advance()
+        if not goes_deeper() {
+            comes_back()
+            return unary_of('not', AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(""), keyword)
+        }
         var operand = not_expression()
+        comes_back()
         return unary_of('not', operand, keyword)
     }
     return comparison_expression()
@@ -1200,7 +1239,12 @@ func product_expression(): Compiler.Expression {
 func negated_expression(): Compiler.Expression {
     if check('minus') {
         var sign = advance()
+        if not goes_deeper() {
+            comes_back()
+            return unary_of('minus', AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(""), sign)
+        }
         var operand = negated_expression()
+        comes_back()
         return unary_of('minus', operand, sign)
     }
     return postfix_expression()
@@ -1644,6 +1688,16 @@ func quiet_type(): Compiler.Type? {
 }
 
 func named_type_after(): Compiler.Type {
+    if not goes_deeper() {
+        comes_back()
+        return AbstractSyntaxTree.Shapes.Types.NamedType(no_path, no_arguments)
+    }
+    var written = named_type_inside()
+    comes_back()
+    return written
+}
+
+func named_type_inside(): Compiler.Type {
     var first = advance()
     var path = List<String>()
     path.append(first.text)
@@ -1843,6 +1897,7 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_lexer = AbstractSyntaxTree.Lexer(inner, text_line)
     var hole_tokens = hole_lexer.tokens_of()
     var hole_parser = Parser(path, namespace, hole_tokens)
+    hole_parser.depth = depth
     var value = hole_parser.expression()
     var hole = Hole(hole_tokens, hole_lexer.unread, hole_parser.unfit)
     holes.append(hole)
@@ -1973,6 +2028,19 @@ func markup_here(lexeme: String): Boolean {
 
 # ../../../../documentation/markup.md
 func markup_element(): AbstractSyntaxTree.Shapes.Markup.Element {
+    var opening = current()
+    if not goes_deeper() {
+        comes_back()
+        var cut = AbstractSyntaxTree.Shapes.Markup.Element("")
+        cut.line = opening.line
+        return cut
+    }
+    var element = markup_element_inside()
+    comes_back()
+    return element
+}
+
+func markup_element_inside(): AbstractSyntaxTree.Shapes.Markup.Element {
     var opening = advance()
     var tag = markup_tag_name()
     var element = AbstractSyntaxTree.Shapes.Markup.Element(tag)

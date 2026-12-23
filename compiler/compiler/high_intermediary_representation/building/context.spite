@@ -82,6 +82,7 @@ var left_ends = List<Integer>()
 var other_branch_starts = List<Integer>()
 var other_branch_ends = List<Integer>()
 var shared_lists = List<String>()
+var noted_shared_lists = Dictionary<String, Boolean>()
 var shared_types = List<Model.Type>()
 var rechecked_path = ""
 var rechecked_site: CheckSite? = null
@@ -393,12 +394,13 @@ func is_a_call(value: Compiler.Value): Boolean {
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_a_shared_list(internal_name: String, held_type: Model.Type) {
+    fallback not noted_shared_lists.contains(internal_name)
     fallback held_type.kind == 'object' and has_a_class(held_type)
     var held = class_of(held_type)
     fallback not held.bound_types.is_empty
     var shrunk = ShrunkLists()
     fallback shrunk.holds_items(held.key)
-    fallback not shared_lists.contains(internal_name)
+    noted_shared_lists[internal_name] = true
     shared_lists.append(internal_name)
     shared_types.append(held_type)
 }
