@@ -725,6 +725,70 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `Observer` nor the
 functions that go with it, nor a setter the compiler wrote to tell them.
 
+### A line that only binds a singleton is not an attribute
+
+`var console = Console()` at the top of a file gives a name to an object the whole program shares. The object isn't part of
+the class, so reflection leaves the line out:
+
+```gdscript title=a_singleton_line/ledger.spite
+singleton
+
+var lines = 0
+
+func note() {
+    lines = lines + 1
+}
+```
+```gdscript title=a_singleton_line/reader.spite
+var ledger = Ledger()
+
+func seen(): Integer {
+    return ledger.lines
+}
+```
+```gdscript title=a_singleton_line/writer.spite
+var ledger = Ledger()
+
+var name = "clerk"
+
+func write() {
+    ledger.note()
+}
+```
+```gdscript title=a_singleton_line/a_singleton_line.spite entry
+var console = Console()
+
+var reader = Reader()
+var writer = Writer()
+
+func ASingletonLine() {
+    writer.write()
+    var seen = reader.seen()
+    console.print("seen", seen)
+    writer.attributes.each(show)
+    var reader_count = Reader.attributes.count
+    console.print("a reader has", reader_count)
+    console.print("state:", Reader.is_stateful, Writer.is_stateful)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    console.print(attribute.declaration.index, attribute.name, attribute.value)
+}
+```
+```output
+seen 1
+0 name clerk
+a reader has 0
+state: false true
+```
+
+- `.attributes`, a walk over them, `function.reads` and `function.writes` don't list it, and `.index` counts without it.
+- `.functions` doesn't list its `get_` and `set_`, and a `get_attribute` or `set_attribute` template isn't run for it.
+- It gives the class no state. `Writer.is_stateful` is `true` because `write()` changes the singleton.
+- A walk doesn't read it, so a line that nothing else reads is still [never read](style.md#nothing-unused).
+
+An attribute that may be `null`, `var console: Console? = null`, is an attribute like any other.
+
 ### `Spite.Class`
 
 Everything a class answers is in [`Class`](../standard_library/documentation/reflection.md#class). `Pet.name` is its own name and `Pet.name_with_outer_classes` the one with the folders around it.
@@ -1182,7 +1246,7 @@ What they answer is in [`Attribute` and `AttributeDeclaration`](../standard_libr
 the call is worked out while compiling.
 
 A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file`, never
-a `.value`; whether its class is a singleton is `attribute.class.is_singleton`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
+a `.value`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
 through the declaration, plus `.value`. What a walk hands its function is decided by the parameter's type: over
 an instance, `troll.attributes.each(describe)` hands a `Attribute<Integer>` parameter each of troll's attributes
 that holds an `Integer`, and a `AttributeDeclaration` parameter every declaration, as

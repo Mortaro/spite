@@ -807,8 +807,8 @@ func add_the_reach(
         state.context.reach_candidates["u|{key}"] = List<String>()
         state.context.need(declared)
     }
-    var read_slots = settled_slots_of("r|{key}")
-    var written_slots = settled_slots_of("w|{key}")
+    var read_slots = listed_slots_of("r|{key}")
+    var written_slots = listed_slots_of("w|{key}")
     fill_a_reach(reads, declared, "reads", read_slots, declaration_type)
     fill_a_reach(writes, declared, "written", written_slots, declaration_type)
 }
@@ -1095,28 +1095,30 @@ func settled_slots_of(name: String): List<String> {
     return List<String>()
 }
 
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func listed_slots_of(name: String): List<String> {
+    var settled = settled_slots_of(name)
+    return settled.filter(names_a_listed_attribute)
+}
+
+func names_a_listed_attribute(slot: String): Boolean {
+    var owner_key = attribute_slots.owner_of(slot)
+    var owner = state.context.program.class_named(owner_key)
+    crash owner
+    var name = attribute_slots.name_of(slot)
+    return owner.listed_attribute_named(name).class == Model.AttributeModel
+}
+
 func reached_declaration(slot: String, declaration_type: Model.Type): Compiler.Value {
     var owner_key = attribute_slots.owner_of(slot)
     var name = attribute_slots.name_of(slot)
     var owner = state.context.program.class_named(owner_key)
     crash owner
-    var index = attribute_index_of(owner, name)
-    var attribute = owner.declared_attributes[index]
+    var attribute = owner.attribute_named(name)
     crash attribute
-    var made = declarations.attribute_declaration_of(attribute, index, owner)
+    var place = owner.listed_index_of(name)
+    var made = declarations.attribute_declaration_of(attribute, place, owner)
     return writing.kept(made, declaration_type)
-}
-
-func attribute_index_of(model: Model.ClassModel, name: String): Integer {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if attribute.name == name {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
@@ -1231,7 +1233,7 @@ func index_of_a_slot(slot: String): Integer {
     var model = state.context.program.class_named(owner_key)
     crash model
     var name = attribute_slots.name_of(slot)
-    var found = attribute_index_of(model, name)
+    var found = model.listed_index_of(name)
     slot_indexes[slot] = found
     return found
 }

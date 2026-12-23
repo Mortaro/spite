@@ -12,7 +12,14 @@ func check(
             "'{shown}' describes no attributes, since the compiler stores its values itself, so '{shown}.attributes[\"{name}\"]' names nothing: use its functions",
         )
     }
-    fallback not model.attribute_named(name)
+    var declared = model.attribute_named(name)
+    if declared and declared.only_binds_a_singleton {
+        return rules.mistake(
+            context,
+            "'{shown}' only binds a singleton to '{name}', which is no attribute, so '{shown}.attributes[\"{name}\"]' names nothing: name one of the attributes it declares",
+        )
+    }
+    fallback not declared
     return rules.mistake(
         context,
         "'{shown}' declares no attribute '{name}', so '{shown}.attributes[\"{name}\"]' names nothing: name one of the attributes it declares",

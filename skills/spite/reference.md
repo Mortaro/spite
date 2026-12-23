@@ -1037,9 +1037,11 @@ its read is the error everywhere.
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
   filter refuses may take arguments `run` could not handle.
-  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A walk sees private `_` attributes and
-  reads and writes them through the walked attribute; a serializer skips them, and attributes holding a singleton,
-  with `if not attribute.name.starts_with("_") and not attribute.class.is_singleton`, which folds. So do
+  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A line that only binds a singleton (`var console = Console()`)
+  is no attribute: `.attributes`, a walk, `.index`, `.reads`, `.writes`, `.functions`'s `get_`/`set_` and `is_stateful`
+  pass over it, and `attributes["console"]` is an error; a function that changes a singleton still makes its class stateful. A walk sees private `_` attributes and
+  reads and writes them through the walked attribute; a serializer skips them with
+  `if not attribute.name.starts_with("_")`, which folds. So do
   `attribute.name == "health"` and `attribute.class == List<Integer>`, which compares the generic arguments too
   (`List<String>` is false; `attribute.class == List` is any list), so the branch not taken is never compiled.
   `attribute.class.satisfies_type(Number)` folds the same way: whether the class can stand in for a type, given by
@@ -1731,7 +1733,7 @@ setter of the class's own (`Vector3<Float>` in a list, `Color`): it is made thro
 read; any other such class is refused ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#values-that-cross-between-programs)).
 A socket's or a file's bytes are a `Buffer` already, read the same way; single numbers at positions are the `Buffer`'s
 own reads. Splitting a stream into messages and checking both ends' classes match are the protocol's job. Attributes
-named `_...` and attributes holding a singleton are left out of both. A function value anywhere in what they convert,
+named `_...` and singletons are left out of both. A function value anywhere in what they convert,
 a `type` for JSON and a `type` asking for a function for bytes, and a union for reading either or for bytes, is a
 compile error at the attribute, once for each, naming the line that converts (`owner.spite:7: 'Owner.pet' is the union Pet, ...`):
 make it private (`_pet`), which leaves it out, or convert a class without it. An attribute of the library or of a loaded package is

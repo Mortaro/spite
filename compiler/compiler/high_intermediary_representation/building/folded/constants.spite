@@ -476,17 +476,10 @@ func known_asked_of_a_named_member(member: AbstractSyntaxTree.Shapes.Expressions
     fallback named.kind == 'attribute' and not context.plan.reloads and not context.plan.calls_quickly
     var model = context.program.class_named(named.items[0].text)
     fallback model
-    var position = 0
-    while position < model.declared_attributes.count {
-        var attribute = model.declared_attributes[position]
-        if attribute.name == named.text {
-            var at = reflected('number', "")
-            at.number = position
-            return at
-        }
-        position = position + 1
-    }
-    return null
+    fallback model.listed_attribute_named(named.text)
+    var at = reflected('number', "")
+    at.number = model.listed_index_of(named.text)
+    return at
 }
 
 # ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
@@ -505,7 +498,7 @@ func named_member_of(written: Compiler.Expression?): Model.KnownValue? {
     var owner = context.known_attribute_owners[written.name]
     fallback owner.class == String
     var model = context.program.class_named(owner)
-    fallback model and model.attribute_named(attribute_name)
+    fallback model and model.listed_attribute_named(attribute_name)
     return named_member(attribute_name, 'attribute', owner)
 }
 
@@ -703,7 +696,7 @@ func attributes_of(model: Model.ClassModel): Model.KnownValue? {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_made_by_the_compiler() {
+        if attribute.is_listed() {
             var item = reflected('attribute', attribute.name)
             listed.items.append(item)
         }
