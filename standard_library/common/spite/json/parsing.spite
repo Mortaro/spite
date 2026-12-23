@@ -85,15 +85,17 @@ func _parse_items(): List<Json> {
 
 func _parse_members(): Dictionary<String, Json> {
     var members = Dictionary<String, Json>()
-    var since_a_repeat = List<String>()
+    var since_a_repeat: List<String>? = null
     _expect("\{")
     var more = not _consume("}")
     while more and not _failed() {
         var key = _read_text()
         _expect(":")
         var member = _parse_value()
-        if not since_a_repeat.is_empty or members.contains(key) {
+        if since_a_repeat.class == List<String> {
             since_a_repeat.append(key)
+        } else if members.contains(key) {
+            since_a_repeat = [key]
         }
         members[key] = member
         more = _consume(",")
@@ -101,10 +103,10 @@ func _parse_members(): Dictionary<String, Json> {
             _expect("}")
         }
     }
-    if since_a_repeat.is_empty {
-        return members
+    if since_a_repeat.class == List<String> {
+        return _in_the_order_last_written(members, since_a_repeat)
     }
-    return _in_the_order_last_written(members, since_a_repeat)
+    return members
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
