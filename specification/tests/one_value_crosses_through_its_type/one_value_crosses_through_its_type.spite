@@ -1,0 +1,28 @@
+type Loadout {
+    weapon: String
+    power: Integer
+}
+
+type Filled {
+    filled_bytes: Integer
+}
+
+var console = Console()
+
+func OneValueCrossesThroughItsType() {
+    var hero = Player()
+    var loadout: Loadout = hero
+    var bytes: Buffer = loadout
+    var size = bytes.filled_bytes
+    console.print("bytes:", size)
+    var read: Loadout? = bytes
+    crash read
+    console.print(read.class, read.weapon, read.power)
+    var filled: Filled = bytes
+    console.print("a type the buffer itself fits holds the buffer:", filled.filled_bytes)
+    var cut = bytes.read_buffer_at(0, 3)
+    crash cut.class == Buffer
+    var broken: Loadout? = cut
+    var is_missing = not broken
+    console.print("cut bytes answer null:", is_missing)
+}

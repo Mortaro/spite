@@ -99,7 +99,7 @@ func start_the_batch(writes_the_start: Boolean) {
     var batch_text = lines.join("\r\n")
     write_a_file(batch, batch_text)
     var windows_batch = batch.replace("/", "\\")
-    start_hidden("cmd.exe", "'/c', '\"{windows_batch}\"'")
+    start_hidden("cmd.exe", "'/c', '\"\"{windows_batch}\" {id}\"'")
 }
 
 func is_a_file(path: String): Boolean {
@@ -417,7 +417,7 @@ func write_the_watcher(id: String, executable: String, stop_file: String, waits_
     var batch = command_line.beside_the_executable("compile_server.cmd").replace("/", "\\")
     lines.append("$batch = '{batch}'")
     lines.append(
-        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -and $_.CommandLine.Contains($batch) \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue \}",
+        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -and $_.CommandLine.Contains($batch) -and $_.CommandLine.Contains('{id}') \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue \}",
     )
     lines.append("$server = 'compile-server=' + '{id}'")
     lines.append(

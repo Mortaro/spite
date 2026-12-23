@@ -239,23 +239,27 @@ kept 4
 The value is still the function it names: `.name`, `.declaration` and `.instance` are its own (`keep.name` is
 `_set_body`), and two such values of the same function on equal instances are `==`.
 
-**A call is not a function value.** `_set_body(null)` runs the setter on the spot and gives what it answers, so where
-a function value is needed it is refused with that answer, and the fix is the name alone:
+**A call is not a function value.** `_keep(null)` runs `_keep` on the spot and gives what it answers, so where a
+function value is needed it is refused with that answer, and the fix is the name alone:
 
 ```gdscript title=call_as_value_error/call_as_value_error.spite entry error
 var _body: Body? = null
 
 func CallAsValueError() {
-    var forget: Function<Body, Nothing> = _set_body(null)
+    var keep: Function<Body, Nothing> = _keep(null)
     var body = Body()
-    forget(body)
+    keep(body)
+}
+
+func _keep(body: Body?) {
+    _body = body
 }
 ```
 ```gdscript title=call_as_value_error/body.spite
 var mass = 1
 ```
 ```diagnostic
-'_set_body(null)' is a call: it runs '_set_body' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_set_body'
+'_keep(null)' is a call: it runs '_keep' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_keep'
 ```
 
 ### A function read without its call is not its answer
@@ -560,7 +564,7 @@ built in (on numbers, the machine's own arithmetic; on whole numbers a zero divi
 The library declares the operators its classes answer as ordinary functions, so `Integer.functions["sum"]` and
 `String.functions["get_at"]` are there to read. A class without `equals` is given one that compares its
 attributes ([Every class has equals](#every-class-has-equals)); the `equals` it declares must take its own class
-(`func equals(other: Money): Boolean`), or the compiler says so. Either way the right side meets that class through the ordinary casts, like any argument: `price == "10"` calls
+(`func equals(other: Money): Boolean`; a generic class writes `other: Holder` or `other: Holder<$held>`), or the compiler says so. Either way the right side meets that class through the ordinary casts, like any argument: `price == "10"` calls
 `Price(from: String)` when `Price` declares it, and without one it is refused, never simply `false`: `a String cannot
 be used where a Price is needed: a value is cast to the class a place wants through that class's conversion, and
 Price declares no 'Price(from: String)'`. A text is no exception: `rune == "/"` casts `"/"` through
@@ -1157,7 +1161,7 @@ func ComputedAttributeDoc() {
 Ada Lovelace
 ```
 ```diagnostic
-fixed: 'hero.full_name()' calls what Hero answers as an attribute; wrote 'hero.full_name'
+fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an attribute; wrote 'hero.full_name'
 ```
 
 Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a function: write

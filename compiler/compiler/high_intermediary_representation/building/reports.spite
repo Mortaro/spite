@@ -42,10 +42,12 @@ func report_of(
     var fault = fault_class()
     if fault {
         var reads_before = state.context.narrowed_reads.count
+        var logged_before = state.context.logged_calls.count
         state.context.scope.enter()
         write_the_report(message, condition, mentioned, line)
         state.context.scope.leave()
         forget_the_reads_since(reads_before)
+        state.context.leave_behind_from(logged_before)
     } else {
         var stopped = HighIntermediaryRepresentation.Statements.Stop(message, line)
         statements.add(stopped)

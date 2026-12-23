@@ -185,7 +185,7 @@ ADA 3 null da d
 | `plural`, `singular` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
 | `snake_case`, `camel_case`, `pascal_case` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
 | `String(from: text)` | `String` | the text itself (`console.debug` shows it quoted, with `"`, `\` and a line break escaped) |
-| `Buffer(from: text)` | `Buffer` | the text's UTF-8 bytes, written on `Buffer` ([Bytes are a Buffer](#bytes-are-a-buffer)) |
+| `Buffer(from: text)` | `Buffer` | the text's UTF-8 bytes, written on `Buffer` ([Bytes are a Buffer](#bytes-are-a-buffer)); `var back: String? = bytes` reads them back |
 
 There is no `to_integer()` or `to_float()`: text becomes a number by its conversion, `var count: Integer? = text`
 ([values_and_types.md](values_and_types.md#numbers-are-classes)).
@@ -1411,7 +1411,7 @@ func UdpPing() {
     crash server.open_locally(_ping_port)
     var client = Udp.Client()
     crash client.open()
-    var ping = Buffer(from: "ping")
+    var ping: Buffer = "ping"
     var server_address: IpAddress = "127.0.0.1"
     crash client.send_to(server_address, _ping_port, ping)
     var arrived = server.receive()
@@ -1421,7 +1421,7 @@ func UdpPing() {
     var sender = arrived.sender_address
     var sender_port = arrived.sender_port
     console.print("{text} from {sender}")
-    var pong = Buffer(from: "pong")
+    var pong: Buffer = "pong"
     crash server.send_to(sender, sender_port, pong)
     var answer = client.receive()
     crash answer

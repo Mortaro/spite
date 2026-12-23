@@ -917,8 +917,9 @@ Nothing stays in memory after the program ends (D5239): the server, its start lo
 however it ends, killed included (mortaro/spite#740, D3853). The run starts `<program>.compile_server_watch.ps1`
 (PowerShell, hidden) beside the program, which waits for the program's process (5 seconds at most for it to appear
 once the start is written, so a program killed before it was seen is not waited for) and, once it is gone, writes the
-stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server.cmd`) and stops every process with
-`--compile-server=<id>` on its command line. A run that ends by itself writes the stop file and tells the server
+stop file, stops the start loop (the `cmd.exe` running `<program>.compile_server.cmd <id>`) and stops every process with
+`--compile-server=<id>` on its command line. Both carry the run's own id: a watcher that is late, on a busy machine,
+leaves the loop and the server of the next run alone. A run that ends by itself writes the stop file and tells the server
 `stop` as well. The executable is written before the program's first line; the digests, the manifest and the kept
 build come right after it, while the program runs, and the server writes `<program>.development_start_kept` once
 they are on disk. A program that ends sooner (a short one ends in a second) has the watcher wait for that file, for

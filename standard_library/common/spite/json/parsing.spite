@@ -138,15 +138,14 @@ func _skip_space() {
 
 func _consume(token: String): Boolean {
     _skip_space()
-    var end = position + token.length
-    fallback end <= _text.length
-    var found = _text.slice(position, end)
-    crash found.class == String
-    if found == token {
-        position = end
-        return true
+    fallback position + token.length <= _text.length
+    var index = 0
+    while index < token.length {
+        fallback _text.byte_at(position + index) == token.byte_at(index)
+        index = index + 1
     }
-    return false
+    position = position + token.length
+    return true
 }
 
 func _expect(token: String) {
@@ -211,7 +210,7 @@ func _read_text(): String {
         if code == 34 {
             var last_run = _text.slice(start, position)
             crash last_run.class == String
-            made = made + last_run
+            made = _read_so_far(made, last_run)
             position = position + 1
             closed = true
         } else if code == 92 {
@@ -230,6 +229,13 @@ func _read_text(): String {
         _fail("'\"' to close the text")
     }
     return made
+}
+
+func _read_so_far(made: String, run: String): String {
+    if made.is_empty {
+        return run
+    }
+    return made + run
 }
 
 func _read_escape(): String {

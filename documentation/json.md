@@ -477,6 +477,9 @@ one, `"Ada"` a length byte and three, the empty `note` one, and there are no key
 [The binary format](#the-binary-format) says exactly what each type becomes.
 
 - A value that may be empty is narrowed before it becomes bytes.
+- A text alone becomes its UTF-8 bytes and nothing else, and a number alone the bytes of the number; `var text: String? =
+  bytes` and `var count: Integer? = bytes` read them back. The text is `null` when the bytes are not UTF-8. Inside a
+  class or a list a text is written with its length before it, so the next value is found.
 - `var read: Order? = bytes` reads one value that fills the bytes exactly. It is `null` when the bytes run out in the
   middle of the value, when they are not an `Order` (a `Boolean` byte that is neither 0 nor 1, an enum number the
   enum does not have, a count larger than the bytes left), when values are nested more than 1,000 deep (a class
@@ -607,8 +610,8 @@ func wear(part: Class) {
 ```
 ```output
 bytes: 17
-Hair {color: "red"}
-Boots {size: 41}
+Hair { color: "red" }
+Boots { size: 41 }
 ```
 
 ### A type crosses as its attributes
@@ -618,7 +621,8 @@ is written as the attributes the `type` asks for, in the order it writes them, w
 It is read back as the `type`'s own object, its default object, with those attributes filled, so
 `.class` answers the `type`. A `type` that asks for a function is refused where it would become bytes, since a
 function value has no binary form, and so is one that asks for `class`, since the object read back answers the `type`
-as its class, not the class written. JSON refuses a `type`.
+as its class, not the class written. JSON refuses a `type`. Bytes given to a `type` that a `Buffer` itself
+fits (one asking for `filled_bytes`, say) are not read: the value is the `Buffer`.
 
 ```gdscript title=type_crosses_as_its_attributes/player.spite
 var name = "ada"
