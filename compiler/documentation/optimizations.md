@@ -6592,8 +6592,8 @@ A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-
 [folded dictionaries](#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded)) leaves the function that
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
-shape of its name), and then each function it called that is a template's copy or of the same class, under the same
-test, so the executable carries only code the program can run.
+shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
+template's copy or of the same class, under the same test, so the executable carries only code the program can run.
 
 ```spite
 var lamps = List<Lamp>()
