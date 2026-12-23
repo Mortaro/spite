@@ -10,6 +10,9 @@ var library = Mapping.LibraryFile()
 func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
     class_name = starting_class_name
+    if not walk.attribute_declarations.any(has_no_default) {
+        return gathered
+    }
     paths = AbstractSyntaxTree.Walk.ConstructorPaths(walk.file)
     built_elsewhere = ""
     walk.attribute_declarations.each(gather_about)
@@ -20,6 +23,9 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
 func check_the_merged(merged: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): Validators.Answer {
     gathered = Validators.Answer()
     class_name = starting_class_name
+    if not merged.declarations.any(is_an_attribute_without_a_default) {
+        return gathered
+    }
     paths = AbstractSyntaxTree.Walk.ConstructorPaths(merged)
     built_elsewhere = "the class is built by the constructor in another of its files, where "
     fallback not paths.made_in().is_empty
@@ -32,6 +38,15 @@ func check_the_merged(merged: AbstractSyntaxTree.Shapes.SourceFile, starting_cla
         index = index + 1
     }
     return gathered
+}
+
+func has_no_default(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
+    return not attribute.value
+}
+
+func is_an_attribute_without_a_default(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    return not declaration.value
 }
 
 func gather_about(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
