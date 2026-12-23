@@ -103,6 +103,16 @@ threads needs that, since it makes more objects on a machine with more processor
 
 If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. The test then fails like any other whose output is wrong.
 
+A file of the test that isn't UTF-8 is read the same way, and `git` or a compiler that prints such bytes too.
+
+### Every failed test is named
+
+Each test that fails has one line that starts with `FAILED` and its name, and the last line counts exactly those. That holds when a test can't be judged at
+all: a program that the system can't start, a run that stops halfway, a run that ends without a word. So `grep '^FAILED'` over a run gives you everything
+that went wrong. A line in a program's own output that starts with `FAILED` is moved to the right.
+
+On Linux the lines start with `FAIL`, and a build that leaves no program is one of them.
+
 ### A program beside its `spite` folder
 
 A test that [reopens the standard library](../documentation/packages.md#the-spite-folder-beside-the-program) has its program

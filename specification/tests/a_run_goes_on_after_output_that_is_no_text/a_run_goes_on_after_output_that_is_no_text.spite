@@ -2,6 +2,8 @@ var console = Console()
 var program = Program()
 var build = Build()
 
+var _no_text: Byte = 198
+
 # ../../README.md#output-that-is-no-text
 func ARunGoesOnAfterOutputThatIsNoText() {
     var root = "{build.program}/.spite/checkout"
@@ -16,7 +18,10 @@ func ARunGoesOnAfterOutputThatIsNoText() {
     link("{root}/standard_library", "{here}/../standard_library")
     copy_a_test(root, "prints_bytes", "PrintsBytes")
     copy_a_test(root, "prints_text", "PrintsText")
-    var tests = "--tests=tests/prints_bytes,tests/prints_text"
+    copy_a_test(root, "tells_of_a_failure", "TellsOfAFailure")
+    copy_a_test(root, "expects_no_text", "ExpectsNoText")
+    write_no_text("{root}/specification/tests/expects_no_text/expected_output.txt")
+    var tests = "--tests=tests/prints_bytes,tests/prints_text,tests/tells_of_a_failure,tests/expects_no_text"
     var running = Process("{here}/runner/.spite/build/runner.exe", [tests, "--jobs=1"])
     running.working_directory = "{root}/specification"
     running.with_errors = true
@@ -29,6 +34,22 @@ func ARunGoesOnAfterOutputThatIsNoText() {
     var shown = printed.trimmed
     console.print(shown)
     console.print("exit {code}")
+    var lines = shown.split("\n")
+    var failures = lines.count_where(is_a_failure)
+    console.print("lines that start with a failure: {failures}")
+}
+
+func is_a_failure(line: String): Boolean {
+    return line.starts_with("FAILED ")
+}
+
+func write_no_text(to: String) {
+    var bytes: Buffer = "said"
+    bytes.append(_no_text)
+    var path: Path? = to
+    crash path
+    var file = File(path)
+    crash file.write_buffer(bytes)
 }
 
 func copy_a_test(root: String, name: String, class_name: String) {
