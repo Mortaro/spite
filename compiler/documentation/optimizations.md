@@ -2951,7 +2951,9 @@ twice the bytes held.
 
 Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
 large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
-growing instead of stopping at a doubling that does not fit (mortaro/spite#1324).
+growing instead of stopping at a doubling that does not fit (mortaro/spite#1324). A list doubles without asking: its
+`_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its own
+in the heap.
 
 ## An empty list holds no room of its own
 
