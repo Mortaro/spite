@@ -24,6 +24,8 @@ var taken_by_signature = Dictionary<String, List<String>>()
 var receiver_types = Dictionary<String, List<Model.Type>>()
 var taken_in = Dictionary<String, List<String>>()
 var called_keys = Dictionary<String, Boolean>()
+var had_callers = Dictionary<String, Boolean>()
+var seen_keys = Dictionary<String, Boolean>()
 var handed_to_foreign_code = List<String>()
 var hands_unknown_values_to_foreign_code = false
 var current_key = ""
@@ -38,6 +40,7 @@ var handed_parameters = Dictionary<String, List<String>>()
 
 func FunctionValueReach(high: HighProgram) {
     model = high.model
+    had_callers = high.had_callers
     unknown_place = place("?")
     is_unknown[unknown_place] = true
     wake(unknown_place)
@@ -70,11 +73,6 @@ func is_followed(function_key: String, parameter: String): Boolean {
     var index = places[key]
     crash index.class == Integer
     return is_unknown[index] != true
-}
-
-# ../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
-func is_reached(function_key: String): Boolean {
-    return called_keys.contains(function_key) or is_taken.contains(function_key)
 }
 
 # ../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
@@ -427,7 +425,10 @@ func note_unseen_callers(function: HighFunction) {
     var is_called_by_its_attribute = model.is_an_accessor_its_attribute_calls(function.function)
     var is_seen = called_keys.contains(key) or is_taken.contains(key) or is_called_by_its_attribute
     var is_handed = handed_to_foreign_code.contains(key) or hands_unknown_values_to_foreign_code and is_taken.contains(key)
-    fallback is_handed or not is_seen
+    if is_seen {
+        seen_keys[key] = true
+    }
+    fallback is_handed or not is_seen and not had_callers.contains(key)
     var parameters = function.function.parameters
     var index = 0
     while index < parameters.count {

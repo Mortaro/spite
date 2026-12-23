@@ -2951,7 +2951,8 @@ object's fill gives.
   Until a comparer is first followed it has no branch, so the flow runs a few times per build, not at every quiet
   point. Each high pass that builds later follows again over the whole program and
   crashes the compile (never a silent wrong comparer) if more would reach a comparer
-  that is still called (`check_the_late_flows`).
+  (`check_the_late_flows`). A function that had callers when the flows were followed and lost them to a pass hands on
+  nothing new, so it is not taken for one that somebody unseen calls.
   `function_comparers.candidates_of` asks `may_reach`; `FunctionValueReach.visit_a_taken_function` reads a function
   taken inside a comparer as the comparer's `left`.
 - **Checked by**: tests/a_function_value_is_compared_only_with_what_flows_to_it.
