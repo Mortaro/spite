@@ -733,14 +733,15 @@ functions ask it, so no stage tests whether the rooms are there.
 
 A typed REPL line that is not a quick call is answered by the server too. The client asks `reload <address>
 typed`; the server reads the session, writes `Spite.Session` from it again (`Building.Reload.Session`), and when its
-`session.spite` is the one the server built (the same kept `var`s and typed functions), the line keeps no `var`, and
-it loads no file, it parses the new `typed_lines.spite` alone, pairs `run_line` with the kept one and translates it
+`session.spite` is the one the server built or only adds functions to it
+([below](#a-kept-variable-and-a-typed-function-are-new-functions-of-the-session)), and it loads no file, it parses the new `typed_lines.spite` alone, pairs `run_line` with the kept one and translates it
 as a changed body (`QuickReload.took_the_typed_line`). The manifest takes the digest of that `typed_lines.spite`
 (`take_the_typed_digest`), so a `load` of a file nobody changed finds every file as the program runs it and answers
 `unchanged` (`tests/hot_reload_adds_and_removes_functions`). The members the compiler writes into a file (`equals`, `copy`,
 `deep_copy`, getters and setters) are left out of both sides: `Spite.Session` is a singleton, so the class has none
 of them, though the file alone would. The answer carries the line's `session value` as a full compile's
-does; an answer to a save or a quick call carries none, though the kept `run_line` is the last typed line's. Any other line (a `var` kept for later lines, a new typed function, a `load`) is answered `full` and compiled as
+does; an answer to a save or a quick call carries none, though the kept `run_line` is the last typed line's. Any other line (a `load`, a kept `var` or a typed function written again with
+another signature) is answered `full` and compiled as
 before, and so is a line typed while a program file changed since the server kept it, outside `--hot-reload`
 (`QuickReload.line_meets_a_changed_file`): a line is compiled against the files as the program loaded them, so the
 full compile refuses it until a `load` takes the change. Whether the server read the files before or after the
@@ -751,6 +752,18 @@ crashed on: the building goes on with a stand-in value and the server refuses it
 ([below](#a-mistake-in-a-typed-line-is-answered-by-the-server)). A changed body
 or line that hands a class to a `type` that never held it (a `String` or an enum shown through `Debuggable`, say)
 dispatches again ([below](#a-type-that-holds-a-new-class-dispatches-again)).
+
+## A kept variable and a typed function are new functions of the session
+
+A line that keeps a `var` writes a `get_` and a `set_` of it into the next line's `session.spite`, and a line that
+types a function writes that function into `typed_lines.spite`. Both are functions of `Spite.Session` that the kept
+program has not read, and the session's layout stays what it was: its one attribute. So the server pairs the fresh
+file with the kept one function by function (`TreePairs.pairs_a_tree`), reads what has no pair as a new function of
+the class (`read_the_new_functions`), and builds what the line calls of it with the line. A typed function is built
+by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`), and it is
+taken back with a refused line. A function the fresh file no longer has makes the line whole: a `var` typed again
+has no accessors while its line runs, and nothing takes a function out of the kept class
+(`tests/repl_variable_and_function_are_answered_quickly`).
 
 ## A mistake in a typed line is answered by the server
 
