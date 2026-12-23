@@ -175,8 +175,8 @@ never writes code the same compiler refuses (mortaro/spite#666).
 
 A compile prints each error as soon as it is found, so the order may follow what finishes first (D5233): a
 `conformance/` test passes when its compile prints the lines of `expected_errors.txt` in any order. The closing count
-(`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the lines
-at those places and itself, since what counts is the errors left.
+(`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the errors
+at those places and itself, since what counts is the errors left; a `fixed:` line at such a place stays.
 A file that lists only `fixed:`, `formatted` and `note:` lines belongs to a program that builds, and it lists every one
 of them, so a new note is a difference too. Such a program is compiled once more as the fixes left it: that compile
 changes nothing and refuses nothing, and may tell its notes again.
