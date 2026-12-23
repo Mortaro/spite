@@ -2447,7 +2447,8 @@ The code that reports a failed `crash` (every value it shows, the `spite: the pr
 frames) runs only once, as the program halts, so the compiler moves it out of the function before inlining: every
 run of blocks that can only end the program, eight instructions or more, becomes a function of its own
 (`<function>$cold<n>`) that takes the values it reads, and the guard calls it. The passing path is unchanged, and
-the function holding the guard is as small as it was without it, so it is inlined again.
+the function holding the guard is as small as it was without it, so it is inlined again. Decimal steps move like every
+other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`).
 
     func checked_half(value: Integer): Integer {
         crash value >= 0
@@ -2747,8 +2748,8 @@ func apply_all(scorer: Scorer, count: Integer): Long {
 ## A call that returns at once on a test is tested in place
 
 A call inside a loop to a function too large to inline, whose first block only reads and compares (loads,
-constants, copies, comparisons, unchecked arithmetic, at most twelve instructions, none writing a parameter) and then
-returns nothing on one side of its branch, makes that test in the caller: the call runs only on the other side. A
+constants, copies, comparisons, unchecked arithmetic, whole or decimal, at most twelve instructions, none writing a
+parameter) and then returns nothing on one side of its branch, makes that test in the caller: the call runs only on the other side. A
 list's `reserve()` called by every `append` is a compare with the capacity, and the call is made only when the list
 grows. The function is called as before when it runs, and reads its test again. A call tested in place stays
 marked so when the function holding it is inlined, since its test is copied in front of it, so it is never tested twice.
@@ -4605,8 +4606,8 @@ once earlier in the same block (with no read of `t` in between), is removed by r
 is a copy whose every read is later in its own block, with nothing writing `s` before the last of them, whatever
 writes `s` elsewhere: `r5 = angle; r9 = r5 + step` reads `angle` itself. Copy propagation runs once more after
 [attributes are put in registers](#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends), whose reads
-are such copies, and [copy coalescing](#a-value-computed-only-to-be-copied-is-computed-in-place) also moves decimal maths and
-conversions into the register they are copied to.
+are such copies, and [copy coalescing](#a-value-computed-only-to-be-copied-is-computed-in-place) also moves decimal maths,
+comparisons and conversions into the register they are copied to.
 
 ## A value nobody reads is not computed
 
