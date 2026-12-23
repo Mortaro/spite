@@ -650,6 +650,10 @@ its objects have belongs to an object, which 'held()' makes`. A declaration's cl
 are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
 `alive.returns.name` inside `if alive.returns == Boolean`.
 
+A parameter whose type is a `type` or a union may be handed a class too, as `console.print(rock.class)` does. There
+`value.class == Rock` asks what was handed in, as it does of any other value: a `Rock()` answers yes, and the class
+`Rock` itself answers no.
+
 ## The `Spite` classes
 
 Each class below is ordinary Spite in `common/spite/`, and everything it has is listed in [the library's page](../standard_library/documentation/reflection.md). Every member only

@@ -1454,7 +1454,7 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return present
     }
     check_a_tested_class(binary, member)
-    if tested.value_type.name == "Spite.Class" {
+    if tested.value_type.name == "Spite.Class" and not asks_what_was_handed_in(binary, tested.value_type) {
         return same_class(binary, tested, member)
     }
     if tested.value_type.is_the_declared_answer {
@@ -1473,6 +1473,16 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     }
     note_an_answered_class_test(binary, tested, member, test)
     return test
+}
+
+# ../../../../documentation/reflection.md#a-class-held-is-no-object-of-it
+func asks_what_was_handed_in(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested_type: Model.Type,
+): Boolean {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class"
+    return values.came_in_for_a_type(tested_type)
 }
 
 func negated_test(test: Compiler.Value): Compiler.Value {
