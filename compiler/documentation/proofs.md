@@ -3905,6 +3905,22 @@ everywhere, each for a reason:
   `position_loops.spite`.
 - **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
 
+### A pass that may change how long its own list is asks the count
+
+- **Status**: built for loops over a list's positions and for `each_step()` (mortaro/spite#1317, D5230).
+- **Rule**: `while index < steps.count` ends where the list ends at that moment, also when a pass made it longer or
+  shorter. A loop whose passes append to the list they walk by its own name never runs in bands. When they may reach
+  that list through something else (`frog.pond.frogs.append(other)`, a name that may hold the same list, an attribute
+  the list is read through), the walk at run time decides as always: the objects they share put the loop in order,
+  and running in order asks the count before every pass, exactly as the loop is written. The counter keeps the place
+  where the loop stopped. An item measured before the bands are chosen is no exception: the length is read again after
+  it.
+- **Costs**: one read of the count per pass, only in such loops. A loop whose passes can't write a list of the walked
+  class reads the length once.
+- **Lives in**: `high_optimization_passes/banded_loops/position_loops.spite` (`may_change_how_long`,
+  `leave_where_it_stopped`), `banded_loops/places.spite` (`is_reached_through`).
+- **Checked by**: tests/a_loop_reaches_what_its_passes_add.
+
 ### A pass that writes its own object first gets a copy per band
 
 - **Status**: built for loops over a list's positions (mortaro/spite#788, D4902).
