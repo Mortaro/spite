@@ -1847,7 +1847,10 @@ are walked, and only the program's own functions are told of. It runs in every b
   a set](#a-list-used-only-as-a-set), so every name for one list shares its items. A place is tainted when a text
   that is not a literal living in the data can reach it: a join, a slice, a `String()`, the answer of a call the
   proof does not follow, a conversion out of a union, the `this` of `String`, a text read through a shape or a
-  function value. A list or a dictionary handed to code the proof does not follow (a function it does not walk, a
+  function value. A place given a value that is only told apart when it is read (a union, a shape, a started call) is
+  tainted, because the same name or attribute is read as a `String` or a dictionary further on
+  (`var held = json.value`, then `held["age"]` once `held.class` was tested), and nothing says where that one came
+  from. A list or a dictionary handed to code the proof does not follow (a function it does not walk, a
   foreign call, a function value, a shape, a conversion into a union) taints its items. The parameters and answers
   of a function taken as a value, of a shape's filler, of the entry, of `String` and `Buffer`, and of every function
   no call of the program reaches (the code that calls it is the compiler's) are tainted, and so is a parameter a
@@ -1865,7 +1868,9 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Lives in**: `proofs/constant_text_holders` (`places.spite`, the places, the flows and the taint;
   `proof.spite`, the walk), registered through `HighOptimizationPasses.Proving`.
 - **Checked by**: tests/texts_compared_by_address (literals through a list, a parameter, an attribute and a
-  dictionary compare the same, and a join and a slice equal to a literal still compare equal).
+  dictionary compare the same, and a join and a slice equal to a literal still compare equal),
+  tests/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
+  literals they spell, and find them as keys).
 
 ### A dictionary whose keys only ever hold constant texts hashes their addresses
 

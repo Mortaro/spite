@@ -162,6 +162,13 @@ func is_a_collection(of_type: Model.Type): Boolean {
     return of_type.name.starts_with("List_of_") or of_type.name.starts_with("Dictionary_of_")
 }
 
+# ../../../documentation/proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
+func may_be_read_as_a_text(of_type: Model.Type): Boolean {
+    var kind = of_type.kind
+    var is_told_apart_when_read = kind == 'union' or kind == 'shape' or kind == 'handle'
+    return is_told_apart_when_read or kind == 'parameters' or kind == 'pattern'
+}
+
 func is_followed(of_type: Model.Type): Boolean {
     return is_a_text(of_type) or is_a_collection(of_type)
 }
@@ -197,9 +204,14 @@ func give(destination: String, value: Compiler.Value?) {
     give_a_place(destination, place, value.value_type)
 }
 
+# ../../../documentation/proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func give_a_place(destination: String, place: String, of_type: Model.Type) {
     if is_a_collection(of_type) {
         places.join(destination, place)
+        return
+    }
+    if may_be_read_as_a_text(of_type) {
+        places.taint(destination)
         return
     }
     places.flow(place, destination)
