@@ -1,0 +1,54 @@
+var console = Console()
+var program = Program()
+
+var clock = Clock()
+
+var _numbers = [3725, -3725, 59, 0, 7200, -61]
+
+# ../../../compiler/documentation/optimizations.md#a-pair-in-two-blocks-is-one-division-too
+func ADivisionAndItsRestInTwoBlocks() {
+    var index = 0
+    while index < _numbers.count {
+        var number = _numbers[index]
+        var minutes = clock.minutes_and_rest(number)
+        var rest = clock.rest_and_minutes(number)
+        var parts = clock.parts_of(number, index - 7)
+        console.print(number, minutes, rest, parts)
+        index = index + 1
+    }
+    var lines = _low_ir().split("\n")
+    var divisions = _divisions_in(lines)
+    console.print("divisions and remainders written:", divisions)
+}
+
+func _divisions_in(lines: List<String>): Integer {
+    var is_inside = false
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function ADivisionAndItsRestInTwoBlocks.")
+        }
+        var divides = line.contains("operator=divide") or line.contains("operator=remainder")
+        if is_inside and divides {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

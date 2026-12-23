@@ -5534,7 +5534,27 @@ first is checked and halts on the same divisor first). `var digit = rest % base`
 `rest = rest / base` is one division too (SpiteSpec `tests/divisions_apart`). Measured on
 `a_proven_divisor_is_not_checked` (`amount / parts + amount % parts`): 56.9 ms to 29.0 ms, against 29.9 ms for naive C.
 
-**Not built:** a pair in two blocks.
+### A pair in two blocks is one division too
+
+When the first of the pair stands in a block that every way to the second passes through, and each of the two numbers is
+written once in the function, both work on the same values (mortaro/spite#149):
+
+```spite
+func shown(seconds: Integer): String {
+    var minutes = seconds / 60
+    if minutes < 60 {
+        var rest = seconds % 60
+        return "{minutes}:{rest}"
+    }
+    return "long"
+}
+```
+
+`rest` is `seconds - minutes * 60`: a multiplication and a subtraction instead of a second division. It works for
+any divisor when the division comes first, since that division has halted already for a divisor that is 0. When the
+remainder comes first, only for a constant one: it is worked out from its quotient anyway, which the block below then
+reads. A constant power of two is left alone, since its remainder is one mask
+(`low_optimization_passes/paired_divisions/blocks_apart.spite`, tests/a_division_and_its_rest_in_two_blocks).
 
 ## A remainder by a constant after its division is a multiplication back
 

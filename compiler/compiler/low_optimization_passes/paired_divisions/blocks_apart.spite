@@ -1,0 +1,295 @@
+# ../../../documentation/optimizations.md#a-pair-in-two-blocks-is-one-division-too
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var operands = LowOptimizationPasses.Operands()
+var checks = LowIntermediaryRepresentation.Checks()
+var edges = LowOptimizationPasses.BlockEdges()
+var dominance = LowOptimizationPasses.Dominance()
+var definitions = List<Integer>()
+var constant_known = List<Boolean>()
+var constants = List<Long>()
+var dividing_blocks = List<Integer>()
+var next_register: Integer
+var largest_function = 2000
+
+func BlocksApart(starting_function: LowIntermediaryRepresentation.LowFunction, starting_next_register: Integer) {
+    function = starting_function
+    next_register = starting_next_register
+}
+
+func pair_the_blocks() {
+    fallback function.blocks.count >= 2 and function.blocks.count <= largest_function
+    read_the_definitions()
+    fallback dividing_blocks.count >= 2
+    edges.read_the_function(function)
+    fallback edges.is_regular
+    dominance.read_the_blocks(edges, function.blocks.count)
+    dividing_blocks.each(pair_with_the_blocks_below)
+}
+
+func read_the_definitions() {
+    while definitions.count < next_register {
+        definitions.append(0)
+        constant_known.append(false)
+        constants.append(0)
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            read_a_definition(instruction)
+            if divides(instruction) and not dividing_blocks.contains(block_index) {
+                dividing_blocks.append(block_index)
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func read_a_definition(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        var count = definitions[register]
+        crash count.class == Integer
+        definitions[register] = count + 1
+        index = index + 1
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target >= 0 {
+        constant_known[instruction.target] = true
+        constants[instruction.target] = instruction.number
+    }
+}
+
+func divides(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return instruction.operator == 'divide' or instruction.operator == 'remainder'
+}
+
+# ../../../documentation/optimizations.md#a-pair-in-two-blocks-is-one-division-too
+func holds_one_value(register: Integer): Boolean {
+    fallback register >= 0 and register < definitions.count
+    if register < function.parameter_count {
+        return definitions[register] == 0
+    }
+    return definitions[register] == 1
+}
+
+func pair_with_the_blocks_below(block_index: Integer) {
+    fallback dominance.is_reached(block_index)
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and divides(instruction) {
+            pair_below(block_index, index, instruction)
+        }
+        index = index + 1
+    }
+}
+
+func pair_below(
+    block_index: Integer,
+    at: Integer,
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+) {
+    fallback holds_one_value(arithmetic.left) and holds_one_value(arithmetic.right)
+    fallback holds_one_value(arithmetic.target) and not arithmetic.wraps
+    fallback not is_a_power_of_two(arithmetic.right)
+    var quotient = arithmetic.target
+    if arithmetic.operator == 'remainder' {
+        fallback halts_never(arithmetic.right)
+        quotient = -1
+    }
+    var place = 0
+    while place < dividing_blocks.count {
+        var below = dividing_blocks[place]
+        if below != block_index and dominates(block_index, below) {
+            quotient = pair_in(block_index, at, arithmetic, below, quotient)
+        }
+        place = place + 1
+    }
+}
+
+func dominates(above: Integer, below: Integer): Boolean {
+    fallback dominance.is_reached(below)
+    var current = below
+    while current != 0 {
+        var up = dominance.immediate[current]
+        crash up.class == Integer
+        if up == above {
+            return true
+        }
+        current = up
+    }
+    return false
+}
+
+func pair_in(
+    block_index: Integer,
+    at: Integer,
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    below: Integer,
+    known_quotient: Integer,
+): Integer {
+    var quotient = known_quotient
+    var block = function.blocks[below]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and pairs_with(arithmetic, instruction) and may_go(block_index, at, arithmetic, block, index) {
+            if quotient < 0 {
+                quotient = divide_first(block_index, at, arithmetic)
+            }
+            take_the_answer(block, index, instruction, quotient)
+        }
+        index = index + 1
+    }
+    return quotient
+}
+
+func pairs_with(
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    following: LowIntermediaryRepresentation.Instructions.Arithmetic,
+): Boolean {
+    fallback divides(following) and following.operator != arithmetic.operator
+    var same_numbers = arithmetic.left == following.left and arithmetic.right == following.right
+    var same_kind = arithmetic.width == following.width and arithmetic.is_signed == following.is_signed
+    return same_numbers and same_kind and not following.wraps
+}
+
+func may_go(
+    block_index: Integer,
+    at: Integer,
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    block: LowIntermediaryRepresentation.LowBlock,
+    found: Integer,
+): Boolean {
+    if halts_never(arithmetic.right) or not checks.is_checked_at(block.instructions, found) {
+        return true
+    }
+    var above = function.blocks[block_index]
+    crash above
+    return checks.is_checked_at(above.instructions, at)
+}
+
+func halts_never(divisor: Integer): Boolean {
+    fallback holds_one_value(divisor) and constant_known[divisor] == true
+    var value = constants[divisor]
+    crash value.class == Long
+    return value != 0 and value != -1
+}
+
+func is_a_power_of_two(divisor: Integer): Boolean {
+    fallback holds_one_value(divisor) and constant_known[divisor] == true
+    var value = constants[divisor]
+    crash value.class == Long
+    var power: Long = 1
+    var largest: Long = 1073741824
+    while power < value and power < largest {
+        power = power * 2
+    }
+    return power == value
+}
+
+func new_register(): Integer {
+    var made = next_register
+    next_register = next_register + 1
+    definitions.append(1)
+    constant_known.append(false)
+    constants.append(0)
+    return made
+}
+
+# ../../../documentation/optimizations.md#a-pair-in-two-blocks-is-one-division-too
+func divide_first(
+    block_index: Integer,
+    at: Integer,
+    resting: LowIntermediaryRepresentation.Instructions.Arithmetic,
+): Integer {
+    var block = function.blocks[block_index]
+    crash block
+    var quotient = new_register()
+    var dividing = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        quotient,
+        'divide',
+        resting.left,
+        resting.right,
+        resting.width,
+        resting.is_signed,
+        false,
+    )
+    var made = List<Compiler.Instruction>()
+    made.append(dividing)
+    append_the_rest(made, resting, quotient)
+    put_in_place(block, at, made)
+    return quotient
+}
+
+func take_the_answer(
+    block: LowIntermediaryRepresentation.LowBlock,
+    at: Integer,
+    asked: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    quotient: Integer,
+) {
+    var made = List<Compiler.Instruction>()
+    if asked.operator == 'divide' {
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(asked.target, quotient)
+        made.append(copied)
+    } else {
+        append_the_rest(made, asked, quotient)
+    }
+    put_in_place(block, at, made)
+}
+
+# ../../../documentation/optimizations.md#a-remainder-by-a-constant-after-its-division-is-a-multiplication-back
+func append_the_rest(
+    made: List<Compiler.Instruction>,
+    resting: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    quotient: Integer,
+) {
+    var product = new_register()
+    var multiplying = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        product,
+        'multiply',
+        quotient,
+        resting.right,
+        resting.width,
+        resting.is_signed,
+        false,
+    )
+    made.append(multiplying)
+    var subtracting = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        resting.target,
+        'subtract',
+        resting.left,
+        product,
+        resting.width,
+        resting.is_signed,
+        false,
+    )
+    made.append(subtracting)
+}
+
+func put_in_place(block: LowIntermediaryRepresentation.LowBlock, at: Integer, made: List<Compiler.Instruction>) {
+    var after = checks.end_of(block.instructions, at)
+    var kept = List<Compiler.Instruction>()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if index == at {
+            made.each(kept.append)
+        }
+        if index < at or index >= after {
+            kept.append(instruction)
+        }
+        index = index + 1
+    }
+    block.instructions = kept
+}
