@@ -1162,7 +1162,8 @@ its read is the error everywhere.
 - `fallback`/`crash` on such a condition folds too. A `crash` that folds to false refuses the build
   (`'crash ...' always halts: its condition is decided while compiling and is false`, naming the instance, as
   `Slot<List<String>>`) when the function reaches it every time it runs and the program reaches the function; one
-  under an `if`, `while` or `switch` case only the run decides is left to the run. Write a library's rules as
+  under an `if`, `while` or `switch` case only the run decides is left to the run. A function that `.functions` only lists isn't reached by that; one that
+  `troll.functions["roar"]` and `call_function()` call is judged only when every path from the program's start gets there. Write a library's rules as
   `crash $row_type.functions["update_each"]` and a class that breaks one fails the build.
 - A getter with no setter makes a read-only attribute: `get_fahrenheit()` answers `.fahrenheit`, and assigning
   it is an error.

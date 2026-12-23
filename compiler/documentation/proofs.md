@@ -1853,8 +1853,8 @@ every build.
   because an inspectable build keeps it (`BuildPlan.holds`), or called only from a branch a late fact drops, is not refused.
 - **Reach**: `proofs/folded_crashes/reach.spite`, walked only once a `crash` is found, so a program with none pays nothing:
   from the entries, what tree shaking protects and the constructors of singletons, through `HighOptimizationPasses.References`, without the branch a decided
-  condition drops. A function value in a reflection table's fill is not followed, so a function only `call_function()` runs
-  is not refused and halts at run time naming its `crash`.
+  condition drops. What lists a class's functions (`.functions`, and the functions that call one from there) is not followed, so a function that is only
+  listed is not refused. One called by its name is judged by [the next section](#a-crash-only-a-name-reaches).
 - **Buys**: a generic class that cannot work for a class is refused for it, and a broken shape of the program stops the
   build.
 - **Falls back**: refused, "'crash ...' always halts in ...: its condition is decided while compiling and is false
@@ -1864,6 +1864,21 @@ every build.
 - **Checked by**: conformance/folded_crash, conformance/folded_build_crash, conformance/folded_crash_and_side,
   conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
   conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
+
+### A crash only a name reaches
+
+- **Status**: built (mortaro/spite#1295).
+- **Rule**: `troll.functions["roar"]` names a function that nothing else may call. When `call_function()` calls it and the program gets there on every
+  path from its start, a `crash` in it that folds false is refused with the words of the section above.
+- **Followed**: from the entry's attributes and constructor, line by line, into every function of the program that a line always calls. The local that
+  holds the function found is followed until something under a condition may have given it another.
+- **Ends the walk**: a `while`; a `return` or a `fallback` that may leave; anything that may not come back, which is a call through a function value or a
+  `type`, a C function, a call of the program's own that holds one of these, and every function of the library outside `_finite_classes`
+  (`Console` without its reads, texts, lists, dictionaries, numbers). What the walk doesn't reach compiles and halts when it runs.
+- **Buys**: a program that can only stop there is refused, and one that may work never is.
+- **Lives in**: `proofs/folded_crashes/sure_runs.spite`, made only once a `crash` that folds false was found.
+- **Checked by**: conformance/folded_crash_called_by_its_name; tests/a_folded_crash_that_is_only_listed_runs,
+  tests/a_folded_crash_called_by_its_name_on_some_paths_runs.
 
 ### A walk over known classes is decided while compiling
 
