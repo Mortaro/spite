@@ -1792,21 +1792,27 @@ the file yet. Every other fix starts the compile over, as a new process with not
 
 `Fixes.Restarts` keeps that to one compiler with a program in memory, however many restarts there are:
 
-- **The compiler that was started runs all of them**, one after another, so its exit code, its terminal and Ctrl+C stay
-  the caller's. A compiler it runs finds a file's path in `SPITE_RESTART_REQUEST`. When that compiler needs another
-  start it writes the file and ends; the first one removes the file and runs the next. The file and not an exit code
-  says so, since the program a compile runs may end with any number. A compiler that finds no path, or cannot write the
-  file, runs the others itself.
+- **The compiler that was started compiles nothing itself.** Once it knows the command is a compile, it runs the
+  compile as its child (`Restarts.compiles_in_a_child`) and every restart after it, one after another, so its exit
+  code, its terminal and Ctrl+C stay the caller's, and what it holds while it waits is only its command line, the same
+  on every system: nothing in the language unwinds a step, so a compiler that had compiled could not give that memory
+  back (mortaro/spite#684). Starting the child costs a small program's compile about a process start. A compiler it
+  runs finds a file's path in `SPITE_RESTART_REQUEST` and how many compiles came before it in `SPITE_FIX_RESTARTS`.
+  When that compiler needs another start it writes `again` in the file and ends; the first one removes the file and
+  runs the next. The file and not an exit code says so, since the program a compile runs may end with any number. A
+  compiler that finds no path, or cannot write the file, runs the others itself.
 - **It says when a compiler it ran was ended from outside.** A compiler it runs that ends with a code of its own
   (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
   before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
   same on every system (#1343).
-- **It lets go of what it built first.** A fix told after reading the program (`Symbols.starts_over`), after building
-  with mistakes found, or after the proofs (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no
-  program, so everything on the way is freed before the next compiler starts (#994).
+- **A compile server lets go of what it built first.** A server restarts itself, since it was handed an empty path. A
+  fix told after reading the program (`Symbols.starts_over`), after building with mistakes found, or after the proofs
+  (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no program, so everything on the way is freed
+  before the next compiler starts (#994).
 
-Two places start over from inside a step and hold what is built until the restarts end, since nothing in the language
-unwinds a step: a class read for the first time while building, and a file someone edited during the compile.
+Two places start over from inside a step: a class read for the first time while building, and a file someone edited
+during the compile. A compiler run by the first one just ends there; a compile server holds what it built until its
+restarts end.
 
 The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server is handed
 an empty path, so a compiler it starts runs its own restarts.

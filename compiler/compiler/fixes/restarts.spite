@@ -16,7 +16,13 @@ func start_over() {
     if is_run_by_a_compiler() and tells_the_first(_asking) {
         program.exit(_answer_after_asking)
     }
-    run_the_compiles()
+    var first = so_far() + 1
+    run_the_compiles(gathering.program_folder, first)
+}
+
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func compiles_in_a_child(): Boolean {
+    return not is_run_by_a_compiler()
 }
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
@@ -36,7 +42,6 @@ func so_far(): Integer {
 }
 
 func leave_out_of(starting: Process) {
-    fallback so_far() > 0
     starting.environment_variables[request_name] = ""
     starting.environment_variables[restarts_name] = ""
 }
@@ -59,18 +64,18 @@ func tells_the_first(text: String): Boolean {
     return file.write_string(text)
 }
 
-func run_the_compiles() {
+func run_the_compiles(folder: String, first: Integer) {
     var since = clock.now().since_1970.total('milliseconds')
-    var request_path = "{gathering.program_folder}/.spite/restart_{since}.txt"
-    var restarts = so_far()
+    var request_path = "{folder}/.spite/restart_{since}.txt"
+    var restarts = first
     var answered = 0
     var told: String? = _asking
     while told == _asking {
-        restarts = restarts + 1
         answered = answer_of_a_compile(restarts, request_path)
         told = told_by_the_compile(request_path)
+        restarts = restarts + 1
     }
-    var ended = Validators.CommandLine.RestartedCompile.Validator()
+    var ended = Validators.CommandLine.CompileInAChild.Validator()
     var ended_answer = ended.check(answered, told == _ending)
     ended_answer.tell()
     program.exit(answered)
