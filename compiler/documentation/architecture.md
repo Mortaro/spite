@@ -638,8 +638,9 @@ without a file never waits: numbers, enums, unions, null, functions, types and c
 anything in a generic class, in a typed line, or in a build that reads every file.
 
 **What a program can observe:** the time. A program whose code, or the library code it reaches, asks for a class's
-`functions`, `instances`, `nested_classes`, `call_declarations`, `fingerprint` or a function by name, waits for
-nothing, so those lists stay the same.
+`functions`, `instances`, `nested_classes`, `call_declarations` or a function by name, or that reopens `Class`, waits
+for nothing, so those lists stay the same. `class.spite` itself names them too, and doesn't count: its functions run
+only when other code asks.
 
 ## A class of the library keeps its key
 

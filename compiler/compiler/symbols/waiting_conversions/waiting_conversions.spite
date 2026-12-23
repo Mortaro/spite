@@ -11,13 +11,14 @@ var class_lists = [
     "argument_count"
     "call_declarations"
     "classes"
-    "fingerprint"
     "function_waits"
     "functions"
     "has_function"
     "instances"
     "nested_classes"
 ]
+
+var _class_file = "Spite.Class"
 
 func hold_back(
     table: SymbolTable,
@@ -26,6 +27,10 @@ func hold_back(
     tokens: List<AbstractSyntaxTree.Tokens.Token>,
 ): List<AbstractSyntaxTree.Tokens.Token> {
     var left = tokens
+    var library = Mapping.LibraryFile()
+    if class_file.namespace == _class_file and not library.holds(class_file.path) {
+        release_all(table)
+    }
     var may_wait = holds and not table.typed_texts.contains(class_file.path)
     if not may_wait or tree.declarations.any(is_a_generic) {
         return left
@@ -172,8 +177,8 @@ func release_for(table: SymbolTable, path: String) {
     release_each(table, ready)
 }
 
-func note_a_member(table: SymbolTable, name: String) {
-    fallback holds and class_lists.contains(name)
+func note_a_member(table: SymbolTable, name: String, from_namespace: String) {
+    fallback holds and from_namespace != _class_file and class_lists.contains(name)
     release_all(table)
 }
 
