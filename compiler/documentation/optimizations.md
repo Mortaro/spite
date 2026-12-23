@@ -4200,6 +4200,18 @@ it makes of a `counted = bytes.filled_bytes` read before the wait was a write to
 `crash peer.write_line("got {counted} bytes")` in a server started from a frame loop held the frame its client
 needed, for ever (tests/tls_exchange, tests/frame_starts_past_a_crash).
 
+A write to an object the called function made itself is no write to the caller's object of the same class.
+`Tcp.Connection._chunk(limit)` fills a `Buffer` it makes; handed a number read from another `Buffer`'s
+`filled_bytes`, it counted as writing that one, and an `Http.Server` or `WebSocket.Server` started from a frame loop
+held the frame. The writes a call reaches are followed with the object they are made on (`Mentions.written_on`,
+`called_on`): `this` of a function called on a made object is that object, and a constructor's `this` is always new.
+A made object counts as someone else's again when its function also stores it in an attribute, a list or a
+dictionary, hands it to a constructor, gives it a second name, starts a call with it or takes a function of it. Handed
+to a function, it is followed into the parameter (`FrameStarts.keeps`): one that stores the parameter, answers it or
+hands it on to a function that does keeps the object, and so does a call through a `type` or a function value, which
+nobody follows. A function of the system is no keeper: it stores nothing where Spite code finds it
+(tests/frame_starts_past_an_object_a_call_makes).
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the

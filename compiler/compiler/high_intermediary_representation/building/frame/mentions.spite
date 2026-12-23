@@ -6,8 +6,20 @@ var calls = List<HighIntermediaryRepresentation.Values.Call>()
 var read_attributes = List<String>()
 var locals = List<String>()
 var callees = List<String>()
+var called_on = List<String>()
 var written = List<String>()
+var written_on = List<String>()
+var made_names = List<String>()
+var kept_names = List<String>()
+var returned_names = List<String>()
+var handed_names = List<String>()
+var handed_keys = List<String>()
+var handed_as = List<String>()
+var is_settled = false
 var waits = false
+
+var _this_object = "this object"
+var _new_object = "a new object"
 
 func Mentions(starting_program: Model.ProgramModel, starting_facts: Facts) {
     program = starting_program
@@ -21,12 +33,12 @@ func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func gather_statement(statement: Compiler.Statement) {
     switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: gather(statement.value)
-        HighIntermediaryRepresentation.Statements.Assign: gather(statement.value)
+        HighIntermediaryRepresentation.Statements.Declare: gather_a_naming(statement.name, statement.value, true)
+        HighIntermediaryRepresentation.Statements.Assign: gather_a_naming(statement.name, statement.value, false)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: gather_an_attribute_write(statement)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: gather_both(statement.object, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: gather_a_shape_write(statement)
         HighIntermediaryRepresentation.Statements.Evaluate: gather(statement.value)
-        HighIntermediaryRepresentation.Statements.Return: gather(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: gather_a_return(statement)
         HighIntermediaryRepresentation.Statements.If: gather_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: gather_a_while(statement)
         HighIntermediaryRepresentation.Statements.Block: gather_block(statement)
@@ -35,9 +47,111 @@ func gather_statement(statement: Compiler.Statement) {
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func gather_a_naming(name: String, value: Compiler.Value?, is_new: Boolean) {
+    gather(value)
+    note_a_kept(value)
+    fallback value
+    if value.class != HighIntermediaryRepresentation.Values.MakeObject {
+        kept_names.append(name)
+        return
+    }
+    if is_new {
+        made_names.append(name)
+    }
+    if value.constructor {
+        var key = value.constructor.key()
+        note_a_handed(name, key, _this_object)
+    }
+}
+
+func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    var name = name_of(returned.value)
+    returned_names.append(name)
+    gather(returned.value)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func note_a_kept(value: Compiler.Value?) {
+    var name = name_of(value)
+    if not name.is_empty {
+        kept_names.append(name)
+    }
+}
+
+func name_of(value: Compiler.Value?): String {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return name_of(value.converted)
+    }
+    return place_of(value)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func note_a_handed(name: String, key: String, parameter: String) {
+    fallback not name.is_empty
+    handed_names.append(name)
+    handed_keys.append(key)
+    handed_as.append(parameter)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func note_the_handed(call: HighIntermediaryRepresentation.Values.Call) {
+    var key = call.function.key()
+    var receiver_name = name_of(call.receiver)
+    note_a_handed(receiver_name, key, _this_object)
+    var parameters = call.function.parameters
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var parameter = parameters[index]
+        if parameter {
+            var name = name_of(argument)
+            note_a_handed(name, key, parameter.name)
+        } else {
+            note_a_kept(argument)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_kept_item(value: Compiler.Value) {
+    note_a_kept(value)
+}
+
+func place_of(object: Compiler.Value?): String {
+    fallback object
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return _this_object
+    }
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return object.name
+    }
+    return ""
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func is_made_here(place: String, this_is_made: Boolean): Boolean {
+    if place == _this_object {
+        return this_is_made
+    }
+    if place == _new_object {
+        return true
+    }
+    return made_names.contains(place) and not kept_names.contains(place)
+}
+
+func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    note_a_kept(write.value)
+    gather_both(write.object, write.value)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var written_attribute = write.attribute
+    var place = place_of(write.object)
     written.append("{written_attribute.owner}.{written_attribute.name}")
+    written_on.append(place)
+    note_a_kept(write.value)
     gather_both(write.object, write.value)
 }
 
@@ -84,7 +198,7 @@ func gather(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.EnumFromText: gather(value.text)
         HighIntermediaryRepresentation.Values.EnumText: gather(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(gather_present)
-        HighIntermediaryRepresentation.Values.Function.Value: gather(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.Value: gather_a_taken_function(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: gather_a_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: gather_in_a_chain(value)
         HighIntermediaryRepresentation.Values.MakeObject: gather_a_making(value)
@@ -133,11 +247,28 @@ func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     calls.append(call)
     var key = call.function.key()
     if call.function.has_a_body() {
+        var place = place_of(call.receiver)
         callees.append(key)
+        called_on.append(place)
         note_a_wait(key)
+        note_the_handed(call)
+    }
+    if holds_items(call.receiver) {
+        call.arguments.each(note_a_kept_item)
     }
     gather(call.receiver)
     call.arguments.each(gather_present)
+}
+
+func holds_items(receiver: Compiler.Value?): Boolean {
+    fallback receiver
+    var name = receiver.value_type.name
+    return name.starts_with("List_of_") or name.starts_with("Dictionary_of_")
+}
+
+func gather_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function.Value) {
+    note_a_kept(taken.receiver)
+    gather(taken.receiver)
 }
 
 func note_a_wait(key: String) {
@@ -159,9 +290,12 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
         var filler = fillers[index]
         var key = "{filler.name}.{call.member.name}"
         callees.append(key)
+        called_on.append("")
         note_a_wait(key)
         index = index + 1
     }
+    note_a_kept(call.receiver)
+    call.arguments.each(note_a_kept_item)
     gather(call.receiver)
     call.arguments.each(gather_present)
 }
@@ -185,9 +319,13 @@ func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
 
 func gather_a_start(work: Compiler.Value?) {
     if work.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_kept(work.receiver)
+        work.arguments.each(note_a_kept_item)
         gather(work.receiver)
         work.arguments.each(gather_present)
     } else if work.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        note_a_kept(work.receiver)
+        work.arguments.each(note_a_kept_item)
         gather(work.receiver)
         work.arguments.each(gather_present)
     } else {
@@ -197,14 +335,17 @@ func gather_a_start(work: Compiler.Value?) {
 
 func gather_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
     waits = true
+    call.arguments.each(note_a_kept_item)
     gather(call.called)
     call.arguments.each(gather_present)
 }
 
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    made.arguments.each(note_a_kept_item)
     made.arguments.each(gather_present)
     fallback made.constructor
     var key = made.constructor.key()
     callees.append(key)
+    called_on.append(_new_object)
     note_a_wait(key)
 }

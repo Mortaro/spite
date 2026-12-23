@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var keeper = Keeper()
+var lender = Lender()
+var frames = 0
+
+var _written_by_the_frame = 10
+
+# ../../../compiler/documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func FrameStartsPastAnObjectACallMakes() {
+    start_a_host()
+    start_a_keeper()
+    start_a_lender()
+}
+
+func start_a_host() {
+    while not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            host.visitor.visit()
+        }
+        wait_a_frame()
+    }
+    console.print("a call that writes only a box it made itself let the visitor start: {host.heard}")
+}
+
+func start_a_keeper() {
+    frames = 0
+    while not keeper.done {
+        frames = frames + 1
+        if frames == 1 {
+            keeper.count_later()
+            keeper.shared.take(_written_by_the_frame)
+        }
+        wait_a_frame()
+    }
+    console.print("a made box someone else holds keeps what the frame wrote: {keeper.shared.count}")
+}
+
+func start_a_lender() {
+    frames = 0
+    while not lender.done {
+        frames = frames + 1
+        if frames == 1 {
+            lender.count_later()
+            lender.shelf.lent.take(_written_by_the_frame)
+        }
+        wait_a_frame()
+    }
+    console.print("and so does one a function it was handed to stored: {lender.shelf.lent.count}")
+}
+
+func wait_a_frame() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    program.sleep(one_millisecond)
+}
