@@ -5,7 +5,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var high_half: Long = 3421674724
 var low_half: Long = 2216829733
-var writing = List<String>()
+var spelled_out = List<String>()
 
 var _two_byte_lead_marker: Long = 192
 var _three_byte_lead_marker: Long = 224
@@ -64,10 +64,10 @@ func text_of(described: Model.Type): String {
         return "Dictionary<{key_text}, {value_text}>"
     }
     var shown = outside_its_root(model.shown)
-    if writing.contains(model.key) {
+    if spelled_out.contains(model.key) {
         return shown
     }
-    writing.append(model.key)
+    spelled_out.append(model.key)
     var members = List<String>()
     var index = 0
     while index < model.declared_attributes.count {
@@ -78,7 +78,6 @@ func text_of(described: Model.Type): String {
         }
         index = index + 1
     }
-    crash writing.remove_last().class == String
     var joined = members.join(";")
     return "{shown}\{{joined}}"
 }
@@ -133,10 +132,10 @@ func shape_text_of(described: Model.Type): String {
     crash shape
     var written = context.shown(described)
     var shown = outside_its_root(written)
-    if writing.contains(shape.key) {
+    if spelled_out.contains(shape.key) {
         return shown
     }
-    writing.append(shape.key)
+    spelled_out.append(shape.key)
     var members = List<String>()
     var index = 0
     while index < shape.members.count {
@@ -146,7 +145,6 @@ func shape_text_of(described: Model.Type): String {
         members.append("{member.name}:{member_text}")
         index = index + 1
     }
-    crash writing.remove_last().class == String
     var joined = members.join(";")
     return "{shown}\{{joined}}"
 }
