@@ -1,4 +1,6 @@
 var is_a_class = false
+var test_of_a_fresh = ""
+var test_of_a_held = ""
 var joining: String
 var leaving: String
 var piece: String
@@ -29,10 +31,14 @@ func get_key(): String {
 
 # ../../../../documentation/markup.md#a-list-read-item-by-item
 func declare(lines: List<String>) {
+    var remembered = element
+    if is_a_class {
+        remembered = "{element}?"
+    }
     lines.append("")
-    lines.append("var _live_holding_{key} = {library_types.list}<{element}>()")
+    lines.append("var _live_holding_{key} = {library_types.list}<{remembered}>()")
     lines.append("")
-    lines.append("var _live_fresh_{key} = {library_types.list}<{element}>()")
+    lines.append("var _live_fresh_{key} = {library_types.list}<{remembered}>()")
     lines.append("")
     lines.append("var _live_place_{key} = 0")
 }
@@ -75,7 +81,11 @@ func take_the_fresh(joins: Boolean, lines: List<String>) {
     lines.append("    while index < _live_fresh_{key}.count \{")
     lines.append("        var fresh = _live_fresh_{key}[index]")
     lines.append("        _live_holding_{key}.append(fresh)")
-    if joins {
+    if joins and is_a_class {
+        lines.append("        if {test_of_a_fresh} \{")
+        lines.append("            fresh.{joining}")
+        lines.append("        }")
+    } else if joins {
         lines.append("        fresh.{joining}")
     }
     lines.append("        index = index + 1")
@@ -92,10 +102,18 @@ func each_held(call: String, condition: String, lines: List<String>) {
     lines.append("    index = 0")
     lines.append("    while index < _live_holding_{key}.count \{")
     lines.append("        var holding = _live_holding_{key}[index]")
-    if condition.is_empty {
+    var asked = List<String>()
+    if not condition.is_empty {
+        asked.append(condition)
+    }
+    if is_a_class {
+        asked.append(test_of_a_held)
+    }
+    if asked.is_empty {
         lines.append("        holding.{call}")
     } else {
-        lines.append("        if {condition} \{")
+        var all_asked = asked.join(" and ")
+        lines.append("        if {all_asked} \{")
         lines.append("            holding.{call}")
         lines.append("        }")
     }

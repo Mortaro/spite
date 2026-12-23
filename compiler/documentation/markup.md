@@ -27,7 +27,7 @@ watch it:
 |---|---|
 | `watches.spite` | the observers of the classes that are read, and the functions that watch them |
 | `watch.spite`, `chain_path.spite` | one object at the end of a chain, with every step that may be missing |
-| `holds.spite`, `holder.spite` | what a local holds, compared place by place with the last run |
+| `holds.spite`, `holder.spite` | what a local holds, compared place by place with the last run; items are remembered in a `List<Item?>`, so no change to it can undo a proof about a `List<Item>` of the program |
 | `reads.spite` | what a function of another object reads, and whether it does more than that |
 | `operations.spite` | what an operation of a list reads of its items, taken from the library's own declarations |
 | `nodes.spite`, `reach.spite` | what a lookup in a tree answers, and which moves can change that, taken from the lookup's own body |
