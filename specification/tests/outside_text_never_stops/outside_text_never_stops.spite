@@ -1,0 +1,102 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var folder = ".spite/damaged"
+
+# ../../../documentation/standard_library.md#rune
+func OutsideTextNeverStops() {
+    var two = "ab"
+    var none = ""
+    var accented = "é"
+    var from_two: Rune? = two
+    var from_none: Rune? = none
+    var from_one: Rune? = accented
+    console.print("a rune of two letters is null:", from_two.class != Rune)
+    console.print("a rune of nothing is null:", from_none.class != Rune)
+    console.print("a rune of one letter is that letter:", from_one.class == Rune and from_one == "é")
+    var same = two.replace(none, "-")
+    console.print("replacing nothing changes nothing:", same == two)
+    var lone_high: Json? = "\"\\ud800\""
+    var lone_low: Json? = "\"\\udc00\""
+    var high_then_letter: Json? = "\"\\ud800\\u0041\""
+    var past_unicode: Json? = "\"\\udbff\\udfff\""
+    console.print("a Json escape of half a pair is null:", lone_high.class != Json, lone_low.class != Json)
+    console.print("a high half followed by no low half is null:", high_then_letter.class != Json)
+    console.print("the last pair is still read:", past_unicode.class == Json)
+    if build.target_operating_system == "linux" {
+        read_damaged_bytes()
+    }
+}
+
+func read_damaged_bytes() {
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    var lines = [
+        "var console = Console()"
+        "var program = Program()"
+        ""
+        "func Damaged() \{"
+        "    var given = program.environment(\"SPITE_DAMAGED\")"
+        "    crash given.class == String"
+        "    var first = given[0]"
+        "    var whole: Rune? = given"
+        "    var runes = given.runes()"
+        "    console.print(\"a damaged first letter is null:\", first.class != Rune)"
+        "    console.print(\"a rune of damaged bytes is null:\", whole.class != Rune)"
+        "    console.print(\"of damaged bytes only the whole letter is a rune:\", runes.count == 1)"
+        "    var upper = given.upper_case"
+        "    var lower = given.lower_case"
+        "    var trimmed = given.trimmed"
+        "    var lines = given.lines"
+        "    var pieces = given.split(\"a\")"
+        "    var changed = given.replace(\"a\", \"b\")"
+        "    console.print(\"other text calls end:\", upper.length + lower.length + trimmed.length + lines.count + pieces.count + changed.length > 0)"
+        "}"
+        ""
+    ]
+    var joined = lines.join("\n")
+    write_a_file("{folder}/damaged.spite", joined)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var building = Process(compiler, ["--build", "--release"])
+    building.working_directory = folder
+    building.keeps_errors_apart = true
+    var built = building.run()
+    crash built.class == Integer
+    console.print("the reader builds:", built == 0)
+    var running = Process("/bin/sh", ["-c", "SPITE_DAMAGED=$(printf '\\377\\300a') ./.spite/build/damaged"])
+    running.working_directory = folder
+    var code = running.run()
+    crash code.class == Integer
+    var output = running.read_output_as_string()
+    crash output.class == String
+    console.print(output.trimmed)
+    console.print("the reader ends well:", code == 0)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

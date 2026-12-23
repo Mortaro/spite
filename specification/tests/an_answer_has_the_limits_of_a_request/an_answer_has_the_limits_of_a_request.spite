@@ -1,0 +1,89 @@
+var console = Console()
+var program = Program()
+
+var http = Http.Client()
+var answers = [
+    "a first line of 8192 letters"
+    "a first line of 8193 letters"
+    "headers of 32768 letters"
+    "headers of 32769 letters"
+    "200 headers"
+    "201 headers"
+    "a chunk with a remark"
+    "a chunk with a remark of 9000 letters"
+    "a chunk larger than any body"
+]
+
+var _port = 47951
+var _patience = 100
+var _pause = Duration(20, 'milliseconds')
+
+func AnAnswerHasTheLimitsOfARequest() {
+    if program.environment("ANSWERS").class == String {
+        var answering = AnsweringServer(answers)
+        answering.serve(_port)
+        return
+    }
+    var path = program.executable_path()
+    crash path.class == String
+    var child = Process(path, [])
+    child.environment_variables["ANSWERS"] = "true"
+    crash child.start()
+    wait_for_the_server()
+    http.largest_idle = 0
+    answers.each(ask)
+    an_endless_header()
+    a_web_socket_with_an_endless_header()
+}
+
+func wait_for_the_server() {
+    var tries = 0
+    var client = Tcp.Client()
+    while not client.connect_locally(_port) {
+        crash tries < _patience
+        program.sleep(_pause)
+        tries = tries + 1
+    }
+    client.close()
+}
+
+func ask(what: String) {
+    var response = answered()
+    if response {
+        var body = response.read_body_as_string()
+        crash body.class == String
+        console.print("{what}: {response.status} '{body}'")
+    } else {
+        console.print("{what}: null")
+    }
+}
+
+func answered(): Http.Response? {
+    var here: IpAddress = "127.0.0.1"
+    var request = Http.Request()
+    return http.send(here, _port, request)
+}
+
+func an_endless_header() {
+    var response = answered()
+    var is_null = not response
+    console.print("headers without an end: null {is_null}")
+    show_what_the_server_saw()
+}
+
+func a_web_socket_with_an_endless_header() {
+    var here: IpAddress = "127.0.0.1"
+    var request = Http.Request()
+    var socket = WebSocket.Client()
+    var is_connected = socket.connect(here, _port, request)
+    console.print("a WebSocket whose headers have no end: connected {is_connected}")
+    show_what_the_server_saw()
+}
+
+func show_what_the_server_saw() {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    var told = client.read_line()
+    crash told.class == String
+    console.print("  {told}")
+}

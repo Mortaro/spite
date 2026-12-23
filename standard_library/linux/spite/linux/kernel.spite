@@ -334,6 +334,14 @@ func Kernel() {
         ],
         Nothing,
     )
+    _library.declarations["end_sending"] = DynamicLibrary.FunctionDeclaration(
+        "shutdown",
+        [
+            DynamicLibrary.Argument("socket_file", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("direction", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
     _library.declarations["set_socket_option"] = DynamicLibrary.FunctionDeclaration(
         "setsockopt",
         [
@@ -988,4 +996,11 @@ func write_text(file: Integer, text: String, size: Long): Long {
     call.arguments["text"] = text
     call.arguments["size"] = size
     return call.call()
+}
+
+func _end_sending(socket_file: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["end_sending"])
+    call.arguments["socket_file"] = socket_file
+    call.arguments["direction"] = 1
+    call.call()
 }

@@ -240,6 +240,23 @@ func type_of_a_value(value: Compiler.Expression?): String {
     return ""
 }
 
+# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func spelled_type_of(value: Compiler.Expression?, written: String): String {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return written
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral and value.entries.first {
+        return spelled_list_of(value.entries.first)
+    }
+    return "Spite.{written}"
+}
+
+func spelled_list_of(entry: Compiler.Expression): String {
+    var entry_type = type_of_a_value(entry)
+    var spelled = spelled_type_of(entry, entry_type)
+    return "Spite.List<{spelled}>"
+}
+
 func type_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
     if literal.kind == 'integer_literal' {
         return "Integer"

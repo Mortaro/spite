@@ -6,7 +6,6 @@ var _idle_keys = List<String>()
 var _no_content_status = 204
 var _not_modified_status = 304
 var _first_success_status = 200
-var _most_header_lines = 200
 var _lowercase_f_code = 102
 
 func send(address: IpAddress, port: Integer, request: Http.Request): Http.Response? {
@@ -70,7 +69,7 @@ func _ask(connection: Tcp.Connection, opening: String, request: Http.Request): S
     bytes.append_buffer(request._body, 0, body_length)
     var written = connection.write_buffer(bytes)
     fallback written
-    return connection.read_line()
+    return connection._read_line_within(request._longest_first_line)
 }
 
 func _finish(connection: Tcp.Connection, key: String, request: Http.Request, first_line: String): Http.Response? {
@@ -94,7 +93,7 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     fallback status.class == Integer
     var response = Http.Response()
     response.status = status
-    var headers_read = _read_headers(connection, response.headers)
+    var headers_read = request._read_answered_headers(connection, response.headers)
     fallback headers_read
     var asked = ""
     var connection_header = response.header("connection")
@@ -109,13 +108,12 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
         response._body = Buffer(0)
     } else if encoding.class == String {
         fallback encoding.lower_case == "chunked"
-        var chunked = _read_chunks(connection)
+        var chunked = _read_chunks(connection, request)
         fallback chunked.class == Buffer
         response._body = chunked
     } else if declared.class == String {
-        var length: Integer? = declared
-        fallback length.class == Integer
-        fallback length >= 0 and length <= largest_body
+        var length = request._plain_number(declared)
+        fallback length.class == Integer and length <= largest_body
         var body = connection._read_exactly(length)
         fallback body.class == Buffer
         response._body = body
@@ -131,50 +129,26 @@ func _read_response(connection: Tcp.Connection, request: Http.Request, first_lin
     return response
 }
 
-func _read_headers(connection: Tcp.Connection, headers: Dictionary<String, String>): Boolean {
-    var count = 0
-    while count < _most_header_lines {
-        var line = connection.read_line()
-        fallback line.class == String
-        if line.is_empty {
-            return true
-        }
-        var colon = line.index_of(":")
-        fallback colon.class == Integer and colon > 0
-        var name = line.slice(0, colon)
-        crash name.class == String
-        var line_length = line.length
-        var value = line.slice(colon + 1, line_length)
-        crash value.class == String
-        var lowered = name.lower_case
-        var trimmed = value.trimmed
-        headers[lowered] = trimmed
-        count = count + 1
-    }
-    return false
-}
-
-func _read_chunks(connection: Tcp.Connection): Buffer? {
+func _read_chunks(connection: Tcp.Connection, request: Http.Request): Buffer? {
     var body = Buffer(0)
     var finished = false
     while not finished {
-        var size_line = connection.read_line()
+        var size_line = connection._read_line_within(request._longest_first_line)
         fallback size_line.class == String
         var size = _hex_value(size_line)
-        fallback size >= 0
-        fallback body.filled_bytes + size <= largest_body
+        fallback size >= 0 and size <= largest_body - body.filled_bytes
         finished = size == 0
         if not finished {
             var chunk = connection._read_exactly(size)
             fallback chunk.class == Buffer
             body.append_buffer(chunk, 0, size)
-            var ending = connection.read_line()
+            var ending = connection._read_line_within(request._longest_first_line)
             fallback ending.class == String
             fallback ending.is_empty
         }
     }
     var trailers = Dictionary<String, String>()
-    var trailer_read = _read_headers(connection, trailers)
+    var trailer_read = request._read_answered_headers(connection, trailers)
     fallback trailer_read
     return body
 }

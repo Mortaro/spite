@@ -57,6 +57,9 @@ var writes_through_a_shape = false
 var foreign_callers = List<String>()
 var callback_roots = List<String>()
 var locks_over_bands: LocksOverBands? = null
+var lock_owners = Dictionary<String, String>()
+var waits_for_work = List<String>()
+var is_joining = false
 
 func Waits(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -98,6 +101,7 @@ func Waits(high: HighProgram) {
         kept_index = kept_index + 1
     }
     locked = still_locked
+    share_the_locks_of_circles()
     started.each(make_resumable)
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
@@ -254,6 +258,155 @@ func find_the_shared_classes() {
             add_the_callees(key, waiting)
         }
     }
+}
+
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func share_the_locks_of_circles() {
+    var reached = Dictionary<String, List<String>>()
+    var index = 0
+    while index < locked.count {
+        var class_key = locked[index]
+        var held = locked_while_holding(class_key)
+        if held {
+            reached[class_key] = held
+        }
+        index = index + 1
+    }
+    var group_index = 0
+    while group_index < locked.count {
+        var class_key = locked[group_index]
+        if not lock_owners.contains(class_key) and reached.contains(class_key) {
+            share_one_lock(class_key, reached)
+        }
+        group_index = group_index + 1
+    }
+}
+
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func share_one_lock(class_key: String, reached: Dictionary<String, List<String>>) {
+    var circle = List<String>()
+    circle.append(class_key)
+    var index = 0
+    while index < locked.count {
+        var other = locked[index]
+        var both = other != class_key and reached.contains(other)
+        if both and is_reached(class_key, other, reached) and is_reached(other, class_key, reached) {
+            circle.append(other)
+        }
+        index = index + 1
+    }
+    fallback circle.count > 1
+    var owner = class_key
+    var first_index = 0
+    while first_index < circle.count {
+        var named = circle[first_index]
+        if named < owner {
+            owner = named
+        }
+        first_index = first_index + 1
+    }
+    var member_index = 0
+    while member_index < circle.count {
+        var member = circle[member_index]
+        lock_owners[member] = owner
+        member_index = member_index + 1
+    }
+}
+
+func is_reached(from: String, to: String, reached: Dictionary<String, List<String>>): Boolean {
+    var seen = List<String>()
+    var waiting = List<String>()
+    waiting.append(from)
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next
+        if not seen.contains(next) {
+            seen.append(next)
+            var held = reached[next]
+            if held {
+                if held.contains(to) {
+                    return true
+                }
+                held.each(waiting.append)
+            }
+        }
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func locked_while_holding(class_key: String): List<String>? {
+    var found = List<String>()
+    var seen = List<String>()
+    var waiting = List<String>()
+    var keys = callees.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if owner_of(key) == class_key and is_locked(key) {
+            waiting.append(key)
+        }
+        index = index + 1
+    }
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next
+        if not seen.contains(next) {
+            seen.append(next)
+            var owner_key = owner_of(next)
+            if owner_key != class_key and is_locked(next) {
+                note_a_lock(found, owner_key)
+            } else {
+                fallback is_a_band(next) or not waits_for_work.contains(next)
+                note_the_touched_locks(found, class_key, next)
+                add_the_callees(next, waiting)
+            }
+        }
+    }
+    return found
+}
+
+func note_the_touched_locks(found: List<String>, class_key: String, key: String) {
+    var touched = touched_owners[key]
+    fallback touched
+    var index = 0
+    while index < touched.count {
+        var owner_key = touched[index]
+        if owner_key != class_key and locked.contains(owner_key) {
+            note_a_lock(found, owner_key)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_lock(found: List<String>, owner_key: String) {
+    if not found.contains(owner_key) {
+        found.append(owner_key)
+    }
+}
+
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func lock_owners_of_the_locked(): List<String> {
+    var owners = List<String>()
+    var index = 0
+    while index < locked.count {
+        var class_key = locked[index]
+        var owner = lock_owner_of(class_key)
+        if not owners.contains(owner) {
+            owners.append(owner)
+        }
+        index = index + 1
+    }
+    return owners
+}
+
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func lock_owner_of(class_key: String): String {
+    var owner = lock_owners[class_key]
+    if owner {
+        return owner
+    }
+    return class_key
 }
 
 func lock_once(class_key: String) {
@@ -578,6 +731,7 @@ func read_a_function(function: HighFunction) {
     current_makes = List<String>()
     current_touched = List<String>()
     is_waiting = false
+    is_joining = false
     touches_itself = false
     is_starting = false
     is_unplain = false
@@ -612,6 +766,9 @@ func read_a_function(function: HighFunction) {
     callees_beyond_reports[key] = current_beyond_reports
     makes[key] = current_makes
     touched_owners[key] = current_touched
+    if is_joining {
+        waits_for_work.append(key)
+    }
     if is_waiting {
         waits_itself.append(key)
     }
@@ -772,6 +929,8 @@ func read_a_statement(statement: Compiler.Statement) {
 
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
     writes_through_a_shape = true
+    var filling = model.setters_filling(written.shape.key, written.member)
+    filling.each(note_a_callee)
     read_both(written.object, written.value)
 }
 
@@ -784,6 +943,7 @@ func note_a_clear(call: Values.Call) {
     fallback call.function.name == "clear" and call.receiver
     if held_work.holds(call.receiver.value_type) {
         is_waiting = true
+        is_joining = true
     }
 }
 
@@ -791,6 +951,7 @@ func read_a_held_value(value: Compiler.Value?) {
     fallback value
     if held_work.holds(value.value_type) {
         is_waiting = true
+        is_joining = true
     }
     read_a_value(value)
 }
@@ -800,6 +961,7 @@ func read_an_attribute_write(written: Statements.Assign.Attribute) {
     current_written.append(written.attribute.owner)
     if held_work.holds(written.attribute.attribute_type) {
         is_waiting = true
+        is_joining = true
     }
     read_both(written.object, written.value)
 }
@@ -1133,13 +1295,8 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
 }
 
 func read_a_shape_call(call: Values.ShapeCall) {
-    var fillers = model.fillers_of(call.shape.key)
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        note_a_callee("{filler.name}.{call.member.name}")
-        index = index + 1
-    }
+    var filling = model.functions_filling(call.shape.key, call.member.name)
+    filling.each(note_a_callee)
     read_a_value(call.receiver)
     call.arguments.each(read_a_present)
 }
@@ -1238,7 +1395,7 @@ func find_the_shared_at(coarse: CoarseLoops, assignments: Assignments, statement
     if statement.class == Statements.While {
         var held = coarse.singleton_held_by(statement)
         var reading = not held.is_empty and coarse.only_reads(assignments)
-        if reading and not shared_singletons.contains(held) {
+        if reading and not shared_singletons.contains(held) and not lock_owners.contains(held) {
             shared_singletons.append(held)
         }
         find_the_shared_in(coarse, assignments, statement.body)

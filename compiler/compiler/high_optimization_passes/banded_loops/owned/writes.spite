@@ -34,6 +34,7 @@ var element_written = false
 var shared_element_read = ""
 var written_places = List<String>()
 var places_read_elsewhere = List<String>()
+var used_places = List<String>()
 var held_by_no_count = List<String>()
 var read_singletons = List<String>()
 var checking_deferred = List<String>()
@@ -47,6 +48,7 @@ var guarded_keys = List<String>()
 var touched_singletons = List<String>()
 var walked_deferred = List<String>()
 var touches_any_singleton = false
+var replayed_elsewhere = List<Model.FunctionModel>()
 var most_deferred_arguments = 2
 var deferred_scalars = [
     "Tiny"
@@ -101,6 +103,7 @@ func proves(element_key: String, pass: Model.FunctionModel): Boolean {
     }
     give_up_on_a_read_element_a_pass_writes()
     give_up_on_a_singleton_a_call_changes()
+    give_up_on_a_write_a_call_reads()
     return not gave_up
 }
 
@@ -148,6 +151,7 @@ func proves_a_loop(
     }
     give_up_on_a_read_element_a_pass_writes()
     give_up_on_a_singleton_a_call_changes()
+    give_up_on_a_write_a_call_reads()
     if not gave_up and not own_written.is_empty {
         check_the_own_copy(body)
     }
@@ -171,14 +175,23 @@ func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean 
 }
 
 func note_a_write(place: String, origin: Integer) {
+    note_a_use(place, origin)
     if has(origin, owned) or has(origin, item) {
         add_once(written_places, place)
     }
 }
 
 func note_a_read(place: String, origin: Integer) {
+    note_a_use(place, origin)
     if has(origin, shared) {
         add_once(places_read_elsewhere, place)
+    }
+}
+
+# ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
+func note_a_use(place: String, origin: Integer) {
+    if origin != fresh {
+        add_once(used_places, place)
     }
 }
 
@@ -620,6 +633,8 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
     if current.is_a_loop_body and value.class == HighIntermediaryRepresentation.Values.Call and is_the_slot_write(current, value) {
         if is_the_walked_slot(current, value) {
             element_written = true
+            add_once(written_places, "{value.function.owner}.$items")
+            add_once(used_places, "{value.function.owner}.$items")
         }
         var slot_value = value.arguments.last
         fallback reads(current, slot_value)
@@ -1062,7 +1077,9 @@ func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.
     var model = high.model.class_named(owner)
     fallback model and model.is_singleton
     var function = call.function
-    return not function.answer and not function.is_a_constructor()
+    fallback not function.answer and not function.is_a_constructor()
+    replayed_elsewhere.append(function)
+    return true
 }
 
 # ../../../../documentation/proofs.md#a-list-used-only-as-a-set
@@ -1292,6 +1309,42 @@ func give_up_on_a_singleton_a_call_changes() {
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func give_up_on_a_write_a_call_reads() {
+    fallback not gave_up
+    var index = 0
+    while index < deferred.count {
+        var function = deferred[index]
+        var key = function.key()
+        var places = high.deferred_reads[key]
+        if places.class == List<String> {
+            var read = places.filter(is_written_by_a_pass)
+            var name = shown_name(function)
+            if read.first.class == String {
+                give_up(
+                    "its passes write `{read.first}`, which `{name}` reads, a call it writes down for after the join",
+                )
+                return
+            }
+        }
+        index = index + 1
+    }
+}
+
+func is_written_by_a_pass(place: String): Boolean {
+    if written_places.contains(place) {
+        return true
+    }
+    var parts = place.split(".")
+    var name = parts.last
+    crash name.class == String
+    if place == "{own_class}.{name}" {
+        return own_written.contains(name)
+    }
+    var is_of_a_list = name == "_length" or name == "$items"
+    return is_of_a_list and loose_lists.any(place.starts_with)
 }
 
 func touch_from_a_deferred(function: Model.FunctionModel) {

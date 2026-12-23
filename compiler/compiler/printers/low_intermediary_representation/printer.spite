@@ -2,6 +2,7 @@ var printed = LowIntermediaryRepresentation.LowFunction("", 0)
 var lines = List<String>()
 var block_index = 0
 var shown_fields = List<String>()
+var hides_data_labels = false
 
 func Printer(starting_function: LowIntermediaryRepresentation.LowFunction) {
     printed = starting_function
@@ -114,6 +115,7 @@ func fields_text(instruction: Compiler.Instruction): String {
 
 func note_field(field: Attribute<Console.Shown?>) {
     fallback field.name != "dropping"
+    fallback not hides_data_labels or field.name != "label" and field.name != "labels"
     if field.class == List {
         var listed = field.value.join(",")
         shown_fields.append("{field.name}=[{listed}]")
@@ -146,7 +148,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.Call: return call_text(instruction)
         LowIntermediaryRepresentation.Instructions.CallAt: return call_at_text(instruction)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return "r{instruction.target} = address of '{instruction.name}' in r{instruction.library}"
-        LowIntermediaryRepresentation.Instructions.DataAddress: return "r{instruction.target} = address of data {instruction.label}"
+        LowIntermediaryRepresentation.Instructions.DataAddress: return data_address_text(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return "r{instruction.target} = address of {instruction.function}"
         LowIntermediaryRepresentation.Instructions.Allocate: return "r{instruction.target} = allocate r{instruction.size} bytes"
         LowIntermediaryRepresentation.Instructions.Retain: return "retain r{instruction.object}"
@@ -157,7 +159,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.Jump: return "jump to block {instruction.block}"
         LowIntermediaryRepresentation.Instructions.Branch: return branch_text(instruction)
         LowIntermediaryRepresentation.Instructions.Return: return return_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Stop: return "stop with data {instruction.label}"
+        LowIntermediaryRepresentation.Instructions.Stop: return stop_text(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: return "exit with r{instruction.code}"
         LowIntermediaryRepresentation.Instructions.FrameAddress: return "r{instruction.target} = the frame"
         LowIntermediaryRepresentation.Instructions.ThreadIdentity: return "r{instruction.target} = this thread's number"
@@ -315,4 +317,20 @@ func registers_text(registers: List<Integer>): String {
         index = index + 1
     }
     return written.join(", ")
+}
+
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func data_address_text(instruction: LowIntermediaryRepresentation.Instructions.DataAddress): String {
+    if hides_data_labels {
+        return "r{instruction.target} = address of data"
+    }
+    return "r{instruction.target} = address of data {instruction.label}"
+}
+
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func stop_text(instruction: LowIntermediaryRepresentation.Instructions.Stop): String {
+    if hides_data_labels {
+        return "stop with data"
+    }
+    return "stop with data {instruction.label}"
 }

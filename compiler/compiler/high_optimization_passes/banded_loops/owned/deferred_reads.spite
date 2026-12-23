@@ -1,0 +1,92 @@
+# ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library = Mapping.LibraryFile()
+var places = List<String>()
+var walked = List<String>()
+var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func DeferredReads(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    high = starting_high
+    built_by_key = starting_built
+}
+
+func places_of(function: Model.FunctionModel, proof: Writes): List<String> {
+    var owner = high.model.class_named(function.owner)
+    if owner and library.holds(owner.file.path) {
+        return places
+    }
+    proof.places_read_elsewhere.each(note)
+    proof.deferred.each(note_a_deferred)
+    proof.replayed_elsewhere.each(read_a_function)
+    return places
+}
+
+func note(place: String) {
+    var is_of_a_text = place.starts_with("String.")
+    if not is_of_a_text and not places.contains(place) {
+        places.append(place)
+    }
+}
+
+func note_a_deferred(function: Model.FunctionModel) {
+    var key = function.key()
+    var known = high.deferred_reads[key]
+    if known.class == List<String> {
+        known.each(note)
+        return
+    }
+    read_a_function(function)
+}
+
+func read_a_function(function: Model.FunctionModel) {
+    var key = function.key()
+    fallback not walked.contains(key)
+    walked.append(key)
+    var owner = high.model.class_named(function.owner)
+    fallback owner
+    var is_a_library_singleton = owner.is_singleton and library.holds(owner.file.path)
+    fallback not is_a_library_singleton
+    var built = built_by_key[key]
+    fallback built
+    var found = walk.values_in(built.body)
+    found.each(read_a_value)
+}
+
+func read_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        note("{value.attribute.owner}.{value.attribute.name}")
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        if value.function.name.starts_with("_read") {
+            note("{value.function.owner}.$items")
+        }
+        read_a_function(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        read_a_function(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        read_the_fillers(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.constructor {
+        read_a_function(value.constructor)
+    }
+}
+
+func read_the_fillers(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    var fillers = high.model.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        var model = high.model.class_named(filler.name)
+        if model {
+            var member = model.function_named(call.member.name)
+            if member {
+                read_a_function(member)
+            }
+        }
+        index = index + 1
+    }
+}

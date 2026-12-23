@@ -1,9 +1,18 @@
+var _clock = Clock()
+
 var handle: Long = -1
 var closed = true
 
 var _loopback_first_part = 127
 var _accepted_from = Buffer(0)
 var _system_address_size = 28
+var _waiting = List<Tcp.Connection>()
+var _most_kept = 0
+var _most_unfinished = 192
+var _listens_first = true
+var _listened_for = Duration(0, 'seconds')
+var _last_look = Duration(0, 'seconds')
+var _longest_patience = Duration(1, 'seconds')
 
 func listen_locally(port: Integer): Boolean {
     var address = IpAddress()
@@ -50,6 +59,13 @@ func accept(): Tcp.Connection? {
 
 func close() {
     closed = true
+    var index = 0
+    while index < _waiting.count {
+        var waiting = _waiting[index]
+        waiting.close()
+        index = index + 1
+    }
+    _waiting.clear()
     if handle != -1 {
         _close_handle()
         handle = -1
@@ -58,6 +74,130 @@ func close() {
 
 func drop() {
     close()
+}
+
+func _next_heard(idle_limit: Duration): Tcp.Connection? {
+    var heard: Tcp.Connection? = null
+    _last_look = _clock.elapsed()
+    while not heard {
+        _drop_the_silent(idle_limit)
+        fallback not closed
+        var ready = _next_ready(idle_limit)
+        fallback ready != -2
+        if ready == _waiting.count {
+            _take_in_a_client()
+        } else if ready >= 0 {
+            heard = _heard_from(ready)
+        }
+    }
+    return heard
+}
+
+func _wait_for(client: Tcp.Connection) {
+    client._wait_from(_listened_for)
+    _waiting.append(client)
+}
+
+func _stop_waiting_for(client: Tcp.Connection) {
+    var index = 0
+    while index < _waiting.count {
+        var waiting = _waiting[index]
+        if waiting.handle == client.handle {
+            _waiting.remove_at(index)
+            return
+        }
+        index = index + 1
+    }
+}
+
+func _let_go_of(client: Tcp.Connection) {
+    client.pending = ""
+    client._wait_from(_listened_for)
+    client._is_ending = true
+    if not client.closed {
+        client._end_sending()
+    }
+}
+
+func _next_ready(idle_limit: Duration): Integer {
+    var count = _waiting.count
+    var handles = List<Long>()
+    if _listens_first {
+        handles.append(handle)
+    }
+    var index = 0
+    while index < _waiting.count {
+        var waiting = _waiting[index]
+        handles.append(waiting.handle)
+        index = index + 1
+    }
+    if not _listens_first {
+        handles.append(handle)
+    }
+    var patience = idle_limit
+    if patience > _longest_patience {
+        patience = _longest_patience
+    }
+    var ready = _first_readable(handles, patience)
+    _count_the_time_listened()
+    if ready >= 0 and _listens_first {
+        ready = ready - 1
+        if ready < 0 {
+            ready = count
+        }
+    }
+    if ready >= 0 {
+        _listens_first = ready != count
+    }
+    return ready
+}
+
+func _take_in_a_client() {
+    if not _waiting.is_empty and _waiting.count - _most_unfinished >= _most_kept {
+        _drop_waiting(0)
+    }
+    var client = accept()
+    fallback client
+    _wait_for(client)
+}
+
+func _heard_from(index: Integer): Tcp.Connection? {
+    var client = _waiting[index]
+    crash client
+    if client._is_ending {
+        client._throw_away_what_came()
+        return null
+    }
+    _waiting.remove_at(index)
+    _waiting.append(client)
+    client._hear_at(_listened_for)
+    return client
+}
+
+func _drop_the_silent(idle_limit: Duration) {
+    var index = 0
+    while index < _waiting.count {
+        var waiting = _waiting[index]
+        if waiting.closed or waiting._is_late(_listened_for, idle_limit) {
+            _drop_waiting(index)
+        } else {
+            index = index + 1
+        }
+    }
+}
+
+func _drop_waiting(index: Integer) {
+    var dropped = _waiting[index]
+    crash dropped
+    dropped.close()
+    _waiting.remove_at(index)
+}
+
+func _count_the_time_listened() {
+    var look = _clock.elapsed()
+    var passed = look - _last_look
+    _listened_for = _listened_for + passed
+    _last_look = look
 }
 
 func _accept_now(): Tcp.Connection? {

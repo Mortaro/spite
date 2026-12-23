@@ -141,6 +141,13 @@ itself or through other threads, for this one` and its frames, and the program e
 ends, however long, is never taken for one: the program stops only when the same circle stood still for four
 checks in a row ([proofs.md](../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program)).
 
+Singletons whose locks cross never get there: when a locked function of one can take the lock of another while it
+holds its own, and the other can take the first's, the compiler gives all of them one lock, so a thread that holds
+one holds them all and nothing waits in a circle
+([proofs.md](../compiler/documentation/proofs.md#singletons-whose-locks-cross-share-one-lock)). A program whose
+callback thread enters `Second` and then calls `First`, while the main thread is in `First` and calls `Second`,
+runs to its end.
+
 ### No lock to write
 
 Work the compiler runs at once never shares anything one of them writes, so it needs no lock, and there is no
@@ -296,12 +303,17 @@ read 'forty-two' while frames kept running: true
   ones that finished are let go, and the program does not end until every one has finished.
 - **The frame's own pace stays.** The loop's sleep, and a function of the loop's own object that sleeps, is the
   frame's pace and waits where it is written.
+- **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so the same call
+  waits where it is written: a file loaded in the setup code is there on the next line.
 - **What follows keeps its order.** Inside a function, `save()` followed by `load()` means the load sees the save.
   So a piece waits where it is written when what follows it might see the difference. That covers the rest of its
   function, and the rest of each function of the same object that called it, up to the end of the frame's pass.
-  The piece waits in place if any of that reads or writes an attribute the piece writes, writes one it reads, or
-  uses files or the console as the piece does. The frame loop's own functions are the exception: what they do after
-  a call on another object sees its changes once its waits end, the next frames included.
+  The piece waits in place if any of that reads or writes an attribute the piece writes, writes one it reads, uses
+  the console as the piece does, or uses files when one of the two writes, removes or moves a file or makes a folder.
+  Two that only read files never wait for each other. The frame loop's own functions are the exception for memory and
+  the console: what they do after a call on another object sees its changes once its waits end, the next frames
+  included. Files are not: when such a piece changes files and the rest of the frame's pass uses files, or the other
+  way round, the piece waits in place, whichever `File` each of them goes through.
 - **A loop keeps waiting.** A piece in a loop that is neither the frame loop nor a counted loop (one that steps a
   counter to a bound) waits where it is written when starting it would leave the loop's pass with nothing to wait
   for. Otherwise the loop would run again at once without end: a server's `while open { take_one() }` keeps waiting

@@ -1082,6 +1082,8 @@ private `_id`, and a getter without an attribute answers the read. Only a functi
 this; a template never answers a write to a name the class has no attribute for (`account.ghost = 5` is an error
 saying an `Account` has no attribute or function `ghost`).
 
+A function kept in the storage is called with `attributes["act"].value.call_function()`.
+
 **A getter with no setter makes a read-only attribute**. That is how
 reflection keeps `Class.name` from being overwritten
 ([reflection.md](reflection.md#reflection-is-read-only)):

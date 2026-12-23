@@ -5,6 +5,17 @@ var headers = Dictionary<String, String>()
 
 var _body = Buffer(0)
 var _connection = Tcp.Connection()
+var _has_unread_text = false
+var _refusal = 0
+var _lines_read = 0
+var _head_bytes = 0
+var _body_length = -1
+var _longest_first_line = 8192
+var _largest_head = 32768
+var _most_headers = 200
+var _bad_request_status = 400
+var _path_too_long_status = 414
+var _head_too_large_status = 431
 var _name_symbols: List<Integer> = [33, 35, 36, 37, 38, 39, 42, 43, 45, 46, 94, 95, 96, 124, 126]
 var _delete_code = 127
 var _lowercase_z_code = 122
@@ -33,6 +44,154 @@ func write_body_string(text: String) {
 
 func write_body_buffer(buffer: Buffer) {
     _body = buffer
+}
+
+func _is_whole(): Boolean {
+    return _body_length >= 0 and _body.filled_bytes == _body_length
+}
+
+func _receive() {
+    if _body_length < 0 {
+        var room = Buffer(4096)
+        _connection._receive_text(room)
+    } else {
+        _take_a_piece()
+    }
+}
+
+func _take_a_piece() {
+    var held = _body.filled_bytes
+    var piece = _connection._piece_after(held, _body_length)
+    _body = _connection._joined(_body, piece, _body_length)
+}
+
+func _read_on(largest_body: Integer) {
+    _has_unread_text = false
+    while _body_length < 0 and _refusal == 0 and _connection.pending.contains("\n") {
+        _read_head_line(largest_body)
+    }
+    var pending_length = _connection.pending.length
+    if _body_length < 0 and _refusal == 0 {
+        _check_length(pending_length)
+    }
+    if _body_length > 0 and pending_length > 0 {
+        _take_a_piece()
+    }
+}
+
+func _read_head_line(largest_body: Integer) {
+    var line = _connection._pending_line()
+    if line.class != String {
+        _refusal = _bad_request_status
+    }
+    fallback line.class == String
+    var length = line.length
+    _check_length(length)
+    fallback _refusal == 0
+    var fits = false
+    if _lines_read == 0 {
+        fits = _read_first_line(line)
+    } else if line.is_empty {
+        fits = _read_length(largest_body)
+    } else {
+        fits = _read_header(line)
+    }
+    if not fits {
+        _refusal = _bad_request_status
+    }
+    _lines_read = _lines_read + 1
+    _head_bytes = _head_bytes + length + 1
+}
+
+func _check_length(length: Integer) {
+    if _lines_read == 0 {
+        if length > _longest_first_line {
+            _refusal = _path_too_long_status
+        }
+    } else if length > 0 and (_lines_read > _most_headers or _head_bytes + length > _largest_head) {
+        _refusal = _head_too_large_status
+    }
+}
+
+func _read_first_line(line: String): Boolean {
+    var parts = line.split(" ")
+    fallback parts.count == 3
+    method = parts[0]
+    path = parts[1]
+    version = parts[2]
+    fallback version == "HTTP/1.1" or version == "HTTP/1.0"
+    return _is_name(method) and path.starts_with("/") and _is_value(path)
+}
+
+func _read_header(line: String): Boolean {
+    var colon = line.index_of(":")
+    fallback colon.class == Integer
+    var name = line.slice(0, colon)
+    crash name.class == String
+    var line_length = line.length
+    var value = line.slice(colon + 1, line_length)
+    crash value.class == String
+    fallback _is_name(name) and _is_value(value)
+    var before = header(name)
+    var lowered = name.lower_case
+    fallback before.class != String or lowered != "content-length" and lowered != "host"
+    var trimmed = value.trimmed
+    headers[lowered] = trimmed
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#http-limits
+func _read_answered_headers(connection: Tcp.Connection, answered: Dictionary<String, String>): Boolean {
+    var held = 0
+    var count = 0
+    while count <= _most_headers {
+        var left = _largest_head - held
+        var longest = left.maximum(1)
+        var line = connection._read_line_within(longest)
+        fallback line.class == String
+        if line.is_empty {
+            return true
+        }
+        var colon = line.index_of(":")
+        fallback colon.class == Integer and colon > 0
+        var name = line.slice(0, colon)
+        crash name.class == String
+        var line_length = line.length
+        var value = line.slice(colon + 1, line_length)
+        crash value.class == String
+        var lowered = name.lower_case
+        var trimmed = value.trimmed
+        var before = answered[lowered]
+        fallback before.class != String or before == trimmed or lowered != "content-length"
+        answered[lowered] = trimmed
+        held = held + line_length + 1
+        count = count + 1
+    }
+    return false
+}
+
+func _read_length(largest_body: Integer): Boolean {
+    var encoding = header("transfer-encoding")
+    fallback encoding.class != String
+    var declared = header("content-length")
+    if declared.class != String {
+        _body_length = 0
+        return true
+    }
+    var length = _plain_number(declared)
+    fallback length.class == Integer and length <= largest_body
+    _body_length = length
+    return true
+}
+
+func _plain_number(text: String): Integer? {
+    var index = 0
+    while index < text.length {
+        var code = text.byte_at(index)
+        fallback code >= 48 and code <= 57
+        index = index + 1
+    }
+    return text
 }
 
 func _opening(host: String): String? {

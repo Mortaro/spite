@@ -1,0 +1,67 @@
+var _port = 47949
+var _secret_port = 47950
+var _piece_length = 1048576
+var _pieces_of_the_longest = 64
+var _most_pieces = 80
+
+func send(asked: String) {
+    if asked == "endless over tls" {
+        send_over_tls()
+        return
+    }
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    var piece = letters()
+    if asked == "endless" {
+        var sent = 0
+        while sent < _most_pieces and client.write_string(piece) {
+            sent = sent + 1
+        }
+        client.close()
+        tell(sent)
+        return
+    }
+    var sent = 0
+    while sent < _pieces_of_the_longest {
+        crash client.write_string(piece)
+        sent = sent + 1
+    }
+    if asked == "longest" {
+        crash client.write_line("")
+        crash client.write_line("the next line")
+    } else if client.write_line("a") {
+        client.close()
+    }
+}
+
+func send_over_tls() {
+    var file = File(".spite/certificate.pem")
+    var written = file.read_as_string()
+    crash written.class == String
+    var certificate: Tls.Certificate? = written
+    crash certificate
+    var client = Tls.Client()
+    client.trust(certificate)
+    crash client.connect_locally(_secret_port)
+    var piece = letters()
+    var sent = 0
+    while sent < _most_pieces and client.write_string(piece) {
+        sent = sent + 1
+    }
+    client.close()
+    tell(sent)
+}
+
+func letters(): String {
+    var text = "aaaaaaaa"
+    while text.length < _piece_length {
+        text = "{text}{text}"
+    }
+    return text
+}
+
+func tell(sent: Integer) {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    crash client.write_line("the sender was stopped before 80 MiB: {sent < _most_pieces}")
+}

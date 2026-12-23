@@ -156,6 +156,8 @@ var _input_length = 0
 var _position = 0
 var _failed = false
 var _result = Buffer(0)
+var _largest_unpacked = 1073741824
+var _largest_result = 0
 var _literal_table = Buffer(0)
 var _distance_table = Buffer(0)
 var _length_table = Buffer(0)
@@ -222,13 +224,21 @@ func compress(bytes: Buffer): Buffer {
 }
 
 func decompress(bytes: Buffer): Buffer? {
+    return _decompress_within(bytes, _largest_unpacked)
+}
+
+func _decompress_within(bytes: Buffer, largest: Integer): Buffer? {
+    _largest_result = largest
     _input = bytes
     _input_length = bytes.filled_bytes
     _position = 0
     _bit_buffer = 0
     _bit_count = 0
     _failed = false
-    var expected = _input_length * 2 + 64
+    var expected = largest
+    if _input_length < largest / 2 {
+        expected = largest.minimum(_input_length * 2 + 64)
+    }
     _result = Buffer(expected)
     _literal_table = _integers(32768)
     _distance_table = _integers(32768)
@@ -886,6 +896,7 @@ func _copy_stored() {
     var complement = complement_high * 256 + complement_low
     _position = _position + 4
     _fail_when(size + complement != _stored_length_plus_complement or _position + size > _input_length)
+    _fail_when(size > _largest_result - _result.filled_bytes)
     fallback not _failed
     _result.append_buffer(_input, _position, size)
     _position = _position + size
@@ -898,6 +909,8 @@ func _decode_symbols() {
         symbol = _decode_symbol(_literal_table, _literal_mask)
         fallback not _failed
         if symbol < 256 {
+            _fail_when(_result.filled_bytes >= _largest_result)
+            fallback not _failed
             var literal: Byte? = symbol
             crash literal.class == Byte
             _result.append(literal)
@@ -925,7 +938,7 @@ func _copy_match(symbol: Integer) {
     var distance_more = _read_bits(distance_bits)
     var distance = distance_base + distance_more
     var at = _result.filled_bytes
-    _fail_when(distance > at)
+    _fail_when(distance > at or match_length > _largest_result - at)
     fallback not _failed
     var from = at - distance
     var copied = 0

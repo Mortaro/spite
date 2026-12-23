@@ -13,7 +13,7 @@ var _overwrite_key = 128
 var _pkcs8_blob = "PKCS8_PRIVATEKEY"
 var _key_name_buffer = 45
 var _key_provider_information_property = 2
-var _scratch_size = 4096
+var _scratch_size = 8192
 var _provider_at = 0
 var _key_at = 8
 var _length_at = 16
@@ -32,6 +32,18 @@ var _commit_and_reserve = 12288
 var _read_and_write = 4
 var _release = 32768
 var _context_size = 40
+var _export_policy_property = "Export Policy"
+var _plain_export_allowed = 3
+var _exported_size_at = 72
+var _exported_at = 4096
+var _exported_room = 4096
+var _times_at = 3072
+var _enumeration_at = 3104
+var _found_name_at = 3112
+var _key_name_prefix = "spite-tls-"
+var _name_parts = 5
+var _quiet = 64
+var _may_ask_the_time = 4096
 
 # https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#tls
 func _make_self_signed(host_name: String): Boolean {
@@ -51,7 +63,12 @@ func _take_private_key(): Boolean {
     fallback _context != 0
     var scratch = _allocate()
     fallback scratch != 0
-    var taken = _imported_in(scratch)
+    var taken = _imported_in(scratch) and _crypt.set_certificate_property(
+        _context,
+        _key_provider_information_property,
+        0,
+        scratch + _provider_information_at,
+    )
     _free(scratch)
     return taken
 }
@@ -73,19 +90,13 @@ func _let_go() {
 
 func _self_signed_in(scratch: Long, host_name: String): Boolean {
     var view = _view(scratch, _scratch_size)
-    var name = _new_key_name()
-    fallback _open_provider(scratch)
-    var provider = _long_in(view, _provider_at)
-    var created = _keys.create_persisted_key(provider, scratch + _key_at, "RSA", name, 0, _overwrite_key)
-    if created == 0 {
-        _key = _long_in(view, _key_at)
-    }
-    var finalized = created == 0 and _finalize(scratch, view)
-    _keys.free_object(provider)
-    fallback finalized
+    fallback _made_in_memory(scratch, view)
+    var stored = _imported_in(scratch)
+    _forget_the_private_key()
+    fallback stored
+    var nothing: Long = 0
     var subject = "CN=\"{host_name}\""
     view.write_integer_little_endian_at(_encoded_size_at, _encoded_name_room)
-    var nothing: Long = 0
     var encoded = _crypt.name_to_encoded(
         _encoding,
         subject,
@@ -103,7 +114,6 @@ func _self_signed_in(scratch: Long, host_name: String): Boolean {
     var identifier_count = identifier.filled_bytes
     view.write_buffer_at(_object_identifier_at, identifier, 0, identifier_count)
     view.write_long_little_endian_at(_algorithm_at, scratch + _object_identifier_at)
-    _describe_the_key(scratch, view, name)
     _context = _crypt.create_self_signed_certificate(
         _key,
         scratch + _name_blob_at,
@@ -122,9 +132,10 @@ func _self_signed_in(scratch: Long, host_name: String): Boolean {
 
 func _imported_in(scratch: Long): Boolean {
     var view = _view(scratch, _scratch_size)
-    var name = _new_key_name()
+    var name = _new_key_name(scratch, view)
     fallback _open_provider(scratch)
     var provider = _long_in(view, _provider_at)
+    _remove_the_keys_left_behind(scratch, view, provider)
     var wide_name = name._to_wide()
     var wide_count = wide_name.filled_bytes
     view.write_buffer_at(_container_name_at, wide_name, 0, wide_count)
@@ -149,20 +160,67 @@ func _imported_in(scratch: Long): Boolean {
     fallback imported == 0
     _key = _long_in(view, _key_at)
     _describe_the_key(scratch, view, name)
-    return _crypt.set_certificate_property(_context, _key_provider_information_property, 0, scratch + _provider_information_at)
+    return true
+}
+
+func _made_in_memory(scratch: Long, view: Buffer): Boolean {
+    fallback _open_provider(scratch)
+    var provider = _long_in(view, _provider_at)
+    var created = _keys.create_key_in_memory(provider, scratch + _key_at, "RSA", 0, 0)
+    _keys.free_object(provider)
+    fallback created == 0
+    var key = _long_in(view, _key_at)
+    var exported = _exported(scratch, view, key)
+    _keys.free_object(key)
+    return exported
+}
+
+func _exported(scratch: Long, view: Buffer, key: Long): Boolean {
+    view.write_integer_little_endian_at(_length_at, _key_length)
+    var lengthened = _keys.set_property(key, "Length", scratch + _length_at, 4, 0)
+    fallback lengthened == 0
+    view.write_integer_little_endian_at(_length_at, _plain_export_allowed)
+    var allowed = _keys.set_property(key, _export_policy_property, scratch + _length_at, 4, 0)
+    fallback allowed == 0
+    var finalized = _keys.finalize_key(key, 0)
+    fallback finalized == 0
+    var nothing: Long = 0
+    var exported = _keys.export_key(
+        key,
+        nothing,
+        _pkcs8_blob,
+        nothing,
+        scratch + _exported_at,
+        _exported_room,
+        scratch + _exported_size_at,
+        0,
+    )
+    fallback exported == 0
+    var size = _integer_in(view, _exported_size_at)
+    _private_key = Buffer()
+    _private_key.append_buffer(view, _exported_at, size)
+    _wipe(view, _exported_at, size)
+    return true
+}
+
+func _forget_the_private_key() {
+    var size = _private_key.filled_bytes
+    _wipe(_private_key, 0, size)
+    _private_key = Buffer()
+}
+
+func _wipe(bytes: Buffer, at: Integer, size: Integer) {
+    var nothing: Byte = 0
+    var index = at
+    while index < at + size {
+        bytes[index] = nothing
+        index = index + 1
+    }
 }
 
 func _open_provider(scratch: Long): Boolean {
     var opened = _keys.open_storage_provider(scratch + _provider_at, _key_storage_provider, 0)
     return opened == 0
-}
-
-func _finalize(scratch: Long, view: Buffer): Boolean {
-    view.write_integer_little_endian_at(_length_at, _key_length)
-    var lengthened = _keys.set_property(_key, "Length", scratch + _length_at, 4, 0)
-    fallback lengthened == 0
-    var finalized = _keys.finalize_key(_key, 0)
-    return finalized == 0
 }
 
 func _describe_the_key(scratch: Long, view: Buffer, name: String) {
@@ -176,11 +234,15 @@ func _describe_the_key(scratch: Long, view: Buffer, name: String) {
     view.write_long_little_endian_at(_provider_information_at + 8, scratch + _provider_name_at)
 }
 
-func _new_key_name(): String {
+func _new_key_name(scratch: Long, view: Buffer): String {
     var bytes = _random.random_buffer(16)
     crash bytes.class == Buffer
     var digits = "0123456789abcdef"
-    var text = "spite-tls-"
+    var process_id = _kernel.current_process_id()
+    var own = _kernel.current_process()
+    var started = _started_at(scratch, view, own)
+    crash started.class == Long
+    var text = "{_key_name_prefix}{process_id}-{started}-"
     var index = 0
     while index < bytes.filled_bytes {
         var byte = bytes[index]
@@ -193,6 +255,78 @@ func _new_key_name(): String {
         index = index + 1
     }
     return text
+}
+
+func _started_at(scratch: Long, view: Buffer, process: Long): Long? {
+    var asked = _kernel.process_times(
+        process,
+        scratch + _times_at,
+        scratch + _times_at + 8,
+        scratch + _times_at + 16,
+        scratch + _times_at + 24,
+    )
+    fallback asked != 0
+    return _long_in(view, _times_at)
+}
+
+func _remove_the_keys_left_behind(scratch: Long, view: Buffer, provider: Long) {
+    var names = _names_in_the_store(scratch, view, provider)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if _is_left_behind(scratch, view, name) {
+            var opened = _keys.open_key(provider, scratch + _key_at, name, 0, _quiet)
+            if opened == 0 {
+                var key = _long_in(view, _key_at)
+                _keys.delete_key(key, _quiet)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func _names_in_the_store(scratch: Long, view: Buffer, provider: Long): List<String> {
+    var names = List<String>()
+    var nothing: Long = 0
+    view.write_long_little_endian_at(_enumeration_at, nothing)
+    var found = _keys.enum_keys(provider, nothing, scratch + _found_name_at, scratch + _enumeration_at, _quiet)
+    while found == 0 {
+        var entry = _long_in(view, _found_name_at)
+        var entry_view = _view(entry, 8)
+        var name_address = _long_in(entry_view, 0)
+        var length = _kernel.wide_text_length(name_address)
+        var name_view = _view(name_address, length * 2)
+        var name = name_view._read_wide_string_at(0, length)
+        if name.class == String and name.starts_with(_key_name_prefix) {
+            names.append(name)
+        }
+        _keys.free_buffer(entry)
+        found = _keys.enum_keys(provider, nothing, scratch + _found_name_at, scratch + _enumeration_at, _quiet)
+    }
+    var state = _long_in(view, _enumeration_at)
+    if state != 0 {
+        _keys.free_buffer(state)
+    }
+    return names
+}
+
+func _is_left_behind(scratch: Long, view: Buffer, name: String): Boolean {
+    var parts = name.split("-")
+    fallback parts.count == _name_parts
+    var process_text = parts[2]
+    var started_text = parts[3]
+    fallback process_text.class == String and started_text.class == String
+    var process_id: Integer? = process_text
+    var started: Long? = started_text
+    fallback process_id.class == Integer and started.class == Long
+    var process = _kernel.open_process(_may_ask_the_time, 0, process_id)
+    if process == 0 {
+        return true
+    }
+    var now_started = _started_at(scratch, view, process)
+    _kernel.close_handle(process)
+    fallback now_started.class == Long
+    return now_started != started
 }
 
 func _encoded(): Buffer {

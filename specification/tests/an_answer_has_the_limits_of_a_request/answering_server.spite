@@ -1,0 +1,124 @@
+var server = Tcp.Server()
+var plain = "HTTP/1.1 200 OK\r\ncontent-length: 2\r\n"
+var chunked = "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n"
+var answers: List<String>
+
+var _many = 200
+var _longest_first_line = 8192
+var _largest_head = 32768
+var _remark = 9000
+var _long_header = 60000
+var _length_of_the_plain_header = 18
+
+func AnsweringServer(starting_answers: List<String>) {
+    answers = starting_answers
+}
+
+func serve(port: Integer) {
+    crash server.listen_locally(port)
+    var trying = server.accept()
+    crash trying
+    trying.close()
+    answers.each(answer)
+    send_headers_without_an_end("HTTP/1.1 200 OK")
+    send_headers_without_an_end("HTTP/1.1 101 Switching Protocols")
+}
+
+func answer(what: String) {
+    var connection = asked()
+    var text = answer_to(what)
+    crash connection.write_string(text)
+    connection.close()
+}
+
+func answer_to(what: String): String {
+    if what == "a first line of 8192 letters" {
+        return first_line_of(_longest_first_line)
+    }
+    if what == "a first line of 8193 letters" {
+        return first_line_of(_longest_first_line + 1)
+    }
+    if what == "headers of 32768 letters" {
+        return headers_of(_largest_head)
+    }
+    if what == "headers of 32769 letters" {
+        return headers_of(_largest_head + 1)
+    }
+    if what == "200 headers" {
+        return this_many_headers(_many)
+    }
+    if what == "201 headers" {
+        return this_many_headers(_many + 1)
+    }
+    if what == "a chunk with a remark" {
+        return "{chunked}2;a=b\r\nhi\r\n0\r\n\r\n"
+    }
+    if what == "a chunk with a remark of 9000 letters" {
+        return chunk_with_a_remark_of(_remark)
+    }
+    return "{chunked}2\r\nhi\r\nfffffff\r\nhi"
+}
+
+func first_line_of(length: Integer): String {
+    var opening = "HTTP/1.1 200 "
+    var rest = length - opening.length - 1
+    var reason = letters(rest)
+    return "{opening}{reason}\r\ncontent-length: 2\r\n\r\nhi"
+}
+
+func headers_of(length: Integer): String {
+    var name = "x-long: "
+    var rest = length - _length_of_the_plain_header - 1 - name.length
+    var value = letters(rest)
+    return "{plain}{name}{value}\r\n\r\nhi"
+}
+
+func this_many_headers(count: Integer): String {
+    var text = plain
+    var written = 1
+    while written < count {
+        text = "{text}x-{written}: a\r\n"
+        written = written + 1
+    }
+    return "{text}\r\nhi"
+}
+
+func chunk_with_a_remark_of(length: Integer): String {
+    var remark = letters(length)
+    return "{chunked}2;{remark}\r\nhi\r\n0\r\n\r\n"
+}
+
+func send_headers_without_an_end(first_line: String) {
+    var connection = asked()
+    crash connection.write_line(first_line)
+    var value = letters(_long_header)
+    var sent = 0
+    while sent < _many and connection.write_line("x-{sent}: {value}") {
+        sent = sent + 1
+    }
+    connection.close()
+    var telling = server.accept()
+    crash telling
+    crash telling.write_line("the server was stopped before {_many} headers: {sent < _many}")
+}
+
+func asked(): Tcp.Connection {
+    var connection = server.accept()
+    crash connection
+    var line = connection.read_line()
+    while line.class == String and not line.is_empty {
+        line = connection.read_line()
+    }
+    return connection
+}
+
+func letters(count: Integer): String {
+    var bytes = Buffer()
+    var letter: Byte = 97
+    while bytes.filled_bytes < count {
+        bytes.append(letter)
+    }
+    var text = bytes.read_as_string()
+    crash text.class == String
+    return text
+}
