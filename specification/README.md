@@ -34,6 +34,7 @@ change is checked by the tests it touches and not by one long run of everything.
     tests/<name>/flags.txt                    the compiler's flags after the folder (optional)
     tests/<name>/arguments.txt                what the program is run with (optional)
     tests/<name>/runs_on.txt                  the system it runs on, when not every system (optional, `linux` or `windows`)
+    tests/<name>/runs_alone.txt               started after all others, one at a time (optional, empty)
     tests/<name>/expected_output_on_linux.txt what it prints on Linux, where that differs (optional)
     tests/<name>/same_bytes_in_another_folder.txt   built again in a deeper folder, and its .exe, .crashes and
                                               .functions must be the same bytes (optional, empty)
@@ -226,6 +227,14 @@ the `tests/` and `conformance/` folders this checkout changes against `master` (
 files git does not track yet), then the rest. Each failure is printed as soon as its test ends, so a broken landing
 shows within minutes. `runner/suite_on_linux.sh` builds in the same order, keeps its own `.suite_failed_on_linux.txt`,
 and prints each failed build as it happens.
+
+### A test that compares times runs alone
+
+A test that measures how long its own work takes, or compares two such times, has an empty `runs_alone.txt` in its
+folder. The runner starts these after all other tests have ended, one at a time whatever `--jobs` says, so no other test
+takes their processor. A failure of one of them counts when nothing else runs on the machine: a compiler building beside
+the suite makes it say nothing. The file is only for tests that compare times. A test that is slow, or that only gives up
+after a time limit, runs with the others. `runner/run_on_linux.sh` runs every test one at a time, so it needs no mark.
 
 ### One cache for every test
 

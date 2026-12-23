@@ -87,7 +87,7 @@ func Runner() {
     if is_the_whole_suite {
         waiting = likely_failures_first(named)
     }
-    run_in_parallel()
+    run_the_waiting()
     refuse_what_is_beside_the_copies()
     remove_the_runner_folder()
     keep_the_failures()
@@ -113,9 +113,31 @@ func run_alone(folder: String) {
     }
 }
 
-func run_in_parallel() {
-    var twenty_milliseconds = Duration(20, 'milliseconds')
+# ../README.md#a-test-that-compares-times-runs-alone
+func run_the_waiting() {
     var at_once = jobs_at_once()
+    if environment.linux {
+        run_at_once(at_once)
+        return
+    }
+    var every = waiting
+    waiting = every.filter(runs_beside_others)
+    run_at_once(at_once)
+    waiting = every.filter(runs_alone)
+    run_at_once(1)
+}
+
+func runs_beside_others(folder: String): Boolean {
+    return not runs_alone(folder)
+}
+
+func runs_alone(folder: String): Boolean {
+    var mark = file_at("{folder}/runs_alone.txt")
+    return mark.exists()
+}
+
+func run_at_once(at_once: Integer) {
+    var twenty_milliseconds = Duration(20, 'milliseconds')
     var next = 0
     while next < waiting.count or not running.is_empty {
         while next < waiting.count and running.count < at_once {
