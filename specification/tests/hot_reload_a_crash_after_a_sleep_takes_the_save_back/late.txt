@@ -1,0 +1,69 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _most_waits = 2400
+var _most_frames = 60000
+
+func Late() {
+    var piece = Piece()
+    var said = piece.said()
+    console.print("before: {said}")
+    wait_for_the_server()
+    console.print("the compile server listens")
+    var new_piece = file_text("new_piece.txt")
+    write_a_file("piece.spite", new_piece)
+    var frames = 0
+    while not is_there("arrived") and frames < _most_frames {
+        frames = frames + 1
+        said = piece.said()
+    }
+    said = piece.said()
+    console.print("after: {said}")
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/late.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func is_there(name: String): Boolean {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
+
+func file_text(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
