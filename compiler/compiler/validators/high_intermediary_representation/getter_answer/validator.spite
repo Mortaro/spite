@@ -87,8 +87,7 @@ func may_be_a_getter(function: Model.FunctionModel): Boolean {
 }
 
 func is_judged(function: Model.FunctionModel): Boolean {
-    var declaration = function.declaration
-    fallback declaration and declaration.parameters.is_empty and declaration.source == "written"
+    fallback function.declaration and function.declaration.parameters.is_empty and function.declaration.source == "written"
     fallback function.answer and function.answer.kind != 'nothing'
     fallback not function.is_synthetic and not function.is_written_by_the_compiler
     fallback not function.is_a_constructor() and not function.is_a_member_template()
@@ -116,6 +115,7 @@ func what_keeps_the_name(
     var taken = shadowed.check_against(walk, owner.shown, [name])
     fallback taken.is_a_mistake
     var first = taken.mistakes[0]
+    crash first
     return "line {first.line} already names something '{name}': rename that one"
 }
 

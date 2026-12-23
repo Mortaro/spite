@@ -104,18 +104,26 @@ func writes_a_call(
 }
 
 func call_of(read: Compiler.Expression, name: String): Compiler.Expression {
-    var callee: Compiler.Expression = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
-    if read.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and read.target {
-        callee = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(read.target, name)
-    }
-    callee.line = read.line
-    callee.column = read.column
+    var callee = callee_of(read, name)
     var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var no_arguments = List<Compiler.Expression>()
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, no_arguments)
     call.line = read.line
     call.column = read.column
     return call
+}
+
+func callee_of(read: Compiler.Expression, name: String): Compiler.Expression {
+    if read.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and read.target {
+        var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(read.target, name)
+        member.line = read.line
+        member.column = read.column
+        return member
+    }
+    var bare = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+    bare.line = read.line
+    bare.column = read.column
+    return bare
 }
 
 func tell(
