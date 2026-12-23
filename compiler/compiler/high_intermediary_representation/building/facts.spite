@@ -1091,7 +1091,8 @@ func look_both(first: Compiler.Value?, second: Compiler.Value?) {
 func look_present(value: Compiler.Value) {
     note_a_move(value)
     if value.value_type.kind == 'function' {
-        note_what_a_value_reaches(value)
+        var waited_values = WaitedValues(this)
+        waited_values.note_what_a_value_reaches(value)
     }
     look(value)
     if follows_attributes and value.class == HighIntermediaryRepresentation.Values.Function.Value {
@@ -1404,52 +1405,6 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
     study_later(key)
 }
 
-func note_a_value_of_its_size(argument_count: Integer) {
-    fallback not follows_values and not starting
-    var waited = waits_callees[current_key]
-    crash waited.class == List<String>
-    var through = "$value:{argument_count}"
-    if not waited.contains(through) {
-        waited.append(through)
-        waits_learned = waits_learned + 1
-    }
-}
-
-# ../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
-func note_what_a_value_reaches(value: Compiler.Value) {
-    fallback follows_values and not starting
-    var targets = value_targets.targets_of(value, current_key)
-    var parameter = parameter_called(value)
-    if parameter.is_empty {
-        targets.each(note_a_waited_target)
-    } else {
-        targets.each(note_a_parameter_target)
-    }
-}
-
-func note_a_waited_target(key: String) {
-    if is_a_waiting_call(key) {
-        note_waiting()
-    }
-    var waited = waits_callees[current_key]
-    crash waited.class == List<String>
-    if not waited.contains(key) {
-        waited.append(key)
-        waits_learned = waits_learned + 1
-    }
-}
-
-func note_a_parameter_target(key: String) {
-    if not parameter_callees.contains(current_key) {
-        parameter_callees[current_key] = List<String>()
-    }
-    var reached = parameter_callees[current_key]
-    crash reached.class == List<String>
-    if not reached.contains(key) {
-        reached.append(key)
-    }
-}
-
 func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
     look(call.called)
     call.arguments.each(look_present)
@@ -1460,8 +1415,9 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
         return
     }
     fallback not untold_observers.contains(current_owner)
-    note_what_a_value_reaches(call.called)
-    note_a_value_of_its_size(call.arguments.count)
+    var waited_values = WaitedValues(this)
+    waited_values.note_what_a_value_reaches(call.called)
+    waited_values.note_a_value_of_its_size(call.arguments.count)
     var reached = mentions(call.called)
     mark(reached)
     var through = parameter_called(call.called)
