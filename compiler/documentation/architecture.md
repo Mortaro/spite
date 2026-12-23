@@ -264,7 +264,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
    entry and the walk of its slots are written by `entry_holes.spite`, the slot kept for each place by
    `entry_slots.spite`.
-6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
+6. `untouched_attributes`: attributes nothing reads have no slot, a list of constant numbers nothing changes is one
+   list in the data (`ConstantLists`), and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
    `String` makes texts. A `--validate-unreached` and an inspectable build lay out no class, so there it shrinks only `String`,
