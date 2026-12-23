@@ -1,0 +1,173 @@
+var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
+var shadowed = Validators.AbstractSyntaxTree.ShadowedFunction.Validator()
+var names = Model.AccessorNames()
+var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func check_a_getter(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): Validators.Answer {
+    var reason = reason_to_be_a_function(copies, origins, purity)
+    fallback not reason.is_empty
+    var getter_name = copies.declaration.name
+    var name = names.read_by(getter_name)
+    var holder = what_keeps_the_name(context, copies, name)
+    if not holder.is_empty {
+        return every_rule.mistake(
+            context,
+            "'{getter_name}' {reason}, so it must be the function '{name}()', but {holder}",
+        )
+    }
+    var answer = Validators.Answer()
+    answer.fix = "'{getter_name}' {reason}, so it is the function '{name}()'"
+    return answer
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func check_a_function(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): Validators.Answer {
+    fallback reason_to_be_a_function(copies, origins, purity).is_empty
+    var name = copies.declaration.name
+    var read_name = called.read_name_of(name)
+    var getter_name = names.getter_of(read_name)
+    var owner = context.current_class
+    if owner.function_named(getter_name) or owner.attribute_named(read_name) {
+        return every_rule.mistake(
+            context,
+            "'{name}()' gives a value that is already there, so it must be the getter '{getter_name}', but {owner.shown} already has '{read_name}': keep one of them",
+        )
+    }
+    var answer = Validators.Answer()
+    answer.fix = "'{name}()' gives a value that is already there, so it is the getter '{getter_name}'"
+    return answer
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func reason_to_be_a_function(
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): String {
+    var index = 0
+    while index < copies.functions.count {
+        var copy = copies.functions[index]
+        var impurity = purity.impurity_of(copy)
+        if not impurity.is_empty {
+            return "does something ({impurity})"
+        }
+        if not origins.gives_what_is_there(copy) {
+            return "makes a new object"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func is_a_getter(function: Model.FunctionModel): Boolean {
+    fallback is_judged(function)
+    return not names.read_by(function.name).is_empty and not dictated.operator_names.contains(function.name)
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func may_be_a_getter(function: Model.FunctionModel): Boolean {
+    fallback is_judged(function) and function.declaration
+    fallback names.read_by(function.name).is_empty and names.written_by(function.name).is_empty
+    var no_attributes = List<String>()
+    return not dictated.is_dictated(function.declaration, no_attributes)
+}
+
+func is_judged(function: Model.FunctionModel): Boolean {
+    var declaration = function.declaration
+    fallback declaration and declaration.parameters.is_empty and declaration.source == "written"
+    fallback function.answer and function.answer.kind != 'nothing'
+    fallback not function.is_synthetic and not function.is_written_by_the_compiler
+    fallback not function.is_a_constructor() and not function.is_a_member_template()
+    return function.name != "drop"
+}
+
+func what_keeps_the_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+): String {
+    var owner = context.current_class
+    if owner.attribute_named(name) {
+        return "{owner.shown} has the attribute '{name}': rename one of them"
+    }
+    var function = owner.function_named(name)
+    if function and function.declaration {
+        return "{owner.shown} has the function '{name}' at line {function.declaration.line}: rename one of them"
+    }
+    var shape_name = shape_reading(context, copies, name)
+    if not shape_name.is_empty {
+        return "the type {shape_name} reads '{name}' as an attribute: declare 'func {name}()' in the type"
+    }
+    var walk = AbstractSyntaxTree.Walk(owner.file)
+    var taken = shadowed.check_against(walk, owner.shown, [name])
+    fallback taken.is_a_mistake
+    var first = taken.mistakes[0]
+    return "line {first.line} already names something '{name}': rename that one"
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func shape_reading(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+): String {
+    var shapes = context.program.shapes.values
+    var index = 0
+    while index < shapes.count {
+        var shape = shapes[index]
+        var member = shape.member_named(name)
+        if member and member.is_an_attribute and is_filled_by(context, copies, shape.key) {
+            return shape.name
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_filled_by(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    shape_key: String,
+): Boolean {
+    var fillers = context.program.fillers_of(shape_key)
+    var index = 0
+    while index < copies.functions.count {
+        var copy = copies.functions[index]
+        if fillers.find_by_name(copy.owner) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func is_called_through_a_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+): Boolean {
+    var shapes = context.program.shapes.values
+    var index = 0
+    while index < shapes.count {
+        var shape = shapes[index]
+        var member = shape.member_named(copies.declaration.name)
+        if member and member.is_a_function_member and is_filled_by(context, copies, shape.key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

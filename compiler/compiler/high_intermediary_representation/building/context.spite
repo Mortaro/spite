@@ -120,6 +120,7 @@ var written_calls = Dictionary<String, List<CallDeclarations.Site>>()
 var written_call_places = Dictionary<String, Integer>()
 var written_call_count = 0
 var written_calls_described = 0
+var getter_sites = List<GetterSite>()
 var shape_classes = List<HighIntermediaryRepresentation.Values.Class.OfValue>()
 var known_function_copies = Dictionary<String, Model.FunctionModel>()
 var retyped_parameters = Dictionary<String, List<String>>()
@@ -279,6 +280,16 @@ func every_crash_site(): List<String> {
         index = index + 1
     }
     return every
+}
+
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func note_a_getter_site(called: Model.FunctionModel, expression: Compiler.Expression) {
+    fallback called.parameters.is_empty and called.declaration
+    var library = Mapping.LibraryFile()
+    fallback library.standard_library.is_the_program or not library.holds(called.declaration.path)
+    var written = path()
+    var site = GetterSite(written, called, expression)
+    getter_sites.append(site)
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs

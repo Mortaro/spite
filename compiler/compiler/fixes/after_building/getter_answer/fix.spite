@@ -1,0 +1,134 @@
+var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
+
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var rule = Validators.HighIntermediaryRepresentation.GetterAnswer.Validator()
+var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
+var names = Model.AccessorNames()
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func fixed_into_a_function(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+) {
+    var answer = rule.check_a_getter(context, copies, origins, purity)
+    context.tell(answer)
+    fallback answer.is_fixable
+    var name = names.read_by(copies.declaration.name)
+    var count = write_the_reads_as_calls(context, copies, name)
+    rename(context, copies, name)
+    tell(context, copies, "{answer.fix}: renamed it and wrote {count} of its reads as calls")
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func fixed_into_a_getter(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+) {
+    var answer = rule.check_a_function(context, copies, origins, purity)
+    context.tell(answer)
+    fallback answer.is_fixable
+    var read_name = called.read_name_of(copies.declaration.name)
+    var getter_name = names.getter_of(read_name)
+    rename(context, copies, getter_name)
+    tell(context, copies, "{answer.fix}: renamed it")
+}
+
+func rename(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+) {
+    var table = context.resolver.state.symbols
+    var path = copies.declaration.path
+    var built = table.files[path]
+    crash built
+    if table.holds_markup(path) {
+        var written = writer.tree_as_written(built)
+        crash written
+        var counterpart = writer.counterpart_in(written, copies.declaration)
+        crash counterpart.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+        counterpart.name = name
+        return
+    }
+    copies.declaration.name = name
+}
+
+func write_the_reads_as_calls(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+): Integer {
+    var place = copies.place
+    var count = 0
+    var index = 0
+    while index < context.getter_sites.count {
+        var site = context.getter_sites[index]
+        if place_of(site.called) == place and writes_a_call(context, site, name) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func place_of(function: Model.FunctionModel): String {
+    fallback function.declaration
+    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(function.declaration)
+    return copies.place
+}
+
+func writes_a_call(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    name: String,
+): Boolean {
+    var table = context.resolver.state.symbols
+    fallback table.may_write_a_later_fix(site.path) and not replacements.replacement_of(site.expression)
+    var built = table.files[site.path]
+    fallback built
+    if table.holds_markup(site.path) {
+        var twin = writer.twin_of(built, site.expression)
+        if twin {
+            replacements.add_a_twin(site.expression, twin)
+        }
+    }
+    var call = call_of(site.expression, name)
+    replacements.add(site.expression, call)
+    writer.later_trees[site.path] = built
+    return true
+}
+
+func call_of(read: Compiler.Expression, name: String): Compiler.Expression {
+    var callee: Compiler.Expression = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+    if read.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and read.target {
+        callee = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(read.target, name)
+    }
+    callee.line = read.line
+    callee.column = read.column
+    var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var no_arguments = List<Compiler.Expression>()
+    var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, no_arguments)
+    call.line = read.line
+    call.column = read.column
+    return call
+}
+
+func tell(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    text: String,
+) {
+    var path = copies.declaration.path
+    var problem = Diagnostics.Problem(path, copies.declaration.line, text)
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    var built = context.resolver.state.symbols.files[path]
+    crash built
+    writer.found_later(built, problem)
+}

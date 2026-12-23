@@ -1,0 +1,208 @@
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+
+var no_program = Model.ProgramModel()
+var program = no_program
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var needed_by = Dictionary<String, List<String>>()
+var makes_new = Dictionary<String, Boolean>()
+var reading_functions = List<String>()
+var item_reads = ["_read_value"]
+
+func AnswerOrigins(starting_program: Model.ProgramModel, built: List<HighIntermediaryRepresentation.HighFunction>) {
+    program = starting_program
+    built.each(note_a_body)
+}
+
+func note_a_body(high: HighIntermediaryRepresentation.HighFunction) {
+    var key = high.function.key()
+    bodies[key] = high
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func gives_what_is_there(function: Model.FunctionModel): Boolean {
+    fallback function.answer
+    if is_plain(function.answer) {
+        return true
+    }
+    return needed_by_a_function(function).class == List<String>
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func is_plain(of_type: Model.Type): Boolean {
+    if of_type.kind == 'scalar' or of_type.kind == 'enumeration' or of_type.kind == 'nothing' or of_type.kind == 'function' {
+        return true
+    }
+    if of_type.kind == 'object' {
+        return of_type.name == "String" or of_type.name == "Spite.Class"
+    }
+    fallback of_type.kind == 'union'
+    var united = program.union_keyed(of_type.name)
+    fallback united
+    return united.members.all(is_plain)
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func needed_by_a_function(function: Model.FunctionModel): List<String>? {
+    var key = function.key()
+    var known = needed_by[key]
+    if known.class == List<String> {
+        return known
+    }
+    fallback not makes_new.contains(key) and not reading_functions.contains(key)
+    if is_an_item_read(function) {
+        return ["this"]
+    }
+    var high = bodies[key]
+    fallback high
+    reading_functions.append(key)
+    var needed = needed_by_a_body(high)
+    crash reading_functions.remove_last().class == String
+    if needed.class == List<String> {
+        needed_by[key] = needed
+    } else {
+        makes_new[key] = true
+    }
+    return needed
+}
+
+func is_an_item_read(function: Model.FunctionModel): Boolean {
+    var library = Mapping.LibraryFile()
+    fallback function.declaration and library.holds(function.declaration.path)
+    return item_reads.contains(function.name)
+}
+
+func needed_by_a_body(high: HighIntermediaryRepresentation.HighFunction): List<String>? {
+    var values = AnsweredValues()
+    values.read(high.body)
+    return needed_by_all(values.returned, values, high.function)
+}
+
+func needed_by_all(
+    asked: List<Compiler.Value>,
+    values: AnsweredValues,
+    function: Model.FunctionModel,
+): List<String>? {
+    var every = List<String>()
+    var index = 0
+    while index < asked.count {
+        var value = asked[index]
+        var needed = needed_by_a_value(value, values, function)
+        fallback needed.class == List<String>
+        add_each_once(every, needed)
+        index = index + 1
+    }
+    return every
+}
+
+func add_each_once(every: List<String>, needed: List<String>) {
+    var index = 0
+    while index < needed.count {
+        var name = needed[index]
+        if not every.contains(name) {
+            every.append(name)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func needed_by_a_value(
+    value: Compiler.Value?,
+    values: AnsweredValues,
+    function: Model.FunctionModel,
+): List<String>? {
+    fallback value
+    if is_plain(value.value_type) {
+        return List<String>()
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return needed_by_a_local(value.name, values, function)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return ["this"]
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        if is_a_singleton(value.value_type) {
+            return List<String>()
+        }
+        return needed_by_a_value(value.object, values, function)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.kind != 'join' and value.kind != 'into_handle'
+        return needed_by_a_value(value.converted, values, function)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return needed_by_a_call(value, values, function)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        fallback value.member.is_an_attribute
+        return needed_by_a_value(value.receiver, values, function)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        fallback is_a_singleton(value.value_type)
+        return List<String>()
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.NullConstant
+    return List<String>()
+}
+
+func needed_by_a_local(name: String, values: AnsweredValues, function: Model.FunctionModel): List<String>? {
+    if values.reading_locals.contains(name) {
+        return List<String>()
+    }
+    var needed = List<String>()
+    var is_a_parameter = function.parameters.find_by_name(name)
+    if is_a_parameter {
+        needed.append(name)
+    }
+    var given = values.values_of(name)
+    fallback is_a_parameter or not given.is_empty
+    values.reading_locals.append(name)
+    var needed_by_given = needed_by_all(given, values, function)
+    crash values.reading_locals.remove_last().class == String
+    fallback needed_by_given.class == List<String>
+    add_each_once(needed, needed_by_given)
+    return needed
+}
+
+func needed_by_a_call(
+    call: HighIntermediaryRepresentation.Values.Call,
+    values: AnsweredValues,
+    function: Model.FunctionModel,
+): List<String>? {
+    var asked = needed_by_a_function(call.function)
+    fallback asked.class == List<String>
+    var every = List<String>()
+    var index = 0
+    while index < asked.count {
+        var name = asked[index]
+        var handed = handed_as(call, name)
+        var needed = needed_by_a_value(handed, values, function)
+        fallback needed.class == List<String>
+        add_each_once(every, needed)
+        index = index + 1
+    }
+    return every
+}
+
+func handed_as(call: HighIntermediaryRepresentation.Values.Call, name: String): Compiler.Value? {
+    if name == "this" {
+        return call.receiver
+    }
+    var index = 0
+    while index < call.function.parameters.count {
+        var parameter = call.function.parameters[index]
+        if parameter.name == name {
+            return call.arguments[index]
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_a_singleton(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'object'
+    var model = program.class_named(of_type.name)
+    fallback model
+    return model.is_singleton
+}

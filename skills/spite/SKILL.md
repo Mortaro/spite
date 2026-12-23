@@ -266,10 +266,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
-- A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
-  Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
-  `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
-  not rename a function into one. `hero.full_name()` on a getter is fixed to `hero.full_name`.
+- A getter (`func get_full_name(): String`, read `hero.full_name`) gives a plain value or an object that is already
+  there; anything that makes a new object or does something is a function (`body.normalized()`, `hero.copy()`). The
+  compiler rewrites both ways: a function without parameters that only gives what is there becomes the getter, a getter
+  that makes something on any path becomes the function. `hero.full_name()` on a getter is fixed to `hero.full_name`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),

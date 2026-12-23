@@ -1130,11 +1130,55 @@ func ReadOnlyError() {
 
 ### A value worked out from the object is a getter
 
-A value worked out from an object's state is read like an attribute, so it is written as a getter:
-`func get_full_name(): String`, read `hero.full_name`. Name it for its value, never for a verb: `get_negated`,
-`get_trimmed`, `get_truncated`, `get_rounded`, `get_plural`, `get_singular`, read `negated`, `trimmed`, `truncated`,
-`rounded`, `plural` and `singular`. The standard library is written the same way (`list.count`, `text.length`,
-`vector.normalized`).
+A getter gives a plain value, or an object that is already there. Anything that makes a new object or does something
+is a function. `hero.full_name` and `hero.weapon` are getters; `body.normalized()`, `hero.copy()` and
+`hero.make_it_blue()` are functions. So `hero.weapon.damage = 5` always changes the hero's weapon, and the `()` in
+`body.normalized().x = 5` says that the vector it changes is a new one.
+
+- A plain value is a number, a text, a `Boolean`, an enum, a function, a class or `null`.
+- An object is already there when it comes out of an attribute, a list or a dictionary of the object, a singleton, or
+  another getter. An answer that is new on one path only is new, and so is one the compiler cannot follow.
+- Doing something is writing an attribute, changing what the object holds, calling the system or waiting.
+
+The compiler keeps the rule both ways, and rewrites what breaks it: a function without parameters that only gives what
+is there becomes `func get_full_name(): String`, read `hero.full_name`, and a getter that makes something becomes the
+function, its reads calls:
+
+```gdscript title=getter_rule/body.spite
+var x = 3.0
+var y = 4.0
+
+func length(): Decimal {
+    return (x * x + y * y).square_root
+}
+
+func get_mirrored(): Body {
+    var made = Body()
+    made.x = -x
+    return made
+}
+```
+```gdscript title=getter_rule/getter_rule.spite entry
+var console = Console()
+
+func GetterRule() {
+    var body = Body()
+    console.print(body.length(), body.mirrored.x)
+}
+```
+```output
+5.0 -3.0
+```
+```diagnostic
+fixed: 'length()' gives a value that is already there, so it is the getter 'get_length': renamed it
+fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': renamed it and wrote 1 of its reads as calls
+fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote 'body.length'
+```
+
+A function stays one when it is passed as a value, wrapped, called by a tag, or asked for by a type as a function; the
+functions operators call (`get_negated`) keep their names. Where the new name is taken, or a type reads the getter as
+an attribute, the compiler rewrites nothing and the error names both places. Name a getter for its value, never for a
+verb: `get_trimmed`, `get_rounded`, `get_plural`, read `trimmed`, `rounded` and `plural`.
 
 A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
 getter or an attribute is rewritten to the read, and a verb is read by its value's name (`text.trim()` becomes

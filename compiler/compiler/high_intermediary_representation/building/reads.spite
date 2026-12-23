@@ -110,6 +110,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
         if own_getter {
             var accessors = Accessors()
             if not accessors.reads_its_storage(own_getter, attribute) {
+                context.note_a_getter_site(own_getter, identifier)
                 return getter_read(own_getter, own, "this.{identifier.name}")
             }
         }
@@ -153,6 +154,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var getter_name = getter_names.getter_of(identifier.name)
     var getter = context.current_class.function_named(getter_name)
     if getter and getter.parameters.is_empty and getter.answer {
+        context.note_a_getter_site(getter, identifier)
         return own_getter_read(getter)
     }
     if identifier.is_a_class_name {
@@ -764,6 +766,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var printer = Printers.Spite.ExpressionPrinter(member)
     var path = printer.text()
     if reads_through_a_getter and getter {
+        context.note_a_getter_site(getter, member)
         return getter_read(getter, target, path)
     }
     var lists_its_attributes = not attribute and member.name == "attributes"
