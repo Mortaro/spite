@@ -31,7 +31,7 @@ Every class can be read from a `Json` and written as one, yours included. How th
 | `var json: Json? = text` | the JSON in a text, or `null` if the text isn't exactly one piece of JSON |
 
 It takes what a web browser's `JSON.parse` takes and refuses what that refuses: a comma too many, a comment, single quotes, a missing brace,
-something after the end. If a key stands there twice, the last one counts.
+something after the end. If a key stands there twice, the last one counts, at the place where it was written last.
 
 It answers `null` in three more cases: a number too large for a `Double`, more than 1,000 lists or objects inside each other, and half of a
 two-part character such as `"\ud800"`. No text from outside can stop the program here.

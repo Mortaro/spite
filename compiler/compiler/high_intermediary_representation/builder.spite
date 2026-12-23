@@ -575,6 +575,7 @@ func describe_again(reflection: Building.Reflection) {
     }
 }
 
+# ../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
 func refill(known: String) {
     if not context.unfilled.contains(known) {
         context.unfilled.append(known)
@@ -628,19 +629,10 @@ func fill_one(known: String) {
     context.fills.append(made)
 }
 
-# ../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
-func reflection_filled_again(known: String): HighFunction? {
-    fallback context.filled.contains(known)
-    fill_one(known)
-    var index = 0
-    while index < context.filled.count {
-        var filled = context.filled[index]
-        if filled == known {
-            return context.fills[index]
-        }
-        index = index + 1
-    }
-    return null
+# ../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
+func has_more_to_build(): Boolean {
+    var is_unfilled = not context.unfilled.is_empty or not context.waiting.is_empty or not context.late_askers.is_empty
+    return is_unfilled or context.synthetics_in_the_program < context.synthetic_functions.count
 }
 
 func need_the_fault_report() {

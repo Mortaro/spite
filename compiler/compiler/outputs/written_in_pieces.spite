@@ -1,0 +1,44 @@
+# ../../documentation/architecture.md#the-reports-are-written-piece-by-piece
+
+var is_written = true
+var path: String
+
+var _pending = List<String>()
+var _pending_length = 0
+var _is_first_piece = true
+var _piece_length = 16777216
+
+func WrittenInPieces(starting_path: String) {
+    path = starting_path
+    var file = _file()
+    is_written = file.write_string("")
+}
+
+func add(text: String) {
+    _pending.append(text)
+    _pending_length = _pending_length + text.length + 1
+    if _pending_length >= _piece_length {
+        write_what_is_pending()
+    }
+}
+
+func write_what_is_pending() {
+    fallback not _pending.is_empty
+    var joined = _pending.join("\n")
+    var piece = joined
+    if not _is_first_piece {
+        piece = "\n{joined}"
+    }
+    _is_first_piece = false
+    var file = _file()
+    var appended = file.append_string(piece)
+    is_written = is_written and appended
+    _pending.clear()
+    _pending_length = 0
+}
+
+func _file(): File {
+    var file_path: Path? = path
+    crash file_path
+    return File(file_path)
+}

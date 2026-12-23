@@ -105,22 +105,14 @@ func relied_on_by_name(members: LibraryMembers) {
 
 func all_waits(): List<String> {
     var every = waits.copy()
-    add_each(every, file_reads)
-    add_each(every, file_writes)
+    file_reads.each(every.append)
+    file_writes.each(every.append)
     return every
 }
 
 # ../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func changes_files(key: String): Boolean {
     return file_writes.contains(key) or file_changes.contains(key)
-}
-
-func add_each(into: List<String>, names: List<String>) {
-    var index = 0
-    while index < names.count {
-        into.append(names[index])
-        index = index + 1
-    }
 }
 
 # ../../documentation/architecture.md#the-librarys-members-are-named-by-reflection
@@ -202,6 +194,7 @@ func relied_on_privately(members: LibraryMembers) {
     relied_on["Spite.HotReload.{members.hot_reload_crashed_after_the_swap}"] = privately
     relied_on["Spite.HotReload.{members.hot_reload_rescues_a_swap_here}"] = privately
     relied_on["Spite.HotReload.{members.hot_reload_raise_the_check_point}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_swap_window_is_open}"] = privately
     relied_on["Spite.ReadEvaluatePrintLoop.{members.read_evaluate_print_loop_crashed_calling}"] = privately
     relied_on["File.{members.file_has_volumes}"] = privately
     relied_on["Buffer.{members.buffer_is_foreign}"] = privately

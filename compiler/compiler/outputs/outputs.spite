@@ -286,6 +286,7 @@ func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator:
     var address: Long? = command_line.environment.reload_at
     crash address.class == Long
     var names = Model.ReloadNames()
+    names.changed_classes = high.reload_changed_classes
     program_model.order.each(names.add_a_class)
     generator.run_reload(program_model.reload_host, address, names)
     var wiring = command_line.plan.session()
@@ -362,23 +363,24 @@ func write_beside(executable: String, text: String, extension: String) {
     writable_answer.tell()
 }
 
+# ../../documentation/architecture.md#the-reports-are-written-piece-by-piece
 func write_high_ir(high: HighIntermediaryRepresentation.HighProgram) {
-    var texts = List<String>()
+    var path = build_path_of("high_ir.txt")
+    var pieces = WrittenInPieces(path)
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
         var printer = Printers.HighIntermediaryRepresentation.Printer(function)
         var text = printer.text()
-        texts.append(text)
+        pieces.add(text)
         index = index + 1
     }
     if high.context {
         var repeated = HighIntermediaryRepresentation.Building.RepeatedFills(high.context)
         var fill_times = repeated.text()
-        texts.append(fill_times)
+        pieces.add(fill_times)
     }
-    var joined = texts.join("\n")
-    write_text(joined, "high_ir.txt")
+    tell_the_pieces(pieces)
 }
 
 func write_the_generated() {
@@ -405,18 +407,27 @@ func write_the_generated() {
     }
 }
 
+# ../../documentation/architecture.md#the-reports-are-written-piece-by-piece
 func write_low_ir(low: LowIntermediaryRepresentation.LoweredProgram) {
-    var texts = List<String>()
+    var path = build_path_of("low_ir.txt")
+    var pieces = WrittenInPieces(path)
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var printer = Printers.LowIntermediaryRepresentation.Printer(function)
         var text = printer.text()
-        texts.append(text)
+        pieces.add(text)
         index = index + 1
     }
-    var joined = texts.join("\n")
-    write_text(joined, "low_ir.txt")
+    tell_the_pieces(pieces)
+}
+
+func tell_the_pieces(pieces: WrittenInPieces) {
+    pieces.write_what_is_pending()
+    var writable = Validators.CommandLine.WritableFile.Validator()
+    var writing = CommandLine.Attempt(pieces.path, pieces.is_written)
+    var writable_answer = writable.check(writing)
+    writable_answer.tell()
 }
 
 func write_the_optimization_report(
@@ -473,10 +484,14 @@ func make_one_folder(folder: String) {
     writable_answer.tell()
 }
 
-func write_text(text: String, extension: String) {
+func build_path_of(extension: String): String {
     var build = command_line.build_folder()
     var name = command_line.program_name
-    var path = "{build}/{name}.{extension}"
+    return "{build}/{name}.{extension}"
+}
+
+func write_text(text: String, extension: String) {
+    var path = build_path_of(extension)
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)

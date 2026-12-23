@@ -1,0 +1,88 @@
+# ../../../../documentation/proofs.md#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes
+
+var only_in_the_passes = List<String>()
+var took_one_out = false
+var holder_key: String
+var in_the_program: Mentions
+var in_the_loop: Mentions
+
+func LateReaders(
+    high: HighIntermediaryRepresentation.HighProgram,
+    own_class: Model.ClassModel,
+    loop: HighIntermediaryRepresentation.Statements.Block,
+    holder: Model.FunctionModel,
+) {
+    holder_key = holder.key()
+    in_the_program = Mentions(high, own_class)
+    in_the_program.walk_the_program()
+    in_the_loop = Mentions(high, own_class)
+    in_the_loop.walked_function = holder
+    in_the_loop.walk_a_block(loop)
+    find_what_only_the_passes_call()
+}
+
+func may_read(name: String): Boolean {
+    if in_the_program.is_handed_to_c or in_the_program.read_from_outside.contains(name) {
+        return true
+    }
+    return not is_all_inside(in_the_program.reads[name], in_the_loop.reads[name])
+}
+
+func find_what_only_the_passes_call() {
+    in_the_loop.calls.keys.each(add_a_function)
+    only_in_the_passes.each(add_what_it_calls)
+    took_one_out = true
+    while took_one_out {
+        took_one_out = false
+        only_in_the_passes = only_in_the_passes.filter(stays_inside)
+    }
+}
+
+func add_a_function(key: String) {
+    if not only_in_the_passes.contains(key) {
+        only_in_the_passes.append(key)
+    }
+}
+
+func add_what_it_calls(caller: String) {
+    var called = in_the_program.calls.keys
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        var callers = in_the_program.calls[key]
+        if callers.class == List<String> and callers.contains(caller) {
+            add_a_function(key)
+        }
+        index = index + 1
+    }
+}
+
+func stays_inside(key: String): Boolean {
+    var is_entered = in_the_program.entry_keys.contains(key)
+    if not is_entered and is_all_inside(in_the_program.calls[key], in_the_loop.calls[key]) {
+        return true
+    }
+    took_one_out = true
+    return false
+}
+
+func is_all_inside(everywhere: List<String>?, looped: List<String>?): Boolean {
+    var in_the_body = 0
+    if looped.class == List<String> {
+        in_the_body = looped.count
+    }
+    var by_the_holder = 0
+    if everywhere.class == List<String> {
+        by_the_holder = everywhere.count_where(is_the_holder)
+        fallback everywhere.all(is_the_holder_or_a_pass)
+    }
+    return by_the_holder == in_the_body
+}
+
+func is_the_holder(key: String): Boolean {
+    return key == holder_key
+}
+
+func is_the_holder_or_a_pass(key: String): Boolean {
+    return key == holder_key or only_in_the_passes.contains(key)
+}

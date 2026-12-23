@@ -53,6 +53,7 @@ Its attributes are its facts:
 | `function_keys`, with `stubs`, `slots`, `digests` and `owners` by key | each function: where it starts, its slot, the digest of its machine code and its class |
 | `lowered_keys`, `lowered_digests` | what each function's [low representation](low_representation.md) was |
 | `waiting_keys` | the functions that [wait for their first call](development_builds.md#a-function-waits-for-its-first-call) |
+| `answered_keys`, `answered` | the functions the [server wrote](#a-whole-compile-writes-again-what-an-answer-wrote) and no full compile since |
 | `made_functions` | the functions the compiler made out of your code: a reload that drops one doesn't say `removed` |
 | `removed_functions` | the functions a save took away and an answer named: later saves don't name them again, until one brings the function back |
 | `state_names`, `states` | each singleton, static object and counter, and its address |
@@ -148,6 +149,17 @@ function, `_reload_settle` fills the same object again. So a program that holds 
 the check point, so in a build that swaps code every fill and what it calls count atomically, whoever else calls them (`AloneCounts.settle_with`): the count a
 function keeps is part of its digest, and it is settled before the fills are compared.
 
+### A line may describe a class for the first time
+
+A typed value is shown through what the program can say about its class. In a program that never asked for that, the first line that shows a value asks for reflection
+objects the running program has no function for. Such an object is made when it is first asked for, so no running code has to change: the server builds what is missing
+together with the line (`QuickReload.describe_what_is_new`).
+
+It uses the step with which every build describes its classes (`Builder.fill_the_reflection`), until nothing is missing. That step also brings up to date what the
+new code changes about objects described before: a fill that has more to tell now, a function that finds a declaration by its value, `Class.make`. Each of them whose
+code came out different is written too, and `_reload_settle` fills the objects made already again. The step runs only when the new code asks for a description or
+hands a class to a `type`, or when a class of a changed file is described.
+
 ### A reload moves objects to new attributes
 
 In a build that swaps code, every object is made with spare room: as much again as its attributes take, and at least 64 bytes. When the attributes of a class
@@ -186,7 +198,9 @@ for an armed record of this thread, puts the registers back and goes on there.
 - **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the old
   addresses of the slots and the old manifest. If the new code crashes before the loop comes round again or its function returns, the old addresses are
   written back, and the program goes on with the old code. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
-  up to 20 times, and is then swapped in without this protection.
+  up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
+  (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even when one inside the pass, such as in `Program.sleep`, answered the
+  flag first. A crash many passes later in the same function therefore keeps the save.
 
 A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard` sets it up again, so that the next one is caught too.
 
@@ -350,6 +364,13 @@ states that both start as zeroes differ only there), a constant that points nowh
 as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
 never after its number.
 
+### A whole compile writes again what an answer wrote
+
+About a function it writes, the server knows less than a full compile: that nothing listens to a list, or that a number stays within its bounds. Its code is right and
+says more, so its digest differs from the one a full compile gives. The manifest marks a function that an answer wrote. A full compile writes it again in its better
+form and takes the mark away. It doesn't name the class as changed if that is a class of the library and no file of the program changed it
+(`tests/hot_reload_swaps_a_function`).
+
 ### A reload keeps what the class releases
 
 The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering lowers, while
@@ -359,20 +380,35 @@ object holds close no cycle, which class objects are written whole, which deferr
 from. So a `drop()` the save did not touch still runs, for objects made before the save and after it, and a function the save left alone still counts for what the
 new code may assume.
 
-### A class a library made counts as made
+Three facts come out while the functions of the whole program are lowered: that it runs threads, that it uses the pool, and that its waits are watched. The server
+keeps them and hands them to the small lowering before it starts (`LowIntermediaryRepresentation.threads_like_the_running` and its neighbours). So `_release` and every
+`_free_<class>` it writes count atomically where the running ones do (`tests/repl_line_keeps_the_counting_of_the_running_program`). It also knows every singleton the
+running program has before it lowers anything (`Lowering.know_the_running_singletons`), so `_ends` lets them go in the order as before
+(`tests/repl_line_keeps_the_order_singletons_are_let_go`).
 
-A line that a library answered may have made a class that the server's build doesn't know as made. After `var x = 5`, for example, the running program holds `x` in an
-object of its own class, made by that line. The next line that reads `x` makes it for the first time in the server's build. That would be a class that the program
-never made, and a full compile. So such a class counts as made when both are true (`QuickReload.makes_only_what_the_program_makes`):
+### A class the program never made is made
 
-- the manifest of the running program lists the function that makes it, `_make_<class>`;
-- the server's build didn't leave out its functions as never made (`never_made_classes`), so no code of that build rests on it.
+A save or a line may make a class that the running program never made. The server writes the function that makes it into the library, like any other function the
+program doesn't have. No running code rests on a class not being made: the pass that finds [classes nothing makes](optimizations.md#a-test-of-a-class-nothing-makes-is-false)
+rests in a build that swaps code. A chain that became one loop may make a class of its own, and the same holds for it.
 
 ### The studies read only the rebuilt functions again
 
 What each call may write, and which functions wait, is kept from answer to answer. The server reads only the rebuilt functions into it again. For waiting,
 that is only right if the rebuilt function is simple: no started work reaches it, and it neither starts work, takes functions as values, nor writes a
 singleton. Otherwise that study is made again for the whole program.
+
+A function that becomes a function value is asked the same questions: what a call of any function value may write stays as it was
+(`StudiedWrites.first_newly_written`), and no started work reaches it (`StudiedWrites.first_started`). Attributes that are new, or belong to a class the program never
+had, don't count, since no running code reads them. What the studies answer differently is named by `Differences`.
+
+Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is answered from the writes that the first save
+read: a later one adds those of its functions, and a write that went away stays counted, which only leaves an optimisation out. Which stores
+[close no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle) is asked only when a rebuilt function declares a new object, or stores into or
+calls an object that can sit in a cycle. The server's log says how many functions these two read.
+
+Which classes [show as text](../../documentation/values_and_types.md#values-in-text) is asked again only when a class, an attribute or a function came since, and the texts of
+a default are settled again only in a class with a default that changed.
 
 ### A reload asks again which chains are one loop
 
@@ -405,7 +441,12 @@ such an object get out, those proofs are void, and the program is compiled in fu
 ### A type that holds a new class dispatches again
 
 A call through a `type` is lowered as a choice between the classes that the `type` holds. If new code hands it another class, every function that calls through
-that `type` is lowered again. If the `type` has attributes, the answer is `full`.
+that `type`, or asks a value of it for its class, is lowered again. If an attribute of the `type` has one place in every class it held (`Layout.shared_offset_of`), or
+something writes through the `type`, the answer is `full`. A development build shares no places, so there each read picks the class's own.
+
+A new class in a `type` can also close a ring: objects of a class the program runs could now hold each other through it, and the running code stores them without looking
+for that. The lowering finds the rings of the whole program at each reload. If a running class is in a new ring, or two rings of running classes became one, the answer is
+`full` (`KeptCycles.first_that_changed`).
 
 ### A reload reaches only what the running program has
 
@@ -424,7 +465,8 @@ If no file differs from what the server knows and no file is new, the answer is 
 A constructor doesn't make a default that it
 [replaces anyway](optimizations.md#defaults-the-constructor-replaces-are-never-made). Development builds do this too, although it is an optimisation, because
 without it the compiler's own objects would each make a whole resolver for nothing. Which defaults are left out depends on other classes, so the server asks
-again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`.
+again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
+since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`).
 
 ### A brace that reads more is compiled in full
 
@@ -486,6 +528,9 @@ one is missing, the line is tried again at each check point.
 
 If the session is the one that the server knows, and the line keeps no `var` and loads no file, only `typed_lines.spite` is read, and
 `run_line` is translated like a changed function, together with [a function you typed](#a-typed-function-is-swapped-in). All other lines go `full`.
+
+The manifest takes the digest of that `typed_lines.spite` (`take_the_typed_digest`), so a `load` of a file nobody changed finds every file as the program runs it and answers
+`unchanged`.
 
 ### A typed line is checked on what it built
 
@@ -550,6 +595,7 @@ goes on, since the next reload reads the file again.
 | the prompt | `standard_library/common/spite/read_evaluate_print_loop.spite` |
 | the server, its start and its end | `compiler/compiler/command_line/compile_server/` |
 | what a quick reload does | `compiler/compiler/command_line/compile_server/quick_reload.spite` |
+| what may have changed for the running code | `kept_cycles.spite`, `studied_writes.spite`, `differences.spite` and `grown_types.spite` beside it |
 | what a development build adds | `compiler/compiler/development/` |
 
 ---

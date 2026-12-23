@@ -406,6 +406,7 @@ func lower_a_text_settle(
     var language_names = Model.LanguageNames()
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner and stage.layout.class_ids.contains(owner.key)
+    fallback has_a_changed_text(owner, host, now)
     var text_class = stage.high.model.class_named("String")
     fallback text_class
     var equals = text_class.function_named(language_names.equals_name)
@@ -443,6 +444,21 @@ func lower_a_text_settle(
     made.key = settle_key
     stage.program.lowered_functions.append(made)
     texts[owner.key] = settle_key
+}
+
+func has_a_changed_text(owner: Model.ClassModel, host: Model.ReloadHost, now: Dictionary<String, String>): Boolean {
+    var index = 0
+    while index < owner.declared_attributes.count {
+        var attribute = owner.declared_attributes[index]
+        var key = "{owner.key}.{attribute.name}"
+        var running = host.defaults[key]
+        var written = now[key]
+        if running.class == String and written.class == String and running != written {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func settle_a_text(

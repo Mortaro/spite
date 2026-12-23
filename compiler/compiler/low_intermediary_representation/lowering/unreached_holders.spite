@@ -4,6 +4,7 @@ enum Mode {
     'reading'
     'flowing'
     'scanning'
+    'looking'
 }
 
 var no_program = Model.ProgramModel()
@@ -48,6 +49,7 @@ var pending_call_keys = List<String>()
 var pending_call_parameters = List<Integer>()
 var mode: Mode = 'reading'
 var language_names = Model.LanguageNames()
+var finds_something_to_mark = false
 var capable: Dictionary<String, Integer>
 
 var _this = "$this"
@@ -71,7 +73,8 @@ func UnreachedHolders(starting_cycles: ClosingStores, starting_capable: Dictiona
 # ../../../documentation/optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle
 func mark(starting_high: HighIntermediaryRepresentation.HighProgram, follows_the_calls: Boolean) {
     high = starting_high
-    fallback not capable.is_empty
+    fallback not capable.is_empty and marks_anything_lowered()
+    high.studied_functions = high.studied_functions + high.built_functions.count
     var reflected_calls = starting_high.model.class_named("Spite.Call")
     follows_parameters = follows_the_calls and not reflected_calls
     if high.assignments {
@@ -89,7 +92,40 @@ func mark(starting_high: HighIntermediaryRepresentation.HighProgram, follows_the
     mark_the_frame_only_locals()
 }
 
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func marks_anything_lowered(): Boolean {
+    if not high.lowers_only_some {
+        return true
+    }
+    mode = 'looking'
+    finds_something_to_mark = false
+    high.lowered_now.each(look_through_a_function)
+    return finds_something_to_mark
+}
+
+func look_through_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    high.studied_functions = high.studied_functions + 1
+    read_a_block(function.body)
+}
+
+func look_at_a_declared_object(value: Compiler.Value?) {
+    var plain = stripped(value)
+    if not plain or plain.class == HighIntermediaryRepresentation.Values.MakeObject {
+        finds_something_to_mark = true
+    }
+}
+
+func look_at_a_holder(holder: Compiler.Value?) {
+    var plain = stripped(holder)
+    if plain and capable.contains(plain.value_type.name) {
+        finds_something_to_mark = true
+    }
+}
+
 func read_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    if mode == 'looking' {
+        look_at_a_declared_object(declared.value)
+    }
     if mode == 'reading' {
         declarations.append(declared)
         declaration_keys.append(current_key)
@@ -273,6 +309,9 @@ func read_an_attribute_store(stored: HighIntermediaryRepresentation.Statements.A
     if mode == 'reading' {
         note_how_it_is_stored(stored)
     }
+    if mode == 'looking' {
+        look_at_a_holder(stored.object)
+    }
     fallback mode == 'flowing' and stores_a_reference(stored)
     var holder = stripped(stored.object)
     fallback holder and capable.contains(holder.value_type.name)
@@ -442,6 +481,7 @@ func read_at(value: Compiler.Value?, always: Boolean, callee: String, index: Int
 }
 
 func note(name: String, always: Boolean, callee: String, index: Integer) {
+    fallback mode != 'looking'
     var found = Occurrence(name, always, callee, index)
     if mode == 'reading' {
         current_occurrences.append(found)
@@ -510,10 +550,17 @@ func read_both(left: Compiler.Value?, right: Compiler.Value?, always: Boolean, c
 }
 
 func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    if mode == 'reading' and not shape_calls.contains(call.member.name) {
-        shape_calls.append(call.member.name)
+    if mode == 'reading' {
+        var names = Model.AccessorNames()
+        var filling_names = names.names_filling(call.member.name, call.shape.key)
+        filling_names.each(note_a_shape_call)
     }
     read_all_kept(call.receiver, call.arguments)
+}
+
+func note_a_shape_call(name: String) {
+    fallback not shape_calls.contains(name)
+    shape_calls.append(name)
 }
 
 func read_all_kept(first: Compiler.Value?, rest: List<Compiler.Value>) {
@@ -533,6 +580,9 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         index = index + 1
     }
     read_at(call.receiver, false, key, 0)
+    if mode == 'looking' {
+        look_at_a_holder(call.receiver)
+    }
     fallback mode == 'flowing'
     note_a_site(key, call, site)
     var receiver = stripped(call.receiver)

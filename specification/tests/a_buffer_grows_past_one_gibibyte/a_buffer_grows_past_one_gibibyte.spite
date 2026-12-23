@@ -1,0 +1,25 @@
+var console = Console()
+
+var _bytes_of_a_piece = 67108864
+var _pieces = 17
+
+# ../../../compiler/documentation/optimizations.md#a-room-that-cannot-double-grows-to-what-is-asked
+func ABufferGrowsPastOneGibibyte() {
+    var seven: Byte = 7
+    var piece = Buffer()
+    piece.append(seven)
+    while piece.filled_bytes < _bytes_of_a_piece {
+        var twice = piece.copy()
+        piece.append_buffer(twice, 0, twice.filled_bytes)
+    }
+    var held = Buffer()
+    var index = 0
+    while index < _pieces {
+        held.append_buffer(piece, 0, piece.filled_bytes)
+        index = index + 1
+    }
+    console.print("bytes:", held.filled_bytes)
+    var first = held[0]
+    var last = held[held.filled_bytes - 1]
+    console.print("first {first}, last {last}")
+}

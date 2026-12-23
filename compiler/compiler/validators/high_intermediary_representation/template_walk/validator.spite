@@ -491,13 +491,25 @@ func check_a_held_member_call(
     fallback is_an_object and context.has_a_class(held)
     var model = context.class_of(held)
     var namespace = model.file.namespace
-    fallback namespace != "List" and namespace != "Dictionary"
+    if namespace == "List" or namespace == "Dictionary" {
+        fallback rewrite.is_empty and name == "append" and takes_the_elements(context, model)
+    }
     var function = model.function_named(name)
     fallback function
     fallback function.parameters.count == 1
     var parameter = function.parameters[0]
     fallback not parameter.is_variadic
     refuse(context, "call '{receiver}.{name}' with each", "{listed}.each({receiver}.{name})")
+}
+
+# ../../../../../documentation/collections.md#passing-a-function-for-each-element
+func takes_the_elements(context: HighIntermediaryRepresentation.Building.Context, filled: Model.ClassModel): Boolean {
+    var collection = collection_of(context)
+    fallback collection
+    var given = collection.bound_types["$element_type"]
+    var taken = filled.bound_types["$element_type"]
+    fallback given and taken
+    return taken.is_the_same_as(given)
 }
 
 func check_a_member_call(context: HighIntermediaryRepresentation.Building.Context, name: String) {

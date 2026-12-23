@@ -1,0 +1,76 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../compiler/documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+func AConversionWaitsForTheClassItTakes() {
+    build_and_show("plain")
+    build_and_show("named")
+    build_and_show("listed")
+}
+
+func build_and_show(name: String) {
+    var folder = "{build.program}/held_conversions/{name}"
+    make_the_folders(folder)
+    copy_a_text("{name}.txt", "{folder}/{name}.spite")
+    copy_a_text("badge.txt", "{folder}/badge.spite")
+    copy_a_text("lamp.txt", "{folder}/lamp.spite")
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--build", "--standard-library-path={here}/../standard_library"]
+    var compiling = Process(compiler, arguments)
+    compiling.working_directory = folder
+    compiling.with_errors = true
+    var compiled = compiling.run()
+    var written = compiling.read_output_as_string()
+    if compiled != 0 {
+        console.print(written)
+        return
+    }
+    var host = text_of("{folder}/.spite/build/{name}.build_host")
+    var library = text_of("{folder}/.spite/build/{name}.build_library")
+    console.print("{name} read the library's ray_hit: {library.contains("ray_hit.spite")}")
+    console.print("{name} read its own lamp: {host.contains("lamp.spite")}")
+    console.print("{name} read the package's nail: {host.contains("nail.spite")}")
+    var no_arguments = List<String>()
+    var running = Process("{folder}/.spite/build/{name}.exe", no_arguments)
+    var ran = running.run()
+    var said = running.read_output_as_string()
+    crash said.class == String
+    console.print("{said.trimmed}, exit {ran}")
+}
+
+func make_the_folders(folder: String) {
+    make_a_folder("{build.program}/held_conversions")
+    make_a_folder("{build.program}/held_conversions/shelf")
+    make_a_folder(folder)
+    copy_a_text("board.txt", "{build.program}/held_conversions/shelf/board.spite")
+    copy_a_text("nail.txt", "{build.program}/held_conversions/shelf/nail.spite")
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func copy_a_text(name: String, to: String) {
+    var text = text_of("{build.program}/{name}")
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}

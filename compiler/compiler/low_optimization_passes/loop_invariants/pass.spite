@@ -22,6 +22,7 @@ var tested_inside = List<Boolean>()
 var register_total = 0
 var defining = List<Compiler.Instruction?>()
 var checked_defining = List<Boolean>()
+var wider_definitions = List<Integer>()
 var regions = List<String>()
 var region_bases = List<Integer>()
 var region_offsets = List<Integer>()
@@ -339,6 +340,7 @@ func count_the_definitions() {
     tested_inside.clear()
     defining.clear()
     checked_defining.clear()
+    wider_definitions.clear()
     var index = 0
     while index < register_total_found {
         var implicit = 0
@@ -350,6 +352,7 @@ func count_the_definitions() {
         tested_inside.append(false)
         defining.append(null)
         checked_defining.append(false)
+        wider_definitions.append(implicit)
         index = index + 1
     }
     register_total = register_total_found
@@ -363,8 +366,14 @@ func count_the_definitions() {
             operands.defines.each(count_a_definition)
             if operands.defines.count == 1 {
                 var defined = operands.defines[0]
+                var is_checked = checks.is_checked_at(block.instructions, instruction_index)
                 defining[defined] = instruction
-                checked_defining[defined] = checks.is_checked_at(block.instructions, instruction_index)
+                checked_defining[defined] = is_checked
+                if not answers_an_integer(instruction, is_checked) {
+                    count_a_wider_definition(defined)
+                }
+            } else {
+                operands.defines.each(count_a_wider_definition)
             }
             instruction_index = instruction_index + 1
         }
@@ -376,6 +385,27 @@ func count_a_definition(register: Integer) {
     var count = definitions[register]
     crash count.class == Integer
     definitions[register] = count + 1
+}
+
+func count_a_wider_definition(register: Integer) {
+    var count = wider_definitions[register]
+    crash count.class == Integer
+    wider_definitions[register] = count + 1
+}
+
+func answers_an_integer(instruction: Compiler.Instruction, is_checked: Boolean): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        var largest: Long = Integer.Largest()
+        var smallest: Long = Integer.Smallest()
+        return instruction.number >= smallest and instruction.number <= largest
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        return fits_from_arithmetic(instruction, is_checked, 'bits_32', true)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return instruction.width == 'bits_32' and instruction.is_signed
+    }
+    return false
 }
 
 func hoist_the_loops_ending_at(latch: Integer) {
@@ -551,12 +581,7 @@ func warm_the_inner_loop(inner_header: Integer, inner_latch: Integer) {
             seen[taken] = true
             cold[taken] = false
             var coming = flow.predecessors_of(taken)
-            var coming_index = 0
-            while coming_index < coming.count {
-                var predecessor = coming[coming_index]
-                waiting.append(predecessor)
-                coming_index = coming_index + 1
-            }
+            coming.each(waiting.append)
         }
     }
 }
@@ -1003,6 +1028,7 @@ func fresh_register(): Integer {
     tested_inside.append(false)
     defining.append(null)
     checked_defining.append(false)
+    wider_definitions.append(2)
     if function.register_count < register_total {
         function.register_count = register_total
     }
@@ -1203,7 +1229,10 @@ func fits_already(
     width: LowIntermediaryRepresentation.Instructions.Load.Width,
     signed: Boolean,
 ): Boolean {
-    fallback source >= 0 and source < definitions.count and definitions[source] == 1
+    fallback source >= 0 and source < definitions.count
+    if definitions[source] != 1 {
+        return width == 'bits_32' and signed and wider_definitions[source] == 0
+    }
     var made = defining[source]
     if made.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         var is_checked = checked_defining[source] == true
@@ -1241,7 +1270,8 @@ func fits_from_arithmetic(
     signed: Boolean,
 ): Boolean {
     var adds = made.operator == 'add' or made.operator == 'subtract'
-    return adds and is_checked and made.width == 'bits_32' and width == 'bits_32' and made.is_signed == signed
+    var fits = is_checked or not made.wraps
+    return adds and fits and made.width == 'bits_32' and width == 'bits_32' and made.is_signed == signed
 }
 
 func find_the_body(latch: Integer) {
@@ -1260,12 +1290,7 @@ func find_the_body(latch: Integer) {
         if inside[taken] != true {
             inside[taken] = true
             var coming = flow.predecessors_of(taken)
-            var coming_index = 0
-            while coming_index < coming.count {
-                var predecessor = coming[coming_index]
-                waiting.append(predecessor)
-                coming_index = coming_index + 1
-            }
+            coming.each(waiting.append)
         }
     }
 }

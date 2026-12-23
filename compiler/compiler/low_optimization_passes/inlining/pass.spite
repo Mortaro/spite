@@ -781,7 +781,7 @@ func inline_the_call(
     note_the_callee_places(callee)
     outer_line = call.line
     outer_frames = List<String>()
-    call_frames.add_every(outer_frames, call.frames)
+    call.frames.each(outer_frames.append)
     note_the_inlined_frames(function, block, call)
     var before = List<Compiler.Instruction>()
     var after = LowIntermediaryRepresentation.LowBlock()
@@ -854,7 +854,7 @@ func note_the_inlined_frames(
     if not own.is_empty {
         inlined_frames.append(own)
     }
-    call_frames.add_every(inlined_frames, call.frames)
+    call.frames.each(inlined_frames.append)
 }
 
 func ends_the_block(block: LowIntermediaryRepresentation.LowBlock): Boolean {
@@ -1078,9 +1078,9 @@ func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermedia
     }
     if callee_is_placeless and call.function.starts_with("_make_") {
         copied.line = outer_line
-        call_frames.add_every(copied.frames, outer_frames)
+        outer_frames.each(copied.frames.append)
     } else {
-        call_frames.add_every(copied.frames, inlined_frames)
+        inlined_frames.each(copied.frames.append)
     }
     made.instructions.append(copied)
 }
@@ -1099,7 +1099,7 @@ func copy_call_at(
     if copied.place.is_empty {
         copied.place = callee_call_place
     }
-    call_frames.add_every(copied.frames, inlined_frames)
+    inlined_frames.each(copied.frames.append)
     made.instructions.append(copied)
 }
 

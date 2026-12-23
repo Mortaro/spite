@@ -85,19 +85,60 @@ func _parse_items(): List<Json> {
 
 func _parse_members(): Dictionary<String, Json> {
     var members = Dictionary<String, Json>()
+    var since_a_repeat: List<String>? = null
     _expect("\{")
     var more = not _consume("}")
     while more and not _failed() {
         var key = _read_text()
         _expect(":")
         var member = _parse_value()
+        if since_a_repeat.class == List<String> {
+            since_a_repeat.append(key)
+        } else if members.contains(key) {
+            since_a_repeat = [key]
+        }
         members[key] = member
         more = _consume(",")
         if not more {
             _expect("}")
         }
     }
+    if since_a_repeat.class == List<String> {
+        return _in_the_order_last_written(members, since_a_repeat)
+    }
     return members
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#json-text
+func _in_the_order_last_written(members: Dictionary<String, Json>, later: List<String>): Dictionary<String, Json> {
+    var last_places = Dictionary<String, Integer>()
+    var index = 0
+    while index < later.count {
+        var written = later[index]
+        last_places[written] = index
+        index = index + 1
+    }
+    var ordered = Dictionary<String, Json>()
+    var keys = members.keys
+    index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var member = members[key]
+        if not last_places.contains(key) and member.class == Json {
+            ordered[key] = member
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < later.count {
+        var key = later[index]
+        var member = members[key]
+        if last_places[key] == index and member.class == Json {
+            ordered[key] = member
+        }
+        index = index + 1
+    }
+    return ordered
 }
 
 func _read_number(): Double {

@@ -7,6 +7,7 @@ type ClassPlacing {
     running_layout: Function<Layout, String, String?>
 }
 
+var console = Console()
 var scalars = Model.ScalarAnswers()
 
 var program = Model.ProgramModel()
@@ -984,6 +985,9 @@ func has_a_slot(attribute: Model.AttributeModel): Boolean {
 func offset_of(attribute: Model.AttributeModel): Integer {
     var key = "{attribute.owner}.{attribute.name}"
     var found = offsets[key]
+    if found.class != Integer {
+        say_what_has_no_place(key)
+    }
     crash found.class == Integer
     return found
 }
@@ -1005,8 +1009,16 @@ func class_word_offset_of(attribute: Model.AttributeModel): Integer {
     return -1
 }
 
+func say_what_has_no_place(key: String) {
+    console.error("spite: '{key}' has no place in its object, though something reads or writes it")
+}
+
 func presence_offset_of(attribute: Model.AttributeModel): Integer {
-    var found = presence_offsets["{attribute.owner}.{attribute.name}"]
+    var key = "{attribute.owner}.{attribute.name}"
+    var found = presence_offsets[key]
+    if found.class != Integer {
+        say_what_has_no_place(key)
+    }
     crash found.class == Integer
     return found
 }

@@ -69,6 +69,7 @@ var unread_with_attributes = List<String>()
 var waiting_scans = List<Mapping.ClassFile>()
 var file_reading = Cache.FileReading()
 var read_digests = ReadDigests()
+var conversions = WaitingConversions()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -168,6 +169,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
         note_the_asserts(class_file.path, tokens)
     }
     note_a_wrapping(class_file, text)
+    var tokens_to_read = conversions.hold_back(this, class_file, tree, tokens)
     var members = Written.Members()
     members.write_into(tree)
     files[class_file.path] = tree
@@ -175,8 +177,9 @@ func read_one_class(class_file: Mapping.ClassFile) {
     tokens_asked_about.remove_at(class_file.path)
     paths_read.append(class_file.path)
     class_files[class_file.path] = class_file
-    var reading = MentionReading(tokens, class_file.namespace)
+    var reading = MentionReading(tokens_to_read, class_file.namespace)
     readings.append(reading)
+    conversions.release_for(this, class_file.path)
 }
 
 # ../../../documentation/metaprogramming.md#function-wrappers
@@ -998,6 +1001,9 @@ func read_the_token(reading: MentionReading) {
     crash token
     if token.kind != 'class_name' {
         reading.index = start + 1
+        if token.kind == 'dot' and reading.index < tokens.count {
+            conversions.note_a_member(this, tokens[reading.index].text, reading.namespace)
+        }
         return
     }
     var written = written_name_at(tokens, start)
@@ -1534,6 +1540,10 @@ func reopens_a_class_from_outside(class_file: Mapping.ClassFile, root: Mapping.M
 func note_the_mentions_of_an_unread(class_file: Mapping.ClassFile) {
     fallback judges_the_loads
     waiting_scans.append(class_file)
+    scan_the_waiting()
+}
+
+func scan_the_waiting() {
     while not waiting_scans.is_empty {
         var next = waiting_scans.remove_first()
         crash next

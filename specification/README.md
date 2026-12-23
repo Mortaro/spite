@@ -76,6 +76,7 @@ These files may stand in a test's folder:
 | `arguments.txt` | what it is started with |
 | `flags.txt` | flags for the compiler |
 | `runs_on.txt` | `windows` or `linux`, for a test of one system only |
+| `runs_alone.txt` | empty. [It runs after all others, one at a time](#a-test-that-compares-times-runs-alone) |
 | `expected_output_on_linux.txt` | what it prints on Linux, where that differs |
 | `same_bytes_in_another_folder.txt` | empty. It asks that a build in another folder gives the same bytes |
 | `measures_the_build.txt` | [what a development build may answer differently](#what-a-test-may-answer-differently), and why |
@@ -85,7 +86,7 @@ These files may stand in a test's folder:
 
 Each test is compiled in a fresh copy of its folder, `.copies/<name>`, so nothing of the run before is there. It may write files in that copy, which is
 `Build().program` for it, and nowhere else. What it leaves outside is listed as `LEFT BEHIND` and fails the run. A test that has to use this folder's
-`.spite/` names its files after itself and removes them first.
+`.spite/` names its files after itself and removes them first. `tests/two_tests_share_no_folder` reads every test and names the places two of them write.
 
 ### A refusal lists the same errors in any order
 
@@ -199,6 +200,14 @@ A program that answers differently for another reason has found a bug in the com
 
 A program that waits for its own reload, or prints which build it is, has nothing to compare. Its `runs_in_one_build.txt` says why, and `--both` leaves it out and
 counts it.
+
+### A test that compares times runs alone
+
+A test that measures how long its own work takes, or compares two such times, has an empty `runs_alone.txt` in its
+folder. The runner starts these after all other tests have ended, one at a time whatever `--jobs` says, so no other test
+takes their processor. A failure of one of them counts when nothing else runs on the machine: a compiler building beside
+the suite makes it say nothing. The file is only for tests that compare times. A test that is slow, or that only gives up
+after a time limit, runs with the others. `runner/run_on_linux.sh` runs every test one at a time, so it needs no mark.
 
 ### One cache for every test
 

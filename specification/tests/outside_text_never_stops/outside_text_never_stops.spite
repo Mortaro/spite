@@ -24,9 +24,30 @@ func OutsideTextNeverStops() {
     console.print("a Json escape of half a pair is null:", lone_high.class != Json, lone_low.class != Json)
     console.print("a high half followed by no low half is null:", high_then_letter.class != Json)
     console.print("the last pair is still read:", past_unicode.class == Json)
+    read_half_a_letter()
     if build.target_operating_system == "linux" {
         read_damaged_bytes()
     }
+}
+
+func read_half_a_letter() {
+    var text = "aéa"
+    var damaged = text.slice(2, 4)
+    crash damaged.class == String
+    var first = damaged[0]
+    var whole: Rune? = damaged
+    var runes = damaged.runes
+    console.print("a damaged first letter is null:", first.class != Rune)
+    console.print("a rune of damaged bytes is null:", whole.class != Rune)
+    console.print("of damaged bytes only the whole letter is a rune:", runes.count == 1)
+    var upper = damaged.upper_case
+    var lower = damaged.lower_case
+    var trimmed = damaged.trimmed
+    var lines = damaged.lines
+    var pieces = damaged.split("a")
+    var changed = damaged.replace("a", "b")
+    console.print("damaged text in capitals, small letters and trimmed:", upper.length, lower.length, trimmed.length)
+    console.print("its lines, its pieces and what replaces it:", lines.count, pieces.count, changed.length)
 }
 
 func read_damaged_bytes() {
@@ -38,21 +59,10 @@ func read_damaged_bytes() {
         "var program = Program()"
         ""
         "func Damaged() \{"
-        "    var given = program.environment(\"SPITE_DAMAGED\")"
-        "    crash given.class == String"
-        "    var first = given[0]"
-        "    var whole: Rune? = given"
-        "    var runes = given.runes()"
-        "    console.print(\"a damaged first letter is null:\", first.class != Rune)"
-        "    console.print(\"a rune of damaged bytes is null:\", whole.class != Rune)"
-        "    console.print(\"of damaged bytes only the whole letter is a rune:\", runes.count == 1)"
-        "    var upper = given.upper_case"
-        "    var lower = given.lower_case"
-        "    var trimmed = given.trimmed"
-        "    var lines = given.lines"
-        "    var pieces = given.split(\"a\")"
-        "    var changed = given.replace(\"a\", \"b\")"
-        "    console.print(\"other text calls end:\", upper.length + lower.length + trimmed.length + lines.count + pieces.count + changed.length > 0)"
+        "    var damaged = program.environment(\"SPITE_DAMAGED\")"
+        "    var whole = program.environment(\"SPITE_WHOLE\")"
+        "    console.print(\"a variable of damaged bytes is null:\", damaged.class != String)"
+        "    console.print(\"the one beside it is read:\", whole == \"whole\")"
         "}"
         ""
     ]
@@ -66,7 +76,7 @@ func read_damaged_bytes() {
     var built = building.run()
     crash built.class == Integer
     console.print("the reader builds:", built == 0)
-    var running = Process("/bin/sh", ["-c", "SPITE_DAMAGED=$(printf '\\377\\300a') ./.spite/build/damaged"])
+    var running = Process("/bin/sh", ["-c", "SPITE_DAMAGED=$(printf '\\377\\300a') SPITE_WHOLE=whole ./.spite/build/damaged"])
     running.working_directory = folder
     var code = running.run()
     crash code.class == Integer

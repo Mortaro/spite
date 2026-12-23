@@ -169,6 +169,14 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/while_and_item_written_in_the_body, conformance/while_and_call_in_the_body,
   conformance/while_and_write_through_another_object.
 
+### A side that tests no class reads no narrowing
+
+Before a function is built, each comparison written in it is asked whether it tests a class the value can't have
+(`fixes/after_building/type_test`), and the right side of `and` and `or` is asked with what the left side settled. Only
+a class test reads what is settled, so a right side with none is asked without reading the left side first:
+`index >= 0 and index < count` opens no scope for it. An `or` whose left side is an `or` reads it all the same, so a
+long chain still reads each left side once, as below. The building itself reads every side as before.
+
 ### A chain of `or` reads each left side once
 
 - **Status**: built (batch bq1, mortaro/spite#850), for [Every side of an `and` narrows](#every-side-of-an-and-narrows).
@@ -1245,19 +1253,20 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Arithmetic that does not fit halts
 
-- **Status**: partly built.
+- **Status**: built.
 - **Rule**: every whole-number `+`, `-`, `*`, unary `-` and the smallest value divided by -1 halt if
-  it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; constant
+  it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; a `Long` below another `Long` nothing is known about has room for one more, and one above another has room for one less, so `counter + 1` under `counter < limit` has no check whatever `limit` is; constant
   arithmetic that does not fit is a compile error
   ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
 - **Buys**: no wrapped number is ever read.
-- **Missing**: a `Long` counter whose bound has no range keeps its check. Interactive builds prove ranges like
+- **Missing**: nothing known. Interactive builds prove ranges like
   every build: a range is about a function's own locals, which nothing typed at the REPL and no reload writes. The constant overflow error is made for `Integer` arithmetic only, as the old compiler made it: other
   widths are folded in their own type and checked where they are narrowed.
 - **Falls back**: the check stays, "spite: '...' does not fit in an Integer (...), at ...".
 - **Lives in**: the lowering (`conversions.spite`: `check_the_range`), the generator
-  (`emit_a_cold_stop`), and the counter proof in `ranges.spite`.
-- **Checked by**: tests/counter_room, tests/integer_overflow, tests/unsigned_overflow,
+  (`emit_a_cold_stop`), and the counter proof in `proofs/ranges` (`room_beside.spite` for a `Long` beside an unknown one).
+- **Checked by**: tests/counter_room,
+  tests/a_long_counter_under_its_bound_is_not_checked, tests/integer_overflow, tests/unsigned_overflow,
   tests/negate_overflow, tests/smallest_divided, tests/smallest_absolute; conformance/constant_overflow,
   conformance/literal_does_not_fit, conformance/byte_minimum_literal_does_not_fit.
 
@@ -1302,7 +1311,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   count passes; a total holds at most `passes` terms
   ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
-  on one side only keeps that side apart (`name|floor`, `name|ceiling`), read only by the next condition on it, which
+  on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
   makes a range once both sides are within the limit (#594). A local declared `T?` gets the range its present value
   has: a condition read through its narrowing (`fallback held and held <= top`, `if not held or held > top { return 0 }`,
   or a comparison after `crash held`) bounds it, and a read narrowed later keeps that bound until it is assigned (#622).
@@ -1480,13 +1489,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Conditions decided while compiling
 
-- **Status**: partly built.
+- **Status**: built.
 - **Rule**: an `if` on a Build field, a codegen value, a type test, a walk's `attribute.class` or name test, a class
   test the value's type answers, or a compile-time question (and `not`, `and`, `or`, `==`, `!=` over them) keeps
   only its taken branch; only what survives is compiled
   ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Buys**: generic code compiles only the branch its class takes.
-- **Missing**: a codegen number compared with a literal folds only when one side is a call. `function_waits`,
+- **Missing**: nothing known. A number the compiler works out folds against another whatever either side is written as. `function_waits`,
   `function_writes_parameter` and `is_stateful` keep one branch since D4875 (see
   [An if on a late answer builds only the branch it keeps](#an-if-on-a-late-answer-builds-only-the-branch-it-keeps)). `x and $flag` and `x or $flag` fold whatever `x` is (in
   plain code a condition that folds is refused, D1746): one
@@ -1496,7 +1505,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the builder, `statements.spite` (`build_a_decided_if`), `operators.spite` (`condition_of`, `folded_logic`, `decided_comparison`), `questions.spite` (`reflection_question`): deciding a condition is choosing what to build, and
   the branch not taken is never built, so nothing is left for a proof to judge (D1110).
 - **Checked by**: tests/codegen_member_fold, tests/walked_class_fold, tests/private_walk, tests/codegen_short_circuit,
-  tests/codegen_kind_tests, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
+  tests/codegen_kind_tests, tests/a_worked_out_number_decides_its_branch, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
   tests/folded_functions, tests/folded_argument_count, tests/decided_and_false, tests/decided_and_false_after_a_call,
   tests/a_class_test_on_a_number and its `_local`, `_attribute`, `_parameter` and `_switch` siblings (a number,
   held in place with no header, answers a class test from its type: `type_tests.spite`, `class_test_in_place`).
@@ -3976,9 +3985,9 @@ everywhere, each for a reason:
   copy is made once before the split, each band copies it again and runs its passes on that copy, and the band that
   runs the list's last position writes the attributes back into the object, so after the loop the object holds what
   the last pass left there. A loop that runs as one band (a short list, or a guarded singleton not yet made) runs its
-  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave
-  unwritten keeps the loop in order: the band with the last position would copy back what its own passes wrote, and
-  the pass that wrote last may have run in another band.
+  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs.
+  An attribute a pass may leave unwritten is allowed only when
+  [the passes alone read it](#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes).
   What the right side of an `and` or an `or` writes counts as unwritten: a pass may never come to it.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
@@ -3987,17 +3996,53 @@ everywhere, each for a reason:
   ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)).
 - **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
   `ranges`, `declared` and `proving`.
-- **Missing**: objects other than the loop's own; attributes a pass may leave unwritten (each
+- **Missing**: objects other than the loop's own; attributes read after the loop that a pass may leave unwritten (each
   band would note whether it wrote, and the last writer in the list's order would copy back).
 - **Falls back**: the band refuses the pass, which runs in order, and the optimization report says which
   attribute was read first or kept.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
-  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/written.spite`,
+  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/late_readers.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
   and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
   tests/a_loop_in_bands_keeps_what_is_written_behind_an_and.
+
+### What a type reaches is asked in one place
+
+- **Status**: built (mortaro/spite#1323).
+- **Rule**: a call or a read through a `type` runs, in each class that fills it, the function of the member's name, its
+  getter, or the function that turns its answer into the member's type; a write runs the class's setter. A study that
+  follows a `type` asks `ProgramModel.functions_filling` and `ProgramModel.setters_filling` for them, or
+  `AccessorNames.names_filling` where it only needs the names, and never puts such a key together itself: one that
+  forgets the getter takes a waiting read for a plain one, or drops a function a `type` still reaches.
+- **Lives in**: `model/program_model.spite`, `model/accessor_names.spite`; asked by `waits.spite`,
+  `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
+  `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
+  `lowering/unreached_holders.spite`.
+- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way and its twin in development,
+  tests/a_getter_a_type_still_reaches_is_kept.
+
+### What a pass may leave unwritten is read only by the passes
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1320).
+- **Rule**: when a pass writes an attribute of its own object only on some paths, the band with the list's last position
+  holds the loop's last value only if one of its own passes wrote it. So such an attribute gets a copy per band only
+  when every read of it in the program is one the passes make, and those read only what they wrote themselves. A
+  function counts as the passes' only when each of its calls is in the loop or in another such function, and nothing
+  else can enter it: no call on another object, no function value kept anywhere, no `type` whose member it fills, no
+  wrapper, no constructor. A function handed to a walk over a list, a dictionary or a range (which a counting `while`
+  is) is called there and nowhere later, so that counts as a call where it stands. Every other read counts as one after the loop, wherever it stands: beside the loop, in
+  another function, on another object, through a `type`, in a walk over the attributes, in a second loop. Whether the
+  reader writes the attribute first isn't asked, since the loop may run between that write and the read.
+- **Buys**: bands for passes that write their working state only when an item needs it, as a proof that skips some
+  functions does.
+- **Missing**: a reader that always writes the attribute first and never reaches the loop.
+- **Falls back**: the loop runs in order, and the optimization report names the attribute.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
+- **Checked by**: tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
+  tests/a_loop_in_bands_keeps_what_is_written_behind_an_and;
+  tests/band_own_object_copied keeps its bands.
 
 ### A shape is a call to each class that fills it
 

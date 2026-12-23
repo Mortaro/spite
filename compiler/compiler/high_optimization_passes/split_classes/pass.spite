@@ -333,7 +333,14 @@ func walk_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 func walk_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     walk(call.receiver)
     call.arguments.each(walk_a_present)
-    add_once(shape_members, call.member.name)
+    var names = Model.AccessorNames()
+    var filling_names = names.names_filling(call.member.name, call.shape.key)
+    var index = 0
+    while index < filling_names.count {
+        var filling_name = filling_names[index]
+        add_once(shape_members, filling_name)
+        index = index + 1
+    }
 }
 
 func walk_a_function_value(made: HighIntermediaryRepresentation.Values.Function.Value) {

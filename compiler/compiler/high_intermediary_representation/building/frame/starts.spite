@@ -775,7 +775,7 @@ func frame_side_write(owner_key: String): String {
         }
         body_index = body_index + 1
     }
-    append_all(frame_functions, keys)
+    frame_functions.each(keys.append)
     var function_index = 0
     while function_index < frame_functions.count {
         var key = frame_functions[function_index]
@@ -786,7 +786,7 @@ func frame_side_write(owner_key: String): String {
         function_index = function_index + 1
     }
     var reached = reach_from(reachable)
-    append_all(reached, keys)
+    reached.each(keys.append)
     var found_in = first_carried_write(keys)
     fallback not found_in.is_empty
     return found_attribute
@@ -827,16 +827,7 @@ func add_evaluation_callees(evaluated: HighIntermediaryRepresentation.Statements
 
 func add_the_reached(found_calls: Mentions, into: List<String>) {
     var reached = found_calls.reached_callees()
-    append_all(reached, into)
-}
-
-func append_all(added: List<String>, into: List<String>) {
-    var index = 0
-    while index < added.count {
-        var key = added[index]
-        into.append(key)
-        index = index + 1
-    }
+    reached.each(into.append)
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -865,14 +856,14 @@ func add_loop_callees(loop: HighIntermediaryRepresentation.Statements.While, int
 func reach_from(keys: List<String>): List<String> {
     var reached = List<String>()
     var pending = List<String>()
-    append_all(keys, pending)
+    keys.each(pending.append)
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
         if not reached.contains(key) and is_a_built_function(key) {
             reached.append(key)
             var called = callees_of(key)
-            append_all(called, pending)
+            called.each(pending.append)
         }
     }
     return reached
@@ -1100,7 +1091,7 @@ func passed_source(call: HighIntermediaryRepresentation.Values.Call, source: Str
         var seen = mentions()
         seen.gather(argument)
         var shared = shared_reads(seen)
-        append_all(shared, sources)
+        shared.each(sources.append)
         var local_index = 0
         while local_index < seen.locals.count {
             var local = seen.locals[local_index]
@@ -1253,7 +1244,7 @@ func handed_sources(seen: Mentions): List<String> {
         var local = seen.locals[index]
         var source = source_of(local)
         var parts = source.split(",")
-        append_all(parts, names)
+        parts.each(names.append)
         index = index + 1
     }
     return names

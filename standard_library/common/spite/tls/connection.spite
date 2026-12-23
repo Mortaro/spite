@@ -1,4 +1,5 @@
 var closed = true
+var idle_limit: Duration? = null
 
 var _transport = Tcp.Connection()
 var _server_certificate = Tls.Certificate()
@@ -12,6 +13,11 @@ var _first_lead_byte = 192
 var _first_three_byte_lead = 224
 var _first_four_byte_lead = 240
 var _first_byte_no_character_starts_with = 248
+
+func set_idle_limit(limit: Duration?) {
+    attributes["idle_limit"].value = limit
+    _transport.idle_limit = limit
+}
 
 func read_line(): String? {
     var longest = _transport._longest_line
@@ -131,6 +137,7 @@ func _connect_to(address: IpAddress, port: Integer, trusted: List<Tls.Certificat
 func _take_over(transport: Tcp.Connection, certificate: Tls.Certificate) {
     close()
     _transport = transport
+    attributes["idle_limit"].value = transport.idle_limit
     _server_certificate = certificate
     _handshake_waits = true
     closed = false

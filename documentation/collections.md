@@ -556,7 +556,8 @@ func square(number: Integer): Integer {
 
 [`Range`](../standard_library/documentation/range.md) has the rest.
 
-A `while` that only counts and calls a function becomes `(1..count).each(show)`.
+A `while` that only counts and calls a function becomes `(1..count).each(show)`. One that only adds each item of a list to another becomes
+`added.each(kept.append)`. That holds for a list you call by its own name. A list inside another object, such as `block.statements`, keeps its `while`.
 
 ## Chains run as one loop
 

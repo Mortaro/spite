@@ -1,0 +1,110 @@
+var console = Console()
+var environment = Environment()
+var program = Program()
+
+var written = ""
+
+var _largest_long: Long = 9223372036854775807
+
+func ALongCounterUnderItsBoundIsNotChecked() {
+    load "../spite"
+    var given: Long = environment.given
+    var top = _largest_long - given
+    var edge = top + given
+    var up = counted_up(edge - 3, edge)
+    console.print("up:", up)
+    var down = counted_down(4 - edge, 0 - edge)
+    console.print("down:", down)
+    var below = one_above(edge - 1, edge)
+    var below_again = one_above(edge, edge)
+    console.print("below:", below, below_again)
+    var by_two = stepped_by_two(edge, edge)
+    console.print("by two:", by_two)
+    var up_to = counted_up_to(edge, top)
+    console.print("up to:", up_to)
+    var twice = counted_twice(edge, edge)
+    console.print("twice:", twice)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    written = text
+    var checks_up = checks_of("rising")
+    console.print("checks up:", checks_up)
+    var checks_down = checks_of("falling")
+    console.print("checks down:", checks_down)
+    var checks_below = checks_of("number")
+    console.print("checks below:", checks_below)
+    var checks_by_two = checks_of("striding")
+    console.print("checks by two:", checks_by_two)
+    var checks_up_to = checks_of("reaching")
+    console.print("checks up to:", checks_up_to)
+    var checks_twice = checks_of("doubling")
+    console.print("checks twice:", checks_twice)
+}
+
+func counted_up(start: Long, limit: Long): Long {
+    var rising = start
+    while rising < limit {
+        rising = rising + 1
+    }
+    return rising
+}
+
+func counted_down(start: Long, floor: Long): Long {
+    var falling = start
+    while falling > floor {
+        falling = falling - 1
+    }
+    return falling
+}
+
+func one_above(number: Long, limit: Long): Long {
+    if number < limit {
+        return number + 1
+    }
+    return 0
+}
+
+func stepped_by_two(start: Long, limit: Long): Long {
+    var striding = start
+    while striding < limit {
+        striding = striding + 2
+    }
+    return striding
+}
+
+func counted_up_to(start: Long, last: Long): Long {
+    var reaching = start
+    while reaching <= last {
+        reaching = reaching + 1
+    }
+    return reaching
+}
+
+func counted_twice(start: Long, limit: Long): Long {
+    var doubling = start
+    while doubling < limit {
+        doubling = doubling + 1
+        doubling = doubling + 1
+    }
+    return doubling
+}
+
+func checks_of(name: String): Integer {
+    var shown = "shown={name} "
+    var lines = written.split("\n")
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("check that it fits") and line.contains(shown) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

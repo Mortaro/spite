@@ -74,6 +74,7 @@ copy can be seen.
 | the file format | `generators/windows_x64/portable_executable.spite`, `generators/linux_x64/executable_and_linkable_format.spite` |
 | shared encoding, registers, vectors | `generators/x64/` |
 | the files of a build | `outputs/outputs.spite` |
+| a report written a piece at a time, so that no text holds all of it | `outputs/written_in_pieces.spite` |
 | the texts | `printers/` |
 
 ---

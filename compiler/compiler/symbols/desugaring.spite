@@ -17,6 +17,7 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     if parsing.keeps_a_node {
         name_the_tree(tree)
     }
+    parsing.lacks_a_node = not parsing.keeps_a_node and lacks_a_node(tree)
     parsing.tags_taking_children = tags_taking_them(tree, parsing.keeps_a_node)
     learn_the_namesakes(tree)
     var written = tree.declarations.copy()
@@ -112,6 +113,46 @@ func names_the_library_node(written: String, namespace: String): Boolean {
     return true
 }
 
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func lacks_a_node(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var tags = placing.standing_tags()
+    var class_files = symbols.map.class_files_of(tree.namespace)
+    fallback not tags.is_empty and class_files.count < 2
+    if not placing.declares_children {
+        return true
+    }
+    var index = 0
+    while index < tags.count {
+        var tag = tags[index]
+        var needs_one = needs_a_node_above(tag, tree.namespace)
+        var answer = yes_or_no(needs_one)
+        asked.add("placed\t{tag}", answer)
+        if needs_one {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func needs_a_node_above(tag: String, namespace: String): Boolean {
+    var tree = tree_of_a_tag(tag, namespace)
+    fallback tree
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    return placing.keeps_a_node() and not placing.declares("parent")
+}
+
+func tree_of_a_tag(tag: String, namespace: String): AbstractSyntaxTree.Shapes.SourceFile? {
+    var class_file = symbols.find(tag, namespace)
+    fallback class_file
+    var read = symbols.files[class_file.path]
+    if read {
+        return read
+    }
+    return symbols.tree_to_ask_about(class_file)
+}
+
 # ../../../documentation/markup.md#children-made-where-the-brace-is
 func tags_taking_them(tree: AbstractSyntaxTree.Shapes.SourceFile, keeps_a_node: Boolean): List<String> {
     var taking = List<String>()
@@ -139,15 +180,9 @@ func is_asked_taking_children(tag: String, namespace: String): Boolean {
 }
 
 func takes_children(tag: String, namespace: String): Boolean {
-    var class_file = symbols.find(tag, namespace)
-    fallback class_file
-    var read = symbols.files[class_file.path]
-    if read {
-        return receives_children(read)
-    }
-    var asked = symbols.tree_to_ask_about(class_file)
-    fallback asked
-    return receives_children(asked)
+    var tree = tree_of_a_tag(tag, namespace)
+    fallback tree
+    return receives_children(tree)
 }
 
 # ../../../documentation/markup.md#children-made-where-the-brace-is
@@ -196,6 +231,10 @@ func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, si
     if kind == "children" {
         var takes = takes_children(about, namespace)
         return yes_or_no(takes)
+    }
+    if kind == "placed" {
+        var needs_one = needs_a_node_above(about, namespace)
+        return yes_or_no(needs_one)
     }
     crash kind == "namesakes"
     var namesakes = Namesakes(symbols)

@@ -56,10 +56,10 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 |---|---|---|
 | `a.cross(b)` | `Vector3` | a vector that stands at a right angle on both |
 | `a.cross(b)` | `Vector2` | a number: above 0 when `b` lies counterclockwise from `a`, below 0 when clockwise |
-| `a.perpendicular()` | `Vector2` | the same turned a quarter counterclockwise |
+| `a.perpendicular` | `Vector2` | the same turned a quarter counterclockwise |
 | `a.rotated(angle)` | `Vector2` | the same turned counterclockwise by that many radians |
 | `point.closest_point_on_segment(start, end)` | `Vector2`, `Vector3` | the point nearest to `point` on the line from `start` to `end` |
-| `a.largest_component()`, `a.smallest_component()` | `Vector3` | its largest and its smallest part |
+| `a.largest_component`, `a.smallest_component` | `Vector3` | its largest and its smallest part |
 | `a[1]` | `Vector3` | a part by its number, here `y`. `null` for any other number than 0, 1 and 2 |
 
 *Counterclockwise* is for y pointing up. On a screen, where y points down, it is the other way around.

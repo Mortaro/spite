@@ -6,6 +6,7 @@ var held_by = Dictionary<String, List<String>>()
 var components = Dictionary<String, Integer>()
 var component_sizes = Dictionary<Integer, Integer>()
 var receivers = List<String>()
+var fitting = Dictionary<String, List<String>>()
 var unfollowed_receivers = List<String>()
 var value_nodes = List<String>()
 var reach: HighIntermediaryRepresentation.FunctionValueReach? = null
@@ -329,14 +330,30 @@ func add_the_fitting_classes(of_type: Model.Type, reached: List<String>) {
     if keys.is_empty {
         keys = every_class()
     }
+    if not fitting.contains(of_type.name) {
+        fitting[of_type.name] = classes_that_fit(shape)
+    }
+    var found = fitting[of_type.name]
+    crash found.class == List<String>
+    var index = 0
+    while index < found.count {
+        var key = found[index]
+        add_once(key, reached)
+        index = index + 1
+    }
+}
+
+func classes_that_fit(shape: Model.ShapeModel): List<String> {
+    var found = List<String>()
     var index = 0
     while index < keys.count {
         var key = keys[index]
         if is_a_node(key) and fits(shape, key) {
-            add_once(key, reached)
+            found.append(key)
         }
         index = index + 1
     }
+    return found
 }
 
 func fits(shape: Model.ShapeModel, key: String): Boolean {

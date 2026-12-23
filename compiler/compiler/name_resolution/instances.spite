@@ -19,6 +19,16 @@ func fill_the_waiting() {
         state.filling = null
     }
     state.is_filling = false
+    read_the_released()
+}
+
+# ../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+func read_the_released() {
+    fallback not state.is_filling and state.symbols.conversions.has_unread
+    state.symbols.conversions.has_unread = false
+    var reading = Reading(state)
+    state.symbols.conversions.released.each(reading.read_a_released)
+    fill_the_waiting()
 }
 
 func add_a_plain_class(path: String) {
@@ -271,6 +281,7 @@ func read_later_class(found: Mapping.ClassFile) {
     watches.watch_the_paths(late)
     resolve_the_grown(watches)
     late.each(add_a_plain_class)
+    read_the_released()
     state.symbols.check_the_late_reads(late)
     fallback state.templates_are_checked
     var reading = Reading(state)

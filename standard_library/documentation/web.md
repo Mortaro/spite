@@ -28,8 +28,8 @@ func Weather() {
 | `http.send(address, 80, request)` | sends an `Http.Request` and waits for the `Http.Response`. `null` if nobody answers or the answer isn't HTTP. An answer such as 404 is a response like any other |
 | `http.close()` | ends the connections it kept |
 
-The client keeps connections open and uses them again. It writes the headers `host` and `content-length` itself. It doesn't follow
-redirects, doesn't keep cookies and doesn't unpack gzip. There is no time limit: a server that never answers holds you up. A first line over 8 KiB, over 32 KiB of headers
+The client keeps connections open and uses them again. It writes the headers `host` and `content-length` itself, and `host` holds the port unless that is 80. A `host` you set
+yourself stays as it is. It doesn't follow redirects, doesn't keep cookies and doesn't unpack gzip. A first line over 8 KiB, over 32 KiB of headers
 or more than 200 of them make the answer `null`.
 
 If a kept connection turns out to be dead, the request is sent a second time. A server may then see it twice.
@@ -38,6 +38,7 @@ If a kept connection turns out to be dead, the request is sent a second time. A 
 |---|---|
 | `http.largest_body = 1000000` | the largest answer it takes, in bytes. A larger one is `null`. It starts at 16 MB |
 | `http.largest_idle = 2` | how many connections it keeps. It starts at 8 |
+| `http.idle_limit = Duration(5, 'seconds')` | how long the server may be silent. A whole answer may take that long and one millisecond for each byte that came. After that the answer is `null`. It starts at `null`, which waits for ever, so set it for every server that isn't yours |
 
 # `Http.Server`
 
@@ -187,7 +188,7 @@ func Chat() {
 
 | Write | It does |
 |---|---|
-| `chat.connect(address, 8080, request)` | connects. `path` and headers come from the [`Http.Request`](#httprequest). `false` if nobody answers or it isn't a WebSocket server. **Stops the program** if you call it a second time after it worked, for a request that isn't a `GET` without a body, or for headers it sets itself, such as `host` |
+| `chat.connect(address, 8080, request)` | connects. `path` and headers come from the [`Http.Request`](#httprequest). `false` if nobody answers or it isn't a WebSocket server. **Stops the program** if you call it a second time after it worked, for a request that isn't a `GET` without a body, or for headers it sets itself, such as `upgrade` |
 
 Only the client has that one. Like `Http.Client` it can't do encrypted addresses, `wss://`. Both sides have these:
 

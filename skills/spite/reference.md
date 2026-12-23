@@ -481,7 +481,7 @@ its read is the error everywhere.
   (natural), `logarithm_base_2`, `logarithm_base_10`, `floor`, `ceiling`, `rounded`, `truncated`,
   `absolute`, `minimum(other)`, `maximum(other)`, `clamp(low, high)`, `is_finite`, `is_infinite`,
   `is_not_a_number`, and on a `Float` `distance_to(other)` (closeness is `a.distance_to(b) < tolerance`, no
-  `is_near`), `linear_interpolate(target, amount)` and `sign()`; on a whole number `absolute`, `minimum`, `maximum`,
+  `is_near`), `linear_interpolate(target, amount)` and `sign`; on a whole number `absolute`, `minimum`, `maximum`,
   `clamp`, and `divided_rounding_up(by)` on an `Integer`. Angles are `Radians` and `Degrees` (one `Float`,
   `amount`; each converts to the other, so either is taken where the other is wanted): `sine`, `cosine` and
   `tangent` are the angle's and a `Double`'s, never a `Float`'s (`var angle = Radians(value)`, then
@@ -1582,7 +1582,7 @@ address (IPv4 first), its text (`String(from:)`) is written as RFC 5952 does, `=
 takes text, so a program writes the literal (`var read: IpAddress = "127.0.0.1"`) or narrows a read `IpAddress?` and passes the `IpAddress`.
 Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a conversion,
 `var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters, and
-`runes()` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case`,
+`runes` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case`,
 `camel_case` and `pascal_case` respell a text's words (`"total_count".camel_case` is `totalCount`, `.pascal_case`
 `TotalCount`, `"TotalCount".snake_case` `total_count`); words end at `_`, `-`, `.` and spaces (dropped, so `"_kit"`
 is `kit`), before a capital after a small letter or digit, and before the last capital of a run a small letter follows
@@ -1596,7 +1596,7 @@ TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `liste
 there is no `_now` read. A peer that hung up is not an error: `closed` turns `true`, reads answer `null` and
 writes send nothing. `read_line()` ends the connection and answers `null` past 64 MiB without a line end. On a connection a stranger opened, set `connection.idle_limit = Duration(5, 'seconds')` (`null`, the
 default, waits for ever): a read then answers `null` and closes when nothing comes for that long or a line drips in, a write
-when nothing is taken. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
+when nothing is taken; `Tcp.Client`, `Tls.Connection` and `Http.Client` have the same `idle_limit` (for `Http.Client`, `send` answers `null` when the server is silent that long or the whole answer takes longer than the limit and a millisecond a byte). `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
 never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows, 1.3
 where the system has it): `Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and
 `accept(): Tls.Connection?` answers each client as it connects and shakes hands on that connection's first read or
@@ -1606,8 +1606,8 @@ certificate against the name the `IpAddress` was read from, or the address itsel
 `false`; then both talk exactly as TCP does. A certificate is `Tls.Certificate()` then
 `make_self_signed("localhost"): Boolean`, or read from PEM, `var read: Tls.Certificate? = text` (certificates and a
 PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the certificate alone. On Windows its key is in the running
-user's own store, works with nobody signed in (ssh, a service), and a key a killed program left goes at the next
-certificate. A handshake needs both ends at once, so one
+user's own store, or with nobody signed in (ssh, a service) in the machine's store readable by that user and the
+administrators; a key a killed program left goes at the next certificate. A handshake needs both ends at once, so one
 program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
@@ -1618,7 +1618,7 @@ made with `Buffer()` (how much room it keeps is the compiler's; memory a foreign
 declared with it, never a `Buffer` sized by hand, see [foreign_libraries.md](../../documentation/foreign_libraries.md#rooms)),
 a byte order named in every number of two bytes or more (`_little_endian` or `_big_endian` after the number, like
 `read_integer_big_endian_at(position)`; `byte` and `tiny` have none),
-no reading or writing position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`; `slice(start)` is the bytes from `start` on, so a value inside a message reads from where it starts
+no reading or writing position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`; `slice(start)` is the bytes from `start` on, `null` for a start outside them (`fallback rest.class == Buffer` first), so a value inside a message reads from where it starts
 (`tiny`, `short`, `unsigned_short`, `integer`, `unsigned_integer`, `long`,
 `unsigned_long`, `float`, `double`, each with its order; one byte is `buffer[position]`), `append_<number>(value)`,
 `write_<number>_at(position, value)` (halts outside), `read_buffer_at(position, count): Buffer?`,
@@ -1635,7 +1635,7 @@ a `Tcp.Connection` and a value's bytes are a `Buffer`.
 **Bytes that may be text are one holder with two reads**: `read_as_string(): String?` (`null` when not UTF-8) and
 `read_as_buffer()`, on a `File`, a `Tcp.Connection`, a `WebSocket.Message`, a datagram, an HTTP body and a `Process`'s
 output, so nothing that carries bytes forces them through a `String`.
-`Udp.Server()` opens on a known port with `open_locally(port)`, `open_everywhere(port)`, or `open_at(address, port)`, and `Udp.Client()` on a port the system picks with `open()`; both send one `Buffer` datagram per `send_to(address, port, buffer)` and receive one `Udp.Datagram?` per `receive()` (`read_as_string()`, `read_as_buffer()`, `sender_address: IpAddress`, `sender_port`); `Http.Server` (`next_request(): Http.Request?`, `respond(request, response)`) and `Http.Client` (`send(address, port, request): Http.Response?`) speak HTTP/1.1 and keep connections alive on their own; a message whose method, path, header name or value could not stand in its line (a line end, a control character, a space in the path) is never sent (`send` answers `null`, `respond` `false`, `WebSocket.Client.connect` `false`), so outside text needs no cleaning before `set_header`; a slow or silent client holds up nobody (`next_request` answers the first request that is whole; a connection silent for `idle_limit` is closed), and overlong lines (414), headers (431) or bodies and ambiguous lengths (400) are refused by the server itself, so a program adds no limits of its own; a body is bytes, `read_body_as_string(): String?`, `read_body_as_buffer()`, `write_body_string(text)`, `write_body_buffer(buffer)`.
+`Udp.Server()` opens on a known port with `open_locally(port)`, `open_everywhere(port)`, or `open_at(address, port)`, and `Udp.Client()` on a port the system picks with `open()`; both send one `Buffer` datagram per `send_to(address, port, buffer)` and receive one `Udp.Datagram?` per `receive()` (`read_as_string()`, `read_as_buffer()`, `sender_address: IpAddress`, `sender_port`); `Http.Server` (`next_request(): Http.Request?`, `respond(request, response)`) and `Http.Client` (`send(address, port, request): Http.Response?`, whose `host` line carries the port unless it is 80, or is the `host` the request set) speak HTTP/1.1 and keep connections alive on their own; a message whose method, path, header name or value could not stand in its line (a line end, a control character, a space in the path) is never sent (`send` answers `null`, `respond` `false`, `WebSocket.Client.connect` `false`), so outside text needs no cleaning before `set_header`; a slow or silent client holds up nobody (`next_request` answers the first request that is whole; a connection silent for `idle_limit` is closed), and overlong lines (414), headers (431) or bodies and ambiguous lengths (400) are refused by the server itself, so a program adds no limits of its own; a body is bytes, `read_body_as_string(): String?`, `read_body_as_buffer()`, `write_body_string(text)`, `write_body_buffer(buffer)`.
 `Window(title, width, height)` opens a hidden desktop window (user32 on Windows, Wayland with xdg-shell on Linux): `show()`, `minimize()`, `resize(w, h)`, `close()`, `title` (settable), get-only `width`, `height`, `scale`, `is_open`, `native_window`/`native_instance` (Windows: HWND/HINSTANCE) or `native_display`/`native_surface` (Linux: `wl_display*`/`wl_surface*`) for a Vulkan surface; on Linux sizes are in the desktop's pixels and `scale_changed` keeps them, `scan_code` is the Linux key code, and key repeat is done by the library; `events()` never waits and `wait_for_events()` waits, both answering `List<Window.Event>` whose `kind` is `'resized'`, `'scale_changed'`, `'close_asked'` (the window stays until `close()`), `'focus_gained'`/`'focus_lost'`, `'pointer_moved'`, `'pointer_pressed'`/`'pointer_released'` (`button`, `x`, `y`), `'wheel_turned'` (`delta_x`, `delta_y` in notches), `'key_pressed'`/`'key_released'` (`key: Window.Key` such as `'letter_a'`, `'digit_1'`, `'escape'`, plus `scan_code`, `is_repeat`), `'text_typed'` (`text`) or `'pointer_moved_by'` (raw `delta_x`, `delta_y` while `lock_pointer()` holds the pointer).
 WebSocket (RFC 6455, `ws`) is a folder's class: a server is `var sockets = WebSocket.Server(http)` over the program's own
 `Http.Server`; in the program's HTTP loop, `if sockets.asks_to_upgrade(request)` then
@@ -1663,7 +1663,7 @@ function that answers nothing with at most two numbers, enums or texts written i
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
-last position writes them back; one a pass may skip keeps the loop in order); a pass may read the other
+last position writes them back; one a pass may skip must be read only by the passes); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
 lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
@@ -1809,13 +1809,13 @@ list, `expanded(margin)`, `closest_point(point)`), `Plane()` with `set_point_nor
 `frustum.from_view_projection = matrix` then `intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose
 `hit_plane` and `hit_triangle` answer a `Float?` distance, `null` for a miss, and `hit_box(box)` and
 `hit_sphere(center, radius)` a `RayHit?` with `along` and the outward `normal` (`hit_box` hits along a face a ray
-runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular()`, `rotated(angle)`
-(radians, a number), `Vector3.largest_component()`, `smallest_component()`, `vector[index]`, and
+runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular`, `rotated(angle)`
+(radians, a number), `Vector3.largest_component`, `smallest_component`, `vector[index]`, and
 `point.closest_point_on_segment(start, end)` on both; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
 constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
-`to_linear()` and `to_standard_rgb()`; `luminance()` (of the channels as they are, so a linear colour's),
+`to_linear()` and `to_standard_rgb()`; `luminance` (of the channels as they are, so a linear colour's),
 `scaled(factor)` (red, green, blue; alpha kept) and `a * b` channel by channel. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,

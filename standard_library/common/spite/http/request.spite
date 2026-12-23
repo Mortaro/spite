@@ -19,6 +19,7 @@ var _head_too_large_status = 431
 var _name_symbols: List<Integer> = [33, 35, 36, 37, 38, 39, 42, 43, 45, 46, 94, 95, 96, 124, 126]
 var _delete_code = 127
 var _lowercase_z_code = 122
+var _default_port = 80
 
 func header(name: String): String? {
     var lowered = name.lower_case
@@ -194,11 +195,31 @@ func _plain_number(text: String): Integer? {
     return text
 }
 
-func _opening(host: String): String? {
+func _opening(address: IpAddress, port: Integer): String? {
     fallback _is_name(method) and _is_target(path)
     var lines = _header_lines(headers, ["host", "content-length", "transfer-encoding"])
+    var host = _host_line(address, port)
     fallback lines.class == String and _is_value(host)
     return "{method} {path} HTTP/1.1\r\nhost: {host}\r\n{lines}"
+}
+
+func _host_line(address: IpAddress, port: Integer): String {
+    var names = headers.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var lowered = name.lower_case
+        var value = headers[name]
+        if lowered == "host" and value.class == String {
+            return value
+        }
+        index = index + 1
+    }
+    var host = address._host_text()
+    if port == _default_port {
+        return host
+    }
+    return "{host}:{port}"
 }
 
 func _header_lines(written: Dictionary<String, String>, left_out: List<String>): String? {

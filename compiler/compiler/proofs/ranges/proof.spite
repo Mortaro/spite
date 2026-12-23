@@ -14,6 +14,7 @@ var proving_line = 0
 var narrowing_sites = List<HighIntermediaryRepresentation.NarrowingSite>()
 var limit: Long = 4611686018427387904
 var assigned_names = AssignedNames()
+var room_beside = RoomBeside()
 
 var _largest_integer: Long = 2147483647
 var _largest_long: Long = 9223372036854775807
@@ -1051,7 +1052,10 @@ func narrow_one_side(
     fallback named_type
     fallback is_whole(named_type)
     var bound = range_of(other)
-    fallback bound
+    if not bound {
+        room_beside.keep(ranges, name, named_type, comparison, subject)
+        return
+    }
     if comparison == 'not_equal' and shift == 0 and bound.lowest == 0 and bound.highest == 0 {
         ranges["{name}|nonzero"] = bound
     }
@@ -1634,7 +1638,11 @@ func prove_after_both(
         operation.right_lowest = right.lowest
         operation.right_highest = right.highest
     }
-    fallback left and right
+    if not left or not right {
+        var read_name = local_name_of(operation.left)
+        operation.is_proven_to_fit = room_beside.holds_the_step(ranges, read_name, operation)
+        return
+    }
     var answer = combined(operation.operator, left, right)
     fallback answer
     operation.is_proven_to_fit = fits(answer, operation.value_type)

@@ -24,7 +24,7 @@ func count_the_fillers_of(key: String) {
 
 # ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
 func dispatches_again(rebuilt: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
-    mismatch = "the new code hands a class to a type that never held it, and that type has attributes laid out for the classes it held"
+    mismatch = "the new code hands a class to a type that never held it, and an attribute of that type has one place in every class it held"
     crash high.context
     var grown = List<String>()
     var keys = high.context.program.shape_fillers.keys
@@ -39,7 +39,7 @@ func dispatches_again(rebuilt: List<HighIntermediaryRepresentation.HighFunction>
         }
         if fillers.count > before {
             var shape = high.context.program.shape_keyed(key)
-            fallback shape and not has_an_attribute_member(shape) and shape.writings.is_empty
+            fallback shape and not shares_a_place(shape) and shape.writings.is_empty
             grown.append(key)
         }
         index = index + 1
@@ -65,11 +65,13 @@ func dispatches_again(rebuilt: List<HighIntermediaryRepresentation.HighFunction>
     return true
 }
 
-func has_an_attribute_member(shape: Model.ShapeModel): Boolean {
+# ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
+func shares_a_place(shape: Model.ShapeModel): Boolean {
+    crash high.layout
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        if member.is_an_attribute {
+        if member.is_an_attribute and high.layout.shared_offset_of(shape.key, member.name) >= 0 {
             return true
         }
         index = index + 1
@@ -87,7 +89,20 @@ func asks_a_grown_shape(built: HighIntermediaryRepresentation.HighFunction, grow
         if value.class == HighIntermediaryRepresentation.Values.ShapeCall and grown.contains(value.shape.key) {
             return true
         }
+        if value.class == HighIntermediaryRepresentation.Values.Class.OfValue and asks_the_class_of_a_grown(value, grown) {
+            return true
+        }
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
+func asks_the_class_of_a_grown(
+    asked: HighIntermediaryRepresentation.Values.Class.OfValue,
+    grown: List<String>,
+): Boolean {
+    fallback asked.described
+    var described_type = asked.described.value_type
+    return described_type.kind == 'shape' and grown.contains(described_type.name)
 }

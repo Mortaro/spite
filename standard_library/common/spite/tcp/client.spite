@@ -1,9 +1,17 @@
+var idle_limit: Duration? = null
+
 var _connection = Tcp.Connection()
 var _loopback_first_part = 127
+
+func set_idle_limit(limit: Duration?) {
+    attributes["idle_limit"].value = limit
+    _connection.idle_limit = limit
+}
 
 func connect(address: IpAddress, port: Integer): Boolean {
     _connection.close()
     var connection = Tcp.Connection()
+    connection.idle_limit = attributes["idle_limit"].value
     var connected = connection._connect_to(address, port)
     _connection = connection
     return connected

@@ -62,8 +62,8 @@ func written(): Boolean {
         write_the_places()
     }
     write_the_library()
-    update_the_host()
     name_the_rebuilt()
+    update_the_host()
     return true
 }
 
@@ -656,6 +656,7 @@ func update_the_host() {
         crash digest.class == String
         var owner = spans.owner_of(key)
         host.written_at_last(key)
+        note_who_wrote(key)
         if changed_keys.contains(key) {
             var stub = host.stubs[key]
             var slot = host.slots[key]
@@ -675,6 +676,15 @@ func update_the_host() {
         crash placed.class == Integer
         host.add_a_state(name, address + placed)
         index = index + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-whole-compile-writes-again-what-an-answer-wrote
+func note_who_wrote(key: String) {
+    if emitter.state.program.answers_alone {
+        host.add_an_answered(key)
+    } else {
+        host.written_by_a_whole_compile(key)
     }
 }
 
@@ -700,7 +710,9 @@ func name_the_rebuilt() {
         var is_machinery = owner.starts_with("Spite.")
         var has_changed = changed_keys.contains(key)
         var is_first_reached = known_names.is_first_reached(owner, has_changed)
-        var is_shown = not owner.is_empty and not is_machinery and not is_first_reached
+        var was_answered = host.was_answered(key) and not emitter.state.program.answers_alone
+        var is_written_again = was_answered and known_names.is_an_unchanged_library_class(owner)
+        var is_shown = not owner.is_empty and not is_machinery and not is_first_reached and not is_written_again
         if is_shown and not owners.contains(owner) {
             owners.append(owner)
         }

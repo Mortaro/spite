@@ -1,0 +1,31 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var six_host = SixHost()
+var visitor = Visitor()
+var frames = 0
+
+# ../../../documentation/standard_library.md#http
+func TheHostLineNamesThePort() {
+    crash host.listen()
+    crash six_host.listen()
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done or not six_host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            six_host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("the host heard:")
+    host.heard.each(show)
+    console.print("the IPv6 host heard:")
+    six_host.heard.each(show)
+}
+
+func show(line: String) {
+    console.print(line)
+}

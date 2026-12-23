@@ -689,6 +689,26 @@ func rescues_a_swap_here(): Lowered {
 }
 
 # ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func open_swap_window(): Lowered {
+    var label = lowering.state.program.rescue_swap_label
+    if label < 0 {
+        var never = lowering.constant(0)
+        return lowering.single(never)
+    }
+    var record = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(record, label)
+    lowering.emit(addressed)
+    var armed = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(armed, record, 0, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var zero = lowering.constant(0)
+    var open = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(open, 'not_equal', armed, zero, true)
+    lowering.emit(compared)
+    return lowering.single(open)
+}
+
+# ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func raised_check_point(): Lowered {
     var label = lowering.state.program.prompt_flag_label
     if label >= 0 {
@@ -886,6 +906,8 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return crashed_after_the_swap()
     } else if call.function.name == library_members.hot_reload_rescues_a_swap_here {
         return rescues_a_swap_here()
+    } else if call.function.name == library_members.hot_reload_swap_window_is_open {
+        return open_swap_window()
     } else if call.function.name == library_members.hot_reload_raise_the_check_point {
         return raised_check_point()
     } else if call.function.name == "_copy_bytes" {

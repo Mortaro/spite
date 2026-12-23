@@ -3185,6 +3185,14 @@ func squares(count: Integer): List<Integer> {
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
 
+### A room that cannot double grows to what is asked
+
+Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
+large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
+growing instead of stopping at a doubling that does not fit (mortaro/spite#1324). A list doubles without asking: its
+`_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its own
+in the heap.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more
@@ -5185,7 +5193,8 @@ in a buffer's storage, never in an object's slots.
 A loop in which every memory access carries a region, and which makes no call, allocation or other write of memory,
 keeps each region it stores to in a register when all its accesses go through one register written before the loop
 at one offset: the attribute is loaded once before the loop, each read inside is the register, each store writes
-the register (narrowed to the attribute's width when the value might not fit it), and it is stored once at each
+the register (narrowed to the attribute's width when the value might not fit it; a counter every write of which is
+a number of 32 bits fits an `Integer`), and it is stored once at each
 way out of the loop. It applies when the object is known to be there before the loop runs (the register is the
 slot of a singleton made at start, the loop's first block reads through it, or nothing in the loop tests it) and
 every way out leads only from the loop or only stops the program. In a program with threads it applies only to the

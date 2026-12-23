@@ -31,6 +31,7 @@ var owned = 8
 var own_copy = 16
 var own = shared + own_copy
 var own_class = ""
+var holder: Model.FunctionModel? = null
 var own_written = List<String>()
 var element_written = false
 var fills_a_slot = false
@@ -218,9 +219,14 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         return
     }
     var sometimes = own_written.filter(order.is_sometimes_written)
-    if sometimes.first.class == String {
-        give_up("a pass may leave `{sometimes.first}` unwritten, so the last pass might not hold what the loop leaves")
-        return
+    if not sometimes.is_empty {
+        crash holder
+        var readers = LateReaders(high, model, body, holder)
+        var kept = sometimes.filter(readers.may_read)
+        if kept.first.class == String {
+            give_up("a pass may leave `{kept.first}` unwritten, and it may be read after the loop")
+            return
+        }
     }
     model.declared_attributes.each(hold_an_attribute)
 }

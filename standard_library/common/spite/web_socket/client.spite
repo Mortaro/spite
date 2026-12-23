@@ -2,18 +2,14 @@ var _random = Cryptography.SecureRandom()
 var _base64 = Base64()
 
 var _connection: WebSocket.Connection? = null
-var _own_headers = ["host", "upgrade", "connection", "content-length", "transfer-encoding"]
+var _own_headers = ["upgrade", "connection", "content-length", "transfer-encoding"]
 
 func connect(address: IpAddress, port: Integer, request: Http.Request): Boolean {
     crash not _connection
     var body = request.read_body_as_buffer()
     crash request.method == "GET" and body.is_empty
     crash not _sets_a_handshake_header(request)
-    var host = address._host_text()
-    if port != 80 {
-        host = "{host}:{port}"
-    }
-    var opening = request._opening(host)
+    var opening = request._opening(address, port)
     fallback opening.class == String
     var client = Tcp.Client()
     var connected = client.connect(address, port)

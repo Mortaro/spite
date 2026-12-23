@@ -58,6 +58,10 @@ func fixed_a_binary(
 ): Compiler.Expression {
     if binary.operator == 'and' or binary.operator == 'or' {
         binary.left = fixed(context, values, binary.left)
+        if rule.reads_no_narrowing(context, values, binary) {
+            binary.right = fixed(context, values, binary.right)
+            return binary
+        }
         narrow_by_the_left(context, values, binary)
         binary.right = fixed(context, values, binary.right)
         context.scope.leave()

@@ -126,8 +126,9 @@ the build reads the file itself and writes the entry again.
 
 ## The desugared entry
 
-The desugar of tags asks other classes four things: whether an attribute's class is a singleton, whether a written `node`
-is the library's, whether a tag's class takes children, and which library class a name reaches. The record keeps those
+The desugar of tags asks other classes five things: whether an attribute's class is a singleton, whether a written `node`
+is the library's, whether a tag's class takes children, whether it needs a `node` above it (it has one and no `parent`; only a component
+without a `node` asks this), and which names of the library a file takes for itself. The record keeps those
 questions.
 
 The entry also holds what the desugar tells on the side: which source line each generated line came from, so an error in
