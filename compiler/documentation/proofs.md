@@ -1741,7 +1741,8 @@ every build.
   slot `o:<class>.<attribute>` per function, and an answer is the union over every function the study saw it call,
   however deep. At each quiet point of the build the builder studies every function whose declaration carries
   `.reads` (`Wrappers.settle_the_reaches`, one study for all of them) and builds its lists only from the attributes
-  found there, each guarded by a fact; when a list grows, the reflection is built again. Each list is filled by
+  found there, each guarded by a fact; when a list grows, the reflection is built again. A comparer of function
+  values whose body was made again counts as something new to study, as a new function does. Each list is filled by
   functions of its own on the list (`_reach_reads_<function>_<first>`, `_reach_written_<function>_<first>`), each
   for at most 32 of its attributes and rebuilt only when they change, so neither a class's fill nor any function the
   compiler writes for it grows with how far the functions reach. The proof answers every fact on the finished program
