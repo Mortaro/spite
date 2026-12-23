@@ -1247,7 +1247,8 @@ func average_member(member: AttributeDeclaration): Float? {
     var total = 0.0
     var index = 0
     while index < item_count {
-        var item = _read_value(index)
+        var item = this[index]
+        crash item
         total = total + item.attributes[member].value
         index = index + 1
     }
@@ -1280,7 +1281,7 @@ func ListAverage() {
 3.5
 ```
 
-What makes `average_member` a template over the element is its body: it reads `member` on an item, `item.attributes[member].value`, and the item
+`this[index]` is the list's own item. What makes `average_member` a template over the element is its body: it reads `member` on an item, `item.attributes[member].value`, and the item
 is a `$element_type`. A parameter read on the list's own attributes (`attributes[member].value`) would range over `List`'s own
 members, which are its buffer, and answer nothing. A body that reads the parameter on nothing says so:
 
