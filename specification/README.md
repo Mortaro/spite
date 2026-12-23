@@ -73,6 +73,8 @@ it, so a run never finds what the run before left there (a source the compiler a
 that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
 folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
 `.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
+tests/two_tests_share_no_folder reads every test's source and names the places in `.spite/` two of them write; it skips a
+source whose path is past the Windows limit.
 
 ### A test on Windows listens only on loopback
 
