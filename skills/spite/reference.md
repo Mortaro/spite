@@ -1199,7 +1199,7 @@ its read is the error everywhere.
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
   a program gives its class a text in its reopen of `String` (`spite/string.spite`); no function name makes one.
-  `console.debug` is library code over reflection.
+  `console.debug` is library code over reflection, and shows a function value by its function's name (`[tell]`).
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the

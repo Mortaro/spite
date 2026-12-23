@@ -977,6 +977,8 @@ func DebugDoc() {
 Crew { captain: "Ana", sailors: ["Bo"], ship: Ship { crew: Crew {...}, name: "Gull" } } 3 "done"
 ```
 
+A function value shows the name of its function, so a list holding `tell` shows `[tell]`.
+
 ### How text looks
 
 A value can carry a look: `Console.Styled(value, look)` is `Printable`, and `Console.Look` has `color` and
