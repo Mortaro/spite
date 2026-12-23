@@ -18,6 +18,13 @@ func give_each_its_own_slot() {
     state.frame_slot_total = state.register_total
 }
 
+func put_first(register: Integer, place: Integer, firsts: List<Integer>, followers: List<Integer>) {
+    var follower = firsts[place]
+    crash follower.class == Integer
+    followers[register] = follower
+    firsts[place] = register
+}
+
 # ../../../documentation/optimizations.md#values-whose-lives-do-not-overlap-share-a-frame-slot
 func share_the_slots() {
     answers.fill_with_numbers(state.frame_homes, state.register_total, -1)
@@ -37,15 +44,9 @@ func share_the_slots() {
         crash made_ends.class == List<Integer>
         if not made_starts.is_empty {
             var first = made_starts[0]
+            put_first(register, first, starting, next_starting)
             crash made_ends.last.class == Integer
-            var first_starting = starting[first]
-            var last_ending = ending[made_ends.last]
-            crash first_starting.class == Integer
-            crash last_ending.class == Integer
-            next_starting[register] = first_starting
-            starting[first] = register
-            next_ending[register] = last_ending
-            ending[made_ends.last] = register
+            put_first(register, made_ends.last, ending, next_ending)
         }
         register = register - 1
     }

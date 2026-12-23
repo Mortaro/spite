@@ -1,0 +1,59 @@
+# ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
+
+var capable = Dictionary<String, Integer>()
+var running_classes = Dictionary<String, Boolean>()
+var running = Model.ProgramModel()
+
+# ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
+func keep(lowered: LowIntermediaryRepresentation.LoweredProgram, program: Model.ProgramModel) {
+    capable = lowered.cycle_capable.copy()
+    running = program
+    program.order.each(note_a_running_class)
+}
+
+func note_a_running_class(model: Model.ClassModel) {
+    running_classes[model.key] = true
+}
+
+# ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
+func first_that_changed(lowered: LowIntermediaryRepresentation.LoweredProgram): String {
+    var rings = Dictionary<Integer, Integer>()
+    var keys = lowered.cycle_capable.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if running_classes.contains(key) {
+            var ring = lowered.cycle_capable[key]
+            var ring_before = capable[key]
+            crash ring.class == Integer
+            if ring_before.class != Integer {
+                return key
+            }
+            var met_before = rings[ring]
+            if met_before.class == Integer and met_before != ring_before {
+                return key
+            }
+            rings[ring] = ring_before
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func is_of_a_new_class(written: String): Boolean {
+    var marked = written.split("]")
+    var place = marked.remove_last()
+    crash place.class == String
+    if not marked.is_empty {
+        place = place.replace("*", "")
+    }
+    if running.class_named(place) {
+        return not running_classes.contains(place)
+    }
+    var parts = place.split(".")
+    fallback parts.remove_last()
+    var owner = parts.join(".")
+    fallback running.class_named(owner)
+    return not running_classes.contains(owner)
+}

@@ -528,9 +528,8 @@ func article_of(shown: String): String {
 }
 
 func read_a_declaration(statement: Compiler.Statement, place: Integer) {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        read_a_local(statement, place)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    read_a_local(statement, place)
 }
 
 func read_a_local(declared: HighIntermediaryRepresentation.Statements.Declare, place: Integer) {
@@ -545,9 +544,8 @@ func read_a_local_value(
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
         read_a_made_local(declared, value, place)
     }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        read_a_copy(declared, value, place)
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    read_a_copy(declared, value, place)
 }
 
 func read_a_made_local(
@@ -630,7 +628,6 @@ func source_line(path: String, line: Integer): String {
         source_lines[path] = split_lines
         known = split_lines
     }
-    crash known.class == List<String>
     var found = known[line - 1]
     fallback found.class == String
     return found.trimmed

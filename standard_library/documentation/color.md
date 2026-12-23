@@ -40,7 +40,7 @@ above 1, for a light. It is only cut off when the colour is written as a text.
 | `color.to_rgb_string()` | `rgb(255, 99, 71)` |
 | `color.to_hsl_string()` | the same as hue, saturation and lightness |
 | `color.named_hex("tomato")` | `#ff6347` for a name, and an empty text for one that isn't a colour. It doesn't matter which colour you ask |
-| `color.luminance()` | how bright it looks, from 0 to 1. Ask it of a linear colour |
+| `color.luminance` | how bright it looks, from 0 to 1. Ask it of a linear colour |
 
 ## Mix it
 

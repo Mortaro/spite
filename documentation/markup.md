@@ -97,7 +97,8 @@ func Inventory() {
 ```
 
 You can write as many tags as you like, in an `if`, a `while` or a `switch` as well. The classes declare `parent` and `children` themselves, or
-[have a `node`](#a-tree-the-language-keeps), which is shorter.
+[have a `node`](#a-tree-the-language-keeps), which is shorter. A component with neither `children` nor a `node` is an error at its first tag. So is one without a
+`node` when the class of a tag has one.
 
 ### A brace at the top of a constructor
 

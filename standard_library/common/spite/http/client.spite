@@ -1,5 +1,6 @@
 var largest_body = 16777216
 var largest_idle = 8
+var idle_limit: Duration? = null
 
 var _idle = List<Tcp.Connection>()
 var _idle_keys = List<String>()
@@ -10,11 +11,12 @@ var _lowercase_f_code = 102
 
 func send(address: IpAddress, port: Integer, request: Http.Request): Http.Response? {
     var host = address._host_text()
-    var opening = request._opening(host)
+    var opening = request._opening(address, port)
     fallback opening.class == String
     var key = "{host} {port}"
     var reused = _take_idle(key)
     if reused {
+        reused.idle_limit = idle_limit
         var first_line = _ask(reused, opening, request)
         if first_line.class == String {
             return _finish(reused, key, request, first_line)
@@ -22,6 +24,7 @@ func send(address: IpAddress, port: Integer, request: Http.Request): Http.Respon
         reused.close()
     }
     var client = Tcp.Client()
+    client.idle_limit = idle_limit
     var connected = client.connect(address, port)
     fallback connected
     var connection = client._connection
@@ -67,6 +70,7 @@ func _ask(connection: Tcp.Connection, opening: String, request: Http.Request): S
     var body_length = request._body.filled_bytes
     var bytes: Buffer = "{opening}content-length: {body_length}\r\n\r\n"
     bytes.append_buffer(request._body, 0, body_length)
+    connection._time_the_answer()
     var written = connection.write_buffer(bytes)
     fallback written
     return connection._read_line_within(request._longest_first_line)
@@ -74,6 +78,7 @@ func _ask(connection: Tcp.Connection, opening: String, request: Http.Request): S
 
 func _finish(connection: Tcp.Connection, key: String, request: Http.Request, first_line: String): Http.Response? {
     var response = _read_response(connection, request, first_line)
+    connection._end_the_answer()
     if not response or connection.closed or _idle.count >= largest_idle {
         connection.close()
     } else {
@@ -197,5 +202,6 @@ func _read_until_closed(connection: Tcp.Connection): Buffer? {
         }
         fallback body.filled_bytes <= largest_body
     }
+    fallback not connection._ran_out_of_time
     return body
 }

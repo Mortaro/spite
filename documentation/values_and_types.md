@@ -570,6 +570,10 @@ func count_words(): Integer {
 What a value looks like as text is decided by a [conversion](classes_and_files.md#constructors-conversions-and-presets), `String(from: value)`. The
 library has one for all its classes. For a class of yours, write it in `spite/string.spite`:
 
+How a program comes by the value makes no difference: `matrix.translation_part` answers a `Vector3<Float>` that prints
+in a program that never writes `Vector3`, and so does an object of a generic class of the program or of a package that
+only another class's function makes (`tests/a_value_another_class_hands_out_shows_as_text`).
+
 ```gdscript title=spite/string.spite
 func String(from: TextCasts.Crate): String {
     return "crate of {from.count}"

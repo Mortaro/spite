@@ -12,8 +12,9 @@ var are_paths_narrowed = true
 var proving: HighIntermediaryRepresentation.HighFunction? = null
 var proving_line = 0
 var narrowing_sites = List<HighIntermediaryRepresentation.NarrowingSite>()
-var limit: Long = 4611686018427387904
 var assigned_names = AssignedNames()
+var room_beside = RoomBeside()
+var range_arithmetic = RangeArithmetic()
 
 var _largest_integer: Long = 2147483647
 var _largest_long: Long = 9223372036854775807
@@ -317,8 +318,8 @@ func joined(
         var from_first = first[name]
         var from_second = second[name]
         if from_first and from_second {
-            var low = smaller(from_first.lowest, from_second.lowest)
-            var high = larger(from_first.highest, from_second.highest)
+            var low = range_arithmetic.smaller(from_first.lowest, from_second.lowest)
+            var high = range_arithmetic.larger(from_first.highest, from_second.highest)
             made[name] = NumberRange(low, high)
         }
         if from_first and not from_second {
@@ -349,12 +350,12 @@ func join_one_side(
 ) {
     var floor = other["{name}|floor"]
     if floor {
-        var low = smaller(whole.lowest, floor.lowest)
+        var low = range_arithmetic.smaller(whole.lowest, floor.lowest)
         made["{name}|floor"] = NumberRange(low, low)
     }
     var ceiling = other["{name}|ceiling"]
     fallback ceiling
-    var high = larger(whole.highest, ceiling.highest)
+    var high = range_arithmetic.larger(whole.highest, ceiling.highest)
     made["{name}|ceiling"] = NumberRange(high, high)
 }
 
@@ -422,8 +423,8 @@ func passes_counted_by(loop: HighIntermediaryRepresentation.Statements.While, na
     var bound = loop_bound_of(loop.condition, name, loop)
     fallback bound
     var widest: Long = 4294967296
-    var low_size = magnitude(entry.lowest)
-    var high_size = magnitude(bound.highest)
+    var low_size = range_arithmetic.magnitude(entry.lowest)
+    var high_size = range_arithmetic.magnitude(bound.highest)
     fallback low_size < widest and high_size < widest
     var passes: Long = 0
     var reach: Long = bound.highest - entry.lowest
@@ -446,8 +447,8 @@ func passes_counted_down(
     var floor = loop_floor_of(loop.condition, name, loop)
     fallback floor
     var widest: Long = 4294967296
-    var high_size = magnitude(entry.highest)
-    var low_size = magnitude(floor.lowest)
+    var high_size = range_arithmetic.magnitude(entry.highest)
+    var low_size = range_arithmetic.magnitude(floor.lowest)
     fallback low_size < widest and high_size < widest
     var passes: Long = 0
     var reach: Long = entry.highest - floor.lowest
@@ -525,7 +526,7 @@ func widen_the_totals(
 ) {
     var zero: Long = 0
     var earlier: Long = passes.lowest - 1
-    var passes_before = larger(earlier, zero)
+    var passes_before = range_arithmetic.larger(earlier, zero)
     var index = 0
     while index < assigned.count {
         var name = assigned[index]
@@ -574,24 +575,24 @@ func total_range(
     fallback term_range
     var widest_step: Long = 2147483648
     var widest_entry: Long = 2305843009213693952
-    var step_low_size = magnitude(term_range.lowest)
-    var step_high_size = magnitude(term_range.highest)
-    var entry_low_size = magnitude(entry.lowest)
-    var entry_high_size = magnitude(entry.highest)
+    var step_low_size = range_arithmetic.magnitude(term_range.lowest)
+    var step_high_size = range_arithmetic.magnitude(term_range.highest)
+    var entry_low_size = range_arithmetic.magnitude(entry.lowest)
+    var entry_high_size = range_arithmetic.magnitude(entry.highest)
     fallback passes <= widest_step and step_low_size <= widest_step and step_high_size <= widest_step
     fallback entry_low_size < widest_entry and entry_high_size < widest_entry
     var zero: Long = 0
-    var low_step = smaller(term_range.lowest, zero)
-    var high_step = larger(term_range.highest, zero)
+    var low_step = range_arithmetic.smaller(term_range.lowest, zero)
+    var high_step = range_arithmetic.larger(term_range.highest, zero)
     if operation.operator == 'subtract' {
-        var most = larger(term_range.highest, zero)
-        var least = smaller(term_range.lowest, zero)
+        var most = range_arithmetic.larger(term_range.highest, zero)
+        var least = range_arithmetic.smaller(term_range.lowest, zero)
         low_step = zero - most
         high_step = zero - least
     }
     var lowest: Long = entry.lowest + passes * low_step
     var highest: Long = entry.highest + passes * high_step
-    var found = within_the_limit(lowest, highest)
+    var found = range_arithmetic.within_the_limit(lowest, highest)
     fallback found
     return cut_to(found, named_type)
 }
@@ -672,11 +673,11 @@ func counter_range(loop: HighIntermediaryRepresentation.Statements.While, name: 
         var bound = loop_bound_of(loop.condition, name, loop)
         if bound {
             var stepped: Long = bound.highest + steps.total
-            ceiling = larger(entry.highest, stepped)
+            ceiling = range_arithmetic.larger(entry.highest, stepped)
             has_a_ceiling = true
         }
     }
-    fallback has_a_ceiling and ceiling < limit
+    fallback has_a_ceiling and ceiling < range_arithmetic.limit
     var counted = NumberRange(entry.lowest, ceiling)
     return cut_to(counted, named_type)
 }
@@ -692,13 +693,13 @@ func down_counter_range(
     var floor = type_lowest(named_type)
     var has_a_floor = is_bounded(named_type)
     var zero: Long = 0
-    var negative_limit: Long = zero - limit
-    var is_steady = steps.total < limit and entry.lowest > negative_limit
+    var negative_limit: Long = zero - range_arithmetic.limit
+    var is_steady = steps.total < range_arithmetic.limit and entry.lowest > negative_limit
     if not steps.is_nested and is_steady {
         var bound = loop_floor_of(loop.condition, name, loop)
         if bound {
             var stepped: Long = bound.lowest - steps.total
-            floor = smaller(entry.lowest, stepped)
+            floor = range_arithmetic.smaller(entry.lowest, stepped)
             has_a_floor = true
         }
     }
@@ -856,7 +857,7 @@ func constant_beside(read: Compiler.Value?, added: Compiler.Value?, name: String
 }
 
 func step_size(number: Long): Long {
-    if number < 0 or number >= limit {
+    if number < 0 or number >= range_arithmetic.limit {
         return -1
     }
     return number
@@ -1051,7 +1052,10 @@ func narrow_one_side(
     fallback named_type
     fallback is_whole(named_type)
     var bound = range_of(other)
-    fallback bound
+    if not bound {
+        room_beside.keep(ranges, name, named_type, comparison, subject)
+        return
+    }
     if comparison == 'not_equal' and shift == 0 and bound.lowest == 0 and bound.highest == 0 {
         ranges["{name}|nonzero"] = bound
     }
@@ -1073,11 +1077,11 @@ func narrow_one_side(
     var bound_low: Long = bound.lowest - shift
     var bound_high: Long = bound.highest - shift
     switch comparison {
-        'less': high = smaller(high, bound_high - 1)
-        'less_or_equal': high = smaller(high, bound_high)
-        'greater': low = larger(low, bound_low + 1)
-        'greater_or_equal': low = larger(low, bound_low)
-        'equal': low = larger(low, bound_low)
+        'less': high = range_arithmetic.smaller(high, bound_high - 1)
+        'less_or_equal': high = range_arithmetic.smaller(high, bound_high)
+        'greater': low = range_arithmetic.larger(low, bound_low + 1)
+        'greater_or_equal': low = range_arithmetic.larger(low, bound_low)
+        'equal': low = range_arithmetic.larger(low, bound_low)
         'add': return
         'subtract': return
         'multiply': return
@@ -1088,11 +1092,11 @@ func narrow_one_side(
         'or': return
     }
     if comparison == 'equal' {
-        high = smaller(high, bound_high)
+        high = range_arithmetic.smaller(high, bound_high)
     }
     fallback low <= high
     var narrowed = NumberRange(low, high)
-    if not is_within_the_limit(narrowed) {
+    if not range_arithmetic.is_within_the_limit(narrowed) {
         keep_one_side(name, narrowed)
         return
     }
@@ -1106,11 +1110,11 @@ func narrow_one_side(
 # ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
 func keep_one_side(name: String, narrowed: NumberRange) {
     var zero_point: Long = 0
-    var negative_limit: Long = zero_point - limit
+    var negative_limit: Long = zero_point - range_arithmetic.limit
     if narrowed.lowest > negative_limit {
         ranges["{name}|floor"] = NumberRange(narrowed.lowest, narrowed.lowest)
     }
-    if narrowed.highest < limit {
+    if narrowed.highest < range_arithmetic.limit {
         ranges["{name}|ceiling"] = NumberRange(narrowed.highest, narrowed.highest)
     }
 }
@@ -1126,8 +1130,8 @@ func narrow_a_decimal(
     var bound = decimal_range_of(other)
     fallback bound
     var zero_point: Long = 0
-    var low: Long = zero_point - limit
-    var high: Long = limit
+    var low: Long = zero_point - range_arithmetic.limit
+    var high: Long = range_arithmetic.limit
     var floor = ranges["{name}|floor"]
     if floor {
         low = floor.lowest
@@ -1142,11 +1146,11 @@ func narrow_a_decimal(
         high = current.highest
     }
     switch comparison {
-        'less': high = smaller(high, bound.highest)
-        'less_or_equal': high = smaller(high, bound.highest)
-        'greater': low = larger(low, bound.lowest)
-        'greater_or_equal': low = larger(low, bound.lowest)
-        'equal': low = larger(low, bound.lowest)
+        'less': high = range_arithmetic.smaller(high, bound.highest)
+        'less_or_equal': high = range_arithmetic.smaller(high, bound.highest)
+        'greater': low = range_arithmetic.larger(low, bound.lowest)
+        'greater_or_equal': low = range_arithmetic.larger(low, bound.lowest)
+        'equal': low = range_arithmetic.larger(low, bound.lowest)
         'add': return
         'subtract': return
         'multiply': return
@@ -1157,11 +1161,11 @@ func narrow_a_decimal(
         'or': return
     }
     if comparison == 'equal' {
-        high = smaller(high, bound.highest)
+        high = range_arithmetic.smaller(high, bound.highest)
     }
     fallback low <= high
     var narrowed = NumberRange(low, high)
-    if not is_within_the_limit(narrowed) {
+    if not range_arithmetic.is_within_the_limit(narrowed) {
         keep_one_side(name, narrowed)
         return
     }
@@ -1265,7 +1269,7 @@ func floor_range(number: Double): NumberRange? {
     var truncated: Long? = number
     fallback truncated.class == Long
     var found = NumberRange(truncated, truncated)
-    fallback is_within_the_limit(found)
+    fallback range_arithmetic.is_within_the_limit(found)
     var back: Double = truncated
     if number < back {
         found = NumberRange(truncated - 1, truncated - 1)
@@ -1378,8 +1382,8 @@ func operation_shift(operation: HighIntermediaryRepresentation.Values.MachineOpe
 func is_a_small_constant(value: Compiler.Value?): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var zero_point: Long = 0
-        var negative_limit: Long = zero_point - limit
-        return value.number < limit and value.number > negative_limit
+        var negative_limit: Long = zero_point - range_arithmetic.limit
+        return value.number < range_arithmetic.limit and value.number > negative_limit
     }
     return false
 }
@@ -1605,11 +1609,11 @@ func keep_what_both_visits_prove(
     kept.is_folded = kept.is_folded and again.is_folded and same_number
     kept.are_ranges_studied = kept.are_ranges_studied and again.are_ranges_studied
     kept.is_left_ranged = kept.is_left_ranged and again.is_left_ranged
-    kept.left_lowest = smaller(kept.left_lowest, again.left_lowest)
-    kept.left_highest = larger(kept.left_highest, again.left_highest)
+    kept.left_lowest = range_arithmetic.smaller(kept.left_lowest, again.left_lowest)
+    kept.left_highest = range_arithmetic.larger(kept.left_highest, again.left_highest)
     kept.is_right_ranged = kept.is_right_ranged and again.is_right_ranged
-    kept.right_lowest = smaller(kept.right_lowest, again.right_lowest)
-    kept.right_highest = larger(kept.right_highest, again.right_highest)
+    kept.right_lowest = range_arithmetic.smaller(kept.right_lowest, again.right_lowest)
+    kept.right_highest = range_arithmetic.larger(kept.right_highest, again.right_highest)
 }
 
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
@@ -1634,8 +1638,12 @@ func prove_after_both(
         operation.right_lowest = right.lowest
         operation.right_highest = right.highest
     }
-    fallback left and right
-    var answer = combined(operation.operator, left, right)
+    if not left or not right {
+        var read_name = local_name_of(operation.left)
+        operation.is_proven_to_fit = room_beside.holds_the_step(ranges, read_name, operation)
+        return
+    }
+    var answer = range_arithmetic.combined(operation.operator, left, right)
     fallback answer
     operation.is_proven_to_fit = fits(answer, operation.value_type)
     fallback operation.is_proven_to_fit and answer.holds_one_value
@@ -1789,8 +1797,8 @@ func attribute_range(read: HighIntermediaryRepresentation.Values.AttributeRead):
 func constant_range(number: HighIntermediaryRepresentation.Values.WholeNumber): NumberRange? {
     fallback is_whole(number.value_type)
     var zero_point: Long = 0
-    var negative_limit: Long = zero_point - limit
-    fallback number.number < limit and number.number > negative_limit
+    var negative_limit: Long = zero_point - range_arithmetic.limit
+    fallback number.number < range_arithmetic.limit and number.number > negative_limit
     return NumberRange(number.number, number.number)
 }
 
@@ -1871,13 +1879,13 @@ func range_from_both(
     fallback is_whole(operation.value_type)
     var answer: NumberRange? = null
     if left and right {
-        answer = combined(operation.operator, left, right)
+        answer = range_arithmetic.combined(operation.operator, left, right)
     }
     if not answer and left {
-        answer = divided_by_anything(operation.operator, left)
+        answer = range_arithmetic.divided_by_anything(operation.operator, left)
     }
     if not answer and right and operation.operator == 'remainder' {
-        answer = remainder_of_anything(right)
+        answer = range_arithmetic.remainder_of_anything(right)
     }
     if answer {
         var cut = cut_to(answer, operation.value_type)
@@ -1886,138 +1894,6 @@ func range_from_both(
         }
     }
     return type_range(operation.value_type)
-}
-
-func divided_by_anything(
-    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
-    left: NumberRange,
-): NumberRange? {
-    var low_size = magnitude(left.lowest)
-    var high_size = magnitude(left.highest)
-    var size = larger(low_size, high_size)
-    var zero: Long = 0
-    if operator == 'divide' {
-        return NumberRange(zero - size, size)
-    }
-    if operator == 'remainder' {
-        var low = smaller(left.lowest, zero)
-        var high = larger(left.highest, zero)
-        return NumberRange(low, high)
-    }
-    return null
-}
-
-# ../../../documentation/proofs.md#a-number-that-may-not-fit-is-narrowed
-func remainder_of_anything(right: NumberRange): NumberRange? {
-    var low_size = magnitude(right.lowest)
-    var high_size = magnitude(right.highest)
-    var size = larger(low_size, high_size)
-    fallback size > 0
-    var zero: Long = 0
-    var below = size - 1
-    return NumberRange(zero - below, below)
-}
-
-func combined(
-    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
-    left: NumberRange,
-    right: NumberRange,
-): NumberRange? {
-    switch operator {
-        'add': return within_the_limit(left.lowest + right.lowest, left.highest + right.highest)
-        'subtract': return within_the_limit(left.lowest - right.highest, left.highest - right.lowest)
-        'multiply': return multiplied(left, right)
-        'divide': return divided(left, right)
-        'remainder': return remainder_of(left, right)
-        'equal': return null
-        'not_equal': return null
-        'less': return null
-        'less_or_equal': return null
-        'greater': return null
-        'greater_or_equal': return null
-        'and': return null
-        'or': return null
-    }
-}
-
-func is_within_the_limit(found: NumberRange): Boolean {
-    var zero_point: Long = 0
-    var negative_limit: Long = zero_point - limit
-    return found.lowest > negative_limit and found.highest < limit
-}
-
-func within_the_limit(low: Long, high: Long): NumberRange? {
-    var zero_point: Long = 0
-    var negative_limit: Long = zero_point - limit
-    var is_within = low > negative_limit and high < limit
-    fallback is_within
-    return NumberRange(low, high)
-}
-
-func multiplied(left: NumberRange, right: NumberRange): NumberRange? {
-    var products = List<Long>()
-    var fit = product_into(left.lowest, right.lowest, products)
-    fit = fit and product_into(left.lowest, right.highest, products)
-    fit = fit and product_into(left.highest, right.lowest, products)
-    fit = fit and product_into(left.highest, right.highest, products)
-    fallback fit
-    var zero: Long = 0
-    var low: Long = limit
-    var high: Long = zero - limit
-    var index = 0
-    while index < products.count {
-        var product = products[index]
-        low = smaller(low, product)
-        high = larger(high, product)
-        index = index + 1
-    }
-    return within_the_limit(low, high)
-}
-
-func product_into(first: Long, second: Long, products: List<Long>): Boolean {
-    if first == 0 or second == 0 {
-        products.append(0)
-        return true
-    }
-    var first_size = magnitude(first)
-    var second_size = magnitude(second)
-    var room: Long = limit / second_size
-    fallback first_size < room
-    products.append(first * second)
-    return true
-}
-
-func divided(left: NumberRange, right: NumberRange): NumberRange? {
-    if not right.holds_one_value or right.lowest == 0 {
-        return divided_by_anything('divide', left)
-    }
-    var first: Long = left.lowest / right.lowest
-    var second: Long = left.highest / right.lowest
-    var low = smaller(first, second)
-    var high = larger(first, second)
-    return NumberRange(low, high)
-}
-
-func remainder_of(left: NumberRange, right: NumberRange): NumberRange? {
-    var low_size = magnitude(right.lowest)
-    var high_size = magnitude(right.highest)
-    var divisor_size = larger(low_size, high_size)
-    if divisor_size == 0 {
-        return divided_by_anything('remainder', left)
-    }
-    var zero: Long = 0
-    var room: Long = divisor_size - 1
-    var low = larger(left.lowest, zero - room)
-    var high = smaller(left.highest, room)
-    low = smaller(low, zero)
-    high = larger(high, zero)
-    if left.lowest >= 0 {
-        low = zero
-    }
-    if left.highest <= 0 {
-        high = zero
-    }
-    return NumberRange(low, high)
 }
 
 func call_range(call: HighIntermediaryRepresentation.Values.Call): NumberRange? {
@@ -2077,14 +1953,14 @@ func number_function_range(call: HighIntermediaryRepresentation.Values.Call): Nu
     var receiver = range_of(call.receiver)
     fallback receiver
     if name == library_members.number_absolute {
-        return absolute_of(receiver)
+        return range_arithmetic.absolute_of(receiver)
     }
     var first = argument_range(call, 0)
     fallback first
     if name == library_members.number_minimum {
-        return smallest_of(receiver, first)
+        return range_arithmetic.smallest_of(receiver, first)
     } else if name == library_members.number_maximum {
-        return largest_of(receiver, first)
+        return range_arithmetic.largest_of(receiver, first)
     } else if name == library_members.number_clamp {
         return clamped(call, first)
     } else {
@@ -2101,7 +1977,7 @@ func shifted_right_range(call: HighIntermediaryRepresentation.Values.Call): Numb
     crash scalar
     var width: Long = scalar.size * 8
     var zero: Long = 0
-    var fewest = larger(count.lowest, zero)
+    var fewest = range_arithmetic.larger(count.lowest, zero)
     var most = count.highest
     if call.function.name == library_members.number_shifted_right_unchecked {
         fallback count.lowest >= 0 and most < width
@@ -2109,68 +1985,19 @@ func shifted_right_range(call: HighIntermediaryRepresentation.Values.Call): Numb
     fallback fewest <= most
     var receiver = range_of(call.receiver)
     if receiver and receiver.lowest >= 0 {
-        var low = halved(receiver.lowest, most)
-        var high = halved(receiver.highest, fewest)
+        var low = range_arithmetic.halved(receiver.lowest, most)
+        var high = range_arithmetic.halved(receiver.highest, fewest)
         return NumberRange(low, high)
     }
     fallback not scalar.is_signed
     var kept_bits = width - fewest
-    return room_of(kept_bits)
-}
-
-func halved(number: Long, times: Long): Long {
-    var answer = number
-    var done: Long = 0
-    while done < times and answer > 0 {
-        answer = answer / 2
-        done = done + 1
-    }
-    return answer
-}
-
-func room_of(bits: Long): NumberRange? {
-    var room: Long = 1
-    var done: Long = 0
-    while done < bits {
-        fallback room < limit
-        room = room * 2
-        done = done + 1
-    }
-    return within_the_limit(0, room - 1)
-}
-
-# ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
-func absolute_of(found: NumberRange): NumberRange {
-    var low_size = magnitude(found.lowest)
-    var high_size = magnitude(found.highest)
-    var high = larger(low_size, high_size)
-    var zero: Long = 0
-    var low = zero
-    if found.lowest >= 0 {
-        low = found.lowest
-    }
-    if found.highest <= 0 {
-        low = high_size
-    }
-    return NumberRange(low, high)
-}
-
-func smallest_of(first: NumberRange, second: NumberRange): NumberRange {
-    var low = smaller(first.lowest, second.lowest)
-    var high = smaller(first.highest, second.highest)
-    return NumberRange(low, high)
-}
-
-func largest_of(first: NumberRange, second: NumberRange): NumberRange {
-    var low = larger(first.lowest, second.lowest)
-    var high = larger(first.highest, second.highest)
-    return NumberRange(low, high)
+    return range_arithmetic.room_of(kept_bits)
 }
 
 func clamped(call: HighIntermediaryRepresentation.Values.Call, low_bound: NumberRange): NumberRange? {
     var high_bound = argument_range(call, 1)
     fallback high_bound
-    var low = smaller(low_bound.lowest, high_bound.lowest)
+    var low = range_arithmetic.smaller(low_bound.lowest, high_bound.lowest)
     return NumberRange(low, high_bound.highest)
 }
 
@@ -2187,8 +2014,8 @@ func fits(answer: NumberRange, of_type: Model.Type): Boolean {
 func cut_to(found: NumberRange, of_type: Model.Type): NumberRange? {
     var type_low = type_lowest(of_type)
     var type_high = type_highest(of_type)
-    var low = larger(found.lowest, type_low)
-    var high = smaller(found.highest, type_high)
+    var low = range_arithmetic.larger(found.lowest, type_low)
+    var high = range_arithmetic.smaller(found.highest, type_high)
     fallback low <= high
     return NumberRange(low, high)
 }
@@ -2255,26 +2082,4 @@ func half_of_the_span(size: Integer): Long {
     } else {
         return 2147483648
     }
-}
-
-func magnitude(number: Long): Long {
-    if number < 0 {
-        var zero: Long = 0
-        return zero - number
-    }
-    return number
-}
-
-func smaller(first: Long, second: Long): Long {
-    if first < second {
-        return first
-    }
-    return second
-}
-
-func larger(first: Long, second: Long): Long {
-    if first > second {
-        return first
-    }
-    return second
 }

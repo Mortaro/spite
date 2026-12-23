@@ -140,6 +140,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.first_call_lock_label = zeroed_count()
         program.name_state(program.first_call_lock_label, "first_call.lock")
     }
+    know_the_running_singletons()
     study_the_cycles()
     note_the_exit_circles()
     write_the_whole_class_objects()
@@ -291,12 +292,29 @@ func note_a_quiet_singleton(class_key: String) {
     }
 }
 
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func writes_to_singletons(): HighIntermediaryRepresentation.SingletonForms {
+    if high.lowers_only_some and high.singleton_writes {
+        high.studied_functions = high.studied_functions + high.lowered_now.count
+        high.singleton_writes.read_too(high.lowered_now)
+        return high.singleton_writes
+    }
+    high.studied_functions = high.studied_functions + high.built_functions.count
+    var nothing_locked = List<String>()
+    var forms = HighIntermediaryRepresentation.SingletonForms(high, nothing_locked)
+    if high.lowers_only_some {
+        high.singleton_writes = forms
+    }
+    return forms
+}
+
 func note_the_steady_singletons() {
     var classes = singleton_slots.keys
-    var forms = HighIntermediaryRepresentation.SingletonForms(high, classes)
+    var forms = writes_to_singletons()
+    var steady = forms.steady_among(classes)
     var index = 0
-    while index < forms.steady.count {
-        var class_key = forms.steady[index]
+    while index < steady.count {
+        var class_key = steady[index]
         var label = singleton_slots[class_key]
         crash label.class == Integer
         program.steady_singletons.append(label)
@@ -1272,6 +1290,30 @@ func add_a_site(table: Buffer, number: Long, written: String) {
     table.append_long_little_endian(number)
     table.append_long_little_endian(written.length)
     table.append_string(written)
+}
+
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func know_the_running_singletons() {
+    fallback high.lowers_only_some
+    var host = layout.program.running.host()
+    host.state_names.each(know_a_running_singleton)
+}
+
+func know_a_running_singleton(state_name: String) {
+    var mark = "singleton."
+    fallback state_name.starts_with(mark)
+    var slot_key = state_name.slice(mark.length, state_name.length)
+    crash slot_key.class == String
+    var parts = slot_key.split("(")
+    var class_key = parts[0]
+    crash class_key.class == String
+    var model = layout.program.class_named(class_key)
+    fallback model and model.is_singleton
+    var slots_state = FunctionLoweringState()
+    slots_state.start_from(layout, program, singleton_slots)
+    var singletons = Singletons(slots_state)
+    var label = singletons.slot_label_of(slot_key)
+    crash label >= 0
 }
 
 # ../../../documentation/architecture.md#the-list-let-go-at-exit

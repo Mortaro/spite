@@ -2,6 +2,9 @@ var _crypt = Windows.Crypt32()
 var _keys = Windows.Ncrypt()
 var _kernel = Windows.Kernel32()
 var _random = Cryptography.SecureRandom()
+var _advapi32 = DynamicLibrary()
+var _decoder = DynamicLibrary()
+var _machine_key_name = ""
 
 var _context: Long = 0
 var _key_storage_provider = "Microsoft Software Key Storage Provider"
@@ -13,7 +16,7 @@ var _overwrite_key = 128
 var _pkcs8_blob = "PKCS8_PRIVATEKEY"
 var _key_name_buffer = 45
 var _key_provider_information_property = 2
-var _scratch_size = 8192
+var _scratch_size = 20480
 var _provider_at = 0
 var _key_at = 8
 var _length_at = 16
@@ -44,6 +47,50 @@ var _key_name_prefix = "spite-tls-"
 var _name_parts = 5
 var _quiet = 64
 var _may_ask_the_time = 4096
+var _legacy_provider = "Microsoft Enhanced RSA and AES Cryptographic Provider"
+var _rsa_and_aes = 24
+var _new_key_set = 8
+var _delete_key_set = 16
+var _machine_key_set = 32
+var _silent = 64
+var _only_to_look = -268435456
+var _key_exchange = 1
+var _length_of_2048 = 134217728
+var _enumerate_key_sets = 2
+var _first = 1
+var _next = 2
+var _key_set_rights = 8
+var _who_may_use_it = 4
+var _private_key_information = 44
+var _rsa_private_key = 43
+var _token_query = 8
+var _token_user = 1
+var _token_logon = 28
+var _local_system = 22
+var _administrators = 26
+var _allowed = 0
+var _denied = 1
+var _machine_name_parts = 6
+var _machine_provider_at = 160
+var _machine_key_at = 168
+var _token_at = 176
+var _sizes_at = 184
+var _second_size_at = 188
+var _blob_size_at = 76
+var _decoded_at = 8192
+var _decoded_room = 4096
+var _blob_at = 12288
+var _blob_room = 4096
+var _rights_at = 16384
+var _rights_room = 2048
+var _token_user_at = 18432
+var _token_logon_at = 18688
+var _token_room = 256
+var _system_sid_at = 18944
+var _administrators_sid_at = 19008
+var _sid_room = 64
+var _key_set_name_at = 19072
+var _key_set_name_room = 1024
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#tlsclient-tlsconnection
 func _make_self_signed(host_name: String): Boolean {
@@ -63,18 +110,23 @@ func _take_private_key(): Boolean {
     fallback _context != 0
     var scratch = _allocate()
     fallback scratch != 0
-    var taken = _imported_in(scratch) and _crypt.set_certificate_property(
+    var view = _view(scratch, _scratch_size)
+    var stored = _imported_in(scratch) or _imported_into_the_machine_key_set(scratch, view)
+    var taken = stored and _crypt.set_certificate_property(
         _context,
         _key_provider_information_property,
         0,
         scratch + _provider_information_at,
     )
     _free(scratch)
+    if not taken {
+        _let_go()
+    }
     return taken
 }
 
 func _holds_a_private_key(): Boolean {
-    return _context != 0 and _key != 0
+    return _context != 0 and (_key != 0 or _machine_key_name != "")
 }
 
 func _let_go() {
@@ -86,15 +138,18 @@ func _let_go() {
         _keys.delete_key(_key, 0)
         _key = 0
     }
+    if _machine_key_name != "" {
+        _delete_the_machine_key(_machine_key_name)
+        _machine_key_name = ""
+    }
 }
 
 func _self_signed_in(scratch: Long, host_name: String): Boolean {
     var view = _view(scratch, _scratch_size)
-    fallback _made_in_memory(scratch, view)
-    var stored = _imported_in(scratch)
-    _forget_the_private_key()
-    fallback stored
     var nothing: Long = 0
+    view.write_long_little_endian_at(_machine_provider_at, nothing)
+    var keyed = _keyed_in_the_users_store(scratch, view) or _generated_in_the_machine_key_set(scratch, view)
+    fallback keyed
     var subject = "CN=\"{host_name}\""
     view.write_integer_little_endian_at(_encoded_size_at, _encoded_name_room)
     var encoded = _crypt.name_to_encoded(
@@ -114,8 +169,13 @@ func _self_signed_in(scratch: Long, host_name: String): Boolean {
     var identifier_count = identifier.filled_bytes
     view.write_buffer_at(_object_identifier_at, identifier, 0, identifier_count)
     view.write_long_little_endian_at(_algorithm_at, scratch + _object_identifier_at)
+    var signer = _key
+    var machine_provider = _long_in(view, _machine_provider_at)
+    if machine_provider != 0 {
+        signer = machine_provider
+    }
     _context = _crypt.create_self_signed_certificate(
-        _key,
+        signer,
         scratch + _name_blob_at,
         0,
         scratch + _provider_information_at,
@@ -124,7 +184,13 @@ func _self_signed_in(scratch: Long, host_name: String): Boolean {
         nothing,
         nothing,
     )
-    fallback _context != 0
+    if machine_provider != 0 {
+        _release_context(machine_provider)
+    }
+    if _context == 0 {
+        _let_go()
+        return false
+    }
     var encoded_certificate = _encoded()
     _chain = [encoded_certificate]
     return true
@@ -156,11 +222,29 @@ func _imported_in(scratch: Long): Boolean {
         key_count,
         _overwrite_key,
     )
+    if imported != 0 {
+        _keys.free_object(provider)
+        return false
+    }
+    var key = _long_in(view, _key_at)
+    var kept = _keys.open_key(provider, scratch + _key_at, name, 0, _quiet)
     _keys.free_object(provider)
-    fallback imported == 0
-    _key = _long_in(view, _key_at)
+    if kept != 0 {
+        _keys.free_object(key)
+        return false
+    }
+    var opened_key = _long_in(view, _key_at)
+    _keys.free_object(opened_key)
+    _key = key
     _describe_the_key(scratch, view, name)
     return true
+}
+
+func _keyed_in_the_users_store(scratch: Long, view: Buffer): Boolean {
+    fallback _made_in_memory(scratch, view)
+    var stored = _imported_in(scratch)
+    _forget_the_private_key()
+    return stored
 }
 
 func _made_in_memory(scratch: Long, view: Buffer): Boolean {
@@ -237,12 +321,17 @@ func _describe_the_key(scratch: Long, view: Buffer, name: String) {
 func _new_key_name(scratch: Long, view: Buffer): String {
     var bytes = _random.random_buffer(16)
     crash bytes.class == Buffer
-    var digits = "0123456789abcdef"
     var process_id = _kernel.current_process_id()
     var own = _kernel.current_process()
     var started = _started_at(scratch, view, own)
     crash started.class == Long
-    var text = "{_key_name_prefix}{process_id}-{started}-"
+    var random = _hex(bytes)
+    return "{_key_name_prefix}{process_id}-{started}-{random}"
+}
+
+func _hex(bytes: Buffer): String {
+    var digits = "0123456789abcdef"
+    var text = ""
     var index = 0
     while index < bytes.filled_bytes {
         var byte = bytes[index]
@@ -274,7 +363,8 @@ func _remove_the_keys_left_behind(scratch: Long, view: Buffer, provider: Long) {
     var index = 0
     while index < names.count {
         var name = names[index]
-        if _is_left_behind(scratch, view, name) {
+        var parts = name.split("-")
+        if parts.count == _name_parts and _is_left_behind(scratch, view, parts) {
             var opened = _keys.open_key(provider, scratch + _key_at, name, 0, _quiet)
             if opened == 0 {
                 var key = _long_in(view, _key_at)
@@ -310,9 +400,7 @@ func _names_in_the_store(scratch: Long, view: Buffer, provider: Long): List<Stri
     return names
 }
 
-func _is_left_behind(scratch: Long, view: Buffer, name: String): Boolean {
-    var parts = name.split("-")
-    fallback parts.count == _name_parts
+func _is_left_behind(scratch: Long, view: Buffer, parts: List<String>): Boolean {
     var process_text = parts[2]
     var started_text = parts[3]
     fallback process_text.class == String and started_text.class == String
@@ -327,6 +415,525 @@ func _is_left_behind(scratch: Long, view: Buffer, name: String): Boolean {
     _kernel.close_handle(process)
     fallback now_started.class == Long
     return now_started != started
+}
+
+func _generated_in_the_machine_key_set(scratch: Long, view: Buffer): Boolean {
+    return _in_the_machine_key_set(scratch, view, false)
+}
+
+func _imported_into_the_machine_key_set(scratch: Long, view: Buffer): Boolean {
+    var blob_made = _rsa_blob_of_the_private_key(scratch, view)
+    var stored = blob_made and _in_the_machine_key_set(scratch, view, true)
+    _wipe(view, _blob_at, _blob_room)
+    var provider = _long_in(view, _machine_provider_at)
+    if provider != 0 {
+        _release_context(provider)
+    }
+    var nothing: Long = 0
+    view.write_long_little_endian_at(_machine_provider_at, nothing)
+    return stored
+}
+
+func _in_the_machine_key_set(scratch: Long, view: Buffer, imported: Boolean): Boolean {
+    fallback _advapi32_ready() and _decoder_ready()
+    fallback _token_known(scratch, view)
+    var mark = _user_mark(view)
+    _remove_the_machine_keys_left_behind(scratch, view, mark)
+    var key_name = _new_key_name(scratch, view)
+    var name = "{key_name}-{mark}"
+    var flags = _new_key_set + _machine_key_set + _silent
+    var acquired = _acquire_context(scratch + _machine_provider_at, name, flags)
+    fallback acquired != 0
+    _machine_key_name = name
+    var provider = _long_in(view, _machine_provider_at)
+    var made = 0
+    if imported {
+        var size = _integer_in(view, _blob_size_at)
+        made = _import_key(provider, scratch + _blob_at, size, scratch + _machine_key_at)
+    } else {
+        made = _generate_key(provider, _length_of_2048, scratch + _machine_key_at)
+    }
+    if made != 0 {
+        var key = _long_in(view, _machine_key_at)
+        _destroy_key(key)
+    }
+    if made == 0 or not _only_ours_may_use(scratch, view, provider) {
+        _release_context(provider)
+        var nothing: Long = 0
+        view.write_long_little_endian_at(_machine_provider_at, nothing)
+        _delete_the_machine_key(name)
+        _machine_key_name = ""
+        return false
+    }
+    _describe_the_machine_key(scratch, view, name)
+    return true
+}
+
+func _rsa_blob_of_the_private_key(scratch: Long, view: Buffer): Boolean {
+    fallback _decoder_ready()
+    var key_count = _private_key.filled_bytes
+    fallback key_count > 0 and key_count <= _exported_room
+    view.write_buffer_at(_exported_at, _private_key, 0, key_count)
+    view.write_integer_little_endian_at(_second_size_at, _decoded_room)
+    var information: Long = _private_key_information
+    var decoded = _decode_object(
+        information,
+        scratch + _exported_at,
+        key_count,
+        scratch + _decoded_at,
+        scratch + _second_size_at,
+    )
+    _wipe(view, _exported_at, key_count)
+    fallback decoded != 0
+    var inner = _long_in(view, _decoded_at + 40)
+    var inner_size = _integer_in(view, _decoded_at + 32)
+    view.write_integer_little_endian_at(_blob_size_at, _blob_room)
+    var rsa: Long = _rsa_private_key
+    var blob = _decode_object(rsa, inner, inner_size, scratch + _blob_at, scratch + _blob_size_at)
+    _wipe(view, _decoded_at, _decoded_room)
+    return blob != 0
+}
+
+func _describe_the_machine_key(scratch: Long, view: Buffer, name: String) {
+    var wide_name = name._to_wide()
+    var wide_count = wide_name.filled_bytes
+    view.write_buffer_at(_container_name_at, wide_name, 0, wide_count)
+    var wide_provider = _legacy_provider._to_wide()
+    var provider_count = wide_provider.filled_bytes
+    view.write_buffer_at(_provider_name_at, wide_provider, 0, provider_count)
+    view.write_long_little_endian_at(_provider_information_at, scratch + _container_name_at)
+    view.write_long_little_endian_at(_provider_information_at + 8, scratch + _provider_name_at)
+    view.write_integer_little_endian_at(_provider_information_at + 16, _rsa_and_aes)
+    view.write_integer_little_endian_at(_provider_information_at + 20, _machine_key_set)
+    view.write_integer_little_endian_at(_provider_information_at + 40, _key_exchange)
+}
+
+func _token_known(scratch: Long, view: Buffer): Boolean {
+    var own = _kernel.current_process()
+    var opened = _open_process_token(own, scratch + _token_at)
+    fallback opened != 0
+    var token = _long_in(view, _token_at)
+    var user = _token_information(token, _token_user, scratch + _token_user_at, scratch + _sizes_at)
+    var logon = _token_information(token, _token_logon, scratch + _token_logon_at, scratch + _sizes_at)
+    _kernel.close_handle(token)
+    fallback user != 0
+    if logon == 0 {
+        view.write_integer_little_endian_at(_token_logon_at, 0)
+    }
+    view.write_integer_little_endian_at(_sizes_at, _sid_room)
+    var system = _well_known_sid(_local_system, scratch + _system_sid_at, scratch + _sizes_at)
+    view.write_integer_little_endian_at(_sizes_at, _sid_room)
+    var administrators = _well_known_sid(_administrators, scratch + _administrators_sid_at, scratch + _sizes_at)
+    return system != 0 and administrators != 0
+}
+
+func _user_mark(view: Buffer): String {
+    var user = _long_in(view, _token_user_at)
+    var length = _sid_room + 8
+    var sid_view = _view(user, length)
+    var counted = _integer_in(sid_view, 0)
+    var count = counted / 256 % 256
+    var sid = Buffer()
+    sid.append_buffer(sid_view, 0, 8 + 4 * count)
+    return _hex(sid)
+}
+
+func _only_ours_may_use(scratch: Long, view: Buffer, provider: Long): Boolean {
+    view.write_integer_little_endian_at(_sizes_at, _rights_room)
+    var asked = _provider_parameter(
+        provider,
+        _key_set_rights,
+        scratch + _rights_at,
+        scratch + _sizes_at,
+        _who_may_use_it,
+    )
+    fallback asked != 0
+    var list_at = _integer_in(view, _rights_at + 16)
+    fallback list_at != 0
+    var counted = _integer_in(view, _rights_at + list_at + 4)
+    var entries = counted % 65536
+    var at = _rights_at + list_at + 8
+    var index = 0
+    while index < entries {
+        var header = _integer_in(view, at)
+        var kind = header % 256
+        var size = header / 65536
+        fallback kind == _allowed or kind == _denied
+        if kind == _allowed {
+            fallback _is_one_of_ours(scratch, view, scratch + at + 8)
+        }
+        at = at + size
+        index = index + 1
+    }
+    return true
+}
+
+func _is_one_of_ours(scratch: Long, view: Buffer, sid: Long): Boolean {
+    var user = _long_in(view, _token_user_at)
+    var system = _equal_sid(sid, scratch + _system_sid_at)
+    var administrators = _equal_sid(sid, scratch + _administrators_sid_at)
+    var own = _equal_sid(sid, user)
+    if system != 0 or administrators != 0 or own != 0 {
+        return true
+    }
+    var groups = _integer_in(view, _token_logon_at)
+    fallback groups > 0
+    var logon = _long_in(view, _token_logon_at + 8)
+    var session = _equal_sid(sid, logon)
+    return session != 0
+}
+
+func _remove_the_machine_keys_left_behind(scratch: Long, view: Buffer, mark: String) {
+    var names = _names_in_the_machine_key_set(scratch, view)
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var parts = name.split("-")
+        if parts.count == _machine_name_parts and parts[5] == mark and _is_left_behind(scratch, view, parts) {
+            _delete_the_machine_key(name)
+        }
+        index = index + 1
+    }
+}
+
+func _names_in_the_machine_key_set(scratch: Long, view: Buffer): List<String> {
+    var names = List<String>()
+    var flags = _only_to_look + _machine_key_set + _silent
+    var looking = _look_at_key_sets(scratch + _machine_key_at, flags)
+    fallback looking != 0
+    var provider = _long_in(view, _machine_key_at)
+    view.write_integer_little_endian_at(_sizes_at, _key_set_name_room)
+    var found = _provider_parameter(
+        provider,
+        _enumerate_key_sets,
+        scratch + _key_set_name_at,
+        scratch + _sizes_at,
+        _first,
+    )
+    while found != 0 {
+        var length = 0
+        var byte = view[_key_set_name_at]
+        while byte.class == Byte and byte != 0 and length < _key_set_name_room {
+            length = length + 1
+            byte = view[_key_set_name_at + length]
+        }
+        var name = view.read_string_at(_key_set_name_at, length)
+        if name.class == String and name.starts_with(_key_name_prefix) {
+            names.append(name)
+        }
+        view.write_integer_little_endian_at(_sizes_at, _key_set_name_room)
+        found = _provider_parameter(
+            provider,
+            _enumerate_key_sets,
+            scratch + _key_set_name_at,
+            scratch + _sizes_at,
+            _next,
+        )
+    }
+    _release_context(provider)
+    return names
+}
+
+func _delete_the_machine_key(name: String) {
+    fallback _advapi32_ready()
+    var room = _allocate()
+    fallback room != 0
+    var flags = _delete_key_set + _machine_key_set + _silent
+    var declared = _advapi32.declarations["delete_key_set"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["provider"] = room
+    call.arguments["container"] = name
+    call.arguments["provider_name"] = _legacy_provider
+    call.arguments["provider_type"] = _rsa_and_aes
+    call.arguments["flags"] = flags
+    call.call()
+    _free(room)
+}
+
+func _acquire_context(provider: Long, name: String, flags: Integer): Integer {
+    var declared = _advapi32.declarations["acquire_context"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["provider"] = provider
+    call.arguments["container"] = name
+    call.arguments["provider_name"] = _legacy_provider
+    call.arguments["provider_type"] = _rsa_and_aes
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func _look_at_key_sets(provider: Long, flags: Integer): Integer {
+    var declared = _advapi32.declarations["look_at_key_sets"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    var nothing: Long = 0
+    call.arguments["provider"] = provider
+    call.arguments["no_container"] = nothing
+    call.arguments["provider_name"] = _legacy_provider
+    call.arguments["provider_type"] = _rsa_and_aes
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func _generate_key(provider: Long, flags: Integer, key: Long): Integer {
+    var declared = _advapi32.declarations["generate_key"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["provider"] = provider
+    call.arguments["algorithm"] = _key_exchange
+    call.arguments["flags"] = flags
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func _import_key(provider: Long, blob: Long, size: Integer, key: Long): Integer {
+    var declared = _advapi32.declarations["import_key"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    var nothing: Long = 0
+    call.arguments["provider"] = provider
+    call.arguments["blob"] = blob
+    call.arguments["size"] = size
+    call.arguments["public_key"] = nothing
+    call.arguments["flags"] = 0
+    call.arguments["key"] = key
+    return call.call()
+}
+
+func _destroy_key(key: Long) {
+    var declared = _advapi32.declarations["destroy_key"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["key"] = key
+    call.call()
+}
+
+func _release_context(provider: Long) {
+    var declared = _advapi32.declarations["release_context"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["provider"] = provider
+    call.arguments["flags"] = 0
+    call.call()
+}
+
+func _provider_parameter(provider: Long, parameter: Integer, data: Long, size: Long, flags: Integer): Integer {
+    var declared = _advapi32.declarations["provider_parameter"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["provider"] = provider
+    call.arguments["parameter"] = parameter
+    call.arguments["data"] = data
+    call.arguments["size"] = size
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func _open_process_token(process: Long, token: Long): Integer {
+    var declared = _advapi32.declarations["open_process_token"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["process"] = process
+    call.arguments["access"] = _token_query
+    call.arguments["token"] = token
+    return call.call()
+}
+
+func _token_information(token: Long, kind: Integer, data: Long, written: Long): Integer {
+    var declared = _advapi32.declarations["token_information"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["token"] = token
+    call.arguments["kind"] = kind
+    call.arguments["data"] = data
+    call.arguments["room"] = _token_room
+    call.arguments["written"] = written
+    return call.call()
+}
+
+func _well_known_sid(kind: Integer, sid: Long, size: Long): Integer {
+    var declared = _advapi32.declarations["well_known_sid"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    var nothing: Long = 0
+    call.arguments["kind"] = kind
+    call.arguments["domain"] = nothing
+    call.arguments["sid"] = sid
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func _equal_sid(first: Long, second: Long): Integer {
+    var declared = _advapi32.declarations["equal_sid"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}
+
+func _decode_object(kind: Long, encoded: Long, size: Integer, decoded: Long, room: Long): Integer {
+    var declared = _decoder.declarations["decode_object"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    var nothing: Long = 0
+    call.arguments["encoding"] = _encoding
+    call.arguments["kind"] = kind
+    call.arguments["encoded"] = encoded
+    call.arguments["size"] = size
+    call.arguments["flags"] = 0
+    call.arguments["parameters"] = nothing
+    call.arguments["decoded"] = decoded
+    call.arguments["room"] = room
+    return call.call()
+}
+
+func _advapi32_ready(): Boolean {
+    if not _advapi32.declarations.is_empty {
+        return true
+    }
+    fallback _advapi32.load_file("advapi32.dll")
+    _advapi32.declarations["acquire_context"] = DynamicLibrary.FunctionDeclaration(
+        "CryptAcquireContextW",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("container", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("provider_name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("provider_type", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["delete_key_set"] = DynamicLibrary.FunctionDeclaration(
+        "CryptAcquireContextW",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("container", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("provider_name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("provider_type", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _advapi32.declarations["look_at_key_sets"] = DynamicLibrary.FunctionDeclaration(
+        "CryptAcquireContextW",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("no_container", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("provider_name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("provider_type", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["generate_key"] = DynamicLibrary.FunctionDeclaration(
+        "CryptGenKey",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("algorithm", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["import_key"] = DynamicLibrary.FunctionDeclaration(
+        "CryptImportKey",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("blob", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("public_key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["destroy_key"] = DynamicLibrary.FunctionDeclaration(
+        "CryptDestroyKey",
+        [DynamicLibrary.Argument("key", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+    _advapi32.declarations["release_context"] = DynamicLibrary.FunctionDeclaration(
+        "CryptReleaseContext",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
+    _advapi32.declarations["provider_parameter"] = DynamicLibrary.FunctionDeclaration(
+        "CryptGetProvParam",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("parameter", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("data", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["open_process_token"] = DynamicLibrary.FunctionDeclaration(
+        "OpenProcessToken",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("token", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["token_information"] = DynamicLibrary.FunctionDeclaration(
+        "GetTokenInformation",
+        [
+            DynamicLibrary.Argument("token", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("data", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("written", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["well_known_sid"] = DynamicLibrary.FunctionDeclaration(
+        "CreateWellKnownSid",
+        [
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("domain", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("sid", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _advapi32.declarations["equal_sid"] = DynamicLibrary.FunctionDeclaration(
+        "EqualSid",
+        [
+            DynamicLibrary.Argument("first", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("second", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    return true
+}
+
+func _decoder_ready(): Boolean {
+    if not _decoder.declarations.is_empty {
+        return true
+    }
+    fallback _decoder.load_file("crypt32.dll")
+    _decoder.declarations["decode_object"] = DynamicLibrary.FunctionDeclaration(
+        "CryptDecodeObjectEx",
+        [
+            DynamicLibrary.Argument("encoding", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("encoded", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("parameters", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("decoded", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    return true
 }
 
 func _encoded(): Buffer {

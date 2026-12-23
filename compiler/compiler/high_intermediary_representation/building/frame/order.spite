@@ -78,7 +78,7 @@ func rest_of(site: Site): Accesses {
 
 func reached_from(roots: List<String>, counts: List<Integer>): Accesses {
     var start = Accesses(program)
-    reach.append_all(roots, start.outer_callees)
+    roots.each(start.outer_callees.append)
     var index = 0
     while index < counts.count {
         var count = counts[index]
@@ -141,18 +141,18 @@ func queue_the_callees(
     shared: List<String>,
     kept: List<String>,
 ) {
-    reach.append_all(summary.outer_callees, shared)
+    summary.outer_callees.each(shared.append)
     reach.note_the_value_targets(summary.value_call_arities, shared)
     if keeps_its_object {
-        reach.append_all(summary.own_callees, kept)
+        summary.own_callees.each(kept.append)
     } else {
-        reach.append_all(summary.own_callees, shared)
+        summary.own_callees.each(shared.append)
     }
     if hands_on_what_it_made(summary) {
         joined.add_made_effects(summary)
-        reach.append_all(summary.made_callees, shared)
+        summary.made_callees.each(shared.append)
     } else {
-        reach.append_all(summary.made_callees, kept)
+        summary.made_callees.each(kept.append)
     }
 }
 

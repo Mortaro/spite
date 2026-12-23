@@ -38,6 +38,60 @@ func fill_the_new(
     state.context = outer
 }
 
+# ../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+func read_a_released(released: Symbols.WaitingConversions.Held) {
+    var outer = state.context
+    var outer_line = state.line
+    var outer_parameters = state.read_parameters
+    var outer_name = state.read_function_name
+    var outer_path = state.read_function_path
+    var index = 0
+    while index < state.program.order.count {
+        var model = state.program.order[index]
+        if model.key == released.class_file.namespace {
+            state.context = model
+            read_what_waited(model, released)
+        }
+        index = index + 1
+    }
+    state.context = outer
+    state.line = outer_line
+    state.read_parameters = outer_parameters
+    state.read_function_name = outer_name
+    state.read_function_path = outer_path
+}
+
+func read_what_waited(model: Model.ClassModel, released: Symbols.WaitingConversions.Held) {
+    var key = released.declaration.declared_key()
+    var index = 0
+    while index < model.file.declarations.count {
+        var declaration = model.file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            var is_the_released = released.is_written_as(declaration.path, key) and declaration.declared_key() == key
+            if is_the_released and not has_read(model, declaration) {
+                declaration.waits_for_its_class = false
+                read_function(declaration)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func has_read(
+    model: Model.ClassModel,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        if function.declaration and function.declaration === declaration {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func add_to_its_file(
     model: Model.ClassModel,
     grown: AbstractSyntaxTree.Shapes.SourceFile,
@@ -126,9 +180,8 @@ func check_the_unions_of_a_template(path: String) {
 }
 
 func check_a_union(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-        read_the_template_union(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration
+    read_the_template_union(declaration)
 }
 
 # ../../../documentation/values_and_types.md#a-union-in-a-generic-class
@@ -325,6 +378,7 @@ func note_the_room(
 }
 
 func read_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback not declaration.waits_for_its_class
     state.line = declaration.line
     state.read_function_name = declaration.name
     state.read_function_path = declaration.path
@@ -491,9 +545,8 @@ func reflection_parameter_named(
 }
 
 func check_a_range(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
-    if parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        check_a_written_range(parameter.name, parameter.declared_type)
-    }
+    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    check_a_written_range(parameter.name, parameter.declared_type)
 }
 
 func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Types.NamedType) {

@@ -1,34 +1,26 @@
-# ../../../../documentation/proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+# ../../../../documentation/proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock
 
-var entries = List<Model.FunctionModel>()
-var entry_keys = List<String>()
-var read_from_outside = List<String>()
-var is_open = false
-var walk = Proofs.FixpointLoops.ValueWalk()
+var mentions: Mentions
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
-var own_class: Model.ClassModel
 
 func OwnCopyLife(
     high: HighIntermediaryRepresentation.HighProgram,
     starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
-    starting_class: Model.ClassModel,
+    own_class: Model.ClassModel,
 ) {
     built_by_key = starting_built
-    own_class = starting_class
-    high.built_functions.each(note_a_function)
-    if is_open {
-        own_class.declared_functions.each(enter)
-    }
+    mentions = Mentions(high, own_class)
+    mentions.walk_the_program()
 }
 
 func is_read_after_the_passes(name: String): Boolean {
-    if read_from_outside.contains(name) {
+    if mentions.is_handed_to_c or mentions.read_from_outside.contains(name) {
         return true
     }
     var names = [name]
     var index = 0
-    while index < entries.count {
-        var entry = entries[index]
+    while index < mentions.entries.count {
+        var entry = mentions.entries[index]
         var order = OwnCopyOrder(built_by_key, names)
         if not order.reads_nothing_unwritten(entry) {
             return true
@@ -36,66 +28,4 @@ func is_read_after_the_passes(name: String): Boolean {
         index = index + 1
     }
     return false
-}
-
-func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
-    var found = walk.values_in(built.body)
-    found.each(note_a_value)
-}
-
-func note_a_value(value: Compiler.Value) {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        note_a_call(value.function, value.receiver)
-    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        note_a_call(value.function, value.receiver)
-    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
-        note_a_shape_call(value.member)
-    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        note_a_making(value)
-    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        note_a_read(value)
-    }
-}
-
-func note_a_call(function: Model.FunctionModel, receiver: Compiler.Value?) {
-    var library_members = Symbols.LibraryMembers()
-    if function.owner == "Spite.Call" and function.name == library_members.call_call {
-        is_open = true
-        return
-    }
-    fallback function.owner == own_class.key
-    if not receiver or receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
-        enter(function)
-    }
-}
-
-func note_a_shape_call(member: Model.FunctionModel) {
-    var filled = own_class.function_named(member.name)
-    fallback filled
-    enter(filled)
-}
-
-func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
-    fallback made.value_type.name == own_class.key
-    var defaults = built_by_key["{own_class.key}._attribute_defaults"]
-    if defaults {
-        enter(defaults.function)
-    }
-    fallback made.constructor
-    enter(made.constructor)
-}
-
-func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    fallback read.attribute.owner == own_class.key
-    fallback not read.object or read.object.class != HighIntermediaryRepresentation.Values.ThisRead
-    if not read_from_outside.contains(read.attribute.name) {
-        read_from_outside.append(read.attribute.name)
-    }
-}
-
-func enter(function: Model.FunctionModel) {
-    var key = function.key()
-    fallback not entry_keys.contains(key)
-    entry_keys.append(key)
-    entries.append(function)
 }

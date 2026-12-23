@@ -5,6 +5,7 @@ var program = Program()
 var count = 2
 
 var _most_waits = 1200
+var _most_named = 20
 
 func Lines() {
     console.print("ready")
@@ -24,7 +25,18 @@ func translations(): String {
     var told = log_text()
     var lines = told.split("\n")
     var found = lines.filter(is_a_translation)
-    return found.join(" | ")
+    var named = found.map(up_to_the_first_name)
+    return named.join(" | ")
+}
+
+func up_to_the_first_name(line: String): String {
+    var names = line.split(", ")
+    var first = names[0]
+    crash first.class == String
+    if names.count == 1 {
+        return first
+    }
+    return "{first} and at most {_most_named} with it: {names.count <= _most_named}"
 }
 
 func is_a_translation(line: String): Boolean {

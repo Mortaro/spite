@@ -815,6 +815,10 @@ apart (above). A text that is appended to after it was made moves its bytes to s
 its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes
 when it has one: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
 
+The text of a text is the text itself: a text in a printed list and a text read through a type make no
+copy. So `console.print("a", 1, 2)` starts its line from the one text and appends to it, and a text nobody appends to is
+printed without being copied.
+
 **What a program can observe:** the memory, and `program.live_bytes()`.
 
 ## A short text that never leaves its function lives in the frame
@@ -3245,6 +3249,14 @@ func squares(count: Integer): List<Integer> {
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
 
+### A room that cannot double grows to what is asked
+
+Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
+large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
+growing instead of stopping at a doubling that does not fit (mortaro/spite#1324). A list doubles without asking: its
+`_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its own
+in the heap.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more
@@ -3264,7 +3276,7 @@ func write(value: Integer) {
 }
 ```
 
-A `Note` nobody writes to holds 40 bytes of `Buffer` where it held 88. One written to takes a block of 48 bytes for
+A `Note` nobody writes to holds 40 bytes of `Buffer` where it held 88, and no block for bytes it doesn't have. One written to takes a block of 48 bytes for
 its first bytes at the first append, the room it would have carried.
 
 - **Who keeps the room.** `high_optimization_passes/buffer_rooms` marks a making that is about to be filled
@@ -3280,9 +3292,11 @@ its first bytes at the first append, the room it would have carried.
 - **The mark.** A `Buffer` made without its room has a flag byte set (`Layout.roomless_flag_offset`): beside the marks
   of a text's `Buffer` and of an orphan in the spare bytes of the count's slot, or, when classes take a two-byte word,
   in the first byte a packed `Buffer` leaves free (after its `Boolean`, in the padding of its 32 bytes). Only `_resize_room` reads it, on the way where the storage is still
-  null: a `Buffer` with the mark takes a block of its own (`lowering/intrinsics.spite`, `carries_its_room`). Every
+  null: a `Buffer` with the mark takes a block of its own once it is asked for a byte (`lowering/intrinsics.spite`,
+  `carries_its_room`). Every
   other place finds the room as before, by comparing the storage with the address right after the `Buffer`, which a
-  block of its own never has: freeing (`free_the_storage`), a hand-over to C (the storage or null), copying
+  block of its own never has: freeing (`free_the_storage`), a hand-over to C (the storage, or eight zero bytes in the
+  program's data when there is none, so C reads an empty text and never a null; `lowering/calls.spite`), copying
   (`copy`, `slice`), the count watcher (the tag in front, never the
   size), `--debug-memory`'s report (each block's own size), a text's `Buffer` (always made with its room, never
   marked), the shared empty room and lists in the data (written with their storage, never marked), and
@@ -5250,7 +5264,8 @@ in a buffer's storage, never in an object's slots.
 A loop in which every memory access carries a region, and which makes no call, allocation or other write of memory,
 keeps each region it stores to in a register when all its accesses go through one register written before the loop
 at one offset: the attribute is loaded once before the loop, each read inside is the register, each store writes
-the register (narrowed to the attribute's width when the value might not fit it), and it is stored once at each
+the register (narrowed to the attribute's width when the value might not fit it; a counter every write of which is
+a number of 32 bits fits an `Integer`), and it is stored once at each
 way out of the loop. It applies when the object is known to be there before the loop runs (the register is the
 slot of a singleton made at start, the loop's first block reads through it, or nothing in the loop tests it) and
 every way out leads only from the loop or only stops the program. In a program with threads it applies only to the

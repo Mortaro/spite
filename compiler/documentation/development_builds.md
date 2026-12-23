@@ -95,7 +95,7 @@ code of that moment.
 What fills a reflection object, and a function that calls through a `type`, are functions like all others. They are written
 at the start when the program reaches them and wait otherwise. When a save hands a class to a `type` for the first time,
 every function that calls through that `type` is compiled again. A line or save that asks reflection for something the
-running program never described is compiled in full.
+running program never described brings [what is missing](hot_reload.md#a-line-may-describe-a-class-for-the-first-time) along.
 
 ## The kept build is the started executable
 

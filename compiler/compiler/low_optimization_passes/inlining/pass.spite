@@ -194,13 +194,12 @@ func count_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func count_a_call(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        var known = call_counts[instruction.function]
-        if known.class == Integer {
-            call_counts[instruction.function] = known + 1
-        } else {
-            call_counts[instruction.function] = 1
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var known = call_counts[instruction.function]
+    if known.class == Integer {
+        call_counts[instruction.function] = known + 1
+    } else {
+        call_counts[instruction.function] = 1
     }
 }
 
@@ -890,7 +889,7 @@ func note_the_inlined_frames(
     if not own.is_empty {
         inlined_frames.append(own)
     }
-    call_frames.add_every(inlined_frames, call.frames)
+    call.frames.each(inlined_frames.append)
 }
 
 func ends_the_block(block: LowIntermediaryRepresentation.LowBlock): Boolean {

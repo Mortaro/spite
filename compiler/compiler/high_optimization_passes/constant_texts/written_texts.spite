@@ -493,7 +493,9 @@ func walk_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
 func walk_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     kept(call.receiver)
     call.arguments.each(kept_present)
-    shape_members.append(call.member.name)
+    var names = Model.AccessorNames()
+    var filling_names = names.names_filling(call.member.name, call.shape.key)
+    filling_names.each(shape_members.append)
 }
 
 func check_a_value_function(function: Model.FunctionModel) {
@@ -604,9 +606,8 @@ func gather_a_start(statement: Compiler.Statement, name: String, starts: List<Co
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         gather_the_starts(statement.body, name, starts)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        gather_the_starts(statement, name, starts)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    gather_the_starts(statement, name, starts)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -695,9 +696,8 @@ func gather_an_answer(statement: Compiler.Statement, returned: List<Compiler.Val
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         gather_the_answers(statement.body, returned)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        gather_the_answers(statement, returned)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    gather_the_answers(statement, returned)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -802,9 +802,8 @@ func check_the_inner_holding(statement: Compiler.Statement, name: String) {
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         check_the_holding(statement.body, name)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        check_the_holding(statement, name)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    check_the_holding(statement, name)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

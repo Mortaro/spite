@@ -1,5 +1,6 @@
 var keys = Windows.Ncrypt()
 var kernel = Windows.Kernel32()
+var machine_keys = MachineKeys()
 
 var _room = 4096
 var _commit_and_reserve = 12288
@@ -9,9 +10,28 @@ var _provider_at = 0
 var _state_at = 8
 var _found_at = 16
 var _quiet = 64
+var _may_ask_the_time = 4096
+var _tries = 200
+var _pause: Long = 50
 
 func process_id(): Integer {
     return kernel.current_process_id()
+}
+
+func wait_until_gone(owner: String) {
+    var number: Integer? = owner
+    crash number.class == Integer
+    var tries = 0
+    var process = kernel.open_process(_may_ask_the_time, 0, number)
+    while process != 0 and tries < _tries {
+        kernel.close_handle(process)
+        kernel.sleep(_pause)
+        tries = tries + 1
+        process = kernel.open_process(_may_ask_the_time, 0, number)
+    }
+    if process != 0 {
+        kernel.close_handle(process)
+    }
 }
 
 func keys_of(owner: String): Integer {
@@ -50,7 +70,8 @@ func keys_of(owner: String): Integer {
     keys.free_object(provider)
     var whole: Long = 0
     kernel.free_virtual(scratch, whole, _release)
-    return count
+    var in_the_machine_key_set = machine_keys.count_starting_with(prefix)
+    return count + in_the_machine_key_set
 }
 
 func starts_with(wide: Buffer, length: Integer, prefix: String): Boolean {

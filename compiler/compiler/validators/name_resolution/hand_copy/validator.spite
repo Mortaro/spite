@@ -62,9 +62,8 @@ func assigns_an_attribute(
 }
 
 func note_an_attribute(declared: Compiler.Declaration) {
-    if declared.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        attribute_names.append(declared.name)
-    }
+    fallback declared.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    attribute_names.append(declared.name)
 }
 
 func note_an_assignment(found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -72,15 +71,13 @@ func note_an_assignment(found: AbstractSyntaxTree.Walk.Found.Statement) {
 }
 
 func note_a_statement(statement: Compiler.WrittenStatement?) {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        note_a_target(statement.target)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    note_a_target(statement.target)
 }
 
 func note_a_target(target: Compiler.Expression?) {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        assigns_its_own = assigns_its_own or attribute_names.contains(target.name)
-    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    assigns_its_own = assigns_its_own or attribute_names.contains(target.name)
 }
 
 func answering_operator(

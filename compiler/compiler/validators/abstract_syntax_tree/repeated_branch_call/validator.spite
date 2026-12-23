@@ -18,9 +18,8 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
 func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     function_name = found.function_name
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        check_chain(statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    check_chain(statement)
 }
 
 func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
@@ -128,12 +127,7 @@ func stop_reading() {
 func note_names(expression: Compiler.Expression?) {
     call_names = List<String>()
     read_names(expression)
-    var index = 0
-    while index < call_names.count {
-        var name = call_names[index]
-        branch_names.append(name)
-        index = index + 1
-    }
+    call_names.each(branch_names.append)
 }
 
 func read_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
@@ -244,9 +238,8 @@ func is_a_construction(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
 
 func note_the_receiver(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     var callee = call.callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        note_names(callee.target)
-    }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    note_names(callee.target)
 }
 
 func read_names(expression: Compiler.Expression?) {

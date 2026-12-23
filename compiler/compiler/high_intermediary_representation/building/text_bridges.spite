@@ -14,8 +14,25 @@ func TextBridges(starting_context: Context) {
 
 # ../../../../documentation/values_and_types.md#values-in-text
 func bridge_every_class() {
+    var members = members_of_every_class()
+    context.bridged_classes = context.program.order.count
+    fallback members != context.members_when_bridged
     var keys = context.program.classes.keys
     keys.each(bridge_the_class_keyed)
+    context.members_when_bridged = members_of_every_class()
+}
+
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func members_of_every_class(): Integer {
+    var classes = context.program.classes.values
+    var members = classes.count
+    var index = 0
+    while index < classes.count {
+        var model = classes[index]
+        members = members + model.declared_functions.count + model.declared_attributes.count
+        index = index + 1
+    }
+    return members
 }
 
 func bridge_the_class_keyed(key: String) {

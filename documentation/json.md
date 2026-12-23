@@ -634,7 +634,8 @@ from the new source, since nothing in the bytes says which class they are or wha
 
 Splitting a byte stream into messages, and checking that both ends were built from the same classes, belong to the
 protocol that carries the bytes, not to the bytes: a value's bytes stay bare so that thousands of them can share one
-buffer. A protocol that wants a handshake sends its own version or hash of its messages first.
+buffer. A protocol that wants a handshake sends the [`attributes_fingerprint`](reflection.md#a-second-number-changes-with-the-attributes) of its
+messages first: one number that is the same on both ends as long as the classes hold the same.
 
 ## How fast and how small
 

@@ -1,0 +1,30 @@
+var done = false
+var heard = List<String>()
+
+var _server = Tcp.Server()
+var _port = 47952
+
+func listen(): Boolean {
+    var here: IpAddress = "::1"
+    return _server.listen_at(here, _port)
+}
+
+func serve() {
+    var peer = _server.accept()
+    crash peer
+    var first_line = peer.read_line()
+    crash first_line.class == String
+    heard.append(first_line)
+    var line = peer.read_line()
+    while line.class == String and line != "" {
+        var lowered = line.lower_case
+        if lowered.starts_with("host:") {
+            heard.append(line)
+        }
+        line = peer.read_line()
+    }
+    crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+    peer.close()
+    _server.close()
+    done = true
+}

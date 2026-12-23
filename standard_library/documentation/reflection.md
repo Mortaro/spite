@@ -58,6 +58,7 @@ You write a class's name to get its `Class`, or ask an object: `Pet` or `rex.cla
 | `Pet.is_stateful` | whether one of its functions changes it, or changes a singleton |
 | `Pet.generics` | for a class such as `List<Integer>`, what it was given: `numbers.class.generics["element_type"]` is `Integer` |
 | `Pet.fingerprint` | a `Long` that stands for the class and stays the same as long as its name does. Save or send it in place of the class |
+| `Pet.attributes_fingerprint` | a `Long` that changes when its attributes do, or anything in them. Compare it to know that the other end means [the same thing](../../documentation/reflection.md#a-second-number-changes-with-the-attributes) |
 
 ## What is in it
 

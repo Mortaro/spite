@@ -500,19 +500,17 @@ func note_a_definition(instruction: Compiler.Instruction) {
         }
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        constant_known[instruction.target] = true
-        constant_values[instruction.target] = instruction.number
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    constant_known[instruction.target] = true
+    constant_values[instruction.target] = instruction.number
 }
 
 func narrow_through_a_copy(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var narrowed = instruction.source >= 0 and narrow[instruction.source] == true
-        if not narrowed and narrow[instruction.target] == true {
-            narrow[instruction.target] = false
-            narrowing_changed = true
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    var narrowed = instruction.source >= 0 and narrow[instruction.source] == true
+    if not narrowed and narrow[instruction.target] == true {
+        narrow[instruction.target] = false
+        narrowing_changed = true
     }
 }
 
@@ -599,9 +597,8 @@ func number_the_copies() {
 }
 
 func number_a_copy(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        number_the_copy(instruction.target, instruction.source)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    number_the_copy(instruction.target, instruction.source)
 }
 
 func is_an_alias(target: Integer): Boolean {
@@ -741,16 +738,15 @@ func pass_over(instruction: Compiler.Instruction) {
         touched.each(clear_a_copy)
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var target = instruction.target
-        var source = instruction.source
-        if target >= 0 and source >= 0 and target != source {
-            var key: Long = target
-            key = key * 1048576 + source
-            var number = copy_numbers[key]
-            if number.class == Integer {
-                mark_a_copy(number)
-            }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    var target = instruction.target
+    var source = instruction.source
+    if target >= 0 and source >= 0 and target != source {
+        var key: Long = target
+        key = key * 1048576 + source
+        var number = copy_numbers[key]
+        if number.class == Integer {
+            mark_a_copy(number)
         }
     }
 }
@@ -807,9 +803,8 @@ func pass_over_backwards(instruction: Compiler.Instruction) {
         forget_a_reversal(register)
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        note_a_reversal(instruction.target, instruction.source)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    note_a_reversal(instruction.target, instruction.source)
 }
 
 func note_a_reversal(target: Integer, source: Integer) {

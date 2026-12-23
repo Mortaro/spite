@@ -1,0 +1,38 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var host = Host()
+var visitor = Visitor()
+var frames = 0
+
+var _longest_wait = Duration(20, 'seconds')
+
+# ../../../standard_library/documentation/network.md#a-silent-client
+func ASilentClientEndsATlsRead() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash host.listen(certificate)
+    var text: String = certificate
+    var shared: Tls.Certificate? = text
+    crash shared
+    visitor.trusted = shared
+    var started = clock.elapsed()
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+        var waited = clock.elapsed() - started
+        crash waited < _longest_wait
+    }
+    host.told.each(show)
+    visitor.client.close()
+}
+
+func show(line: String) {
+    console.print(line)
+}

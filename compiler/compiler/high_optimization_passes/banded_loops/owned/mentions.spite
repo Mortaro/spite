@@ -1,0 +1,204 @@
+# ../../../../documentation/proofs.md#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes
+
+var entries = List<Model.FunctionModel>()
+var entry_keys = List<String>()
+var read_from_outside = List<String>()
+var is_handed_to_c = false
+var names = Model.AccessorNames()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var calls = Dictionary<String, List<String>>()
+var reads = Dictionary<String, List<String>>()
+var walked_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
+var walked_values = Dictionary<String, Integer>()
+var own_class: Model.ClassModel
+
+func Mentions(starting_high: HighIntermediaryRepresentation.HighProgram, starting_class: Model.ClassModel) {
+    high = starting_high
+    own_class = starting_class
+}
+
+func walk_the_program() {
+    high.built_functions.each(walk_a_function)
+}
+
+func walk_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback not copies_for_a_band(built.function.name)
+    walked_function = built.function
+    walk_a_block(built.body)
+    var statements = walk.statements_in(built.body)
+    statements.each(note_a_write_through_a_type)
+}
+
+func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    walked_values = Dictionary<String, Integer>()
+    var visiting = HighOptimizationPasses.Rewriting(this)
+    visiting.rewrite_block(block)
+}
+
+func copies_for_a_band(name: String): Boolean {
+    return name.ends_with("$own_copy") or name.ends_with("$own_copy_back")
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        note_a_function_value(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        note_a_shape_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        note_a_making(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        note_a_read(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        note_a_foreign_call(value)
+    }
+    return value
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var library_members = Symbols.LibraryMembers()
+    var function = call.function
+    if function.owner == "Spite.Call" and function.name == library_members.call_call {
+        own_class.declared_functions.each(enter)
+        return
+    }
+    if walks_a_collection(function) {
+        call.arguments.each(expect_a_walked_value)
+    }
+    fallback function.owner == own_class.key
+    if is_this(call.receiver) {
+        note_an_own_call(function)
+    } else {
+        enter(function)
+    }
+}
+
+func walks_a_collection(function: Model.FunctionModel): Boolean {
+    if function.owner.starts_with("Range_of_") {
+        return true
+    }
+    fallback function.owner.starts_with("List_of_") or function.owner.starts_with("Dictionary_of_")
+    var collection = high.model.class_named(function.owner)
+    fallback collection
+    var held_types = collection.bound_types.values
+    return not held_types.any(is_a_function)
+}
+
+func is_a_function(of_type: Model.Type): Boolean {
+    return of_type.kind == 'function' or of_type.members.any(is_a_function)
+}
+
+func expect_a_walked_value(argument: Compiler.Value) {
+    fallback argument.class == HighIntermediaryRepresentation.Values.Function.Value
+    var key = argument.function.key()
+    var expected = walked_values[key]
+    if expected.class == Integer {
+        walked_values[key] = expected + 1
+    } else {
+        walked_values[key] = 1
+    }
+}
+
+func note_a_function_value(taken: HighIntermediaryRepresentation.Values.Function.Value) {
+    var function = taken.function
+    var key = function.key()
+    var expected = walked_values[key]
+    var is_walked = false
+    if expected.class == Integer and expected > 0 {
+        walked_values[key] = expected - 1
+        is_walked = true
+    }
+    fallback function.owner == own_class.key
+    if is_walked and is_this(taken.receiver) {
+        note_an_own_call(function)
+    } else {
+        enter(function)
+    }
+}
+
+func note_an_own_call(function: Model.FunctionModel) {
+    var key = function.key()
+    note(calls, key)
+}
+
+func note_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    var name = call.member.name
+    var read_name = names.read_by(name)
+    note_a_read_from_outside(name)
+    note_a_read_from_outside(read_name)
+    enter_the_one_named(name)
+    var getter_name = names.getter_of(name)
+    enter_the_one_named(getter_name)
+    var answering = names.answered_through(name, call.shape.key)
+    enter_the_one_named(answering)
+}
+
+func note_a_write_through_a_type(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape
+    enter_the_one_named(statement.member)
+    var setter_name = names.setter_of(statement.member)
+    enter_the_one_named(setter_name)
+}
+
+func enter_the_one_named(name: String) {
+    var filling = own_class.function_named(name)
+    fallback filling
+    enter(filling)
+}
+
+func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    fallback made.value_type.name == own_class.key
+    enter_the_one_named("_attribute_defaults")
+    fallback made.constructor
+    enter(made.constructor)
+}
+
+func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    fallback read.attribute.owner == own_class.key
+    if is_this(read.object) {
+        note(reads, read.attribute.name)
+    } else {
+        note_a_read_from_outside(read.attribute.name)
+    }
+}
+
+func note_a_read_from_outside(name: String) {
+    if not read_from_outside.contains(name) {
+        read_from_outside.append(name)
+    }
+}
+
+func note_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    if call.arguments.any(is_an_own_object) {
+        is_handed_to_c = true
+    }
+}
+
+func is_an_own_object(value: Compiler.Value): Boolean {
+    return value.value_type.name == own_class.key
+}
+
+func is_this(value: Compiler.Value?): Boolean {
+    fallback value and walked_function.owner == own_class.key
+    return value.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func note(places: Dictionary<String, List<String>>, name: String) {
+    var walked_key = walked_function.key()
+    var known = places[name]
+    if known.class == List<String> {
+        known.append(walked_key)
+    } else {
+        places[name] = [walked_key]
+    }
+}
+
+func enter(function: Model.FunctionModel) {
+    var key = function.key()
+    fallback not entry_keys.contains(key)
+    entry_keys.append(key)
+    entries.append(function)
+}

@@ -1,0 +1,122 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+var tree = Branch()
+
+var _most_waits = 2400
+var _fewer_than_any_program = 20
+
+func Saved() {
+    grow(tree)
+    var first = greeter.greeting()
+    console.print(first)
+    wait_for_the_server()
+    save_and_say(1, "one")
+    save_and_say(2, "two")
+    save_and_say(3, "three")
+    tree.twigs.each(show_what_is_above)
+}
+
+func show_what_is_above(twig: Branch) {
+    crash twig.above
+    console.print(twig.above.twigs.count)
+}
+
+func grow(branch: Branch) {
+    var twig = Branch()
+    twig.above = branch
+    branch.twigs.append(twig)
+}
+
+func save_and_say(count: Integer, word: String) {
+    write_greeter(word)
+    var answered = wait_for_an_answer(count)
+    var now = greeter.greeting()
+    var studied = studied_in(answered)
+    if count == 1 {
+        console.print(now)
+        return
+    }
+    console.print("{now}, few functions studied: {studied < _fewer_than_any_program}")
+}
+
+func studied_in(answered: String): Integer {
+    var parts = answered.split(" functions studied")
+    if parts.count != 2 {
+        return _most_waits
+    }
+    var words = parts[0].split(" ")
+    crash words.last.class == String
+    var number: Integer? = words.last
+    crash number.class == Integer
+    return number
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_an_answer(count: Integer): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    var answers = answers_in_the_log()
+    while answers.count < count and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        answers = answers_in_the_log()
+        waited = waited + 1
+    }
+    if answers.count < count {
+        return "no answer"
+    }
+    var last = answers[count - 1]
+    crash last
+    return last
+}
+
+func answers_in_the_log(): List<String> {
+    var told = log_text()
+    var lines = told.split("\n")
+    return lines.filter(is_what_a_save_spent)
+}
+
+func is_what_a_save_spent(line: String): Boolean {
+    return line.starts_with("spent ")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/saved.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_greeter(word: String) {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "func greeting(): String \{\n    return \"{word}\"\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("greeter.spite could not be written")
+    }
+}

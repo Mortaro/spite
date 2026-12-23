@@ -451,12 +451,7 @@ func add_the_noted(found: List<String>, noted: List<String>?) {
 
 func add_the_callees(waiting: List<String>, called: List<String>?) {
     fallback called.class == List<String>
-    var index = 0
-    while index < called.count {
-        var callee = called[index]
-        waiting.append(callee)
-        index = index + 1
-    }
+    called.each(waiting.append)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
@@ -615,9 +610,8 @@ func let_go_at_the_end(name: String) {
 
 func note_a_move(value: Compiler.Value?) {
     fallback value
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        moved_locals.append(value.name)
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    moved_locals.append(value.name)
 }
 
 func path_of(function: Model.FunctionModel): String {
@@ -843,7 +837,6 @@ func note_a_singleton_write(slot: String) {
         listed = List<String>()
         singleton_writes[current_key] = listed
     }
-    crash listed.class == List<String>
     if not listed.contains(slot) {
         listed.append(slot)
     }
@@ -856,7 +849,6 @@ func note_an_attribute(noted: Dictionary<String, List<String>>, slot: String) {
         listed = List<String>()
         noted[current_key] = listed
     }
-    crash listed.class == List<String>
     if not listed.contains(slot) {
         listed.append(slot)
     }
@@ -1402,7 +1394,6 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
         listed = List<String>()
         waits_callees[through] = listed
     }
-    crash listed.class == List<String>
     if not listed.contains(key) {
         listed.append(key)
         waits_learned = waits_learned + 1
@@ -1477,7 +1468,6 @@ func note_a_write_through_a_value(parameter: String, place: Integer, slots: List
         by_argument.append(nothing_yet)
     }
     var noted = by_argument[place]
-    crash noted.class == List<String>
     note_the_places(slots)
     var index = 0
     while index < slots.count {

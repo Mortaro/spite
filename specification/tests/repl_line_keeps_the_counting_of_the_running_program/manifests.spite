@@ -1,0 +1,46 @@
+var program = Program()
+
+func compared(prefix: String): String {
+    var started = lowered_in("build_host", prefix)
+    var running = lowered_in("reload_host", prefix)
+    var same = 0
+    var index = 0
+    while index < started.count {
+        var line = started[index]
+        if running.contains(line) {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    var some = started.count > 0
+    return "{prefix} written: {some}, all as at the start: {same == started.count}"
+}
+
+func lowered_in(extension: String, prefix: String): List<String> {
+    var text = text_beside(extension)
+    var lines = text.split("\n")
+    var found = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split("\t")
+        if parts.count > 2 and parts[0] == "lowered" and line.starts_with("lowered\t{prefix}") {
+            found.append(line)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func text_beside(extension: String): String {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.{extension}"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}

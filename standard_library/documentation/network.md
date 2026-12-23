@@ -113,6 +113,7 @@ still fill your memory with that. If you expect short lines from strangers, use 
 
 Anybody can connect and then say nothing. `client.idle_limit = Duration(5, 'seconds')` ends that wait: the read answers `null`, the write `false`, and the connection
 is `closed`, as if the other side had left. It starts at `null`, which waits for ever.
+A `Tls.Connection` has it too, and one set on a `Tcp.Client` holds for each `connect`.
 
 A read ends when nothing has come for that long. A line that comes a letter at a time ends too: after its first bytes it has `idle_limit` and one millisecond for each
 byte. A write ends when the other side has taken nothing for that long. Set it on every connection a stranger can open, and leave it `null` for one that may rightly
@@ -300,6 +301,6 @@ a certificate: true with the key: false
 
 The private key must be in a block called `PRIVATE KEY`. One called `RSA PRIVATE KEY` or `EC PRIVATE KEY` isn't read.
 
-On Windows the key is kept in the key store of the user the program runs as, and nobody else on the computer can read it. A program that runs while nobody is signed in,
-over ssh or as a service, can use it too. The key leaves the store when the certificate is let go of. If a program is ended before that, the next certificate any
-program of that user makes removes the keys it left.
+On Windows the key is kept in the key store of the user the program runs as. That store refuses it while nobody is signed in, such as in a program started over ssh or as a
+service. Then it goes into the store of the computer, where only that user and the computer's administrators can read it. It can't be exported from either. The key leaves the
+store when the certificate is let go of. If a program is ended before that, the next certificate the same user makes removes the key it left.

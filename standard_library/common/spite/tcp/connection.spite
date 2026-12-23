@@ -23,6 +23,8 @@ var _limited_to = 0
 var _longest_wait: Long = 2147483647
 var _piece_within_a_limit = 16384
 var _lines_taken = 0
+var _answer_begun: Duration? = null
+var _ran_out_of_time = false
 
 func read_line(): String? {
     return _read_line_within(_longest_line)
@@ -301,8 +303,30 @@ func _receive_text(room: Buffer) {
         var more = _text_of(room, received)
         pending = "{pending}{more}"
         _received_bytes = _received_bytes + received
+        _end_if_too_slow()
     } else {
         closed = true
+    }
+}
+
+func _time_the_answer() {
+    _answer_begun = _clock.elapsed()
+    _received_bytes = pending.length
+    _ran_out_of_time = false
+}
+
+func _end_the_answer() {
+    _answer_begun = null
+}
+
+func _end_if_too_slow() {
+    var limit = idle_limit
+    var begun = _answer_begun
+    fallback limit and begun
+    var taken = _clock.elapsed() - begun
+    if _is_too_slow(taken, limit, _received_bytes) {
+        closed = true
+        _ran_out_of_time = true
     }
 }
 
@@ -331,9 +355,7 @@ func _read_exactly(count: Integer): Buffer? {
 func _piece_after(held: Integer, whole: Integer): Buffer {
     var most = held.clamp(_smallest_room, _largest_room)
     var wanted = most.minimum(whole - held)
-    var piece = _chunk(true, wanted)
-    _received_bytes = _received_bytes + piece.filled_bytes
-    return piece
+    return _chunk(true, wanted)
 }
 
 func _joined(bytes: Buffer, piece: Buffer, whole: Integer): Buffer {
@@ -393,8 +415,13 @@ func _chunk(blocking: Boolean, limit: Integer): Buffer {
         received = _receive_into(room, limit)
         if received <= 0 {
             closed = true
+            if received < 0 and idle_limit {
+                _ran_out_of_time = true
+            }
             return room
         }
+        _received_bytes = _received_bytes + received
+        _end_if_too_slow()
     } else {
         received = _receive_now(room, limit)
         if received < 0 {

@@ -18,9 +18,8 @@ func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 
 func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        fix_if(found, statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    fix_if(found, statement)
 }
 
 func fix_if(found: AbstractSyntaxTree.Walk.Found.Statement, guard: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
@@ -30,9 +29,8 @@ func fix_if(found: AbstractSyntaxTree.Walk.Found.Statement, guard: AbstractSynta
     fallback not walk.waits(found)
     crash guard.then_branch
     var only = guard.then_branch.statements[0]
-    if only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-        fix_return(found, guard, only)
-    }
+    fallback only.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    fix_return(found, guard, only)
 }
 
 func fix_return(
@@ -105,9 +103,8 @@ func hoist_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     crash statement.else_branch
     var inner = statement.else_branch.statements[0]
-    if inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        hoist_the_guard(found, statement, inner)
-    }
+    fallback inner.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    hoist_the_guard(found, statement, inner)
 }
 
 func hoist_the_guard(

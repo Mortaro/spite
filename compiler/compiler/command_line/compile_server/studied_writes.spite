@@ -4,6 +4,8 @@ var before = Dictionary<String, List<String>>()
 var assignments: HighIntermediaryRepresentation.Assignments
 var rebuilt: List<HighIntermediaryRepresentation.HighFunction>
 
+var _any_value = "$value"
+
 # ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func StudiedWrites(
     kept: HighIntermediaryRepresentation.Assignments,
@@ -20,33 +22,56 @@ func StudiedWrites(
         }
         index = index + 1
     }
+    before[_any_value] = written_by(_any_value)
 }
 
 # ../../../documentation/hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save
-func grown(taken_before: Integer, added_attribute_names: List<String>): String {
+func grown(added_attribute_names: List<String>, kept: KeptCycles): String {
     if not assignments.drops_gone_wide.is_empty {
         var gone = assignments.drops_gone_wide.join(", ")
         return "the drop of {gone} may now run outside the functions that make its objects, which a proof may rest on"
     }
-    if assignments.taken_as_values.count > taken_before {
-        var taken = assignments.taken_as_values[taken_before]
-        return "{taken} is now taken as a function value"
+    var newly_written = first_newly_written(_any_value, added_attribute_names, kept)
+    if not newly_written.is_empty {
+        return "a function that is now a function value may write {newly_written}"
     }
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
         var key = built.function.key()
-        var written_before = before[key]
-        if written_before.class == List<String> and not written_before.contains("*") {
-            var written_after = written_by(key)
-            var written_index = 0
-            while written_index < written_after.count {
-                var written = written_after[written_index]
-                if not written_before.contains(written) and not added_attribute_names.contains(written) {
-                    return "{key} may now write {written}"
-                }
-                written_index = written_index + 1
-            }
+        var written = first_newly_written(key, added_attribute_names, kept)
+        if not written.is_empty {
+            return "{key} may now write {written}"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func first_newly_written(key: String, added_attribute_names: List<String>, kept: KeptCycles): String {
+    var written_before = before[key]
+    fallback written_before.class == List<String> and not written_before.contains("*")
+    var written_after = written_by(key)
+    var index = 0
+    while index < written_after.count {
+        var written = written_after[index]
+        var is_known = written_before.contains(written) or added_attribute_names.contains(written)
+        if not is_known and not kept.is_of_a_new_class(written) {
+            return written
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func first_started(waits: HighIntermediaryRepresentation.Waits, taken_before: Integer): String {
+    var index = taken_before
+    while index < assignments.taken_as_values.count {
+        var taken = assignments.taken_as_values[index]
+        if waits.is_reached_from_started_work(taken) {
+            return "started work may now call {taken}, a function value the running program never had"
         }
         index = index + 1
     }

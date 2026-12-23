@@ -498,10 +498,9 @@ func walk_a_proven_read(value: Compiler.Value?) {
 }
 
 func walk_a_got(value: Compiler.Value?) {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        walk_a_value(value.receiver)
-        value.arguments.each(walk_a_present)
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    walk_a_value(value.receiver)
+    value.arguments.each(walk_a_present)
 }
 
 func walk_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
@@ -688,11 +687,10 @@ func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
     if not read_from.is_empty {
         keep_out_of_columns(read_from)
     }
-    if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
-        var held_from = made_locals[receiver.name]
-        if held_from.class == String and elements.contains(held_from) {
-            keep_out_of_columns(held_from)
-        }
+    fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    var held_from = made_locals[receiver.name]
+    if held_from.class == String and elements.contains(held_from) {
+        keep_out_of_columns(held_from)
     }
 }
 

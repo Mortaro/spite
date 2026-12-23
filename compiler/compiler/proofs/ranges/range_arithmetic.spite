@@ -1,0 +1,204 @@
+var limit: Long = 4611686018427387904
+
+func divided_by_anything(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: NumberRange,
+): NumberRange? {
+    var low_size = magnitude(left.lowest)
+    var high_size = magnitude(left.highest)
+    var size = larger(low_size, high_size)
+    var zero: Long = 0
+    if operator == 'divide' {
+        return NumberRange(zero - size, size)
+    }
+    if operator == 'remainder' {
+        var low = smaller(left.lowest, zero)
+        var high = larger(left.highest, zero)
+        return NumberRange(low, high)
+    }
+    return null
+}
+
+# ../../../documentation/proofs.md#a-number-that-may-not-fit-is-narrowed
+func remainder_of_anything(right: NumberRange): NumberRange? {
+    var low_size = magnitude(right.lowest)
+    var high_size = magnitude(right.highest)
+    var size = larger(low_size, high_size)
+    fallback size > 0
+    var zero: Long = 0
+    var below = size - 1
+    return NumberRange(zero - below, below)
+}
+
+func combined(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: NumberRange,
+    right: NumberRange,
+): NumberRange? {
+    switch operator {
+        'add': return within_the_limit(left.lowest + right.lowest, left.highest + right.highest)
+        'subtract': return within_the_limit(left.lowest - right.highest, left.highest - right.lowest)
+        'multiply': return multiplied(left, right)
+        'divide': return divided(left, right)
+        'remainder': return remainder_of(left, right)
+        'equal': return null
+        'not_equal': return null
+        'less': return null
+        'less_or_equal': return null
+        'greater': return null
+        'greater_or_equal': return null
+        'and': return null
+        'or': return null
+    }
+}
+
+func is_within_the_limit(found: NumberRange): Boolean {
+    var zero_point: Long = 0
+    var negative_limit: Long = zero_point - limit
+    return found.lowest > negative_limit and found.highest < limit
+}
+
+func within_the_limit(low: Long, high: Long): NumberRange? {
+    var zero_point: Long = 0
+    var negative_limit: Long = zero_point - limit
+    var is_within = low > negative_limit and high < limit
+    fallback is_within
+    return NumberRange(low, high)
+}
+
+func multiplied(left: NumberRange, right: NumberRange): NumberRange? {
+    var products = List<Long>()
+    var fit = product_into(left.lowest, right.lowest, products)
+    fit = fit and product_into(left.lowest, right.highest, products)
+    fit = fit and product_into(left.highest, right.lowest, products)
+    fit = fit and product_into(left.highest, right.highest, products)
+    fallback fit
+    var zero: Long = 0
+    var low: Long = limit
+    var high: Long = zero - limit
+    var index = 0
+    while index < products.count {
+        var product = products[index]
+        low = smaller(low, product)
+        high = larger(high, product)
+        index = index + 1
+    }
+    return within_the_limit(low, high)
+}
+
+func product_into(first: Long, second: Long, products: List<Long>): Boolean {
+    if first == 0 or second == 0 {
+        products.append(0)
+        return true
+    }
+    var first_size = magnitude(first)
+    var second_size = magnitude(second)
+    var room: Long = limit / second_size
+    fallback first_size < room
+    products.append(first * second)
+    return true
+}
+
+func divided(left: NumberRange, right: NumberRange): NumberRange? {
+    if not right.holds_one_value or right.lowest == 0 {
+        return divided_by_anything('divide', left)
+    }
+    var first: Long = left.lowest / right.lowest
+    var second: Long = left.highest / right.lowest
+    var low = smaller(first, second)
+    var high = larger(first, second)
+    return NumberRange(low, high)
+}
+
+func remainder_of(left: NumberRange, right: NumberRange): NumberRange? {
+    var low_size = magnitude(right.lowest)
+    var high_size = magnitude(right.highest)
+    var divisor_size = larger(low_size, high_size)
+    if divisor_size == 0 {
+        return divided_by_anything('remainder', left)
+    }
+    var zero: Long = 0
+    var room: Long = divisor_size - 1
+    var low = larger(left.lowest, zero - room)
+    var high = smaller(left.highest, room)
+    low = smaller(low, zero)
+    high = larger(high, zero)
+    if left.lowest >= 0 {
+        low = zero
+    }
+    if left.highest <= 0 {
+        high = zero
+    }
+    return NumberRange(low, high)
+}
+
+func halved(number: Long, times: Long): Long {
+    var answer = number
+    var done: Long = 0
+    while done < times and answer > 0 {
+        answer = answer / 2
+        done = done + 1
+    }
+    return answer
+}
+
+func room_of(bits: Long): NumberRange? {
+    var room: Long = 1
+    var done: Long = 0
+    while done < bits {
+        fallback room < limit
+        room = room * 2
+        done = done + 1
+    }
+    return within_the_limit(0, room - 1)
+}
+
+# ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
+func absolute_of(found: NumberRange): NumberRange {
+    var low_size = magnitude(found.lowest)
+    var high_size = magnitude(found.highest)
+    var high = larger(low_size, high_size)
+    var zero: Long = 0
+    var low = zero
+    if found.lowest >= 0 {
+        low = found.lowest
+    }
+    if found.highest <= 0 {
+        low = high_size
+    }
+    return NumberRange(low, high)
+}
+
+func smallest_of(first: NumberRange, second: NumberRange): NumberRange {
+    var low = smaller(first.lowest, second.lowest)
+    var high = smaller(first.highest, second.highest)
+    return NumberRange(low, high)
+}
+
+func largest_of(first: NumberRange, second: NumberRange): NumberRange {
+    var low = larger(first.lowest, second.lowest)
+    var high = larger(first.highest, second.highest)
+    return NumberRange(low, high)
+}
+
+func magnitude(number: Long): Long {
+    if number < 0 {
+        var zero: Long = 0
+        return zero - number
+    }
+    return number
+}
+
+func smaller(first: Long, second: Long): Long {
+    if first < second {
+        return first
+    }
+    return second
+}
+
+func larger(first: Long, second: Long): Long {
+    if first > second {
+        return first
+    }
+    return second
+}

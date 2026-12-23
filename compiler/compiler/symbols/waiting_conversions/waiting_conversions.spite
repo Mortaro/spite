@@ -1,0 +1,221 @@
+# ../../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+
+var scalars = Model.Scalars()
+
+var holds = true
+var held = List<Held>()
+var released = List<Held>()
+var has_unread = false
+var made_without_a_file = ["Class", "Enum", "EnumValue", "Function", "Null", "Type", "Union"]
+var class_lists = [
+    "argument_count"
+    "call_declarations"
+    "classes"
+    "function_waits"
+    "functions"
+    "has_function"
+    "instances"
+    "nested_classes"
+]
+
+var _class_file = "Spite.Class"
+
+func hold_back(
+    table: SymbolTable,
+    class_file: Mapping.ClassFile,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+): List<AbstractSyntaxTree.Tokens.Token> {
+    var left = tokens
+    var library = Mapping.LibraryFile()
+    if class_file.namespace == _class_file and not library.holds(class_file.path) {
+        release_all(table)
+    }
+    var may_wait = holds and not table.typed_texts.contains(class_file.path)
+    if not may_wait or tree.declarations.any(is_a_generic) {
+        return left
+    }
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        var awaited = classes_awaited(table, class_file, declaration)
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not awaited.is_empty {
+            var end = line_after(declaration.line, tree.declarations)
+            var own = tokens_between(tokens, declaration.line, end)
+            var waiting = Held(class_file, declaration, own, awaited)
+            held.append(waiting)
+            declaration.waits_for_its_class = true
+            left = tokens_outside(left, declaration.line, end)
+            note_each_mention(table, own, class_file.namespace)
+        }
+        index = index + 1
+    }
+    return left
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func note_each_mention(table: SymbolTable, tokens: List<AbstractSyntaxTree.Tokens.Token>, from_namespace: String) {
+    fallback table.judges_the_loads
+    var index = 0
+    while index < tokens.count {
+        if tokens[index].kind == 'class_name' {
+            var written = table.written_name_at(tokens, index)
+            table.note_a_mention(written, from_namespace)
+            index = index + table.token_count(written)
+        } else {
+            index = index + 1
+        }
+    }
+    table.scan_the_waiting()
+}
+
+func is_a_generic(declaration: Compiler.Declaration): Boolean {
+    return declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
+}
+
+func classes_awaited(
+    table: SymbolTable,
+    class_file: Mapping.ClassFile,
+    declaration: Compiler.Declaration,
+): List<String> {
+    var nothing_awaited = List<String>()
+    if declaration.class != AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        return nothing_awaited
+    }
+    if not declaration.is_a_conversion() {
+        return nothing_awaited
+    }
+    crash declaration.parameters[0]
+    var taken = declaration.parameters[0].declared_type
+    if taken.class != AbstractSyntaxTree.Shapes.Types.NamedType {
+        return nothing_awaited
+    }
+    var written = taken.path.join(".")
+    if made_without_a_file.contains(written) or scalars.is_a_scalar(written) {
+        return nothing_awaited
+    }
+    var awaited = List<String>()
+    var files = table.class_files_of(written, class_file.namespace)
+    var index = 0
+    while index < files.count {
+        var file = files[index]
+        if table.files[file.path] {
+            return nothing_awaited
+        }
+        awaited.append(file.path)
+        index = index + 1
+    }
+    return awaited
+}
+
+func line_after(line: Integer, siblings: List<Compiler.Declaration>): Integer {
+    var after = 0
+    var index = 0
+    while index < siblings.count {
+        var sibling = siblings[index]
+        if sibling.line > line and (after == 0 or sibling.line < after) {
+            after = sibling.line
+        }
+        index = index + 1
+    }
+    return after
+}
+
+func is_between(token: AbstractSyntaxTree.Tokens.Token, start: Integer, end: Integer): Boolean {
+    return token.line >= start and (end == 0 or token.line < end)
+}
+
+func tokens_between(
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    start: Integer,
+    end: Integer,
+): List<AbstractSyntaxTree.Tokens.Token> {
+    var found = List<AbstractSyntaxTree.Tokens.Token>()
+    var index = 0
+    while index < tokens.count {
+        var token = tokens[index]
+        if is_between(token, start, end) {
+            found.append(token)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func tokens_outside(
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    start: Integer,
+    end: Integer,
+): List<AbstractSyntaxTree.Tokens.Token> {
+    var found = List<AbstractSyntaxTree.Tokens.Token>()
+    var index = 0
+    while index < tokens.count {
+        var token = tokens[index]
+        if not is_between(token, start, end) {
+            found.append(token)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func release_for(table: SymbolTable, path: String) {
+    fallback not held.is_empty
+    var still_held = List<Held>()
+    var ready = List<Held>()
+    var index = 0
+    while index < held.count {
+        var waiting = held[index]
+        if waiting.awaited.contains(path) {
+            ready.append(waiting)
+        } else {
+            still_held.append(waiting)
+        }
+        index = index + 1
+    }
+    held = still_held
+    release_each(table, ready)
+}
+
+func note_a_member(table: SymbolTable, name: String, from_namespace: String) {
+    fallback holds and from_namespace != _class_file and class_lists.contains(name)
+    release_all(table)
+}
+
+func release_all(table: SymbolTable) {
+    holds = false
+    var ready = held
+    held = List<Held>()
+    release_each(table, ready)
+}
+
+func release_each(table: SymbolTable, ready: List<Held>) {
+    var index = 0
+    while index < ready.count {
+        var waiting = ready[index]
+        release(table, waiting)
+        index = index + 1
+    }
+}
+
+func release(table: SymbolTable, waiting: Held) {
+    waiting.declaration.waits_for_its_class = false
+    released.append(waiting)
+    has_unread = true
+    var reading = MentionReading(waiting.tokens, waiting.class_file.namespace)
+    table.readings.append(reading)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func still_waits(path: String, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var key = declaration.declared_key()
+    var index = 0
+    while index < held.count {
+        var waiting = held[index]
+        if waiting.is_written_as(path, key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

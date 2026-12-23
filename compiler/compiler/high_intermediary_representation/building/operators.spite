@@ -425,9 +425,9 @@ func decided_comparison(
     left: Compiler.Value,
     right: Compiler.Value,
 ): Compiler.Value? {
-    var asks_left = binary.left.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    var asks_right = binary.right.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    fallback asks_left or asks_right
+    var is_left_written = binary.left.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    var is_right_written = binary.right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback not is_left_written or not is_right_written
     if left.class == HighIntermediaryRepresentation.Values.WholeNumber {
         return decided_with_a_left(operator, left, right)
     }
@@ -471,10 +471,9 @@ func show_the_operation(answered: Compiler.Value, shown: String) {
     if answered.class == HighIntermediaryRepresentation.Values.ShapeCall {
         answered.shown = shown
     }
-    if answered.class == HighIntermediaryRepresentation.Values.Negation {
-        crash answered.negated
-        show_the_operation(answered.negated, shown)
-    }
+    fallback answered.class == HighIntermediaryRepresentation.Values.Negation
+    crash answered.negated
+    show_the_operation(answered.negated, shown)
 }
 
 func judge_a_division(
@@ -669,11 +668,10 @@ func converted_type_of(bound: Model.Type): Model.Type {
         return nothing
     }
     var model = context.class_of(bound)
-    var conversion = model.read_conversion
-    if not conversion {
+    if not model.read_conversion {
         return nothing
     }
-    var source = conversion.parameters[0]
+    var source = model.read_conversion.parameters[0]
     crash source
     return source.parameter_type
 }

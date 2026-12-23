@@ -219,9 +219,8 @@ func follow_the_fields(instruction: Compiler.Instruction, known: Dictionary<Inte
         move_the_count(instruction.object, known, 1)
         return
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        forget_the_released(instruction, known)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    forget_the_released(instruction, known)
 }
 
 func forget_the_released(call: LowIntermediaryRepresentation.Instructions.Call, known: Dictionary<Integer, Long>) {
@@ -447,7 +446,7 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         var size = facts.allocation_sizes[root]
         crash size.class == Integer
         var room = room_of(allocate, size)
-        add_each(placed, room)
+        room.each(placed.append)
         mark_inside(allocate.target, mode)
         return false
     }
@@ -475,7 +474,7 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
             var fitted: Integer? = size
             crash fitted.class == Integer
             var room = room_of(allocate, fitted)
-            add_each(placed, room)
+            room.each(placed.append)
             var in_the_frame = LowIntermediaryRepresentation.Instructions.Constant(flag, 2)
             placed.append(in_the_frame)
             return false
@@ -509,7 +508,7 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
     placed.append(test)
     finish_the_segment()
     var whole_room = room_of(allocate, block_size)
-    add_each(framed.instructions, whole_room)
+    whole_room.each(framed.instructions.append)
     var framed_flag = LowIntermediaryRepresentation.Instructions.Constant(flag, 2)
     framed.instructions.append(framed_flag)
     var framed_onward = LowIntermediaryRepresentation.Instructions.Jump(continuing_index)
@@ -565,15 +564,6 @@ func room_of(allocate: LowIntermediaryRepresentation.Instructions.Allocate, size
     )
     made.append(tagged)
     return made
-}
-
-func add_each(into: List<Compiler.Instruction>, added: List<Compiler.Instruction>) {
-    var index = 0
-    while index < added.count {
-        var instruction = added[index]
-        into.append(instruction)
-        index = index + 1
-    }
 }
 
 func text_flag_of(register: Integer): Integer {

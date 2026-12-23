@@ -536,12 +536,11 @@ func answers_null(converted: Compiler.Value): Boolean {
 
 func narrow_a_present_assignment(value: Compiler.Value, held: Model.Type, path: String) {
     fallback held.is_nullable
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        crash value.converted
-        if not value.converted.value_type.is_nullable and not answers_null(value.converted) {
-            var present = held.present()
-            state.context.scope.narrow(path, present)
-        }
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion
+    crash value.converted
+    if not value.converted.value_type.is_nullable and not answers_null(value.converted) {
+        var present = held.present()
+        state.context.scope.narrow(path, present)
     }
 }
 

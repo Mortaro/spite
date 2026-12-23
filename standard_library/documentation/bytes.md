@@ -45,7 +45,7 @@ There is no `List<Byte>`: a `Buffer` is that. Memory from a C library becomes on
 | `bytes.read_as_string()` | all of it as a text, or `null` if it isn't valid UTF-8 text |
 | `bytes.read_string_at(8, 3)` | the text in the 3 bytes from place 8 on, or `null` unless every byte is there and they are valid UTF-8 text |
 | `bytes.read_buffer_at(8, 3)` | these bytes as a new buffer, or `null` unless every byte is there, also for a number below 0 |
-| `bytes.slice(8)` | everything from place 8 on, as a new buffer. **Stops the program** if the place is behind the end |
+| `bytes.slice(8)` | everything from place 8 on, as a new buffer. It is empty at the end, and `null` if there is no such place |
 | `bytes == other` | whether both hold the same bytes |
 
 `bytes.reserved_bytes` is how many fit before it has to grow. It is only there to look at.

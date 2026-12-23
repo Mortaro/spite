@@ -236,14 +236,13 @@ func note_a_read(value: Compiler.Expression?, line: Integer, name: String) {
 func note_a_setter_run(target: Compiler.Expression?, line: Integer, name: String) {
     fallback reading.is_empty
     fallback target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var setter = own_setter_of(target.name)
-        fallback setter and not setter.result
-        followed = List<String>()
-        if reaches(setter, name) or reads_the_storage(setter, name) {
-            reading = "line {line} runs '{setter.name}', which uses it, before it has one"
-            reading_path = setter.path
-        }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var setter = own_setter_of(target.name)
+    fallback setter and not setter.result
+    followed = List<String>()
+    if reaches(setter, name) or reads_the_storage(setter, name) {
+        reading = "line {line} runs '{setter.name}', which uses it, before it has one"
+        reading_path = setter.path
     }
 }
 
