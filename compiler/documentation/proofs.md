@@ -73,6 +73,16 @@ representation stage before the build), leaving out `present_values`, since "eve
 every function is built ([A failure stops its own check](architecture.md#a-failure-stops-its-own-check)). The rules of
 the syntax tree that need the built program run as the proof `proofs/rules_after_building`, right after the walk.
 
+## What no way reaches in a copy
+
+- **Proves**: in a copy made for the types a call hands on, the statements after an `if` never run when both of its
+  ways leave. In `fetched(animal: Animal, checks_first: Boolean)`, the copy for `Cat` stops at `crash animal.class ==
+  Dog` on one way and returns on the other, so its `animal.fetch()` isn't built, though `Cat` has no `fetch`.
+- **Buys**: a proof that holds on every way of the function as written also serves in each copy.
+- **Falls back**: only a copy folds; in the function as written, code nobody reaches stays an error.
+- **Lives in**: `high_intermediary_representation/building/ifs.spite` (`fold_what_no_way_reaches`).
+- **Tested by**: `tests/a_proof_made_on_every_way_holds_after_the_if`.
+
 ## Presence and control flow
 
 ### Narrowing a `T?`
@@ -3017,7 +3027,8 @@ object's fill gives.
   back reference it is looked up in the table when every copy is made, and it is `null` when its object was not
   copied, where a back reference stays on the original. A `copy()` makes a new place for the copy where the original's
   place belongs to the original (its `_owner` is the object being copied, tested when the copy is made), and shares a
-  place that belongs to another object. A `copy()` of a place itself is an empty place of the same owner.
+  place that belongs to another object. An attribute whose place takes owners of another class, such as a
+  `TreeNode<Part>` in a `Marker`, can only point at somebody else's and is shared without the test. A `copy()` of a place itself is an empty place of the same owner.
 - **Buys**: a deep copy of a branch makes only the branch, and two objects never share one place in a tree.
 - **Falls back**: an attribute the question doesn't name is copied as any other.
 - **Missing**: a class of a program with the same shape, an object made for the one that holds it, is not recognised.

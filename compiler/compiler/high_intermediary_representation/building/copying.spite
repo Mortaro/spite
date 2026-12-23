@@ -78,7 +78,7 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
             watch_the_copy_anew(copied, attribute, read)
         } else if part == 'listeners' {
             start_unheard(copied, attribute)
-        } else if part == 'place' and not is_deep {
+        } else if part == 'place' and not is_deep and may_own_the_place(own_type, attribute) {
             take_its_own_place(copied, attribute, read)
         } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
@@ -150,6 +150,20 @@ func place_made_for(owner: Compiler.Value, place_type: Model.Type): Compiler.Val
     var arguments = List<Compiler.Value>()
     arguments.append(fitted)
     return HighIntermediaryRepresentation.Values.MakeObject(place_type, constructor, arguments, "", false)
+}
+
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func may_own_the_place(own_type: Model.Type, attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type.present()
+    var place = context.class_of(held)
+    var owner_type = place.bound_types["$tree_type"]
+    fallback owner_type
+    var wanted = owner_type.present()
+    if values.is_the_same_type(own_type, wanted) {
+        return true
+    }
+    var typed_copies = TypedCopies(context, values)
+    return typed_copies.fits_as_a_copy(own_type, wanted)
 }
 
 # ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
