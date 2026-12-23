@@ -113,10 +113,18 @@ func pieces_after(name: String, value: Compiler.Value): List<Compiler.Value> {
         next = sum.receiver
         sum = sum_in(next)
     }
+    if is_an_empty_text(next) {
+        next = pieces.remove_last()
+    }
     fallback next and next.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback next.name == name and is_plain_text(next.value_type)
     pieces.reverse()
     return pieces
+}
+
+func is_an_empty_text(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return value.text.is_empty
 }
 
 func sum_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {

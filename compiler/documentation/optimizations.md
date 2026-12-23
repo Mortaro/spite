@@ -786,6 +786,7 @@ number of times), and the bytes are copied in. When something else holds the tex
 twice its length as room, and the name is given the copy, so what the other holder sees never changes. The test and
 the copy are `String._ready_to_grow$made`, which the high pass `high_optimization_passes/appended_texts` writes itself (D1735). The
 pass runs in every build, after the constant texts are settled, so every proof before it reads the plain assignment.
+A template that opens with a hole [starts from an empty text](architecture.md#a-join-is-read-from-its-shape); the pass looks past it.
 
 ```
 func words(count: Integer): String {
