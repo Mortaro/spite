@@ -733,7 +733,10 @@ but 'count_' needs it to return Boolean (to add up a numeric member use 'sum_sta
 **A `while` that only does what a template does becomes the template**: a
 counter walking a list from `0` to its `count`, doing nothing with each element but what one template does
 with one of its members, or what `each`, `filter`, `count`, `sum_by`, `find`, `any` or `all` does with a
-function passed the element, on a list of anything, numbers and text included. Loops that need the index, pass
+function passed the element, on a list of anything, numbers and text included. That function may be another list's
+`append`: a loop that adds every element to a list you already hold is `added.each(kept.append)`. The list walked is
+one you call by its own name; one reached through another object, `block.statements`, keeps its `while`, since a
+function called inside might put another list there. Loops that need the index, pass
 more than the element, stop early for another reason, or walk state keep their `while`. A function that needs more than the element
 (`print_statement(statement, depth)`) keeps its `while`, and so does a `while` that collects what a function answers for
 each element, since no form collects one. The compiler writes the template's line in place of the loop, removes the
