@@ -477,7 +477,7 @@ its read is the error everywhere.
   (natural), `logarithm_base_2`, `logarithm_base_10`, `floor`, `ceiling`, `rounded`, `truncated`,
   `absolute`, `minimum(other)`, `maximum(other)`, `clamp(low, high)`, `is_finite`, `is_infinite`,
   `is_not_a_number`, and on a `Float` `distance_to(other)` (closeness is `a.distance_to(b) < tolerance`, no
-  `is_near`), `linear_interpolate(target, amount)` and `sign()`; on a whole number `absolute`, `minimum`, `maximum`,
+  `is_near`), `linear_interpolate(target, amount)` and `sign`; on a whole number `absolute`, `minimum`, `maximum`,
   `clamp`, and `divided_rounding_up(by)` on an `Integer`. Angles are `Radians` and `Degrees` (one `Float`,
   `amount`; each converts to the other, so either is taken where the other is wanted): `sine`, `cosine` and
   `tangent` are the angle's and a `Double`'s, never a `Float`'s (`var angle = Radians(value)`, then
@@ -1508,7 +1508,7 @@ address (IPv4 first), its text (`String(from:)`) is written as RFC 5952 does, `=
 takes text, so a program writes the literal (`var read: IpAddress = "127.0.0.1"`) or narrows a read `IpAddress?` and passes the `IpAddress`.
 Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a conversion,
 `var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters, and
-`runes()` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case`,
+`runes` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case`,
 `camel_case` and `pascal_case` respell a text's words (`"total_count".camel_case` is `totalCount`, `.pascal_case`
 `TotalCount`, `"TotalCount".snake_case` `total_count`); words end at `_`, `-`, `.` and spaces (dropped, so `"_kit"`
 is `kit`), before a capital after a small letter or digit, and before the last capital of a run a small letter follows
@@ -1544,7 +1544,7 @@ made with `Buffer()` (how much room it keeps is the compiler's; memory a foreign
 declared with it, never a `Buffer` sized by hand, see [foreign_libraries.md](../../documentation/foreign_libraries.md#rooms)),
 a byte order named in every number of two bytes or more (`_little_endian` or `_big_endian` after the number, like
 `read_integer_big_endian_at(position)`; `byte` and `tiny` have none),
-no reading or writing position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`; `slice(start)` is the bytes from `start` on, so a value inside a message reads from where it starts
+no reading or writing position: every read is `read_<number>_at(position): <number>?` and a walk keeps its own `var at = 0`; `slice(start)` is the bytes from `start` on, `null` for a start outside them (`fallback rest.class == Buffer` first), so a value inside a message reads from where it starts
 (`tiny`, `short`, `unsigned_short`, `integer`, `unsigned_integer`, `long`,
 `unsigned_long`, `float`, `double`, each with its order; one byte is `buffer[position]`), `append_<number>(value)`,
 `write_<number>_at(position, value)` (halts outside), `read_buffer_at(position, count): Buffer?`,
@@ -1726,13 +1726,13 @@ list, `expanded(margin)`, `closest_point(point)`), `Plane()` with `set_point_nor
 `frustum.from_view_projection = matrix` then `intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose
 `hit_plane` and `hit_triangle` answer a `Float?` distance, `null` for a miss, and `hit_box(box)` and
 `hit_sphere(center, radius)` a `RayHit?` with `along` and the outward `normal` (`hit_box` hits along a face a ray
-runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular()`, `rotated(angle)`
-(radians, a number), `Vector3.largest_component()`, `smallest_component()`, `vector[index]`, and
+runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular`, `rotated(angle)`
+(radians, a number), `Vector3.largest_component`, `smallest_component`, `vector[index]`, and
 `point.closest_point_on_segment(start, end)` on both; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
 constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
-`to_linear()` and `to_standard_rgb()`; `luminance()` (of the channels as they are, so a linear colour's),
+`to_linear()` and `to_standard_rgb()`; `luminance` (of the channels as they are, so a linear colour's),
 `scaled(factor)` (red, green, blue; alpha kept) and `a * b` channel by channel. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,

@@ -969,19 +969,20 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Arithmetic that does not fit halts
 
-- **Status**: partly built.
+- **Status**: built.
 - **Rule**: every whole-number `+`, `-`, `*`, unary `-` and the smallest value divided by -1 halt if
-  it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; constant
+  it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; a `Long` below another `Long` nothing is known about has room for one more, and one above another has room for one less, so `counter + 1` under `counter < limit` has no check whatever `limit` is; constant
   arithmetic that does not fit is a compile error
   ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
 - **Buys**: no wrapped number is ever read.
-- **Missing**: a `Long` counter whose bound has no range keeps its check. Interactive builds prove ranges like
+- **Missing**: nothing known. Interactive builds prove ranges like
   every build: a range is about a function's own locals, which nothing typed at the REPL and no reload writes. The constant overflow error is made for `Integer` arithmetic only, as the old compiler made it: other
   widths are folded in their own type and checked where they are narrowed.
 - **Falls back**: the check stays, "spite: '...' does not fit in an Integer (...), at ...".
 - **Lives in**: the lowering (`conversions.spite`: `check_the_range`), the generator
-  (`emit_a_cold_stop`), and the counter proof in `ranges.spite`.
-- **Checked by**: tests/counter_room, tests/integer_overflow, tests/unsigned_overflow,
+  (`emit_a_cold_stop`), and the counter proof in `proofs/ranges` (`room_beside.spite` for a `Long` beside an unknown one).
+- **Checked by**: tests/counter_room,
+  tests/a_long_counter_under_its_bound_is_not_checked, tests/integer_overflow, tests/unsigned_overflow,
   tests/negate_overflow, tests/smallest_divided, tests/smallest_absolute; conformance/constant_overflow,
   conformance/literal_does_not_fit, conformance/byte_minimum_literal_does_not_fit.
 
@@ -1026,7 +1027,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   count passes; a total holds at most `passes` terms
   ([values_and_types.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
-  on one side only keeps that side apart (`name|floor`, `name|ceiling`), read only by the next condition on it, which
+  on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
   makes a range once both sides are within the limit (#594). A local declared `T?` gets the range its present value
   has: a condition read through its narrowing (`fallback held and held <= top`, `if not held or held > top { return 0 }`,
   or a comparison after `crash held`) bounds it, and a read narrowed later keeps that bound until it is assigned (#622).
@@ -1195,13 +1196,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Conditions decided while compiling
 
-- **Status**: partly built.
+- **Status**: built.
 - **Rule**: an `if` on a Build field, a codegen value, a type test, a walk's `attribute.class` or name test, a class
   test the value's type answers, or a compile-time question (and `not`, `and`, `or`, `==`, `!=` over them) keeps
   only its taken branch; only what survives is compiled
   ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Buys**: generic code compiles only the branch its class takes.
-- **Missing**: a codegen number compared with a literal folds only when one side is a call. `function_waits`,
+- **Missing**: nothing known. A number the compiler works out folds against another whatever either side is written as. `function_waits`,
   `function_writes_parameter` and `is_stateful` keep one branch since D4875 (see
   [An if on a late answer builds only the branch it keeps](#an-if-on-a-late-answer-builds-only-the-branch-it-keeps)). `x and $flag` and `x or $flag` fold whatever `x` is (in
   plain code a condition that folds is refused, D1746): one
@@ -1211,7 +1212,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the builder, `statements.spite` (`build_a_decided_if`), `operators.spite` (`condition_of`, `folded_logic`, `decided_comparison`), `questions.spite` (`reflection_question`): deciding a condition is choosing what to build, and
   the branch not taken is never built, so nothing is left for a proof to judge (D1110).
 - **Checked by**: tests/codegen_member_fold, tests/walked_class_fold, tests/private_walk, tests/codegen_short_circuit,
-  tests/codegen_kind_tests, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
+  tests/codegen_kind_tests, tests/a_worked_out_number_decides_its_branch, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
   tests/folded_functions, tests/folded_argument_count, tests/decided_and_false, tests/decided_and_false_after_a_call,
   tests/a_class_test_on_a_number and its `_local`, `_attribute`, `_parameter` and `_switch` siblings (a number,
   held in place with no header, answers a class test from its type: `type_tests.spite`, `class_test_in_place`).

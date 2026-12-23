@@ -31,10 +31,10 @@ requires of $number_type: it has no function 'subtract'", and `Vector3i` is an u
 `linear_interpolate(target, amount)` is this vector at 0 and `target` at 1, and it does not clamp: 2 goes as far
 past `target` as `target` is from the start, and -1 goes backwards. A `Vector3`'s `cross(other)` is the vector square
 to both; a `Vector2`'s is the number `x * other.y - y * other.x`, positive when `other` turns counterclockwise from
-it, and a `Vector4` has none. A `Vector2` also has `perpendicular()`, itself turned a quarter counterclockwise
+it, and a `Vector4` has none. A `Vector2` also has `perpendicular`, itself turned a quarter counterclockwise
 (`(-y, x)`), and `rotated(angle)`, itself turned counterclockwise by `angle` radians, a number of its own class
 ([angles](#angles)). A `Vector3` reads its parts by index too, `position[1]` being `y` (`null` outside 0 to 2,
-narrowed like any `[ ]`), and `largest_component()` and `smallest_component()` answer its largest and smallest part.
+narrowed like any `[ ]`), and `largest_component` and `smallest_component` answer its largest and smallest part.
 `point.closest_point_on_segment(start, end)`, on a `Vector2` and a `Vector3`, is the point of the segment nearest
 `point`: an end when `point` lies beyond it, and `start` when the segment is a single point. `normalized` of the zero vector stays the zero vector rather than becoming
 not-a-number, and `length_squared` and `distance_squared_to(other)` skip the square root. `minimum` and `maximum` work part by part and pass not-a-number on, as the number
@@ -329,9 +329,9 @@ else (a wrong count of digits or numbers, a letter where a number goes, a missin
 `String(from: Color)`, is `to_hexadecimal_string()`, which adds two digits for alpha when alpha is below 1 (`#33669940`).
 A colour writes itself back as `to_hexadecimal_string()`, `to_rgb_string()` and `to_hsl_string()`, and
 `to_linear()` and `to_standard_rgb()` convert between the sRGB a picker or a texture holds and the linear light a
-shader adds up, leaving alpha alone. `luminance()` is the brightness the eye sees, `0.2126 * red + 0.7152 * green +
+shader adds up, leaving alpha alone. `luminance` is the brightness the eye sees, `0.2126 * red + 0.7152 * green +
 0.0722 * blue`, of the channels as they are, so it is the relative luminance of a linear colour: ask
-`color.to_linear().luminance()` of an sRGB one. `scaled(factor)` multiplies red, green and blue by `factor` and keeps
+`color.to_linear().luminance` of an sRGB one. `scaled(factor)` multiplies red, green and blue by `factor` and keeps
 alpha, and `a * b` (`multiply`) multiplies channel by channel, alpha included, as a tint or a light does. The channels are not clamped when set (`Color(2.0, -1.0, 0.5, 1.0)` reads back
 as it was given, and so do the results of `linear_interpolate`); writing clamps each channel, alpha included, to 0 to 1 and rounds it
 to a byte, so that colour is `#ff0080`. Read from text, a channel above 255 or below 0 is held at the end

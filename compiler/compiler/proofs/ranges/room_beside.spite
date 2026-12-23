@@ -1,0 +1,53 @@
+# ../../../documentation/proofs.md#arithmetic-that-does-not-fit-halts
+
+var scalars = Model.Scalars()
+
+var _largest_long: Long = 9223372036854775807
+
+func keep(
+    ranges: Dictionary<String, NumberRange>,
+    name: String,
+    named_type: Model.Type,
+    comparison: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    subject: Compiler.Value?,
+) {
+    fallback subject and is_a_signed_long(named_type)
+    fallback subject.class != HighIntermediaryRepresentation.Values.MachineOperation
+    fallback is_a_signed_long(subject.value_type)
+    if comparison == 'less' {
+        ranges["{name}|ceiling"] = NumberRange(_largest_long - 1, _largest_long - 1)
+    }
+    if comparison == 'greater' {
+        var zero: Long = 0
+        ranges["{name}|floor"] = NumberRange(zero - _largest_long, zero - _largest_long)
+    }
+}
+
+func holds_the_step(
+    ranges: Dictionary<String, NumberRange>,
+    name: String,
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): Boolean {
+    var step = operation.right
+    fallback name != "" and is_a_signed_long(operation.value_type)
+    fallback step.class == HighIntermediaryRepresentation.Values.WholeNumber
+    fallback step.number >= 0
+    if operation.operator == 'add' {
+        var ceiling = ranges["{name}|ceiling"]
+        fallback ceiling
+        return ceiling.highest < 0 or step.number <= _largest_long - ceiling.highest
+    }
+    if operation.operator == 'subtract' {
+        var floor = ranges["{name}|floor"]
+        fallback floor
+        return floor.lowest > 0 or step.number - 1 <= floor.lowest + _largest_long
+    }
+    return false
+}
+
+func is_a_signed_long(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable
+    var scalar = scalars.of(of_type.name)
+    fallback scalar
+    return scalar.size == 8 and scalar.is_signed and not scalar.is_decimal
+}

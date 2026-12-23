@@ -423,8 +423,8 @@ or `Boolean`) answers them as functions, each compiled to the one C operation an
 
 | Function | Answers |
 |---|---|
-| `shifted_left(count)` | the bits moved `count` places up, zeros coming in |
-| `shifted_right(count)` | moved down: a signed type copies its sign bit in (arithmetic), an unsigned type zeros (logical) |
+| `shifted_left(count)` | the bits moved `count` places up, zeros coming in; a negative `count` halts |
+| `shifted_right(count)` | moved down: a signed type copies its sign bit in (arithmetic), an unsigned type zeros (logical); a negative `count` halts |
 | `bits_and(other)`, `bits_or(other)`, `bits_exclusive_or(other)` | the bits set in both, in either, in exactly one |
 | `bits_inverted` | every bit flipped |
 | `set_bit_count()`, `leading_zero_count`, `trailing_zero_count` | how many bits are set, and how many zeros stand above the highest set bit and below the lowest, as an `Integer` (the width, for 0) |

@@ -359,7 +359,7 @@ func read_first_line(text: String?): String? {
 ```
 
 The new value is computed first, then the old one is released, then the name is bound, so `var text =
-text.trim()` reads the binding it is about to replace. Shadowing a name that was never read is still the unused
+text.trimmed` reads the binding it is about to replace. Shadowing a name that was never read is still the unused
 error.
 
 ### A value proven present needs no narrowing
