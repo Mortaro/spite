@@ -15,6 +15,7 @@ var generated = GeneratedLines()
 var problems = List<Problem>()
 var raised = 0
 var told_places = List<String>()
+var told_notes = List<String>()
 var failed_checks = List<String>()
 var running_check = ""
 var builds_on = false
@@ -35,6 +36,7 @@ var error_mark = ": error: "
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func start(starting_folder: String) {
     program_folder = starting_folder
+    told_notes.clear()
     shown_lines = ShownLines(starting_folder)
     shown_lines.start()
 }
@@ -57,6 +59,14 @@ func add(problem: Problem) {
     problems.append(problem)
     fallback not is_in_a_piece or not fixes.has_fixed(problem.file_path, problem.line)
     show(problem)
+}
+
+# ../../documentation/architecture.md#a-note-is-told-once-a-build
+func is_told_first(note: Problem): Boolean {
+    var told = "{note.file_path}:{note.line}:{note.text}"
+    fallback not told_notes.contains(told)
+    told_notes.append(told)
+    return true
 }
 
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
