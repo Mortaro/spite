@@ -30,7 +30,6 @@ var added_attribute_classes = List<String>()
 var added_attribute_names = List<String>()
 var kept_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
-var fresh_walks = List<AbstractSyntaxTree.Walk>()
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
 var spent = ""
 var whole_uses_threads = false
@@ -48,6 +47,7 @@ var studied_again: String? = ""
 var library = Mapping.LibraryFile()
 var refusals_after_the_swap = ""
 var takes_the_line = false
+var proves_the_line = false
 var answered_unchanged = false
 var defaults_spent = ""
 var typed_path = ""
@@ -57,6 +57,8 @@ var kept_fill_texts = Dictionary<String, String>()
 var kept_rewritten_texts = Dictionary<String, String>()
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
+var before_the_line = BeforeTheLine()
+var file_shapes = FileShapes()
 var grown_types = GrownTypes()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
@@ -258,6 +260,7 @@ func answered(address: String): List<String> {
     answered_unchanged = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
+    before_the_line.let_go()
     command_line.environment.reload_at = address
     command_line.decide_the_plan()
     command_line.read_the_reload_host()
@@ -307,8 +310,6 @@ func answered(address: String): List<String> {
     var literal_count = high.context.literal_sites.count
     var fillers_count = high.context.fillers_added
     grown_types.count_the_fillers(high)
-    checks.sites_before = high.context.recorded_sites.count
-    checks.reads_before = high.context.narrowed_reads.count
     gathering.goes_on = true
     var rebuilt = rebuilt_functions()
     var literals = Proofs.LiteralConversions.Proof()
@@ -325,6 +326,9 @@ func answered(address: String): List<String> {
     }
     if rebuilt.is_empty {
         return full("the changed functions could not be built again")
+    }
+    if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
+        return full("the checks refuse the typed line")
     }
     if literals.gave_up > 0 {
         return full("a new literal conversion cannot be proven on the kept program")
@@ -394,6 +398,7 @@ func took_the_typed_line(): Boolean {
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text.class == String
+    before_the_line.hold_the_text(high, typed_path)
     var typed = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     typed.read(text)
     mismatch = "the line loads a file"
@@ -418,7 +423,7 @@ func took_the_typed_line(): Boolean {
     var members = Symbols.WrittenMembers()
     members.remove_the_written(tree)
     mismatch = "the typed functions changed"
-    fallback shape_of(kept_tree) == shape_of(tree)
+    fallback file_shapes.shape_of(kept_tree) == file_shapes.shape_of(tree)
     fallback pairs_a_tree(owner, typed_path, tree)
     var symbols = high.context.resolver.state.symbols
     symbols.typed_texts[typed_path] = typed_text
@@ -458,6 +463,7 @@ func refusal_of_the_typed_line(): List<String> {
     var only = List<Diagnostics.Problem>()
     only.append(found.first)
     var text = checks.listed_and_forgotten(only)
+    before_the_line.put_back()
     var told = List<String>()
     told.append("stopped 1")
     var lines = text.split("\n")
@@ -474,6 +480,7 @@ func answers_in_full(told: List<String>): Boolean {
 }
 
 func full(reason: String): List<String> {
+    before_the_line.put_back()
     var only = List<String>()
     only.append("full")
     only.append(reason)
@@ -889,6 +896,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var fillers_before = context.fillers_added
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
+    var replaced_functions = List<Model.FunctionModel>()
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
     var index = 0
     while index < high.built_functions.count {
@@ -898,6 +906,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         if is_changed_defaults {
             var defaults_key = built.function.key()
             rebuilt_keys.append(defaults_key)
+            replaced_functions.append(built.function)
         } else if swapped {
             var key = built.function.key()
             if not raw_texts.contains(key) {
@@ -905,6 +914,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
             }
             rebuilt_keys.append(key)
             models.append(built.function)
+            replaced_functions.append(built.function)
         } else {
             kept.append(built)
         }
@@ -913,7 +923,14 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     if models.is_empty and changed_default_classes.is_empty {
         return nothing_built
     }
+    if takes_the_line {
+        before_the_line.hold_the_functions(models)
+    }
     high.built_functions = kept
+    var sites = HighIntermediaryRepresentation.Building.RebuiltSites(context, replaced_functions, rebuilt_keys)
+    sites.forget(high)
+    checks.sites_before = context.recorded_sites.count
+    checks.reads_before = context.narrowed_reads.count
     var queued = List<String>()
     var queued_index = 0
     while queued_index < context.queued.count {
@@ -928,6 +945,9 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var notes = HighIntermediaryRepresentation.Building.CallDeclarations.Notes(context)
     var calls_before = notes.described_calls()
     notes.forget_the_calls_of(rebuilt_keys)
+    if takes_the_line {
+        before_the_line.hold_the_program()
+    }
     var builder = HighIntermediaryRepresentation.Builder(high.model, context.resolver)
     builder.continue_from(high)
     builder.bridge_every_class()
@@ -1456,8 +1476,8 @@ func pairs_the_changed_trees(): Boolean {
         fallback owner
         var tree = parsed_again(path, kept_tree, owner)
         fallback tree
-        var kept_shape = shape_of(kept_tree)
-        var now_shape = shape_of(tree)
+        var kept_shape = file_shapes.shape_of(kept_tree)
+        var now_shape = file_shapes.shape_of(tree)
         fallback kept_shape == now_shape or only_adds_private_parts(kept_shape, now_shape, "func _")
         fresh_trees[path] = tree
         index = index + 1
@@ -1536,7 +1556,6 @@ func parsed_a_text(
         var class_name = owner.file.class_name()
         var questions = Symbols.FileQuestions(symbols, tree.path)
         var walk = rules.check(tree, class_name, symbols, questions, links)
-        fresh_walks.append(walk)
         take_a_fresh_walk(symbols, walk, class_name)
     }
     gathering.goes_on = false
@@ -1562,62 +1581,6 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-# ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
-func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var members = Symbols.WrittenMembers()
-    var lines = List<String>()
-    var index = 0
-    while index < tree.declarations.count {
-        var declaration = tree.declarations[index]
-        if not members.is_a_written_member(declaration) {
-            var line = shape_line(declaration)
-            lines.append(line)
-        }
-        index = index + 1
-    }
-    return lines.join("\n")
-}
-
-func shape_line(declaration: Compiler.Declaration): String {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        return signature_line(declaration)
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        var written_type = "inferred"
-        if declaration.declared_type {
-            written_type = written_type_text(declaration.declared_type)
-        }
-        return "var {declaration.name}: {written_type}"
-    }
-    var printer = Printers.Spite.DeclarationPrinter(declaration)
-    return printer.text()
-}
-
-func signature_line(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
-    var parameters = List<String>()
-    var index = 0
-    while index < declaration.parameters.count {
-        var parameter = declaration.parameters[index]
-        var written_type = "inferred"
-        if parameter.declared_type {
-            written_type = written_type_text(parameter.declared_type)
-        }
-        parameters.append("{parameter.name}: {written_type} {parameter.is_variadic}")
-        index = index + 1
-    }
-    var joined = parameters.join(", ")
-    var result_text = "nothing"
-    if declaration.result {
-        result_text = written_type_text(declaration.result)
-    }
-    return "func {declaration.name}({joined}): {result_text} {declaration.source}"
-}
-
-func written_type_text(written: Compiler.Type): String {
-    var printer = Printers.Spite.TypePrinter(written)
-    return printer.text()
-}
-
 func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var paired = List<Integer>()
     var index = 0
@@ -1665,13 +1628,13 @@ func kept_function_for(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     paired: List<Integer>,
 ): Integer {
-    var wanted = signature_line(declaration)
+    var wanted = file_shapes.signature_line(declaration)
     var index = 0
     while index < owner.declared_functions.count {
         var function = owner.declared_functions[index]
         if function.declaration and not paired.contains(index) {
             var is_from_the_file = function.declaration.path.replace("\\", "/") == path
-            if is_from_the_file and signature_line(function.declaration) == wanted {
+            if is_from_the_file and file_shapes.signature_line(function.declaration) == wanted {
                 return index
             }
         }

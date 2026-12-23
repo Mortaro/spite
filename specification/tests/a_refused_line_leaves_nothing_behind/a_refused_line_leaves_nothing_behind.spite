@@ -1,0 +1,93 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var shelf = Shelf()
+var client = Tcp.Client()
+var checks_before = 0
+
+var _port = 47479
+var _most_waits = 2400
+var _pauses = 4
+
+# ../../../documentation/repl.md#the-wire-protocol
+func ARefusedLineLeavesNothingBehind() {
+    crash client.connect_locally(_port)
+    var refused_before = lines_of_the_log("ms: refused")
+    var pages = shelf.opened_at()
+    console.print("opened at", pages)
+    ask("shelf.count_of_books()", "2")
+    wait_for_the_checks()
+    ask("shelf.book_at(1).title", "may be null")
+    ask("shelf.count_of_books()", "2")
+    wait_for_the_checks()
+    ask("shelf.book_at(1).title", "may be null")
+    save_the_shelf_from("changed.txt")
+    wait_for_the_checks()
+    ask("shelf.count_of_books()", "20")
+    wait_for_the_checks()
+    ask("List<Page>().first.number", "may be null")
+    ask("List<Page>().count", "0")
+    wait_for_the_checks()
+    ask("shelf.book_at(1)", "tides")
+    wait_for_the_checks()
+    save_the_shelf_from("original.txt")
+    wait_for_the_checks()
+    var refused = lines_of_the_log("ms: refused") - refused_before
+    console.print("checks that refused what runs: {refused}")
+    program.exit(0)
+}
+
+func ask(line: String, word: String) {
+    checks_before = lines_of_the_log("checked after the swap")
+    crash client.write_line(line)
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < _pauses {
+        program.sleep(waited)
+        count = count + 1
+    }
+    var answer = client.read_line()
+    crash answer.class == String
+    var is_ok = answer.contains("\"ok\":true")
+    var names_it = answer.contains(word)
+    console.print("{line}: ok {is_ok}, names '{word}' {names_it}")
+}
+
+# ../../../documentation/repl.md#the-wire-protocol
+func wait_for_the_checks() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while lines_of_the_log("checked after the swap") == checks_before and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    program.sleep(fifty_milliseconds)
+}
+
+func save_the_shelf_from(name: String) {
+    checks_before = lines_of_the_log("checked after the swap")
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_buffer()
+    crash text.class == Buffer
+    var to_path: Path? = "{build.program}/shelf.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_buffer(text)
+}
+
+func lines_of_the_log(word: String): Integer {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text.class == String
+    var parts = text.split(word)
+    return parts.count - 1
+}

@@ -1,0 +1,71 @@
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+
+var context: Context
+var functions: List<Model.FunctionModel>
+var function_keys: List<String>
+
+func RebuiltSites(
+    starting_context: Context,
+    starting_functions: List<Model.FunctionModel>,
+    starting_function_keys: List<String>,
+) {
+    context = starting_context
+    functions = starting_functions
+    function_keys = starting_function_keys
+}
+
+# ../../../documentation/hot_reload.md#what-a-replaced-function-recorded-goes-with-it
+func forget(high: HighIntermediaryRepresentation.HighProgram) {
+    context.recorded_sites = context.recorded_sites.filter(is_of_a_kept_function)
+    context.narrowed_reads = context.narrowed_reads.filter(is_read_in_a_kept_function)
+    high.narrowed_reads = context.narrowed_reads
+}
+
+func is_read_in_a_kept_function(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
+    return not function_keys.contains(read.function_key)
+}
+
+func is_of_a_kept_function(recorded: RecordedSite): Boolean {
+    var written_in = function_of(recorded)
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function === written_in {
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func function_of(recorded: RecordedSite): Model.FunctionModel {
+    if recorded.kind == "statement" {
+        var statement_site = context.statement_sites[recorded.index]
+        crash statement_site
+        return statement_site.function
+    }
+    if recorded.kind == "presence" {
+        var presence_site = context.presence_sites[recorded.index]
+        crash presence_site
+        return presence_site.function
+    }
+    if recorded.kind == "check" {
+        var check_site = context.check_sites[recorded.index]
+        crash check_site
+        return check_site.function
+    }
+    if recorded.kind == "loop" {
+        var loop_site = context.loop_sites[recorded.index]
+        crash loop_site
+        return loop_site.function
+    }
+    if recorded.kind == "guard" {
+        var guard_site = context.guard_sites[recorded.index]
+        crash guard_site
+        return guard_site.function
+    }
+    crash recorded.kind == "literal"
+    var literal_site = context.literal_sites[recorded.index]
+    crash literal_site
+    return literal_site.function
+}

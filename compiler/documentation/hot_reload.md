@@ -744,9 +744,28 @@ or one only the checks after the swap find, is still answered `full`. A saved fi
 (`QuickReload.fresh_model`) goes on past its mistakes the same way: a type nothing declares stands in as `nothing`
 (`NameResolution.Types.unresolved`), the gathered mistake answers `full`, and the server keeps listening.
 
+## A refused line leaves nothing behind
+
+The server builds a typed line into the program it keeps, so a refused line has to leave it again: its functions, the
+copies and classes it asked for, the sites it recorded, its walk and its text. `BeforeTheLine` holds them before the
+line is built (`hold_the_text` before it is read, `hold_the_functions` and a `Building.Checkpoint` before it is built)
+and `refusal_of_the_typed_line` and every answer `full` put them back. What the line recorded is judged before it is
+lowered ([below](#a-typed-line-is-checked-on-what-it-built)), so a line the checks refuse writes no library and the
+server doesn't count its functions as code the program runs. The kept program then holds the last line that was taken, so the checks
+after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names
+builds them anew. A refused line that came while the checks after a swap were running starts them again, as every
+answer does. `tests/a_refused_line_leaves_nothing_behind`.
+
+## What a replaced function recorded goes with it
+
+The proofs judge the sites and the narrowed reads the builder recorded, and the checks after a swap judge all of them.
+A function that is built again records its own, so what its body before recorded is let go first
+(`Building.RebuiltSites`): a mistake that a save repaired is not found again, and a proof that rested on a body nobody
+runs is not asked for.
+
 ## A typed line is checked on what it built
 
-Before it answers a typed line, the server proves what building the line recorded, not the whole program
+Before it lowers a typed line, the server proves what building the line recorded, not the whole program
 (`SwapChecks.checked_the_line`): the recorded sites (the present values, the proven checks, the loop narrowings,
 the guards, the lost writes and the literal conversions) and the narrowed reads that this answer's building added,
 the ones past the counts taken before it built (`sites_before`, `reads_before`), and the rules after building on the
