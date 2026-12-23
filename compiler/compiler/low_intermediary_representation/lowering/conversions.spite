@@ -409,11 +409,12 @@ func small_object(class_key: String, size: Integer): Integer {
     var lowering = FunctionLowering(state)
     var size_register = lowering.constant(size)
     var object = lowering.new_register()
-    var class_id = state.layout.class_id_of(class_key)
+    var class_id = state.class_number(class_key)
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(object, size_register, class_id, size)
+    allocated.class_key = class_key
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
-        var id_register = lowering.constant(class_id)
+        var id_register = lowering.class_id_constant(class_key)
         var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
@@ -537,8 +538,7 @@ func call_a_filler(
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var filler_key = state.layout.box_key_of(filler)
-    var wanted = state.layout.class_id_of(filler_key)
-    var wanted_register = lowering.constant(wanted)
+    var wanted_register = lowering.class_id_constant(filler_key)
     var matches = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', class_id, wanted_register, true)
     lowering.emit(compared)
@@ -702,8 +702,7 @@ func compare_a_held_class(
     var other = arguments[0]
     crash other.class == Integer
     var filler_key = state.layout.box_key_of(filler)
-    var wanted = state.layout.class_id_of(filler_key)
-    var wanted_register = lowering.constant(wanted)
+    var wanted_register = lowering.class_id_constant(filler_key)
     var other_class = lowering.new_register()
     var loaded = state.program.class_word_read(other_class, other)
     lowering.emit(loaded)
@@ -838,8 +837,7 @@ func stop_on_another_class(
 ) {
     var lowering = FunctionLowering(state)
     var other_key = state.layout.box_key_of(other)
-    var other_id = state.layout.class_id_of(other_key)
-    var other_register = lowering.constant(other_id)
+    var other_register = lowering.class_id_constant(other_key)
     var same = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(
         same,

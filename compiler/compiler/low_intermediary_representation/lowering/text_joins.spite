@@ -161,8 +161,8 @@ func constant_text_label(text: String): Integer {
         bytes.append(0)
         index = index + 1
     }
-    var text_class: Long = layout.class_id_of("String")
-    var buffer_class: Long = layout.class_id_of("Buffer")
+    var text_class: Long = lowering.state.class_number("String")
+    var buffer_class: Long = lowering.state.class_number("Buffer")
     bytes.write_long_little_endian_at(0, text_class)
     bytes.write_long_little_endian_at(word, layout.immortal_count)
     var meanings = Meanings()
@@ -185,6 +185,8 @@ func constant_text_label(text: String): Integer {
         index = index + 1
     }
     var label = lowering.state.data_label(bytes)
+    lowering.state.note_a_class_word(label, 0, "String")
+    lowering.state.note_a_class_word(label, text_size, "Buffer")
     var buffer_slot = string_offset("_buffer")
     lowering.state.note_a_pointer(label, buffer_slot, text_size)
     var storage_slot = text_size + layout.storage_offset
@@ -375,9 +377,10 @@ func whole_text(room: Integer): Integer {
 
 func allocated(class_key: String, size: Integer, zeroed_bytes: Integer): Integer {
     var object = lowering.new_register()
-    var class_id = lowering.state.layout.class_id_of(class_key)
+    var class_id = lowering.state.class_number(class_key)
     var made_zeroed_bytes = zeroed_bytes
     var made = LowIntermediaryRepresentation.Instructions.Allocate(object, size, class_id, made_zeroed_bytes)
+    made.class_key = class_key
     lowering.emit(made)
     header(object, class_key)
     return object
@@ -385,8 +388,7 @@ func allocated(class_key: String, size: Integer, zeroed_bytes: Integer): Integer
 
 func header(object: Integer, class_key: String) {
     if lowering.state.layout.has_a_class_word(class_key) {
-        var class_id = lowering.state.layout.class_id_of(class_key)
-        var id_register = lowering.constant(class_id)
+        var id_register = lowering.class_id_constant(class_key)
         var stored_id = lowering.state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }

@@ -43,10 +43,11 @@ func running_of(frame: Integer, on_a_thread: Integer): Integer {
 func handle_of(carrier: String, running: Integer): Integer {
     var size = lowering.constant(40)
     var made = lowering.new_register()
-    var class_id = lowering.state.layout.class_id_of(carrier)
+    var class_id = lowering.state.class_number(carrier)
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(made, size, class_id, 0)
+    allocated.class_key = carrier
     lowering.emit(allocated)
-    var id_register = lowering.constant(class_id)
+    var id_register = lowering.class_id_constant(carrier)
     store(made, 0, id_register)
     var one = lowering.constant(1)
     store(made, 8, one)
@@ -352,8 +353,7 @@ func started_through_a_shape(work: HighIntermediaryRepresentation.Values.ShapeCa
     while index < fillers.count {
         var filler = fillers[index]
         var key = "{filler.name}.{work.member.name}"
-        var wanted = lowering.state.layout.class_id_of(filler.name)
-        var wanted_register = lowering.constant(wanted)
+        var wanted_register = lowering.class_id_constant(filler.name)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
             matches,
