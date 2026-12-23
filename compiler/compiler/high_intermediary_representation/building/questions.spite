@@ -158,6 +158,9 @@ func value_call_of(invoked: Compiler.Value, written: List<Compiler.Expression>):
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check(context, shown_type, wanted_count, given_count)
     context.tell(argument_count_answer)
+    if argument_count_answer.is_a_mistake {
+        return values.unbuilt()
+    }
     var arguments = List<Compiler.Value>()
     var index = 0
     while index < written.count {
@@ -416,10 +419,7 @@ func folded_listed_count(
     var model = context.program.class_named(key)
     fallback model
     var reflection = Reflection(context, values)
-    var functions = List<Model.FunctionModel>()
-    if model.key != context.program.entry {
-        functions = ListedFunctions(context, values).of(model)
-    }
+    var functions = ListedFunctions(context, values).of(model)
     var count = 0
     var index = 0
     while index < functions.count {

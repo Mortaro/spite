@@ -600,7 +600,7 @@ func FusedChain() {
 34 34
 ```
 
-You notice it in one way: the first item goes through the whole chain before the second one starts. A chain ends where you keep a list in a `var`.
+You notice it in one way: the first item goes through the whole chain before the second one starts. A chain ends where you keep a list in a `var`. A template you add to `List` yourself joins the chain too, as long as it is one loop over every item.
 
 ## How the member templates are written
 
@@ -635,7 +635,8 @@ func average_member(member: AttributeDeclaration): Float? {
     var total = 0.0
     var index = 0
     while index < item_count {
-        var item = _read_value(index)
+        var item = this[index]
+        crash item
         total = total + item.attributes[member].value
         index = index + 1
     }
@@ -668,7 +669,7 @@ func ListAverage() {
 3.5
 ```
 
-It is a template for the items because it reads `member` on one of them. If it reads the member on nothing, that is an error:
+`this[index]` is the list's own item. It is a template for the items because it reads `member` on one of them. If it reads the member on nothing, that is an error:
 
 ```gdscript title=spite/list.spite
 func total_member(member: AttributeDeclaration): Integer {

@@ -5,6 +5,9 @@ var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyn
 var read_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
 var read_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var reading: ByteReading
+var _declaration_tags = 7
+var _statement_tags = 11
+var _expression_tags = 11
 
 # ../../../documentation/cache.md#units
 func TreeReading(bytes: Buffer, path: String) {
@@ -12,8 +15,8 @@ func TreeReading(bytes: Buffer, path: String) {
     reading.known_text(path)
 }
 
-# ../../../documentation/cache.md#units
-func entry(): FileEntry {
+# ../../../documentation/cache.md#a-damaged-entry-counts-as-missing
+func entry(): FileEntry? {
     var tree = file()
     var tokens = List<AbstractSyntaxTree.Tokens.Token>()
     var left = reading.count
@@ -22,15 +25,15 @@ func entry(): FileEntry {
         tokens.append(next_token)
         left = left - 1
     }
-    crash reading.is_at_the_end
+    fallback reading.is_whole
     return FileEntry(tree, tokens)
 }
 
-# ../../../documentation/cache.md#the-desugared-entry
-func desugared_entry(): DesugaredEntry {
+# ../../../documentation/cache.md#a-damaged-entry-counts-as-missing
+func desugared_entry(): DesugaredEntry? {
     var tree = file()
     var held_rows = reading.texts()
-    crash reading.is_at_the_end
+    fallback reading.is_whole
     return DesugaredEntry(tree, held_rows)
 }
 
@@ -47,7 +50,7 @@ func token(): AbstractSyntaxTree.Tokens.Token {
 }
 
 func token_kind(): AbstractSyntaxTree.Tokens.Token.Kind {
-    var place = reading.count
+    var place = reading.index_below(kinds.count)
     var kind = kinds[place]
     crash kind
     return kind
@@ -140,7 +143,7 @@ func comment_list(): List<AbstractSyntaxTree.Shapes.Comment> {
 }
 
 func declaration(): Compiler.Declaration {
-    var tag = reading.count
+    var tag = reading.index_below(_declaration_tags)
     if tag == 0 {
         var declared = AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration()
         declared.line = reading.number()
@@ -161,7 +164,6 @@ func declaration(): Compiler.Declaration {
     if tag == 5 {
         return attribute()
     }
-    crash tag == 6
     return function()
 }
 
@@ -255,7 +257,7 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
 
 # ../../../documentation/cache.md#the-desugared-entry
 func kept_attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-    var place = reading.count
+    var place = reading.index_below(read_attributes.count + 1)
     if place == 0 {
         return attribute()
     }
@@ -297,7 +299,7 @@ func parameter_list(): List<AbstractSyntaxTree.Shapes.Declarations.Parameter> {
     return parameters
 }
 
-func optional_type(): Compiler.Type? {
+func optional_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
     fallback reading.flag()
     return named_type()
 }
@@ -367,7 +369,7 @@ func unwritten_block(): AbstractSyntaxTree.Shapes.Statements.Block {
 }
 
 func statement(): Compiler.WrittenStatement {
-    var tag = reading.count
+    var tag = reading.index_below(_statement_tags)
     if tag == 0 {
         return expression_statement()
     }
@@ -398,7 +400,6 @@ func statement(): Compiler.WrittenStatement {
     if tag == 9 {
         return load_statement()
     }
-    crash tag == 10
     return block()
 }
 
@@ -597,7 +598,7 @@ func child(): AbstractSyntaxTree.Shapes.Markup.Child {
     var held_element = optional_element()
     var held_expression = optional_expression()
     var held_statement = optional_statement()
-    var place = reading.count
+    var place = reading.index_below(child_kinds.count)
     var kind = child_kinds[place]
     crash kind
     var read = AbstractSyntaxTree.Shapes.Markup.Child(kind)
@@ -614,7 +615,7 @@ func unwritten_expression(): Compiler.Expression {
 }
 
 func expression(): Compiler.Expression {
-    var tag = reading.count
+    var tag = reading.index_below(_expression_tags)
     if tag == 0 {
         return identifier()
     }
@@ -645,7 +646,6 @@ func expression(): Compiler.Expression {
     if tag == 9 {
         return dictionary()
     }
-    crash tag == 10
     return entry_literal()
 }
 
@@ -787,7 +787,7 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
 
 # ../../../documentation/cache.md#the-desugared-entry
 func kept_binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-    var place = reading.count
+    var place = reading.index_below(read_binaries.count + 1)
     if place == 0 {
         return binary()
     }

@@ -55,7 +55,7 @@ You write a class's name to get its `Class`, or ask an object: `Pet` or `rex.cla
 | `Pet.is_list`, `Pet.is_dictionary`, `Pet.is_enum` | whether it is a `List`, a `Dictionary`, an enum |
 | `Pet.is_optional` | whether it is written with a `?` |
 | `Pet.is_fixed_size` | whether it holds only numbers, `Boolean`s, enums and texts |
-| `Pet.is_stateful` | whether one of its functions changes it |
+| `Pet.is_stateful` | whether one of its functions changes it, or changes a singleton |
 | `Pet.generics` | for a class such as `List<Integer>`, what it was given: `numbers.class.generics["element_type"]` is `Integer` |
 | `Pet.fingerprint` | a `Long` that stands for the class and stays the same as long as its name does. Save or send it in place of the class |
 
@@ -63,7 +63,7 @@ You write a class's name to get its `Class`, or ask an object: `Pet` or `rex.cla
 
 | Write | You get |
 |---|---|
-| `Pet.attributes` | its attributes by name, as [`AttributeDeclaration`s](#attribute-attributedeclaration), in the order you wrote them |
+| `Pet.attributes` | its attributes by name, as [`AttributeDeclaration`s](#attribute-attributedeclaration), in the order you wrote them. A line that [only binds a singleton](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute) is none |
 | `Pet.functions` | its functions by name, as [`FunctionDeclaration`s](#function-functiondeclaration-argument-call) |
 | `Pet.enums`, `Pet.unions`, `Pet.types` | the enums, unions and types it declares, by name |
 | `Shop.nested_classes` | the classes in its folder |

@@ -670,6 +670,18 @@ It does not apply to a program whose `String` keeps an attribute other than its 
 or `Buffer` has a `drop()`: it then makes the `String` and its `Buffer` apart. What you can observe: one allocation
 per text that leaves its function, none for a short one that does not, and the time.
 
+### A number in a union is two words, not an object
+
+A union with a number, `Boolean`, `Rune` or enum among its members (`union Amount { Integer Float }`, `Json.Value`)
+holds such a value as two words: the value itself and which class it is. Putting `7` into an `Amount`, handing it to
+a function, answering it, testing its class and reading it back allocate nothing; an object in the same union is its
+pointer, with no class word beside it. `amount == 7` tests the class and then compares with `Integer`'s own `equals`.
+
+An attribute, a list item and a dictionary value of such a union keep both words too, so the number a `Json` holds
+is no object of its own, and a `List<Amount>` keeps 16 bytes an item where a list of objects keeps 8. A union handed
+to a `type` (`console.print`, `Printable`) is still put into a small object of its own. What you can observe: one
+allocation fewer for each number kept in such a union, and the time.
+
 ### Small blocks come from the program's own free lists
 
 An object, a list's storage, a text and a task frame of up to 1016 bytes come from the program's own free lists, not
@@ -677,6 +689,10 @@ from a call into the system: a freed block goes back on the list of its size and
 apart, and each block carries 8 bytes in front of it: its size, its owner thread and the class of the object in it. The size is
 worked out while compiling when it is a constant. In a program with threads every thread keeps its own lists, so
 no allocation takes a lock, and a block freed on another thread goes back to its owner's list.
+
+A larger block comes from the system, and a thread keeps up to 1 MiB of those it lets go of, each up to 256 KiB, for its
+next lists and texts of about that size. So several threads that each fill a list don't wait for each other. A block
+used again reads empty, like a new one. A thread that had nothing to do for a second gives its blocks back.
 
 Blocks are carved from 64 KiB chunks. When every block of a chunk is free again, the chunk goes back to the system:
 a thread that asks for a block of 1 MiB or more, or lets go of any large block, once it carved, asked for or let go
@@ -1475,7 +1491,9 @@ item's class; nothing is refused.
 body with its loop wrapped in an `if` per `filter_`, and calls that. The last step may be `filter_`, `count_`, `any_`,
 `all_`, `sum_`, `each_`, `map_` or `find_by_`, and a `map_` may stand in the middle too:
 `items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over `items` that names each item's
-owner in the loop, with no list of owners made.
+owner in the loop, with no list of owners made. The compiler reads what a template does, not what it is called, so a
+template of your own on `List` joins a chain too when it is one loop over every item that asks nothing else of the
+list.
 
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()
@@ -1582,6 +1600,24 @@ the compiler proves that no addition rounds: every term is a multiple of one pow
 and the total the loop starts with is such a multiple too. A term that may round (a division, a square root, a decimal
 read from a file) keeps the loop's order, so the answer is always the same to the last bit.
 
+### Two neighbouring numbers are computed at once
+
+Outside such a loop, two `Float` attributes that lie side by side in an object and get the same calculation share their
+instructions:
+
+```spite
+func move(speed: Spot, time: Float) {
+    across = across + speed.across * time
+    along = along + speed.along * time
+}
+```
+
+`across` and `along` are read, multiplied, added and written together. It works for any class: a `Vector3`'s `x` and `y`,
+the columns of a `Matrix4`, or a class of your own whose first two attributes are `Float`s. Only sums, differences,
+products and quotients are paired, and only where it saves instructions. `--optimization-report` lists the functions it
+changed under "Neighbouring numbers computed in pairs". What you can observe: only time. Every number is the same to the
+last bit.
+
 ### An `if` that only adds or picks a value has no branch
 
 An `if` with no `else` whose body only adds to a running number, or sets a variable to a value, is run without a
@@ -1645,7 +1681,10 @@ other threads waiting ([a band that finishes early takes the next chunk](#a-band
 **When it pays.** Starting a band costs a thread, so the compiler weighs the pass while compiling (a loop counted
 to a literal or to a named constant nothing writes, `while round < _rounds`, weighs that many passes): a pass that
 weighs little never runs in bands (it is bound by memory, not by the processor), and for a heavier pass the loop
-compares the list's count with the smallest count at which bands pay and runs in order below it. A list may hold one
+compares the list's count with the smallest count at which bands pay and runs in order below it. How long an inner loop
+runs is often known only to the item (`while index < parts.count`). A short list of such items is measured: its first item
+runs alone, and when the others would take as long, they run in bands. So 24 heavy items use many processors,
+and 24 light ones stay on one. Nothing is measured in a `--debug-memory` build. A list may hold one
 object twice, and two bands would then write it at once, so the loop first reads each element's reference count and
 runs in order when any element is held anywhere else too.
 

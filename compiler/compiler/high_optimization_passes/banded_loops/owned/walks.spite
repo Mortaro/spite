@@ -8,22 +8,42 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var walked_classes = List<String>()
 var walked_edges = List<String>()
-var reaching = List<String>()
-var not_reaching = List<String>()
-var visiting = List<String>()
+var reaching = Dictionary<String, Boolean>()
+var collected = Dictionary<String, Boolean>()
+var holders = Dictionary<String, List<String>>()
 var checked = List<String>()
-var walk_name = "$held_alone"
+var walk_name = ""
 var is_walkable = true
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
 
-func Walks(starting_program: HighIntermediaryRepresentation.HighProgram, starting_walked: List<String>) {
+func Walks(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_classes: List<String>,
+    starting_edges: List<String>,
+) {
     program = starting_program
     crash starting_program.context
     context = starting_program.context
-    walked_classes = starting_walked
+    walked_classes = starting_classes
+    walked_edges = starting_edges
     integer = context.scalar_type("Integer")
     boolean = context.boolean()
+    walk_name = name_of_the_walk()
+}
+
+# ../../../../documentation/optimizations.md#a-check-asks-what-its-own-loop-writes
+func name_of_the_walk(): String {
+    var classes = walked_classes.join(",")
+    var edges = walked_edges.join(",")
+    var written = "{classes}|{edges}"
+    var known = program.writes_walks_ask_about.index_of(written)
+    if known.class == Integer {
+        return "$held_alone{known}"
+    }
+    var number_of_it = program.writes_walks_ask_about.count
+    program.writes_walks_ask_about.append(written)
+    return "$held_alone{number_of_it}"
 }
 
 func reaches(of_type: Model.Type?): Boolean {
@@ -43,47 +63,120 @@ func reaches_a_member(member: Model.Type): Boolean {
     return reaches(member)
 }
 
+# ../../../../documentation/optimizations.md#a-check-asks-what-its-own-loop-writes
 func class_reaches(class_key: String): Boolean {
-    if reaching.contains(class_key) or walked_classes.contains(class_key) {
-        return true
+    if not collected.contains(class_key) {
+        collect_from(class_key)
+        spread_to_the_holders()
     }
-    fallback not not_reaching.contains(class_key) and not visiting.contains(class_key)
+    return reaching.contains(class_key)
+}
+
+func collect_from(class_key: String) {
+    var waiting = [class_key]
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not collected.contains(key) {
+            collected[key] = true
+            var held = classes_held_by(key)
+            held.each(waiting.append)
+        }
+    }
+}
+
+func classes_held_by(class_key: String): List<String> {
+    var held = List<String>()
     var model = program.model.class_named(class_key)
     if not model {
         is_walkable = false
-        return false
+        return held
     }
-    visiting.append(class_key)
-    var found = false
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if is_walked(attribute) {
-            found = true
-        }
+        note_the_held(attribute.attribute_type, class_key, held)
         index = index + 1
     }
     var element = element_of(model)
-    if element and reaches(element) {
-        found = true
+    if element {
+        note_the_held(element, class_key, held)
     }
-    crash visiting.remove_last().class == String
-    if found {
-        reaching.append(class_key)
-    } else {
-        not_reaching.append(class_key)
+    return held
+}
+
+func note_the_held(of_type: Model.Type, holder: String, held: List<String>) {
+    if of_type.kind == 'union' {
+        var index = 0
+        while index < of_type.members.count {
+            var member = of_type.members[index]
+            note_the_held(member, holder, held)
+            index = index + 1
+        }
+        return
     }
-    return found
+    if of_type.kind == 'function' or of_type.kind == 'shape' or of_type.kind == 'handle' {
+        is_walkable = false
+        return
+    }
+    fallback of_type.kind == 'object' and of_type.name != "String"
+    held.append(of_type.name)
+    var known = holders[of_type.name]
+    if known {
+        known.append(holder)
+        return
+    }
+    var first_holders = [holder]
+    holders[of_type.name] = first_holders
+}
+
+func spread_to_the_holders() {
+    var waiting = collected.keys.filter(is_written_or_holds_a_written)
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not reaching.contains(key) {
+            reaching[key] = true
+            var known = holders[key]
+            if known {
+                known.each(waiting.append)
+            }
+        }
+    }
+}
+
+func is_written_or_holds_a_written(class_key: String): Boolean {
+    if walked_classes.contains(class_key) {
+        return true
+    }
+    var model = program.model.class_named(class_key)
+    fallback model
+    return model.declared_attributes.any(is_a_walked_edge)
+}
+
+func is_a_walked_edge(attribute: Model.AttributeModel): Boolean {
+    return walked_edges.contains("{attribute.owner}.{attribute.name}")
 }
 
 func is_walked(attribute: Model.AttributeModel): Boolean {
     var attribute_type = attribute.attribute_type
-    var edge = "{attribute.owner}.{attribute.name}"
-    var walked = walked_edges.contains(edge) or reaches(attribute_type)
-    if walked and attribute_type.kind != 'object' {
+    var walked = is_a_walked_edge(attribute) or reaches(attribute_type)
+    if walked and (attribute_type.kind != 'object' or program.model.holds_no_count(attribute)) {
         is_walkable = false
     }
     return walked
+}
+
+# ../../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func reaches_past(element: Model.Type, followed: List<Model.Type>): Boolean {
+    fallback not walked_classes.is_empty or not walked_edges.is_empty
+    if element.kind != 'object' or not walked_edges.is_empty {
+        return true
+    }
+    if walked_classes.count != 1 or not walked_classes.contains(element.name) {
+        return true
+    }
+    return followed.any(reaches)
 }
 
 func element_of(model: Model.ClassModel): Model.Type? {

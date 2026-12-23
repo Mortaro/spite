@@ -550,6 +550,7 @@ its read is the error everywhere.
   subscribed) and never copies the class; any other use keeps the count, and the count that knows the cycle frees it.
 - A chain of templates, `teams.filter_active().map_leads().sum_age()`, runs as one loop with no list in between,
   element by element: each element's members run before the next element's, even ones that print, and that order is the rule.
+  Your own template on `List` joins when it is one loop over every item that asks nothing else of the list.
 - To remove many elements, never call `remove_at` or `remove_swapping` in a loop: `creatures.remove_where_dead()`
   or `numbers.remove_where(is_odd)` removes every one the test is true for in one pass and keeps the rest in
   order (never on a chain or a `Dictionary`). `truncate(count)` drops the tail. When the test is not a function of the element (a mask of
@@ -625,7 +626,8 @@ its read is the error everywhere.
   the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
   program, since the answer reads every built function.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
-  place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
+  place, puts short-lived buffers in the frame, computes two `Float`s side by side in an object at once where both get the same
+  calculation (never write lanes or intrinsics by hand), keeps only the branch a constant every call passes takes and shakes
   out what is unused, on its own. Every such optimisation,
   and what it could ever change that you see, is in [optimizations.md](https://github.com/mortaro/spite/blob/master/documentation/optimizations.md).
 - On a list or dictionary of a class or of text: `filter_<member>()`, `count_<member>()`, `any_`, `all_` (a `Boolean` member),
@@ -965,7 +967,7 @@ its read is the error everywhere.
     fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back;
     its `earlier=` and `repeated=` counts are `Long`s, so a run taking billions of fallbacks never overflows them)
     and the call chain as `spite.frame` lines, innermost first (walked with the unwind data, so a stop in or under a
-    resumable function also lists the line whose wait stepped it; a function the compiler writes is named by what it stands for: a getter or setter at its attribute, a tag, brace or attribute default as the constructor at its own line, once however many functions it became, otherwise its class's file and line 1; one that stands for nothing written is left out). Every name and call the condition read is there with its value, whatever its
+    resumable function also lists the line whose wait stepped it; a function the compiler writes is named by what it stands for: a getter or setter at its attribute, a tag, brace or attribute default as the constructor at its own line, once however many functions it became, otherwise its class's file and line 1; one that stands for nothing written is left out; a crash inside `drop()` lists the line that let the object go, the same in both builds). Every name and call the condition read is there with its value, whatever its
     shape: `crash record or cooked.count > 2` reports `record is null, cooked.count=1`; a part an `and` or `or`
     skipped is left out. Then come the other texts, numbers and enums in scope (parameters, locals, the object's
     attributes). The condition is not on the line: open the line it names; the position identifies each value, and
@@ -993,7 +995,7 @@ its read is the error everywhere.
   error), so write the last `return` after them, `return null` included.
 - A native fault (a null read or an illegal instruction inside a foreign library, a stack overflow) is never
   silent either: the program prints `spite.fault<TAB>kind<TAB>path:line<TAB>Class<TAB>function<TAB>...`, then
-  `spite.function` (the faulting function, bare when the fault is outside Spite code; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines,
+  `spite.function` (the faulting function, bare when the fault is outside Spite code, `-` in code the compiler wrote for itself; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines,
   innermost first (the first is the Spite function that called the faulting code; resumable functions included), and ends; also at exit, after `Console`'s turn (the report makes it again). `-	-	-` in the place means the fault is outside
   Spite: `at=` names the library and offset, `foreign=` the C function the faulting thread is in (each thread its own; in a callback, the call that called back), and `from=` the
   Spite line that called it (start there). A C++ exception thrown out of a foreign call into a callback and caught further out is
@@ -1036,9 +1038,11 @@ its read is the error everywhere.
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
   filter refuses may take arguments `run` could not handle.
-  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A walk sees private `_` attributes and
-  reads and writes them through the walked attribute; a serializer skips them, and attributes holding a singleton,
-  with `if not attribute.name.starts_with("_") and not attribute.class.is_singleton`, which folds. So do
+  A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A line that only binds a singleton (`var console = Console()`)
+  is no attribute: `.attributes`, a walk, `.index`, `.reads`, `.writes`, `.functions`'s `get_`/`set_` and `is_stateful`
+  pass over it, and `attributes["console"]` is an error; a function that changes a singleton still makes its class stateful. A walk sees private `_` attributes and
+  reads and writes them through the walked attribute; a serializer skips them with
+  `if not attribute.name.starts_with("_")`, which folds. So do
   `attribute.name == "health"` and `attribute.class == List<Integer>`, which compares the generic arguments too
   (`List<String>` is false; `attribute.class == List` is any list), so the branch not taken is never compiled.
   `attribute.class.satisfies_type(Number)` folds the same way: whether the class can stand in for a type, given by
@@ -1136,8 +1140,8 @@ its read is the error everywhere.
   may be `null` (prove it first), or the walker takes more than one parameter, something other than a
   `Spite.Attribute<...>` or `AttributeDeclaration`, or one that may be `null`.
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
-  `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given),
-  `.arguments.count`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; no standard library attributes, and a call through a function value kept in an attribute or a list is not followed), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file`
+  `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given, through a function value like `into.append` too),
+  `.arguments.count`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; calling a function value kept in an attribute, a list or a variable counts every function that can be in it, and isn't a write of what holds it; a function that calls its own parameter leaves that to whoever hands it over; no standard library attributes), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called, and so does every function a called function value can hold; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file`
   (the `File` a function or an attribute is written in: a program file by its whole path with `/` and no `.` or `..`, a library file as `spite_standard_library://common/spite/double.spite` however the library was given) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name` (the constructor's, or the class's simple name `Box` when it writes none), `.source_file`, `.source_line`, `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `.fingerprint` on a class and on a function declaration (a `Long` that names it for good, kept between builds and between programs that load one folder: the 64-bit FNV-1a hash of the UTF-8 bytes of `.name_with_outer_classes`, and for a function that, a `.` and its `.name`, offset basis `0xcbf29ce484222325`, prime `0x100000001b3`, the 64 bits read as a `Long`; `String.fingerprint` is 3707695340013835517; a number in the code on a class or walked declaration known while compiling, a field only when read while running; two names of one program with one fingerprint are a compile error naming both; a rename or a move gives a new one, so saved fingerprints migrate like any rename); `Loader.is_stateful`,
   `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
@@ -1162,7 +1166,8 @@ its read is the error everywhere.
 - `fallback`/`crash` on such a condition folds too. A `crash` that folds to false refuses the build
   (`'crash ...' always halts: its condition is decided while compiling and is false`, naming the instance, as
   `Slot<List<String>>`) when the function reaches it every time it runs and the program reaches the function; one
-  under an `if`, `while` or `switch` case only the run decides is left to the run. Write a library's rules as
+  under an `if`, `while` or `switch` case only the run decides is left to the run. A function that `.functions` only lists isn't reached by that; one that
+  `troll.functions["roar"]` and `call_function()` call is judged only when every path from the program's start gets there. Write a library's rules as
   `crash $row_type.functions["update_each"]` and a class that breaks one fails the build.
 - A getter with no setter makes a read-only attribute: `get_fahrenheit()` answers `.fahrenheit`, and assigning
   it is an error.
@@ -1251,7 +1256,8 @@ its read is the error everywhere.
   file loaded with `environment.load_from_file(".env")` (answers `false` when it cannot be read), else the
   default. The text is autocast to the setting's type (`Boolean`, `Integer` or any number, `String`, an enum `var mood: Mood =
   'calm'`, or any class with `func Color(from: String): Color?`); a setting of another type (`var tags = List<String>()`) is a compile error. A value not of the setting's type stops the program
-  with an error naming the setting and exit code 1.
+  with an error naming the setting and exit code 1. A setter written in `spite/environment.spite` (`func set_workers(value: Integer)`) runs
+  for the value that was given, in the order the settings are declared, never for a default.
   A setting named like a `Build` field is a compile error naming both. A program given any argument makes
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
@@ -1265,7 +1271,7 @@ its read is the error everywhere.
 - Reflection: `value.class` (a `Class`: `.name` (always the short name, however the class was reached; `.name_with_outer_classes` is the dotted one, on `Enum`, `Union` and `Type` too), `.outer_class` (a `Class?`, the folder's class it sits in, `null` at a program's root; narrow it before
   reading its members: `fallback value.class.outer_class.outer_class` narrows the path itself and its prefixes for the rest of
   the block), `.nested_classes` (a `List<Class>`: the folder's files' classes, its own file left out, then its
-  sub-folders' classes; empty for a file's class), `.source_directories`, `.functions` (empty for the entry class, which is never made twice), and `.enums`, `.unions` (each with `.members`) and `.types`, all keyed by name; a `type` named where a `Type` is wanted is its value, `var kind: Type = Shown`, held, passed and compared like a `Class` but never made, and its `.attributes` lists each member the type requires as a `AttributeDeclaration` (`.name`, `.class`), walked like a class's (`Shown.attributes.each(show)`, `$row_type.attributes` with `$row_type` bound to a type)),
+  sub-folders' classes; empty for a file's class), `.source_directories`, `.functions` (the class a program starts with lists its own like any other), and `.enums`, `.unions` (each with `.members`) and `.types`, all keyed by name; a `type` named where a `Type` is wanted is its value, `var kind: Type = Shown`, held, passed and compared like a `Class` but never made, and its `.attributes` lists each member the type requires as a `AttributeDeclaration` (`.name`, `.class`), walked like a class's (`Shown.attributes.each(show)`, `$row_type.attributes` with `$row_type` bound to a type)),
   `value.attributes[...]`, an `Attribute<Value>` reached by a written name, a declaration or a walk, never listed as a value
   (`.name`, `.class`, `.value` typed by what the attribute holds; `attribute.value = given`,
   which is `set_value(given)`, writes the instance's field even when the object is only held through a `type`, by the assignment
@@ -1304,7 +1310,8 @@ its read is the error everywhere.
 `var home: Path = "home"`), are allowed while no default or
   constructor on the circle reads the attribute that closes it (directly or through a function of its class); one that
   reads is an error naming the circle (`singletons initialise each other in a circle`): read it later, or bind one of
-  them in the class that uses both. Ordinary
+  them in the class that uses both. A circle closed by an object that a constructor makes on a line that always runs is
+  the same error, read or not; under a condition it halts when it runs. Ordinary
   objects whose defaults, or constructor lines before any `if`/`while`/`switch`/`return`/`fallback`/`crash`, make
   each other in a circle are an error too (`'Flow' makes 'Grid', which makes 'Flow': objects that make each other in a
   circle never finish being made, ...`): leave one `null` until it is set, make it under a condition, or hand it in
@@ -1314,7 +1321,8 @@ its read is the error everywhere.
   the blocks not yet freed and their bytes). A class that needs room for bytes holds a `Buffer`; a
   container of your own is written over a `List` or a `Buffer`. Only `--debug-memory` reports leaks, from outside the
   program. How a text is held is the compiler's too: a short text a function keeps to itself allocates nothing, a
-  literal is made once in the program's data and never counted, `==` between texts that only ever hold literals (through
+  literal is made once in the program's data and never counted (and so is an attribute's list of constant numbers that
+  nothing changes, one list for every object), `==` between texts that only ever hold literals (through
   names, parameters, attributes, list items and dictionary values) compares two addresses, a dictionary whose keys are only
   ever literals hashes their addresses, `text.split(separator).contains(word)` makes no list, and an
   interpolation only compared (`key == "r{index}"`, `line.contains("r{index} ")`) makes no text, so write the plain
@@ -1651,7 +1659,9 @@ last position writes them back; one a pass may skip must not be read after the l
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
 lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
-its own, joined in order after the loop); bands take small chunks of the list in turn, so uneven
+its own, joined in order after the loop); a short list whose items hide their work from the compiler (an inner loop to `parts.count`)
+runs its first item alone and measures it, so a few heavy items run in bands too, in a loop, an `each(f)` or an `each_<member>()`; a light pass
+that touches only its item runs in as many bands as its items pay for, so a hundred particles run in order and a million on every processor; bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program; threads that wait for each other forever (a singleton's lock held while its holder waits for work whose
 thread wants that lock) stop it too, with a report naming the lock. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes
@@ -1728,7 +1738,7 @@ setter of the class's own (`Vector3<Float>` in a list, `Color`): it is made thro
 read; any other such class is refused ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#values-that-cross-between-programs)).
 A socket's or a file's bytes are a `Buffer` already, read the same way; single numbers at positions are the `Buffer`'s
 own reads. Splitting a stream into messages and checking both ends' classes match are the protocol's job. Attributes
-named `_...` and attributes holding a singleton are left out of both. A function value anywhere in what they convert,
+named `_...` and singletons are left out of both. A function value anywhere in what they convert,
 a `type` for JSON and a `type` asking for a function for bytes, and a union for reading either or for bytes, is a
 compile error at the attribute, once for each, naming the line that converts (`owner.spite:7: 'Owner.pet' is the union Pet, ...`):
 make it private (`_pet`), which leaves it out, or convert a class without it. An attribute of the library or of a loaded package is
@@ -1812,7 +1822,7 @@ other signedness is `bits_as_unsigned` on a signed number and `bits_as_signed` o
 signed number in an unsigned type is a narrowing: refused unless proven, `null` in a `T?` for a negative one); they cost nothing (a C union), so use them rather than writing a value
 into memory to read its bytes.
 Every class here, the numbers and `List` included, is a Spite file in `common/spite/`, and a program's file of the
-same name in the loaded `spite/` folder beside the program reopens it: `spite/list.spite` adds a member template (`dictionary.spite` one over a dictionary's values,
+same name in the loaded `spite/` folder beside the program reopens it: `spite/list.spite` adds a member template (its items are `this[index]`; `dictionary.spite` one over a dictionary's values,
 `member: AttributeDeclaration`, read on a `$value_type`), `spite/integer.spite` a function on every `Integer`.
 
 A statement is one line: anything after it on the same line (after a `return` value, a call, or the `}` that

@@ -11,7 +11,6 @@ var _xmm_count = 16
 var _xmm_size = 16
 var _jump_if_equal = 132
 var _jump_if_not_equal = 133
-var _jump_relative = 233
 var _reloader_offset = 24
 var _store_opcode = 137
 var _frame_saved: List<Integer> = [85, 72, 137, 229]
@@ -160,10 +159,7 @@ func take_the_lock() {
     emit(_one_into_ecx)
     system.call_a_primitive("pause")
     call_a_stop_routine("_reload_come_back")
-    encoder.byte(_jump_relative)
-    var back = encoder.position()
-    encoder.dword(0)
-    encoder.patch_dword(back, trying - (back + 4))
+    encoder.jump_to(trying)
     fixups.patch_here(taken)
     var at = encoder.load_address_of(encoder.rax)
     var fixup = Fixup(at, "", state.program.prompt_objects_label)

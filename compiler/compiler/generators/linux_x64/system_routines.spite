@@ -264,7 +264,7 @@ func emit_the_carried_functions() {
     code("84 C0")
     var same = encoder.jump_if(_jump_if_equal)
     code("48 FF C7 48 FF C6")
-    back(comparing)
+    encoder.jump_to(comparing)
     land(same)
     code("31 C0 C3")
     land(differ)
@@ -356,7 +356,7 @@ func emit_the_table_finding(found_jumps: List<Integer>) {
     found_jumps.append(found)
     land(other)
     code("49 83 C1 10 49 FF C8")
-    back(looking)
+    encoder.jump_to(looking)
     land(no_table)
     land(not_there)
 }
@@ -494,9 +494,11 @@ func emit_the_threads_body(name: String) {
     } else if name == "unlock" {
         code("48 89 CF 31 C0 87 07 83 F8 02 75 11 BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 31 C0")
     } else if name == "wait_on_condition" {
-        code("49 89 C8 49 89 D1 41 8B 10 52")
+        code("4D 8B D0 4C 8B C1 4C 8B CA 41 8B 10 52")
         code("31 C0 41 87 01 83 F8 02 75 14 4C 89 CF BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 5A")
-        code("4C 89 C7 BE 80 00 00 00 45 31 D2 B8 CA 00 00 00 0F 05")
+        code("49 8B F8 BE 80 00 00 00 48 83 EC 10 41 83 FA FF 75 05 45 33 D2 EB 25")
+        code("8B CA 41 8B C2 33 D2 41 BA E8 03 00 00 41 F7 F2 48 89 04 24 48 69 D2 40 42 0F 00 48 89 54 24 08 8B D1")
+        code("4C 8B D4 B8 CA 00 00 00 0F 05 48 83 C4 10")
         code(
             "B8 02 00 00 00 41 87 01 85 C0 74 19 4C 89 CF BE 80 00 00 00 BA 02 00 00 00 45 31 D2 B8 CA 00 00 00 0F 05 EB DB",
         )
@@ -660,7 +662,7 @@ func emit_the_ended_threads_block(): Integer {
     var claimed = encoder.jump_if(_jump_if_equal)
     land(alive)
     code("4D 8B 80 {adopted_link}")
-    back(walking)
+    encoder.jump_to(walking)
     land(none_ended)
     return claimed
 }
@@ -672,7 +674,7 @@ func emit_the_adopted_block_kept() {
     at_label("48 8B 05", adopted)
     code("49 89 80 {adopted_link}")
     at_label("F0 4C 0F B1 05", adopted)
-    back_if(_jump_if_not_equal, pushing)
+    encoder.jump_if_to(_jump_if_not_equal, pushing)
 }
 
 func adopted_blocks(): Integer {
@@ -819,7 +821,7 @@ func emit_the_writing() {
     code("B8 01 00 00 00 0F 05 48 85 C0")
     var failed = encoder.jump_if(_jump_if_less_or_equal)
     code("48 01 C6 48 29 C2")
-    back(writing)
+    encoder.jump_to(writing)
     land(written)
     code(_answer_one)
     var done = encoder.jump()
@@ -939,7 +941,7 @@ func take_the_heap_lock(trying: String) {
     code(trying)
     var held = encoder.jump_if(_jump_if_equal)
     code("F3 90")
-    back(spinning)
+    encoder.jump_to(spinning)
     land(held)
 }
 
@@ -996,7 +998,7 @@ func emit_the_text_length() {
     code("80 3C 01 00")
     var ended = encoder.jump_if(_jump_if_equal)
     code("48 FF C0")
-    back(counting)
+    encoder.jump_to(counting)
     land(ended)
 }
 
@@ -1016,10 +1018,10 @@ func emit_the_command_line() {
     code("80 3F 00")
     var argument_measured = encoder.jump_if(_jump_if_equal)
     code("48 83 C2 04 48 FF C7")
-    back(each_byte)
+    encoder.jump_to(each_byte)
     land(argument_measured)
     code("48 83 C2 06 49 FF C1")
-    back(measuring)
+    encoder.jump_to(measuring)
     land(measured)
     code("51 41 50 48 89 D6")
     code(_map_anonymous_pages)
@@ -1046,12 +1048,12 @@ func emit_the_command_line() {
     code("66 C7 07 5C 00 48 83 C7 02")
     land(plain)
     code("66 89 07 48 83 C7 02 48 FF C6")
-    back(copying)
+    encoder.jump_to(copying)
     land(backslashes)
     write_the_backslashes(copying)
     land(copied)
     code("66 C7 07 22 00 48 83 C7 02 49 FF C1")
-    back(writing)
+    encoder.jump_to(writing)
     land(written)
     code("66 C7 07 00 00")
     at_label("48 8B 05", command_line_label)
@@ -1137,7 +1139,7 @@ func write_the_backslashes(copying: Integer) {
     code("41 80 3A 5C")
     var counted = encoder.jump_if(_jump_if_not_equal)
     code("49 FF C2")
-    back(counting)
+    encoder.jump_to(counting)
     land(counted)
     code("4D 89 D3 49 29 F3 41 0F B6 02 85 C0")
     var at_the_end = encoder.jump_if(_jump_if_equal)
@@ -1152,10 +1154,10 @@ func write_the_backslashes(copying: Integer) {
     code("4D 85 DB")
     var wrote = encoder.jump_if(_jump_if_equal)
     code("66 C7 07 5C 00 48 83 C7 02 49 FF CB")
-    back(writing)
+    encoder.jump_to(writing)
     land(wrote)
     code("4C 89 D6")
-    back(copying)
+    encoder.jump_to(copying)
 }
 
 func write_and_leave(text: String) {
@@ -1236,12 +1238,3 @@ func land(at: Integer) {
     encoder.patch_dword(at, here - (at + 4))
 }
 
-func back_if(condition_code: Integer, target: Integer) {
-    var at = encoder.jump_if(condition_code)
-    encoder.patch_dword(at, target - (at + 4))
-}
-
-func back(target: Integer) {
-    var at = encoder.jump()
-    encoder.patch_dword(at, target - (at + 4))
-}

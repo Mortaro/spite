@@ -28,6 +28,7 @@ func of(model: Model.ClassModel): List<Model.FunctionModel> {
 func named(model: Model.ClassModel, name: String): Model.FunctionModel? {
     var known = model.function_named(name)
     if known {
+        fallback not reads_or_writes_a_binding(model, known)
         return known
     }
     fallback names_an_accessor(model, name)
@@ -51,7 +52,19 @@ func add_what_the_class_writes(
 
 func is_the_class_own(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
     fallback not declared.is_synthetic and not declared.is_written_by_the_compiler
+    fallback not reads_or_writes_a_binding(model, declared)
     return not is_a_templates_accessor(model, declared)
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func reads_or_writes_a_binding(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
+    fallback declared.declaration
+    var written = Symbols.Written.Members()
+    fallback written.is_a_written_member(declared.declaration)
+    var stored = stored_name_of(declared.name)
+    var attribute = model.attribute_named(stored)
+    fallback attribute
+    return attribute.only_binds_a_singleton
 }
 
 func add_what_the_class_is_given(
@@ -89,7 +102,7 @@ func add_the_accessors(
 }
 
 func may_list_accessors_of(attribute: Model.AttributeModel): Boolean {
-    return not attribute.name.starts_with("_") and not attribute.is_made_by_the_compiler()
+    return not attribute.name.starts_with("_") and attribute.is_listed()
 }
 
 func add_an_accessor(
@@ -122,11 +135,7 @@ func is_a_templates_accessor(model: Model.ClassModel, declared: Model.FunctionMo
 }
 
 func names_an_accessor(model: Model.ClassModel, name: String): Boolean {
-    var names = Model.AccessorNames()
-    var stored = names.written_by(name)
-    if stored.is_empty {
-        stored = names.read_by(name)
-    }
+    var stored = stored_name_of(name)
     fallback model.attribute_named(stored)
     return true
 }
@@ -135,4 +144,13 @@ func accessor_of(model: Model.ClassModel, name: String): Model.FunctionModel? {
     fallback model.key != "String"
     var templates = Templates(context, values)
     return templates.member_template_of(model, name)
+}
+
+func stored_name_of(accessor: String): String {
+    var names = Model.AccessorNames()
+    var stored = names.written_by(accessor)
+    if stored.is_empty {
+        return names.read_by(accessor)
+    }
+    return stored
 }

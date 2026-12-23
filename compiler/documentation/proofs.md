@@ -1565,8 +1565,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
-- **Checked by**: tests/entry_function_waits, tests/function_waits_asked_again, tests/reflection_objects;
-  conformance/function_waits_paradox.
+- **Checked by**: tests/entry_function_waits, tests/the_first_class_lists_its_functions,
+  tests/function_waits_asked_again, tests/reflection_objects; conformance/function_waits_paradox.
 
 ### How many arguments a function takes
 
@@ -1612,13 +1612,16 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   nothing; reassigning, copying plain values out and writing a singleton are not; a call through a function-value
   parameter writes what it hands on only where the function a caller hands in writes that parameter
   (`written_through_values`, resolved at each call that hands a known function, and counted as written when asked
-  without a call); where it cannot tell, true
+  without a call); a function taken from an object (`from.each(into.append)`, `var add = into.append`) stands for
+  that object when it changes it, so calling it, or handing it to a function that calls it, writes `into`; where it
+  cannot tell, true
   ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure)).
 - **Buys**: generic code skips a copy a callee never writes.
 - **Falls back**: true for an unknown function value, a member template or a function with a `Spite.*` parameter.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
-- **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds;
-  conformance/parameter_write_question, conformance/snapshot_argument_writes.
+- **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds,
+  tests/an_argument_changed_through_a_function_value_is_mutated; conformance/parameter_write_question,
+  conformance/snapshot_argument_writes, conformance/a_cast_to_boolean_that_hands_on_a_change.
 
 ### Whether a class keeps state
 
@@ -1690,7 +1693,13 @@ every build.
   and the same of every function it reaches: calls on any object, a function value whose function is known at the
   call, a function it hands to a call as an argument (`items.each(describe)` reaches `describe`), constructors, and
   through a `type` every class that fills it (its getter or setter, or the attribute itself). A call that changes the object it is called on writes the attribute it was called on
-  (`outfit.items.append(x)` writes `Outfit.items`). The standard library's own attributes are left out
+  (`outfit.items.append(x)` writes `Outfit.items`), and so does handing that function to a call
+  (`steps.each(trail.append)` writes `trail`). A function value kept in an attribute, a list or a local reaches every
+  function that [flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it) where it is called, and
+  where it is handed to a function that
+  [may call it](#a-function-value-handed-to-a-call-is-called-only-where-the-call-calls-it); it writes the attributes
+  it was taken from when that function changes its object. Calling it is no write of the attribute that holds it, and
+  an attribute handed to it is written only when one of those functions changes that parameter. The standard library's own attributes are left out
   ([reflection.md](../../documentation/reflection.md#what-a-function-reads-and-writes)).
 - **Buys**: a render's read set names what it reads of other objects (`character.health` through
   `character.describe()`), with nothing written in the program.
@@ -1703,21 +1712,27 @@ every build.
   for at most 32 of its attributes and rebuilt only when they change, so neither a class's fill nor any function the
   compiler writes for it grows with how far the functions reach. The proof answers every fact on the finished program
   and halts the compiler if an attribute it finds was not among those built.
-- **Missing**: a call through a function value kept in an attribute, a list or a local the study cannot name is not
-  followed (the builder's facts keep their own reach, D2634, not D2632's); the function that hands such a value
-  on is followed only where it hands it to a call.
-- **Falls back**: the facts answer on the finished program; a function the study cannot build reaches nothing.
-- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`), `building/wrappers.spite`
+  A stored function value is followed by the one flow over what is built so far (`building/stored_functions.spite`
+  keeps it, made at the first stored value a study meets, so a program without one pays nothing); the functions that
+  took such a value on an attribute's object are studied too, since only there is it known which attribute that was.
+- **Missing**: a function value taken from two attributes (`trail.append` and `names.append`, both kept somewhere)
+  writes both wherever either is called. A function that calls its own parameter doesn't list what that does: the
+  caller that hands it over does.
+- **Falls back**: where the flow can't follow a value, every function taken as a value with its signature counts
+  (D5303): the lists may then hold too much, never too little. The facts answer on the finished program; a function the study cannot build reaches nothing.
+- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`, `follow_a_stored_function`),
+  `building/stored_functions.spite`, `building/wrappers.spite`
   (`add_the_reach`, `settle_the_reaches`), the proof `proofs/compile_time_facts` (`check_the_candidates`).
-- **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes.
+- **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes,
+  tests/a_functions_reads_and_writes_follow_stored_functions.
 
 ### Who calls whom
 
 - **Status**: built (mortaro/spite#443).
 - **Rule**: `.calls` of a function holds every function of the program or its packages that its own code calls
   directly, and `.called_by` every such function whose own code calls it: calls on any object, constructors, a
-  function value whose function is known at the call, a function handed to a call as an argument, and through a
-  `type` each class that fills it. A typed copy counts as the function as written, and the standard library's
+  function value whose function is known at the call, every function that flows into a stored one, a function handed
+  to a call as an argument, and through a `type` each class that fills it. A typed copy counts as the function as written, and the standard library's
   functions and those the compiler writes are left out
   ([reflection.md](../../documentation/reflection.md#who-calls-whom)).
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) lists each function's direct callees; a
@@ -1853,8 +1868,8 @@ every build.
   because an inspectable build keeps it (`BuildPlan.holds`), or called only from a branch a late fact drops, is not refused.
 - **Reach**: `proofs/folded_crashes/reach.spite`, walked only once a `crash` is found, so a program with none pays nothing:
   from the entries, what tree shaking protects and the constructors of singletons, through `HighOptimizationPasses.References`, without the branch a decided
-  condition drops. A function value in a reflection table's fill is not followed, so a function only `call_function()` runs
-  is not refused and halts at run time naming its `crash`.
+  condition drops. What lists a class's functions (`.functions`, and the functions that call one from there) is not followed, so a function that is only
+  listed is not refused. One called by its name is judged by [the next section](#a-crash-only-a-name-reaches).
 - **Buys**: a generic class that cannot work for a class is refused for it, and a broken shape of the program stops the
   build.
 - **Falls back**: refused, "'crash ...' always halts in ...: its condition is decided while compiling and is false
@@ -1864,6 +1879,21 @@ every build.
 - **Checked by**: conformance/folded_crash, conformance/folded_build_crash, conformance/folded_crash_and_side,
   conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
   conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
+
+### A crash only a name reaches
+
+- **Status**: built (mortaro/spite#1295).
+- **Rule**: `troll.functions["roar"]` names a function that nothing else may call. When `call_function()` calls it and the program gets there on every
+  path from its start, a `crash` in it that folds false is refused with the words of the section above.
+- **Followed**: from the entry's attributes and constructor, line by line, into every function of the program that a line always calls. The local that
+  holds the function found is followed until something under a condition may have given it another.
+- **Ends the walk**: a `while`; a `return` or a `fallback` that may leave; anything that may not come back, which is a call through a function value or a
+  `type`, a C function, a call of the program's own that holds one of these, and every function of the library outside `_finite_classes`
+  (`Console` without its reads, texts, lists, dictionaries, numbers). What the walk doesn't reach compiles and halts when it runs.
+- **Buys**: a program that can only stop there is refused, and one that may work never is.
+- **Lives in**: `proofs/folded_crashes/sure_runs.spite`, made only once a `crash` that folds false was found.
+- **Checked by**: conformance/folded_crash_called_by_its_name; tests/a_folded_crash_that_is_only_listed_runs,
+  tests/a_folded_crash_called_by_its_name_on_some_paths_runs.
 
 ### A walk over known classes is decided while compiling
 
@@ -3437,7 +3467,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### Passes that write only what they alone reach
 
 - **Status**: partly built (mortaro/spite#411).
-- **Rule**: a pass of `list.each_f()` runs in bands when every value it
+- **Rule**: the passes of `list.each_f()`, or of a loop over a list's positions, run in bands when every value one
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
   pass (an object or a list it makes), the element itself, or shared (anything else: a text written in the
@@ -3482,17 +3512,34 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
-  it and the function it was in (and the program's own function that reached it, when that one is the library's).
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the proof `banded_walks` for each
-  `each_f()` (it runs right before the high pass `banded_loops`, which reads the walks and counts it noted) and by
-  `position_loops.spite` for a loop over positions. A pass is weighed as [calls in a
+  it and the function it was in (and the program's own function that reached it, when that one is the library's). A
+  proven loop of the program that looks too light for bands is listed too when that is a guess, for example because a loop
+  inside its passes ends at something only the item knows.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the high pass `banded_loops`
+  (`position_loops.spite`) for a loop over positions and for each `each_f()`, which `member_walks.spite` writes as such
+  a loop. A pass is weighed as [calls in a
   row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
   reaches included.
 - **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
   and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
-  tests/a_pass_is_weighed_through_what_it_assigns, tests/loops_run_in_order_reported (the report names a
+  tests/a_pass_is_weighed_through_what_it_assigns, tests/a_light_guess_is_reported, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
+
+### A pass that writes only its item asks only for the item
+
+- **Status**: built (mortaro/spite#1120).
+- **Rule**: a pass is first proven with its item as the one object it may write: whatever the item points at counts as
+  shared, so the pass may read it and not write it. When that holds, bands need each item to be held once, and nothing
+  about what the items point at. When it doesn't, the pass is proven again with everything the item alone reaches as
+  its own, and the bands also walk that and ask whether each object there is held once.
+- **Buys**: an orbit that holds its world and reads `world.tick` runs in bands. Every orbit holds the same world, and the
+  world holds the list, so a walk from an orbit would find the world held by all of them.
+- **Falls back**: the second proof, and then the loop in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`item_origin`), asked twice by
+  `position_loops.spite` (`proof_of`).
+- **Checked by**: tests/a_pass_that_reads_what_points_back_runs_in_bands,
+  tests/a_pass_in_bands_reads_the_counter_of_its_rounds.
 
 ### An object made for its owner is told apart
 
@@ -3778,6 +3825,24 @@ everywhere, each for a reason:
   (`singletons.spite`, `reads_under_the_lock`). Not in the inspectable builds.
 - **Checked by**: tests/singleton_forms, tests/singleton_lock_calls, tests/lone_atomic_counter,
   tests/steady_singleton_reads (output only).
+
+### A pass that reads what another pass writes runs in order
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1308).
+- **Rule**: the walk at run time finds an object two items hold, by its count. It can't find an object a pass
+  reaches without its own item: through the walked list itself (`members[0].part.amount`), through a back reference,
+  which holds no count, or through a name declared before the loop, which may borrow its object. So
+  when the passes write an attribute or a list's items through their item (`Part.amount`), and also read that
+  same attribute or those items through something shared, the loop runs in order if a pass reads a shared value
+  that could be an element, or reads through such a back reference or name to a class an item reaches. An
+  attribute the passes only read, or only write, never puts a loop in order by this rule.
+  A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
+  write is an attribute of the item, and reading that of another object takes a value that could be an element, which
+  that proof refuses.
+- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
+  `position_loops.spite`.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
 
 ### A pass that writes its own object first gets a copy per band
 
@@ -4213,12 +4278,18 @@ everywhere, each for a reason:
   and the same thread asking for it again while it is made is handed that object instead of halting; since nothing
   on the circle reads a link while it is made, nobody sees the attributes not yet given. Another thread still waits
   until it is made.
-- **Falls back**: a circle only a constructor's body closes, which this does not follow, halts at run time,
+- **A constructor's lines**: a circle that needs a line of a constructor is refused too, with the same words, when that line always runs: a construction
+  before the constructor's first `if`, `while`, `switch`, `return`, `fallback` or `crash`. Such a singleton isn't handed out while it is made, so the
+  program would stop each time it is asked for, whether or not anything on the circle is read. A circle one of whose singletons is also on a circle
+  of attributes alone isn't refused, since that singleton is handed out.
+- **Falls back**: a circle that needs a line after one of those, or a function the constructor calls, halts at run time if it closes,
   "spite: singleton ...: singletons initialise each other in a circle".
-- **Lives in**: `validators/name_resolution/singleton_circle`, `model/binding_circles.spite`,
+- **Lives in**: `validators/name_resolution/singleton_circle`, `validators/name_resolution/making_circle` (the circles with a constructor's
+  line, its second walk), `model/binding_circles.spite`,
   `low_intermediary_representation/lowering/singletons.spite`.
-- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object;
-  tests/singleton_circle, tests/singletons_bind_each_other,
+- **Checked by**: conformance/singleton_circle, conformance/singleton_circle_through_an_object,
+  conformance/singleton_circle_through_a_constructor, conformance/a_singleton_makes_an_object_that_binds_it;
+  tests/singleton_circle, tests/classes_singleton_reaches_itself, tests/a_circle_whose_condition_never_holds_runs, tests/singletons_bind_each_other,
   tests/a_singleton_made_through_a_literal_conversion_binds_in_a_circle.
 
 ### Objects that make each other in a circle are an error

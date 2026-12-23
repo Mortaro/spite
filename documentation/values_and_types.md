@@ -970,8 +970,54 @@ calm true
 angry false
 ```
 
-One of the enums has to list every value that the others have. Where that isn't so, or where the types don't go together, such as an `Integer` and a `String`, the
-read is an error. Use a `switch` then, and read it in each case.
+One of the enums has to list every value that the others have. Where that isn't so the read is an error. Use a `switch` then, and read it in each case.
+
+Where the types don't go together, such as an `Integer` in one class and a `String` in another, the read gives each class's own value. A place that takes
+either, as `console.print` or a text's hole does, takes it as it is. This holds for a function whose classes answer different types as well:
+
+```gdscript title=ages_by_class/cat.spite
+var age = 9
+
+func held(count: Integer): Integer {
+    return count + 4
+}
+```
+```gdscript title=ages_by_class/dog.spite
+var age = "nine"
+
+func held(count: Integer): String {
+    return "seven {count}"
+}
+```
+```gdscript title=ages_by_class/ages_by_class.spite entry
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+func AgesByClass() {
+    var animals = List<Animal>()
+    var tom = Cat()
+    animals.append(tom)
+    var rex = Dog()
+    animals.append(rex)
+    animals.each(show)
+}
+
+func show(animal: Animal) {
+    var held = animal.held(3)
+    console.print(animal.age, held)
+}
+```
+```output
+9 7
+nine seven 3
+```
+
+A place that wants one type, such as `var years: Integer = animal.age`, is an error that names both classes and both types, since a `String` in it would be
+read as a number. Use a `switch` there, and read it in each case.
 
 ### What a union may hold
 
@@ -1165,6 +1211,8 @@ What else to know:
 - A value of one union goes where another is wanted if all its members are members there. A list of the smaller union isn't a list of the
   bigger one, since something could be put into it that doesn't belong.
 - A union costs nothing. The value is the object itself.
+- A union has at least two different members. `union Only { Dog }` is an error at its line: write `Dog` itself where `Only` was named. A member
+  written twice counts once.
 
 ## Inline types and duck typing
 

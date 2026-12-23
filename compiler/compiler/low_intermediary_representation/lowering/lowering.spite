@@ -100,6 +100,10 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.place_table, "table.places")
         program.foreign_slots = zeroed_room(_foreign_slots_size)
         program.name_state(program.foreign_slots, "foreign.slots")
+        if not high.band_count_names.is_empty {
+            program.starter_slot = zeroed_count()
+            program.name_state(program.starter_slot, "starter.slot")
+        }
         program.report_room = zeroed_count()
         program.name_state(program.report_room, "report.room")
         var call_placeholder = Buffer()
@@ -406,7 +410,7 @@ func write_the_whole_class_objects() {
 # ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func lower_the_built_functions() {
     var units = high.built_functions.map(lowered_alone)
-    var joining = UnitJoin(program, singleton_slots)
+    var joining = UnitJoin(program, singleton_slots, layout)
     units.each(joining.join)
     var index = 0
     while index < joining.wanted_makers.count {
@@ -798,6 +802,10 @@ func lower_the_start() {
         reporting.set_the_report_room_aside()
         listen_for_faults(lowering)
         take_the_foreign_slots(lowering)
+    }
+    if program.starter_slot >= 0 {
+        var noting = StarterNotes(lowering)
+        noting.take_the_slot()
     }
     if high.makes_work {
         var beginning = Working(lowering)

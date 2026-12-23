@@ -42,20 +42,29 @@ None of this is in a build without hot reload: no slots, no watcher and no reloa
 
 ## The manifest
 
-One fact on each line, with tabs between the fields:
+The manifest is a `Model.ReloadHost` written as JSON, `var json: Json = host` and its `text`, and read back the same way,
+`var json: Json? = text` and then `var host: Model.ReloadHost? = json`: no code in the compiler writes or reads it by hand.
+Its attributes are its facts:
 
-| Line | Holds |
+| Attribute | Holds |
 |---|---|
-| `function <key> <start> <slot> <digest> <class>` | each function and what its machine code was |
-| `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
-| `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
-| `state <name> <address>` | a singleton, a static object, a counter |
-| `import <name> <address>`, `library <name> <address>` | the system functions it can call |
-| `class <key> <id> <layout>`, `enum <key> <values>` | so that objects and values keep their meaning |
-| `default <attribute> <bits> <bytes>` | a default that is a literal |
-| `unread <attribute>` | a default that is [never made](#a-reload-makes-a-default-it-reads-again) |
-| `quick <name> <kinds> <answer>` | a function that a line can [call without a compile](#a-line-that-only-calls-a-function) |
-| `file <path> <digest>` | each file of the program |
+| `function_keys`, with `stubs`, `slots`, `digests` and `owners` by key | each function: where it starts, its slot, the digest of its machine code and its class |
+| `lowered_keys`, `lowered_digests` | what each function's [low representation](low_representation.md) was |
+| `waiting_keys` | the functions that [wait for their first call](development_builds.md#a-function-waits-for-its-first-call) |
+| `made_functions` | the functions the compiler made out of your code: a reload that drops one doesn't say `removed` |
+| `state_names`, `states` | each singleton, static object and counter, and its address |
+| `imports`, `library_imports` | the system functions it can call, and where |
+| `class_keys` with `class_ids` and `layouts`, `enum_keys` with `enums` | so that objects and values keep their meaning |
+| `default_keys`, `defaults` | each default that is a literal, its bits and its size |
+| `unread` | the defaults that are [never made](#a-reload-makes-a-default-it-reads-again) |
+| `quick_calls` | the functions a line can [call without a compile](#a-line-that-only-calls-a-function) |
+| `file_paths`, `file_digests` | each file of the program and the digest of its bytes |
+| `format` | the form of the manifest; a manifest of another form is not read |
+
+A manifest that is not JSON, that does not convert, or whose `format` is another compiler's is answered as no manifest:
+a reload asks for the program to be built again, and a kept build is
+[built again](#a-run-starts-from-the-kept-build) instead of started. Addresses are numbers in JSON, which holds a whole
+number exactly up to 2^53; an x64 address has at most 48 bits.
 
 **Digests don't depend on places.** A digest of machine code leaves out each reference to somewhere else and puts in the name of what it refers to, so
 the same code has the same digest wherever it lies. The number of a foreign call, which a fault report turns into a name and a line, is worked out from its text for the

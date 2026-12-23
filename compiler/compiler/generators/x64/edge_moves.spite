@@ -116,19 +116,37 @@ func emit_the_edge_stubs() {
 }
 
 func falls_into(block: Integer): Boolean {
-    var position = state.allocation.state.layout_positions[block]
+    var position = state.allocation.state.written_positions[block]
     crash position.class == Integer
     return position == state.current_block + 1
 }
 
+func is_written(block: Integer): Boolean {
+    var position = state.allocation.state.written_positions[block]
+    crash position.class == Integer
+    return position >= 0 and position <= state.current_block
+}
+
 func jump_to_block(block: Integer) {
     fallback not falls_into(block)
+    if is_written(block) {
+        var target = state.block_offsets[block]
+        crash target.class == Integer
+        encoder.jump_to(target)
+        return
+    }
     var at = encoder.jump()
     var fixup = Fixup(at, "", block)
     state.block_fixups.append(fixup)
 }
 
 func jump_to_block_if(condition: Integer, block: Integer) {
+    if is_written(block) {
+        var target = state.block_offsets[block]
+        crash target.class == Integer
+        encoder.jump_if_to(condition, target)
+        return
+    }
     var at = encoder.jump_if(condition)
     var fixup = Fixup(at, "", block)
     state.block_fixups.append(fixup)

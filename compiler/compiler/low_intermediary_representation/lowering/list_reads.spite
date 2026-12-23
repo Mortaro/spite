@@ -127,16 +127,30 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     var read_region = lowering.items_region_of(owner.key, element)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(value, address, 0, width, signed, read_region, false)
     lowering.emit(loaded)
-    var is_counted = counts and lowering.is_a_pointer(element)
+    var class_word = -1
+    if lowering.carries_its_class(element) {
+        class_word = lowering.new_register()
+        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(
+            class_word,
+            address,
+            8,
+            'bits_64',
+            false,
+            "{read_region}?",
+            false,
+        )
+        lowering.emit(loaded_class)
+        lowering.state.class_words[value] = class_word
+    }
+    var is_counted = counts and lowering.may_point(element)
     if is_counted {
         lowering_counting.retain(value)
     }
     lowering_counting.release_the_pending()
     lowering.state.pending_releases = outer
-    if is_counted {
-        return lowering_counting.owned(value)
-    }
-    return lowering.single(value)
+    var answer = Lowered(value, class_word)
+    answer.owned = is_counted
+    return answer
 }
 
 func counted(call: HighIntermediaryRepresentation.Values.Call): Lowered {
@@ -251,7 +265,8 @@ func item_address(owner: Model.ClassModel, list: Integer, at: Integer, element: 
 
 func item_size_of(element: Model.Type): Integer {
     if element.kind != 'scalar' {
-        return 8
+        var meanings = Meanings()
+        return meanings.item_size_in(element, lowering.state.layout.program)
     }
     var scalar = lowering.state.scalars.of(element.name)
     crash scalar

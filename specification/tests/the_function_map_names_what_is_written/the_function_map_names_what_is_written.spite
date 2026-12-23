@@ -1,0 +1,39 @@
+var console = Console()
+var program = Program()
+
+var shelf = Shelf()
+var pieces = 0
+var wrong = 0
+
+var _reported_field = 4
+
+func TheFunctionMapNamesWhatIsWritten() {
+    shelf.shown = false
+    var described = shelf.describe()
+    console.print(described)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var map_path: Path? = "{stem}.functions"
+    crash map_path
+    var text = File(map_path).read_as_string()
+    crash text.class == String
+    var rows = text.split("\n")
+    rows.each(judge)
+    console.print("the map has pieces of the markup:", pieces > 0)
+    console.print("pieces named by something nobody wrote:", wrong)
+}
+
+func judge(row: String) {
+    var fields = row.split("\t")
+    var key = fields[2]
+    fallback key.class == String and key.contains(".Shelf._live_")
+    pieces = pieces + 1
+    var reported = fields[_reported_field]
+    var made = fields[_reported_field + 1]
+    if reported == "TheFunctionMapNamesWhatIsWritten.Shelf.Shelf" and made == "made" or reported == "-" {
+        return
+    }
+    wrong = wrong + 1
+    console.print(row)
+}

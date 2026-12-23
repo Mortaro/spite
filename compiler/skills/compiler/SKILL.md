@@ -36,6 +36,7 @@ is changed there too.
 | You add | Where |
 |---|---|
 | a flag | one `var` line in `compiler/spite/environment.spite`; a group there only when more must be said about it |
+| a check only compiler work needs, that reports and changes nothing | a word in `build_plan/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `build_plan/proof_list.spite` |
@@ -50,8 +51,20 @@ is changed there too.
   what the copy changes ([copies](../../documentation/architecture.md#a-copy-carries-every-field)).
 - **Number per function.** A made-up name or a list of sites never counts across functions, so a function is built the same
   whatever was built before it.
+- **A body notes each answer it reads that other functions add** (`context.body_reads.note`), at the `Context` table its
+  helpers read. A new such table gets a note, and `SPITE_COMPILER_CHECKS=body_reads` names a body that read without one
+  ([records](../../documentation/high_representation.md#a-body-records-what-it-read)).
 - **A node the desugar makes** is marked `is_desugared` and never placed in the file's tree.
 - **An instruction does one job.** A run-time halt is a `Check` or a `Stop` of its own.
+- **A union that holds a number is two words** in the lowering: the value and its class, 0 for a pointer
+  ([a number in a union](../../documentation/low_representation.md#a-number-in-a-union-is-two-words)). Never take its word 0
+  for a pointer: `is_a_pointer` stops on such a type. In registers, count through `Counting` (it asks
+  `TwoWordValues.pointer_test`) and read the class with `TwoWordValues.class_of`; for a place in memory, ask `may_point` and
+  store `TwoWordValues.for_a_place`. An attribute of such a union has a class word place
+  (`Layout.class_word_offset_of` >= 0): code that loads, stores, clears or lets go of an attribute by its offset must
+  load or write that word too ([an attribute of two words](../../documentation/low_representation.md#an-attribute-of-two-words)).
+  A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
+  ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
 ## Changing what the cache keeps
 
@@ -59,6 +72,10 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 
 - A shape of the tree that gains an attribute gains a line in `cache/file_entry/tree_writing.spite` and in
   `tree_reading.spite`, and the format's version in `cache/file_reading.spite` goes up.
+- A cache entry is outside data: its reader never stops on its bytes. Read counts with `count`, tags and places in a list
+  with `index_below(limit)`, and let `is_whole` decide at the end; a broken reading answers `null` and the entry is put aside.
+- A file the compiler writes and reads back whole (like the reload manifest) is a class converted to `Json` or `Buffer`,
+  not code written by hand.
 - A rule or fix of a file asks about another class or the file's place only through `Symbols.FileQuestions`.
 - A setting that changes what a cached stage answers goes into that stage's key.
 - Nothing kept may hold an absolute path.

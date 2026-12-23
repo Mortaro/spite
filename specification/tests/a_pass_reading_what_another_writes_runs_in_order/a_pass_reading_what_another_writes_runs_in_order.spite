@@ -1,0 +1,46 @@
+var console = Console()
+
+var members = List<Member>()
+
+var _member_count = 2000
+var _step_count = 4000
+var _round_count = 5
+
+# ../../../compiler/documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
+func APassReadingWhatAnotherWritesRunsInOrder() {
+    var round = 0
+    while round < _round_count {
+        run_a_round()
+        round = round + 1
+    }
+}
+
+func run_a_round() {
+    members = List<Member>()
+    var index = 0
+    while index < _member_count {
+        var member = Member()
+        members.append(member)
+        index = index + 1
+    }
+    members.each(follow)
+    var total = 0
+    index = 0
+    while index < _member_count {
+        var member = members[index]
+        crash member
+        total = total + member.part.amount
+        index = index + 1
+    }
+    console.print("followed {total}")
+}
+
+func follow(member: Member) {
+    var middle = members[_member_count / 2]
+    crash middle
+    var step = 0
+    while step < _step_count {
+        member.part.amount = middle.part.amount + 1
+        step = step + 1
+    }
+}

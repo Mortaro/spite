@@ -402,6 +402,7 @@ couldn't, each with a link to the line and the reason:
 | Singletons other threads reach | which lock each one has, or why it needs none | |
 | Lookups that walk their parents | `find_first_parent` calls whose [distance isn't always the same](optimizations.md#a-lookup-at-one-distance-reads-its-parents) | |
 | Setter calls in loops of writes | whether the setter's calls run [once after the loop](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes) or for each write | |
+| Neighbouring numbers computed in pairs | the functions where [two `Float`s side by side](optimizations.md#two-neighbouring-numbers-are-computed-at-once) share their instructions, with how many that saves | |
 | Drop places | where each value is let go | |
 
 With `--validate-unreached` alone the report takes no longer than the check, but the loops, singletons and drop places are only known to a
@@ -425,6 +426,17 @@ The exit code is then 1. A mistake in a flag is told before anything is read:
   Integer: a whole number, like --volume=3`.
 - A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
   (`--release --repl`) are refused.
+
+### Nothing nests more than 256 levels deep
+
+Parentheses, list and dictionary brackets, blocks, tags, the types inside `<...>` and the holes of a text each add a
+level, and 256 levels is the limit for all of them, in every build and on every system. A program that nests deeper is
+refused at the place where it passes 256, with one error, instead of running the compiler out of stack or time:
+
+    <path>:<line>: error: this nests more than 256 levels deep, the limit for everything that nests ...
+
+No program written by hand comes near it. A generated one gives an inner part a name of its own with `var` and nests that
+name. A chain of operators, as in `a + b + c`, is not nesting: it may be as long as you like.
 
 ## How many errors are listed
 

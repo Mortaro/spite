@@ -13,6 +13,7 @@ var class_ids = Dictionary<String, Integer>()
 var next_class_id = 1
 var offsets = Dictionary<String, Integer>()
 var presence_offsets = Dictionary<String, Integer>()
+var class_word_offsets = Dictionary<String, Integer>()
 var sizes = Dictionary<String, Integer>()
 var back_attributes = List<String>()
 var back_held = List<String>()
@@ -55,6 +56,8 @@ var protected_names: List<String> = [
     library_members.foreign_callback_cell
 ]
 
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+var packed_roomless_flag = -1
 var _smallest_room = 64
 var _narrow_class_word = 2
 var _marks_offset = 2
@@ -105,6 +108,10 @@ func described(model: Model.ClassModel): String {
         if presence.class == Integer {
             shown_offset = "{shown_offset}+{presence}"
         }
+        var class_word = class_word_offsets[key]
+        if class_word.class == Integer {
+            shown_offset = "{shown_offset}+{class_word}"
+        }
         var nullable_mark = ""
         if attribute.attribute_type.is_nullable {
             nullable_mark = "?"
@@ -127,6 +134,7 @@ func lay_out_by_use(high: HighProgram) {
     folded = high.folded_attributes
     offsets = Dictionary<String, Integer>()
     presence_offsets = Dictionary<String, Integer>()
+    class_word_offsets = Dictionary<String, Integer>()
     sizes = Dictionary<String, Integer>()
     back_offsets = Dictionary<String, Integer>()
     used_bytes = Dictionary<String, List<Boolean>>()
@@ -144,6 +152,9 @@ func lay_out(model: Model.ClassModel) {
         return
     }
     var is_a_marked_buffer = tags_classes and model.key == "Buffer"
+    if model.key == "Buffer" {
+        packed_roomless_flag = -1
+    }
     if packs and is_a_marked_buffer or packs and not keeps_its_declared_layout(model) {
         pack(model)
         return
@@ -166,6 +177,10 @@ func lay_out(model: Model.ClassModel) {
         }
         if not absent.contains(key) and is_a_nullable_scalar(attribute.attribute_type) {
             presence_offsets[key] = offset
+            offset = offset + slot_size
+        }
+        if not absent.contains(key) and carries_its_class(attribute.attribute_type) {
+            class_word_offsets[key] = offset
             offset = offset + slot_size
         }
         index = index + 1
@@ -200,7 +215,7 @@ func lay_out_to_move(model: Model.ClassModel) {
         var shown = shown_attribute(attribute)
         var was = running[attribute.name]
         if not absent.contains(key) and was.class == String and was.starts_with("{shown}@") {
-            end = keep_a_place(key, was, taken, end)
+            end = keep_a_place(key, was, taken, end, carries_its_class(attribute.attribute_type))
             placed.append(attribute.name)
         }
         index = index + 1
@@ -215,7 +230,8 @@ func lay_out_to_move(model: Model.ClassModel) {
         var attribute = model.declared_attributes[index]
         var key = "{model.key}.{attribute.name}"
         if not absent.contains(key) and not placed.contains(attribute.name) {
-            var needs_two = is_a_nullable_scalar(attribute.attribute_type)
+            var carries = carries_its_class(attribute.attribute_type)
+            var needs_two = is_a_nullable_scalar(attribute.attribute_type) or carries
             if not needs_two and not holes.is_empty {
                 var hole = holes.remove_first()
                 crash hole.class == Integer
@@ -226,7 +242,11 @@ func lay_out_to_move(model: Model.ClassModel) {
                 end = end + slot_size
                 if needs_two {
                     end = past_the_back_word(running, end)
-                    presence_offsets[key] = end
+                    if carries {
+                        class_word_offsets[key] = end
+                    } else {
+                        presence_offsets[key] = end
+                    }
                     end = end + slot_size
                 }
             }
@@ -307,7 +327,7 @@ func note_a_running_place(places: Dictionary<String, String>, entry: String) {
     places[name] = rest
 }
 
-func keep_a_place(key: String, was: String, taken: Dictionary<Integer, Boolean>, end: Integer): Integer {
+func keep_a_place(key: String, was: String, taken: Dictionary<Integer, Boolean>, end: Integer, carries: Boolean): Integer {
     var at = was.index_of("@")
     crash at.class == Integer
     var length = was.length
@@ -328,7 +348,11 @@ func keep_a_place(key: String, was: String, taken: Dictionary<Integer, Boolean>,
         var presence_text = pieces[1]
         var presence: Integer? = presence_text
         crash presence.class == Integer
-        presence_offsets[key] = presence
+        if carries {
+            class_word_offsets[key] = presence
+        } else {
+            presence_offsets[key] = presence
+        }
         taken[presence] = true
         if presence + slot_size > reached {
             reached = presence + slot_size
@@ -454,12 +478,22 @@ func pack(model: Model.ClassModel) {
             take(bytes, presence, 1)
             presence_offsets[key] = presence
         }
+        if is_placed and carries_its_class(attribute.attribute_type) {
+            var class_word = first_free(bytes, slot_size)
+            take(bytes, class_word, slot_size)
+            class_word_offsets[key] = class_word
+        }
         index = index + 1
     }
     if back_held.contains(model.key) and not shared_back_held.contains(model.key) {
         var back = first_free(bytes, slot_size)
         take(bytes, back, slot_size)
         back_offsets[model.key] = back
+    }
+    if model.key == "Buffer" {
+        var roomless = first_free(bytes, 1)
+        take(bytes, roomless, 1)
+        packed_roomless_flag = roomless
     }
     var end = bytes.count
     while end > header_size and bytes[end - 1] != true {
@@ -624,7 +658,8 @@ func shareable_attribute(filler: Model.Type, member: String): Model.AttributeMod
     var attribute = model.attribute_named(member)
     fallback attribute
     var key = "{model.key}.{attribute.name}"
-    var is_plain = not is_back(attribute) and not is_a_nullable_scalar(attribute.attribute_type)
+    var is_one_word = not is_a_nullable_scalar(attribute.attribute_type) and not carries_its_class(attribute.attribute_type)
+    var is_plain = not is_back(attribute) and is_one_word
     fallback not absent.contains(key) and is_plain and may_move(attribute)
     return attribute
 }
@@ -766,6 +801,8 @@ func is_past_every_attribute(offset: Integer): Boolean {
                 fallback at.class != Integer or at + slot_size <= offset
                 var presence = presence_offsets[attribute_key]
                 fallback presence.class != Integer or presence + slot_size <= offset
+                var class_word = class_word_offsets[attribute_key]
+                fallback class_word.class != Integer or class_word + slot_size <= offset
                 attribute_index = attribute_index + 1
             }
         }
@@ -1138,6 +1175,23 @@ func offset_of(attribute: Model.AttributeModel): Integer {
     return found
 }
 
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func carries_its_class(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'union'
+    var united = program.union_keyed(of_type.name)
+    fallback united
+    return united.carries_its_class()
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func class_word_offset_of(attribute: Model.AttributeModel): Integer {
+    var found = class_word_offsets["{attribute.owner}.{attribute.name}"]
+    if found.class == Integer {
+        return found
+    }
+    return -1
+}
+
 func presence_offset_of(attribute: Model.AttributeModel): Integer {
     var found = presence_offsets["{attribute.owner}.{attribute.name}"]
     crash found.class == Integer
@@ -1214,6 +1268,14 @@ func embedded_flag_offset(): Integer {
 
 func orphan_flag_offset(): Integer {
     return embedded_flag_offset() + 1
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func roomless_flag_offset(): Integer {
+    if packed_roomless_flag >= 0 {
+        return packed_roomless_flag
+    }
+    return embedded_flag_offset() + 2
 }
 
 func box_key_of(filler: Model.Type): String {

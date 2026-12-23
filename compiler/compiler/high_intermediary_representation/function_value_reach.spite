@@ -22,6 +22,7 @@ var taken_as_values = List<String>()
 var is_taken = Dictionary<String, Boolean>()
 var taken_by_signature = Dictionary<String, List<String>>()
 var receiver_types = Dictionary<String, List<Model.Type>>()
+var taken_in = Dictionary<String, List<String>>()
 var called_keys = Dictionary<String, Boolean>()
 var handed_to_foreign_code = List<String>()
 var hands_unknown_values_to_foreign_code = false
@@ -669,6 +670,7 @@ func note_a_receiver(key: String, receiver: Compiler.Value?, receiver_place: Int
     var known = receiver_types[key]
     crash known.class == List<Model.Type>
     known.append(receiver.value_type)
+    note_a_taker(key)
     fallback is_a_function(receiver.value_type)
     var from = receiver_place
     if from < 0 {
@@ -676,6 +678,19 @@ func note_a_receiver(key: String, receiver: Compiler.Value?, receiver_place: Int
     }
     var into = place("receiver:{key}")
     flow(from, into)
+}
+
+# ../../documentation/proofs.md#what-a-function-reads-and-writes
+func note_a_taker(key: String) {
+    if not taken_in.contains(key) {
+        var none_yet = List<String>()
+        taken_in[key] = none_yet
+    }
+    var takers = taken_in[key]
+    crash takers.class == List<String>
+    if not takers.contains(current_key) {
+        takers.append(current_key)
+    }
 }
 
 func places_of(arguments: List<Compiler.Value>): List<Integer> {

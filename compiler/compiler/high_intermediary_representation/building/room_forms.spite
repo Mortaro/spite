@@ -6,6 +6,8 @@ var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
+# a Buffer's first room: the 48 bytes a Buffer made for a few bytes carries inside it (Layout.inline_room), less the ending zero
+var _first_room_of_a_buffer = 47
 
 func RoomForms(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -205,6 +207,7 @@ func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Stateme
         at_least(block, four)
         list_room(block, owner)
     } else {
+        first_room_at_least(block, owner)
         buffer_room(block, owner)
     }
     var grown = HighIntermediaryRepresentation.Values.LocalRead(integer, "grown")
@@ -212,6 +215,24 @@ func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Stateme
     var kept = HighIntermediaryRepresentation.Statements.Assign.Attribute(own_again, capacity, grown, 0)
     block.statements.append(kept)
     return block
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func first_room_at_least(block: HighIntermediaryRepresentation.Statements.Block, buffer: Model.ClassModel) {
+    var integer = context.scalar_type("Integer")
+    var boolean = context.boolean()
+    var own_type = buffer.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var capacity = buffer.attribute_named(room_name_of(buffer))
+    crash capacity
+    var held = HighIntermediaryRepresentation.Values.AttributeRead(own, capacity)
+    var zero = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    var is_empty = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, zero, null)
+    var first = HighIntermediaryRepresentation.Statements.Block(0)
+    var least = HighIntermediaryRepresentation.Values.WholeNumber(integer, _first_room_of_a_buffer, false)
+    at_least(first, least)
+    var testing = HighIntermediaryRepresentation.Statements.If(is_empty, first, null, 0, "")
+    block.statements.append(testing)
 }
 
 func at_least(block: HighIntermediaryRepresentation.Statements.Block, least: Compiler.Value) {
@@ -243,20 +264,14 @@ func buffer_room(block: HighIntermediaryRepresentation.Statements.Block, buffer:
 
 func list_room(block: HighIntermediaryRepresentation.Statements.Block, listing: Model.ClassModel) {
     var library_members = Symbols.LibraryMembers()
-    var integer = context.scalar_type("Integer")
     var own_type = listing.type_of_an_instance()
-    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var room = listing.attribute_named(library_members.buffer)
     crash room
     var room_model = context.class_of(room.attribute_type)
-    own_room_first(block, listing, room_model)
+    var first_wanted = grown_bytes(listing)
+    own_room_first(block, listing, room_model, first_wanted)
     var reserving = reserve_of(room_model)
-    var forms = HeldOnceForms(context, values)
-    var sizing = forms.intrinsic(listing, "_item_size", integer)
-    var no_values = List<Compiler.Value>()
-    var size = HighIntermediaryRepresentation.Values.Call(sizing, own, no_values, "", "")
-    var grown = HighIntermediaryRepresentation.Values.LocalRead(integer, "grown")
-    var bytes = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'multiply', grown, size, null)
+    var bytes = grown_bytes(listing)
     var wanted = List<Compiler.Value>()
     wanted.append(bytes)
     var own_again = HighIntermediaryRepresentation.Values.ThisRead(own_type)
@@ -266,20 +281,41 @@ func list_room(block: HighIntermediaryRepresentation.Statements.Block, listing: 
     block.statements.append(reserving_room)
 }
 
+func grown_bytes(listing: Model.ClassModel): Compiler.Value {
+    var integer = context.scalar_type("Integer")
+    var own_type = listing.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var forms = HeldOnceForms(context, values)
+    var sizing = forms.intrinsic(listing, "_item_size", integer)
+    var no_values = List<Compiler.Value>()
+    var size = HighIntermediaryRepresentation.Values.Call(sizing, own, no_values, "", "")
+    var grown = HighIntermediaryRepresentation.Values.LocalRead(integer, "grown")
+    return HighIntermediaryRepresentation.Values.MachineOperation(integer, 'multiply', grown, size, null)
+}
+
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
+# The bytes it is about to want tell whether the Buffer it makes carries its room
+# (../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes).
 func own_room_first(
     block: HighIntermediaryRepresentation.Statements.Block,
     listing: Model.ClassModel,
     room_model: Model.ClassModel,
+    wanted_bytes: Compiler.Value,
 ) {
     var own_type = listing.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var forms = HeldOnceForms(context, values)
     var nothing = context.scalar_type("Nothing")
     var taking = forms.intrinsic(listing, "_resize_the_shared_room", nothing)
+    if taking.parameters.is_empty {
+        var integer = context.scalar_type("Integer")
+        var wanted_parameter = Model.ParameterModel("wanted", integer, false)
+        taking.parameters.append(wanted_parameter)
+    }
     context.need_defaults(room_model.key)
-    var no_arguments = List<Compiler.Value>()
-    var taken = HighIntermediaryRepresentation.Values.Call(taking, own, no_arguments, "", "")
+    var wanted = List<Compiler.Value>()
+    wanted.append(wanted_bytes)
+    var taken = HighIntermediaryRepresentation.Values.Call(taking, own, wanted, "", "")
     var taking_room = HighIntermediaryRepresentation.Statements.Evaluate(taken, 0)
     block.statements.append(taking_room)
 }

@@ -1,0 +1,73 @@
+var console = Console()
+var program = Program()
+
+var marks = List<Mark>()
+var steps = List<Step>()
+var leaps = List<Leap>()
+var stays = List<Stay>()
+
+var _made = 200
+
+func OwnWalksKeepItemsInTheStorage() {
+    load "../spite"
+    var at_first = program.live_allocations()
+    make_the_marks()
+    var after_marks = program.live_allocations()
+    make_the_steps()
+    var after_steps = program.live_allocations()
+    make_the_leaps()
+    var after_leaps = program.live_allocations()
+    make_the_stays()
+    var after_stays = program.live_allocations()
+    tell("the library's walk", after_marks - at_first)
+    tell("a walk by hand", after_steps - after_marks)
+    tell("a walk by hand that calls each item", after_leaps - after_steps)
+    tell("a walk that hands an item out", after_stays - after_leaps)
+    var marked = marks.sum_across() + marks.sum_down()
+    var stepped = steps.largest_across() + steps.largest_down()
+    var leapt = leaps.largest_reach() + leaps.sum_across() + leaps.sum_down()
+    var stayed = stays.kept_down()
+    crash stayed
+    console.print(marked, stepped, leapt, stayed.across, stayed.down)
+}
+
+func tell(walked: String, grown: Long) {
+    var sits_inside = grown < _made
+    console.print("{walked}:", sits_inside)
+}
+
+func make_the_marks() {
+    var index = 0
+    while index < _made {
+        var mark = Mark(index, index % 7)
+        marks.append(mark)
+        index = index + 1
+    }
+}
+
+func make_the_steps() {
+    var index = 0
+    while index < _made {
+        var step = Step(index, index % 7)
+        steps.append(step)
+        index = index + 1
+    }
+}
+
+func make_the_leaps() {
+    var index = 0
+    while index < _made {
+        var leap = Leap(index, index % 7)
+        leaps.append(leap)
+        index = index + 1
+    }
+}
+
+func make_the_stays() {
+    var index = 0
+    while index < _made {
+        var stay = Stay(index, index % 7)
+        stays.append(stay)
+        index = index + 1
+    }
+}

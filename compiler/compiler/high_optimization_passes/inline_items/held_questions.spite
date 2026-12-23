@@ -1,0 +1,108 @@
+# ../../../documentation/optimizations.md#an-item-inside-its-list-is-held-once
+
+var walks = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var has_changed = false
+var layout: HighIntermediaryRepresentation.Layout
+
+var _walk = "$held_alone"
+var _item_question = "_item_held_once$made"
+
+func HeldQuestions(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_layout: HighIntermediaryRepresentation.Layout,
+) {
+    layout = starting_layout
+    starting_high.built_functions.each(note_a_walk)
+}
+
+func note_a_walk(function: HighIntermediaryRepresentation.HighFunction) {
+    if function.function.name.contains(_walk) {
+        var key = function.function.key()
+        walks[key] = function
+    }
+}
+
+func leave_out_the_answered() {
+    has_changed = true
+    while has_changed {
+        has_changed = false
+        walks.values.each(leave_out_in_a_walk)
+    }
+}
+
+func leave_out_in_a_walk(function: HighIntermediaryRepresentation.HighFunction) {
+    leave_out_in(function.body)
+    var answer = function.body.statements.last
+    fallback answer and function.body.statements.count > 1 and asks_nothing(function.body)
+    function.body.statements = [answer]
+    has_changed = true
+}
+
+func leave_out_in(block: HighIntermediaryRepresentation.Statements.Block) {
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if not is_answered(statement) {
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    if kept.count < block.statements.count {
+        block.statements = kept
+        has_changed = true
+    }
+}
+
+func is_answered(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        leave_out_in(statement)
+        return statement.statements.is_empty
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        crash statement.body
+        leave_out_in(statement.body)
+        return false
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    leave_out_in(statement.then_branch)
+    if statement.then_branch.statements.is_empty {
+        return true
+    }
+    fallback not statement.else_branch
+    var condition = statement.condition
+    fallback condition.class == HighIntermediaryRepresentation.Values.Negation
+    var asked = condition.negated
+    fallback asked.class == HighIntermediaryRepresentation.Values.Call
+    return is_always_so(asked)
+}
+
+func is_always_so(question: HighIntermediaryRepresentation.Values.Call): Boolean {
+    if question.function.name == _item_question {
+        return layout.inline_stride_of(question.function.owner) > 0
+    }
+    fallback question.function.asks_for_one_holder
+    var asked_of = question.receiver
+    if asked_of.class == HighIntermediaryRepresentation.Values.AttributeRead and layout.is_embedded(asked_of.attribute) {
+        return true
+    }
+    var key = question.function.key()
+    var walk = walks[key]
+    fallback walk
+    return walk.body.statements.count == 1
+}
+
+func asks_nothing(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    return not block.statements.any(asks_something)
+}
+
+func asks_something(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return not asks_nothing(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        crash statement.body
+        return not asks_nothing(statement.body)
+    }
+    return statement.class == HighIntermediaryRepresentation.Statements.If
+}

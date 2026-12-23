@@ -107,6 +107,37 @@ exit code 1 and a line that says what to write.
 
 Put the file in `spite/`, not beside the program's other files. There it would be a class of your own, and the compiler moves it for you.
 
+### A setting goes through its setter
+
+A setting comes from outside the program. If `spite/environment.spite` has a
+[setter](functions_and_operators.md#settergetter-interception) for it, the value that was read goes through the setter, as when the program assigns it:
+
+```gdscript title=spite/environment.spite
+var most_workers = 8
+var worker_count = 1
+
+func set_worker_count(value: Integer) {
+    attributes["worker_count"].value = value.clamp(1, most_workers)
+}
+```
+```gdscript title=setting_in_bounds/setting_in_bounds.spite entry vars=worker-count:500,most-workers:16
+var console = Console()
+var environment = Environment()
+
+func SettingInBounds() {
+    load "../spite"
+    console.print(environment.worker_count, "of", environment.most_workers)
+}
+```
+```output
+16 of 16
+```
+
+- Settings are written in the order they are declared. `most_workers` stands above `worker_count`, so the setter sees the 16 that was given.
+- A setting nobody gives keeps its default, and its setter doesn't run.
+- A value of the wrong type stops the program before the setter runs, with the line that says what to write.
+- `load_from_file` reads every setting again, so the setters run again for those that were given.
+
 ### A `.env` file
 
 ```gdscript

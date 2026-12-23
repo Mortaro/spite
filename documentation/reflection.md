@@ -725,6 +725,70 @@ The same holds for functions: the ones the compiler writes for its tags, copies 
 writes a brace hears ([markup.md](markup.md#another-objects-attribute)) lists neither its hidden `Observer` nor the
 functions that go with it, nor a setter the compiler wrote to tell them.
 
+### A line that only binds a singleton is not an attribute
+
+`var console = Console()` at the top of a file gives a name to an object the whole program shares. The object isn't part of
+the class, so reflection leaves the line out:
+
+```gdscript title=a_singleton_line/ledger.spite
+singleton
+
+var lines = 0
+
+func note() {
+    lines = lines + 1
+}
+```
+```gdscript title=a_singleton_line/reader.spite
+var ledger = Ledger()
+
+func seen(): Integer {
+    return ledger.lines
+}
+```
+```gdscript title=a_singleton_line/writer.spite
+var ledger = Ledger()
+
+var name = "clerk"
+
+func write() {
+    ledger.note()
+}
+```
+```gdscript title=a_singleton_line/a_singleton_line.spite entry
+var console = Console()
+
+var reader = Reader()
+var writer = Writer()
+
+func ASingletonLine() {
+    writer.write()
+    var seen = reader.seen()
+    console.print("seen", seen)
+    writer.attributes.each(show)
+    var reader_count = Reader.attributes.count
+    console.print("a reader has", reader_count)
+    console.print("state:", Reader.is_stateful, Writer.is_stateful)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    console.print(attribute.declaration.index, attribute.name, attribute.value)
+}
+```
+```output
+seen 1
+0 name clerk
+a reader has 0
+state: false true
+```
+
+- `.attributes`, a walk over them, `function.reads` and `function.writes` don't list it, and `.index` counts without it.
+- `.functions` doesn't list its `get_` and `set_`, and a `get_attribute` or `set_attribute` template isn't run for it.
+- It gives the class no state. `Writer.is_stateful` is `true` because `write()` changes the singleton.
+- A walk doesn't read it, so a line that nothing else reads is still [never read](style.md#nothing-unused).
+
+An attribute that may be `null`, `var console: Console? = null`, is an attribute like any other.
+
 ### `Spite.Class`
 
 Everything a class answers is in [`Class`](../standard_library/documentation/reflection.md#class). `Pet.name` is its own name and `Pet.name_with_outer_classes` the one with the folders around it.
@@ -1182,7 +1246,7 @@ What they answer is in [`Attribute` and `AttributeDeclaration`](../standard_libr
 the call is worked out while compiling.
 
 A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file`, never
-a `.value`; whether its class is a singleton is `attribute.class.is_singleton`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
+a `.value`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
 through the declaration, plus `.value`. What a walk hands its function is decided by the parameter's type: over
 an instance, `troll.attributes.each(describe)` hands a `Attribute<Integer>` parameter each of troll's attributes
 that holds an `Integer`, and a `AttributeDeclaration` parameter every declaration, as
@@ -1247,8 +1311,57 @@ A call into another class adds what that function reads and writes, on whatever 
 `name` and `health` of `Character` through `character.describe()`, and `hit` writes `health` and `log` through
 `character.hurt(1)` (and `character`, the attribute it called a changing function on). Through a `type`, a call
 reaches every class that fills it, and a function handed to a call (`items.each(describe)`) counts as called there.
-The standard library's own attributes are never listed, and a call through a function value kept in an attribute
-or a list is not followed.
+The standard library's own attributes are never listed.
+
+A function value kept in an attribute, a list or a variable is followed too: calling it reads and writes what every
+function that can be in it reads and writes, whichever object it was put there for. `press` below writes `rung`,
+because `ring` is all that `on_press` ever holds. Calling a function value reads the attribute that holds it and
+doesn't write it. Where the compiler can't see which functions can be in it (one that C code answers, for example),
+every function with the same parameters and answer that the program uses as a value counts: the lists may then hold
+too much, never too little. A function that calls its own parameter doesn't list what that does: it counts for
+whoever hands the function over.
+
+```gdscript title=stored_functions/doorbell.spite
+var rung = 0
+var volume = 5
+var on_press: Function<Nothing> = ring
+
+func press() {
+    on_press()
+}
+
+func ring() {
+    rung = rung + volume
+}
+```
+```gdscript title=stored_functions/stored_functions.spite entry
+var console = Console()
+
+func StoredFunctions() {
+    var press = Doorbell.functions["press"]
+    crash press
+    press.reads.each(describe_read)
+    press.writes.each(describe_write)
+    var bell = Doorbell()
+    bell.press()
+    console.print(bell.rung)
+}
+
+func describe_read(attribute: AttributeDeclaration) {
+    console.print("reads", attribute.name)
+}
+
+func describe_write(attribute: AttributeDeclaration) {
+    console.print("writes", attribute.name)
+}
+```
+```output
+reads rung
+reads volume
+reads on_press
+writes rung
+5
+```
 
 ```gdscript title=reads_across/character.spite
 var name = "Hero"
@@ -1326,7 +1439,9 @@ make the answer stale, do not, and asking them at run time halts.
 calls it, each a `List<FunctionDeclaration>`: direct calls only, one entry per function however many times it
 is called, those of its own class first in declaration order, then those of every other class by name. A constructor
 written in the code counts (`Movement()` calls `Movement.Movement` when it declares one), and so does a function handed
-to a call (`items.each(describe)` calls `describe`). Only the program's and its packages' own functions are listed,
+to a call (`items.each(describe)` calls `describe`). Calling a function value kept in an attribute, a list or a
+variable calls every function that can be in it, found as for
+[`.reads` and `.writes`](#what-a-function-reads-and-writes). Only the program's and its packages' own functions are listed,
 never the standard library's or what the compiler writes; a function the compiler copies per argument type is
 listed once, as written. A declaration in either list is the function itself, so asking it `.calls` again halts:
 start again from its class's `.functions`.
@@ -2244,8 +2359,8 @@ Glow GenericCopiesAreClasses.Glow 0
 ```
 
 Describing a class makes no object of it: a class object's `.attributes` are its declarations, which need no object,
-and its `.functions` are read from the class as the compiler built it. The program's entry class is described the
-same way, but its `.functions` is empty, since making one would run the program again.
+and its `.functions` are read from the class as the compiler built it. The class a program starts
+with is described the same way: it lists its own functions and finds them by name.
 
 ## The names reflection gives every object
 

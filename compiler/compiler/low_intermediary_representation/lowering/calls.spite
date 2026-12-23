@@ -82,7 +82,7 @@ func passed_on(value: Lowered, given: Compiler.Value, called_keys: List<String>)
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     counting.release_later(value, given.value_type)
-    fallback lowering.is_a_pointer(given.value_type) and not value.owned
+    fallback lowering.may_point(given.value_type) and not value.owned
     fallback not is_steady(given, called_keys) and not counting.is_a_room(given)
     counting.retain_counted(value.value, given.value_type)
     counting.note_the_count(value.value, given.value_type)
@@ -147,10 +147,17 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
         var value = values[index]
         if lowering.hands_the_argument(callee, index) {
             var handed = handed_over(value)
-            arguments.append(handed)
+            arguments.append(handed.value)
+            if handed.presence >= 0 {
+                arguments.append(handed.presence)
+            }
         } else if is_a_held_argument(value, values, called_keys) {
-            var held = lower_a_held_argument(value)
+            var two_words = TwoWordValues(state)
+            var held = two_words.in_its_form(lower_a_held_argument(value), value.value_type)
             arguments.append(held.value)
+            if held.presence >= 0 {
+                arguments.append(held.presence)
+            }
         } else {
             var argument_value = lowering.lower_value(value)
             passed_on(argument_value, value, called_keys)
@@ -172,13 +179,14 @@ func taking_callee(called_keys: List<String>): String {
     return key
 }
 
-func handed_over(value: Compiler.Value): Integer {
+func handed_over(value: Compiler.Value): Lowered {
     var counting = Counting(state)
-    var handed = counting.lower_a_kept_value(value)
+    var two_words = TwoWordValues(state)
+    var handed = two_words.in_its_form(counting.lower_a_kept_value(value), value.value_type)
     if not handed.owned {
         counting.retain_counted(handed.value, value.value_type)
     }
-    return handed.value
+    return handed
 }
 
 func note_a_handed_call(callee: String) {
@@ -368,7 +376,7 @@ func is_a_held_read(
 ): Boolean {
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
-    fallback reads.gets.is_a_plain_get(read) and lowering.is_a_pointer(read.value_type)
+    fallback reads.gets.is_a_plain_get(read) and lowering.may_point(read.value_type)
     fallback is_steady(read.receiver, calling) and read.arguments.all(is_plain_reading)
     fallback call.arguments.all(is_plain_reading)
     return leaves_the_items(calling, read.function.owner)
@@ -401,7 +409,7 @@ func is_a_held_item_argument(
 func is_a_steady_item_read(read: HighIntermediaryRepresentation.Values.Call, called_keys: List<String>): Boolean {
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
-    fallback reads.gets.is_a_plain_get(read) and lowering.is_a_pointer(read.value_type)
+    fallback reads.gets.is_a_plain_get(read) and lowering.may_point(read.value_type)
     return is_steady(read.receiver, called_keys) and read.arguments.all(is_plain_reading)
 }
 
@@ -514,7 +522,9 @@ func finished_call_of(
     }
     lowering.emit(called)
     if presence >= 0 {
-        return Lowered(target, presence)
+        var both = Lowered(target, presence)
+        both.owned = lowering.counts_an_answer(call.value_type)
+        return both
     }
     if lowering.counts_an_answer(call.value_type) {
         return counting.owned(target)

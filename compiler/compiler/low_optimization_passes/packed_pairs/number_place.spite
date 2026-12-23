@@ -1,0 +1,42 @@
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+
+var address: Integer
+var offset: Integer
+var width: LowIntermediaryRepresentation.Instructions.Load.Width
+var region: String
+
+func NumberPlace(
+    starting_address: Integer,
+    starting_offset: Integer,
+    starting_width: LowIntermediaryRepresentation.Instructions.Load.Width,
+    starting_region: String,
+) {
+    address = starting_address
+    offset = starting_offset
+    width = starting_width
+    region = starting_region
+}
+
+func get_end(): Integer {
+    switch width {
+        'bits_8': return offset + 1
+        'bits_16': return offset + 2
+        'bits_32': return offset + 4
+        'bits_64': return offset + 8
+    }
+}
+
+func get_owner(): String {
+    var parts = region.split(".")
+    var last = parts.count - 1
+    parts.remove_at(last)
+    return parts.join(".")
+}
+
+func may_be_the_region_of(other: NumberPlace): Boolean {
+    if region.is_empty or other.region.is_empty or region == other.region {
+        return true
+    }
+    var may_be_a_pair = width == 'bits_64' or other.width == 'bits_64'
+    return may_be_a_pair and owner == other.owner
+}

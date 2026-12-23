@@ -45,8 +45,17 @@ func fixed(table: Symbols.SymbolTable): Boolean {
         writer.found_later(tree, problem)
         index = index + 1
     }
+    fix_the_passed_singletons(table, table.paths_read)
     follow_the_moves(table)
     return writer.wrote_what_was_found()
+}
+
+# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func fix_the_passed_singletons(table: Symbols.SymbolTable, paths: List<String>) {
+    var finding = Symbols.PassedSingletons(table)
+    var groups = finding.run(paths)
+    var fixing = PassedSingleton.Fix()
+    fixing.fixed(groups)
 }
 
 # ../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
@@ -90,6 +99,7 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
         writer.found_later(tree, problem)
         index = index + 1
     }
+    fix_the_passed_singletons(table, paths)
     writer.run()
 }
 

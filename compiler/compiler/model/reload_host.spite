@@ -1,5 +1,6 @@
 # ../../documentation/hot_reload.md#the-manifest
 
+var format = 0
 var generation = 0
 var text_base: Long = 0
 var routines = ""
@@ -19,7 +20,6 @@ var enum_keys = List<String>()
 var enums = Dictionary<String, String>()
 var file_paths = List<String>()
 var file_digests = Dictionary<String, String>()
-var made_by_the_compiler = "-"
 var present_attributes = List<String>()
 var attribute_numbers = Dictionary<String, String>()
 var quick_calls = List<String>()
@@ -30,6 +30,20 @@ var lowered_keys = List<String>()
 var unread = List<String>()
 var waiting = Dictionary<String, Boolean>()
 var waiting_keys = List<String>()
+var made_functions = Dictionary<String, Boolean>()
+
+var _made_by_the_compiler = "-"
+var _this_format = 2
+
+# ../../documentation/hot_reload.md#the-manifest
+func stamp_the_format() {
+    format = _this_format
+}
+
+# ../../documentation/hot_reload.md#the-manifest
+func get_is_of_this_compiler(): Boolean {
+    return format == _this_format
+}
 
 func add_a_function(key: String, stub: Long, slot: Long, digest: String, owner: String) {
     if not function_keys.contains(key) {
@@ -39,6 +53,11 @@ func add_a_function(key: String, stub: Long, slot: Long, digest: String, owner: 
     slots[key] = slot
     digests[key] = digest
     owners[key] = owner
+}
+
+# ../../documentation/hot_reload.md#the-manifest
+func add_a_made_function(key: String) {
+    made_functions[key] = true
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -110,6 +129,11 @@ func add_a_state(name: String, address: Long) {
     states[name] = address
 }
 
+# ../../documentation/hot_reload.md#the-manifest
+func add_a_class_of_the_compiler(key: String, id: Integer) {
+    add_a_class(key, id, _made_by_the_compiler)
+}
+
 func add_a_class(key: String, id: Integer, layout: String) {
     if not class_keys.contains(key) {
         class_keys.append(key)
@@ -146,7 +170,7 @@ func add_an_attribute_number(key: String, number: String) {
 
 # ../../documentation/hot_reload.md#the-manifest
 func is_made_by_the_compiler(key: String): Boolean {
-    return layouts[key] == made_by_the_compiler
+    return layouts[key] == _made_by_the_compiler
 }
 
 func largest_class_id(): Integer {

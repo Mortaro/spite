@@ -243,7 +243,9 @@ An object becomes a JSON object with its public attributes, in the order in whic
 - If there is a `Float` or `Double` somewhere in it, the result is a `Json?`: it is `null` as a whole when one of them is infinity or not a number. Without any, it is a
   plain `Json`.
 - **Private attributes are left out**, in JSON and in bytes, and keep their defaults when an object is read. So you choose what travels with a `_`.
-- **So are attributes with a singleton**, since that belongs to the whole program.
+- **So is a singleton**, since that belongs to the whole program: a line that only binds one (`var console = Console()`)
+  [is no attribute](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute), and an attribute that may hold one
+  (`var console: Console? = null`) is passed over.
 - What is written is the stored value, not what a `get_` of the class makes of it. Reading does go
   [through the setters](#a-value-from-outside-goes-through-the-setters).
 

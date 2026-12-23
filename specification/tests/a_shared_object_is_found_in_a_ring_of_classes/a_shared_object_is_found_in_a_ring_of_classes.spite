@@ -1,0 +1,55 @@
+var console = Console()
+
+var _shared_count = 4
+var _branch_count = 2000
+var _step_count = 4000
+var _round_count = 5
+
+# ../../../compiler/documentation/optimizations.md#a-check-asks-what-its-own-loop-writes
+func ASharedObjectIsFoundInARingOfClasses() {
+    var round = 0
+    while round < _round_count {
+        run_a_round()
+        round = round + 1
+    }
+}
+
+func run_a_round() {
+    var shared = List<Branch>()
+    var index = 0
+    while index < _shared_count {
+        var leaf = Leaf(null)
+        var branch = Branch(leaf)
+        shared.append(branch)
+        index = index + 1
+    }
+    var branches = List<Branch>()
+    index = 0
+    while index < _branch_count {
+        var under = shared[index % _shared_count]
+        crash under
+        var leaf = Leaf(under)
+        var branch = Branch(leaf)
+        branches.append(branch)
+        index = index + 1
+    }
+    branches.each(grow)
+    var total = 0
+    index = 0
+    while index < _shared_count {
+        var under = shared[index]
+        crash under
+        total = total + under.part.amount
+        index = index + 1
+    }
+    console.print("grown {total}")
+}
+
+func grow(branch: Branch) {
+    fallback branch.leaf.owner
+    var step = 0
+    while step < _step_count {
+        branch.leaf.owner.part.amount = branch.leaf.owner.part.amount + 1
+        step = step + 1
+    }
+}

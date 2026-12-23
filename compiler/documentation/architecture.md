@@ -212,10 +212,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    item's class. This is what makes a stage's `run` direct calls in order.
 2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
    a function written from the last template's body, with the steps inside its loop.
-3. `banded_loops`: right after the proof `banded_walks`, registered through `HighOptimizationPasses.Proving`, notes each
-   `each_` over a `List` whose passes write only what they alone reach and the count from which it pays, the walk calls the template that runs it
-   in bands, and a counted loop of one such call runs its count inside each band. A loop over a list's positions,
-   and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
+3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
+   pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.
    Right after it, the proof `independent_work`, registered through `HighOptimizationPasses.Proving`, marks each
    declaration whose call is quiet work and each that stands apart from the run before it, and the pass
@@ -265,7 +263,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
    entry and the walk of its slots are written by `entry_holes.spite`, the slot kept for each place by
    `entry_slots.spite`.
-6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
+6. `untouched_attributes`: attributes nothing reads have no slot, a list of constant numbers nothing changes is one
+   list in the data (`ConstantLists`), and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
    `String` makes texts. A `--validate-unreached` and an inspectable build lay out no class, so there it shrinks only `String`,
@@ -295,7 +294,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
    trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
-   preset that names no `this` is called on.
+   preset that names no `this` is called on. Right after it, `buffer_rooms` marks the `Buffer` makings that keep the
+   room inside them (`MakeObject.keeps_its_room`: a local a later line appends to, an attribute's default every
+   constructor appends to on its own lines); every other `Buffer(0)`, and every `Buffer(n)` with `n` over 47, is made
+   without it ([optimizations.md](optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes)).
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
@@ -479,8 +481,11 @@ passes from settling the singletons to the last live values, the registers writt
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
 constants, releasing in place, vector loops,
-and the last shaping of blocks, live values and copy coalescing. Last come two passes over the whole program: the one
-that leaves out the functions nothing reaches any more, and the folding of identical functions. A build that swaps code (`--hot-reload`, `--repl`,
+and the last shaping of blocks, live values, copy coalescing and
+[the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values
+once more after them. Last come two passes over the whole program, the one
+that leaves out the functions nothing reaches any more and the folding of identical functions, and then the marks on the
+[blocks that rarely run](optimizations.md#what-rarely-runs-is-written-after-the-function). A build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`), and a held development build (`--development --hot-reload=false`, mortaro/spite#946), runs none of
 them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
@@ -1069,7 +1074,7 @@ most only goes down.
 
 ### What each system primitive answers
 
-Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`). What a primitive answers when it fails is written below and is the same on every system.
+Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted` and `large_blocks_given_back` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
 
 `low_intermediary_representation/system_primitives.spite` lists their names; what each takes and answers:
 
@@ -1101,7 +1106,7 @@ Everything a system does differently, named after what it does and not after any
 - `rested_or_prompted(event, milliseconds)`: waits like rest until the time has passed or the event is prompted; answers 1 for a prompt, taking it, and 0 otherwise, which may come early, so the caller checks its own clock; any other answer means the system could not wait.
 - `thread_started(entry, value)`: a thread running entry(value); 0 when the system could not start one.
 - `thread_joined(thread)`: waits until the thread a StartThread made has ended. Never fails.
-- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
+- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
 
@@ -1378,9 +1383,12 @@ Beside every executable the compiler writes `<name>.functions`: one line per fun
 end as offsets from the start of the code section and its key (`# spite functions 1`, then `start\tend\tkey` in
 hexadecimal). A function [folded into an identical one](optimizations.md#identical-functions-are-folded-into-one)
 has a line after them with the kept function's span and a fourth field, `folded into <kept key>`, so the map names
-every function the program has; the fault report reads only the three-field lines. Nothing of it is in the
+every function the program has. A function whose key [isn't what a report calls it](../../documentation/failure.md#a-report-names-what-is-written)
+has a fifth field with that name, or `-` when a report leaves it out, and a sixth, `made`, when it stands beside a function
+somebody wrote, so that its calls aren't counted. The fourth field is then empty unless the function was folded. The names come from the same table
+as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Nothing of the file is in the
 executable. When a native fault halts the program, the fault report reads that
-file and adds `spite.function\t<key>` for the function that faulted and one `spite.caller\t<key>` for each frame it
+file and adds `spite.function\t<name>` for the function that faulted and one `spite.caller\t<name>` for each frame it
 walks up through the frame pointers; without the file it prints only the fault line.
 
 ## The unwind tables
@@ -1505,6 +1513,11 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 | building a function or a class's defaults | the check is marked failed (`Failure.stop_every`, `Gathering.a_failed_check`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (mortaro/spite#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used |
 | reading a file (its lexer and parser) | the same: the check `reading <path>` is marked failed, the rest of that file's mistakes are dropped (a syntax mistake after a spelling one), and `SymbolTable.read_one_class` leaves the file's tree out, as if the file were not there; the other files are still read | the lexer and parser always read a file to its end (an `Unreadable` token, an `Unfit` piece), so a read is never left half way; leaving the tree out is what a fresh compile that skipped the file did |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
+
+Since the caller goes on after a mistake it told, it never crashes on the value the mistake was about: it answers
+`Values.unbuilt()`, or `null` where its own callers take one, or returns after `Values.go_on_past_a_mistake()`. So a
+call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
+would end the compile with the errors of the other functions untold.
 
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure

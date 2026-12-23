@@ -146,7 +146,8 @@ that, and nothing cleverer. A compile lists every error it found and ends with t
 in another place is one short line ending `(as above)`, so fix them all before compiling again. A wrong name is told once in each
 function, so the next compile may name another in the same one. A file that does not read lists every mistake in it at once:
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
-mistake, one for each broken statement. A later stage does not run on a broken input: type errors come
+mistake, one for each broken statement. Nothing nests more than 256 levels deep (parentheses, brackets, blocks, tags,
+types, text holes); a generated file names an inner part with `var` instead. A later stage does not run on a broken input: type errors come
 once every file reads clean, and the errors that need the whole build (unread names, proven checks, a value that may
 be null) once it builds, so a clean list can be followed by a new one. In a running `--hot-reload` session a public
 attribute nobody reads yet is told with its line but the save still goes in and nothing is removed, so write it, save,
@@ -284,7 +285,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
   A write or read through a `type` or a union runs the setter or getter of the class the value really is; through a union
-  the value must be one every class takes.
+  a write must be one every class takes. A read (attribute or function) whose classes answer different types, `Integer` in
+  `Cat` and `String` in `Dog`, gives each class's own value: a place that takes either (`console.print`, a hole) takes it,
+  and a place of one type (`var years: Integer = animal.age`) is an error naming both classes and types: use a `switch`.
 - A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
   Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
   `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
@@ -468,7 +471,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   Function<Nothing> = rest`) is freed with its object when it is only called, narrowed or set to `null`;
   `copy()` binds the copy's value to the copy. Freeing takes no stack per level: a structure a million levels deep
   frees wherever its depth is (first child, `left`, last link), so build it the way that reads best.
-- Singletons are bound once beside the attributes (`var console = Console()`), never called inline.
+- Singletons are bound once beside the attributes (`var console = Console()`), never called inline and never passed: a
+  parameter typed by a singleton class is removed by the compiler, or refused when it can't tell what to write. A `type`
+  or `$name` parameter takes a singleton like any other class.
 - `console.print` and `console.error` end a line; `console.write('output', "", text)` writes without one (`'error'` for the
   error stream). Color a piece with `Console.Styled(value, look)`: on a terminal only, so output and tests stay plain.
 - An attribute the constructor fills on every path has no default (`var pet: Pet`), written below the attributes
@@ -579,6 +584,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   inner union's classes into the outer one; for a `type`, list the classes that fit, or take the `type` itself where
   any class that fits will do (a function taking one is copied per class). Every member
   error points at the member's own line, and a union in a generic class nothing makes is checked all the same.
+  A union has at least two different members (one written twice counts once); for one class, write the class itself.
 - Name another class's union or `type` through its class, never bare and never by declaring a copy: `Sibling.Type` in
   the same folder, `Folder.Class.Type` from elsewhere, bare only inside the declaring class and the classes nested in
   it (`func shown(component: Framework.Component)`). It compiles

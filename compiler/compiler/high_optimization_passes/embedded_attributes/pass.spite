@@ -862,6 +862,11 @@ func study_a_read(
 }
 
 func study_a_call(call: HighIntermediaryRepresentation.Values.Call, statements: List<Compiler.Statement>) {
+    var receiver = call.receiver
+    if call.function.asks_for_one_holder and receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        study_value(receiver.object, receiver.attribute.owner, statements)
+        return
+    }
     var key = call.function.key()
     study_a_handed(call.receiver, key, lending.on_the_receiver, call, statements)
     study_the_arguments_of(call.arguments, key, call, statements)

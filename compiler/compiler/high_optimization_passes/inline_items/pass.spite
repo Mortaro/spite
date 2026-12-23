@@ -23,44 +23,32 @@ var library_members = Symbols.LibraryMembers()
 var kept_functions: List<String> = [
     "List"
     "_attribute_defaults"
-    library_members.list_count
-    library_members.list_is_empty
     library_members.list_append
     language_names.get_at_name
     "_reserve"
 ]
-var kept_templates = ["sum_member", "count_member", "any_member", "all_member"]
-var called_from_outside: List<String> = [
-    library_members.list_count
-    library_members.list_is_empty
-    library_members.list_append
-    language_names.get_at_name
-]
 var live = List<String>()
-var uses = HighIntermediaryRepresentation.Ownership.Uses()
-var item_names = List<String>()
-var item_parts = 0
-var item_reads = 0
-var walks = Dictionary<String, Boolean>()
 var called_on_items = Dictionary<String, List<String>>()
 var names_of_values_inside = Dictionary<String, String>()
 var item_functions: ItemFunctions? = null
 var costs: ColumnCosts? = null
 
-var _held_once_walk = "_items_held_once$bands"
-var _held_once_question = "_item_held_once$made"
+var _made_by_the_compiler = "$made"
 
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
-    fallback starting_high.is_optimized() and starting_high.collections_are_the_librarys()
+    fallback starting_high.is_optimized()
     high = starting_high
     crash starting_high.layout
     layout = starting_high.layout
+    var questions = HeldQuestions(starting_high, starting_high.layout)
+    questions.leave_out_the_answered()
+    fallback starting_high.collections_are_the_librarys()
     assignments = starting_high.assignments
     live = starting_high.embedding_live
     layout.inline_strides = found()
     layout.columnar = columnar
     columnar.each(note_its_item_functions)
-    high.built_functions.each(answer_what_is_held_once)
+    questions.leave_out_the_answered()
 }
 
 # ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
@@ -83,14 +71,6 @@ func note_an_item_function(key: String) {
     }
 }
 
-# ../../../documentation/optimizations.md#an-item-inside-its-list-is-held-once
-func answer_what_is_held_once(function: HighIntermediaryRepresentation.HighFunction) {
-    fallback function.function.name == _held_once_walk and layout.inline_strides.contains(function.function.owner)
-    var answer = function.body.statements.last
-    crash answer
-    function.body.statements = [answer]
-}
-
 func found(): Dictionary<String, Integer> {
     var kept = Dictionary<String, Integer>()
     high.built_functions.each(note_a_candidate)
@@ -100,7 +80,6 @@ func found(): Dictionary<String, Integer> {
     var functions = ItemFunctions(high, layout)
     item_functions = functions
     costs = ColumnCosts(functions, layout)
-    high.built_functions.each(judge_a_walk)
     high.built_functions.each(check_a_function)
     var keys = elements.keys
     var index = 0
@@ -134,28 +113,6 @@ func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
 
 func is_a_room(attribute: Model.AttributeModel): Boolean {
     return layout.is_embedded(attribute)
-}
-
-# ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
-func judge_a_walk(function: HighIntermediaryRepresentation.HighFunction) {
-    var list_key = function.function.owner
-    var element_key = elements[list_key]
-    fallback element_key.class == String and assignments
-    var key = function.function.key()
-    fallback live.is_empty or live.contains(key)
-    if function.function.name == _held_once_walk {
-        walks[key] = true
-        return
-    }
-    var walk = ListWalks(assignments, list_key, element_key)
-    fallback walk.only_walks(function)
-    walks[key] = true
-    var index = 0
-    while index < walk.called.count {
-        var called = walk.called[index]
-        note_a_call_on_an_item(list_key, called)
-        index = index + 1
-    }
 }
 
 # ../../../documentation/optimizations.md#an-items-own-functions-take-its-place
@@ -270,10 +227,7 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var function_key = function.function.key()
     fallback live.is_empty or live.contains(function_key)
     var owner_key = function.function.owner
-    if elements.contains(owner_key) {
-        check_a_list_function(function, owner_key)
-        return
-    }
+    fallback not elements.contains(owner_key) or not is_a_kept_list_function(function.function)
     read_counts = Dictionary<String, Integer>()
     allowed_counts = Dictionary<String, Integer>()
     reassigned = List<String>()
@@ -293,224 +247,6 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     }
 }
 
-func check_a_list_function(function: HighIntermediaryRepresentation.HighFunction, list_key: String) {
-    fallback not walks.contains(function.function.key())
-    var binding = function.function.binding_or_empty
-    if binding.member_is_a_function {
-        keep_out_of_columns(list_key)
-    }
-    var reads_parts = reads_only_parts_of_items(function)
-    if function.function.name.starts_with("_fused_") and not reads_parts {
-        keep_out_of_columns(list_key)
-    }
-    if not is_a_kept_list_function(function.function) and not reads_parts {
-        rule_out(list_key)
-    }
-}
-
-# ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
-func reads_only_parts_of_items(function: HighIntermediaryRepresentation.HighFunction): Boolean {
-    fallback function.function.name.starts_with("_fused_")
-    item_names = List<String>()
-    item_parts = 0
-    item_reads = 0
-    fallback names_only_items(function.body)
-    count_parts_in_a_block(function.body)
-    return item_reads < uses.many and item_reads == item_parts
-}
-
-func count_item_reads(value: Compiler.Value?) {
-    var index = 0
-    while index < item_names.count {
-        var name = item_names[index]
-        item_reads = item_reads + uses.in_value(value, name)
-        index = index + 1
-    }
-}
-
-func count_item_reads_in(statement: Compiler.Statement) {
-    var index = 0
-    while index < item_names.count {
-        var name = item_names[index]
-        item_reads = item_reads + uses.in_statement(statement, name)
-        index = index + 1
-    }
-}
-
-func names_only_items(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
-    if not block {
-        return true
-    }
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        fallback names_only_items_in(statement)
-        index = index + 1
-    }
-    return true
-}
-
-func names_only_items_in(statement: Compiler.Statement): Boolean {
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: return note_an_item_name(statement)
-        HighIntermediaryRepresentation.Statements.While: return names_only_items(statement.body)
-        HighIntermediaryRepresentation.Statements.If: return names_only_items_in_an_if(statement)
-        HighIntermediaryRepresentation.Statements.Block: return names_only_items(statement)
-        HighIntermediaryRepresentation.Statements.Assign: return true
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return true
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return true
-        HighIntermediaryRepresentation.Statements.Evaluate: return true
-        HighIntermediaryRepresentation.Statements.Return: return true
-        HighIntermediaryRepresentation.Statements.Stop: return true
-    }
-}
-
-# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func names_only_items_in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
-    var link: HighIntermediaryRepresentation.Statements.If? = branch
-    while link {
-        var current = link
-        fallback names_only_items(current.then_branch)
-        link = current.else_if()
-        if not link {
-            return names_only_items(current.else_branch)
-        }
-    }
-    return true
-}
-
-func note_an_item_name(declare: HighIntermediaryRepresentation.Statements.Declare): Boolean {
-    fallback declare.hides == "" and not item_names.contains(declare.name)
-    var given = declare.value
-    if given.class == HighIntermediaryRepresentation.Values.Call {
-        note_a_read_item(declare.name, given)
-    }
-    return true
-}
-
-func note_a_read_item(name: String, read: HighIntermediaryRepresentation.Values.Call) {
-    var on_this = read.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
-    if read.function.name == library_members.list_read_value and on_this {
-        item_names.append(name)
-    }
-}
-
-func count_parts_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
-    fallback block
-    block.statements.each(count_parts_in_a_statement)
-}
-
-func count_parts_in_a_statement(statement: Compiler.Statement) {
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: count_parts_and_reads(statement.value)
-        HighIntermediaryRepresentation.Statements.Assign: count_parts_and_reads(statement.value)
-        HighIntermediaryRepresentation.Statements.Return: count_parts_and_reads(statement.value)
-        HighIntermediaryRepresentation.Statements.Evaluate: count_parts_and_reads(statement.value)
-        HighIntermediaryRepresentation.Statements.If: count_parts_in_an_if(statement)
-        HighIntermediaryRepresentation.Statements.While: count_parts_in_a_while(statement)
-        HighIntermediaryRepresentation.Statements.Block: count_parts_in_a_block(statement)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: count_item_reads_in(statement)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: count_item_reads_in(statement)
-        HighIntermediaryRepresentation.Statements.Stop: count_item_reads_in(statement)
-    }
-}
-
-func count_parts_and_reads(value: Compiler.Value?) {
-    count_item_reads(value)
-    count_parts(value)
-}
-
-# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func count_parts_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
-    var link: HighIntermediaryRepresentation.Statements.If? = branch
-    while link {
-        var current = link
-        count_parts_and_reads(current.condition)
-        count_item_reads(current.decided_condition)
-        count_parts_in_a_block(current.then_branch)
-        link = current.else_if()
-        if not link {
-            count_parts_in_a_block(current.else_branch)
-        }
-    }
-}
-
-func count_parts_in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
-    count_parts_and_reads(loop.condition)
-    count_parts_in_a_block(loop.body)
-}
-
-func count_parts(value: Compiler.Value?) {
-    fallback value
-    switch value {
-        HighIntermediaryRepresentation.Values.AttributeRead: count_a_part(value)
-        HighIntermediaryRepresentation.Values.MachineOperation: count_parts_in_a_chain(value)
-        HighIntermediaryRepresentation.Values.Negation: count_parts(value.negated)
-        HighIntermediaryRepresentation.Values.Conversion: count_parts(value.converted)
-        HighIntermediaryRepresentation.Values.WholeNumber: return
-        HighIntermediaryRepresentation.Values.DecimalNumber: return
-        HighIntermediaryRepresentation.Values.TextConstant: return
-        HighIntermediaryRepresentation.Values.NullConstant: return
-        HighIntermediaryRepresentation.Values.LocalRead: return
-        HighIntermediaryRepresentation.Values.ThisRead: return
-        HighIntermediaryRepresentation.Values.Call: return
-        HighIntermediaryRepresentation.Values.MakeObject: return
-        HighIntermediaryRepresentation.Values.ForeignCall: return
-        HighIntermediaryRepresentation.Values.Class.Membership: return
-        HighIntermediaryRepresentation.Values.PresenceTest: return
-        HighIntermediaryRepresentation.Values.Function.Value: return
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return
-        HighIntermediaryRepresentation.Values.NumberRoom: return
-        HighIntermediaryRepresentation.Values.ShapeCall: return
-        HighIntermediaryRepresentation.Values.Class.Object: return
-        HighIntermediaryRepresentation.Values.Class.OfValue: return
-        HighIntermediaryRepresentation.Values.Function.Fact: return
-    }
-}
-
-# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
-func count_parts_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
-    var links = [operation]
-    var lowest = operation
-    var next = count_parts_left_link_of(lowest)
-    while next {
-        links.append(next)
-        lowest = next
-        next = count_parts_left_link_of(lowest)
-    }
-    count_parts(lowest.left)
-    var index = links.count - 1
-    while index >= 0 {
-        var link = links[index]
-        crash link
-        count_parts(link.right)
-        index = index - 1
-    }
-}
-
-func count_parts_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
-}
-
-func count_a_part(read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    var object = read.object
-    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
-        count_a_named_part(object.name)
-        return
-    }
-    count_parts(object)
-}
-
-func count_a_named_part(name: String) {
-    if item_names.contains(name) {
-        item_parts = item_parts + 1
-    }
-}
-
 func is_a_kept_list_function(model: Model.FunctionModel): Boolean {
     if model.name == "_attribute_defaults" and not model.declaration {
         return true
@@ -519,8 +255,7 @@ func is_a_kept_list_function(model: Model.FunctionModel): Boolean {
         return true
     }
     fallback model.declaration
-    var name = model.declaration.name
-    return kept_functions.contains(name) or kept_templates.contains(name)
+    return kept_functions.contains(model.declaration.name)
 }
 
 func check_an_item_local(name: String) {
@@ -758,6 +493,9 @@ func walk_a_declare(
 ) {
     var list_key = proven_read_list(declare.value)
     if list_key.is_empty {
+        list_key = plainly_read_list(declare.value)
+    }
+    if list_key.is_empty {
         note_a_value_inside(declare)
         walk_a_value(declare.value)
         return
@@ -780,8 +518,10 @@ func walk_a_declare(
 
 # ../../../documentation/optimizations.md#a-list-read-out-of-order-keeps-its-items-whole
 func note_a_site(name: String, read: Compiler.Value?, list_key: String) {
-    fallback read.class == HighIntermediaryRepresentation.Values.Conversion
-    var got = read.converted
+    var got = read
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        got = read.converted
+    }
     fallback got.class == HighIntermediaryRepresentation.Values.Call
     crash costs
     costs.name_an_item(name, list_key, got.arguments[0])
@@ -801,6 +541,18 @@ func proven_read_list(value: Compiler.Value?): String {
     return ""
 }
 
+# ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+func plainly_read_list(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        var list_key = list_key_of(value.receiver)
+        var is_a_read = value.function.name == library_members.list_read_value and value.function.owner == list_key
+        if not list_key.is_empty and is_a_read {
+            return list_key
+        }
+    }
+    return ""
+}
+
 func got_list(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         var list_key = list_key_of(value.receiver)
@@ -815,7 +567,9 @@ func got_list(value: Compiler.Value?): String {
 func walk_a_proven_read(value: Compiler.Value?) {
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         walk_a_got(value.converted)
+        return
     }
+    walk_a_got(value)
 }
 
 func walk_a_got(value: Compiler.Value?) {
@@ -834,11 +588,23 @@ func walk_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
 }
 
 func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var list_key = list_key_of(written.object)
+    if not list_key.is_empty {
+        rule_out(list_key)
+    }
     if not is_making and layout.is_embedded(written.attribute) {
         keep_the_lists_out_of_columns(written.attribute.owner)
     }
     walk_a_part(written.object, written.attribute)
     walk_a_value(written.value)
+}
+
+func walk_an_attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    var list_key = list_key_of(read.object)
+    if not list_key.is_empty and read.attribute.name == library_members.buffer {
+        rule_out(list_key)
+    }
+    walk_a_part(read.object, read.attribute)
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -927,7 +693,7 @@ func walk_a_value(value: Compiler.Value?) {
     switch value {
         HighIntermediaryRepresentation.Values.Call: walk_a_call(value)
         HighIntermediaryRepresentation.Values.Conversion: walk_a_conversion(value)
-        HighIntermediaryRepresentation.Values.AttributeRead: walk_a_part(value.object, value.attribute)
+        HighIntermediaryRepresentation.Values.AttributeRead: walk_an_attribute_read(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
@@ -1111,26 +877,24 @@ func walk_an_argument(argument: Compiler.Value) {
 func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key: String) {
     walk_a_value(call.receiver)
     var name = call.function.name
-    var binding = call.function.binding_or_empty
-    var is_a_template = not binding.member.is_empty and is_a_kept_template(call.function)
-    var is_fused = name.starts_with("_fused_") and call.arguments.is_empty
-    var is_a_walk = walks.contains(call.function.key()) or name == _held_once_question
-    if not called_from_outside.contains(name) and not is_a_template and not is_fused and not is_a_walk {
-        rule_out(list_key)
-    }
-    if name == language_names.get_at_name {
+    if name == language_names.get_at_name or not is_read_here(call.function) {
         rule_out(list_key)
     }
     if name == library_members.list_append {
         walk_an_appended(call, list_key)
         return
     }
-    call.arguments.each(walk_a_present)
+    call.arguments.each(walk_an_argument)
 }
 
-func is_a_kept_template(function: Model.FunctionModel): Boolean {
-    fallback function.declaration
-    return kept_templates.contains(function.declaration.name)
+# ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+func is_read_here(function: Model.FunctionModel): Boolean {
+    crash item_functions
+    var key = function.key()
+    if item_functions.bodies.contains(key) {
+        return not function.is_synthetic or not is_a_kept_list_function(function)
+    }
+    return function.name.ends_with(_made_by_the_compiler)
 }
 
 func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key: String) {
