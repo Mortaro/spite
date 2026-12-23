@@ -1,0 +1,162 @@
+# ../../../documentation/optimizations.md#a-phase-that-ends-gives-back-its-cycles
+
+var functions = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var call_counts = Dictionary<String, Integer>()
+var held_as_values = Dictionary<String, Boolean>()
+var found = Dictionary<String, Boolean>()
+var going_on = Dictionary<String, Boolean>()
+var waiting = List<String>()
+var edges = LowOptimizationPasses.BlockEdges()
+
+var _drop_point = "_cycle_drop_point"
+var _phase_end = "_cycle_phase_end"
+
+# ../../../documentation/optimizations.md#a-phase-that-ends-gives-back-its-cycles
+func mark_the_phase_ends(low: LowIntermediaryRepresentation.LoweredProgram) {
+    fallback low.collects_cycles and low.cycle_record >= 0
+    low.lowered_functions.each(note_a_function)
+    add(low.entry, false)
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        mark_the_ends_in(key)
+    }
+}
+
+func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    functions[function.key] = function
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_who_is_named)
+        block_index = block_index + 1
+    }
+}
+
+func note_who_is_named(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        count_a_call_of(instruction.function)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
+        held_as_values[instruction.function] = true
+    }
+}
+
+func count_a_call_of(key: String) {
+    var known = call_counts[key]
+    if known.class == Integer {
+        call_counts[key] = known + 1
+        return
+    }
+    call_counts[key] = 1
+}
+
+func add(key: String, goes_on: Boolean) {
+    fallback not found.contains(key)
+    found[key] = true
+    going_on[key] = goes_on
+    waiting.append(key)
+}
+
+func runs_once(key: String): Boolean {
+    fallback call_counts[key] == 1 and not held_as_values.contains(key)
+    var function = functions[key]
+    fallback function
+    return not function.is_resumable
+}
+
+func mark_the_ends_in(key: String) {
+    var function = functions[key]
+    fallback function
+    edges.read_the_function(function)
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var after = blocks_after(block_index)
+        if edges.is_reachable(block_index) and not after.contains(block_index) {
+            var goes_on = going_on[key] == true or any_goes_on(function, after)
+            mark_the_ends_of(function, block_index, goes_on)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func blocks_after(block_index: Integer): List<Integer> {
+    var reached = List<Integer>()
+    var is_reached = Dictionary<Integer, Boolean>()
+    var at = -1
+    while at < reached.count {
+        var from_block = block_index
+        if at >= 0 {
+            from_block = reached[at]
+        }
+        var leaving = edges.successors[from_block]
+        crash leaving.class == List<Integer>
+        var position = 0
+        while position < leaving.count {
+            var next = leaving[position]
+            if not is_reached.contains(next) {
+                is_reached[next] = true
+                reached.append(next)
+            }
+            position = position + 1
+        }
+        at = at + 1
+    }
+    return reached
+}
+
+func any_goes_on(function: LowIntermediaryRepresentation.LowFunction, blocks: List<Integer>): Boolean {
+    var index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        var block = function.blocks[block_index]
+        crash block
+        if block.instructions.any(calls_the_program) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func calls_the_program(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
+        return true
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return not instruction.function.starts_with("_")
+}
+
+# ../../../documentation/optimizations.md#a-phase-that-ends-gives-back-its-cycles
+func mark_the_ends_of(
+    function: LowIntermediaryRepresentation.LowFunction,
+    block_index: Integer,
+    starting_goes_on: Boolean,
+) {
+    var block = function.blocks[block_index]
+    crash block
+    var goes_on = starting_goes_on
+    var index = block.instructions.count - 1
+    while index >= 0 {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+            if runs_once(instruction.function) {
+                add(instruction.function, goes_on)
+            }
+            if goes_on and instruction.function == _drop_point {
+                instruction.function = _phase_end
+            } else if goes_on and overwrites_a_suspect(instruction) {
+                var no_arguments = List<Integer>()
+                var ended = LowIntermediaryRepresentation.Instructions.Call(-1, _phase_end, no_arguments, -1, false)
+                ended.stand_where(instruction)
+                block.instructions.insert(index + 1, ended)
+            }
+        }
+        goes_on = goes_on or calls_the_program(instruction)
+        index = index - 1
+    }
+}
+
+func overwrites_a_suspect(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
+    fallback call.function == "_release" and not call.frees_no_suspect and call.dropping
+    return call.dropping.overwrites
+}
