@@ -156,27 +156,8 @@ func hand_over_the_receiver(clone: LowIntermediaryRepresentation.LowFunction, pa
 }
 
 func forget_what_was_known_of(called: LowIntermediaryRepresentation.Instructions.Call, parameter: Integer) {
-    fallback called.known_positions.contains(parameter)
-    var positions = List<Integer>()
-    var regions = List<String>()
-    var values = List<Long>()
-    var known = 0
-    while known < called.known_positions.count {
-        var position = called.known_positions[known]
-        if position != parameter {
-            positions.append(position)
-            var region = called.known_regions[known]
-            crash region.class == String
-            regions.append(region)
-            var value = called.known_values[known]
-            crash value.class == Long
-            values.append(value)
-        }
-        known = known + 1
-    }
-    called.known_positions = positions
-    called.known_regions = regions
-    called.known_values = values
+    fallback called.known_arguments and called.known_arguments.positions.contains(parameter)
+    called.known_arguments = called.known_arguments.without(parameter)
 }
 
 func place_of_the_call(block: LowIntermediaryRepresentation.LowBlock, key: String): Integer {

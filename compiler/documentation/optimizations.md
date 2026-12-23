@@ -4109,7 +4109,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
 1. **Which objects hold which value** (the high pass `split_classes`). A `Meter(true)` holds `is_squared = 1`.
    The pass follows that through locals, parameters, `this` and answers, over every built function until nothing
    changes, and marks each call whose receiver or argument holds one value on every path, with the attribute and
-   the value (`Call.known_regions`). An object read from a list, an attribute or a function value, or made from an
+   the value (`Call.known_arguments`). An object read from a list, an attribute or a function value, or made from an
    argument that is not a literal, holds no known value. A parameter is followed only for a function every caller
    of which the pass sees: not one a function value, a call through a `type` or the compiler's own calls
    (`drop`, a value's text, `deep_copy`) can reach.

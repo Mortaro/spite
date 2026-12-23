@@ -780,8 +780,7 @@ func inline_the_call(
     callee_is_placeless = callee.place.is_empty
     note_the_callee_places(callee)
     outer_line = call.line
-    outer_frames = List<String>()
-    call_frames.add_every(outer_frames, call.frames)
+    outer_frames = call.frames
     note_the_inlined_frames(function, block, call)
     var before = List<Compiler.Instruction>()
     var after = LowIntermediaryRepresentation.LowBlock()
@@ -1063,10 +1062,6 @@ func copy_retain(
 
 func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermediaryRepresentation.Instructions.Call) {
     var copied = call.copy()
-    copied.frames = copied.frames.copy()
-    copied.known_positions = copied.known_positions.copy()
-    copied.known_regions = copied.known_regions.copy()
-    copied.known_values = copied.known_values.copy()
     copied.target = moved(call.target)
     copied.arguments = moved_every(call.arguments)
     copied.presence = moved(call.presence)
@@ -1078,9 +1073,9 @@ func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermedia
     }
     if callee_is_placeless and call.function.starts_with("_make_") {
         copied.line = outer_line
-        call_frames.add_every(copied.frames, outer_frames)
+        copied.frames = call_frames.joined(call.frames, outer_frames)
     } else {
-        call_frames.add_every(copied.frames, inlined_frames)
+        copied.frames = call_frames.joined(call.frames, inlined_frames)
     }
     made.instructions.append(copied)
 }
@@ -1091,7 +1086,6 @@ func copy_call_at(
 ) {
     var copied = call.copy()
     copied.decimal_sizes = copied.decimal_sizes.copy()
-    copied.frames = copied.frames.copy()
     copied.target = moved(call.target)
     copied.address = moved(call.address)
     copied.arguments = moved_every(call.arguments)
@@ -1099,7 +1093,7 @@ func copy_call_at(
     if copied.place.is_empty {
         copied.place = callee_call_place
     }
-    call_frames.add_every(copied.frames, inlined_frames)
+    copied.frames = call_frames.joined(call.frames, inlined_frames)
     made.instructions.append(copied)
 }
 

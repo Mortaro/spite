@@ -374,6 +374,10 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Integer, known: String) {
     fallback known != bottom and known != unknown
+    if not call.known_arguments {
+        call.known_arguments = HighIntermediaryRepresentation.KnownArguments()
+    }
+    crash call.known_arguments
     var pairs = known.split(";")
     var index = 0
     while index < pairs.count {
@@ -384,9 +388,7 @@ func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Intege
         crash sides.last.class == String
         var number: Long? = sides.last
         crash number.class == Long
-        call.known_positions.append(position)
-        call.known_regions.append(region)
-        call.known_values.append(number)
+        call.known_arguments.note(position, region, number)
         index = index + 1
     }
 }
