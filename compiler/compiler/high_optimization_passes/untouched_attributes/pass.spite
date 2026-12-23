@@ -113,7 +113,8 @@ func keep_the_span(kept: List<Compiler.Statement>, span: List<Compiler.Statement
 
 func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>): Boolean {
     var key = uses.key_of(attribute)
-    fallback uses.is_never_written(attribute) and is_pure(span)
+    fallback uses.is_never_written(attribute)
+    fallback known_number(key) or is_pure(span)
     if not uses.read_keys.contains(key) {
         program.absent_attributes.append(key)
         return true
@@ -151,6 +152,12 @@ func is_unchanging(of_type: Model.Type): Boolean {
 func stand_in(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     var key = uses.key_of(attribute)
     crash span.first
+    var number = known_number(key)
+    if number {
+        program.absent_attributes.append(key)
+        program.folded_attributes[key] = number
+        return
+    }
     var value = assigned_value(span.first)
     var is_constant = span.count == 1 and is_a_constant(value)
     if is_constant {
@@ -160,6 +167,18 @@ func stand_in(model: Model.ClassModel, attribute: Model.AttributeModel, span: Li
         return
     }
     rebuild(model, attribute, span)
+}
+
+# ../../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func known_number(key: String): Compiler.Value? {
+    var number = program.numbers_nothing_writes[key]
+    if number.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return number
+    }
+    if number.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return number
+    }
+    return null
 }
 
 func assigned_value(statement: Compiler.Statement): Compiler.Value? {

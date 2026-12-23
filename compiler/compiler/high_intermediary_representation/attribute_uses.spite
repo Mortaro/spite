@@ -27,6 +27,8 @@ var loop_depth = 0
 var in_defaults = false
 var defaults = Dictionary<String, HighFunction>()
 var numbers = Dictionary<String, Compiler.Value>()
+var uncounted_attributes = List<Model.AttributeModel>()
+var uncounted_values = List<Compiler.Value>()
 var library_members = Symbols.LibraryMembers()
 var protected_names: List<String> = [
     library_members.buffer
@@ -55,8 +57,34 @@ func is_never_written(attribute: Model.AttributeModel): Boolean {
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func numbers_nothing_writes(): Dictionary<String, Compiler.Value> {
     numbers = Dictionary<String, Compiler.Value>()
+    uncounted_attributes = List<Model.AttributeModel>()
+    uncounted_values = List<Compiler.Value>()
     context.program.order.each(note_the_numbers_of)
+    count_the_uncounted()
     return numbers
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func count_the_uncounted() {
+    var counting = DefaultNumbers(context.program, numbers)
+    var goes_on = true
+    while goes_on {
+        goes_on = false
+        var index = 0
+        while index < uncounted_attributes.count {
+            var attribute = uncounted_attributes[index]
+            var value = uncounted_values[index]
+            var number = counting.number_of(attribute, value)
+            if number {
+                keep_a_number(attribute, number)
+                uncounted_attributes.remove_at(index)
+                uncounted_values.remove_at(index)
+                goes_on = true
+            } else {
+                index = index + 1
+            }
+        }
+    }
 }
 
 # ../../documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved
@@ -103,14 +131,30 @@ func note_the_numbers_of(model: Model.ClassModel) {
 func note_a_number(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     crash span.first
     if span.first.class == Statements.Assign.Attribute {
-        var is_a_number = span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value)
-        if span.first.value and is_a_number {
-            var key = key_of(attribute)
-            if was_proven_running(key, span.first.value) {
-                numbers[key] = span.first.value
-            }
+        var value = span.first.value
+        fallback value
+        if value.class == Values.WholeNumber or is_a_written_decimal(value) {
+            keep_a_number(attribute, value)
+        } else if may_come_to_a_number(value) {
+            uncounted_attributes.append(attribute)
+            uncounted_values.append(value)
         }
     }
+}
+
+func keep_a_number(attribute: Model.AttributeModel, number: Compiler.Value) {
+    var key = key_of(attribute)
+    if was_proven_running(key, number) {
+        numbers[key] = number
+    }
+}
+
+func may_come_to_a_number(value: Compiler.Value): Boolean {
+    fallback value.value_type.kind == 'scalar' and not value.value_type.is_nullable
+    if value.class == Values.Conversion {
+        return value.kind == 'widen' or value.kind == 'to_decimal'
+    }
+    return value.class == Values.MachineOperation or value.class == Values.AttributeRead
 }
 
 # ../../documentation/proofs.md#a-range-proves-a-decimal-fits

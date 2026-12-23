@@ -354,7 +354,8 @@ var _days_in_400_years = 146097
 ```
 
 Written directly in a function, a whole number of three or more digits is an error, unless it is a round one such as 1000 or 1024. Where a name
-already stands beside the number, none is needed: `sword.width = 146`, or `width={146}` in a tag. The name costs nothing.
+already stands beside the number, none is needed: `sword.width = 146`, or `width={146}` in a tag. The name costs nothing,
+and neither does a number worked out from named ones: `var _days_in_800_years = _days_in_400_years * 2` runs as fast as the number written out.
 [style.md](style.md#a-number-gets-a-name) has the rule in full.
 
 ### A number library declares the type it needs
