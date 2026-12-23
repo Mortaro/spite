@@ -110,8 +110,8 @@ its first calls.
 A union that holds a number carries it in two words, the number and its class, and only a pointer in it is counted
 ([a number in a union is two words](low_representation.md#a-number-in-a-union-is-two-words)). A number taken for a
 pointer would count and free memory the program never made. A development build checks every release: `_release`
-stops with "a value let go as an object holds no count" when the count it would lower is not above 0. A release build
-leaves the check out.
+stops with "a value let go as an object holds no count" when the count it would lower is 0. A count below 0 is right: its
+top bit marks an object that may be kept by a ring. A release build leaves the check out.
 
 ## How this is held to its promises
 
