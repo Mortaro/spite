@@ -51,7 +51,7 @@ that only formats: `--validate-unreached` formats and checks without building ([
   for a branch that cannot happen ([failure.md](failure.md#crash)).
 
 It never reorders code or drops a comment, or anything else: before a file is written, by a fix or by the formatter,
-every word, number, text and sign the compiler read in it must stand in what it prints. It re-reads its own output
+every word, number, text and sign the compiler read in it must stand in what it prints, but for what this list rewrites. It re-reads its own output
 and checks that the program and every comment survived, and if it cannot prove that, it leaves the file alone and says why, which is an error that stops
 the compile, so a program is never compiled from text that is not in the one style.
 

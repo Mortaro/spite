@@ -1,6 +1,7 @@
 var console = Console()
 var replacements = Printers.Spite.Replacements()
 
+var names = Mapping.Names()
 var path = ""
 var gathered = Validators.Answer()
 
@@ -52,25 +53,14 @@ func check_nothing_was_dropped(
     printed: List<AbstractSyntaxTree.Tokens.Token>,
 ): Validators.Answer {
     var answer = Validators.Answer()
-    var left = Dictionary<String, Integer>()
-    var printed_index = 0
-    while printed_index < printed.count {
-        var token = printed[printed_index]
-        var spelling = spelling_of(token)
-        var before = left[spelling]
-        if before.class == Integer {
-            left[spelling] = before + 1
-        } else {
-            left[spelling] = 1
-        }
-        printed_index = printed_index + 1
-    }
+    var left = printed_spellings(printed)
     var index = 0
     while index < read.count {
         var token = read[index]
         var spelling = spelling_of(token)
         var count = left[spelling]
-        if not may_be_left_out(read, index) and (count.class != Integer or count == 0) {
+        var may_be_missing = may_be_left_out(read, index)
+        if not may_be_missing and (count.class != Integer or count == 0) {
             var problem = Diagnostics.Problem(
                 checked_path,
                 token.line,
@@ -79,12 +69,47 @@ func check_nothing_was_dropped(
             answer.mistakes.append(problem)
             return answer
         }
-        if count.class == Integer {
+        if count.class == Integer and not may_be_missing {
             left[spelling] = count - 1
         }
         index = index + 1
     }
     return answer
+}
+
+func printed_spellings(printed: List<AbstractSyntaxTree.Tokens.Token>): Dictionary<String, Integer> {
+    var counts = Dictionary<String, Integer>()
+    var index = 0
+    while index < printed.count {
+        var token = printed[index]
+        if not is_in_a_closing_tag(printed, index) {
+            var spelling = spelling_of(token)
+            var before = counts[spelling]
+            if before.class == Integer {
+                counts[spelling] = before + 1
+            } else {
+                counts[spelling] = 1
+            }
+        }
+        index = index + 1
+    }
+    return counts
+}
+
+# ../../../../../documentation/style.md#what-the-formatter-rewrites
+func is_in_a_closing_tag(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
+    var at = index
+    if kind_at(tokens, at) == 'greater' {
+        at = at - 1
+    }
+    var kind = kind_at(tokens, at)
+    while kind == 'name' or kind == 'class_name' or kind == 'dot' {
+        at = at - 1
+        kind = kind_at(tokens, at)
+    }
+    fallback at >= 0 and at < tokens.count
+    var opening = tokens[at]
+    return opening.is_markup and opening.lexeme == "</"
 }
 
 # ../../../../../documentation/style.md#what-the-formatter-rewrites
@@ -96,7 +121,7 @@ func may_be_left_out(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer
     if kind == 'keyword_false' {
         return kind_at(read, index - 1) == 'keyword_crash'
     }
-    if names_no_answer(read, index) or names_no_answer(read, index - 1) {
+    if names_no_answer(read, index) or names_no_answer(read, index - 1) or is_in_a_closing_tag(read, index) {
         return true
     }
     var is_a_mark = kind == 'comma' or kind == 'end_of_file'
@@ -118,6 +143,12 @@ func kind_at(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Abstr
 
 func spelling_of(token: AbstractSyntaxTree.Tokens.Token): String {
     var spelling = token.lexeme
+    if token.is_markup and spelling == "/>" {
+        return ">"
+    }
+    if token.kind == 'class_name' {
+        return names.with_capitals_as_words(spelling)
+    }
     if token.kind != 'text_literal' {
         return spelling
     }
