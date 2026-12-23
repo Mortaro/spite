@@ -9,6 +9,7 @@ var _block_header = 16
 var _entry_bytes = 40
 var _entries_per_block = 102
 var _word = 8
+var _count = 8
 var _log_head = 0
 var _log_tail = 8
 var _log_previous = 16
@@ -40,6 +41,9 @@ func write_a_logged_call(name: String, parameter_count: Integer) {
     var place = lowering.state.program.deferred_keys.index_of(key)
     crash place.class == Integer
     machine.begin("{name}$logged", parameter_count)
+    var objects = lowering.state.program.deferred_objects[place]
+    crash objects.class == List<Boolean>
+    keep_what_the_log_holds(objects)
     var slot = thread_slot()
     var log = current_log(slot)
     var number = machine.constant_of(place + 1)
@@ -57,6 +61,42 @@ func write_a_logged_call(name: String, parameter_count: Integer) {
     machine.called_for_nothing("_deferred_record", passed)
     machine.answered_nothing()
     machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func keep_what_the_log_holds(objects: List<Boolean>) {
+    var index = 0
+    while index < objects.count {
+        if objects[index] {
+            var argument = index + 1
+            var passing = opened_when_counted(argument)
+            var kept = LowIntermediaryRepresentation.Instructions.Retain(argument, true)
+            machine.writing.emit(kept)
+            machine.closed(passing)
+        }
+        index = index + 1
+    }
+}
+
+func let_go_of_what_the_log_held(objects: List<Boolean>, passed: List<Integer>) {
+    var index = 0
+    while index < objects.count {
+        if objects[index] {
+            var argument = passed[index + 1]
+            crash argument.class == Integer
+            var passing = opened_when_counted(argument)
+            var released = machine.one_listed(argument)
+            machine.called_for_nothing("_release", released)
+            machine.closed(passing)
+        }
+        index = index + 1
+    }
+}
+
+func opened_when_counted(object: Integer): Integer {
+    var count = machine.loaded(object, _count)
+    var is_passing = machine.compared_to('less', count, machine.layout.immortal_count)
+    return machine.opened_when(is_passing)
 }
 
 func write_the_logged_replay() {
@@ -303,6 +343,9 @@ func replay_an_entry(entry: Integer, suffix: String) {
             passed.append(second)
         }
         machine.called_for_nothing("{key}{suffix}", passed)
+        var objects = lowering.state.program.deferred_objects[index]
+        crash objects.class == List<Boolean>
+        let_go_of_what_the_log_held(objects, passed)
         machine.closed(calling)
         index = index + 1
     }

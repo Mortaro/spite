@@ -6723,7 +6723,10 @@ to the last one only adds one to its count. Code outside bands calls the functio
 and band code records with no test (`lowering/band_copies.spite`). After the split returns, the driver replays the
 table in chunk order (`_log_replay$made`), calling the real function, which takes the singleton's lock if anything else
 needs it, and frees the logs. A chunk that makes no such call allocates nothing. Logs are blocks of 4096 bytes; the
-routines are written by `lowering/deferred_writing.spite`.
+routines are written by `lowering/deferred_writing.spite`. The log holds a count of each text it writes down and lets
+go of it after the replayed call: a program that writes a text another place may hold makes its literals on each
+evaluation, so the text would be gone before the join otherwise. A text in the program's data is not counted
+(tests/a_held_back_call_keeps_the_text_it_was_given).
 
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread

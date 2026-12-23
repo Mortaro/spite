@@ -1,0 +1,31 @@
+# ../../../compiler/documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+
+var console = Console()
+var journal = Journal()
+
+var _exclamation_mark = 33
+var _shape_count = 20_000
+
+func AHeldBackCallKeepsTheTextItWasGiven() {
+    load "texts/spite"
+    var name = "gold"
+    var loud = shouted(name)
+    console.print(name, loud)
+    var shapes = List<Shape>()
+    var index = 0
+    while index < _shape_count {
+        var shape = Shape(index)
+        shapes.append(shape)
+        index = index + 1
+    }
+    shapes.each_settle()
+    var settled = shapes.sum_total()
+    console.print("settled:", settled)
+    journal.report()
+}
+
+func shouted(name: String): String {
+    var loud = name
+    loud.written_in_place(_exclamation_mark)
+    return loud
+}

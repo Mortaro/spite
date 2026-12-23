@@ -569,12 +569,18 @@ func note_the_deferred() {
             program.deferred_keys.append(key)
             var arguments = function.parameters.count
             program.deferred_argument_counts.append(arguments)
+            var objects = function.parameters.map(is_an_object)
+            program.deferred_objects.append(objects)
         }
         index = index + 1
     }
     fallback not program.deferred_keys.is_empty
     program.deferred_slot = zeroed_count()
     program.name_state(program.deferred_slot, "deferred.slot")
+}
+
+func is_an_object(parameter: Model.ParameterModel): Boolean {
+    return parameter.parameter_type.kind == 'object'
 }
 
 func is_built(key: String): Boolean {
