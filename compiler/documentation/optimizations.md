@@ -815,6 +815,10 @@ apart (above). A text that is appended to after it was made moves its bytes to s
 its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes
 when it has one: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
 
+The text of a text is the text itself: a text in a printed list and a text read through a type make no
+copy. So `console.print("a", 1, 2)` starts its line from the one text and appends to it, and a text nobody appends to is
+printed without being copied.
+
 **What a program can observe:** the memory, and `program.live_bytes()`.
 
 ## A short text that never leaves its function lives in the frame
