@@ -331,7 +331,15 @@ func add_pending(statement: Compiler.Statement) {
     state.built.append(statement)
 }
 
+# ../../../documentation/architecture.md#code-the-compiler-writes-is-marked
 func build(statement: Compiler.WrittenStatement) {
+    var holds_made_code = state.context.is_in_made_code
+    state.context.is_in_made_code = statement.is_written_by_the_compiler
+    build_a_statement(statement)
+    state.context.is_in_made_code = holds_made_code
+}
+
+func build_a_statement(statement: Compiler.WrittenStatement) {
     start_a_statement(statement)
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_the_type_tests_of(state.values.context, state.values, statement)

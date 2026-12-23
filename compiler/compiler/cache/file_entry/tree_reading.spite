@@ -2,6 +2,7 @@
 
 var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = AbstractSyntaxTree.Tokens.Token.Kind.values
 var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyntaxTree.Shapes.Markup.Child.Kind.values
+var made_code = AbstractSyntaxTree.MadeCode()
 var read_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
 var read_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var reading: ByteReading
@@ -371,6 +372,15 @@ func unwritten_block(): AbstractSyntaxTree.Shapes.Statements.Block {
 
 func statement(): Compiler.WrittenStatement {
     var tag = reading.index_below(_statement_tags)
+    var is_written_by_the_compiler = reading.flag()
+    var read = statement_tagged(tag)
+    if is_written_by_the_compiler {
+        made_code.mark_one(read)
+    }
+    return read
+}
+
+func statement_tagged(tag: Integer): Compiler.WrittenStatement {
     if tag == 0 {
         return expression_statement()
     }

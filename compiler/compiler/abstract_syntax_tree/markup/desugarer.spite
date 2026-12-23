@@ -1,3 +1,4 @@
+var made_code = AbstractSyntaxTree.MadeCode()
 var held = List<Compiler.WrittenStatement>()
 var types = VisibleTypes()
 var assembling = false
@@ -722,7 +723,7 @@ func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
         var site = take_back(element)
         var taken_value = named("{site}_made", element.line)
         statement.value = taken_value
-        place(statement)
+        held.append(statement)
         var before = taken_sites.before_the_fill(element, site, statement.name)
         before.each(place)
         fill(element, statement.name)
@@ -732,7 +733,7 @@ func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
     }
     var made = made_value(element)
     statement.value = made
-    place(statement)
+    held.append(statement)
     fill(element, statement.name)
 }
 
@@ -748,13 +749,13 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
         var site = take_back(element)
         var taken_value = named("{site}_made", element.line)
         statement.value = taken_value
-        place(statement)
+        held.append(statement)
         return
     }
     if stands_alone(element) {
         var alone = made_value(element)
         statement.value = alone
-        place(statement)
+        held.append(statement)
         return
     }
     var name = built(element)
@@ -1745,7 +1746,9 @@ func callee_name(callee: Compiler.Expression?): String {
 }
 
 # ../../../../documentation/markup.md#positions
+# ../../../../documentation/architecture.md#code-the-compiler-writes-is-marked
 func place(statement: Compiler.WrittenStatement) {
+    made_code.mark_with_what_it_holds(statement)
     held.append(statement)
 }
 

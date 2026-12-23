@@ -1787,6 +1787,19 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 - The message says what the old compiler's message says (the old compiler's diagnostic programs), in this compiler's
   words, and a `conformance` test of the [specification](../../specification/README.md) pins it.
 
+### Code the compiler writes is marked
+
+The compiler writes statements and calls of its own: an argument's cast to text, an enum's conversions, the lines a
+tag, a live block or a brace needs, the accessors of an attribute. Each is marked where it's made
+(`is_written_by_the_compiler`, `abstract_syntax_tree/made_code.spite`; a call a desugaring makes has
+`is_desugared`), and a copy of the program's own lines inside such code isn't. While a statement or call is built,
+`Context.is_in_made_code` is its mark, and a site judged later keeps the mark it was recorded with.
+
+A rule about how a program is written (a loop a template says shorter, a chain of `if`s that is a `switch`, a cast its
+place already does, a check that is already proven) answers through
+`EveryRule.mistake_in_the_writing`, the one place that asks for the mark, and says nothing about marked code: nobody can
+change it. A rule about types or safety answers through `mistake` and judges marked code like any other.
+
 ## Printers
 
 `printers/<what>/printer.spite` holds a class `Printer(input)` answering `text(): String`. A printer never writes
