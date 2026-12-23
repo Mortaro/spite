@@ -1832,7 +1832,9 @@ A member looked up by a name written in the code, in a class the compiler can id
 written into the generated code with no lookup while the program runs. A
 function's lookup answers a `FunctionDeclaration?`, so its `.name` folds once a `crash` (or a `fallback` or an `if`)
 proved the lookup present: after `crash List<Integer>.functions["append"]`, `List<Integer>.functions["append"].name`
-is `"append"`. The same holds through a `var` given such a lookup and never given anything else. Any copy of a
+is `"append"`. The `crash` itself costs nothing either when the class lists the function, except in a build that swaps
+code or answers typed lines, where a save can take the function away. The same holds through a `var` given such a lookup
+and never given anything else. Any copy of a
 generic class lists the same members, so `List<Integer>` answers for every list. A class the program asks nothing
 else of carries no reflection data for it.
 

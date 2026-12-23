@@ -503,7 +503,23 @@ func named_member_of(written: Compiler.Expression?): Model.KnownValue? {
     return named_member(attribute_name, 'attribute', owner)
 }
 
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func names_a_listed_function(written: Compiler.Expression?): Boolean {
+    fallback not context.plan.reloads and not context.plan.calls_quickly
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var listed = listed_member_looked_up(written)
+    fallback listed
+    return listed.kind == 'function'
+}
+
 func named_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var listed = listed_member_looked_up(looked_up)
+    fallback listed
+    fallback listed.kind == 'attribute' or is_proven_present(looked_up)
+    return listed
+}
+
+func listed_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
     var listing = looked_up.target
     fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var lists_attributes = listing.name == "attributes"
@@ -518,7 +534,6 @@ func named_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.Ind
     if lists_attributes {
         return named_member(name, 'attribute', class_key)
     }
-    fallback is_proven_present(looked_up)
     return named_member(name, 'function', class_key)
 }
 
