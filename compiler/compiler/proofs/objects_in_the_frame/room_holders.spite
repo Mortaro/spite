@@ -1,0 +1,237 @@
+# ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
+
+var function: LowIntermediaryRepresentation.LowFunction
+var empty_room = -1
+var register_total = 0
+var operands = LowOptimizationPasses.Operands()
+var flow = LowOptimizationPasses.Flow()
+var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
+var may_hold = List<Boolean>()
+var steps = List<List<Compiler.Instruction>>()
+var entering = List<Dictionary<Integer, Boolean>>()
+var held_now = Dictionary<Integer, Boolean>()
+var follows = false
+
+func RoomHolders(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_empty_room: Integer,
+    starting_register_total: Integer,
+) {
+    function = starting_function
+    empty_room = starting_empty_room
+    register_total = starting_register_total
+}
+
+func find() {
+    fallback empty_room >= 0
+    find_who_may_hold()
+    fallback follows
+    gather_the_steps()
+    find_where_it_is_held()
+}
+
+func enter(block_index: Integer) {
+    fallback follows
+    var held = entering[block_index]
+    crash held.class == Dictionary<Integer, Boolean>
+    held_now = held.copy()
+}
+
+func pass(instruction: Compiler.Instruction) {
+    if follows and may_change_a_holder(instruction) {
+        follow(instruction, held_now)
+    }
+}
+
+func holds_now(register: Integer): Boolean {
+    return held_now[register] == true
+}
+
+func find_who_may_hold() {
+    var index = 0
+    while index < register_total {
+        may_hold.append(false)
+        index = index + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_who_may_hold)
+        block_index = block_index + 1
+    }
+    var changed = follows
+    while changed {
+        changed = false
+        var at = 0
+        while at < copies.count {
+            var copy = copies[at]
+            if may_hold[copy.source] == true and may_hold[copy.target] != true {
+                may_hold[copy.target] = true
+                changed = true
+            }
+            at = at + 1
+        }
+    }
+}
+
+func note_who_may_hold(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        if instruction.source >= 0 and instruction.target >= 0 {
+            copies.append(instruction)
+        }
+    }
+    if is_the_shared_room(instruction) {
+        follows = true
+        operands.read(instruction)
+        operands.defines.each(note_a_possible_holder)
+    }
+}
+
+func is_the_shared_room(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress
+    return instruction.label == empty_room
+}
+
+func note_a_possible_holder(register: Integer) {
+    may_hold[register] = true
+}
+
+func may_change_a_holder(instruction: Compiler.Instruction): Boolean {
+    operands.read(instruction)
+    return operands.defines.any(is_a_possible_holder)
+}
+
+func is_a_possible_holder(register: Integer): Boolean {
+    return may_hold[register] == true
+}
+
+func gather_the_steps() {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var changing = block.instructions.filter(may_change_a_holder)
+        steps.append(changing)
+        block_index = block_index + 1
+    }
+}
+
+func follow(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean>) {
+    var holds = is_the_shared_room(instruction) or copies_a_holder(instruction, held)
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var defined = operands.defines[index]
+        if holds {
+            held[defined] = true
+        } else {
+            held.remove_at(defined)
+        }
+        index = index + 1
+    }
+}
+
+func copies_a_holder(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean>): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    fallback instruction.source >= 0
+    return held[instruction.source] == true
+}
+
+func find_where_it_is_held() {
+    flow.find_the_edges(function)
+    var visited = List<Boolean>()
+    var index = 0
+    while index < function.blocks.count {
+        var nothing_held = Dictionary<Integer, Boolean>()
+        entering.append(nothing_held)
+        visited.append(false)
+        index = index + 1
+    }
+    var changed = true
+    while changed {
+        changed = false
+        var block_index = 0
+        while block_index < function.blocks.count {
+            if meet(block_index, visited) {
+                changed = true
+            }
+            block_index = block_index + 1
+        }
+    }
+}
+
+func meet(block_index: Integer, visited: List<Boolean>): Boolean {
+    var held = Dictionary<Integer, Boolean>()
+    var seen_any = false
+    var predecessors = flow.predecessors_of(block_index)
+    if block_index == 0 {
+        predecessors = List<Integer>()
+    }
+    var predecessor_index = 0
+    while predecessor_index < predecessors.count {
+        var predecessor = predecessors[predecessor_index]
+        if visited[predecessor] == true {
+            var leaving = held_leaving(predecessor)
+            if seen_any {
+                held = held_by_both(held, leaving)
+            } else {
+                held = leaving
+            }
+            seen_any = true
+        }
+        predecessor_index = predecessor_index + 1
+    }
+    fallback seen_any or block_index == 0
+    var changed = visited[block_index] != true
+    visited[block_index] = true
+    var before = entering[block_index]
+    crash before.class == Dictionary<Integer, Boolean>
+    if not same_holders(before, held) {
+        changed = true
+    }
+    entering[block_index] = held
+    return changed
+}
+
+func held_leaving(block_index: Integer): Dictionary<Integer, Boolean> {
+    var before = entering[block_index]
+    crash before.class == Dictionary<Integer, Boolean>
+    var held = before.copy()
+    var changing = steps[block_index]
+    crash changing.class == List<Compiler.Instruction>
+    var index = 0
+    while index < changing.count {
+        var instruction = changing[index]
+        follow(instruction, held)
+        index = index + 1
+    }
+    return held
+}
+
+func held_by_both(
+    first: Dictionary<Integer, Boolean>,
+    second: Dictionary<Integer, Boolean>,
+): Dictionary<Integer, Boolean> {
+    var both = Dictionary<Integer, Boolean>()
+    var registers = first.keys
+    var index = 0
+    while index < registers.count {
+        var register = registers[index]
+        if second[register] == true {
+            both[register] = true
+        }
+        index = index + 1
+    }
+    return both
+}
+
+func same_holders(before: Dictionary<Integer, Boolean>, now: Dictionary<Integer, Boolean>): Boolean {
+    fallback before.count == now.count
+    var registers = now.keys
+    var index = 0
+    while index < registers.count {
+        var register = registers[index]
+        fallback before[register] == true
+        index = index + 1
+    }
+    return true
+}

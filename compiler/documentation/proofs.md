@@ -2116,6 +2116,9 @@ every build.
   that loads it (or reads through an address made from it, or copies its bytes). It runs once more right after the
   first cleaning, for an object stored only into one placed then. The pass `low_optimization_passes/object_placement`
   right after it only writes what was recorded, and an object in the frame whose count nothing reads gets no count.
+  Fields are noted only for objects the function itself makes, each object's in a list of its own, and the shared
+  empty `Buffer` is followed only through the instructions that write a register that may hold it (`room_holders.spite`),
+  so an object in a long function costs no walk over the fields and registers of all the others.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
