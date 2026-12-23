@@ -930,6 +930,8 @@ func read_a_statement(statement: Compiler.Statement) {
 
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
     writes_through_a_shape = true
+    var filling = model.setters_filling(written.shape.key, written.member)
+    filling.each(note_a_callee)
     read_both(written.object, written.value)
 }
 
@@ -1294,13 +1296,8 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
 }
 
 func read_a_shape_call(call: Values.ShapeCall) {
-    var fillers = model.fillers_of(call.shape.key)
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        note_a_callee("{filler.name}.{call.member.name}")
-        index = index + 1
-    }
+    var filling = model.functions_filling(call.shape.key, call.member.name)
+    filling.each(note_a_callee)
     read_a_value(call.receiver)
     call.arguments.each(read_a_present)
 }

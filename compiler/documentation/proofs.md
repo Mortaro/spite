@@ -1285,6 +1285,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   a `Concurrent` waits; where it cannot tell, the answer is true
   ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure),
   [concurrency.md](../../documentation/concurrency.md)).
+  A call or a read through a `type` reaches what each class fills the member with: its function, its getter, or the
+  function that turns its answer into the member's type (`ProgramModel.functions_filling`); a write through a `type`
+  reaches each class's setter. A read that isn't followed into a getter that waits would hold up the whole program.
 - **Buys**: `function_waits` and `is_resumable` fold.
 - **How**: a function that assigns a local again, assigns an attribute or clears a list, where what it replaces may
   hold a `Concurrent` (the handle itself, an object or a list holding one), lets one go, so it waits (D1134; the
@@ -1307,7 +1310,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
-- **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox.
+- **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox,
+  tests/a_waiting_getter_behind_a_type_gives_way.
 
 ### How many arguments a function takes
 

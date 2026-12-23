@@ -492,15 +492,9 @@ func note_a_called_key(key: String) {
 }
 
 func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    var fillers = program.fillers_of(call.shape.key)
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        var key = "{filler.name}.{call.member.name}"
-        callees.append(key)
-        outer_callees.append(key)
-        index = index + 1
-    }
+    var filling = program.functions_filling(call.shape.key, call.member.name)
+    filling.each(callees.append)
+    filling.each(outer_callees.append)
     gather(call.receiver)
     call.arguments.each(gather_present)
 }

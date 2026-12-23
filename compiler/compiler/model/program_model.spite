@@ -77,6 +77,39 @@ func fillers_of(shape_key: String): List<Type> {
     return made
 }
 
+# ../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func functions_filling(shape_key: String, member: String): List<String> {
+    var names = AccessorNames()
+    var getter_name = names.getter_of(member)
+    var answering_name = names.answered_through(member, shape_key)
+    var fillers = fillers_of(shape_key)
+    var keys = List<String>()
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        keys.append("{filler.name}.{member}")
+        keys.append("{filler.name}.{getter_name}")
+        keys.append("{filler.name}.{answering_name}")
+        index = index + 1
+    }
+    return keys
+}
+
+# ../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func setters_filling(shape_key: String, member: String): List<String> {
+    var names = AccessorNames()
+    var setter_name = names.setter_of(member)
+    var fillers = fillers_of(shape_key)
+    var keys = List<String>()
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        keys.append("{filler.name}.{setter_name}")
+        index = index + 1
+    }
+    return keys
+}
+
 func holds_no_count(attribute: AttributeModel): Boolean {
     return back_references.holds_no_count(this, attribute)
 }
