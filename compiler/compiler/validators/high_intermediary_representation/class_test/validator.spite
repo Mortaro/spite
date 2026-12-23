@@ -170,6 +170,33 @@ func check_a_known_class_compared(
     return fixable
 }
 
+# ../../../../documentation/proofs.md#a-side-that-tests-no-class-reads-no-narrowing
+func reads_no_narrowing(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    var left = binary.left
+    fallback left.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression or left.operator != 'or'
+    return not tests_a_class(context, values, binary.right)
+}
+
+func tests_a_class(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    written: Compiler.Expression?,
+): Boolean {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return tests_a_class(context, values, written.operand)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    if written.operator == 'and' or written.operator == 'or' {
+        return tests_a_class(context, values, written.left) or tests_a_class(context, values, written.right)
+    }
+    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
+    return operators.is_a_class_test(written)
+}
+
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func asks_presence_behind_its_links(
     context: HighIntermediaryRepresentation.Building.Context,

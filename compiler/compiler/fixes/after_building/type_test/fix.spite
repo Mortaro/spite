@@ -47,7 +47,7 @@ func fixed_a_binary(
 ): Compiler.Expression {
     if binary.operator == 'and' or binary.operator == 'or' {
         binary.left = fixed(context, values, binary.left)
-        if reads_no_narrowing(context, values, binary) {
+        if rule.reads_no_narrowing(context, values, binary) {
             binary.right = fixed(context, values, binary.right)
             return binary
         }
@@ -88,33 +88,6 @@ func fixed_a_binary(
     var tree = sites.tree_of_known_code(context)
     crash tree
     return rewritten_in(context, tree, binary)
-}
-
-# ../../../../documentation/proofs.md#a-side-that-tests-no-class-reads-no-narrowing
-func reads_no_narrowing(
-    context: HighIntermediaryRepresentation.Building.Context,
-    values: HighIntermediaryRepresentation.Building.Values,
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): Boolean {
-    var left = binary.left
-    fallback left.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression or left.operator != 'or'
-    return not tests_a_class(context, values, binary.right)
-}
-
-func tests_a_class(
-    context: HighIntermediaryRepresentation.Building.Context,
-    values: HighIntermediaryRepresentation.Building.Values,
-    written: Compiler.Expression?,
-): Boolean {
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        return tests_a_class(context, values, written.operand)
-    }
-    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    if written.operator == 'and' or written.operator == 'or' {
-        return tests_a_class(context, values, written.left) or tests_a_class(context, values, written.right)
-    }
-    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
-    return operators.is_a_class_test(written)
 }
 
 # ../../../../../documentation/control_flow.md#the-left-of-and-is-there-for-the-right
