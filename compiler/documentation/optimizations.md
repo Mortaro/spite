@@ -6136,13 +6136,13 @@ its singleton with numbers and texts written in the source: those calls
 [wait for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join). A pass that reads a singleton, calls
 a function value or writes anything its element only points at runs in order.
 
-**What the compiler writes.** The library's `each_advance()` is a plain loop calling `_each_range_advance(start, end)`
-over the whole list. For a proven call the pass replaces it with `_each_range_advance$bands(least, times)` on the
-list's class, and builds `_each_range_advance$split(start, end, bands, times)` and `_items_held_once$bands()` beside
+**What the compiler writes.** The library's `each_advance()` is a plain loop over the list. For a proven call the pass
+replaces it with `_each_range_advance$bands(least, times)` on the list's class, where `_each_range_advance(start, end)`
+is the same loop over a part of the list, and builds `_each_range_advance$split(start, end, bands, times)` and `_items_held_once$bands()` beside
 it. All three are IR the compiler writes, never Spite source. The driver reads the list's count and the processor
 count (an intrinsic the compiler declares itself), caps the bands at 64 and at the count, uses one band when the
 count is under `least` or an item is held by more than one slot, and calls the split over the whole list. The split
-given one band runs `_each_range_advance(start, end)` `times` times. Otherwise it halves the bands, starts
+given one band runs `each_advance()` `times` times. Otherwise it halves the bands, starts
 the upper half on the pool with the IR's own work node (the `into_handle` conversion, as `Parallel`'s lowering
 does), runs the lower half itself, and joins (the `join` conversion); each band then takes chunks of the list until
 none is left ([a band that finishes early takes the next chunk](#a-band-that-finishes-early-takes-the-next-chunk)).

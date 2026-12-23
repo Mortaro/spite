@@ -3438,6 +3438,25 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
 
+### A pass that may change how long its own list is asks the count
+
+- **Status**: built (mortaro/spite#1317).
+- **Rule**: a loop `while index < list.count` asks the count before every pass, so a pass that appends to the list
+  gets more passes and one that removes from it gets fewer. Bands count the list once. A pass may change how long
+  its own list is when it writes the `_length` of a list of that type through its element or what the element
+  reaches, when it writes an attribute the list is read through, or when it appends to a list of that type its
+  function did not make (it could be the same one). An append to the walked list by its own name is no append by
+  chunks, so the loop is not banded. For the others the band function asks `index < list.count` as well as its end;
+  run as one band it has no end but the list's, and it answers the position it stopped at, which becomes the
+  counter's value after the loop. A walk that has to answer one item for each position (`map`) runs in order.
+  `each_<member>()` run as one band is the library's own plain loop.
+- **Buys**: the loop as written, whatever its passes do to the list, with bands kept where the run-time check finds
+  that no pass reaches the list.
+- **Falls back**: a loop no pass of which can change its list counts once, as before.
+- **Lives in**: `high_optimization_passes/banded_loops/position_loops.spite` (`may_change_how_long`),
+  `band_functions.spite` (`run_in_order`).
+- **Checked by**: tests/a_walk_ends_where_its_list_ends, tests/a_loop_over_a_list_its_passes_change.
+
 ### A call that only changes a singleton waits for the join
 
 - **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).

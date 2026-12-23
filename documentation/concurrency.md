@@ -106,6 +106,8 @@ counter last runs in bands too, when every pass writes only its item, what the i
 objects in them) and what the pass made (the `Worker` and its scratch lists), and writes back only its own slot.
 Whether two items share something a pass writes is known only when the loop runs, so the loop first checks that
 each item, and everything a pass writes through it, is held once; anything shared runs the whole loop in order.
+A pass that adds to or takes from the very list the loop walks is run as written: the loop sees the new items and ends
+where its list ends.
 A pass may take `fallback`s, as in `each_` walks. This is how the compiler's own passes over its functions spread across the
 processors ([optimizations.md](optimizations.md#a-loop-over-a-lists-positions-runs-in-bands)).
 `--optimization-report` lists every such loop heavy enough for bands that still runs in order, under "Loops run in
