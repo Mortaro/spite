@@ -4,12 +4,15 @@ var build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
 func ReplLineDescribesAClassForTheFirstTime() {
-    type_lines_into("lines.txt", "undescribed")
-    type_lines_into("described.txt", "described")
+    var typed = "count + 1\nlamp\nlamp.brighter()\nnames\nlamp\n"
+    type_lines_into("lines.txt", "undescribed", typed)
+    type_lines_into("described.txt", "described", typed)
+    var restarted = typed.replace("count + 1\n", "count + 1\nend_the_compile_server()\n")
+    type_lines_into("restarted.txt", "restarted", restarted)
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
-func type_lines_into(source: String, name: String) {
+func type_lines_into(source: String, name: String, typed_lines: String) {
     console.print(name)
     var outside = "{build.program}/{name}"
     var child = "{outside}/lines"
@@ -18,7 +21,7 @@ func type_lines_into(source: String, name: String) {
     copy_a_text(source, "{child}/lines.spite")
     copy_a_text("lamp.txt", "{child}/lamp.spite")
     remove_a_file("{child}/.spite/build/lines.compile_server.log")
-    write_a_text("{outside}/typed.txt", "count + 1\nlamp\nlamp.brighter()\nnames\nlamp\n")
+    write_a_text("{outside}/typed.txt", typed_lines)
     var here = program.working_directory()
     crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")

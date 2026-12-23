@@ -879,7 +879,9 @@ answer and swapped when their code changed. When a constructor now leaves out ot
 too if it was rebuilt; when it was not, or when the set of constructors that leave defaults out changes (the code
 that makes their objects calls the other defaults), the answer is `full`. A constructor the running program never had
 does not count as a change: only the new code makes objects with it
-(`QuickReload.keys_the_running_code_makes_with`).
+(`QuickReload.keys_the_running_code_makes_with`). Neither does one whose left-out defaults the running program already
+has while the kept program lost it, as after a new compile server read the files without the lines typed before.
+`tests/repl_line_describes_a_class_for_the_first_time`.
 
 ## A reload makes a default it reads again
 

@@ -11,6 +11,7 @@ var called_keys = Dictionary<String, List<String>>()
 var rebuilt = List<HighIntermediaryRepresentation.HighFunction>()
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var brought = List<HighIntermediaryRepresentation.HighFunction>()
+var also_written = List<HighIntermediaryRepresentation.HighFunction>()
 var returned_keys = List<String>()
 var left_keys = List<String>()
 var taken_out = List<HighIntermediaryRepresentation.HighFunction>()
@@ -92,6 +93,7 @@ func settle(
     left_keys = kept_aside
     taken_out = aside_functions
     called_keys = Dictionary<String, List<String>>()
+    also_written = dispatchers.copy()
     var asks_for_something = takes_a_line or not kept_aside.is_empty or not originals.is_empty
     fallback asks_for_something
     note_what_runs(high, host)
@@ -119,12 +121,16 @@ func settle(
         }
         index = index + 1
     }
+    also_written = List<HighIntermediaryRepresentation.HighFunction>()
     index = 0
     while index < dispatchers.count {
         var dispatcher = dispatchers[index]
         var key = dispatcher.function.key()
         built[key] = dispatcher
-        roots.append(key)
+        if not kept_aside.contains(key) {
+            also_written.append(dispatcher)
+            roots.append(key)
+        }
         index = index + 1
     }
     var reached = reached_from(roots, waiting, true)
@@ -298,6 +304,7 @@ func share_out(reached: Dictionary<String, Boolean>) {
         var function = built[key]
         if function and reached.contains(key) and not fresh_keys.contains(key) {
             brought.append(function)
+            also_written.append(function)
         }
         index = index + 1
     }
