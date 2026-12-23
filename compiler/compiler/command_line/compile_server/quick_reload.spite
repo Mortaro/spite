@@ -1605,6 +1605,8 @@ func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTre
                 crash kept_function
                 crash kept_function.declaration
                 replaced[place_of(kept_function.declaration)] = declaration
+            } else if waits_for_its_class(path, declaration) {
+                declaration.waits_for_its_class = true
             } else {
                 fallback declaration.name.starts_with("_")
                 note_a_new_function(path, declaration)
@@ -1620,6 +1622,15 @@ func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTre
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+func waits_for_its_class(
+    path: String,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    crash high.context
+    return high.context.resolver.state.symbols.conversions.still_waits(path, declaration)
 }
 
 func kept_function_for(

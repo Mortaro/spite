@@ -4,7 +4,7 @@ var scalars = Model.Scalars()
 
 var holds = true
 var held = List<Held>()
-var released = List<Released>()
+var released = List<Held>()
 var has_unread = false
 var made_without_a_file = ["Class", "Enum", "EnumValue", "Function", "Null", "Type", "Union"]
 var class_lists = [
@@ -25,30 +25,43 @@ func hold_back(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     tokens: List<AbstractSyntaxTree.Tokens.Token>,
 ): List<AbstractSyntaxTree.Tokens.Token> {
-    var may_wait = holds and table.is_never_rewritten(class_file.path) and not table.typed_texts.contains(class_file.path)
-    if not may_wait or tree.declarations.any(is_a_generic) {
-        return tokens
-    }
-    var siblings = tree.declarations
-    var kept = List<Compiler.Declaration>()
     var left = tokens
+    var may_wait = holds and not table.typed_texts.contains(class_file.path)
+    if not may_wait or tree.declarations.any(is_a_generic) {
+        return left
+    }
     var index = 0
-    while index < siblings.count {
-        var declaration = siblings[index]
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
         var awaited = classes_awaited(table, class_file, declaration)
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not awaited.is_empty {
-            var end = line_after(declaration.line, siblings)
+            var end = line_after(declaration.line, tree.declarations)
             var own = tokens_between(tokens, declaration.line, end)
-            var waiting = Held(tree, class_file, declaration, siblings, own, awaited)
+            var waiting = Held(class_file, declaration, own, awaited)
             held.append(waiting)
+            declaration.waits_for_its_class = true
             left = tokens_outside(left, declaration.line, end)
-        } else {
-            kept.append(declaration)
+            note_each_mention(table, own, class_file.namespace)
         }
         index = index + 1
     }
-    tree.declarations = kept
     return left
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func note_each_mention(table: SymbolTable, tokens: List<AbstractSyntaxTree.Tokens.Token>, from_namespace: String) {
+    fallback table.judges_the_loads
+    var index = 0
+    while index < tokens.count {
+        if tokens[index].kind == 'class_name' {
+            var written = table.written_name_at(tokens, index)
+            table.note_a_mention(written, from_namespace)
+            index = index + table.token_count(written)
+        } else {
+            index = index + 1
+        }
+    }
+    table.scan_the_waiting()
 }
 
 func is_a_generic(declaration: Compiler.Declaration): Boolean {
@@ -181,95 +194,23 @@ func release_each(table: SymbolTable, ready: List<Held>) {
 }
 
 func release(table: SymbolTable, waiting: Held) {
-    waiting.tree.declarations = with_it_in_place(waiting.tree.declarations, waiting)
-    var target = waiting.tree
-    var merged = table.merged_files[waiting.class_file.path]
-    if merged and merged !== waiting.tree {
-        put_into_the_merged(table, merged, waiting)
-        table.merged_classes.note(waiting.class_file.path, waiting.tree)
-        target = merged
-    }
-    var ready = Released(target, waiting.declaration)
-    released.append(ready)
+    waiting.declaration.waits_for_its_class = false
+    released.append(waiting)
     has_unread = true
     var reading = MentionReading(waiting.tokens, waiting.class_file.namespace)
     table.readings.append(reading)
 }
 
-func with_it_in_place(present: List<Compiler.Declaration>, waiting: Held): List<Compiler.Declaration> {
-    var following = following_sibling(present, waiting)
-    var placed = List<Compiler.Declaration>()
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func still_waits(path: String, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var key = declaration.declared_key()
     var index = 0
-    while index < present.count {
-        var declaration = present[index]
-        if index == following {
-            placed.append(waiting.declaration)
-        }
-        placed.append(declaration)
-        index = index + 1
-    }
-    if following >= present.count {
-        placed.append(waiting.declaration)
-    }
-    return placed
-}
-
-func following_sibling(present: List<Compiler.Declaration>, waiting: Held): Integer {
-    var is_after = false
-    var index = 0
-    while index < waiting.siblings.count {
-        var sibling = waiting.siblings[index]
-        if is_after {
-            var place = place_of(present, sibling)
-            if place < present.count {
-                return place
-            }
-        }
-        if sibling === waiting.declaration {
-            is_after = true
+    while index < held.count {
+        var waiting = held[index]
+        if waiting.is_written_as(path, key) {
+            return true
         }
         index = index + 1
     }
-    return present.count
-}
-
-func place_of(present: List<Compiler.Declaration>, sibling: Compiler.Declaration): Integer {
-    var index = 0
-    while index < present.count {
-        var declaration = present[index]
-        if declaration === sibling {
-            return index
-        }
-        index = index + 1
-    }
-    return present.count
-}
-
-# ../../../../documentation/classes_and_files.md#reopening-a-class
-func put_into_the_merged(table: SymbolTable, merged: AbstractSyntaxTree.Shapes.SourceFile, waiting: Held) {
-    var name = table.name_of(waiting.declaration)
-    var index = 0
-    while index < merged.declarations.count {
-        var declaration = merged.declarations[index]
-        if table.name_of(declaration) == name {
-            if is_merged_later(merged, waiting.declaration, declaration) {
-                merged.declarations[index] = waiting.declaration
-            }
-            return
-        }
-        index = index + 1
-    }
-    merged.declarations = with_it_in_place(merged.declarations, waiting)
-}
-
-func is_merged_later(
-    merged: AbstractSyntaxTree.Shapes.SourceFile,
-    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-    other: Compiler.Declaration,
-): Boolean {
-    fallback other.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    var place = merged.merged_paths.index_of(declaration.path)
-    var other_place = merged.merged_paths.index_of(other.path)
-    fallback place.class == Integer and other_place.class == Integer
-    return place > other_place
+    return false
 }

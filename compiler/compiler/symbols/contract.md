@@ -5,7 +5,7 @@ The classes of the program, read a class at a time as names ask for them.
 - `symbols.spite`: the entry, `Symbols(map, folder, flags)`; its `run` answers a `symbol_table.spite`.
 - `reached_files.spite` and `every_file.spite`: the `ProgramReading` the plan chose: the files the program reaches, or every file ([architecture.md](../../documentation/architecture.md#the-plan-chooses-which-files-are-read)).
 - `mention_reading.spite`: a class read whose mentions still wait to be read (`documentation/architecture.md#mentioned-classes-are-read-from-a-stack`).
-- `waiting_conversions/`: the conversions of a file no build rewrites, held back until a file of the class each takes is read (`documentation/architecture.md#a-conversion-waits-for-the-class-it-takes`).
+- `waiting_conversions/`: the conversions that wait until a file of the class each takes is read (`documentation/architecture.md#a-conversion-waits-for-the-class-it-takes`).
 - `build_condition.spite`: which build conditions hold.
 - `library_names.spite` and `machinery_names.spite`: the library functions and classes the compiler knows by name.
 - `preloads.spite`, `preloaded_volume.spite` and `volume_table.spite`: the volumes the program's `preload` lines make, and their files as the sorted table the lowering lays out.

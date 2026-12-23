@@ -624,14 +624,18 @@ as well, since judging one reads `Build` as it always did.
 
 `String` has a conversion from each class of the library that shows as text, so reading every mention in `string.spite`
 would read the vectors, matrices, dates and certificates for a program that prints one word (mortaro/spite#872). No
-value of a class exists in a program that reads no file of it, so its conversion could never be called: in a file the
-build never rewrites (the library, a package), a conversion waits until something else reads a file of the class it takes.
+value of a class exists in a program that reads no file of it, so its conversion could never be called: it waits until
+something else reads a file of the class it takes. The rule is the same for a file of the library, of a package and of
+the program itself (D5414).
 
-`Symbols.WaitingConversions` takes such a function out of its file's declarations as the file is read, with its tokens.
-When a file of the class is read, it goes back to its own place among them and its tokens are read for mentions. A
-class read late, while functions are built, gives it to the models already made (`Instances.read_the_released`), and a
-trial build that is put back reads them again. What exists without a file never waits: numbers, enums, unions, null,
-functions, types and classes themselves. Neither does anything in a generic class, or in a build that reads every file.
+`Symbols.WaitingConversions` marks such a function in its file's declarations as the file is read
+(`FunctionDeclaration.waits_for_its_class`) and keeps its tokens, whose names count for judging a `load` but aren't
+read. The name resolution passes over a marked function. The declaration never leaves its file, so what prints a file
+again, merges a class's files or compares a saved file with the kept one sees it whole. When a file of the class is
+read, the mark goes and the tokens are read for mentions. A class read late, while functions are built, gives it to the
+models already made (`Instances.read_the_released`), and a trial build that is put back reads them again. What exists
+without a file never waits: numbers, enums, unions, null, functions, types and classes themselves. Neither does
+anything in a generic class, in a typed line, or in a build that reads every file.
 
 **What a program can observe:** the time. A program whose code, or the library code it reaches, asks for a class's
 `functions`, `instances`, `nested_classes`, `call_declarations`, `fingerprint` or a function by name, waits for
