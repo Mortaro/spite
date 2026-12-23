@@ -502,17 +502,6 @@ func Ranged() {
   compiler cannot tell, the answer is true.
 - **Buys**: generic code skips a copy a callee never writes.
 
-### Whether an answer is already there
-
-A getter gives a plain value or an object that is already there
-([functions_and_operators.md](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)). The compiler
-settles that once per function for the whole program, as what its answer comes from: nothing it needs, its object, or
-some of its parameters. An attribute comes from the object it is read from, an item from its list, a local from every
-value it is given, a call from what its function's answer comes from, and `null`, a plain value and a singleton from
-nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
-are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
-same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
-
 ### Whether a class keeps state
 
 - **Proves**: `$T.is_stateful` folds.

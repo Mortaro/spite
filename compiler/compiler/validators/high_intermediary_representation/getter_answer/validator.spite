@@ -57,8 +57,8 @@ func reason_to_be_a_function(
     purity: HighIntermediaryRepresentation.Building.Purity,
 ): String {
     var index = 0
-    while index < copies.functions.count {
-        var copy = copies.functions[index]
+    while index < copies.copied.count {
+        var copy = copies.copied[index]
         var impurity = purity.impurity_of(copy)
         if not impurity.is_empty {
             return "does something ({impurity})"
@@ -81,6 +81,7 @@ func is_a_getter(function: Model.FunctionModel): Boolean {
 func may_be_a_getter(function: Model.FunctionModel): Boolean {
     fallback is_judged(function) and function.declaration
     fallback names.read_by(function.name).is_empty and names.written_by(function.name).is_empty
+    fallback function.answer and not called.is_called(function.answer)
     var no_attributes = List<String>()
     return not dictated.is_dictated(function.declaration, no_attributes)
 }
@@ -109,7 +110,7 @@ func what_keeps_the_name(
     }
     var shape_name = shape_reading(context, copies, name)
     if not shape_name.is_empty {
-        return "the type {shape_name} reads '{name}' as an attribute: declare 'func {name}()' in the type"
+        return "the type {shape_name} reads '{name}' as an attribute: make it a 'Function' in the type"
     }
     var walk = AbstractSyntaxTree.Walk(owner.file)
     var taken = shadowed.check_against(walk, owner.shown, [name])
@@ -144,8 +145,8 @@ func is_filled_by(
 ): Boolean {
     var fillers = context.program.fillers_of(shape_key)
     var index = 0
-    while index < copies.functions.count {
-        var copy = copies.functions[index]
+    while index < copies.copied.count {
+        var copy = copies.copied[index]
         if fillers.find_by_name(copy.owner) {
             return true
         }

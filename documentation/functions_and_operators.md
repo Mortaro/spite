@@ -1135,7 +1135,7 @@ is a function. `hero.full_name` and `hero.weapon` are getters; `body.normalized(
 `hero.make_it_blue()` are functions. So `hero.weapon.damage = 5` always changes the hero's weapon, and the `()` in
 `body.normalized().x = 5` says that the vector it changes is a new one.
 
-- A plain value is a number, a text, a `Boolean`, an enum, a function, a class or `null`.
+- A plain value is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
 - An object is already there when it comes out of an attribute, a list or a dictionary of the object, a singleton, or
   another getter. An answer that is new on one path only is new, and so is one the compiler cannot follow.
 - Doing something is writing an attribute, changing what the object holds, calling the system or waiting.
@@ -1175,8 +1175,9 @@ fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': re
 fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote 'body.length'
 ```
 
-A function stays one when it is passed as a value, wrapped, called by a tag, or asked for by a type as a function; the
-functions operators call (`get_negated`) keep their names. Where the new name is taken, or a type reads the getter as
+A function stays one when it is passed as a value, wrapped, called by a tag, asked for by a type as a function, or
+answers a function or a class, whose read is itself called; the functions operators call (`get_negated`) keep their
+names. Where the new name is taken, or a type reads the getter as
 an attribute, the compiler rewrites nothing and the error names both places. Name a getter for its value, never for a
 verb: `get_trimmed`, `get_rounded`, `get_plural`, read `trimmed`, `rounded` and `plural`.
 

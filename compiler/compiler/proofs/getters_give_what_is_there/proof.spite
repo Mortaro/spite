@@ -8,7 +8,7 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var rule = Validators.HighIntermediaryRepresentation.GetterAnswer.Validator()
 var fixing = Fixes.AfterBuilding.GetterAnswer.Fix()
 var getters = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
-var functions = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
+var plain_functions = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var known = Dictionary<String, HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var values_taken = Dictionary<String, Boolean>()
 
@@ -17,11 +17,11 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     getters.clear()
-    functions.clear()
+    plain_functions.clear()
     known.clear()
     values_taken.clear()
     high.built_functions.each(note_a_function)
-    fallback not getters.is_empty or not functions.is_empty
+    fallback not getters.is_empty or not plain_functions.is_empty
     high.built_functions.each(note_what_is_wrapped)
     context.taken_functions.each(note_what_is_taken)
     var no_exclusions = List<String>()
@@ -29,7 +29,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     var purity = HighIntermediaryRepresentation.Building.Purity(facts)
     var studied = List<Model.FunctionModel>()
     add_the_copies(studied, getters)
-    add_the_copies(studied, functions)
+    add_the_copies(studied, plain_functions)
     purity.study(studied)
     var origins = HighIntermediaryRepresentation.Building.AnswerOrigins(context.program, high.built_functions)
     var index = 0
@@ -42,8 +42,8 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     var tags = HighIntermediaryRepresentation.Building.TagNames()
     tags.read_a_program(context.resolver.state.symbols)
     index = 0
-    while index < functions.count {
-        var copies = functions[index]
+    while index < plain_functions.count {
+        var copies = plain_functions[index]
         if not is_kept_as_a_function(copies, tags) {
             enter(copies)
             fixing.fixed_into_a_getter(context, copies, origins, purity)
@@ -62,16 +62,16 @@ func note_a_function(high: HighIntermediaryRepresentation.HighFunction) {
     var place = made.place
     var before = known[place]
     if before {
-        before.functions.append(function)
+        before.copied.append(function)
         return
     }
-    made.functions.append(function)
+    made.copied.append(function)
     known[place] = made
     if is_a_getter {
         getters.append(made)
         return
     }
-    functions.append(made)
+    plain_functions.append(made)
 }
 
 func note_what_is_wrapped(high: HighIntermediaryRepresentation.HighFunction) {
@@ -93,7 +93,7 @@ func add_the_copies(
     var index = 0
     while index < declared.count {
         var copies = declared[index]
-        copies.functions.each(studied.append)
+        copies.copied.each(studied.append)
         index = index + 1
     }
 }
@@ -110,7 +110,7 @@ func is_kept_as_a_function(
 }
 
 func enter(copies: HighIntermediaryRepresentation.Building.DeclaredCopies) {
-    var first = copies.functions[0]
+    var first = copies.copied[0]
     var owner = context.program.class_named(first.owner)
     crash owner
     context.current_class = owner
