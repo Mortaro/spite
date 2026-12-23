@@ -106,13 +106,13 @@ func end_the_files() {
 }
 
 # ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
-func met_in_the_file(path: String): List<Diagnostics.Rewriting> {
+func met_in_the_file(path: String, before: AbstractSyntaxTree.Words): List<Diagnostics.Rewriting> {
     var rewritings = List<Diagnostics.Rewriting>()
     var waiting = met.copy()
     var index = 0
     while index < met_earlier.count {
         var earlier = met_earlier[index]
-        if not met.contains(earlier) {
+        if not met.contains(earlier) and stands_in(earlier, before) {
             waiting.append(earlier)
         }
         index = index + 1
@@ -134,6 +134,28 @@ func met_in_the_file(path: String): List<Diagnostics.Rewriting> {
         }
     }
     return rewritings
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func stands_in(place: Integer, before: AbstractSyntaxTree.Words): Boolean {
+    var written_text = written_texts[place]
+    var inside = met_inside[place]
+    crash written_text.class == String and inside.class == List<Integer>
+    var words = AbstractSyntaxTree.Words()
+    words.read_a_piece_of_code(written_text)
+    var missing = words.beyond(before)
+    if missing.known.is_empty {
+        return true
+    }
+    var index = 0
+    while index < inside.count {
+        var inner = inside[index]
+        if stands_in(inner, before) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/markup.md#how-it-is-written

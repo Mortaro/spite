@@ -101,11 +101,14 @@ func rewritten(
     }
     replacements.start_a_file()
     var printed = text_to_save(tree)
-    var rewritings = replacements.met_in_the_file(path)
-    replacements.end_the_files()
     if printed == written {
+        replacements.end_the_files()
         return written
     }
+    var before = AbstractSyntaxTree.Words()
+    before.read_a_file(written)
+    var rewritings = replacements.met_in_the_file(path, before)
+    replacements.end_the_files()
     var text = changed_by_the_test(printed, problems)
     var index = 0
     while index < problems.count {
@@ -675,14 +678,14 @@ func wrote_what_was_found(): Boolean {
         replacements.start_a_file()
         var written = text_to_save(printed)
         var text = changed_by_the_test(written, problems)
-        var rewritings = replacements.met_in_the_file(tree.path)
+        var before = words_as_read(tree.path)
+        var rewritings = replacements.met_in_the_file(tree.path, before)
         said.each(rewritings.append)
         var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
         var reread = reading.run()
         if not reads_back(tree.path, printed, text, reread) {
             every_one_reads_back = false
         }
-        var before = words_as_read(tree.path)
         var after = words_read_by(reading, text)
         var words_answer = check_the_words(tree.path, before, after, problems, rewritings)
         words_answer.tell()
