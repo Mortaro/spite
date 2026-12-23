@@ -629,8 +629,8 @@ which no REPL command and no reload can write (a call already running finishes o
 
 ## A named bound proves what its number proves
 
-An attribute that no built function writes outside its default, whose default is one whole-number literal, always
-holds that number, so the range proof reads it as the number
+An attribute that no built function writes outside its default, whose default comes to one number while compiling
+(`100`, or `_hundred * 2` when nothing writes `_hundred` either), always holds that number, so the range proof reads it as the number
 ([proofs.md](proofs.md#an-attribute-nothing-writes-is-read-as-its-default)). A bound given a name proves arithmetic
 as the literal does:
 
@@ -2260,8 +2260,8 @@ those two defaults.
 An attribute that no built function writes always holds what its default made, so the compiler gives it no slot
 and makes the default where the attribute is read, when that cannot be told apart:
 
-- a number, a `Boolean` or an enum: the read is the default itself, a constant when the default is one literal,
-  or a call that computes it;
+- a number, a `Boolean` or an enum: the read is the default itself, a constant when the default
+  [comes to one number](#a-named-bound-proves-what-its-number-proves), or a call that computes it;
 - a text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only

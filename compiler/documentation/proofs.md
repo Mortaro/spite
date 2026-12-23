@@ -1348,25 +1348,33 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An attribute nothing writes is read as its default
 
-- **Status**: built (#395).
-- **Rule**: an attribute no built function writes outside its default, whose default is one number literal,
-  holds that number wherever it is read, so the proof `ranges` reads it as that number's range (a decimal's as the
-  bound of [a decimal range](#a-range-proves-a-decimal-fits)): after
+- **Status**: built (#395, mortaro/spite#1302).
+- **Rule**: an attribute no built function writes outside its default, whose default comes to one number while
+  compiling, holds that number wherever it is read, so the proof `ranges` reads it as that number's range (a decimal's
+  as the bound of [a decimal range](#a-range-proves-a-decimal-fits)): after
   `var _hundred = 100`, `floor.minimum(_hundred)` runs to at most 100, and `fallback amount < _thousand` bounds
   `amount` as `amount < 1000` does ([values_and_types.md](../../documentation/values_and_types.md#named-numbers)).
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ...) and the classes of a fixed layout (`Buffer`,
   the scalars, `Spite.*`) count as written.
-- **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes.
-- **Missing**: a default that is not one literal (`var _bound = _hundred * 2`, a preset) keeps its type's range.
+  A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
+  that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
+  declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
+  classes come. The arithmetic is that of `proofs/literal_conversions/numbers.spite`, in the numbers' own types.
+- **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes, and an optimized build
+  reads the number itself.
+- **Missing**: a default that calls a function, makes the object it reads from (`Limits().most * 4`) or comes to a
+  negative decimal or an `UnsignedLong` keeps its type's range and is worked out when the object is made. So does one
+  whose arithmetic doesn't fit, which stops there as before.
 - **Falls back**: in a reload, an attribute the running program did not prove with the same number keeps its type's
   range ([A reload keeps only what the running program proved](#a-reload-keeps-only-what-the-running-program-proved)).
 - **Lives in**: `high_intermediary_representation/attribute_uses.spite`, the one walk that decides which attributes
-  nothing writes. The proof `ranges` runs it before it proves and records the numbers
-  (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
+  nothing writes, and `default_numbers.spite` beside it, which works out what a default comes to. The proof `ranges`
+  runs the walk before it proves and records the numbers (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
   built since, and crashes if any of those attributes is written there.
-- **Checked by**: tests/named_bounds_prove_ranges.
+- **Checked by**: tests/named_bounds_prove_ranges, tests/a_default_counts_as_the_number_it_comes_to,
+  tests/a_default_that_does_not_fit_stops_where_it_is_made.
 
 ### The range of a register
 
