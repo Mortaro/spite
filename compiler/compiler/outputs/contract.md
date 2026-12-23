@@ -11,5 +11,6 @@ Every text and file the compiler writes once the program is built.
 - `reload_facts.spite`: the classes and frames a reload host is told.
 - `session_facts.spite`: the type of each `var` a REPL line declares, which the reload's answer tells the REPL.
 - `relative_paths.spite`: the link from one folder to another.
+- `written_in_pieces.spite`: a report file written a piece at a time (`--high-ir`, `--low-ir`), so no text holds all of it.
 
 It writes what the printers answer and the generator's bytes; it decides no error.

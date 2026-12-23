@@ -1520,6 +1520,13 @@ a file and never changes its input.
 
 A text that is an identity (a type's key, an instance's name) is not printing: it belongs to the step that owns it.
 
+### The reports are written piece by piece
+
+`--high-ir` and `--low-ir` never hold a representation as one text: `outputs/written_in_pieces.spite` empties the
+file, gathers the functions' texts until about 16 MiB wait, appends them joined by line breaks, and appends the rest
+at the end. A large program's low representation passes 2 GiB, which no text or Buffer holds, so it is written as it
+is printed. The file is the same text the join of every function would be.
+
 ### The optimisation report sorts each section once
 
 A section of the optimisation report (`printers/optimization_report/section.spite`) keeps its lines in the order they
