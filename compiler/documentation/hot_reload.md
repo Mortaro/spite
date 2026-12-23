@@ -643,7 +643,10 @@ as before. Other builds write none of this: their code is unchanged (identity).
   the entry record into `crash.rescue_swap` and arms it with that frame, and the swap keeps each slot's running
   address (`_put_back_slots`, `_put_back_values`) and the running manifest as `<program>.reload_before`. The window
   lasts until the loop comes round to that check point or the function holding it returns (its every return compares
-  the record with its frame and disarms it). A
+  the record with its frame and disarms it). The swap raises the check point's flag, and while the window is open every
+  check point raises it again (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even
+  when a check point inside the pass (in `Program.sleep`) answers the flag first: a crash many passes later in the same
+  function keeps the save. A
   crash in the window (the live pieces a reload runs again included) comes back to the routine, which writes its
   kept return address back (the calls made since returned through that stack word), marks the record and calls the
   check point again: `_crashed_after_the_swap()` answers `true` there, and
