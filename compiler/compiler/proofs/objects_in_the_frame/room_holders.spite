@@ -1,8 +1,6 @@
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 
-var function: LowIntermediaryRepresentation.LowFunction
 var empty_room = -1
-var register_total = 0
 var operands = LowOptimizationPasses.Operands()
 var flow = LowOptimizationPasses.Flow()
 var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
@@ -11,6 +9,8 @@ var steps = List<List<Compiler.Instruction>>()
 var entering = List<Dictionary<Integer, Boolean>>()
 var held_now = Dictionary<Integer, Boolean>()
 var follows = false
+var function: LowIntermediaryRepresentation.LowFunction
+var register_total: Integer
 
 func RoomHolders(
     starting_function: LowIntermediaryRepresentation.LowFunction,
@@ -75,10 +75,8 @@ func find_who_may_hold() {
 }
 
 func note_who_may_hold(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        if instruction.source >= 0 and instruction.target >= 0 {
-            copies.append(instruction)
-        }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and (instruction.source >= 0 and instruction.target >= 0) {
+        copies.append(instruction)
     }
     if is_the_shared_room(instruction) {
         follows = true
