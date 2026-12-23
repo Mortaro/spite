@@ -1,0 +1,118 @@
+singleton
+
+var _kernel = Windows.Kernel32()
+
+var _library = DynamicLibrary()
+var _room = 4096
+var _commit_and_reserve = 12288
+var _read_and_write = 4
+var _release = 32768
+var _provider_at = 0
+var _size_at = 8
+var _name_at = 16
+var _name_room = 1024
+var _rsa_and_aes = 24
+var _only_to_look_in_the_machine_key_set = -268435360
+var _enumerate = 2
+var _first = 1
+var _next = 2
+
+func MachineKeys() {
+    var opened = _library.load_file("advapi32.dll")
+    crash opened
+    _library.declarations["look"] = DynamicLibrary.FunctionDeclaration(
+        "CryptAcquireContextW",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("no_container", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("provider_name", DynamicLibrary.CWideString)
+            DynamicLibrary.Argument("provider_type", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["parameter"] = DynamicLibrary.FunctionDeclaration(
+        "CryptGetProvParam",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("parameter", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("data", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["release"] = DynamicLibrary.FunctionDeclaration(
+        "CryptReleaseContext",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+        ],
+        Nothing,
+    )
+}
+
+func count_starting_with(prefix: String): Integer {
+    var anywhere: Long = 0
+    var size: Long = _room
+    var scratch = _kernel.virtual_allocate(anywhere, size, _commit_and_reserve, _read_and_write)
+    crash scratch != 0
+    var view = _viewed(scratch, _room)
+    var looking = _look(scratch + _provider_at)
+    crash looking != 0
+    var provider = view.read_long_little_endian_at(_provider_at)
+    crash provider.class == Long
+    var count = 0
+    var found = _named(provider, scratch, view, _first)
+    while found != 0 {
+        var length = 0
+        var byte = view[_name_at]
+        while byte.class == Byte and byte != 0 {
+            length = length + 1
+            byte = view[_name_at + length]
+        }
+        var name = view.read_string_at(_name_at, length)
+        if name.class == String and name.starts_with(prefix) {
+            count = count + 1
+        }
+        found = _named(provider, scratch, view, _next)
+    }
+    var call = DynamicLibrary.Call(_library.declarations["release"])
+    call.arguments["provider"] = provider
+    call.arguments["flags"] = 0
+    call.call()
+    var whole: Long = 0
+    _kernel.free_virtual(scratch, whole, _release)
+    return count
+}
+
+func _look(provider: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["look"])
+    var nothing: Long = 0
+    call.arguments["provider"] = provider
+    call.arguments["no_container"] = nothing
+    call.arguments["provider_name"] = "Microsoft Enhanced RSA and AES Cryptographic Provider"
+    call.arguments["provider_type"] = _rsa_and_aes
+    call.arguments["flags"] = _only_to_look_in_the_machine_key_set
+    return call.call()
+}
+
+func _named(provider: Long, scratch: Long, view: Buffer, flags: Integer): Integer {
+    view.write_integer_little_endian_at(_size_at, _name_room)
+    var call = DynamicLibrary.Call(_library.declarations["parameter"])
+    call.arguments["provider"] = provider
+    call.arguments["parameter"] = _enumerate
+    call.arguments["data"] = scratch + _name_at
+    call.arguments["size"] = scratch + _size_at
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func _viewed(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var bytes: Buffer? = memory
+    crash bytes.class == Buffer
+    return bytes
+}

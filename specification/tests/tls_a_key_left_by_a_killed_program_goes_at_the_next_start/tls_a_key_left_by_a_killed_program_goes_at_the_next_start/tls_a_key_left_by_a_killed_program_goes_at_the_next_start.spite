@@ -13,14 +13,8 @@ func TlsAKeyLeftByAKilledProgramGoesAtTheNextStart() {
         console.print(own)
         program.exit(0)
     }
-    var path = program.executable_path()
-    crash path
-    var child = Process(path, ["--child=true"])
-    var ended = child.run()
-    crash ended == 0
-    var said = child.read_output_as_string()
-    crash said
-    var child_id = said.trim()
+    var child_id = child_said()
+    store.wait_until_gone(child_id)
     var left = store.keys_of(child_id)
     console.print("the killed program left its key: {left == 1}")
     var certificate = Tls.Certificate()
@@ -28,7 +22,18 @@ func TlsAKeyLeftByAKilledProgramGoesAtTheNextStart() {
     var after = store.keys_of(child_id)
     console.print("the next start removed it: {after == 0}")
     var own_number = store.process_id()
-    var own_id = "{own_number}"
+    var own_id: String = own_number
     var own_keys = store.keys_of(own_id)
     console.print("this program's own key stays: {own_keys == 1}")
+}
+
+func child_said(): String {
+    var path = program.executable_path()
+    crash path
+    var child = Process(path, ["--child=true"])
+    var ended = child.run()
+    crash ended == 0
+    var said = child.read_output_as_string()
+    crash said
+    return said.trimmed
 }

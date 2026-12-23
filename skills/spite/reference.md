@@ -1532,8 +1532,8 @@ certificate against the name the `IpAddress` was read from, or the address itsel
 `false`; then both talk exactly as TCP does. A certificate is `Tls.Certificate()` then
 `make_self_signed("localhost"): Boolean`, or read from PEM, `var read: Tls.Certificate? = text` (certificates and a
 PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the certificate alone. On Windows its key is in the running
-user's own store, works with nobody signed in (ssh, a service), and a key a killed program left goes at the next
-certificate. A handshake needs both ends at once, so one
+user's own store, or with nobody signed in (ssh, a service) in the machine's store readable by that user and the
+administrators; a key a killed program left goes at the next certificate. A handshake needs both ends at once, so one
 program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
