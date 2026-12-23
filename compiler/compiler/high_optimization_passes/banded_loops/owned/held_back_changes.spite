@@ -1,0 +1,172 @@
+# ../../../../documentation/proofs.md#a-call-that-changes-the-walked-list-does-not-wait-for-the-join
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library = Mapping.LibraryFile()
+var walked_attribute: Model.AttributeModel? = null
+var walks_its_own = false
+var list_key = ""
+var read_confined = List<String>()
+var read_unconfined = List<String>()
+var changes = false
+var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func HeldBackChanges(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    high = starting_high
+    built_by_key = starting_built
+}
+
+# ../../../../documentation/proofs.md#a-call-that-changes-the-walked-list-does-not-wait-for-the-join
+func change_the_walked(
+    place: Compiler.Value?,
+    starting_list_key: String,
+    held_back: List<Model.FunctionModel>,
+): Boolean {
+    list_key = starting_list_key
+    if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        walked_attribute = place.attribute
+    } else if place.class == HighIntermediaryRepresentation.Values.ThisRead {
+        walks_its_own = true
+    }
+    held_back.each(read_a_confined)
+    return changes
+}
+
+func read_a_confined(function: Model.FunctionModel) {
+    var key = function.key()
+    fallback not changes and not read_confined.contains(key)
+    read_confined.append(key)
+    var built = built_by_key[key]
+    fallback built
+    var statements = walk.statements_in(built.body)
+    if statements.any(replaces_the_walked) {
+        changes = true
+        return
+    }
+    var values = walk.values_in(built.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call {
+            follow_a_confined_call(function, value)
+        } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+            read_a_confined(value.function)
+        }
+        index = index + 1
+    }
+}
+
+func follow_a_confined_call(inside: Model.FunctionModel, call: HighIntermediaryRepresentation.Values.Call) {
+    if call.function.owner == list_key {
+        if may_be_the_walked(call.receiver) and changes_its_list(call.function) {
+            changes = true
+        }
+        return
+    }
+    if call.function.owner == inside.owner or not is_a_singletons(call.function) {
+        read_a_confined(call.function)
+        return
+    }
+    var confinement = DeferredConfinement(high, built_by_key)
+    var none_checked = List<String>()
+    if confinement.keeps_to_its_singleton(call.function, none_checked) {
+        read_a_confined(call.function)
+        return
+    }
+    read_an_unconfined(call.function)
+}
+
+func is_a_singletons(function: Model.FunctionModel): Boolean {
+    var model = high.model.class_named(function.owner)
+    fallback model
+    return model.is_singleton
+}
+
+# ../../../../documentation/proofs.md#a-call-that-changes-the-walked-list-does-not-wait-for-the-join
+func read_an_unconfined(function: Model.FunctionModel) {
+    var key = function.key()
+    fallback not changes and not read_unconfined.contains(key) and not is_the_librarys_own(function)
+    read_unconfined.append(key)
+    if function.owner == list_key {
+        changes = changes_its_list(function)
+        return
+    }
+    var built = built_by_key[key]
+    fallback built
+    var values = walk.values_in(built.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call {
+            read_an_unconfined(value.function)
+        } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+            changes = true
+        } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+            changes = true
+        }
+        index = index + 1
+    }
+}
+
+func is_the_librarys_own(function: Model.FunctionModel): Boolean {
+    fallback function.owner != list_key
+    if function.declaration and not function.declaration.path.is_empty {
+        return library.holds(function.declaration.path)
+    }
+    var model = high.model.class_named(function.owner)
+    fallback model
+    return library.holds(model.file.path)
+}
+
+func may_be_the_walked(receiver: Compiler.Value?): Boolean {
+    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    if walks_its_own {
+        return true
+    }
+    fallback walked_attribute
+    return receiver.attribute.owner == walked_attribute.owner and receiver.attribute.name == walked_attribute.name
+}
+
+func replaces_the_walked(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback walked_attribute
+    return statement.attribute.owner == walked_attribute.owner and statement.attribute.name == walked_attribute.name
+}
+
+func changes_its_list(function: Model.FunctionModel): Boolean {
+    var asked = List<String>()
+    return changes_from(function, asked)
+}
+
+func changes_from(function: Model.FunctionModel, asked: List<String>): Boolean {
+    var key = function.key()
+    fallback function.owner == list_key and not asked.contains(key)
+    asked.append(key)
+    var built = built_by_key[key]
+    if not built {
+        return not function.name.starts_with("_read")
+    }
+    var statements = walk.statements_in(built.body)
+    if statements.any(writes_the_list) {
+        return true
+    }
+    var values = walk.values_in(built.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call and changes_from(value.function, asked) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func writes_the_list(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return statement.attribute.owner == list_key
+}

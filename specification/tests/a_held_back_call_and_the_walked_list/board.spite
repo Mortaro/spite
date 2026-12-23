@@ -1,0 +1,115 @@
+singleton
+
+var numbers = List<Integer>()
+var history = List<Integer>()
+var passes = 0
+var worked = 0
+
+var _filled = 300
+var _rounds = 400
+var _worked_modulus = 1009
+var _grows_above = 200
+var _changed = 7
+
+func fill() {
+    passes = 0
+    worked = 0
+    numbers.clear()
+    history.clear()
+    var number = 1
+    while number <= _filled {
+        numbers.append(number)
+        number = number + 1
+    }
+}
+
+func grow_each() {
+    numbers.each(grow)
+}
+
+func grow(number: Integer) {
+    var done = work(number)
+    note_growth(number, done)
+}
+
+func note_growth(number: Integer, done: Integer) {
+    note(done)
+    if number > _grows_above {
+        numbers.append(number - _grows_above)
+    }
+}
+
+func shrink_each() {
+    numbers.each(shrink)
+}
+
+func shrink(number: Integer) {
+    var done = work(number)
+    note_shrinking(number, done)
+}
+
+func note_shrinking(number: Integer, done: Integer) {
+    note(done)
+    if number < _changed {
+        crash numbers.remove_last().class == Integer
+    }
+}
+
+func change_each() {
+    numbers.each(change)
+}
+
+func change(number: Integer) {
+    var done = work(number)
+    note_a_change(number, done)
+}
+
+func note_a_change(number: Integer, done: Integer) {
+    note(done)
+    if number < _filled {
+        numbers[number] = _changed
+    }
+}
+
+func grow_by_positions() {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var done = work(number)
+        note_growth(number, done)
+        index = index + 1
+    }
+}
+
+func write_down_each() {
+    numbers.each(write_down)
+}
+
+func write_down(number: Integer) {
+    var done = work(number)
+    keep(done)
+}
+
+func keep(done: Integer) {
+    note(done)
+    history.append(done)
+}
+
+func note(done: Integer) {
+    worked = (worked * 3 + done) % _worked_modulus
+    passes = passes + 1
+}
+
+func work(number: Integer): Integer {
+    var value = number
+    var round = 0
+    while round < _rounds {
+        value = (value * 31 + round) % _worked_modulus
+        round = round + 1
+    }
+    return value
+}
+
+func told(): String {
+    return "{numbers.count} numbers, {passes} passes, {history.count} written down, worked {worked}"
+}
