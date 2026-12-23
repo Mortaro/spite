@@ -963,19 +963,20 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Arithmetic that does not fit halts
 
-- **Status**: partly built.
+- **Status**: built.
 - **Rule**: every whole-number `+`, `-`, `*`, unary `-` and the smallest value divided by -1 halt if
-  it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; constant
+  it does not fit (a narrowing is judged while compiling, [below](#a-number-that-may-not-fit-is-narrowed)); the step of a counter under its bound carries no check, nor does constant arithmetic; a `Long` below another `Long` nothing is known about has room for one more, and one above another has room for one less, so `counter + 1` under `counter < limit` has no check whatever `limit` is; constant
   arithmetic that does not fit is a compile error
   ([values_and_types.md](../../documentation/values_and_types.md#numeric-types-and-the-casting-rule)).
 - **Buys**: no wrapped number is ever read.
-- **Missing**: a `Long` counter whose bound has no range keeps its check. Interactive builds prove ranges like
+- **Missing**: nothing known. Interactive builds prove ranges like
   every build: a range is about a function's own locals, which nothing typed at the REPL and no reload writes. The constant overflow error is made for `Integer` arithmetic only, as the old compiler made it: other
   widths are folded in their own type and checked where they are narrowed.
 - **Falls back**: the check stays, "spite: '...' does not fit in an Integer (...), at ...".
 - **Lives in**: the lowering (`conversions.spite`: `check_the_range`), the generator
-  (`emit_a_cold_stop`), and the counter proof in `ranges.spite`.
-- **Checked by**: tests/counter_room, tests/integer_overflow, tests/unsigned_overflow,
+  (`emit_a_cold_stop`), and the counter proof in `proofs/ranges` (`room_beside.spite` for a `Long` beside an unknown one).
+- **Checked by**: tests/counter_room,
+  tests/a_long_counter_under_its_bound_is_not_checked, tests/integer_overflow, tests/unsigned_overflow,
   tests/negate_overflow, tests/smallest_divided, tests/smallest_absolute; conformance/constant_overflow,
   conformance/literal_does_not_fit, conformance/byte_minimum_literal_does_not_fit.
 
@@ -1020,7 +1021,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   count passes; a total holds at most `passes` terms
   ([values_and_types.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
-  on one side only keeps that side apart (`name|floor`, `name|ceiling`), read only by the next condition on it, which
+  on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
   makes a range once both sides are within the limit (#594). A local declared `T?` gets the range its present value
   has: a condition read through its narrowing (`fallback held and held <= top`, `if not held or held > top { return 0 }`,
   or a comparison after `crash held`) bounds it, and a read narrowed later keeps that bound until it is assigned (#622).
