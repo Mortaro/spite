@@ -4417,6 +4417,33 @@ text `Machine.in_a_text` builds from `name` across a wait reaches `DynamicLibrar
 writes the export's own `name`, so the machine was held in place and tests/state_machine_keeps_written_order
 printed false.
 
+The branch of a failed `crash` is left out, in the function and in what it calls: it shows the values around it and
+ends the program, so nothing it writes is there for the frame to lose (`If.only_reports_a_crash`). Counted, the text
+it makes of a `counted = bytes.filled_bytes` read before the wait was a write to a `Buffer`, and
+`crash peer.write_line("got {counted} bytes")` in a server started from a frame loop held the frame its client
+needed, for ever (tests/tls_exchange, tests/frame_starts_past_a_crash).
+
+A write to an object the called function made itself is no write to the caller's object of the same class.
+`Tcp.Connection._chunk(limit)` fills a `Buffer` it makes; handed a number read from another `Buffer`'s
+`filled_bytes`, it counted as writing that one, and an `Http.Server` or `WebSocket.Server` started from a frame loop
+held the frame. The writes a call reaches are followed with the object they are made on (`Mentions.written_on`,
+`called_on`): `this` of a function called on a made object is that object, and a constructor's `this` is always new.
+A made object counts as someone else's again when its function also stores it in an attribute, a list or a
+dictionary, hands it to a constructor, gives it a second name, starts a call with it or takes a function of it. Handed
+to a function, it is followed into the parameter (`FrameStarts.keeps`): one that stores the parameter, answers it or
+hands it on to a function that does keeps the object, and so does a call through a `type` or a function value, which
+nobody follows. A function the compiler writes is read like any other (`FrameStarts.body_of`): it joins the program
+after this study, and `Buffer._reserve`, called before each write of `filled_bytes`, taken for an unknown one made
+every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
+(tests/frame_starts_past_an_object_a_call_makes).
+
+A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
+writes (`FrameStarts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
+nowhere (`answers_its_own`), nobody it is handed to keeps it, and it is no singleton. Without this a `Tls.Connection` that sends fills
+its own `Buffer` attributes, which counted against the size of the bytes a server had just read, and `Tls.Server`
+started from a frame loop held the frame (tests/library_calls_that_wait_let_the_frame_go_on, one piece of work for
+each class of the library that waits).
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the
@@ -6490,13 +6517,13 @@ its singleton with numbers and texts written in the source: those calls
 [wait for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join). A pass that reads a singleton, calls
 a function value or writes anything its element only points at runs in order.
 
-**What the compiler writes.** The library's `each_advance()` is a plain loop calling `_each_range_advance(start, end)`
-over the whole list. For a proven call the pass replaces it with `_each_range_advance$bands(least, times)` on the
-list's class, and builds `_each_range_advance$split(start, end, bands, times)` and `_items_held_once$bands()` beside
+**What the compiler writes.** The library's `each_advance()` is a plain loop over the list. For a proven call the pass
+replaces it with `_each_range_advance$bands(least, times)` on the list's class, where `_each_range_advance(start, end)`
+is the same loop over a part of the list, and builds `_each_range_advance$split(start, end, bands, times)` and `_items_held_once$bands()` beside
 it. All three are IR the compiler writes, never Spite source. The driver reads the list's count and the processor
 count (an intrinsic the compiler declares itself), caps the bands at 64 and at the count, uses one band when the
 count is under `least` or an item is held by more than one slot, and calls the split over the whole list. The split
-given one band runs `_each_range_advance(start, end)` `times` times. Otherwise it halves the bands, starts
+given one band runs `each_advance()` `times` times. Otherwise it halves the bands, starts
 the upper half on the pool with the IR's own work node (the `into_handle` conversion, as `Parallel`'s lowering
 does), runs the lower half itself, and joins (the `join` conversion); each band then takes chunks of the list until
 none is left ([a band that finishes early takes the next chunk](#a-band-that-finishes-early-takes-the-next-chunk)).
@@ -6536,13 +6563,18 @@ func advance_ticks() {
 ```
 
 A `while` whose body is only a call that [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
-and the step of its counter (an `Integer` counted by one up to a literal) starts the bands once: each band runs all
+and the step of its counter (a local `Integer` counted by one up to a literal) starts the bands once: each band runs all
 ten passes of its own elements, one element after another, and the counter ends at the bound, as the loop would
 leave it. It is built as an `if tick < 10` that runs the passes `10 - tick` times and then sets `tick = 10`
 (`high_optimization_passes/banded_loops/pass.spite`, which passes `10 - tick` as the driver's `times`).
 Each pass writes only its own element and reads nothing another pass writes, so an element's ten passes in a row
 leave every element as ten rounds over the list would. Below the count at which bands pay, or when an element is
 held elsewhere too, the rounds run over the whole list one after another, as written.
+
+A counter that is an attribute starts the bands every round instead: a pass may reach the object that holds it and
+read it (`world.tick`), and within one band every round would find it where it stood when the bands started
+(mortaro/spite#1303, `tests/a_pass_in_bands_reads_the_counter_of_its_rounds`). No pass can see a local of the
+function that starts it.
 
 **What a program can observe:** the time; a checked operation that overflows reports its band's frames, as in any
 band.
@@ -6600,7 +6632,19 @@ held exactly once (`_item_held_once$made`, `_is_held_once$made`, one load each).
 order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions, and a
 text is never walked into, since no pass writes inside one (its word tables lead back to texts without end).
 Every class that walk would visit is read before any walk is built, so a loop whose walk would have to follow an
-attribute it cannot walk (a union or a function value) runs in order instead.
+attribute it cannot walk (a union, a function value, or a back reference that holds no count) runs in order instead.
+A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
+runs in order too.
+
+### A check asks what its own loop writes
+
+The walk of a class is a function on that class, `$held_alone<n>`, and loops share it only when their passes write
+the same classes and attributes: `<n>` is the place of that set in `HighProgram.writes_walks_ask_about`. So the walk of
+`pairs.each(touch)`, whose passes write the bodies two pairs share, is never the one made for `pairs.each(weigh)`,
+whose passes write only each pair's own weight (mortaro/spite#1308). Which classes lead to a written one is
+settled over all the classes an item reaches before any answer is kept, from the written ones back to those that hold
+them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
+about first.
 
 **What a program can observe:** the time, and the same output and bytes. A pass that crashes reports its band's
 frames; when several would crash, the one reported may be another than the first in the list's order. Not in
@@ -6922,8 +6966,8 @@ A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-
 [folded dictionaries](#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded)) leaves the function that
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
-shape of its name), and then each function it called that is a template's copy or of the same class, under the same
-test, so the executable carries only code the program can run.
+shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
+template's copy or of the same class, under the same test, so the executable carries only code the program can run.
 
 ```spite
 var lamps = List<Lamp>()

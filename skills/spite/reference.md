@@ -1639,7 +1639,7 @@ whose functions only compute a number; blocking IO runs on the pool's helper thr
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count` loop that takes `list[index]`
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
-made and its own slot (checked held once when it runs); `list.each(f)`, `list.map(f)`, their `_with_index` forms and
+made and its own slot (checked held once when it runs); a pass that adds to or takes from the walked list runs as written, new items included; `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order (a map is known by its loop, so a `List` reopening that writes
 the same loop bands too); a pass may take `fallback`s and call a singleton's
@@ -1647,7 +1647,7 @@ function that answers nothing with at most two numbers, enums or texts written i
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
-last position writes them back; one a pass may skip must not be read after the loop); a pass may read the other
+last position writes them back; one a pass may skip keeps the loop in order); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
 lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers

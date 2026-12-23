@@ -1169,6 +1169,8 @@ singleton
 
 var console = Console()
 
+var crossings = 0
+
 func Watcher() {
     Class.instances.each(bind)
 }
@@ -1183,6 +1185,7 @@ func wrap(function: FunctionDeclaration) {
 }
 
 func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
     wrapped(passed_arguments(call))
 }
 
@@ -1192,16 +1195,19 @@ func passed_argument(argument: Argument, call: Call<Console.Shown>): argument.cl
 }
 ```
 ```gdscript title=wrapper_spread/wrapper_spread.spite entry
+var console = Console()
 var watcher = Watcher()
 
 func WrapperSpread() {
     var seat = Seat()
     seat.spark(3)
+    console.print("crossings", watcher.crossings)
 }
 ```
 ```output
 passing count
 spark 3
+crossings 1
 ```
 
 `passed_arguments(call)` stands for one call of `passed_argument` for each argument of the wrapped function. For `spark` that is `passed_count(call)`. A function that

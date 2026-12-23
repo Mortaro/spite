@@ -410,15 +410,25 @@ func check_the_members(given: Model.Type, shape: Model.ShapeModel, generic_name:
     var owner = owner_name()
     var rule = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
     var present = given.present()
-    var fitting = Fitting(values.context, values)
-    fitting.judging_starts(present, shape)
+    var is_filled_by_every_member = true
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
         var rule_answer = rule.check_a_filled_member(context, this, given, shape.name, owner, generic_name, member)
         context.tell(rule_answer)
+        if rule_answer.is_a_mistake {
+            is_filled_by_every_member = false
+        }
+        index = index + 1
+    }
+    fallback is_filled_by_every_member
+    var fitting = Fitting(values.context, values)
+    fitting.judging_starts(present, shape)
+    index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
         judge_the_member_types(present, member, shape)
-        rule_answer = rule.check_a_nullable_fit(context, given, shape, member, shape_name, owner, generic_name)
+        var rule_answer = rule.check_a_nullable_fit(context, given, shape, member, shape_name, owner, generic_name)
         context.tell(rule_answer)
         index = index + 1
     }

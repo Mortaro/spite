@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/runs_a_process"
+
+# ../../../documentation/standard_library.md#run-a-process
+func AProgramThatRunsAProcessCarriesNoReflection() {
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    var lines = [
+        "var console = Console()"
+        ""
+        "func RunsAProcess() \{"
+        "    var process = Process(\"git\", [\"--version\"])"
+        "    process.environment_variables[\"SPITE_PROBE\"] = \"1\""
+        "    var code = process.run()"
+        "    console.print(code)"
+        "}"
+        ""
+    ]
+    var joined = lines.join("\n")
+    write_a_file("{folder}/runs_a_process.spite", joined)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var building = Process(compiler, ["--build"])
+    building.working_directory = folder
+    building.keeps_errors_apart = true
+    var code = building.run()
+    crash code.class == Integer
+    console.print("builds:", code == 0)
+    var functions_path: Path? = "{folder}/.spite/build/runs_a_process.functions"
+    crash functions_path
+    var functions = File(functions_path)
+    var text = functions.read_as_string()
+    crash text.class == String
+    var filled = text.contains("_fill_")
+    console.print("its functions hold no reflection filler:", not filled)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

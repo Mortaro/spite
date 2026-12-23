@@ -192,6 +192,9 @@ func record() {
 }
 ```
 
+A copy stays when it keeps a value that the path may lose before you read it, and when a getter makes its answer anew each time, as in
+`var inverse = matrix.inverse`: asking again would make another one.
+
 It also removes a check of something that is already known to be there, and says what had proven it.
 
 ### A call may undo a proof

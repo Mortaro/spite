@@ -8,6 +8,7 @@ var replacing = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
 var replaces = false
 var typed_names = List<String>()
 var reading = AbstractSyntaxTree.UnusedNames.Reads()
+var table: Symbols.SymbolTable? = null
 var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
 var gathered = Validators.Answer()
 
@@ -32,6 +33,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     function_name = function.declared_key()
     function_line = function.line
     reading = AbstractSyntaxTree.UnusedNames.Reads()
+    reading.knows_the_classes(table, walk.file.namespace)
     reading.read_the_function(walk, function_name)
     reading.declared.each(check_local)
     fallback not dictated.is_dictated(function, attribute_names)
@@ -132,6 +134,7 @@ func check_an_ignored_parameter(
     fallback not dictated.is_dictated(function, attribute_names)
     var key = function.declared_key()
     reading = AbstractSyntaxTree.UnusedNames.Reads()
+    reading.knows_the_classes(table, walk.file.namespace)
     reading.read_the_function(walk, key)
     fallback not reading.reads.contains(name)
     var names = Validators.AbstractSyntaxTree.LocalNames.Validator()
@@ -156,6 +159,7 @@ func read_a_function(
     class_name = starting_class_name
     function_name = function.declared_key()
     reading = AbstractSyntaxTree.UnusedNames.Reads()
+    reading.knows_the_classes(table, walk.file.namespace)
     reading.read_the_function(walk, function_name)
 }
 

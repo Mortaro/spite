@@ -1,0 +1,18 @@
+var server = Http.Server()
+var counted = 0
+
+func serve() {
+    var request = server.next_request()
+    crash request
+    var sockets = WebSocket.Server(server)
+    var connection = sockets.accept(request)
+    crash connection
+    var message = connection.receive()
+    crash message
+    var bytes = message.read_as_buffer()
+    var byte_count = bytes.filled_bytes
+    crash connection.send_buffer(bytes)
+    crash connection.send_string("{byte_count} bytes")
+    connection.close()
+    counted = byte_count
+}

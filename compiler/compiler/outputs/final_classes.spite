@@ -121,7 +121,7 @@ func write_a_class_file(model: Model.ClassModel, key: String, path: String) {
         var supplied_by = supplier_of(declaration)
         if library.holds(supplied_by) {
             from_the_library = from_the_library + 1
-        } else if not supplied_by.is_empty {
+        } else if not supplied_by.is_empty and not is_loaded_again(supplied_by) {
             patches.declarations.append(declaration)
         }
         index = index + 1
@@ -137,6 +137,21 @@ func write_a_class_file(model: Model.ClassModel, key: String, path: String) {
     write_a_file(model, model_file, "{folder}/library{inside}")
     fallback not patches.declarations.is_empty
     write_a_file(model, patches, path)
+}
+
+# ../../../documentation/compiler.md#inspect-merged-classes
+func is_loaded_again(path: String): Boolean {
+    var resolved_path = symbols.map.resolved(path)
+    var index = 0
+    while index < symbols.map.loaded_library_folders.count {
+        var loaded = symbols.map.loaded_library_folders[index]
+        var loaded_folder = symbols.map.resolved(loaded.path)
+        if resolved_path.starts_with("{loaded_folder}/") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func write_a_file(model: Model.ClassModel, written: AbstractSyntaxTree.Shapes.SourceFile, path: String) {

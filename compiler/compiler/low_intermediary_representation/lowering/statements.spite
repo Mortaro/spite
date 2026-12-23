@@ -557,6 +557,9 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         is_atomic_here = state.waits.is_atomic(state.lowering_owner)
     }
     fallback not is_atomic_here or not updates.lowered_an_update(assign)
+    if assign.gives_its_default {
+        fallback state.layout.has_slot_named("{assign.attribute.owner}.{assign.attribute.name}")
+    }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)
     var fresh = is_a_fresh_slot(assign)

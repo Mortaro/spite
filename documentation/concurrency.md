@@ -73,6 +73,8 @@ func reshape(shapes: List<Shape>) {
 
 Before it starts, the loop checks that no two items share something that a step changes. If they do, it runs in order.
 
+A step that adds to the list the loop walks, or takes from it, runs as you wrote it: the loop sees the new items and ends where the list ends.
+
 ### `each` and `map` given a function run in bands
 
 `particles.each(settle)` and `particles.map(measured)` as well, and also on a range of numbers. `map` returns its results in the order of the list. Name

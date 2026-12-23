@@ -288,7 +288,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
-  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
@@ -335,7 +335,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
   built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
-- **Checked by**: tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
+- **Checked by**: tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
   tests/value_call_reaches_functions_taken_later,
   tests/narrowing_kept_across_harmless_call, tests/copy_right_before_a_loop_is_kept;
   conformance/call_in_loop_right_after_the_check_undoes_narrowing,
@@ -593,7 +593,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   on the way out, and a skipped pass changed none of it.
 - **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/band_runs_under_the_lock_its_function_holds,
   tests/fixpoint_worklists (`Checked`),
-  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
+  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof.
 
 ### A drop whose objects stay where they are made runs only there
 
@@ -764,8 +764,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (mortaro/spite#483, D3572).
 - **Rule**: `folded_runs` (`high_optimization_passes/folded_runs/effects.spite`) proves a function silent when its body
   is only stores into attributes, calls of setters that store their one parameter into an attribute of their object
-  and then call silent functions of it with no arguments, and `if not this.x is present { return }`; every value it
-  reads is a constant, a local, `this`, an attribute read, a conversion that never halts or a `present` read of an
+  and then call silent functions of it with no arguments, locals that keep what they read, and
+  `if not this.x is present { return }` (or the same asked of such a local); every value it reads is a constant, a local, `this`, an attribute read, a conversion that never halts or a `present` read of an
   attribute it tested, a negation, a presence test, a comparison, or arithmetic proven to fit (a division with its
   divisor proven). It records what it writes and reads as `Class.attribute`, a setter's stored attribute being the
   value it was handed for the calls it runs. A loop's write runs only after the loop when its setter's calls are
@@ -849,7 +849,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
-  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other.
+  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers (`matrix.inverse`) answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`).
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`). A later local of the same name in the same block is another value: only the reads from the copy up to it are renamed (`Fixes.Renaming.reaches_only`), and two locals of one name in different blocks are each judged on their own (`proven_check`: `every_other_one_is_beside_it`).
   A generic class is built once for each type it is given, and the fix changes the one text they all share, so it is made there only when every built copy of the function noted the same copy (`kept_copies.spite`: `is_noted_in_every_copy`; `FixableSite.tree_of_a_copy`): in a copy where the local cannot be `null` nothing was asked about what may change between.
@@ -860,7 +860,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   narrowed (`note_a_copy`, `note_a_narrowed_copy`, `note_a_loop_copy`, `note_a_tested_copy`, `build_switch`), and
   refused by `validators/high_intermediary_representation/proven_check`.
 - **Checked by**: conformance/copy_to_narrow, conformance/library_copy_to_narrow, conformance/copy_to_narrow_conditions,
-  conformance/copy_to_narrow_not_leaving, conformance/copy_to_narrow_of_a_copy, conformance/copy_to_narrow_of_a_kept_copy, conformance/copy_to_narrow_in_a_generic_class; tests/narrowing_snapshot_copy, tests/copy_of_a_getter_with_an_effect_is_kept,
+  conformance/copy_to_narrow_not_leaving, conformance/copy_to_narrow_of_a_copy, conformance/copy_to_narrow_of_a_kept_copy, conformance/copy_to_narrow_in_a_generic_class; tests/narrowing_snapshot_copy, tests/copy_of_a_getter_with_an_effect_is_kept, tests/copy_of_a_getter_that_makes_its_answer_is_kept,
   tests/copy_of_a_path_holding_a_call_is_kept, tests/copy_of_a_getter_before_a_change_is_kept, conformance/namespace_nullable,
   conformance/a_copy_is_judged_in_its_own_file,
   tests/a_loaded_file_is_judged_the_same_whoever_loads_it.
@@ -1667,7 +1667,9 @@ what they call, so it runs in every build.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value or a `type` may be such a call when the program has one. The report of a failed `crash` in a function
+a function value may be such a call when the program has one, and a call through a `type` is one when a class that
+fills the type answers it with such a call (`console.print(count)` converts through `Printable`, which only `Integer`
+fills here, so a cycle through it stays certain). The report of a failed `crash` in a function
 it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
 call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 Functions whose certain calls lead back to
@@ -2120,7 +2122,10 @@ every build.
   a set](#a-list-used-only-as-a-set), so every name for one list shares its items. A place is tainted when a text
   that is not a literal living in the data can reach it: a join, a slice, a `String()`, the answer of a call the
   proof does not follow, a conversion out of a union, the `this` of `String`, a text read through a shape or a
-  function value. A list or a dictionary handed to code the proof does not follow (a function it does not walk, a
+  function value. A place given a value that is only told apart when it is read (a union, a shape, a started call) is
+  tainted, because the same name or attribute is read as a `String` or a dictionary further on
+  (`var held = json.value`, then `held["age"]` once `held.class` was tested), and nothing says where that one came
+  from. A list or a dictionary handed to code the proof does not follow (a function it does not walk, a
   foreign call, a function value, a shape, a conversion into a union) taints its items. The parameters and answers
   of a function taken as a value, of a shape's filler, of the entry, of `String` and `Buffer`, and of every function
   no call of the program reaches (the code that calls it is the compiler's) are tainted, and so is a parameter a
@@ -2138,7 +2143,9 @@ every build.
 - **Lives in**: `proofs/constant_text_holders` (`places.spite`, the places, the flows and the taint;
   `proof.spite`, the walk), registered through `HighOptimizationPasses.Proving`.
 - **Checked by**: tests/texts_compared_by_address (literals through a list, a parameter, an attribute and a
-  dictionary compare the same, and a join and a slice equal to a literal still compare equal).
+  dictionary compare the same, and a join and a slice equal to a literal still compare equal),
+  tests/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
+  literals they spell, and find them as keys).
 
 ### A dictionary whose keys only ever hold constant texts hashes their addresses
 
@@ -3113,8 +3120,9 @@ refuses nothing (D1781).
   `equals` a list or a dictionary is given, only reads both), when none
   of its lists reaches code the proof does not follow (a foreign call, a function value, a call through a `type` that
   some class fills with something other than a function the program builds, a conversion into a union or a shape,
-  an answer one of those hands back, or the receiver of a function taken as a value: each taints the family, and the
-  items of a tainted list are tainted too), and when its items are `String`s or whole numbers. A call through a
+  an answer one of those hands back, a name, an attribute or an item given a value that is only told apart when it is
+  read (a union, a shape, a started call), or the receiver of a function taken as a value: each taints the family, and
+  the items of a tainted list are tainted too), and when its items are `String`s or whole numbers. A call through a
   `type` whose every filler is a class with that member as a function the program builds is followed like a call of
   each of them: its arguments join each filler's parameters and its answer joins their answers (the compiler's own
   `Outputs.Generator`, filled by both generators, hands the reload its declared keys this way). The functions of `List` and `Dictionary` themselves are not walked: a call of one is judged by its
@@ -3162,7 +3170,8 @@ refuses nothing (D1781).
   but walking the blocks their proof skipped (`HighProgram.band_ending_blocks`). The band proof marks each search and
   `append` it studied by the lists it saw there (`Call.receiver_made_in_a_band`, `Call.receiver_not_made_in_a_band`,
   `Owned.Writes.keep_the_set_calls`) once the loop is banded.
-- **Checked by**: tests/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
+- **Checked by**: tests/a_list_out_of_a_union_is_searched_as_it_stands (a list searched through a union's name after its
+  items changed), tests/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
   and a list that stops being a set keeps its answers), tests/a_list_handed_through_a_type_keeps_its_index (a list handed
   through a `type` two classes fill is searched as fast as one handed straight to a class),
   tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
@@ -3779,6 +3788,21 @@ everywhere, each for a reason:
 - **Checked by**: tests/singleton_forms, tests/singleton_lock_calls, tests/lone_atomic_counter,
   tests/steady_singleton_reads (output only).
 
+### A pass that reads what another pass writes runs in order
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1308).
+- **Rule**: the walk at run time finds an object two items hold, by its count. It can't find an object a pass
+  reaches without its own item: through the walked list itself (`members[0].part.amount`), through a back reference,
+  which holds no count, or through a name declared before the loop, which may borrow its object. So
+  when the passes write an attribute or a list's items through their item (`Part.amount`), and also read that
+  same attribute or those items through something shared, the loop runs in order if a pass reads a shared value
+  that could be an element, or reads through such a back reference or name to a class an item reaches. An
+  attribute the passes only read, or only write, never puts a loop in order by this rule.
+- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
+  `position_loops.spite`.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order.
+
 ### A pass that writes its own object first gets a copy per band
 
 - **Status**: built for loops over a list's positions (mortaro/spite#788, D4902).
@@ -3788,24 +3812,26 @@ everywhere, each for a reason:
   copy is made once before the split, each band copies it again and runs its passes on that copy, and the band that
   runs the list's last position writes the attributes back into the object, so after the loop the object holds what
   the last pass left there. A loop that runs as one band (a short list, or a guarded singleton not yet made) runs its
-  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
-  writing it again: no other object reads it, and no function of the class reached from outside reads it first.
+  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave
+  unwritten keeps the loop in order: the band with the last position would copy back what its own passes wrote, and
+  the pass that wrote last may have run in another band.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
-  told apart from the object by nothing the program does. A number attribute nothing writes is not copied: every
-  read of it is already its default ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)),
-  and a copy would be the one write that proof was made without.
+  told apart from the object by nothing the program does. A number attribute nothing writes is handed to the
+  copy only where it keeps a slot, and that is no write of it: the copy holds what its default gives every object
+  ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)).
 - **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
   `ranges`, `declared` and `proving`.
-- **Missing**: walks given a named function; objects other than the loop's own; attributes read after the loop that
-  a pass may leave unwritten.
+- **Missing**: objects other than the loop's own; attributes a pass may leave unwritten (each
+  band would note whether it wrote, and the last writer in the list's order would copy back).
 - **Falls back**: the band refuses the pass, which runs in order, and the optimization report says which
   attribute was read first or kept.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
-  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/own_copy_life.spite`, `owned/written.spite`,
+  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
-  tests/band_own_object_keeps_a_number_nothing_writes.
+  tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
+  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development.
 
 ### A shape is a call to each class that fills it
 
@@ -3847,7 +3873,7 @@ everywhere, each for a reason:
   such a miss's effects where running in order puts them only when the miss lands in the same pass).
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
-  (`is_a_memo_call`).
+  (`is_a_memo_call`), `owned/own_copy_life.spite`.
 - **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
 
 ### A remembered answer depends on its key alone
@@ -3895,6 +3921,25 @@ everywhere, each for a reason:
 - **Checked by**: tests/band_passes_append_to_a_list_their_function_made,
   tests/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
+
+### A pass that may change how long its own list is asks the count
+
+- **Status**: built (mortaro/spite#1317).
+- **Rule**: a loop `while index < list.count` asks the count before every pass, so a pass that appends to the list
+  gets more passes and one that removes from it gets fewer. Bands count the list once. A pass may change how long
+  its own list is when it writes the `_length` of a list of that type through its element or what the element
+  reaches, when it writes an attribute the list is read through, or when it appends to a list of that type its
+  function did not make (it could be the same one). An append to the walked list by its own name is no append by
+  chunks, so the loop is not banded. For the others the band function asks `index < list.count` as well as its end;
+  run as one band it has no end but the list's, and it answers the position it stopped at, which becomes the
+  counter's value after the loop. A walk that has to answer one item for each position (`map`) runs in order.
+  `each_<member>()` run as one band is the library's own plain loop.
+- **Buys**: the loop as written, whatever its passes do to the list, with bands kept where the run-time check finds
+  that no pass reaches the list.
+- **Falls back**: a loop no pass of which can change its list counts once, as before.
+- **Lives in**: `high_optimization_passes/banded_loops/position_loops.spite` (`may_change_how_long`),
+  `band_functions.spite` (`run_in_order`).
+- **Checked by**: tests/a_walk_ends_where_its_list_ends, tests/a_loop_over_a_list_its_passes_change.
 
 ### A call that only changes a singleton waits for the join
 
@@ -4130,13 +4175,15 @@ everywhere, each for a reason:
   it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`), so another class's attribute
   of the same name never hides it. A read the builder folds away, as `leaf.size` in `leaf.size.class == Integer`, still
   counts (`HighFunction.dropped_reads`): the source names the attribute, so removing it would leave a file that no
-  longer compiles. A function no call reaches counts the same way, from the functions
+  longer compiles. A folded read of a walk's item (`x.attributes[attribute].value.class`) does not: no line names the
+  attribute, and the walk is one shorter without it (`AttributeRead.is_of_a_walk`). A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`
   by name for every class, unless `x`'s class is written where it is declared (a parameter's or local's type, a
   local made by a constructor or a list literal, an attribute of the file), when it counts for that class alone,
-  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a call `x.name()`
+  so an uncalled `names.count` of a `names: List<String>` cannot hide a program's unread `count`; a class
+  asked whether it fits a `type`, which it does, has the attributes the type names read (`Context.copied_fits`); a call `x.name()`
   counts only for an attribute holding a function; that is a function the unreached check skips (a generic class's, one taking a
   function, a shape or a walked member), an attribute default of a class never made, and a
   whole function from which the builder folded a branch away (it records each one, `Context.folded_functions`).

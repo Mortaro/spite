@@ -26,14 +26,18 @@ func BandFunctions(
     boolean = context.scalar_type("Boolean")
 }
 
-func bands_of(list_owner: Model.ClassModel, range: Model.FunctionModel): Model.FunctionModel {
+func bands_of(
+    list_owner: Model.ClassModel,
+    walk: Model.FunctionModel,
+    range: Model.FunctionModel,
+): Model.FunctionModel {
     owner = list_owner
     var name = "{range.name}$bands"
     var known = owner.function_named(name)
     if known {
         return known
     }
-    var split = made_split(range)
+    var split = made_split(walk, range)
     var held = made_held_once()
     return made_bands(name, split, held)
 }
@@ -87,7 +91,7 @@ func made_bands(name: String, split: Model.FunctionModel, held: Model.FunctionMo
     return made
 }
 
-func made_split(range: Model.FunctionModel): Model.FunctionModel {
+func made_split(walk: Model.FunctionModel, range: Model.FunctionModel): Model.FunctionModel {
     var made = function_named("{range.name}$split", integer)
     parameter(made, "start")
     parameter(made, "end")
@@ -100,9 +104,7 @@ func made_split(range: Model.FunctionModel): Model.FunctionModel {
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var alone = HighIntermediaryRepresentation.Statements.Block(0)
     var in_order = HighIntermediaryRepresentation.Statements.Block(0)
-    var whole_start = read("start")
-    var whole_end = read("end")
-    run_in_order(in_order, range, whole_start, whole_end, "round")
+    run_in_order(in_order, walk, "round")
     var walked_end = read("end")
     var walked_start = read("start")
     var walked = operation('subtract', walked_end, walked_start, integer)
@@ -343,20 +345,17 @@ func claimed_start(): Compiler.Value {
     return operation('add', start, offset, integer)
 }
 
+# ../../../documentation/proofs.md#a-pass-that-may-change-how-long-its-own-list-is-asks-the-count
 func run_in_order(
     block: HighIntermediaryRepresentation.Statements.Block,
-    range: Model.FunctionModel,
-    start: Compiler.Value,
-    end: Compiler.Value,
+    walk: Model.FunctionModel,
     round_name: String,
 ) {
     var no_rounds = number(0)
     declare(block, round_name, no_rounds)
-    var arguments = List<Compiler.Value>()
-    arguments.append(start)
-    arguments.append(end)
+    var no_values = List<Compiler.Value>()
     var own = this_value()
-    var ran = HighIntermediaryRepresentation.Values.Call(range, own, arguments, "", "")
+    var ran = HighIntermediaryRepresentation.Values.Call(walk, own, no_values, "", "")
     var running = HighIntermediaryRepresentation.Statements.Evaluate(ran, 0)
     var repeating = HighIntermediaryRepresentation.Statements.Block(0)
     repeating.statements.append(running)

@@ -217,22 +217,26 @@ kept 4
 
 The other way round is an error, since it might be handed a `null`.
 
-A call is not a function. `_set_body(null)` runs at once, so it doesn't fit where a function is wanted. Leave the parentheses away:
+A call is not a function. `_keep(null)` runs at once, so it doesn't fit where a function is wanted. Leave the parentheses away:
 
 ```gdscript title=call_as_value_error/call_as_value_error.spite entry error
 var _body: Body? = null
 
 func CallAsValueError() {
-    var forget: Function<Body, Nothing> = _set_body(null)
+    var keep: Function<Body, Nothing> = _keep(null)
     var body = Body()
-    forget(body)
+    keep(body)
+}
+
+func _keep(body: Body?) {
+    _body = body
 }
 ```
 ```gdscript title=call_as_value_error/body.spite
 var mass = 1
 ```
 ```diagnostic
-'_set_body(null)' is a call: it runs '_set_body' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_set_body'
+'_keep(null)' is a call: it runs '_keep' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_keep'
 ```
 
 ### A function read without its call is not its answer
@@ -584,7 +588,7 @@ two lists of equal points.
 - A singleton is one object, and an enum is compared by its value.
 - Who listens to an object is not compared. Write your own `equals` if it should be.
 
-If you write your own, it takes the class itself: `func equals(other: Money): Boolean`. A class with its own `equals` can't be the key of a
+If you write your own, it takes the class itself: `func equals(other: Money): Boolean`, and in a generic class `other: Holder`. A class with its own `equals` can't be the key of a
 `Dictionary`, which looks objects up by identity.
 
 ### The same instance
@@ -932,7 +936,7 @@ func ComputedAttributeDoc() {
 Ada Lovelace
 ```
 ```diagnostic
-fixed: 'hero.full_name()' calls what Hero answers as an attribute; wrote 'hero.full_name'
+fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an attribute; wrote 'hero.full_name'
 ```
 
 It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. If you write parentheses, the compiler takes
