@@ -348,7 +348,8 @@ func LintError() {
 ```
 The compiler renames it everywhere the program names it: `fixed: 'msg' abbreviates; renamed it 'message'
 everywhere`. An attribute, function or enum value with one right spelling is renamed in every file of the program,
-unless another declaration already has that name. A local or a parameter with one right spelling is renamed in its function, and the compiler says so: `itemCount` to
+unless another declaration already has that name, or the program reads it from its class like a preset (`Alarm.Loud`):
+then the name stays an error, since `Loud` may be meant as a preset. A local or a parameter with one right spelling is renamed in its function, and the compiler says so: `itemCount` to
 `item_count`, `total__price` to `total_price`, `item_cnt` to `item_count` (`fixed: 'item_cnt' abbreviated, and Spite has no abbreviations
 outside its own keywords; renamed it 'item_count'`). A name that is already taken stays an error, and so does one that would
 become a word of the language. A word that could mean several things stays an error, and you write the one

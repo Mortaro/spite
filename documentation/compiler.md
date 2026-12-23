@@ -815,7 +815,7 @@ A few more, each with the words it prints:
 - `--repl-port` takes a port from 1 to 65535: `--repl-port takes a port number from 1 to 65535: spite
   --repl-port=4000`.
 - An unknown flag lists every field the program's `Build` declares and shows both places a setting can belong:
-  `'--nothing' is not a compiler option, and this program's Build declares no 'nothing' (it declares check, build,
+  `'--nothing' is not a compiler option, and this program's Build declares no 'nothing' (it declares validate_unreached, build,
   ...). To decide it when compiling, reopen Build in the program's spite/build.spite with 'var nothing = ...'; to read it
   when the program runs, declare it in spite/environment.spite with 'var nothing = ...' and give it to the program's
   executable`.

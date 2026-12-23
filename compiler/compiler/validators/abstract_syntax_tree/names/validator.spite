@@ -132,16 +132,43 @@ func waits_for_a_rename(name: String, what: String): Boolean {
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
     var spelled = waiting.new_names[index]
-    crash spelled.class == String
+    var misnamed = waiting.old_names[index]
+    crash spelled.class == String and misnamed.class == String
     var index_of_the_walk = 0
     while index_of_the_walk < table.walks.count {
         var walk = table.walks[index_of_the_walk]
         fallback not declares_an_attribute(walk, spelled)
+        fallback not reads_it_from_a_class(walk, misnamed)
         index_of_the_walk = index_of_the_walk + 1
     }
     var fixable = Validators.Answer()
     fixable.fix = "rename it '{spelled}' everywhere"
     return fixable
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func reads_it_from_a_class(walk: AbstractSyntaxTree.Walk, misnamed: String): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if is_a_class_member(found.expression, misnamed) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_class_member(expression: Compiler.Expression?, misnamed: String): Boolean {
+    fallback expression and expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = expression.target
+    fallback expression.name == misnamed and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return starts_with_a_capital(target.name)
+}
+
+func starts_with_a_capital(name: String): Boolean {
+    var first = name.byte_at(0)
+    return first.class == Integer and is_an_upper_letter(first)
 }
 
 func declares_an_attribute(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
