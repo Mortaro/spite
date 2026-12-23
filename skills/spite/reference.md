@@ -1588,7 +1588,7 @@ function that answers nothing with at most two numbers, enums or texts written i
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
-last position writes them back; one a pass may skip keeps the loop in order); a pass may read the other
+last position writes them back; one a pass may skip must be read only by the passes); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
 the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
 lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers

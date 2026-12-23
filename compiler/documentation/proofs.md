@@ -3350,9 +3350,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   copy is made once before the split, each band copies it again and runs its passes on that copy, and the band that
   runs the list's last position writes the attributes back into the object, so after the loop the object holds what
   the last pass left there. A loop that runs as one band (a short list, or a guarded singleton not yet made) runs its
-  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave
-  unwritten keeps the loop in order: the band with the last position would copy back what its own passes wrote, and
-  the pass that wrote last may have run in another band.
+  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs.
+  An attribute a pass may leave unwritten is allowed only when
+  [the passes alone read it](#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes).
   What the right side of an `and` or an `or` writes counts as unwritten: a pass may never come to it.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
@@ -3361,12 +3361,12 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)).
 - **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
   `ranges`, `declared` and `proving`.
-- **Missing**: objects other than the loop's own; attributes a pass may leave unwritten (each
+- **Missing**: objects other than the loop's own; attributes read after the loop that a pass may leave unwritten (each
   band would note whether it wrote, and the last writer in the list's order would copy back).
 - **Falls back**: the band refuses the pass, which runs in order, and the optimization report says which
   attribute was read first or kept.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
-  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/written.spite`,
+  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/late_readers.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
@@ -3387,6 +3387,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `lowering/unreached_holders.spite`.
 - **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way and its twin in development,
   tests/a_getter_a_type_still_reaches_is_kept.
+
+### What a pass may leave unwritten is read only by the passes
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1320).
+- **Rule**: when a pass writes an attribute of its own object only on some paths, the band with the list's last position
+  holds the loop's last value only if one of its own passes wrote it. So such an attribute gets a copy per band only
+  when every read of it in the program is one the passes make, and those read only what they wrote themselves. A
+  function counts as the passes' only when each of its calls is in the loop or in another such function, and nothing
+  else can enter it: no call on another object, no function value kept anywhere, no `type` whose member it fills, no
+  wrapper, no constructor. Every other read counts as one after the loop, wherever it stands: beside the loop, in
+  another function, on another object, through a `type`, in a walk over the attributes, in a second loop. Whether the
+  reader writes the attribute first isn't asked, since the loop may run between that write and the read.
+- **Buys**: bands for passes that write their working state only when an item needs it, as a proof that skips some
+  functions does.
+- **Missing**: a reader that always writes the attribute first and never reaches the loop.
+- **Falls back**: the loop runs in order, and the optimization report names the attribute.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
+- **Checked by**: tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
+  tests/a_loop_in_bands_keeps_what_is_written_behind_an_and;
+  tests/band_own_object_copied keeps its bands.
 
 ### A shape is a call to each class that fills it
 
