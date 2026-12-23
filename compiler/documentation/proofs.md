@@ -254,7 +254,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   declared outside it to the block around it before its own frame goes (`Scope.lift_the_branch`, from
   `Statements.closed_branch` and `narrowed_branch_of`), the way that skips an `if` with no `else` starts from the
   opposite of its condition (`Ifs.join_the_skipped_way`), and the ways are joined (`Scope.start_the_other_branch`,
-  `join_the_branches`, `keep_only_what_both_kept`, two check texts joined with "and"); a loop's body hands nothing
+  `join_the_branches`, `keep_only_what_both_kept`, two check texts joined with "and"). Each way has its own proofs,
+  checks and stamps; a proof it lifts over an older one of another type leaves that one in `Scope.standing`, since an
+  assignment would have taken it out of every frame, and where the ways differ the older proof that stands on both is
+  kept. A loop's body hands nothing
   on ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: nothing stale is read: a narrowed read has no run-time test.
 - **Falls back**: refused, "assigning to '...' inside this loop undoes a narrowing made before the loop, and the
@@ -265,6 +268,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refusals in a loop are the proof `proofs/loop_narrowings`, judging what `note_an_undone_loop_check` and
   `note_an_undone_path` recorded.
 - **Checked by**: tests/a_proof_made_on_every_way_holds_after_the_if, tests/a_link_proven_on_both_ways_holds_after_the_if,
+  tests/what_was_proven_before_an_if_holds_after_it, conformance/a_write_in_a_branch_undoes_what_was_proven_before_it,
   conformance/a_way_that_ends_unproven_leaves_a_maybe,
   conformance/a_loop_body_hands_no_proof_on, conformance/two_members_proven_on_two_ways_stay_a_union,
   tests/narrowed_value_assignment, tests/proof_again_in_loop, tests/narrowing_snapshot_copy,

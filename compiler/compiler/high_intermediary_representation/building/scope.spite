@@ -17,6 +17,9 @@ var written_names = List<String>()
 var written_internal_names = List<String>()
 var held_narrowed = List<List<Dictionary<String, Model.Type>>>()
 var held_checks = List<List<Dictionary<String, String>>>()
+var held_stamps = List<List<Dictionary<String, Integer>>>()
+var standing = Dictionary<String, StandingProof>()
+var held_standing = List<Dictionary<String, StandingProof>>()
 var entered = 0
 
 var _lowercase_z_code = 122
@@ -60,6 +63,9 @@ func clear() {
     written_internal_names = List<String>()
     held_narrowed = List<List<Dictionary<String, Model.Type>>>()
     held_checks = List<List<Dictionary<String, String>>>()
+    held_stamps = List<List<Dictionary<String, Integer>>>()
+    standing = Dictionary<String, StandingProof>()
+    held_standing = List<Dictionary<String, StandingProof>>()
     enter()
 }
 
@@ -67,6 +73,7 @@ func clear() {
 func hold_the_narrowings() {
     var kept_narrowed = List<Dictionary<String, Model.Type>>()
     var kept_checks = List<Dictionary<String, String>>()
+    var kept_stamps = List<Dictionary<String, Integer>>()
     var index = 0
     while index < narrowed.count {
         var own_narrowed = narrowed[index]
@@ -74,100 +81,201 @@ func hold_the_narrowings() {
         crash own_checks.class == Dictionary<String, String>
         var narrowed_copy = own_narrowed.copy()
         var checks_copy = own_checks.copy()
+        var own_stamps = stamps[index]
+        crash own_stamps.class == Dictionary<String, Integer>
+        var stamps_copy = own_stamps.copy()
         kept_narrowed.append(narrowed_copy)
         kept_checks.append(checks_copy)
+        kept_stamps.append(stamps_copy)
         index = index + 1
     }
     held_narrowed.append(kept_narrowed)
     held_checks.append(kept_checks)
+    held_stamps.append(kept_stamps)
+    var kept_standing = standing.copy()
+    held_standing.append(kept_standing)
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func let_go_of_the_narrowings(block_left: Boolean) {
     var kept_narrowed = held_narrowed.remove_last()
     var kept_checks = held_checks.remove_last()
+    var kept_stamps = held_stamps.remove_last()
+    crash held_standing.remove_last().class == Dictionary<String, StandingProof>
     crash kept_narrowed.class == List<Dictionary<String, Compiler.Model.Type>>
     crash kept_checks.class == List<Dictionary<String, String>>
+    crash kept_stamps.class == List<Dictionary<String, Integer>>
     fallback block_left
     narrowed = kept_narrowed
     checks = kept_checks
+    stamps = kept_stamps
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func start_the_other_branch() {
     var before_the_first = held_narrowed.remove_last()
     var checks_before_the_first = held_checks.remove_last()
+    var stamps_before_the_first = held_stamps.remove_last()
+    crash held_standing.remove_last().class == Dictionary<String, StandingProof>
     crash before_the_first.class == List<Dictionary<String, Compiler.Model.Type>>
     crash checks_before_the_first.class == List<Dictionary<String, String>>
+    crash stamps_before_the_first.class == List<Dictionary<String, Integer>>
     hold_the_narrowings()
     narrowed = before_the_first
     checks = checks_before_the_first
+    stamps = stamps_before_the_first
+    standing = Dictionary<String, StandingProof>()
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func join_the_branches(first_left: Boolean, other_left: Boolean) {
     var after_the_first = held_narrowed.remove_last()
     var checks_after_the_first = held_checks.remove_last()
+    var stamps_after_the_first = held_stamps.remove_last()
+    var standing_after_the_first = held_standing.remove_last()
     crash after_the_first.class == List<Dictionary<String, Compiler.Model.Type>>
     crash checks_after_the_first.class == List<Dictionary<String, String>>
+    crash stamps_after_the_first.class == List<Dictionary<String, Integer>>
+    crash standing_after_the_first.class == Dictionary<String, StandingProof>
     if other_left {
         narrowed = after_the_first
         checks = checks_after_the_first
+        stamps = stamps_after_the_first
+        standing = standing_after_the_first
         return
     }
     fallback not first_left
     var index = 0
     while index < narrowed.count {
-        var frame = narrowed[index]
         var kept = after_the_first[index]
         crash kept.class == Dictionary<String, Compiler.Model.Type>
-        var own_checks = checks[index]
-        crash own_checks.class == Dictionary<String, String>
         var kept_checks = checks_after_the_first[index]
         crash kept_checks.class == Dictionary<String, String>
-        keep_only_what_both_kept(frame, kept, own_checks, kept_checks)
+        var kept_stamps = stamps_after_the_first[index]
+        crash kept_stamps.class == Dictionary<String, Integer>
+        keep_only_what_both_kept(index, kept, kept_checks, kept_stamps, standing_after_the_first)
         index = index + 1
     }
+    keep_what_stands_on_both(standing_after_the_first)
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func keep_only_what_both_kept(
-    frame: Dictionary<String, Model.Type>,
+    index: Integer,
     kept: Dictionary<String, Model.Type>,
-    own_checks: Dictionary<String, String>,
     kept_checks: Dictionary<String, String>,
+    kept_stamps: Dictionary<String, Integer>,
+    standing_after_the_first: Dictionary<String, StandingProof>,
 ) {
+    var frame = narrowed[index]
+    crash frame.class == Dictionary<String, Compiler.Model.Type>
+    var own_checks = checks[index]
+    crash own_checks.class == Dictionary<String, String>
+    var own_stamps = stamps[index]
+    crash own_stamps.class == Dictionary<String, Integer>
     var paths = frame.keys
-    var index = 0
-    while index < paths.count {
-        var path = paths[index]
-        var own = frame[path]
-        crash own
-        var other = kept[path]
-        if other and other.is_the_same_as(own) {
-            join_the_checks(path, own_checks, kept_checks)
+    var path_index = 0
+    while path_index < paths.count {
+        var path = paths[path_index]
+        var own = proof_in(path, frame, own_checks, own_stamps)
+        var other = proof_in(path, kept, kept_checks, kept_stamps)
+        var older = standing[path]
+        var other_older = standing_after_the_first[path]
+        var joined = joined_proof(own, other)
+        if not joined {
+            joined = joined_proof(own, other_older)
+        }
+        if not joined {
+            joined = joined_proof(older, other)
+        }
+        if not joined {
+            joined = joined_proof(older, other_older)
+        }
+        if joined {
+            put(path, joined, frame, own_checks, own_stamps)
         } else {
             frame.remove_at(path)
             own_checks.remove_at(path)
+            own_stamps.remove_at(path)
+        }
+        path_index = path_index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func keep_what_stands_on_both(standing_after_the_first: Dictionary<String, StandingProof>) {
+    var paths = standing.keys
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var own = standing[path]
+        var other = standing_after_the_first[path]
+        var joined = joined_proof(own, other)
+        if joined {
+            standing[path] = joined
+        } else {
+            standing.remove_at(path)
         }
         index = index + 1
     }
 }
 
-func join_the_checks(path: String, own_checks: Dictionary<String, String>, kept_checks: Dictionary<String, String>) {
-    var own = own_checks[path]
-    var other = kept_checks[path]
-    if own.class == String and other.class == String {
-        if own != other {
-            own_checks[path] = "{other} and {own}"
-        }
-        return
+func joined_proof(own: StandingProof?, other: StandingProof?): StandingProof? {
+    fallback own and other
+    fallback own.proven.is_the_same_as(other.proven)
+    var oldest = own.made_at
+    if other.made_at < oldest {
+        oldest = other.made_at
     }
-    own_checks.remove_at(path)
+    var check = own.check
+    if own.check.is_empty or other.check.is_empty {
+        check = ""
+    } else if own.check != other.check {
+        check = "{other.check} and {own.check}"
+    }
+    return StandingProof(own.proven, oldest, check)
+}
+
+func proof_in(
+    path: String,
+    frame: Dictionary<String, Model.Type>,
+    frame_checks: Dictionary<String, String>,
+    frame_stamps: Dictionary<String, Integer>,
+): StandingProof? {
+    var proven = frame[path]
+    fallback proven
+    var made_at = 0
+    var found_stamp = frame_stamps[path]
+    if found_stamp.class == Integer {
+        made_at = found_stamp
+    }
+    var check = ""
+    var found_check = frame_checks[path]
+    if found_check.class == String {
+        check = found_check
+    }
+    return StandingProof(proven, made_at, check)
+}
+
+func put(
+    path: String,
+    proof: StandingProof,
+    frame: Dictionary<String, Model.Type>,
+    frame_checks: Dictionary<String, String>,
+    frame_stamps: Dictionary<String, Integer>,
+) {
+    frame[path] = proof.proven
+    frame_stamps[path] = proof.made_at
+    if proof.check.is_empty {
+        frame_checks.remove_at(path)
+    } else {
+        frame_checks[path] = proof.check
+    }
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func lift_the_branch() {
+    standing = Dictionary<String, StandingProof>()
     fallback narrowed.count > 1
     var below = narrowed.count - 2
     crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
@@ -187,31 +295,21 @@ func lift_the_branch() {
 
 func lift(path: String, below: Integer) {
     crash narrowed.last.class == Dictionary<String, Compiler.Model.Type>
-    var proven = narrowed.last[path]
-    crash proven
+    crash checks.last.class == Dictionary<String, String>
+    crash stamps.last.class == Dictionary<String, Integer>
+    var lifted = proof_in(path, narrowed.last, checks.last, stamps.last)
+    crash lifted
     var frame = narrowed[below]
     crash frame.class == Dictionary<String, Compiler.Model.Type>
-    frame[path] = proven
-    crash stamps.last.class == Dictionary<String, Integer>
-    var frame_stamps = stamps[below]
-    crash frame_stamps.class == Dictionary<String, Integer>
-    var lifted_stamp = stamps.last[path]
-    var earlier = frame_stamps[path]
-    if earlier.class == Integer and lifted_stamp.class == Integer and earlier < lifted_stamp {
-        lifted_stamp = earlier
-    }
-    if lifted_stamp.class == Integer {
-        frame_stamps[path] = lifted_stamp
-    }
-    crash checks.last.class == Dictionary<String, String>
     var frame_checks = checks[below]
     crash frame_checks.class == Dictionary<String, String>
-    var check = checks.last[path]
-    if check.class == String {
-        frame_checks[path] = check
-    } else {
-        frame_checks.remove_at(path)
+    var frame_stamps = stamps[below]
+    crash frame_stamps.class == Dictionary<String, Integer>
+    var older = proof_in(path, frame, frame_checks, frame_stamps)
+    if older and not older.proven.is_the_same_as(lifted.proven) {
+        standing[path] = older
     }
+    put(path, lifted, frame, frame_checks, frame_stamps)
 }
 
 func root_of(path: String): String {

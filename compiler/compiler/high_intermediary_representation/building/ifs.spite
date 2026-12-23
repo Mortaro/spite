@@ -111,12 +111,15 @@ func join_the_skipped_way(
         return
     }
     open_the_other_branch(statement, then_start)
+    state.context.scope.enter()
     statements.narrow_all(state.facts_paths, state.facts_types)
     statements.stamp_the_facts_before_a_call()
     statements.note_one_check(
         state.facts_paths,
         "the 'if {written_condition}' on line {statement.line} when it is false",
     )
+    state.context.scope.lift_the_branch()
+    state.context.scope.leave()
     var skipped = HighIntermediaryRepresentation.Statements.Block(statement.line)
     close_the_other_branch(then_branch, skipped)
 }

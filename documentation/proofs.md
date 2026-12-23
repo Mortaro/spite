@@ -138,6 +138,16 @@ console.print(name.length)
 
 Here `name` is a `String` on both ways. If one of them left it open, it would still be a `String?`.
 
+A way that only learns more takes nothing away. What you knew before the `if` still holds after it:
+
+```gdscript
+crash fighter
+if fighter.class == Golem {
+    console.print(fighter.clay)
+}
+console.print(fighter.name)
+```
+
 ### An item that may have moved is proven again
 
 You checked `items[0].life`. After `insert`, `prepend`, `reverse`, `items[1] = other` or anything that makes the list shorter, another item may stand there, so you
