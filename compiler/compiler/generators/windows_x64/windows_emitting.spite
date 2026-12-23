@@ -86,14 +86,16 @@ func call_a_primitive(name: String) {
         fixups.call_import("GetProcessHeap")
         routine_code.code(_rcx_back_into_r8)
         routine_code.code(_heap_into_rcx)
-        routine_code.code(heap_flags(name))
+        var flags = heap_flags(name)
+        routine_code.code(flags)
         fixups.call_import("HeapAlloc")
     } else if name == "heap_block_grown" or name == "zeroed_heap_block_grown" {
         routine_code.code(_rcx_and_rdx_kept)
         fixups.call_import("GetProcessHeap")
         routine_code.code(_rcx_and_rdx_back_into_r8_and_r9)
         routine_code.code(_heap_into_rcx)
-        routine_code.code(heap_flags(name))
+        var flags = heap_flags(name)
+        routine_code.code(flags)
         fixups.call_import("HeapReAlloc")
     } else if name == "heap_block_given_back" {
         routine_code.code(_rcx_kept)
@@ -133,7 +135,8 @@ func call_a_primitive(name: String) {
         emitter_state.encoder.move_small_immediate(emitter_state.encoder.rdx, _wait_forever)
         fixups.call_import("WaitForSingleObject")
     } else {
-        fixups.call_import(names.windows_name(name))
+        var windows_name = names.windows_name(name)
+        fixups.call_import(windows_name)
     }
 }
 
