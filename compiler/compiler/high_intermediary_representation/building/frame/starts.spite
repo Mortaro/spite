@@ -22,8 +22,7 @@ var own_callees = Dictionary<String, List<String>>()
 var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
-var gathered_writes = Dictionary<String, List<String>>()
-var gathered_callees = Dictionary<String, List<String>>()
+var gathered_effects = Dictionary<String, Mentions>()
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -1236,49 +1235,70 @@ func carried_source_in(locals: List<String>): String {
     return ""
 }
 
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, source: String) {
     if is_a_collection_change(call) {
         note_a_list_change(call)
-    } else {
-        var key = call.function.key()
-        var seen = List<String>()
-        var attribute = attribute_written_by(key, source, seen)
-        if not attribute.is_empty {
+        return
+    }
+    var key = call.function.key()
+    var here = effects_of(current_key)
+    var place = here.place_of(call.receiver)
+    var is_made = here.is_made_here(place, false)
+    var reached = List<String>()
+    var visited = List<String>()
+    add_the_writes(key, is_made, reached, visited)
+    var index = 0
+    while index < reached.count {
+        var attribute = reached[index]
+        if matches(source, attribute) {
             note_found(attribute)
         }
-        if is_from_a_parameter(source) {
-            var reached = List<String>()
-            var visited = List<String>()
-            add_the_writes(key, reached, visited)
-            reached.each(note_a_parameter_write)
-        }
+        index = index + 1
+    }
+    if is_from_a_parameter(source) {
+        reached.each(note_a_parameter_write)
     }
 }
 
-func add_the_writes(key: String, into: List<String>, visited: List<String>) {
-    fallback not visited.contains(key) and is_a_built_function(key)
-    visited.append(key)
-    gather_once(key)
-    var written_here = gathered_writes[key]
-    var called_here = gathered_callees[key]
-    crash written_here.class == List<String> and called_here.class == List<String>
-    append_all(written_here, into)
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: List<String>) {
+    var visit = "{key} {is_made}"
+    fallback not visited.contains(visit) and is_a_built_function(key)
+    visited.append(visit)
+    var effects = effects_of(key)
+    var write_index = 0
+    while write_index < effects.written.count {
+        var attribute = effects.written[write_index]
+        var written_place = effects.written_on[write_index]
+        crash written_place.class == String
+        if not effects.is_made_here(written_place, is_made) {
+            into.append(attribute)
+        }
+        write_index = write_index + 1
+    }
     var index = 0
-    while index < called_here.count {
-        var callee = called_here[index]
-        add_the_writes(callee, into, visited)
+    while index < effects.callees.count {
+        var callee = effects.callees[index]
+        var called_place = effects.called_on[index]
+        crash called_place.class == String
+        var callee_is_made = effects.is_made_here(called_place, is_made)
+        add_the_writes(callee, callee_is_made, into, visited)
         index = index + 1
     }
 }
 
-func gather_once(key: String) {
-    fallback not gathered_writes.contains(key)
+func effects_of(key: String): Mentions {
+    var known = gathered_effects[key]
+    if known {
+        return known
+    }
     var high = bodies[key]
     crash high
-    var found_writes = mentions()
-    found_writes.gather_block(high.body)
-    gathered_writes[key] = found_writes.written
-    gathered_callees[key] = found_writes.callees
+    var effects = mentions()
+    effects.gather_block(high.body)
+    gathered_effects[key] = effects
+    return effects
 }
 
 func is_a_collection_change(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -1310,31 +1330,4 @@ func note_found(attribute: String) {
     var shown = parts.last
     crash shown.class == String
     found_attribute = shown
-}
-
-func attribute_written_by(key: String, source: String, seen: List<String>): String {
-    fallback not seen.contains(key) and is_a_built_function(key)
-    seen.append(key)
-    gather_once(key)
-    var written_here = gathered_writes[key]
-    var called_here = gathered_callees[key]
-    crash written_here.class == List<String> and called_here.class == List<String>
-    var index = 0
-    while index < written_here.count {
-        var attribute = written_here[index]
-        if matches(source, attribute) {
-            return attribute
-        }
-        index = index + 1
-    }
-    var callee_index = 0
-    while callee_index < called_here.count {
-        var callee = called_here[callee_index]
-        var written = attribute_written_by(callee, source, seen)
-        if not written.is_empty {
-            return written
-        }
-        callee_index = callee_index + 1
-    }
-    return ""
 }
