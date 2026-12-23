@@ -1,6 +1,6 @@
 # ../../../documentation/optimizations.md#a-phase-that-ends-gives-back-its-cycles
 
-var functions = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var functions_by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var call_counts = Dictionary<String, Integer>()
 var held_as_values = Dictionary<String, Boolean>()
 var found = Dictionary<String, Boolean>()
@@ -24,7 +24,7 @@ func mark_the_phase_ends(low: LowIntermediaryRepresentation.LoweredProgram) {
 }
 
 func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
-    functions[function.key] = function
+    functions_by_key[function.key] = function
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
@@ -59,13 +59,13 @@ func add(key: String, goes_on: Boolean) {
 
 func runs_once(key: String): Boolean {
     fallback call_counts[key] == 1 and not held_as_values.contains(key)
-    var function = functions[key]
+    var function = functions_by_key[key]
     fallback function
     return not function.is_resumable
 }
 
 func mark_the_ends_in(key: String) {
-    var function = functions[key]
+    var function = functions_by_key[key]
     fallback function
     edges.read_the_function(function)
     var block_index = 0

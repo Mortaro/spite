@@ -140,7 +140,7 @@ func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction
 }
 
 func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
-    var allocations = stretch.map(allocated)
+    var allocations = stretch.map(with_its_registers)
     var index = 0
     while index < stretch.count {
         var function = stretch[index]
@@ -150,7 +150,7 @@ func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
     }
 }
 
-func allocated(function: LowIntermediaryRepresentation.LowFunction): Allocation {
+func with_its_registers(function: LowIntermediaryRepresentation.LowFunction): Allocation {
     return state.value_allocation.allocated(function, state.convention)
 }
 
@@ -197,7 +197,7 @@ func emit_as(
     if allocated_ahead {
         state.allocation = allocated_ahead
     } else {
-        state.allocation = allocated(function)
+        state.allocation = with_its_registers(function)
     }
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
