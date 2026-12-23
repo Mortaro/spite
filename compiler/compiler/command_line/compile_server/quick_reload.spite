@@ -48,6 +48,7 @@ var studied_again: String? = ""
 var library = Mapping.LibraryFile()
 var refusals_after_the_swap = ""
 var takes_the_line = false
+var proves_the_line = false
 var answered_unchanged = false
 var defaults_spent = ""
 var typed_path = ""
@@ -57,6 +58,7 @@ var kept_fill_texts = Dictionary<String, String>()
 var kept_rewritten_texts = Dictionary<String, String>()
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
+var before_the_line = BeforeTheLine()
 var grown_types = GrownTypes()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
@@ -258,6 +260,7 @@ func answered(address: String): List<String> {
     answered_unchanged = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
+    before_the_line.let_go()
     command_line.environment.reload_at = address
     command_line.decide_the_plan()
     command_line.read_the_reload_host()
@@ -307,8 +310,6 @@ func answered(address: String): List<String> {
     var literal_count = high.context.literal_sites.count
     var fillers_count = high.context.fillers_added
     grown_types.count_the_fillers(high)
-    checks.sites_before = high.context.recorded_sites.count
-    checks.reads_before = high.context.narrowed_reads.count
     gathering.goes_on = true
     var rebuilt = rebuilt_functions()
     var literals = Proofs.LiteralConversions.Proof()
@@ -325,6 +326,9 @@ func answered(address: String): List<String> {
     }
     if rebuilt.is_empty {
         return full("the changed functions could not be built again")
+    }
+    if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
+        return full("the checks refuse the typed line")
     }
     if literals.gave_up > 0 {
         return full("a new literal conversion cannot be proven on the kept program")
@@ -394,6 +398,7 @@ func took_the_typed_line(): Boolean {
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text.class == String
+    before_the_line.hold_the_text(high, typed_path)
     var typed = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     typed.read(text)
     mismatch = "the line loads a file"
@@ -458,6 +463,7 @@ func refusal_of_the_typed_line(): List<String> {
     var only = List<Diagnostics.Problem>()
     only.append(found.first)
     var text = checks.listed_and_forgotten(only)
+    before_the_line.put_back()
     var told = List<String>()
     told.append("stopped 1")
     var lines = text.split("\n")
@@ -474,6 +480,7 @@ func answers_in_full(told: List<String>): Boolean {
 }
 
 func full(reason: String): List<String> {
+    before_the_line.put_back()
     var only = List<String>()
     only.append("full")
     only.append(reason)
@@ -889,6 +896,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var fillers_before = context.fillers_added
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
+    var replaced_functions = List<Model.FunctionModel>()
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
     var index = 0
     while index < high.built_functions.count {
@@ -898,6 +906,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         if is_changed_defaults {
             var defaults_key = built.function.key()
             rebuilt_keys.append(defaults_key)
+            replaced_functions.append(built.function)
         } else if swapped {
             var key = built.function.key()
             if not raw_texts.contains(key) {
@@ -905,6 +914,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
             }
             rebuilt_keys.append(key)
             models.append(built.function)
+            replaced_functions.append(built.function)
         } else {
             kept.append(built)
         }
@@ -913,7 +923,14 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     if models.is_empty and changed_default_classes.is_empty {
         return nothing_built
     }
+    if takes_the_line {
+        before_the_line.hold_the_functions(models)
+    }
     high.built_functions = kept
+    var sites = HighIntermediaryRepresentation.Building.RebuiltSites(context, replaced_functions, rebuilt_keys)
+    sites.forget(high)
+    checks.sites_before = context.recorded_sites.count
+    checks.reads_before = context.narrowed_reads.count
     var queued = List<String>()
     var queued_index = 0
     while queued_index < context.queued.count {
@@ -928,6 +945,9 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var notes = HighIntermediaryRepresentation.Building.CallDeclarations.Notes(context)
     var calls_before = notes.described_calls()
     notes.forget_the_calls_of(rebuilt_keys)
+    if takes_the_line {
+        before_the_line.hold_the_program()
+    }
     var builder = HighIntermediaryRepresentation.Builder(high.model, context.resolver)
     builder.continue_from(high)
     builder.bridge_every_class()

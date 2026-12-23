@@ -27,7 +27,7 @@ like "is this call ever reached" or "may this value be null" has no answer on th
   copy being built, which the builder asks for when it reaches the form and builds instead; new nodes, never placed
   in the file's tree (`desugaring/contract.md`).
 - `building`: the builder's concerns, one file each, around the `Context` it builds in (`building/context.spite`) and
-  the sites it records for the proofs (`building/recorded_site.spite`).
+  the sites it records for the proofs (`building/recorded_site.spite`), and lets go what a function built again had recorded (`building/rebuilt_sites.spite`).
   `building/statements.spite` is the entry of the statements builder: it keeps its fields in one object,
   `StatementsState` (`building/statements_state.spite`), which every concern takes (never the `Statements`, which would
   be a reference cycle). The concerns call each other both ways, so a function that needs another makes one over the
