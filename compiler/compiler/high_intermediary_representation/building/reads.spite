@@ -984,8 +984,7 @@ func walked_value(function: Model.FunctionModel): Compiler.Value? {
     var attribute = model.attribute_named(binding.member)
     crash attribute
     var fitting = Fitting(context, values)
-    var read = HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
-    read.is_of_a_walk = true
+    var read = read_of_a_walk(object, attribute)
     var value_type = walked_value_type(function, attribute)
     var is_open = value_type.kind == 'shape' or value_type.kind == 'union'
     if is_open {
@@ -1003,6 +1002,11 @@ func walked_field(function: Model.FunctionModel): Compiler.Value? {
     var model = context.class_of(walk_copy.walked_object)
     var attribute = model.attribute_named(binding.member)
     crash attribute
+    return read_of_a_walk(object, attribute)
+}
+
+# ../../../../documentation/proofs.md#unused-is-an-error
+func read_of_a_walk(object: Compiler.Value, attribute: Model.AttributeModel): Compiler.Value {
     var read = HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
     read.is_of_a_walk = true
     return read
@@ -1493,9 +1497,7 @@ func bound_member_value(given: Compiler.Value, function: Model.FunctionModel): C
     if item.value_type.kind == 'scalar' {
         return scalar_attribute(item, attribute)
     }
-    var read = HighIntermediaryRepresentation.Values.AttributeRead(item, attribute)
-    read.is_of_a_walk = true
-    return read
+    return read_of_a_walk(item, attribute)
 }
 
 # ../../../../documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
