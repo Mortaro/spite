@@ -1,5 +1,9 @@
 var board = Board()
 var console = Console()
+var shelf = Shelf()
+
+var _rounds = 400
+var _worked_modulus = 1009
 
 func AHeldBackCallAndTheWalkedList() {
     board.fill()
@@ -17,6 +21,30 @@ func AHeldBackCallAndTheWalkedList() {
     board.fill()
     board.write_down_each()
     show("writes another list")
+    shelf.fill()
+    renew()
+    var renewed = shelf.told()
+    console.print("renews the list: {renewed}")
+}
+
+func renew() {
+    var index = 0
+    while index < shelf.numbers.count {
+        var number = shelf.numbers[index]
+        var done = worked(number)
+        shelf.renew_at(number, done)
+        index = index + 1
+    }
+}
+
+func worked(number: Integer): Integer {
+    var value = number
+    var round = 0
+    while round < _rounds {
+        value = (value * 31 + round) % _worked_modulus
+        round = round + 1
+    }
+    return value
 }
 
 func show(title: String) {

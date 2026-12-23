@@ -5,6 +5,7 @@ var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var walk = Proofs.FixpointLoops.ValueWalk()
 var library = Mapping.LibraryFile()
 var walked_attribute: Model.AttributeModel? = null
+var walked_path = List<String>()
 var walks_its_own = false
 var list_key = ""
 var read_confined = List<String>()
@@ -29,11 +30,18 @@ func change_the_walked(
     list_key = starting_list_key
     if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
         walked_attribute = place.attribute
+        note_the_path(place)
     } else if place.class == HighIntermediaryRepresentation.Values.ThisRead {
         walks_its_own = true
     }
     held_back.each(read_a_confined)
     return changes
+}
+
+func note_the_path(place: Compiler.Value?) {
+    fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
+    walked_path.append("{place.attribute.owner}.{place.attribute.name}")
+    note_the_path(place.object)
 }
 
 func read_a_confined(function: Model.FunctionModel) {
@@ -97,6 +105,11 @@ func read_an_unconfined(function: Model.FunctionModel) {
     }
     var built = built_by_key[key]
     fallback built
+    var statements = walk.statements_in(built.body)
+    if statements.any(replaces_the_walked) {
+        changes = true
+        return
+    }
     var values = walk.values_in(built.body)
     var index = 0
     while index < values.count {
@@ -133,8 +146,7 @@ func may_be_the_walked(receiver: Compiler.Value?): Boolean {
 
 func replaces_the_walked(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    fallback walked_attribute
-    return statement.attribute.owner == walked_attribute.owner and statement.attribute.name == walked_attribute.name
+    return walked_path.contains("{statement.attribute.owner}.{statement.attribute.name}")
 }
 
 func changes_its_list(function: Model.FunctionModel): Boolean {

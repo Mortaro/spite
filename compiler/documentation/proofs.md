@@ -3514,7 +3514,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   change; written down, it would come after the last one. `numbers.each(grow)` in a singleton whose `grow` calls
   `note_growth(number)`, which appends to `numbers`, is such a loop. A singleton's function that is written down changes only
   what the singleton alone holds ([the rule before this one](#a-call-that-only-changes-a-singleton-waits-for-the-join)), so the walked
-  list is changed when a function it reaches calls, on the walked attribute itself, a function of the list that writes it. A
+  list is changed when a function it reaches writes an attribute on the way to the list (`cells = List<Cell>()` under `while index <
+  store.cells.count`), or calls, on the walked attribute itself, a function of the list that writes it. A
   journal that appends to another list of the same type keeps the bands. A call it makes on another singleton that
   may change more than its own is followed too, except into the library: there every call that writes a list of the walked type,
   and every call through a type or a function value, counts as a change.
