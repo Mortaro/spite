@@ -96,10 +96,19 @@ func may_be_left_out(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer
     if kind == 'keyword_false' {
         return kind_at(read, index - 1) == 'keyword_crash'
     }
+    if names_no_answer(read, index) or names_no_answer(read, index - 1) {
+        return true
+    }
     var is_a_mark = kind == 'comma' or kind == 'end_of_file'
     var is_a_parenthesis = kind == 'open_parenthesis' or kind == 'close_parenthesis'
     var is_a_brace = kind == 'open_brace' or kind == 'close_brace'
     return is_a_mark or is_a_parenthesis or is_a_brace
+}
+
+func names_no_answer(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
+    fallback kind_at(read, index) == 'colon' and kind_at(read, index - 1) == 'close_parenthesis'
+    fallback index + 1 < read.count
+    return read[index + 1].lexeme == "Nothing"
 }
 
 func kind_at(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): AbstractSyntaxTree.Tokens.Token.Kind? {

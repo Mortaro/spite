@@ -49,6 +49,11 @@ func is_a_piece_of_markup(function_name: String): Boolean {
     return function_name.starts_with("_live_") or function_name.starts_with("_jsx_")
 }
 
+func constructor_of(class_name: String): String {
+    var parts = class_name.split(".")
+    return parts[parts.count - 1]
+}
+
 func inside_of(problem: Diagnostics.Problem): String {
     fallback not problem.class_name.is_empty
     fallback problem.typed_line.is_empty
@@ -59,7 +64,8 @@ func inside_of(problem: Diagnostics.Problem): String {
         return " (in {problem.class_name})"
     }
     if is_a_piece_of_markup(problem.function_name) {
-        return " (in a live piece of {problem.class_name})"
+        var constructor = constructor_of(problem.class_name)
+        return " (in {problem.class_name}.{constructor})"
     }
     return " (in {problem.class_name}.{problem.function_name})"
 }
