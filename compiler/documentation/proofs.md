@@ -1190,13 +1190,13 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### Conditions decided while compiling
 
-- **Status**: partly built.
+- **Status**: built.
 - **Rule**: an `if` on a Build field, a codegen value, a type test, a walk's `attribute.class` or name test, a class
   test the value's type answers, or a compile-time question (and `not`, `and`, `or`, `==`, `!=` over them) keeps
   only its taken branch; only what survives is compiled
   ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Buys**: generic code compiles only the branch its class takes.
-- **Missing**: a codegen number compared with a literal folds only when one side is a call. `function_waits`,
+- **Missing**: nothing known. A number the compiler works out folds against another whatever either side is written as. `function_waits`,
   `function_writes_parameter` and `is_stateful` keep one branch since D4875 (see
   [An if on a late answer builds only the branch it keeps](#an-if-on-a-late-answer-builds-only-the-branch-it-keeps)). `x and $flag` and `x or $flag` fold whatever `x` is (in
   plain code a condition that folds is refused, D1746): one
@@ -1206,7 +1206,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Lives in**: the builder, `statements.spite` (`build_a_decided_if`), `operators.spite` (`condition_of`, `folded_logic`, `decided_comparison`), `questions.spite` (`reflection_question`): deciding a condition is choosing what to build, and
   the branch not taken is never built, so nothing is left for a proof to judge (D1110).
 - **Checked by**: tests/codegen_member_fold, tests/walked_class_fold, tests/private_walk, tests/codegen_short_circuit,
-  tests/codegen_kind_tests, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
+  tests/codegen_kind_tests, tests/a_worked_out_number_decides_its_branch, tests/codegen_class_test, tests/build_settings, tests/folded_helpers,
   tests/folded_functions, tests/folded_argument_count, tests/decided_and_false, tests/decided_and_false_after_a_call,
   tests/a_class_test_on_a_number and its `_local`, `_attribute`, `_parameter` and `_switch` siblings (a number,
   held in place with no header, answers a class test from its type: `type_tests.spite`, `class_test_in_place`).
