@@ -233,12 +233,11 @@ func judge_what_it_hands(arguments: List<Compiler.Value>) {
 }
 
 func is_plain(handed: Compiler.Value): Boolean {
-    var held: Compiler.Value? = handed
-    while held.class == HighIntermediaryRepresentation.Values.Conversion {
-        held = held.converted
+    if handed.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback handed.converted
+        return is_plain(handed.converted)
     }
-    fallback held
-    var of_type = held.value_type
+    var of_type = handed.value_type
     if of_type.kind == 'scalar' or of_type.kind == 'enumeration' or of_type.kind == 'nothing' {
         return true
     }
