@@ -1,8 +1,6 @@
 # ../../../documentation/proofs.md#no-other-thread-counts-a-class
 
-var no_program = Model.ProgramModel()
-var high = HighIntermediaryRepresentation.HighProgram(no_program)
-var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var bodies: ReadBodies
 var waiting = List<String>()
 var seen = Dictionary<String, Boolean>()
 var counted_classes = List<String>()
@@ -13,33 +11,15 @@ var called_on_this = Dictionary<String, Boolean>()
 var counts_the_taken_owners = false
 var reaches_every_class = false
 var runs_beside_the_program = false
-var makers = Dictionary<String, List<String>>()
 var plain_classes = Dictionary<String, Boolean>()
 var is_halting = false
-var current_key = ""
-var taken_as_values: List<String>
-var reach: HighIntermediaryRepresentation.FunctionValueReach
 
-func ThreadReach(
-    starting_high: HighIntermediaryRepresentation.HighProgram,
-    starting_taken: List<String>,
-    starting_reach: HighIntermediaryRepresentation.FunctionValueReach,
-) {
-    high = starting_high
-    taken_as_values = starting_taken
-    reach = starting_reach
-    var index = 0
-    while index < starting_high.built_functions.count {
-        var built = starting_high.built_functions[index]
-        var key = built.function.key()
-        built_by_key[key] = built
-        note_a_maker(built.function, key)
-        index = index + 1
-    }
+func ThreadReach(starting_bodies: ReadBodies) {
+    bodies = starting_bodies
 }
 
 func add_a_root(key: String) {
-    var built = built_by_key[key]
+    var built = bodies.built_by_key[key]
     if built {
         count_a_class(built.function.owner)
     }
@@ -64,81 +44,53 @@ func follow_every_root() {
 }
 
 func follow_a_function(key: String) {
-    var built = built_by_key[key]
+    var built = bodies.built_by_key[key]
     fallback built
-    var model = built.function
-    current_key = key
+    var owner = built.function.owner
     if called_on_this.contains(key) {
-        count_the_object_alone(model.owner)
+        count_the_object_alone(owner)
     } else {
-        count_a_class(model.owner)
+        count_a_class(owner)
     }
-    var index = 0
-    while index < model.parameters.count {
-        var parameter = model.parameters[index]
-        count_a_type(parameter.parameter_type)
-        index = index + 1
-    }
-    if model.answer {
-        count_a_type(model.answer)
-    }
-    read_a_block(built.body)
+    var steps = bodies.steps_of_function(built, key)
+    steps.each(take_a_step)
+    is_halting = false
 }
 
-func count_a_type(of_type: Model.Type) {
-    var kind = of_type.kind
-    if kind == 'object' {
-        count_a_class(of_type.name)
+func take_a_step(step: ReachStep) {
+    is_halting = step.is_halting
+    take(step)
+}
+
+func take(step: ReachStep) {
+    switch step.kind {
+        'counts': count_a_class(step.name)
+        'counts_alone': count_the_object_alone(step.name)
+        'counts_the_owners': count_the_owners_of_taken_functions()
+        'counts_every_class': reaches_every_class = true
+        'follows': waiting.append(step.name)
+        'called_on_this': called_on_this[step.name] = true
     }
-    if kind == 'union' {
-        count_the_members(of_type.name)
-    }
-    if kind == 'shape' {
-        count_the_fillers(of_type.name)
-    }
-    if kind == 'function' {
-        count_the_owners_of_taken_functions()
-    }
-    of_type.members.each(count_a_type)
-    var signature = of_type.signature_or_empty()
-    signature.parameters.each(count_a_type)
-    fallback signature.answer
-    count_a_type(signature.answer)
 }
 
 func count_a_class(class_key: String) {
     fallback not is_counted.contains(class_key)
     fallback is_halting or not plain_classes.contains(class_key)
-    var model = high.model.class_named(class_key)
+    var model = bodies.high.model.class_named(class_key)
     fallback model
     note_a_counted_class(class_key)
     if runs_beside_the_program {
         follow_what_the_class_runs(model)
     }
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if has_a_slot(attribute) {
-            count_a_type(attribute.attribute_type)
-        }
-        index = index + 1
-    }
-    var bound = model.bound_types.keys
-    var bound_index = 0
-    while bound_index < bound.count {
-        var name = bound[bound_index]
-        var bound_type = model.bound_types[name]
-        crash bound_type
-        count_a_type(bound_type)
-        bound_index = bound_index + 1
-    }
+    var steps = bodies.steps_of_class(model)
+    steps.each(take)
 }
 
 # ../../../documentation/proofs.md#a-band-counts-of-its-own-object-only-what-it-reads
 func count_the_object_alone(class_key: String) {
     fallback not is_counted_alone.contains(class_key)
     fallback is_halting or not plain_classes.contains(class_key)
-    fallback high.model.class_named(class_key)
+    fallback bodies.high.model.class_named(class_key)
     counted_alone.append(class_key)
     is_counted_alone[class_key] = true
 }
@@ -162,31 +114,19 @@ func every_counted_class(): List<String> {
     return every
 }
 
-func note_a_maker(function: Model.FunctionModel, key: String) {
-    fallback function.is_a_constructor()
-    var known = makers[function.owner]
-    if known {
-        known.append(key)
-        return
-    }
-    var made = List<String>()
-    made.append(key)
-    makers[function.owner] = made
-}
-
 # ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
 func follow_what_the_class_runs(model: Model.ClassModel) {
     waiting.append("{model.key}.drop")
     fallback model.is_singleton
     waiting.append("{model.key}._attribute_defaults")
-    var constructors = makers[model.key]
+    var constructors = bodies.makers[model.key]
     fallback constructors
     constructors.each(add_a_root)
 }
 
 # ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
 func add_the_fault_report() {
-    var keys = built_by_key.keys
+    var keys = bodies.built_by_key.keys
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -197,79 +137,15 @@ func add_the_fault_report() {
     }
 }
 
-# ../../../documentation/proofs.md#no-other-thread-counts-a-class
-func has_a_slot(attribute: Model.AttributeModel): Boolean {
-    var key = "{attribute.owner}.{attribute.name}"
-    return not high.absent_attributes.contains(key)
-}
-
-func count_the_members(union_key: String) {
-    var parts = union_key.split(".")
-    var simple = parts.remove_last()
-    crash simple.class == String
-    var owner_key = parts.join(".")
-    var owner = high.model.class_named(owner_key)
-    var found: Model.UnionModel? = null
-    if owner {
-        found = owner.union_named(simple)
-    }
-    if not found {
-        reaches_every_class = true
-        return
-    }
-    found.members.each(count_a_type)
-}
-
-func count_the_fillers(shape_key: String) {
-    var fillers = high.model.fillers_of(shape_key)
-    if fillers.is_empty and not holds_nothing(shape_key) {
-        reaches_every_class = true
-    }
-    fillers.each(count_a_type)
-}
-
-# ../../../documentation/proofs.md#a-type-nothing-fills-holds-nothing
-func holds_nothing(shape_key: String): Boolean {
-    crash high.context
-    fallback not high.context.plan.holds
-    fallback high.model.shape_keyed(shape_key)
-    return true
-}
-
 func count_the_owners_of_taken_functions() {
     fallback not counts_the_taken_owners
     counts_the_taken_owners = true
-    var index = 0
-    while index < taken_as_values.count {
-        var key = taken_as_values[index]
-        var parts = key.split(".")
-        var last = parts.count - 1
-        parts.remove_at(last)
-        var owner_key = parts.join(".")
-        count_a_class(owner_key)
-        index = index + 1
-    }
-}
-
-func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
-    fallback block
-    var was_halting = is_halting
-    if ends_the_program(block) {
-        is_halting = true
-    }
-    block.statements.each(read_a_statement)
-    is_halting = was_halting
-}
-
-func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    if block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop {
-        return not block.statements.last.then
-    }
-    return false
+    bodies.taken_owners.each(count_a_class)
 }
 
 func count_the_held(held_types: List<Model.Type>) {
-    held_types.each(count_a_type)
+    var steps = bodies.steps_of_types(held_types)
+    steps.each(take)
 }
 
 func add_the_counted(other: ThreadReach) {
@@ -278,198 +154,4 @@ func add_the_counted(other: ThreadReach) {
     if other.reaches_every_class {
         reaches_every_class = true
     }
-}
-
-func read_a_statement(statement: Compiler.Statement) {
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: read_a_declare(statement)
-        HighIntermediaryRepresentation.Statements.Assign: read_an_assign(statement)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_an_attribute_write(statement)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_a_shape_write(statement)
-        HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(statement)
-        HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
-        HighIntermediaryRepresentation.Statements.While: read_a_while(statement)
-        HighIntermediaryRepresentation.Statements.Return: read_a_return(statement)
-        HighIntermediaryRepresentation.Statements.Stop: read_a_stop(statement)
-        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
-    }
-}
-
-func read_a_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
-    count_a_type(declare.declared_type)
-    read_a_value(declare.value)
-}
-
-func read_an_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
-    read_a_value(assign.value)
-}
-
-func read_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
-    read_a_value(returned.value)
-}
-
-func read_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
-    count_a_type(written.attribute.attribute_type)
-    read_a_value(written.object)
-    read_a_value(written.value)
-}
-
-func read_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
-    count_the_fillers(written.shape.key)
-    var filling = high.model.setters_filling(written.shape.key, written.member)
-    filling.each(waiting.append)
-    read_a_value(written.object)
-    read_a_value(written.value)
-}
-
-func read_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
-    read_a_value(evaluated.value)
-    read_a_value(evaluated.waited)
-}
-
-# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
-    var link: HighIntermediaryRepresentation.Statements.If? = branch
-    while link {
-        var current = link
-        read_a_value(current.condition)
-        read_a_value(current.decided_condition)
-        read_a_block(current.then_branch)
-        link = current.else_if()
-        if not link {
-            read_a_block(current.else_branch)
-        }
-    }
-}
-
-func read_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
-    read_a_value(loop.condition)
-    read_a_block(loop.body)
-}
-
-func read_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
-    stop.shown.each(read_a_present)
-    read_a_value(stop.then)
-}
-
-func read_a_present(value: Compiler.Value) {
-    read_a_value(value)
-}
-
-func read_a_value(value: Compiler.Value?) {
-    fallback value
-    count_a_type(value.value_type)
-    switch value {
-        HighIntermediaryRepresentation.Values.AttributeRead: read_the_object(value.object)
-        HighIntermediaryRepresentation.Values.Call: read_a_call(value)
-        HighIntermediaryRepresentation.Values.MakeObject: read_a_making(value)
-        HighIntermediaryRepresentation.Values.MachineOperation: read_a_value_in_a_chain(value)
-        HighIntermediaryRepresentation.Values.Negation: read_a_value(value.negated)
-        HighIntermediaryRepresentation.Values.ForeignCall: read_a_foreign_call(value)
-        HighIntermediaryRepresentation.Values.Class.Membership: read_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.PresenceTest: read_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.Conversion: read_a_value(value.converted)
-        HighIntermediaryRepresentation.Values.Function.Value: read_a_value(value.receiver)
-        HighIntermediaryRepresentation.Values.Function.ValueCall: read_a_function_value_call(value)
-        HighIntermediaryRepresentation.Values.NumberRoom: read_both(value.made, value.number)
-        HighIntermediaryRepresentation.Values.ShapeCall: read_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.Class.OfValue: read_a_value(value.described)
-        HighIntermediaryRepresentation.Values.WholeNumber: return
-        HighIntermediaryRepresentation.Values.DecimalNumber: return
-        HighIntermediaryRepresentation.Values.TextConstant: return
-        HighIntermediaryRepresentation.Values.NullConstant: return
-        HighIntermediaryRepresentation.Values.LocalRead: return
-        HighIntermediaryRepresentation.Values.ThisRead: return
-        HighIntermediaryRepresentation.Values.Class.Object: return
-        HighIntermediaryRepresentation.Values.Function.Fact: return
-    }
-}
-
-# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
-func read_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
-    var links = [operation]
-    var lowest = operation
-    var next = read_a_value_left_link_of(lowest)
-    while next {
-        count_a_type(next.value_type)
-        links.append(next)
-        lowest = next
-        next = read_a_value_left_link_of(lowest)
-    }
-    read_a_value(lowest.left)
-    var index = links.count - 1
-    while index >= 0 {
-        var link = links[index]
-        crash link
-        read_a_value(link.right)
-        index = index - 1
-    }
-}
-
-func read_a_value_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
-}
-
-func read_both(first: Compiler.Value?, second: Compiler.Value?) {
-    read_a_value(first)
-    read_a_value(second)
-}
-
-# ../../../documentation/proofs.md#a-band-counts-of-its-own-object-only-what-it-reads
-func read_the_object(object: Compiler.Value?) {
-    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        count_the_object_alone(object.value_type.name)
-        return
-    }
-    read_a_value(object)
-}
-
-func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var key = call.function.key()
-    waiting.append(key)
-    if call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
-        called_on_this[key] = true
-    }
-    read_the_object(call.receiver)
-    call.arguments.each(read_a_present)
-}
-
-func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
-    var class_key = made.value_type.name
-    waiting.append("{class_key}._attribute_defaults")
-    if made.constructor {
-        var key = made.constructor.key()
-        waiting.append(key)
-    }
-    made.arguments.each(read_a_present)
-}
-
-func read_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
-    read_a_value(call.library)
-    call.arguments.each(read_a_present)
-}
-
-# ../../../documentation/proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it
-func read_a_function_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
-    crash call.called
-    var reached = reach.reached_by(call.called, current_key)
-    reached.each(waiting.append)
-    read_a_value(call.called)
-    call.arguments.each(read_a_present)
-}
-
-func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    var fillers = high.model.fillers_of(call.shape.key)
-    if fillers.is_empty and not holds_nothing(call.shape.key) {
-        reaches_every_class = true
-    }
-    var filling = high.model.functions_filling(call.shape.key, call.member.name)
-    filling.each(waiting.append)
-    fillers.each(count_a_type)
-    read_a_value(call.receiver)
-    call.arguments.each(read_a_present)
 }

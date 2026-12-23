@@ -3669,6 +3669,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `ForeignCallback` hands to C is such code too, with what
   [a callback counts](#a-callback-counts-only-the-classes-it-reaches). Started work counts more than what it calls:
   [below](#a-helper-thread-counts-beside-started-work-only).
+  Every band asks the question for itself, with its own classes left out, so a body is read once into the steps it
+  gives (a class it counts, a function it follows) and every band walks those steps (`ReadBodies`).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
