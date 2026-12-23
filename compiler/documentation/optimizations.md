@@ -4194,6 +4194,12 @@ text `Machine.in_a_text` builds from `name` across a wait reaches `DynamicLibrar
 writes the export's own `name`, so the machine was held in place and tests/state_machine_keeps_written_order
 printed false.
 
+The branch of a failed `crash` is left out, in the function and in what it calls: it shows the values around it and
+ends the program, so nothing it writes is there for the frame to lose (`If.only_reports_a_crash`). Counted, the text
+it makes of a `counted = bytes.filled_bytes` read before the wait was a write to a `Buffer`, and
+`crash peer.write_line("got {counted} bytes")` in a server started from a frame loop held the frame its client
+needed, for ever (tests/tls_exchange, tests/frame_starts_past_a_crash).
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the

@@ -1,0 +1,23 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var porter = Porter()
+var frames = 0
+
+# ../../../compiler/documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func FrameStartsPastACrash() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not host.done or not porter.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            host.visitor.visit()
+            porter.serve()
+            porter.visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("a crash that shows a value read before the wait let the visitor start: {host.heard}")
+    console.print("a function with a crash, handed such a value, let the visitor start: {porter.heard}")
+}
