@@ -30,6 +30,23 @@ func tree_of_a_copy(context: Context, site: CheckSite): AbstractSyntaxTree.Shape
     return tree_of_known_code(context)
 }
 
+# ../../../../documentation/markup.md#a-fix-of-a-statement-reaches-a-tag
+func function_as_written(
+    context: Context,
+    built: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    crash context.current_function.declaration
+    var declaration = context.current_function.declaration
+    if fixes_the_built_tree(context) {
+        return declaration
+    }
+    var written = writer.tree_as_written(built)
+    crash written
+    var counterpart = writer.counterpart_in(written, declaration)
+    crash counterpart.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return counterpart
+}
+
 func is_written_for_the_class(function: Model.FunctionModel): Boolean {
     fallback function.declaration
     var written = Symbols.WrittenMembers()
