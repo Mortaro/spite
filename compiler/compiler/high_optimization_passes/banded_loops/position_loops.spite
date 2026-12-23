@@ -287,11 +287,14 @@ func banded_loop(
     }
     var asks_at_most_the_item = stands_alone and keeps_its_slots and writes_only_the_item and not asks_the_count
     exact_weights.is_rough = false
+    exact_weights.may_skip = false
     var exact_weight = exact_weights.weight_of_block(middle)
     var is_a_guess = exact_weights.is_rough
     var counted_weight = weight
     if not is_a_guess {
         counted_weight = exact_weight
+    } else if exact_weights.may_skip and weight > weights.lightest_banded {
+        counted_weight = weights.lightest_banded
     }
     var is_a_light_guess = is_in_rounds and exact_weight < weights.lightest_banded
     var pays_by_the_item = asks_at_most_the_item and (is_a_light_guess or not is_a_guess)

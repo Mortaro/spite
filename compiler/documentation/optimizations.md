@@ -6875,7 +6875,8 @@ Eight sleeping thinkers would start their bands every frame for nothing. So a pa
 [its first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item), when it may skip 256 or more of
 its weight: work that stands after a statement that may return, one branch of an `if` that is that heavy while the other
 isn't, or the right side of an `and` or `or` (`note_a_choice` and `may_return` in `proofs/work_weights.spite`). A branch that
-stops the program doesn't count as a way out. A pass that always does its work keeps the plain count, so eight of them that are heavy
+stops the program doesn't count as a way out. Until an item is measured, such a pass counts as 256, the lightest that is
+worth bands: what it may skip is no reason to start them. A pass that always does its work keeps the plain count, so eight of them that are heavy
 start at once and no item runs alone first.
 
 **What a program can observe:** the time.
