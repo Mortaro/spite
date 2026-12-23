@@ -121,7 +121,9 @@ func told_only_when_made(statement: Compiler.Statement): Compiler.Statement? {
     var receiver = statement.value.receiver
     fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback receiver.object and receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    fallback is_made_at_first_use(receiver.attribute) and not made_here.contains(key_of(receiver.attribute))
+    fallback is_made_at_first_use(receiver.attribute)
+    var key = key_of(receiver.attribute)
+    fallback not made_here.contains(key)
     fallback statement.value.arguments.all(is_a_local_read)
     var telling = HighIntermediaryRepresentation.Statements.Block(statement.line)
     telling.statements.append(statement)
