@@ -34,16 +34,80 @@ func wait_on_the_types_in(of_type: Model.Type, visited: List<String>, waiting: L
     var held = program.class_named(of_type.name)
     fallback held
     fallback not held.is_singleton
-    var element = held.bound_types["$element_type"]
+    var types = types_held_in(held)
+    types.each(waiting.append)
+}
+
+func types_held_in(held: Model.ClassModel): List<Model.Type> {
+    var types = List<Model.Type>()
+    var element = list_element_of(held)
     if element {
-        waiting.append(element)
-        return
+        types.append(element)
+        return types
     }
-    var index = held.declared_attributes.count - 1
-    while index >= 0 {
+    var index = 0
+    while index < held.declared_attributes.count {
         var attribute = held.declared_attributes[index]
-        crash attribute
-        waiting.append(attribute.attribute_type)
-        index = index - 1
+        types.append(attribute.attribute_type)
+        index = index + 1
+    }
+    return types
+}
+
+func list_element_of(held: Model.ClassModel): Model.Type? {
+    var library_members = Symbols.LibraryMembers()
+    var buffer = held.attribute_named(library_members.buffer)
+    var length = held.attribute_named(library_members.length)
+    fallback buffer and length
+    return held.bound_types["$element_type"]
+}
+
+# ../../documentation/optimizations.md#which-classes-may-hold-a-started-call-is-found-once
+func classes_holding_work(): Dictionary<String, Boolean> {
+    var holders_of = Dictionary<String, List<String>>()
+    var waiting = List<String>()
+    var index = 0
+    while index < program.order.count {
+        var held = program.order[index]
+        if not held.is_singleton {
+            note_what_it_holds(held, holders_of, waiting)
+        }
+        index = index + 1
+    }
+    var holding = Dictionary<String, Boolean>()
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not holding.contains(key) {
+            holding[key] = true
+            var holders = holders_of[key]
+            if holders {
+                holders.each(waiting.append)
+            }
+        }
+    }
+    return holding
+}
+
+func note_what_it_holds(
+    held: Model.ClassModel,
+    holders_of: Dictionary<String, List<String>>,
+    waiting: List<String>,
+) {
+    var types = types_held_in(held)
+    var index = 0
+    while index < types.count {
+        var of_type = types[index]
+        if of_type.kind == 'handle' {
+            waiting.append(held.key)
+        } else if of_type.kind == 'object' {
+            var holders = holders_of[of_type.name]
+            if holders {
+                holders.append(held.key)
+            } else {
+                holders_of[of_type.name] = [held.key]
+            }
+        }
+        index = index + 1
     }
 }

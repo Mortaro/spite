@@ -1,48 +1,17 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
-var visiting = List<String>()
 
 func Settling(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
 }
 
+# ../../../documentation/optimizations.md#which-classes-may-hold-a-started-call-is-found-once
 func may_hold_work(of_type: Model.Type): Boolean {
     if of_type.kind == 'handle' {
         return true
     }
     fallback of_type.kind == 'object'
-    var model = lowering.state.layout.program.class_named(of_type.name)
-    fallback model
-    fallback not model.is_singleton and not visiting.contains(model.key)
-    visiting.append(model.key)
-    var holds = class_holds_work(model)
-    var last = visiting.count - 1
-    visiting.remove_at(last)
-    return holds
-}
-
-func class_holds_work(model: Model.ClassModel): Boolean {
-    var element = list_element_of(model)
-    if element {
-        return may_hold_work(element)
-    }
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if may_hold_work(attribute.attribute_type) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func list_element_of(model: Model.ClassModel): Model.Type? {
-    var library_members = Symbols.LibraryMembers()
-    var buffer = model.attribute_named(library_members.buffer)
-    var length = model.attribute_named(library_members.length)
-    fallback buffer and length
-    return model.bound_types["$element_type"]
+    return lowering.state.program.classes_holding_work.contains(of_type.name)
 }
 
 func wait_until_settled(register: Integer, of_type: Model.Type) {
@@ -104,7 +73,8 @@ func write_the_check(object: Integer, of_type: Model.Type) {
     }
     var model = lowering.state.layout.program.class_named(of_type.name)
     crash model
-    var element = list_element_of(model)
+    var held_work = HighIntermediaryRepresentation.HeldWork(lowering.state.layout.program)
+    var element = held_work.list_element_of(model)
     if element {
         check_the_items(object, model, element, zero, one)
     } else {

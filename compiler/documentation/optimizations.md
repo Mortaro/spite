@@ -4458,6 +4458,14 @@ waits in its read, and `Client.dial` itself runs plainly. Waiting in place is se
 not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
 
+## Which classes may hold a started call is found once
+
+Before a function that may pause lets an object go, the calls that the object still holds must have ended
+(`Settling.wait_until_settled`). Most classes can't hold one, and for those nothing is written. Which can is found
+once, before the lowering (`HeldWork.classes_holding_work`): it starts at the classes with an attribute or item
+that is a started call and goes up to everything that holds them, so each class and each attribute is looked at
+once, however the classes hold each other. A singleton is never let go, so it isn't followed.
+
 ## A started call outside a frame loop waits in place
 
 mortaro/spite#1319. A started call is one statement in a function, and that function may be called before the frame
