@@ -1,0 +1,44 @@
+var console = Console()
+var program = Program()
+var writer = Writer()
+
+var _given_first = 700
+
+# ../../../compiler/documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+func ATextAnAttributeKeepsIsReadInPlace() {
+    var written = program.environment("SPITE_NO_SUCH_SETTING")
+    var given = _given_first
+    if written.class == String {
+        given = written.length
+    }
+    writer.write(given)
+    writer.write(given * 3)
+    console.print(writer.total)
+    var lines = _low_ir().split("\n")
+    var stops = lines.filter(_stops_past_the_end)
+    console.print("bounds tests on the alphabet:", stops.count)
+    var reads = lines.filter(_reads_the_attribute)
+    console.print("reads of the attribute:", reads.count)
+}
+
+func _stops_past_the_end(line: String): Boolean {
+    return line.contains(" String.byte_at$cold") and line.contains("writer.spite")
+}
+
+func _reads_the_attribute(line: String): Boolean {
+    return line.contains(", in ATextAnAttributeKeepsIsReadInPlace.Writer._alphabet")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

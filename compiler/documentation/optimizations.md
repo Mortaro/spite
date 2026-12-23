@@ -2036,7 +2036,12 @@ and makes the default where the attribute is read, when that cannot be told apar
 
 - a number, a `Boolean` or an enum: the read is the default itself, a constant when the default is one literal,
   or a call that computes it;
-- a text: the read builds the text, unless it is read inside a loop;
+- a text whose default is one literal that is [made once in the program's
+  data](#a-text-literal-is-made-once-in-the-programs-data): the read is the literal's address, inside a loop and in a
+  singleton too, and its length is a number known while compiling (`known_headers`). So with a private `_alphabet` of 64
+  letters, `_alphabet.byte_at(place)` after `var place = value.bits_and(_lowest_six)` tests nothing
+  (tests/a_text_an_attribute_keeps_is_read_in_place);
+- any other text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
   that way, and none of those reads is inside a loop.
