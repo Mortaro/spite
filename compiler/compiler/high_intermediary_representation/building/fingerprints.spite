@@ -53,13 +53,7 @@ func text_of_a_function(class_key: String, function_name: String): String {
 # ../../../../documentation/reflection.md#the-spite-classes
 func name_with_outer_classes_of(described: String): String {
     var is_optional = described.ends_with("?")
-    var base = described
-    if is_optional {
-        var described_length = described.length
-        var sliced_base = described.slice(0, described_length - 1)
-        crash sliced_base.class == String
-        base = sliced_base
-    }
+    var base = described_names.without_its_question_mark(described)
     var model = state.context.program.class_named(base)
     var folder_map = state.context.resolver.state.symbols.map
     var shown = folder_map.written_name_of(base)
@@ -109,13 +103,7 @@ func add_a_reflected_class(found: List<Fingerprinted>, known: String) {
 }
 
 func place_of(described: String): Model.ClassModel? {
-    var base = described
-    if base.ends_with("?") {
-        var base_length = base.length
-        var sliced_base = base.slice(0, base_length - 1)
-        crash sliced_base.class == String
-        base = sliced_base
-    }
+    var base = described_names.without_its_question_mark(described)
     var model = state.context.program.class_named(base)
     if model {
         return model

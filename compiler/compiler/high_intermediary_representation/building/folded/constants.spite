@@ -416,7 +416,7 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     }
     var is_asked = name == library_members.written(library_members.declaration_get_name) or name == library_members.written(library_members.class_name_with_outer_classes) or name == library_members.written(library_members.class_nested_classes)
     var lists_members = name == "functions" or name == "attributes"
-    fallback is_asked or name == "outer_class" or name == "fingerprint" or lists_members
+    fallback is_asked or name == "outer_class" or name == "fingerprint" or name == "attributes_fingerprint" or lists_members
     var described = known_described(member.target)
     fallback described
     fallback described.kind == 'class'
@@ -651,6 +651,9 @@ func member_of_a_class(described: String, name: String): Model.KnownValue? {
     if name == "fingerprint" {
         return fingerprint_of(model.key)
     }
+    if name == "attributes_fingerprint" {
+        return attributes_fingerprint_of(model.key)
+    }
     if name == "outer_class" {
         return outer_class_of(model.key)
     }
@@ -673,6 +676,13 @@ func fingerprint_of(described: String): Model.KnownValue {
     var fingerprint = reflection.fingerprints.of_a_class(described)
     context.fingerprints_asked = true
     return Model.KnownValue('number', "Long", fingerprint, true)
+}
+
+# ../../../../../documentation/reflection.md#a-second-number-changes-with-the-attributes
+func attributes_fingerprint_of(described: String): Model.KnownValue {
+    var reflection = Reflection(context, values)
+    var number = reflection.attributes_fingerprints.of_a_class(described)
+    return Model.KnownValue('number', "Long", number, true)
 }
 
 func outer_class_of(described: String): Model.KnownValue? {

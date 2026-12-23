@@ -9,6 +9,7 @@ var declarations = Declarations(state)
 var member_lists = MemberLists(state)
 var wrappers = Wrappers(state)
 var fingerprints = Fingerprints(state)
+var attributes_fingerprints = AttributesFingerprints(state)
 
 func Fills(starting_state: ReflectionState) {
     state = starting_state
@@ -20,6 +21,7 @@ func Fills(starting_state: ReflectionState) {
     member_lists = MemberLists(starting_state)
     wrappers = Wrappers(starting_state)
     fingerprints = Fingerprints(starting_state)
+    attributes_fingerprints = AttributesFingerprints(starting_state)
 }
 
 func fill(known: String): HighIntermediaryRepresentation.HighFunction {
@@ -92,6 +94,11 @@ func fill_of_a_class(described: String): HighIntermediaryRepresentation.HighFunc
     writing.give_text("name", simple)
     var fingerprint = fingerprints.of_text(full_name)
     state.given["fingerprint"] = writing.long_number(fingerprint)
+    var attributes_fingerprint: Long = 0
+    if feature_flags.has_feature("t") {
+        attributes_fingerprint = attributes_fingerprints.of_a_class(described)
+    }
+    state.given["attributes_fingerprint"] = writing.long_number(attributes_fingerprint)
     if model {
         fill_from_the_model(class_model, model)
         add_the_outer_class(base)

@@ -1746,7 +1746,11 @@ parameter (numbers, text, enum values) in a public attribute of its own, one lin
 setter of the class's own (`Vector3<Float>` in a list, `Color`): it is made through that constructor with the values
 read; any other such class is refused ([json.md](https://github.com/mortaro/spite/blob/master/documentation/json.md#values-that-cross-between-programs)).
 A socket's or a file's bytes are a `Buffer` already, read the same way; single numbers at positions are the `Buffer`'s
-own reads. Splitting a stream into messages and checking both ends' classes match are the protocol's job. Attributes
+own reads. Splitting a stream into messages is the protocol's job, and so is checking that both ends' classes match: send
+`Message.attributes_fingerprint` first and compare. It is a `Long` known while compiling that changes when a public attribute is
+added, removed, renamed, moved or gets another type, or when a class, enum, union or `type` inside does, at any depth; not for
+functions, defaults, private attributes, a rename of the class itself, another build, system or compiler version; also readable
+from a `Class` held in a value ([reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-second-number-changes-with-the-attributes)). Attributes
 named `_...` and singletons are left out of both. A function value anywhere in what they convert,
 a `type` for JSON and a `type` asking for a function for bytes, and a union for reading either or for bytes, is a
 compile error at the attribute, once for each, naming the line that converts (`owner.spite:7: 'Owner.pet' is the union Pet, ...`):

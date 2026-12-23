@@ -893,6 +893,80 @@ these values are pinned by tests:
 | `Spite.Integer` | -8347634910149188490 |
 | `Spite.String.length` | 7379787404842445233 |
 
+### A second number changes with the attributes
+
+`.fingerprint` says which class it is, and `.attributes_fingerprint` says what it holds. The first stays the same while the name does. The second changes as soon as
+what would be sent changes. So a client and a server, or a program and the file it saved last year, compare one number to know that they mean the same thing:
+
+```gdscript title=what_a_message_holds/message.spite
+enum Kind {
+    'moved'
+    'said'
+}
+
+var kind: Kind = 'moved'
+var text = ""
+var parts = List<Part>()
+```
+```gdscript title=what_a_message_holds/part.spite
+var weight = 0
+```
+```gdscript title=what_a_message_holds/what_a_message_holds.spite entry
+var console = Console()
+
+var _theirs: Long = 665937136874973449
+
+func WhatAMessageHolds() {
+    var ours = Message.attributes_fingerprint
+    console.print("a message is", ours)
+    if _theirs != ours {
+        console.print("the other end was built before a message had parts")
+    }
+}
+```
+```output
+a message is 5879690444731459669
+the other end was built before a message had parts
+```
+
+| It changes | It stays the same |
+|---|---|
+| when a public attribute is added, removed, renamed, moved or gets another type | for functions, defaults and private attributes, which aren't sent |
+| when an enum in it gets a value, loses one, or gives one another number or place | when the class itself is renamed. That is what `.fingerprint` is for |
+| when a class, a union or a `type` in it changes, however deep | in another build, on another system, and with another version of the compiler |
+
+- It is a `Long`, worked out while compiling, so reading it costs nothing while running. You can read it from a `Class` that is only known while running too, as
+  `kind.attributes_fingerprint`.
+- An attribute that is part of the number counts as read, so the compiler doesn't remove it for being unused.
+- Put the classes that both ends use into a folder that both [load](packages.md). A class in the program's own folder has the program's name in its full name, and
+  the classes inside a class are part of the number by their full names.
+
+#### How an attributes fingerprint is worked out
+
+The number is the same hash as [that of a fingerprint](#how-a-fingerprint-is-worked-out). Only the text is another one:
+
+1. First what the class itself holds, in `{` and `}`: each public attribute as `name:type`, in the order of the class, with a `,` between two of them. An attribute that
+   holds a singleton isn't sent, so it isn't in it.
+2. Then each class, enum, union and `type` found inside, once, in the order of their full names: the full name and right after it what it holds. An enum holds its
+   values as `value=number`, a union the full names of its members, and a `type` its attributes.
+
+A type is written as its `.name_with_outer_classes`, with a `?` where it may be `null`. A list or a dictionary has no text of its own, only what is in it. A number, a
+`String`, a `Buffer`, a `Json` and a `Class` have none either. For the `Message` above the text is these three lines,
+put together without a break between them:
+
+```
+{kind:WhatAMessageHolds.Message.Kind,text:Spite.String,parts:Spite.List<WhatAMessageHolds.Part>}
+WhatAMessageHolds.Message.Kind{moved=0,said=1}
+WhatAMessageHolds.Part{weight:Spite.Integer}
+```
+
+The text and the hash never change between compiler versions. Tests hold the numbers of these texts:
+
+| Text | Number |
+|---|---|
+| `{}` (a class without public attributes) | 645223143103797797 |
+| `{id:Spite.Integer,name:Spite.String}` | 3406825759740017014 |
+
 ### Whether a class satisfies a type
 
 `kind.satisfies_type(Named)` answers whether the class can stand in for a type: whether a value of it fits where
