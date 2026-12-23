@@ -1129,7 +1129,7 @@ func note_the_declared_value(
     var owner_key = known.attribute_owner_named_by(index.index)
     fallback owner_key == listed_of
     var name = known.attribute_name_named_by(index.index)
-    note_the_value_of(index, owner_key, name, instance)
+    note_the_value_of(index, owner_key, name, instance, true)
 }
 
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
@@ -1140,7 +1140,7 @@ func note_the_named_value(
 ) {
     var name = values.key_name_of(index.index)
     fallback name.class == String and not name.starts_with("_")
-    note_the_value_of(index, listed_of, name, instance)
+    note_the_value_of(index, listed_of, name, instance, false)
 }
 
 func note_the_value_of(
@@ -1148,13 +1148,16 @@ func note_the_value_of(
     owner_key: String,
     name: String,
     instance: Compiler.Value?,
+    is_of_a_walk: Boolean,
 ) {
     fallback instance
     var model = context.program.class_named(owner_key)
     fallback model
     var attribute = model.attribute_named(name)
     fallback attribute and attribute.attribute_type.kind != 'function'
-    context.declared_value = HighIntermediaryRepresentation.Values.AttributeRead(instance, attribute)
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(instance, attribute)
+    read.is_of_a_walk = is_of_a_walk
+    context.declared_value = read
     context.declared_value_path = path_of_an_index(index)
 }
 
