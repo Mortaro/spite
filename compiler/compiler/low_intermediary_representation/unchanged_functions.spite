@@ -2,9 +2,18 @@
 
 var low = LoweredProgram()
 var writes_the_waiting = false
+var holds_pointers = Dictionary<Integer, Boolean>()
 
 func UnchangedFunctions(starting_low: LoweredProgram) {
     low = starting_low
+    var index = 0
+    while index < low.pointer_labels.count {
+        var label = low.pointer_labels[index]
+        if low.pointer_target_labels[index] != label {
+            holds_pointers[label] = true
+        }
+        index = index + 1
+    }
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -27,6 +36,7 @@ func note_a_digest(function: LowFunction) {
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func digest_of(function: LowFunction): String {
     var printer = Printers.LowIntermediaryRepresentation.Printer(function)
+    printer.hides_data_labels = true
     var text = printer.text()
     var decimals = List<String>()
     var index = 0
@@ -79,11 +89,26 @@ func note_the_labels(instruction: Compiler.Instruction, labels: List<Integer>) {
     }
 }
 
+# ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func add_the_data(digest: Model.Digest, label: Integer) {
     fallback label >= 0 and label < low.data.count
+    var said = data_said(label)
+    digest.add_text(said)
     var bytes = low.data[label]
     var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
+}
+
+# ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func data_said(label: Integer): String {
+    var name = low.state_names[label]
+    if name.class == String and not name.is_empty {
+        return "state {name}"
+    }
+    if low.constant_labels.contains(label) and not holds_pointers.contains(label) {
+        return "constant"
+    }
+    return "data {label}"
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
