@@ -6393,7 +6393,9 @@ state in the call's own outgoing room (the timer at `[rsp+40h]`, its due time at
 system makes no timer; Linux answers them with `nanosleep`, started again after a signal interrupts
 it, and a futex word, so a prompt wakes a sleeping Linux program too. The sleep keeps its deadline on the clock
 (`clock_ticks`), so a wait the system ends early or a prompt in the middle never shortens it, and the time left is
-rounded up to the next millisecond.
+rounded up to the next millisecond. Every moment the scheduler keeps, the start of a sleep, its deadline and now, is
+counted in microseconds (`_scheduler_ticks`): counted in whole milliseconds, a sleep begun late in one ended up to a
+millisecond early whenever another function's sleep woke the scheduler first.
 
 **What a program can observe:** on Linux a line typed at the prompt runs while the program sleeps, as on Windows,
 instead of after the sleep; a sleep the prompt can wake and the scheduler's rest are never shorter than asked on

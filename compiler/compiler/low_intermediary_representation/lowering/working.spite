@@ -609,13 +609,25 @@ func finish_the_frame(frame: Integer, step_key: String, step_address: Integer, a
 func waiting_sleep(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var lowering_calls = Calls(lowering.state)
     var milliseconds = lowering_calls.sleep_milliseconds(call)
+    var microseconds = lowering.new_register()
+    var in_a_millisecond = lowering.constant(1000)
+    var scaled = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        microseconds,
+        'multiply',
+        milliseconds,
+        in_a_millisecond,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(scaled)
     var now = ticks()
     var deadline = lowering.new_register()
     var added = LowIntermediaryRepresentation.Instructions.Arithmetic(
         deadline,
         'add',
         now,
-        milliseconds,
+        microseconds,
         'bits_64',
         true,
         false,

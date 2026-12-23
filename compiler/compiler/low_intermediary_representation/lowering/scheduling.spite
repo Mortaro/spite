@@ -7,6 +7,10 @@ var poll_text = "spite: the program stopped polling a Concurrent that nothing st
 var timer_text = "spite: the program stopped: the system's timer could not be waited for\n"
 var frequency_text = "spite: the program stopped: the system's performance counter has no frequency (QueryPerformanceFrequency failed)\n"
 
+var _in_a_millisecond = 1000
+var _up_to_a_millisecond = 999
+var _in_a_second = 1000000
+
 func Scheduling(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
     machine = MachineWriting(starting_lowering)
@@ -452,7 +456,10 @@ func write_pause() {
     var now = machine.called("_scheduler_ticks", nothing)
     var is_later = machine.compared('greater', nearest, now)
     var is_due = machine.opened_when(is_later)
-    var waiting = machine.difference_of(nearest, now)
+    var microseconds = machine.difference_of(nearest, now)
+    var rounded_up = machine.plus_number(microseconds, _up_to_a_millisecond)
+    var thousand = machine.constant_of(_in_a_millisecond)
+    var waiting = machine.quotient_of(rounded_up, thousand)
     call_with("_scheduler_rest", waiting)
     machine.closed(is_due)
     machine.answered_nothing()
@@ -490,7 +497,9 @@ func write_sleep() {
     machine.begin("_scheduler_sleep", 1)
     var nothing = machine.none_listed()
     var started = machine.called("_scheduler_ticks", nothing)
-    var deadline = machine.sum_of(started, 0)
+    var thousand = machine.constant_of(_in_a_millisecond)
+    var microseconds = machine.product_of(0, thousand)
+    var deadline = machine.sum_of(started, microseconds)
     var first_moment = machine.called("_scheduler_ticks", nothing)
     var moment = machine.kept(first_moment)
     var top = machine.loop_top()
@@ -535,14 +544,14 @@ func write_ticks() {
     machine.closed(has_one)
     machine.system_primitive("clock_ticks", asking)
     var counted = machine.loaded(reading, 0)
-    var thousand = machine.constant_of(1000)
+    var million = machine.constant_of(_in_a_second)
     var seconds = machine.quotient_of(counted, per_second)
-    var whole = machine.product_of(seconds, thousand)
+    var whole = machine.product_of(seconds, million)
     var rest = machine.remainder_of(counted, per_second)
-    var scaled = machine.product_of(rest, thousand)
+    var scaled = machine.product_of(rest, million)
     var part = machine.quotient_of(scaled, per_second)
-    var milliseconds = machine.sum_of(whole, part)
-    machine.answered(milliseconds)
+    var microseconds = machine.sum_of(whole, part)
+    machine.answered(microseconds)
     machine.finish()
 }
 
