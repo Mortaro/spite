@@ -80,7 +80,10 @@ among its members, and a `type`, stay one word.
   cannot be missed. A place in memory asks `may_point` instead. An attribute and a list item hold both words (below),
   and so does a dictionary value, which the library keeps in a list. Any other place, such as a value handed to a
   `type`, holds one word, so `TwoWordValues.for_a_place` makes the number its small object there, and a read from
-  there is a pointer.
+  there is a pointer. A union that is null becomes the object that shows as `null` where the `type` takes no null, as any
+  other missing value does.
+- The object of a call through a `type` keeps both words: the call asks `class_of` for the filler, so comparing two
+  numbers held in a union makes no object (`Conversions.lowered_receiver`).
 - A development build stops a release whose object holds no count, which is what a number taken for a pointer would
   be ([development builds](development_builds.md#a-number-is-never-counted)).
 

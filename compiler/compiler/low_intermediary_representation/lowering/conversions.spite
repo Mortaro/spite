@@ -37,8 +37,7 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
             return into_a_union_of_two_words(converted, boxed)
         }
         if converted.holds_a_class {
-            var two_words = TwoWordValues(state)
-            return two_words.boxed_for_a_place(converted, boxed)
+            return two_words_into_a_shape(converted, boxed, conversion.value_type)
         }
         if conversion.value_type.is_nullable and boxed.is_nullable {
             return boxed_into_a_maybe(converted, boxed)
@@ -125,6 +124,9 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
         if from_type.is_nullable or converted.presence >= 0 {
             stop_if_missing(converted, conversion.shown)
         }
+        if converted.holds_a_class and conversion.value_type.kind == 'shape' {
+            return two_words_into_a_shape(converted, from_type, conversion.value_type)
+        }
         return carried(converted)
     }
     if conversion.kind == 'narrow' and conversion.answers_null_when_it_does_not_fit and conversion.is_proven_to_fit {
@@ -142,6 +144,29 @@ func lower_conversion(conversion: HighIntermediaryRepresentation.Values.Conversi
         stop_if_a_back_reference_is_gone(conversion.converted, converted)
     }
     return carried(converted)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func two_words_into_a_shape(converted: Lowered, boxed: Model.Type, wanted: Model.Type): Lowered {
+    var two_words = TwoWordValues(state)
+    var placed = two_words.boxed_for_a_place(converted, boxed)
+    if boxed.is_nullable and not wanted.is_nullable {
+        return maybe_boxed(placed, boxed)
+    }
+    return placed
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func lowered_receiver(receiver: Compiler.Value?): Lowered {
+    var lowering = FunctionLowering(state)
+    if receiver.class == HighIntermediaryRepresentation.Values.Conversion and receiver.kind == 'proven' {
+        crash receiver.converted
+        var held_type = receiver.converted.value_type
+        if lowering.carries_its_class(held_type) and not held_type.is_nullable {
+            return lowering.lower_value(receiver.converted)
+        }
+    }
+    return lowering.lower_value(receiver)
 }
 
 # ../../../documentation/proofs.md#a-back-reference-read-holds-its-object
@@ -478,7 +503,7 @@ func lower_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Lo
     var outer = state.pending_releases
     state.pending_releases = List<Integer>()
     var filled = filled_members(call)
-    var receiver = lowering.lower_value(call.receiver)
+    var receiver = lowered_receiver(call.receiver)
     crash call.receiver
     calls.passed_on(receiver, call.receiver, filled)
     var arguments = List<Integer>()
