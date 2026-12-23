@@ -333,7 +333,7 @@ Some questions that are useful in a walk:
 | `attribute.class.satisfies_type(Number)` | whether the attribute is a number |
 | `part.has_function("update")` | whether the class has that function |
 | `function.is_resumable` | whether the function may wait, for a file or for the network |
-| `argument.is_mutated` | whether the function changes what it is given, itself or in what it calls |
+| `argument.is_mutated` | whether the function changes what it is given, itself, in what it calls or through a function value (`from.each(into.append)` changes `into`) |
 | `function.reads`, `function.writes` | the attributes it reads and writes |
 | `function.calls`, `function.called_by` | who calls whom |
 

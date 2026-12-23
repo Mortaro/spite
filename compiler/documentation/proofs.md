@@ -1612,13 +1612,16 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   nothing; reassigning, copying plain values out and writing a singleton are not; a call through a function-value
   parameter writes what it hands on only where the function a caller hands in writes that parameter
   (`written_through_values`, resolved at each call that hands a known function, and counted as written when asked
-  without a call); where it cannot tell, true
+  without a call); a function taken from an object (`from.each(into.append)`, `var add = into.append`) stands for
+  that object when it changes it, so calling it, or handing it to a function that calls it, writes `into`; where it
+  cannot tell, true
   ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure)).
 - **Buys**: generic code skips a copy a callee never writes.
 - **Falls back**: true for an unknown function value, a member template or a function with a `Spite.*` parameter.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
-- **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds;
-  conformance/parameter_write_question, conformance/snapshot_argument_writes.
+- **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds,
+  tests/an_argument_changed_through_a_function_value_is_mutated; conformance/parameter_write_question,
+  conformance/snapshot_argument_writes, conformance/a_cast_to_boolean_that_hands_on_a_change.
 
 ### Whether a class keeps state
 
