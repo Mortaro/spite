@@ -3486,7 +3486,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   change, by any path (an attribute, a local, a parameter, a list's item, an object holding it, or a function of the
   singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
   it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
-  such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
+  such a call changes, and the arguments need no count. The other way round, such a call made after the join would find
+  every pass finished: when it reads, through what it calls, an attribute or a list of a class the passes write, the
+  loop runs in order. A text never changes and a singleton of the library reaches no object of the program, so a
+  `fallback` costs no loop its bands. A band chunk's calls are replayed in the order of the list's
   positions after the join, so the singleton sees the calls in the order running in order makes them. A `fallback` is such a call as
   well, on the fallback ring. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
@@ -3500,11 +3503,12 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
-  `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
+  `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,
+  `owned/deferred_reads.spite`,
   `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
-  tests/band_deferred_singleton_read_back_runs_in_order.
+  tests/band_deferred_singleton_read_back_runs_in_order, tests/a_held_back_call_reads_what_earlier_passes_left.
 
 ### A call that changes the walked list does not wait for the join
 

@@ -48,7 +48,12 @@ func studies_confined(function: Model.FunctionModel, checking: List<String>): Bo
         seed(proof, model, attribute)
         index = index + 1
     }
-    return proof.proves_a_deferral(function)
+    var confined = proof.proves_a_deferral(function)
+    if confined {
+        var reading = DeferredReads(high, built_by_key)
+        high.deferred_reads[key] = reading.places_of(function, proof)
+    }
+    return confined
 }
 
 func seed(proof: Writes, model: Model.ClassModel, attribute: Model.AttributeModel) {
