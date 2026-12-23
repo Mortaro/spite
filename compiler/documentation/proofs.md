@@ -401,6 +401,7 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` some reached code subscribes to holds function values, which reach
   anything), conformance/a_getter_wrapper_that_changes_a_list_undoes_its_proof (a wrapped getter makes its wrapper's
   singleton).
+
 ### An item that may have moved is proven again
 
 - **Status**: built (mortaro/spite#1203, D5361).
