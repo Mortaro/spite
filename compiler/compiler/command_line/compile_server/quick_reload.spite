@@ -1133,7 +1133,8 @@ func keeps_the_left_out_defaults(
     var asking = asking_finished - asking_started
     var asking_milliseconds = asking.total('milliseconds')
     defaults_spent = "defaults asked again {asking_milliseconds} ms"
-    var differing = difference("which constructors leave defaults out", keys_before, high.trimmed_keys)
+    var keys_now = keys_the_running_code_makes_with(keys_before, high.trimmed_keys)
+    var differing = difference("which constructors leave defaults out", keys_before, keys_now)
     if not differing.is_empty {
         mismatch = "{differing}, so the code that makes their objects must be built again"
         return false
@@ -1160,6 +1161,21 @@ func keeps_the_left_out_defaults(
     }
     lower_the_defaults_read_again(changed)
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out
+func keys_the_running_code_makes_with(keys_before: List<String>, keys_now: List<String>): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < keys_now.count {
+        var key = keys_now[index]
+        crash key.class == String
+        if keys_before.contains(key) or runs_in_the_program(key) {
+            found.append(key)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 # ../../../documentation/hot_reload.md#a-reload-makes-a-default-it-reads-again
@@ -1344,7 +1360,10 @@ func keeps_the_program_facts(
     studies_spent = "what calls write {assigning_milliseconds} ms, which functions wait {waiting_milliseconds} ms, {waits_study}"
     var differing = waits_differ(old_waits, waits)
     if differing.is_empty {
-        differing = studied.grown(taken_before, added_attribute_names)
+        differing = studied.first_started(waits, taken_before)
+    }
+    if differing.is_empty {
+        differing = studied.grown(added_attribute_names, kept_cycles)
     }
     if not differing.is_empty {
         mismatch = "{reached} calls, reads, writes or makes other things than before, and {differing}"

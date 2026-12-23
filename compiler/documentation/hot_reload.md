@@ -482,8 +482,11 @@ The server answers a reload itself (`CommandLine.CompileServer.QuickReload`) whe
   (`Printers.HighIntermediaryRepresentation.Printer.masks_constants`), or, when it calls, reads, writes or makes other
   things, the whole-program studies run again on the kept program with the new functions and keep their answers
   (`QuickReload.keeps_the_program_facts`): the same functions wait, the same singletons are locked, shared, atomic or
-  steady, the same work is started, no function becomes a function value, and no rebuilt function may write an
-  attribute it could not write before (new attributes aside). The new answers then replace the kept ones. New code that
+  steady, the same work is started, and no rebuilt function may write an attribute it could not write before (new
+  attributes and those of a class the program never had aside, since no running code reads them). A function that
+  becomes a function value is asked the same: what a call of any function value may write stays as it was
+  (`StudiedWrites.first_newly_written`), and no started work reaches it (`StudiedWrites.first_started`), or the answer
+  is `full`. The new answers then replace the kept ones. New code that
   asks what a function does goes `full`. Code that makes a class the program never made does not: a build that swaps
   code never counts on a class not being made.
 
@@ -812,7 +815,9 @@ rule again over the kept program with the rebuilt functions in place (`QuickRelo
 a few milliseconds). The defaults each constructor runs instead (`<constructor>$defaults`) are lowered with every
 answer and swapped when their code changed. When a constructor now leaves out other defaults, it is lowered again
 too if it was rebuilt; when it was not, or when the set of constructors that leave defaults out changes (the code
-that makes their objects calls the other defaults), the answer is `full`.
+that makes their objects calls the other defaults), the answer is `full`. A constructor the running program never had
+does not count as a change: only the new code makes objects with it
+(`QuickReload.keys_the_running_code_makes_with`).
 
 ## A reload makes a default it reads again
 
