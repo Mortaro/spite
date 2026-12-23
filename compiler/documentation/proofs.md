@@ -255,7 +255,8 @@ long chain still reads each left side once, as below. The building itself reads 
   shrink what it reads, ...". A step reached through a function value an attribute holds names that attribute and where
   the program set it, when an assignment or a setter call in the built program set it to that function
   (`WhereFunctionValuesAreSet.place_set`): "'pause(...)', through 'on_pause' (set to 'Program.close_stream' at
-  program/program.spite:6) and 'Streams.close', may assign '_stream' again, ...".
+  program/program.spite:6) and 'Streams.close', may assign '_stream' again, ...". A function the compiler writes for
+  markup is never named, since nobody can look it up: the chain says "a live piece of 'Shelf'" once for all of them.
 - **Lives in**: the pass `proofs/narrowings_kept_across_calls` (its own folder), run on the high representation
   once every function is built. The builder records each narrowed read
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls

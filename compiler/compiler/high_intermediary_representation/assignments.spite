@@ -518,8 +518,8 @@ func steps_shown_past_the_drops(steps: List<String>): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step.starts_with("$") and not step_shown.is_empty {
-            shown.append(step_shown)
+        if not step.starts_with("$") {
+            add_a_step(shown, step_shown)
         }
         index = index + 1
     }
@@ -581,9 +581,7 @@ func chain_from(key: String, attribute_key: String, by_name: String): String {
     var index = 1
     while index < steps.count {
         var step_shown = step_shown_after(steps, index)
-        if not step_shown.is_empty {
-            shown.append(step_shown)
-        }
+        add_a_step(shown, step_shown)
         index = index + 1
     }
     return joined_with_and(shown)
@@ -1257,9 +1255,7 @@ func chain_to_a_writer(key: String, watched: String): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step_shown.is_empty {
-            shown.append(step_shown)
-        }
+        add_a_step(shown, step_shown)
         index = index + 1
     }
     return joined_with_and(shown)
@@ -1338,6 +1334,12 @@ func queue_the_targets(node: Integer, queue: List<Integer>, parents: List<Intege
     }
 }
 
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func add_a_step(shown: List<String>, step_shown: String) {
+    fallback not step_shown.is_empty and shown.last != step_shown
+    shown.append(step_shown)
+}
+
 func step_shown_in_a_chain(key: String): String {
     if key == "$drop" or key == "$every_drop" {
         return "a 'drop()' that may run"
@@ -1360,6 +1362,9 @@ func step_shown_in_a_chain(key: String): String {
         if owner_class {
             fallback not library.holds(owner_class.file.path)
             owner = owner_class.shown
+        }
+        if body.function.is_a_piece_of_markup {
+            return "a live piece of '{owner}'"
         }
         return "'{owner}.{written}'"
     }
@@ -1395,6 +1400,9 @@ func call_shown(key: String): String {
     }
     var body = bodies[key]
     if body {
+        if body.function.is_a_piece_of_markup {
+            return "a live piece"
+        }
         var written = body.function.written_name()
         return "'{written}(...)'"
     }
