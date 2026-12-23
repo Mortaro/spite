@@ -683,7 +683,8 @@ another, would nest one call per class (#611), so a reading waits instead: `read
 a `MentionReading` (its tokens, the next token, the files the current mention found) to `readings`, and
 `read_class` takes steps on the reading on top until the readings it added are done. A step reads the next file
 a mention found, merges those files once all are read, moves to the next token, or removes a finished reading, so
-classes are read and merged in the order nested calls took. Every step moves an index forward or empties the found
+classes are read and merged in the order nested calls took. A class whose files
+are all merged already, and haven't changed since, isn't merged again at its next mention (`symbols/merged_classes.spite`). Every step moves an index forward or empties the found
 files, and a reading is added only for a file not yet read, so the steps end without a cap.
 
 Only what a reading names is read (#694), unless `--validate-unreached` asks for everything (#702). `read_the_program` and

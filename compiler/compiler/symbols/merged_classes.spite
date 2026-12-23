@@ -1,0 +1,27 @@
+# ../../documentation/architecture.md#mentioned-classes-are-read-from-a-stack
+
+var trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
+var counts = Dictionary<String, Integer>()
+
+func note(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    trees[path] = tree
+    counts[path] = tree.declarations.count
+}
+
+func are_merged(class_files: List<Mapping.ClassFile>, table: SymbolTable): Boolean {
+    fallback class_files.first
+    var merged = table.merged_files[class_files.first.path]
+    fallback merged and merged.merged_paths.count == class_files.count
+    var index = 0
+    while index < class_files.count {
+        var class_file = class_files[index]
+        var tree = table.files[class_file.path]
+        var tree_merged = trees[class_file.path]
+        var merged_into = table.merged_files[class_file.path]
+        fallback tree and tree_merged and merged_into
+        fallback tree === tree_merged and merged_into === merged
+        fallback counts[class_file.path] == tree.declarations.count
+        index = index + 1
+    }
+    return true
+}
