@@ -240,6 +240,13 @@ nothing writes, which stores into an object no object holds close no cycle, whic
 built, and the bodies a band copy or an unguarded copy is lowered from. So a `drop()` the save did not touch still runs, for objects made before the
 save and after it, and a function the save left alone still counts for what the new code may assume.
 
+Three facts are found while the functions of the whole program are lowered, so a lowering of a few would miss them: that the program runs threads,
+that it uses the pool, and that waits are watched. The server keeps them from the whole lowering and hands them to the small one before it starts
+(`LowIntermediaryRepresentation.threads_like_the_running` and its neighbours), so `_release` and every `_free_<class>` it writes count atomically
+where the running ones do. The small lowering also knows every singleton the running program has before it lowers anything
+(`Lowering.know_the_running_singletons`, from the manifest's `singleton.<slot>` states), so `_ends` lets them go in the same order as before the
+line (`tests/repl_line_keeps_the_order_singletons_are_let_go`).
+
 ## A fix in a development build restarts the compile
 
 A build that fixes a file (D1833) runs itself again, so what it builds is the file as written, and a fix the first
