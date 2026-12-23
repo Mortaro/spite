@@ -58,6 +58,7 @@ var held_drops = HeldDrops(no_program_model)
 var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
+var shared_reaches = SharedReaches()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -806,12 +807,7 @@ func reach_of(key: String): List<Boolean> {
 
 # ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
 func reach_from(start: Integer): List<Boolean> {
-    var reached = List<Boolean>()
-    var filling = 0
-    while filling < keys.count {
-        reached.append(false)
-        filling = filling + 1
-    }
+    var reached = shared_reaches.nothing_reached(keys.count)
     var pending = [start]
     while not pending.is_empty {
         var node = pending.remove_last()
@@ -822,7 +818,7 @@ func reach_from(start: Integer): List<Boolean> {
                 if known[start] == true {
                     return known
                 }
-                add_what_it_reaches(known, reached)
+                shared_reaches.add(known, reached)
             } else {
                 reached[node] = true
                 var targets = targets_of(node)
@@ -831,16 +827,6 @@ func reach_from(start: Integer): List<Boolean> {
         }
     }
     return reached
-}
-
-func add_what_it_reaches(known: List<Boolean>, reached: List<Boolean>) {
-    var index = 0
-    while index < known.count {
-        if known[index] == true {
-            reached[index] = true
-        }
-        index = index + 1
-    }
 }
 
 func targets_of(node: Integer): List<Integer> {
