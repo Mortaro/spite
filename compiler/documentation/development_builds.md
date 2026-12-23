@@ -218,7 +218,11 @@ A `--hot-reload` (or `--repl`) run on Windows that is not `--build` starts throu
 with `--writes-the-start`, its error stream into `<name>.development_start_said`, and waits:
 
 1. The server builds the program and proves it as the run would have, lowers every function, and works out what is
-   written whole (below). A server that wrote a fix ends there instead (it writes `<name>.development_start_fixed`
+   written whole (below). A file the reading rewrote, by the formatter or by a reading fix, is built once: the
+   build goes on with the tree read back from the text it wrote, so its lines are the lines on disk, and the
+   file's digest is the written text's (`ReadDigests.note_the_written`,
+   `tests/a_start_builds_a_formatted_file_once`). A server that wrote a fix after the reading, whose tree is
+   still the one from before it (`Fixes.wrote_after_reading`), ends there instead (it writes `<name>.development_start_fixed`
    and the batch file writes `<name>.development_start_ended`): the run prints the fixes the server told and builds
    the program itself, which reads the fixed files again before it builds, as a `--validate-unreached` or a `--build` does after
    a fix (D1833, mortaro/spite#1153). So what runs is what is on disk: a build that went on with the tree from

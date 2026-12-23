@@ -39,7 +39,7 @@ var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
 var goes_on = false
 var restart_cause = ""
 var fixed_files: FixedFiles = WholeProgram()
-var saved_paths = List<String>()
+var wrote_after_reading = false
 var read_backs = Dictionary<String, ReadBack>()
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -656,6 +656,7 @@ func wrote_what_was_found(): Boolean {
     built_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     kept_as_written = List<Compiler.Declaration>()
     move_the_paths()
+    wrote_after_reading = true
     tell(problems)
     fallback not goes_on
     crash problems.first
@@ -968,9 +969,6 @@ func save(path: String, text: String) {
     writable_answer.tell()
     read_texts[path] = text
     before_the_fixes.note_a_later_text(path, text)
-    if saved and not saved_paths.contains(path) {
-        saved_paths.append(path)
-    }
 }
 
 # ../../documentation/hot_reload.md#a-failing-answer-never-ends-or-restarts-the-server
