@@ -152,6 +152,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     var prologue_start = encoder.position() - start
     state.block_fixups = List<Fixup>()
     state.allocation = state.value_allocation.allocated(function, state.convention)
+    state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)
     }
@@ -188,9 +189,9 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     block_analysis.find_the_loop_heads(function)
     var position = 0
-    while position < state.allocation.state.layout.count {
+    while position < state.allocation.state.written.count {
         state.current_block = position
-        var block_index = state.allocation.state.layout[position]
+        var block_index = state.allocation.state.written[position]
         if state.loop_heads[block_index] == true {
             encoder.align_to(32)
         } else if block_analysis.follows_a_rotating_head(function, position, block_index) {
@@ -201,9 +202,10 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     var cold = encoder.position()
     places.note_the_place(cold, state.current_place)
-    state.current_block = state.allocation.state.layout.count + 1
+    state.current_block = state.allocation.state.written.count + 1
     cold_stops.emit_the_cold_stops()
     edge_moves.emit_the_edge_stubs()
+    emit_the_slow_halves()
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
     state.function_ends[key] = encoder.position()
@@ -220,6 +222,19 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
 }
 
+# ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
+func emit_the_slow_halves() {
+    var index = 0
+    while index < state.small_blocks.slow_halves.count {
+        var half = state.small_blocks.slow_halves[index]
+        var here = encoder.position()
+        places.note_the_place(here, half.place)
+        state.small_blocks.write_a_slow_half(half)
+        index = index + 1
+    }
+    state.small_blocks.slow_halves.clear()
+}
+
 # ../../../documentation/hot_reload.md#the-parts
 func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer) {
     var block = function.blocks[block_index]
@@ -232,6 +247,7 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     }
     places.note_the_place(here, wanted)
     state.current_block_place = wanted
+    state.small_blocks.place = wanted
     state.flags_register = -1
     state.current_block_index = block_index
     state.allocation.state.current_block = block_index

@@ -5744,6 +5744,54 @@ is not taken while the program runs on.
 runs its loop as one straight run with the bound test of `values[pick]` jumping out to the report. **What a program
 can observe:** nothing but time.
 
+## What rarely runs is written after the function
+
+The processor's fastest memory for code is small and holds whole lines of 64 bytes. Code that almost never runs, in the
+middle of code that always does, fills lines the program then has to fetch again. So a last pass over the lowered
+program (`low_optimization_passes/rare_blocks`) marks the blocks that rarely run, and the generator writes them after
+the function's other blocks. What runs again and again lies together, and the way from one block to the next is no jump.
+
+The pass decides from the code alone. A block is rare when it can only be reached through one of these:
+
+- **A stop.** Every block from which all ways lead to the end of the program, not only the one that ends it.
+- **A list, a text or a buffer out of room.** The arm taken when the count passes `_capacity` or `reserved_bytes`, if it makes
+  the room bigger.
+- **The first use of something made late:** the call that makes a [singleton](#a-singleton-the-entry-class-makes-is-never-tested-again), or an attribute that is
+  `null` and is filled in that arm.
+- **A wait:** the arm that pauses because another thread holds a lock.
+- **A missing value that ends the function.** `fallback parcel` answers at once when `parcel` is `null`. This counts only
+  when the arm does nothing but answer and the function itself ends there: once the function is [inlined](#small-functions-are-inlined) and its `null` goes on in the caller, as in a
+  loop that skips what it doesn't find, it's ordinary code and stays where it is.
+
+```spite
+func add(number: Integer) {
+    numbers.append(number)
+    sum = sum + number
+}
+```
+
+is a test of the room, the store, and the sum, one after the other. Making the list bigger comes after the function's
+return, and jumps back to the store.
+
+**What stays the same:** every value's register and the function's frame, which are given out before the order is chosen. A
+function is still one stretch of code, so a crash report, the unwind tables, the `.functions` map and a debugger find every
+address as before. A loop inside a rare arm still starts on its 32-byte boundary; a jump back from a rare arm to the
+usual path doesn't make its target a loop's head, so no padding lands there.
+
+**When it does not apply:** a block some other way also reaches stays in place, and so does everything in a function that always ends the program.
+Development builds run no pass over the lowered program, so their code keeps its order. `--low-ir` shows `rarely runs` beside each such block.
+**What a program can observe:** nothing but time.
+
+## The slow half of an allocation is written after the function
+
+An allocation of a known size and a free are [written in place](#small-blocks-come-from-the-compilers-own-free-lists): a few instructions when the class's list has a block, or
+when the freed block is small and the thread's own. The other half, the call to the shared routine, is written after the
+function and jumps back, so the usual half ends where the next instruction starts, with no jump over a call. Its
+address names the line of the allocation it belongs to.
+
+**When it does not apply:** development builds, and builds that count their memory, which call the routine every time.
+**What a program can observe:** nothing but time.
+
 ## A checked 32-bit sum works in its target's register
 
 A checked 32-bit `+`, `-` (signed or not) or signed `*` is made in 32 bits straight in its target's register, its
