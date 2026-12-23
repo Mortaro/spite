@@ -407,7 +407,8 @@ An unread local whose value does nothing, a literal, a text with no hole or a na
 removes it from the file and says so: `fixed: 'forgotten' was never read, and making it does nothing; removed it`. It
 removes one only ever assigned such values the same way, with every write. One made or written by a call stays an error, since
 removing it would drop the call, and one whose value its written type converts stays as written, with no error: `var north: Gate? =
-"north"` runs `Gate(from: String)`, which may do more than build a value, so the line runs as written.
+"north"` runs `Gate(from: String)`, which may do more than build a value, so the line runs as written. A class that
+declares no conversion converts nothing, so an unread `var held: Item? = null` goes with every `held = first`.
 
 ```gdscript title=written_not_read/written_not_read.spite entry error
 var console = Console()
