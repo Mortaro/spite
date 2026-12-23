@@ -1468,6 +1468,7 @@ func spark(count: Integer) {
 singleton
 
 var console = Console()
+
 var crossings = 0
 
 func Watcher() {

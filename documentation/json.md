@@ -621,7 +621,8 @@ is written as the attributes the `type` asks for, in the order it writes them, w
 It is read back as the `type`'s own object, its default object, with those attributes filled, so
 `.class` answers the `type`. A `type` that asks for a function is refused where it would become bytes, since a
 function value has no binary form, and so is one that asks for `class`, since the object read back answers the `type`
-as its class, not the class written. JSON refuses a `type`.
+as its class, not the class written. JSON refuses a `type`. Bytes given to a `type` that a `Buffer` itself
+fits (one asking for `filled_bytes`, say) are not read: the value is the `Buffer`.
 
 ```gdscript title=type_crosses_as_its_attributes/player.spite
 var name = "ada"
