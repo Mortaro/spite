@@ -6701,8 +6701,8 @@ more by a guess gets a band for every processor above the count the guess asks f
 
 **The rule asks** that the passes write nothing but their own item, or only the item's own slot in a list of numbers.
 A loop over positions also needs a weight that is not a guess. A pass that also writes what its item points at, its own
-object, a singleton or a list it appends to keeps the limit of 256. So does one that reads or writes a link to an item of the same
-class (`body.leader.height`); a class that only has such a link, which the pass never reads, is no obstacle, and one that puts another object in the item's slot.
+object, a singleton or a list it appends to keeps the limit of 256. So does one that writes a link to an item of the same class,
+or that reads through such a link what the passes write (`body.leader.height`); a class that only has such a link, which the pass never reads, is no obstacle, and one that puts another object in the item's slot.
 
 **The code that reports a stop is not work of the loop.** `crash x` compiles to a test and a report that runs at most
 once. The weight leaves the report out, so three plain loops over 1,000 numbers no longer start threads for it.
@@ -6830,7 +6830,19 @@ held exactly once (`_item_held_once$made`, `_is_held_once$made`, one load each).
 order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions, and a
 text is never walked into, since no pass writes inside one (its word tables lead back to texts without end).
 Every class that walk would visit is read before any walk is built, so a loop whose walk would have to follow an
-attribute it cannot walk (a union or a function value) runs in order instead.
+attribute it cannot walk (a union, a function value, or a back reference that holds no count) runs in order instead.
+A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
+runs in order too.
+
+### A check asks what its own loop writes
+
+The walk of a class is a function on that class, `$held_alone<n>`, and loops share it only when their passes write
+the same classes and attributes: `<n>` is the place of that set in `HighProgram.writes_walks_ask_about`. So the walk of
+`pairs.each(touch)`, whose passes write the bodies two pairs share, is never the one made for `pairs.each(weigh)`,
+whose passes write only each pair's own weight (mortaro/spite#1308). Which classes lead to a written one is
+settled over all the classes an item reaches before any answer is kept, from the written ones back to those that hold
+them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
+about first.
 
 **What a program can observe:** the time, and the same output and bytes. A pass that crashes reports its band's
 frames; when several would crash, the one reported may be another than the first in the list's order. Not in

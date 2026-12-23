@@ -1,0 +1,78 @@
+var console = Console()
+
+var _body_count = 8
+var _pair_count = 2000
+var _step_count = 4000
+var _round_count = 5
+
+# ../../../compiler/documentation/optimizations.md#a-check-asks-what-its-own-loop-writes
+func EachLoopIsCheckedForWhatItWrites() {
+    var round = 0
+    while round < _round_count {
+        run_a_round()
+        round = round + 1
+    }
+}
+
+func run_a_round() {
+    var bodies = List<Body>()
+    var index = 0
+    while index < _body_count {
+        var body = Body()
+        bodies.append(body)
+        index = index + 1
+    }
+    var pairs = List<Pair>()
+    index = 0
+    while index < _pair_count {
+        var first = bodies[index % _body_count]
+        var second = bodies[(index + 1) % _body_count]
+        crash first and second
+        var pair = Pair(first, second)
+        pairs.append(pair)
+        index = index + 1
+    }
+    pairs.each(weigh)
+    pairs.each(touch)
+    var touched = touched_in(bodies)
+    pairs.each_weigh()
+    pairs.each_touch()
+    var touched_by_name = touched_in(bodies) - touched
+    var weighed = 0
+    index = 0
+    while index < _pair_count {
+        var pair = pairs[index]
+        crash pair
+        weighed = weighed + pair.weight.amount
+        index = index + 1
+    }
+    console.print("weighed {weighed}, touched {touched} and {touched_by_name}")
+}
+
+func touched_in(bodies: List<Body>): Integer {
+    var touched = 0
+    var index = 0
+    while index < bodies.count {
+        touched = touched + bodies[index].touched
+        index = index + 1
+    }
+    return touched
+}
+
+func weigh(pair: Pair) {
+    var step = 0
+    while step < _step_count {
+        pair.weight.amount = pair.weight.amount + 1
+        step = step + 1
+    }
+}
+
+func touch(pair: Pair) {
+    var step = 0
+    while step < _step_count {
+        pair.weight.amount = pair.weight.amount + 1
+        pair.first.touched = pair.first.touched + 1
+        pair.second.touched = pair.second.touched + 1
+        step = step + 1
+    }
+}
