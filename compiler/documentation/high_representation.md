@@ -152,6 +152,10 @@ writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score
 a union, and a class that holds itself all go through the conversion of their type. The function is known before its lines are written, which is what lets a class hold itself.
 What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and each line that may be refused is followed by a `fallback`.
 
+Such a function is made only when something needs it, so whether it's there depends on the rest of the program. It has a source of its own (`Written.Members.made_source`,
+`FunctionModel.is_made_when_needed`), and what describes a class leaves it out: `.functions`, the class's fingerprints, `--final-classes`, the optimisation report, and the
+comparison of a saved file with the running one.
+
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the conversions of the classes inside don't walk them again.
 

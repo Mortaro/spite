@@ -3,29 +3,22 @@ var build = Build()
 
 func FinalClassesJson() {
     var order = Order()
-    var text_json: Json = order
-    var text = text_json.text
-    console.print(text)
-    var template_path: Path? = "{build.program}/.spite/final_classes_json/library/json_writer.spite"
-    crash template_path
-    var template = File(template_path)
-    var template_text = template.read_as_string()
-    crash template_text.class == String
-    var template_lines = template_text.split("\n")
-    var first_line = template_lines.find(is_a_generic_line)
-    crash first_line.class == String
-    console.print("the generic class is printed once:", first_line)
-    var instance_path: Path? = "{build.program}/.spite/final_classes_json/instantiated/json_writer_final_classes_json_order.spite"
-    crash instance_path
-    var instance = File(instance_path)
-    var instance_text = instance.read_as_string()
-    crash instance_text.class == String
-    var instance_lines = instance_text.split("\n")
-    var instance_first = instance_lines[0]
-    var shows_the_type = instance_text.contains("write(value: FinalClassesJson.Order?): Json")
-    console.print("the JsonWriter<Order> copy is printed as a type:", instance_first, shows_the_type)
+    var order_json: Json = order
+    console.print(order_json.text)
+    var library_text = read_the_final("library/json/json.spite")
+    var order_text = read_the_final("final_classes_json/order.spite")
+    var holds_a_function = library_text.contains("func get_text(")
+    var holds_a_made_one = library_text.contains("Order")
+    console.print("Json has its own functions:", holds_a_function, "and one made for Order:", holds_a_made_one)
+    var holds_a_conversion = order_text.contains("Json")
+    console.print("Order has a conversion:", holds_a_conversion)
 }
 
-func is_a_generic_line(line: String): Boolean {
-    return line.starts_with("generic ")
+func read_the_final(name: String): String {
+    var path: Path? = "{build.program}/.spite/final_classes_json/{name}"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
 }

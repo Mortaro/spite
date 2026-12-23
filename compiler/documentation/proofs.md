@@ -3732,8 +3732,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: when a whole build knows a `type` and no class fills it, every place of that `type` holds `null` for the
   whole run. So code on another thread that meets such a place, or a call through it, counts no class there. Every way
   into a `type` records its class first (`Fitting.filled_shape`, or `refill_a_shape` from another `type`, repeated until
-  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
-  JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
+  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object made
+  from a `Json`, and the `type`'s own object made from a `Buffer`. A write through a `Spite.Attribute` of a `type`
   is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
 - **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Shown`, which most
   programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
@@ -4618,7 +4618,7 @@ everywhere, each for a reason:
 - **Rule**: the `T` of a JSON or binary writer or reader holds no union, `type` or function value anywhere
   ([json.md](../../documentation/json.md)).
 - **Lives in**: `constraints.spite` (`check_the_written_form`, judged by `validators/high_intermediary_representation/generic_constraint`), `validators/high_intermediary_representation/serializer`.
-- **Checked by**: conformance/json_unwritable, binary_writer_union, binary_object_key.
+- **Checked by**: conformance/json_unwritable, to_bytes_union, binary_object_key.
 
 ### What crosses into C
 

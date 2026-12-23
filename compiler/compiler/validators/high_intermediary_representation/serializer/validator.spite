@@ -1,3 +1,10 @@
+enum Walk {
+    'json_written'
+    'json_read'
+    'bytes_written'
+    'bytes_read'
+}
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -5,7 +12,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var format = "JSON"
 var is_reading = false
-var asked_walk = ""
+var asked_walk: Walk = 'json_written'
 var visited = List<String>()
 var remedy = ""
 var told_at_their_types = List<Diagnostics.Problem>()
@@ -14,32 +21,20 @@ func Validator(starting_context: HighIntermediaryRepresentation.Building.Context
     context = starting_context
 }
 
-func check(serializer: String, made: Model.ClassModel): Validators.Answer {
-    var is_a_serializer = ["JsonWriter", "JsonReader", "BinaryWriter", "BinaryReader"]
-    fallback is_a_serializer.contains(serializer)
-    var serialized = made.bound_types["$value_type"]
-    fallback serialized
-    var problem = problem_of_a_walk(serializer, serialized)
-    fallback not problem.is_empty
-    var serialized_shown = context.shown(serialized)
-    var written = plain_name(serialized_shown)
-    return refuse(serializer, written, problem)
-}
-
-func refuse(serializer: String, written: String, problem: String): Validators.Answer {
+func refuse(walk: Walk, written: String, problem: String): Validators.Answer {
     var answer = Validators.Answer()
     if not told_at_their_types.is_empty {
         answer.tells_every_mistake = true
         told_at_their_types.each(answer.mistakes.append)
         return answer
     }
-    var verb = verb_of(serializer)
-    var shown_walk = shown_walk_of(serializer)
+    var verb = verb_of(walk)
+    var shown_walk = shown_walk_of(walk)
     var handles = "{shown_walk} handles classes, lists, dictionaries, enums, numbers, Boolean, String and 'T?'"
-    if serializer.starts_with("Binary") {
+    if format == "binary" {
         handles = "the bytes hold classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?', Class values and types of attributes"
     }
-    if serializer == "JsonWriter" {
+    if walk == 'json_written' {
         handles = "Json(from:) handles classes, lists, dictionaries, enums, numbers, Boolean, String, 'T?' and unions whose members all convert to Json"
     }
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
@@ -58,8 +53,8 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     return answer
 }
 
-func verb_of(serializer: String): String {
-    if serializer.ends_with("Reader") {
+func verb_of(walk: Walk): String {
+    if walk == 'json_read' or walk == 'bytes_read' {
         return "read"
     }
     return "write"
@@ -93,20 +88,13 @@ func is_the_authors(model: Model.ClassModel, declared_in: String): Boolean {
     return not context.resolver.state.symbols.map.is_shared(path)
 }
 
-func shown_walk_of(serializer: String): String {
-    if serializer == "BinaryWriter" {
-        return "Buffer(from:)"
+func shown_walk_of(walk: Walk): String {
+    switch walk {
+        'json_written': return "Json(from:)"
+        'json_read': return "a conversion from Json"
+        'bytes_written': return "Buffer(from:)"
+        'bytes_read': return "a conversion from Buffer"
     }
-    if serializer == "BinaryReader" {
-        return "a conversion from Buffer"
-    }
-    if serializer == "JsonWriter" {
-        return "Json(from:)"
-    }
-    if serializer == "JsonReader" {
-        return "a conversion from Json"
-    }
-    return serializer
 }
 
 func plain_class_name(shown: String): String {
@@ -120,13 +108,13 @@ func plain_class_name(shown: String): String {
 }
 
 # ../../../../../documentation/json.md#write-and-read-bytes
-func problem_of_a_walk(serializer: String, serialized: Model.Type): String {
+func problem_of_a_walk(walk: Walk, serialized: Model.Type): String {
     format = "JSON"
-    if serializer.starts_with("Binary") {
+    if walk == 'bytes_written' or walk == 'bytes_read' {
         format = "binary"
     }
-    is_reading = serializer.ends_with("Reader")
-    asked_walk = serializer
+    is_reading = walk == 'json_read' or walk == 'bytes_read'
+    asked_walk = walk
     remedy = ""
     told_at_their_types = List<Diagnostics.Problem>()
     visited = List<String>()
