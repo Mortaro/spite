@@ -80,7 +80,24 @@ func takes_only(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclara
     if parameter_type.is_empty {
         return parameter_count == 0
     }
-    return parameter_count == 1 and first_parameter_type(function) == parameter_type
+    fallback parameter_count == 1
+    var written = first_parameter_type(function)
+    return written == parameter_type or written == with_its_generics(parameter_type)
+}
+
+# ../../../../../documentation/functions_and_operators.md#every-operator-is-a-function
+func with_its_generics(name: String): String {
+    var generics = List<String>()
+    var index = 0
+    while index < walk.file.declarations.count {
+        var declaration = walk.file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
+            generics.append(declaration.name)
+        }
+        index = index + 1
+    }
+    var inside = generics.join(", ")
+    return "{name}<{inside}>"
 }
 
 func check_a_comparison(

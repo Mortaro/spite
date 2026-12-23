@@ -512,8 +512,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Status**: built (mortaro/spite#483, D3572).
 - **Rule**: `folded_runs` (`high_optimization_passes/folded_runs/effects.spite`) proves a function silent when its body
   is only stores into attributes, calls of setters that store their one parameter into an attribute of their object
-  and then call silent functions of it with no arguments, and `if not this.x is present { return }`; every value it
-  reads is a constant, a local, `this`, an attribute read, a conversion that never halts or a `present` read of an
+  and then call silent functions of it with no arguments, locals that keep what they read, and
+  `if not this.x is present { return }` (or the same asked of such a local); every value it reads is a constant, a local, `this`, an attribute read, a conversion that never halts or a `present` read of an
   attribute it tested, a negation, a presence test, a comparison, or arithmetic proven to fit (a division with its
   divisor proven). It records what it writes and reads as `Class.attribute`, a setter's stored attribute being the
   value it was handed for the calls it runs. A loop's write runs only after the loop when its setter's calls are

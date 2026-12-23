@@ -560,7 +560,7 @@ built in (on numbers, the machine's own arithmetic; on whole numbers a zero divi
 The library declares the operators its classes answer as ordinary functions, so `Integer.functions["sum"]` and
 `String.functions["get_at"]` are there to read. A class without `equals` is given one that compares its
 attributes ([Every class has equals](#every-class-has-equals)); the `equals` it declares must take its own class
-(`func equals(other: Money): Boolean`), or the compiler says so. Either way the right side meets that class through the ordinary casts, like any argument: `price == "10"` calls
+(`func equals(other: Money): Boolean`; a generic class writes `other: Holder` or `other: Holder<$held>`), or the compiler says so. Either way the right side meets that class through the ordinary casts, like any argument: `price == "10"` calls
 `Price(from: String)` when `Price` declares it, and without one it is refused, never simply `false`: `a String cannot
 be used where a Price is needed: a value is cast to the class a place wants through that class's conversion, and
 Price declares no 'Price(from: String)'`. A text is no exception: `rune == "/"` casts `"/"` through
