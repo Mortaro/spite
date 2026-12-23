@@ -29,16 +29,12 @@ func MemoSingletons(
 
 func is_a_memo(function: Model.FunctionModel): Boolean {
     var key = function.key()
-    if high.memo_functions.contains(key) {
-        return true
+    var known = high.memo_functions[key]
+    if known.class == Boolean {
+        return known
     }
-    fallback not high.unproven_memo_functions.contains(key)
     var proven = proves_a_memo(function)
-    if proven {
-        high.memo_functions.append(key)
-    } else {
-        high.unproven_memo_functions.append(key)
-    }
+    high.memo_functions[key] = proven
     return proven
 }
 
@@ -81,6 +77,17 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
 }
 
 func is_a_cache(attribute: Model.AttributeModel): Boolean {
+    var key = "{attribute.owner}.{attribute.name}"
+    var known = high.memo_caches[key]
+    if known.class == Boolean {
+        return known
+    }
+    var proven = proves_a_cache(attribute)
+    high.memo_caches[key] = proven
+    return proven
+}
+
+func proves_a_cache(attribute: Model.AttributeModel): Boolean {
     var of_type = attribute.attribute_type
     var is_a_container = of_type.name.starts_with("Dictionary_of_")
     fallback of_type.kind == 'object' and is_a_container

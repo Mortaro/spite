@@ -2,13 +2,13 @@ var value_targets = Frame.ValueTargets()
 
 var program = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-var excluded = List<String>()
-var studied = List<String>()
+var excluded = Dictionary<String, Boolean>()
+var studied = Dictionary<String, Boolean>()
 var pending = List<String>()
 var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
-var waiting_keys = List<String>()
-var system_keys = List<String>()
+var waiting_keys = Dictionary<String, Boolean>()
+var system_keys = Dictionary<String, Boolean>()
 var known_waits = Dictionary<String, Boolean>()
 var waits_learned = 0
 var known_after = 0
@@ -54,7 +54,7 @@ func Facts(
     program = starting_program
     held_work = HighIntermediaryRepresentation.HeldWork(program)
     held_work.counts_only_a_concurrent = true
-    excluded = starting_excluded
+    starting_excluded.each(exclude)
     var untold = HighIntermediaryRepresentation.UntoldObservers()
     untold_observers = untold.of(built, program)
     stored_functions.follow(program, built)
@@ -65,6 +65,10 @@ func Facts(
         bodies[key] = high
         index = index + 1
     }
+}
+
+func exclude(key: String) {
+    excluded[key] = true
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
@@ -463,7 +467,7 @@ func study(asked: List<String>) {
         var key = pending.remove_last()
         crash key.class == String
         if not studied.contains(key) {
-            studied.append(key)
+            studied[key] = true
             read_function(key)
             if bodies[key] and not excluded.contains(key) {
                 newly_read.append(key)
@@ -785,7 +789,7 @@ func add_a_called_key(key: String, owner: String) {
 func note_waiting() {
     fallback not starting
     if not waiting_keys.contains(current_key) {
-        waiting_keys.append(current_key)
+        waiting_keys[current_key] = true
         waits_learned = waits_learned + 1
     }
 }
@@ -1154,7 +1158,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func look_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
     if not system_keys.contains(current_key) {
-        system_keys.append(current_key)
+        system_keys[current_key] = true
     }
     call.arguments.each(look_a_foreign_argument)
 }
