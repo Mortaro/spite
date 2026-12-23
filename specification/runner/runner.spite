@@ -872,9 +872,10 @@ func without_the_fixes(printed: String, folder: String): String {
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        var is_a_fix = line.starts_with(folder) and line.contains(": fixed: ")
+        var is_told = line.contains(": fixed: ") or line.contains(": note: ")
+        var is_the_compilers = line.starts_with(folder) and is_told
         var is_progress = line.starts_with("spite --hot-reload: ") and line.ends_with(" s)")
-        if not is_a_fix and not is_progress and not line.starts_with("formatted ") {
+        if not is_the_compilers and not is_progress and not line.starts_with("formatted ") {
             kept.append(line)
         }
         index = index + 1

@@ -834,6 +834,18 @@ attribute itself and waits exactly when it waited before cannot change which fun
 locked, shared, atomic or steady, so the kept study takes its new calls and nothing else is studied. Any other
 rebuilt function has the whole program studied again, as before.
 
+Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is
+answered from the writes the first save read: a later save adds those of its rebuilt functions, and a write that went
+away stays counted, which only leaves an optimization out. Which stores close no cycle
+([optimizations.md](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) is asked only when a
+rebuilt function declares a new object, or stores into or calls an object that can sit in a cycle; otherwise the answer
+could change none of the functions the save lowers. The compile server's log says how many functions these two read
+("2 functions studied" after a changed text), counted once for each question.
+
+Which classes show as text through a conversion ([values_and_types.md](../../documentation/values_and_types.md#values-in-text))
+is asked again only when a class, an attribute or a function came since it was last asked, and the texts of a default
+are settled again only in a class with a default that changed.
+
 ## A drop kept local is asked again after a save
 
 A proof may rest on a class's `drop()` running only in the functions that make its objects
