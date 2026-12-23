@@ -11,6 +11,8 @@ var hidden_name = ""
 var own_names = List<String>()
 var walked_namespace = ""
 var folder_namespace = ""
+var statements = List<AbstractSyntaxTree.Walk.Found.Statement>()
+var is_in_made_code = false
 var table: SymbolTable
 var word: String
 
@@ -57,7 +59,9 @@ func rewriting(path: String): Diagnostics.Rewriting {
     return Diagnostics.Rewriting(path, written, rewritten)
 }
 
+# ../../../../documentation/architecture.md#code-the-compiler-writes-is-marked
 func note(written: String, rewritten: String) {
+    fallback not is_in_made_code
     was.append(written)
     now.append(rewritten)
 }
@@ -70,6 +74,8 @@ func walked(walk: AbstractSyntaxTree.Walk): Boolean {
     is_inside = moved_paths.contains(walk.file.path)
     walked_namespace = walk.file.namespace
     own_names = List<String>()
+    statements = walk.statements
+    is_in_made_code = false
     walk.file.declarations.each(note_an_own_name)
     walk.file.declarations.each(rewrite_a_declaration)
     walk.statements.each(rewrite_a_statement)
@@ -124,8 +130,10 @@ func rewrite_a_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
 }
 
 func rewrite_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    is_in_made_code = function.source != "written"
     function.parameters.each(rewrite_a_parameter)
     rewrite_a_type(function.result)
+    is_in_made_code = false
 }
 
 func rewrite_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
@@ -156,10 +164,12 @@ func rewrite_an_argument(argument: AbstractSyntaxTree.Shapes.Types.GenericArgume
 func rewrite_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
     fallback found.statement
     fallback found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    is_in_made_code = found.statement.is_written_by_the_compiler
     rewrite_a_type(found.statement.declared_type)
 }
 
 func rewrite_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    is_in_made_code = stands_in_made_code(found.statement_place)
     switch found.expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: rewrite_an_identifier(found.expression)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: rewrite_a_member_read(found.expression)
@@ -174,6 +184,13 @@ func rewrite_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return
         Null: return
     }
+}
+
+func stands_in_made_code(place: Integer): Boolean {
+    fallback place >= 0 and place < statements.count
+    var holder = statements[place]
+    fallback holder.statement
+    return holder.statement.is_written_by_the_compiler
 }
 
 func rewrite_an_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
