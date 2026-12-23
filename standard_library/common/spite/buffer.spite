@@ -515,49 +515,40 @@ func _read_flag_at(at: Integer): Boolean? {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
-func _read_count(place: Spite.BytesPlace): Integer? {
-    var largest_scale: Long = 34359738368
+func _end_of_count_at(at: Integer): Integer? {
+    var longest_count = 5
+    var end = at
+    while end < filled_bytes and end - at < longest_count {
+        var byte = _read_byte_at(end)
+        end = end + 1
+        if byte < 128 {
+            return end
+        }
+    }
+    return null
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_count_between(at: Integer, end: Integer): Integer? {
     var result: Long = 0
     var scale: Long = 1
-    var more = true
-    while more {
-        var at = place.at
-        fallback _inside(at, 1)
-        var byte = _read_byte_at(at)
-        place.at = at + 1
+    var index = at
+    while index < end {
+        var byte = _read_byte_at(index)
         result = result + scale * (byte % 128)
         scale = scale * 128
-        more = byte >= 128
-        var left: Long = filled_bytes - place.at
-        fallback result <= left and scale <= largest_scale
+        index = index + 1
     }
+    var left: Long = filled_bytes - end
+    fallback result <= left
     var count: Integer? = result
     return count
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
-func _read_text(place: Spite.BytesPlace): String? {
-    var length = _read_count(place)
-    fallback length.class == Integer
-    var start = place.at
-    place.at = start + length
-    return read_string_at(start, length)
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
-func _read_bytes(place: Spite.BytesPlace): Buffer? {
-    var count = _read_count(place)
-    fallback count.class == Integer
-    var start = place.at
-    place.at = start + count
-    return read_buffer_at(start, count)
-}
-
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-value-crosses-as-its-fingerprint
-func _read_class(place: Spite.BytesPlace): Spite.Class? {
-    var fingerprint = read_long_little_endian_at(place.at)
+func _read_class_at(at: Integer): Spite.Class? {
+    var fingerprint = read_long_little_endian_at(at)
     fallback fingerprint.class == Long
-    place.at = place.at + 8
     var classes = Spite.Class.instances
     var index = 0
     while index < classes.count {

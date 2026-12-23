@@ -10,6 +10,8 @@ var no_buffer = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var buffer = Model.ClassModel("", "", no_buffer, false)
 var lines = List<String>()
 
+var _deepest = 1000
+
 func BytesReading(starting_context: Context, starting_values: Values, starting_buffer: Model.ClassModel) {
     context = starting_context
     values = starting_values
@@ -21,12 +23,7 @@ func conversion_into(owner: Model.ClassModel, made_key: String, read_type: Model
     var buffer_type = buffer.type_of_an_instance()
     var made = made_conversions.begun(owner, made_key, read_type.nullable(), buffer_type)
     var reader = reader_of(read_type)
-    var reading = List<String>()
-    reading.append("var spite_place = Spite.BytesPlace()")
-    reading.append("var spite_read = from.{reader.name}(spite_place)")
-    reading.append("fallback spite_read.class != Null")
-    reading.append("fallback spite_place.at == from.filled_bytes")
-    reading.append("return spite_read")
+    var reading = ["return from.{reader.name}()"]
     made_conversions.write(made, owner.file.path, reading)
     return made
 }
@@ -38,55 +35,114 @@ func reader_of(held: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var made = made_conversions.helper(buffer, name, held.nullable(), place_type())
+    var given = List<Model.ParameterModel>()
+    var made = made_conversions.helper(buffer, name, held.nullable(), given)
     var outer = lines
     lines = List<String>()
-    if held.is_nullable {
-        read_what_may_be_null(held)
-    } else if held.kind == 'enumeration' {
-        read_an_enum(held)
-    } else if held.kind == 'shape' {
-        read_a_shape(held)
-    } else if held.kind == 'scalar' or not forms.whole_form_of(held).is_empty {
-        read_into_a_local("made", held)
-        lines.append("return made")
+    lines.append("var place = 0")
+    var read = read_what_is_there("made", held, "1")
+    lines.append("fallback place == filled_bytes")
+    lines.append("return {read}")
+    made_conversions.write(made, buffer.file.path, lines)
+    lines = outer
+    return made
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func filler_of(held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("fill", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var filled = Model.ParameterModel("made", held, false)
+    var place_type = context.scalar_type("Integer")
+    var at = Model.ParameterModel("at", place_type, false)
+    var depth = Model.ParameterModel("depth", place_type, false)
+    var made = made_conversions.helper(buffer, name, place_type.nullable(), [filled, at, depth])
+    var outer = lines
+    lines = List<String>()
+    if held.kind == 'shape' {
+        fill_a_shape(held)
     } else {
-        read_an_object(held)
+        fill_an_object(held)
     }
     made_conversions.write(made, buffer.file.path, lines)
     lines = outer
     return made
 }
 
-func place_type(): Model.Type {
-    var place = context.resolver.monomorphiser.class_model_named("Spite.BytesPlace")
-    return place.type_of_an_instance()
+# ../../../../documentation/json.md#the-binary-format
+func read_a_value(name: String, held: Model.Type, before: String, after: String) {
+    if held.is_nullable {
+        var present = held.present()
+        lines.append("var {name}_flag = _read_flag_at(place)")
+        lines.append("fallback {name}_flag.class != Null")
+        lines.append("place = place + 1")
+        lines.append("if {name}_flag \{")
+        read_a_value(name, present, before, after)
+        lines.append("} else \{")
+        lines.append("{before}null{after}")
+        lines.append("}")
+        return
+    }
+    var read = read_what_is_there(name, held, "depth + 1")
+    lines.append("{before}{read}{after}")
 }
 
 # ../../../../documentation/json.md#the-binary-format
-func read_into_a_local(name: String, held: Model.Type) {
-    if held.is_nullable {
-        var nullable_reader = reader_of(held)
-        lines.append("var {name} = {nullable_reader.name}(from)")
-        lines.append("fallback from.at >= 0")
-        return
-    }
-    if held.kind == 'scalar' {
-        var width = forms.width_of(held)
-        var function_name = function_reading_a_scalar(held)
-        lines.append("var {name} = {function_name}(from.at)")
-        lines.append("fallback {name}.class != Null")
-        lines.append("from.at = from.at + {width}")
-        return
-    }
+func read_what_is_there(name: String, held: Model.Type, depth: String): String {
+    var read = "{name}_read"
     var whole_form = forms.whole_form_of(held)
-    if whole_form.is_empty {
-        var reader = reader_of(held)
-        lines.append("var {name} = {reader.name}(from)")
+    if held.kind == 'enumeration' {
+        var enumeration = values.enum_model_of(held)
+        var carrier = forms.carrier_of(enumeration)
+        var carried = context.scalar_type(carrier)
+        var numbered = value_of_a_number(held)
+        read_a_number("{name}_carried", carried)
+        lines.append("var {name}_number: Integer = {name}_carried")
+        lines.append("var {read} = {numbered.name}({name}_number)")
+        lines.append("fallback {read}.class != Null")
+    } else if held.kind == 'scalar' {
+        read_a_number(read, held)
+    } else if whole_form == "class" {
+        lines.append("var {read} = _read_class_at(place)")
+        lines.append("fallback {read}.class != Null")
+        lines.append("place = place + 8")
+    } else if not whole_form.is_empty {
+        var function_name = "read_string_at"
+        if whole_form == "bytes" {
+            function_name = "read_buffer_at"
+        }
+        read_a_count(name, "place")
+        lines.append("var {read} = {function_name}({name}_start, {name}_count)")
+        lines.append("fallback {read}.class != Null")
+        lines.append("place = {name}_start + {name}_count")
     } else {
-        lines.append("var {name} = _read_{whole_form}(from)")
+        var maker = maker_of(held)
+        var filler = filler_of(held)
+        lines.append("var {read} = {maker.name}()")
+        lines.append("var {name}_end = {filler.name}({read}, place, {depth})")
+        lines.append("fallback {name}_end.class != Null")
+        lines.append("place = {name}_end")
     }
+    return read
+}
+
+func read_a_number(name: String, held: Model.Type) {
+    var width = forms.width_of(held)
+    var function_name = function_reading_a_scalar(held)
+    lines.append("var {name} = {function_name}(place)")
     lines.append("fallback {name}.class != Null")
+    lines.append("place = place + {width}")
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func read_a_count(name: String, place: String) {
+    lines.append("var {name}_start = _end_of_count_at({place})")
+    lines.append("fallback {name}_start.class != Null")
+    lines.append("var {name}_count = _read_count_between({place}, {name}_start)")
+    lines.append("fallback {name}_count.class != Null")
 }
 
 func function_reading_a_scalar(held: Model.Type): String {
@@ -100,125 +156,91 @@ func function_reading_a_scalar(held: Model.Type): String {
     return "read_{form}_at"
 }
 
-# ../../../../documentation/json.md#the-binary-format
-func read_what_may_be_null(held: Model.Type) {
-    var present = held.present()
-    var reader = reader_of(present)
-    lines.append("var flag = _read_flag_at(from.at)")
-    lines.append("if flag.class != Null \{")
-    lines.append("from.at = from.at + 1")
-    lines.append("if not flag \{")
-    lines.append("return null")
-    lines.append("}")
-    lines.append("var made = {reader.name}(from)")
-    lines.append("if made.class != Null \{")
-    lines.append("return made")
-    lines.append("}")
-    lines.append("}")
-    lines.append("from.at = -1")
-    lines.append("return null")
-}
-
 # ../../../../documentation/json.md#an-enum-crosses-as-its-number
-func read_an_enum(held: Model.Type) {
-    var enumeration = values.enum_model_of(held)
-    var carrier = forms.carrier_of(enumeration)
-    var carried = context.scalar_type(carrier)
-    read_into_a_local("carried", carried)
-    lines.append("var number: Integer = carried")
-    lines.append("return number")
+func value_of_a_number(held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("numbered", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var number_type = context.scalar_type("Integer")
+    var number = Model.ParameterModel("number", number_type, false)
+    var made = made_conversions.helper(buffer, name, held.nullable(), [number])
+    var converting = ["return number"]
+    made_conversions.write(made, buffer.file.path, converting)
+    return made
 }
 
 # ../../../../documentation/json.md#a-type-crosses-as-its-attributes
-func read_a_shape(held: Model.Type) {
+func fill_a_shape(held: Model.Type) {
     var shape = context.program.shape_keyed(held.name)
     crash shape
-    begin_an_object(held, not shape.members.is_empty)
+    begin_an_object(not shape.members.is_empty)
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
         crash member.answer
-        read_an_attribute(member.name, member.answer)
+        read_a_value(member.name, member.answer, "made.{member.name} = ", "")
         index = index + 1
     }
-    end_an_object(not shape.members.is_empty)
+    lines.append("return place")
 }
 
-func read_an_object(held: Model.Type) {
+func fill_an_object(held: Model.Type) {
     var model = context.class_of(held)
     var element = model.bound_types["$element_type"]
     var key = model.bound_types["$key_type"]
     var entry = model.bound_types["$value_type"]
     if element and model.file.namespace == "List" {
-        begin_a_walk(held)
-        read_into_a_local("item", element)
-        lines.append("made.append(item)")
+        begin_a_walk()
+        read_a_value("item", element, "made.append(", ")")
         end_a_walk()
     } else if key and entry and model.file.namespace == "Dictionary" {
-        begin_a_walk(held)
-        read_into_a_local("key", key)
-        read_into_a_local("item", entry)
-        lines.append("made[key] = item")
+        begin_a_walk()
+        var key_read = read_what_is_there("key", key, "depth + 1")
+        read_a_value("item", entry, "made[{key_read}] = ", "")
         end_a_walk()
     } else {
-        read_a_class(model, held)
+        fill_a_class(model)
     }
 }
 
-func begin_a_walk(held: Model.Type) {
-    var maker = maker_of(held)
-    lines.append("var count = _read_count(from)")
-    lines.append("fallback count.class != Null")
-    lines.append("var made = {maker.name}(from)")
-    lines.append("if count == 0 \{")
-    lines.append("return made")
+func begin_a_walk() {
+    read_a_count("walk", "at")
+    lines.append("if walk_count == 0 \{")
+    lines.append("return walk_start")
     lines.append("}")
-    lines.append("fallback from.goes_deeper()")
+    lines.append("fallback depth <= {_deepest}")
+    lines.append("var place: Integer = walk_start")
     lines.append("var index = 0")
-    lines.append("while index < count \{")
+    lines.append("while index < walk_count \{")
 }
 
 func end_a_walk() {
     lines.append("index = index + 1")
     lines.append("}")
-    lines.append("from.comes_back()")
-    lines.append("return made")
-}
-
-# ../../../../documentation/json.md#write-and-read-bytes
-func read_a_class(model: Model.ClassModel, held: Model.Type) {
-    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
-    var carried = model.declared_attributes.where(serializer.is_carried)
-    begin_an_object(held, not carried.is_empty)
-    var index = 0
-    while index < carried.count {
-        var attribute = carried[index]
-        read_an_attribute(attribute.name, attribute.attribute_type)
-        index = index + 1
-    }
-    end_an_object(not carried.is_empty)
-}
-
-func begin_an_object(held: Model.Type, holds_something: Boolean) {
-    var maker = maker_of(held)
-    if holds_something {
-        lines.append("fallback from.goes_deeper()")
-    }
-    lines.append("var made = {maker.name}(from)")
-}
-
-func end_an_object(holds_something: Boolean) {
-    if holds_something {
-        lines.append("from.comes_back()")
-    }
-    lines.append("return made")
+    lines.append("return place")
 }
 
 # ../../../../documentation/json.md#a-value-from-outside-goes-through-the-setters
-func read_an_attribute(name: String, held: Model.Type) {
-    var local_name = "{name}_read"
-    read_into_a_local(local_name, held)
-    lines.append("made.{name} = {local_name}")
+func fill_a_class(model: Model.ClassModel) {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    var carried = model.declared_attributes.where(serializer.is_carried)
+    begin_an_object(not carried.is_empty)
+    var index = 0
+    while index < carried.count {
+        var attribute = carried[index]
+        read_a_value(attribute.name, attribute.attribute_type, "made.{attribute.name} = ", "")
+        index = index + 1
+    }
+    lines.append("return place")
+}
+
+func begin_an_object(holds_something: Boolean) {
+    if holds_something {
+        lines.append("fallback depth <= {_deepest}")
+    }
+    lines.append("var place = at")
 }
 
 # ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
@@ -228,7 +250,8 @@ func maker_of(held: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var made = made_conversions.helper(buffer, name, held, place_type())
+    var given = List<Model.ParameterModel>()
+    var made = made_conversions.helper(buffer, name, held, given)
     var making = ["return $answer()"]
     made_conversions.write(made, buffer.file.path, making)
     return made
