@@ -244,8 +244,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   beneath it: an attribute assigned by its bare name undoes the paths written from it (`target.weapon` after
   `target = Monster()`), a store through a setter undoes its path, and `list[i] = value` undoes what was proven
   below the items, and every item's narrowing when the value may be null; assigning it a value that cannot be null
-  keeps its own narrowing. Inside a `while`, assigning a value that may be null to a path narrowed before the loop
-  and read in it is an error: for an attribute at once, for a local or a parameter when the end of the body leaves
+  keeps its own narrowing. Inside a `while`, assigning a value that may be null, or an object of another class, to a path
+  narrowed before the loop and read in it is an error: for an attribute at once, for a local or a parameter when the end of the body leaves
   it unnarrowed (a check later in the same pass keeps it). An assignment in a block that always leaves undoes nothing
   after that block, and no next pass reads it, when the block sits inside the loop that holds the assignment; every
   other path keeps it undone: a block that falls through, an `else` that falls through, a loop inside the leaving
