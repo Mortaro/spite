@@ -65,7 +65,7 @@ Target: a changed function reloads in well under 0.1 s of swapping, after the co
 One line a fact, tab-separated: `generation`, `text` (the address of the code), `routines` (the digest of the
 shared routines), `function <key> <start> <slot> <digest> <class>`, `state <name> <address>`, `import <name>
 <address>` and `library <name> <address>` (the C runtime's), `class <key> <id> <layout>`, `enum <key> <values>` (each `name=number`),
-`file <path> <digest>`. The classes the compiler makes for itself (a function value's `Spite.FunctionValue`) are
+`file <path> <digest>`, `holds <type> <class>`. The classes the compiler makes for itself (a function value's `Spite.FunctionValue`) are
 `class` lines too, with `-` for a layout, so a reload keeps their ids (mortaro/spite#691). A reload writes the next one beside it as `<program>.reload_pending`; the program renames it
 over `reload_host` once the code is swapped in, so the manifest always describes the code the program runs.
 
@@ -343,6 +343,16 @@ fill that has to tell more now, a function that finds a declaration by its value
 such function whose built code is another one than the server kept is written too, and `_reload_settle` fills the
 objects made already again. The step runs only when the new code asks for a description or hands a class to a `type`,
 or a class of a changed file is described.
+
+## A type keeps every class the running program gave it
+
+A typed line or a save may put an object of a class into a `type` that never held that class (`box.held = Link(box)`).
+The object stays there when the line is done, or when a later save takes that code out again, so every later reload
+must still call through the type for it, although its own code never makes a `Link`. The manifest therefore names, for
+each `type`, the classes the running program gave it (`holds <type> <class>`), and a reload that builds the whole
+program gives them back before it finishes (`Development.RunningClasses`). A class that is gone from the program, or
+no longer fits the type, is left out. The compile server's quick answers keep the program itself, and need no such
+line.
 
 ## A reload moves objects to new attributes
 

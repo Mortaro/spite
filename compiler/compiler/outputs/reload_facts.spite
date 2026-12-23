@@ -148,6 +148,7 @@ func add_the_proofs(host: Model.ReloadHost, high: HighIntermediaryRepresentation
     var present = high.context.presence.present_attributes.keys
     present.each(host.add_a_present_attribute)
     high.left_unread.each(host.add_an_unread)
+    add_the_held_classes(host, high.model)
     var uses = HighIntermediaryRepresentation.AttributeUses()
     var numbered = high.numbers_nothing_writes.keys
     var index = 0
@@ -156,6 +157,26 @@ func add_the_proofs(host: Model.ReloadHost, high: HighIntermediaryRepresentation
         var value = high.numbers_nothing_writes[key]
         var text = uses.number_text(value)
         host.add_an_attribute_number(key, text)
+        index = index + 1
+    }
+}
+
+# ../../documentation/hot_reload.md#a-type-keeps-every-class-the-running-program-gave-it
+func add_the_held_classes(host: Model.ReloadHost, program_model: Model.ProgramModel) {
+    host.held_classes = List<String>()
+    var keys = program_model.shape_fillers.keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var fillers = program_model.fillers_of(key)
+        var filler_index = 0
+        while filler_index < fillers.count {
+            var filler = fillers[filler_index]
+            if filler.kind == 'object' and filler.name != "Spite.Absent" {
+                host.add_a_held_class(key, filler.name)
+            }
+            filler_index = filler_index + 1
+        }
         index = index + 1
     }
 }

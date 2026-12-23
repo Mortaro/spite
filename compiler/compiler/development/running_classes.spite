@@ -1,0 +1,31 @@
+# ../../documentation/hot_reload.md#a-type-keeps-every-class-the-running-program-gave-it
+
+var context: HighIntermediaryRepresentation.Building.Context
+
+func RunningClasses(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+}
+
+# ../../documentation/hot_reload.md#a-type-keeps-every-class-the-running-program-gave-it
+func give_the_types_back() {
+    fallback context.program.reload_host
+    context.program.reload_host.held_classes.each(give_back)
+}
+
+func give_back(held: String) {
+    var parts = held.split("\t")
+    var type_key = parts[0]
+    var class_key = parts[1]
+    crash type_key.class == String
+    crash class_key.class == String
+    fallback context.program.shape_keyed(type_key)
+    var model = context.resolver.monomorphiser.class_model_named(class_key)
+    fallback model
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var fitting = HighIntermediaryRepresentation.Building.Fitting(context, values)
+    var given = Model.Type('object', model.key)
+    var wanted = Model.Type('shape', type_key)
+    if fitting.has_the_shape_members(given, wanted) {
+        fitting.filled_shape(given, wanted)
+    }
+}

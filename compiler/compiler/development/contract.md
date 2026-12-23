@@ -14,7 +14,8 @@ code any build of the same plan writes.
 - `development.spite`: the contracts the plan fills with a development stage (`SessionWiring`, `Reloading`).
 - `added_reloader.spite`: `Development.AddedReloader()`, how a build that swaps code adds `Spite.ReloadPoint` (its
   start, check point, first-call answer and the session's prompt) once the builder is quiet; `no_reloader.spite` adds
-  nothing (`BuildPlan.reloading()`).
+  nothing (`BuildPlan.reloading()`). `running_classes.spite` gives each `type` the classes back that the running program
+  gave it.
 - `session.spite`: `Development.Session(plan)` wires a session into a build that has one: the typed session file and
   its typed lines, the program held in `start`, the loop on the console or a port, and `serve` as the prompt
   ([architecture.md](../../documentation/architecture.md#a-session-is-wired-in-by-the-plan)). `no_session.spite` wires nothing.
