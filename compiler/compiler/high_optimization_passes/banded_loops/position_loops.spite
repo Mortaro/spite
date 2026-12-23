@@ -180,8 +180,9 @@ func banded_loop(
     fallback loop.condition.right and loop.condition.right.class == HighIntermediaryRepresentation.Values.Call
     fallback loop.condition.right.function.name == "get_count" and loop.condition.right.arguments.is_empty
     fallback loop.condition.right.receiver and places.is_stable(loop.condition.right.receiver)
+    var list_place = loop.condition.right.receiver
     var index_name = loop.condition.left.name
-    fallback places.base_name(loop.condition.right.receiver) != index_name
+    fallback places.base_name(list_place) != index_name
     var list_class = passed_walks.walked_class_of(loop.condition.right.function.owner)
     fallback list_class
     var element = passed_walks.element_of(list_class)
@@ -193,7 +194,7 @@ func banded_loop(
     fallback count >= 3
     var first = body.statements.first
     fallback first and body.statements.last
-    var item_name = item_read_by(first, loop.condition.right.receiver, index_name)
+    var item_name = item_read_by(first, list_place, index_name)
     fallback not item_name.is_empty
     fallback steps(body.statements.last, index_name)
     var names = DeclaredNames()
@@ -220,17 +221,17 @@ func banded_loop(
     own_written = proof.own_written
     var parted = PartedLists()
     var no_candidates = names.names.copy()
-    var walked_name = places.base_name(loop.condition.right.receiver)
+    var walked_name = places.base_name(list_place)
     no_candidates.append(walked_name)
     parted.candidates_in(program, middle, enclosing_body, no_candidates)
     proof.parted_lists = parted.names
     proof.loose_lists = parted.loose_types()
-    if not proof.proves_a_loop(element.name, middle, item_name, index_name, loop.condition.right.receiver) {
+    if not proof.proves_a_loop(element.name, middle, item_name, index_name, list_place) {
         var reason = proof.why_refused
         note_in_order(loop, list_class, reason)
         return null
     }
-    if places.reads_one_of(loop.condition.right.receiver, owner.key, proof.own_written) {
+    if places.reads_one_of(list_place, owner.key, proof.own_written) {
         note_in_order(loop, list_class, "its passes write the attribute that holds its list")
         return null
     }
@@ -238,7 +239,7 @@ func banded_loop(
         note_in_order(loop, list_class, "its passes write an attribute that holds a list like the one they append to")
         return null
     }
-    walked_place = loop.condition.right.receiver
+    walked_place = list_place
     walked_list = list_class
     var held_back = Owned.HeldBackChanges(program, built_by_key)
     var walked_source = passed_walks.source_of(walked_place)
@@ -307,9 +308,9 @@ func banded_loop(
     proof.keep_the_set_calls()
     var held: Model.FunctionModel? = null
     if element_written and element_class {
-        held = made_held_alone(band_names, loop.condition.right.receiver, list_class, element_class, walks)
+        held = made_held_alone(band_names, list_place, list_class, element_class, walks)
     }
-    return driver(split, held, loop.condition.right.receiver, list_class, index_name, least, walks)
+    return driver(split, held, list_place, list_class, index_name, least, walks)
 }
 
 # ../../../documentation/proofs.md#a-pass-that-may-change-how-long-its-own-list-is-asks-the-count
