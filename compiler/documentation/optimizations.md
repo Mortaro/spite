@@ -6286,8 +6286,8 @@ writes by hand (the small block allocator, the runtime routines): each names a p
 its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
 they need around them, the process heap and the flags; Linux answers with its system routines, named after the
 primitives). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
-`rax`. `low_intermediary_representation/system_primitives.spite` is the one list of them, and says beside each what
-it answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
+`rax`. [What each system primitive answers](architecture.md#what-each-system-primitive-answers) lists them, with what
+each answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
 when it cannot grow, 0 from `written` when the stream takes no more, `no_thread_slot_left` from `thread_slot` when the
 system has no slot left. The passes treat a primitive as a call of the
 system: it reads its operands, may write memory and is never moved, folded or removed.
