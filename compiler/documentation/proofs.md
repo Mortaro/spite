@@ -3330,8 +3330,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   copy is made once before the split, each band copies it again and runs its passes on that copy, and the band that
   runs the list's last position writes the attributes back into the object, so after the loop the object holds what
   the last pass left there. A loop that runs as one band (a short list, or a guarded singleton not yet made) runs its
-  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave unwritten is allowed only when nothing reads it after the loop before
-  writing it again: no other object reads it, and no function of the class reached from outside reads it first.
+  passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave
+  unwritten keeps the loop in order: the band with the last position would copy back what its own passes wrote, and
+  the pass that wrote last may have run in another band.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
   told apart from the object by nothing the program does. A number attribute nothing writes is handed to the
@@ -3339,16 +3340,16 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)).
 - **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
   `ranges`, `declared` and `proving`.
-- **Missing**: walks given a named function; objects other than the loop's own; attributes read after the loop that
-  a pass may leave unwritten.
+- **Missing**: objects other than the loop's own; attributes a pass may leave unwritten (each
+  band would note whether it wrote, and the last writer in the list's order would copy back).
 - **Falls back**: the band refuses the pass, which runs in order, and the optimization report says which
   attribute was read first or kept.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
-  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/own_copy_life.spite`, `owned/written.spite`,
+  `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
-  and its twin in development.
+  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development.
 
 ### A shape is a call to each class that fills it
 
@@ -3390,7 +3391,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   such a miss's effects where running in order puts them only when the miss lands in the same pass).
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
-  (`is_a_memo_call`).
+  (`is_a_memo_call`), `owned/own_copy_life.spite`.
 - **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
 
 ### A remembered answer depends on its key alone
