@@ -1,0 +1,168 @@
+var console = Console()
+var program = Program()
+
+var written = ""
+var tended = 0
+var seedlings = List<Seedling>()
+var harvest = List<Integer>()
+
+var _many = 500
+
+func RoundsOfAnyWalkRunInsideTheBands() {
+    read_the_high_ir()
+    var by_the_member = planted()
+    grow_by_the_member(by_the_member)
+    show("each_grow", by_the_member)
+    var given = planted()
+    grow_given(given)
+    show("grow_given", given)
+    var by_hand = planted()
+    grow_by_hand(by_hand)
+    show("grow_by_hand", by_hand)
+    var from_the_third = planted()
+    var reached = grow_from_the_third(from_the_third)
+    show("grow_from_the_third", from_the_third)
+    var by_the_round = planted()
+    grow_by_the_round(by_the_round)
+    show("grow_by_the_round", by_the_round)
+    var harvested = planted()
+    grow_and_harvest(harvested)
+    show("grow_and_harvest", harvested)
+    seedlings = planted()
+    grow_and_count()
+    show("grow_and_count", seedlings)
+    console.print("the counter ends at {reached}, {harvest.count} harvested for {harvest.sum}, {tended} tended")
+}
+
+func planted(): List<Seedling> {
+    var made = List<Seedling>()
+    while made.count < _many {
+        var seedling = Seedling(made.count)
+        made.append(seedling)
+    }
+    return made
+}
+
+func grow_by_the_member(row: List<Seedling>) {
+    var round = 0
+    while round < 4 {
+        row.each_grow()
+        round = round + 1
+    }
+}
+
+func grow_given(row: List<Seedling>) {
+    var round = 0
+    while round < 4 {
+        row.each(grow_one)
+        round = round + 1
+    }
+}
+
+func grow_one(seedling: Seedling) {
+    seedling.grow()
+}
+
+func grow_by_hand(row: List<Seedling>) {
+    var round = 0
+    while round < 4 {
+        var index = 0
+        while index < row.count {
+            var seedling = row[index]
+            seedling.grow()
+            seedling.height = seedling.height + 1
+            index = index + 1
+        }
+        round = round + 1
+    }
+}
+
+func grow_from_the_third(row: List<Seedling>): Integer {
+    var round = 2
+    while round < 6 {
+        var index = 3
+        while index < row.count {
+            var seedling = row[index]
+            seedling.grow()
+            seedling.height = seedling.height + 1
+            index = index + 1
+        }
+        round = round + 1
+    }
+    return round
+}
+
+func grow_by_the_round(row: List<Seedling>) {
+    var round = 0
+    while round < 4 {
+        var index = 0
+        while index < row.count {
+            var seedling = row[index]
+            seedling.grow_by(round)
+            index = index + 1
+        }
+        round = round + 1
+    }
+}
+
+func grow_and_harvest(row: List<Seedling>) {
+    var round = 0
+    while round < 4 {
+        var index = 0
+        while index < row.count {
+            var seedling = row[index]
+            seedling.grow()
+            harvest.append(seedling.height)
+            index = index + 1
+        }
+        round = round + 1
+    }
+}
+
+func grow_and_count() {
+    var round = 0
+    while round < 4 {
+        var index = 0
+        while index < seedlings.count {
+            var seedling = seedlings[index]
+            seedling.grow()
+            tended = tended + 1
+            index = index + 1
+        }
+        round = round + 1
+    }
+}
+
+func show(name: String, row: List<Seedling>) {
+    var height = row.sum_height()
+    var rounds = "one after another"
+    if holds_its_rounds(name) {
+        rounds = "inside the bands"
+    }
+    console.print("{name}: {height}, rounds {rounds}")
+}
+
+func holds_its_rounds(name: String): Boolean {
+    var functions = written.split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        var header = function.split(")").first
+        if header.class == String and header.contains("band$rounds") and header.contains("{name}$band") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func read_the_high_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text
+}

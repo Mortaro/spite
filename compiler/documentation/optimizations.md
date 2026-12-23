@@ -7927,11 +7927,17 @@ func advance_ticks() {
 }
 ```
 
-A `while` whose body is only a call that [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
+A `while` whose body is only a walk that [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
 and the step of its counter (a local `Integer` counted by one up to a literal) starts the bands once: each band runs all
 ten passes of its own elements, one element after another, and the counter ends at the bound, as the loop would
 leave it. It is built as an `if tick < 10` that runs the passes `10 - tick` times and then sets `tick = 10`
 (`high_optimization_passes/banded_loops/pass.spite`, which passes `10 - tick` as the rounds of `_each_range_advance$bands`).
+The walk may be written in any of the ways a walk [runs in bands](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands):
+`orbits.each(advance)`, a list function of the program, or a `while` over the positions with its `var index = 0`
+before it (mortaro/spite#1143). `CountedRounds` (`counted_rounds.spite`) reads the outer loop, and the bands are made as for
+the walk alone, with `10 - tick` rounds. A written-out body can see more than a member call can, so its count goes into the
+bands only when the body doesn't name the counter, writes no attribute of the object it stands in, appends to no list from outside, and
+changes neither how long the walked list is nor which list is walked. Otherwise each round starts the bands on its own.
 Each pass writes only its own element and reads nothing another pass writes, so an element's ten passes in a row
 leave every element as ten rounds over the list would. Below the count at which bands pay, or when an element is
 held elsewhere too, the rounds run over the whole list one after another, as written.
