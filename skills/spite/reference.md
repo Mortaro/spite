@@ -1746,7 +1746,7 @@ other signedness is `bits_as_unsigned` on a signed number and `bits_as_signed` o
 signed number in an unsigned type is a narrowing: refused unless proven, `null` in a `T?` for a negative one); they cost nothing (a C union), so use them rather than writing a value
 into memory to read its bytes.
 Every class here, the numbers and `List` included, is a Spite file in `common/spite/`, and a program's file of the
-same name in the loaded `spite/` folder beside the program reopens it: `spite/list.spite` adds a member template (`dictionary.spite` one over a dictionary's values,
+same name in the loaded `spite/` folder beside the program reopens it: `spite/list.spite` adds a member template (its items are `this[index]`; `dictionary.spite` one over a dictionary's values,
 `member: AttributeDeclaration`, read on a `$value_type`), `spite/integer.spite` a function on every `Integer`.
 
 A statement is one line: anything after it on the same line (after a `return` value, a call, or the `}` that

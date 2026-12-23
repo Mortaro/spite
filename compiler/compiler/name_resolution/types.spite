@@ -565,19 +565,15 @@ func bound_type_of(path: List<String>): Model.Type {
         return bound.present()
     }
     var bound_model = state.program.class_named(bound.name)
-    crash bound_model
-    if member == "element_type" or member == "value_type" or member == "key_type" {
-        var inner_bound = bound_model.bound_types["${member}"]
-        if inner_bound {
-            return inner_bound
+    var inner: Model.Type? = null
+    if bound_model {
+        if member == "converted_type" and bound_model.read_conversion {
+            var source = bound_model.read_conversion.parameters[0]
+            crash source
+            return source.parameter_type
         }
+        inner = bound_model.bound_types["${member}"]
     }
-    if member == "converted_type" and bound_model.read_conversion {
-        var source = bound_model.read_conversion.parameters[0]
-        crash source
-        return source.parameter_type
-    }
-    var inner = bound_model.bound_types["${member}"]
     var member_rule = Validators.NameResolution.TypeMember.Validator()
     var shown_bound = shown_type(bound)
     var member_rule_answer = member_rule.check(
