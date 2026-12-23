@@ -67,7 +67,7 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     if changes.effect or may_answer_through_a_type(read, changes.getters) {
         return true
     }
-    if assignments.makes_its_answer(read.getter) {
+    if assignments.makes_its_answer(read.getter) or is_read_through_a_made_answer(changes.getters) {
         return true
     }
     var is_shared = is_in_a_shared_file(read)
@@ -79,6 +79,21 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
             return true
         }
         if not read.is_left_behind(index) and (is_handed_what_holds_it(read, value) or changes.change_at(index)) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func is_read_through_a_made_answer(getters: HighIntermediaryRepresentation.Path.Getters): Boolean {
+    var every = getters.every_getter()
+    var index = 0
+    while index < every.count {
+        var getter = every[index]
+        var key = getter.key()
+        if assignments.makes_its_answer(key) {
             return true
         }
         index = index + 1
