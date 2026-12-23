@@ -265,12 +265,29 @@ func note_a_quiet_singleton(class_key: String) {
     }
 }
 
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func writes_to_singletons(): HighIntermediaryRepresentation.SingletonForms {
+    if high.lowers_only_some and high.singleton_writes {
+        high.studied_functions = high.studied_functions + high.lowered_now.count
+        high.singleton_writes.read_too(high.lowered_now)
+        return high.singleton_writes
+    }
+    high.studied_functions = high.studied_functions + high.built_functions.count
+    var nothing_locked = List<String>()
+    var forms = HighIntermediaryRepresentation.SingletonForms(high, nothing_locked)
+    if high.lowers_only_some {
+        high.singleton_writes = forms
+    }
+    return forms
+}
+
 func note_the_steady_singletons() {
     var classes = singleton_slots.keys
-    var forms = HighIntermediaryRepresentation.SingletonForms(high, classes)
+    var forms = writes_to_singletons()
+    var steady = forms.steady_among(classes)
     var index = 0
-    while index < forms.steady.count {
-        var class_key = forms.steady[index]
+    while index < steady.count {
+        var class_key = steady[index]
         var label = singleton_slots[class_key]
         crash label.class == Integer
         program.steady_singletons.append(label)

@@ -1202,6 +1202,7 @@ func reads_the_live_memory(rebuilt: List<HighIntermediaryRepresentation.HighFunc
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
     var lowering_started = clock.now()
+    high.studied_functions = 0
     var lowered = lowered_alone(host, rebuilt)
     var unwritten = first_unwritten_call(lowered)
     var called = built_named(high.built_functions, unwritten)
@@ -1221,7 +1222,7 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     var writing_time = written - lowering_finished
     var lowering_milliseconds = lowering_time.total('milliseconds')
     var writing_milliseconds = writing_time.total('milliseconds')
-    lowering_spent = "lowering, digests and passes {lowering_milliseconds} ms, emitting and writing {writing_milliseconds} ms"
+    lowering_spent = "lowering, digests and passes {lowering_milliseconds} ms, {high.studied_functions} functions studied, emitting and writing {writing_milliseconds} ms"
     return true
 }
 
