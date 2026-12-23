@@ -795,7 +795,7 @@ func run_test(folder: String) {
         var printed = printed_by(running)
         var moved = in_the_folder(printed, copy, folder)
         var output = cleaned(moved)
-        if not matches(output, expected_output) {
+        if not prints_in_order(output, expected_output) {
             fail(folder, "the output differs\n  expected: {expected_output}\n  got:      {output}")
             return
         }
@@ -1569,6 +1569,22 @@ func matches(got: String, wanted: String): Boolean {
         var found = matching_line(got_lines, used, wanted_line)
         fallback found >= 0
         used.append(found)
+        index = index + 1
+    }
+    return true
+}
+
+# ../README.md#a-program-prints-its-lines-in-order
+func prints_in_order(got: String, wanted: String): Boolean {
+    var got_lines = got.split("\n")
+    var wanted_lines = wanted.split("\n")
+    fallback got_lines.count == wanted_lines.count
+    var index = 0
+    while index < wanted_lines.count {
+        var got_line = got_lines[index]
+        crash got_line.class == String
+        var wanted_line = wanted_lines[index]
+        fallback line_matches(got_line, wanted_line)
         index = index + 1
     }
     return true
