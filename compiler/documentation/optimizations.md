@@ -807,8 +807,9 @@ A `String` is a 24-byte object that holds its length and a `Buffer` of its bytes
 to its storage. Every text is one allocation: the `String`, then its `Buffer`, then the bytes. A written text, a
 join and a slice get [the room their bytes need](#a-text-takes-the-room-its-bytes-need); a `String()` whose length is
 not known where it is made (a number's text, a text built piece by piece) gets the room its default
-`Buffer(16)` asks for, at least 47 bytes. Every other `Buffer` (one `Buffer(n)` makes) has room for 47 bytes inside
-itself too, so a short buffer is one allocation and not two. When the bytes outgrow the room, they move to storage
+`Buffer(16)` asks for, at least 47 bytes. A `Buffer(n)` made for 1 to 47 bytes has room for 47 bytes inside
+itself too, so a short buffer is one allocation and not two ([an empty or a large one has
+none](#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes)). When the bytes outgrow the room, they move to storage
 of their own, and the room inside is not used again.
 
 ```
@@ -862,8 +863,8 @@ one allocation for the same reason, where it made the 47 bytes of room first and
 
 **When it does not apply:** a `String()` filled any other way, and a program that makes a `String` and its `Buffer`
 apart (above). A text that is appended to after it was made moves its bytes to storage of their own, at least twice
-its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes,
-whatever its starting size: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
+its length, as every text that outgrows its room does. The room inside a `Buffer` that is not a text's stays 48 bytes
+when it has one: a text's `Buffer` is told apart by its mark (1 inside a text, 2 in the frame).
 
 **What a program can observe:** the memory, and `program.live_bytes()`.
 
@@ -3193,6 +3194,57 @@ func squares(count: Integer): List<Integer> {
 **When it applies:** every count a buffer raises and every write at a list's end. Setting a count or a capacity to
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
+
+## A buffer carries room inside only when it is made for a few bytes
+
+A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more
+right after them, so a short buffer is one allocation and not two. That room is wasted in a buffer that stays empty
+(Slop's crowd scene keeps 270,000 `Buffer`s alive, most of them empty: 13 MB of room) and in one whose bytes never fit
+it. So `Buffer(0)`, and `Buffer(n)` with `n` written as a number over 47, are made without the room, and their first
+bytes take a block of their own; `Buffer(n)` with `n` from 1 to 47 carries it as before. When `n` is a local, the
+making asks it when it runs (two comparisons beside the allocation): a dictionary's new table, a `slice`.
+
+```spite
+var bytes = Buffer(0)
+
+func Note() { }
+
+func write(value: Integer) {
+    bytes.append_integer_little_endian(value)
+}
+```
+
+A `Note` nobody writes to holds 40 bytes of `Buffer` where it held 88. One written to takes a block of 48 bytes for
+its first bytes at the first append, the room it would have carried.
+
+- **Who keeps the room.** `high_optimization_passes/buffer_rooms` marks a making that is about to be filled
+  (`MakeObject.keeps_its_room`): a local `Buffer` that a later line of its function appends to, in its block or in
+  one inside it, and an attribute's default `Buffer` that every constructor of its class appends to on its own lines.
+  Such a making carries its room whatever it asks for.
+- **A list's own `Buffer`.** A list that grows out of [the shared empty room](#an-empty-list-holds-no-room-of-its-own)
+  makes its `Buffer` with the room only when its first growth fits it (`_resize_the_shared_room` is given the bytes
+  `_reserve` is about to want); a list whose first growth is larger, and every dictionary's table, takes no room it
+  would leave behind.
+- **The mark.** A `Buffer` made without its room has a flag byte set (`Layout.roomless_flag_offset`): beside the marks
+  of a text's `Buffer` and of an orphan in the spare bytes of the count's slot, or, when classes take a two-byte word,
+  in the first byte a packed `Buffer` leaves free (after its `Boolean`, in the padding of its 32 bytes). Only `_resize_room` reads it, on the way where the storage is still
+  null: a `Buffer` with the mark takes a block of its own (`lowering/intrinsics.spite`, `carries_its_room`). Every
+  other place finds the room as before, by comparing the storage with the address right after the `Buffer`, which a
+  block of its own never has: freeing (`free_the_storage`), a hand-over to C (the storage or null), copying
+  (`copy`, `slice`), the count watcher (the tag in front, never the
+  size), `--debug-memory`'s report (each block's own size), a text's `Buffer` (always made with its room, never
+  marked), the shared empty room and lists in the data (written with their storage, never marked), and
+  the evaluation while compiling (a plain load). A build for hot reload makes every `Buffer` with its room, so a
+  reload never compares layouts of two sizes.
+- **The first block.** A `Buffer`'s first growth from no room asks for at least 47 bytes
+  (`building/room_forms.spite`), so the first bytes of one made without room take one block of 48 and move no more
+  until they outgrow it, as they did in the room inside.
+
+**When it does not apply:** a build for hot reload; a `Buffer` made with room from 1 to 47, or with room any other value
+than a number or a local (`copy()` asks for its `filled_bytes`), which carries it as before.
+**What a program can observe:** the memory, `program.live_bytes()`, and one allocation more under `--debug-memory`
+for a buffer made without room that is written later
+(`tests/a_buffer_made_for_no_bytes_carries_no_room`).
 
 ## An empty list holds no room of its own
 

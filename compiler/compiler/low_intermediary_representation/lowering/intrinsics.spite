@@ -1051,8 +1051,11 @@ func resize_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     lowering.switch_to(placing)
     var room = lowering.constant(lowering.state.layout.inline_room)
     var fits = compared_registers('less_or_equal', with_an_end, room)
-    var fit_test = LowIntermediaryRepresentation.Instructions.Branch(fits, place, moving)
+    var carrying = lowering.new_block()
+    var fit_test = LowIntermediaryRepresentation.Instructions.Branch(fits, carrying, moving)
     lowering.emit(fit_test)
+    lowering.switch_to(carrying)
+    carries_its_room(buffer, place, moving)
     lowering.switch_to(place)
     store_the_storage(buffer, inside)
     lowering.jump_to(done)
@@ -1066,6 +1069,30 @@ func resize_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     move_out_of_the_buffer(buffer, size, with_an_end, inside, done)
     lowering.switch_to(done)
     return lowering.single(-1)
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func carries_its_room(buffer: Integer, place: Integer, moving: Integer) {
+    var layout = lowering.state.layout
+    if not lowering.state.program.settings.shares_the_empty_room {
+        lowering.jump_to(place)
+        return
+    }
+    var roomless = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(
+        roomless,
+        buffer,
+        layout.roomless_flag_offset(),
+        'bits_8',
+        false,
+        "",
+        false,
+    )
+    lowering.emit(loaded)
+    var zero = lowering.constant(0)
+    var has_room = compared_registers('equal', roomless, zero)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(has_room, place, moving)
+    lowering.emit(test)
 }
 
 func move_out_of_the_buffer(buffer: Integer, size: Integer, with_an_end: Integer, inside: Integer, done: Integer) {
@@ -1293,19 +1320,30 @@ func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): L
     var test = LowIntermediaryRepresentation.Instructions.Branch(same, making, after)
     lowering.emit(test)
     lowering.switch_to(making)
+    var wanted = argument(call, 0)
+    var one = lowering.constant(1)
+    var with_an_end = lowering.address_plus(wanted, one)
+    var room = lowering.constant(lowering.state.layout.inline_room)
+    var fits = compared_registers('less_or_equal', with_an_end, room)
+    var carrying = lowering.new_block()
+    var apart = lowering.new_block()
+    var fit_test = LowIntermediaryRepresentation.Instructions.Branch(fits, carrying, apart)
+    lowering.emit(fit_test)
+    lowering.switch_to(carrying)
     var fresh = values.make_object("Buffer")
-    var stored = LowIntermediaryRepresentation.Instructions.Store(
-        list.value,
-        offset,
-        fresh,
-        'bits_64',
-        "{owner.key}._buffer",
-        false,
-    )
-    lowering.emit(stored)
+    store_the_own_room(list.value, offset, fresh, owner.key)
+    lowering.jump_to(after)
+    lowering.switch_to(apart)
+    var roomless = values.buffer_without_room("Buffer._attribute_defaults")
+    store_the_own_room(list.value, offset, roomless, owner.key)
     lowering.jump_to(after)
     lowering.switch_to(after)
     return lowering.single(-1)
+}
+
+func store_the_own_room(list: Integer, offset: Integer, buffer: Integer, list_key: String) {
+    var stored = LowIntermediaryRepresentation.Instructions.Store(list, offset, buffer, 'bits_64', "{list_key}._buffer", false)
+    lowering.emit(stored)
 }
 
 func item_size(call: HighIntermediaryRepresentation.Values.Call): Lowered {

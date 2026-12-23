@@ -51,6 +51,8 @@ var protected_names: List<String> = [
     library_members.foreign_callback_cell
 ]
 
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+var packed_roomless_flag = -1
 var _smallest_room = 64
 var _narrow_class_word = 2
 var _marks_offset = 2
@@ -140,6 +142,9 @@ func lay_out(model: Model.ClassModel) {
         return
     }
     var is_a_marked_buffer = tags_classes and model.key == "Buffer"
+    if model.key == "Buffer" {
+        packed_roomless_flag = -1
+    }
     if packs and is_a_marked_buffer or packs and not keeps_its_declared_layout(model) {
         pack(model)
         return
@@ -456,6 +461,11 @@ func pack(model: Model.ClassModel) {
         var back = first_free(bytes, slot_size)
         take(bytes, back, slot_size)
         back_offsets[model.key] = back
+    }
+    if model.key == "Buffer" {
+        var roomless = first_free(bytes, 1)
+        take(bytes, roomless, 1)
+        packed_roomless_flag = roomless
     }
     var end = bytes.count
     while end > header_size and bytes[end - 1] != true {
@@ -985,6 +995,14 @@ func embedded_flag_offset(): Integer {
 
 func orphan_flag_offset(): Integer {
     return embedded_flag_offset() + 1
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func roomless_flag_offset(): Integer {
+    if packed_roomless_flag >= 0 {
+        return packed_roomless_flag
+    }
+    return embedded_flag_offset() + 2
 }
 
 func box_key_of(filler: Model.Type): String {
