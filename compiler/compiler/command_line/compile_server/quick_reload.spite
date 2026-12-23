@@ -39,6 +39,7 @@ var whole_watches_waits = false
 var whole_gates_crashes = false
 var whole_vector_loops = 0
 var kept_cycles = KeptCycles()
+var differences = Differences()
 var whole_counts_memory = false
 var whole_counts_in_states = false
 var lowering_spent = ""
@@ -1134,7 +1135,7 @@ func keeps_the_left_out_defaults(
     var asking_milliseconds = asking.total('milliseconds')
     defaults_spent = "defaults asked again {asking_milliseconds} ms"
     var keys_now = keys_the_running_code_makes_with(keys_before, high.trimmed_keys)
-    var differing = difference("which constructors leave defaults out", keys_before, keys_now)
+    var differing = differences.difference("which constructors leave defaults out", keys_before, keys_now)
     if not differing.is_empty {
         mismatch = "{differing}, so the code that makes their objects must be built again"
         return false
@@ -1358,7 +1359,7 @@ func keeps_the_program_facts(
         waits_study = "studied again because {studies_spent}"
     }
     studies_spent = "what calls write {assigning_milliseconds} ms, which functions wait {waiting_milliseconds} ms, {waits_study}"
-    var differing = waits_differ(old_waits, waits)
+    var differing = differences.waits_differ(old_waits, waits)
     if differing.is_empty {
         differing = studied.first_started(waits, taken_before)
     }
@@ -1410,45 +1411,6 @@ func names_a_singleton(attribute_key: String): Boolean {
         return true
     }
     return owner.is_singleton
-}
-
-func waits_differ(before: HighIntermediaryRepresentation.Waits, after: HighIntermediaryRepresentation.Waits): String {
-    var found = difference("which functions wait", before.resumable, after.resumable)
-    found = found_or(found, "which singletons are locked", before.locked, after.locked)
-    found = found_or(found, "what touches a locked singleton", before.touching, after.touching)
-    found = found_or(found, "which singletons are shared", before.shared_singletons, after.shared_singletons)
-    found = found_or(found, "which classes are shared", before.shared_classes, after.shared_classes)
-    found = found_or(found, "which singletons are atomic", before.atomic_singletons, after.atomic_singletons)
-    found = found_or(found, "which singletons are steady", before.steady_singletons, after.steady_singletons)
-    found = found_or(found, "which calls are deferred", before.deferred_keys, after.deferred_keys)
-    found = found_or(found, "what runs in parallel", before.reached_in_parallel, after.reached_in_parallel)
-    found = found_or(found, "the work the program starts", before.started, after.started)
-    return found
-}
-
-func found_or(found: String, what: String, before: List<String>, after: List<String>): String {
-    fallback found.is_empty
-    return difference(what, before, after)
-}
-
-func difference(what: String, before: List<String>, after: List<String>): String {
-    var index = 0
-    while index < after.count {
-        var item = after[index]
-        if not before.contains(item) {
-            return "{what} changed ({item} now)"
-        }
-        index = index + 1
-    }
-    index = 0
-    while index < before.count {
-        var item = before[index]
-        if not after.contains(item) {
-            return "{what} changed ({item} no longer)"
-        }
-        index = index + 1
-    }
-    return ""
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
