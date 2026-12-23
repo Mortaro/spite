@@ -457,6 +457,119 @@ func read_string_at(at: Integer, wanted: Integer): String? {
     return made
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_flag(value: Boolean) {
+    var flag: Byte = 0
+    if value {
+        flag = 1
+    }
+    append(flag)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_count(count: Integer) {
+    var low_byte = 255
+    var rest = count
+    while rest >= 128 {
+        var low_bits = rest % 128 + 128
+        var byte: Byte = low_bits.bits_and(low_byte)
+        append(byte)
+        rest = rest / 128
+    }
+    var last: Byte = rest.bits_and(low_byte)
+    append(last)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_text(text: String) {
+    var length = text.length
+    _append_count(length)
+    var index = 0
+    while index < length {
+        var code = text.byte_at(index)
+        var byte: Byte? = code
+        crash byte.class == Byte
+        append(byte)
+        index = index + 1
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_bytes(bytes: Buffer) {
+    var count = bytes.filled_bytes
+    _append_count(count)
+    append_buffer(bytes, 0, count)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-value-crosses-as-its-fingerprint
+func _append_class(shown: Spite.Class) {
+    append_long_little_endian(shown.fingerprint)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_flag_at(at: Integer): Boolean? {
+    fallback _inside(at, 1)
+    var flag = _read_byte_at(at)
+    fallback flag <= 1
+    return flag == 1
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_count(place: Spite.BytesPlace): Integer? {
+    var largest_scale: Long = 34359738368
+    var result: Long = 0
+    var scale: Long = 1
+    var more = true
+    while more {
+        var at = place.at
+        fallback _inside(at, 1)
+        var byte = _read_byte_at(at)
+        place.at = at + 1
+        result = result + scale * (byte % 128)
+        scale = scale * 128
+        more = byte >= 128
+        var left: Long = filled_bytes - place.at
+        fallback result <= left and scale <= largest_scale
+    }
+    var count: Integer? = result
+    return count
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_text(place: Spite.BytesPlace): String? {
+    var length = _read_count(place)
+    fallback length.class == Integer
+    var start = place.at
+    place.at = start + length
+    return read_string_at(start, length)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_bytes(place: Spite.BytesPlace): Buffer? {
+    var count = _read_count(place)
+    fallback count.class == Integer
+    var start = place.at
+    place.at = start + count
+    return read_buffer_at(start, count)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-value-crosses-as-its-fingerprint
+func _read_class(place: Spite.BytesPlace): Spite.Class? {
+    var fingerprint = read_long_little_endian_at(place.at)
+    fallback fingerprint.class == Long
+    place.at = place.at + 8
+    var classes = Spite.Class.instances
+    var index = 0
+    while index < classes.count {
+        var candidate = classes[index]
+        if candidate.fingerprint == fingerprint {
+            return candidate
+        }
+        index = index + 1
+    }
+    return null
+}
+
 func _use_foreign_storage(address: Long, size: Integer)
 
 func _move_the_start(by: Integer)

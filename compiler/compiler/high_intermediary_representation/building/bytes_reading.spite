@@ -1,0 +1,235 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var made_conversions = MadeConversions()
+var forms = ByteForms()
+var no_buffer = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var buffer = Model.ClassModel("", "", no_buffer, false)
+var lines = List<String>()
+
+func BytesReading(starting_context: Context, starting_values: Values, starting_buffer: Model.ClassModel) {
+    context = starting_context
+    values = starting_values
+    buffer = starting_buffer
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func conversion_into(owner: Model.ClassModel, made_key: String, read_type: Model.Type): Model.FunctionModel {
+    var buffer_type = buffer.type_of_an_instance()
+    var made = made_conversions.begun(owner, made_key, read_type.nullable(), buffer_type)
+    var reader = reader_of(read_type)
+    var reading = List<String>()
+    reading.append("var spite_place = Spite.BytesPlace()")
+    reading.append("var spite_read = from.{reader.name}(spite_place)")
+    reading.append("fallback spite_read.class != Null")
+    reading.append("fallback spite_place.at == from.filled_bytes")
+    reading.append("return spite_read")
+    made_conversions.write(made, owner.file.path, reading)
+    return made
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func reader_of(held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("read", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var made = made_conversions.helper(buffer, name, held.nullable(), place_type())
+    var outer = lines
+    lines = List<String>()
+    if held.is_nullable {
+        read_what_may_be_null(held)
+    } else if held.kind == 'enumeration' {
+        read_an_enum(held)
+    } else if held.kind == 'shape' {
+        read_a_shape(held)
+    } else if held.kind == 'scalar' or not forms.whole_form_of(held).is_empty {
+        read_into_a_local("made", held)
+        lines.append("return made")
+    } else {
+        read_an_object(held)
+    }
+    made_conversions.write(made, buffer.file.path, lines)
+    lines = outer
+    return made
+}
+
+func place_type(): Model.Type {
+    var place = context.resolver.monomorphiser.class_model_named("Spite.BytesPlace")
+    return place.type_of_an_instance()
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func read_into_a_local(name: String, held: Model.Type) {
+    if held.is_nullable {
+        var nullable_reader = reader_of(held)
+        lines.append("var {name} = {nullable_reader.name}(from)")
+        lines.append("fallback from.at >= 0")
+        return
+    }
+    if held.kind == 'scalar' {
+        var width = forms.width_of(held)
+        var function_name = function_reading_a_scalar(held)
+        lines.append("var {name} = {function_name}(from.at)")
+        lines.append("fallback {name}.class != Null")
+        lines.append("from.at = from.at + {width}")
+        return
+    }
+    var whole_form = forms.whole_form_of(held)
+    if whole_form.is_empty {
+        var reader = reader_of(held)
+        lines.append("var {name} = {reader.name}(from)")
+    } else {
+        lines.append("var {name} = _read_{whole_form}(from)")
+    }
+    lines.append("fallback {name}.class != Null")
+}
+
+func function_reading_a_scalar(held: Model.Type): String {
+    if held.name == "Boolean" {
+        return "_read_flag_at"
+    }
+    if held.name == "Byte" {
+        return "get_at"
+    }
+    var form = forms.number_form_of(held)
+    return "read_{form}_at"
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func read_what_may_be_null(held: Model.Type) {
+    var present = held.present()
+    var reader = reader_of(present)
+    lines.append("var flag = _read_flag_at(from.at)")
+    lines.append("if flag.class != Null \{")
+    lines.append("from.at = from.at + 1")
+    lines.append("if not flag \{")
+    lines.append("return null")
+    lines.append("}")
+    lines.append("var made = {reader.name}(from)")
+    lines.append("if made.class != Null \{")
+    lines.append("return made")
+    lines.append("}")
+    lines.append("}")
+    lines.append("from.at = -1")
+    lines.append("return null")
+}
+
+# ../../../../documentation/json.md#an-enum-crosses-as-its-number
+func read_an_enum(held: Model.Type) {
+    var enumeration = values.enum_model_of(held)
+    var carrier = forms.carrier_of(enumeration)
+    var carried = context.scalar_type(carrier)
+    read_into_a_local("carried", carried)
+    lines.append("var number: Integer = carried")
+    lines.append("return number")
+}
+
+# ../../../../documentation/json.md#a-type-crosses-as-its-attributes
+func read_a_shape(held: Model.Type) {
+    var shape = context.program.shape_keyed(held.name)
+    crash shape
+    begin_an_object(held, not shape.members.is_empty)
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        crash member.answer
+        read_an_attribute(member.name, member.answer)
+        index = index + 1
+    }
+    end_an_object(not shape.members.is_empty)
+}
+
+func read_an_object(held: Model.Type) {
+    var model = context.class_of(held)
+    var element = model.bound_types["$element_type"]
+    var key = model.bound_types["$key_type"]
+    var entry = model.bound_types["$value_type"]
+    if element and model.file.namespace == "List" {
+        begin_a_walk(held)
+        read_into_a_local("item", element)
+        lines.append("made.append(item)")
+        end_a_walk()
+    } else if key and entry and model.file.namespace == "Dictionary" {
+        begin_a_walk(held)
+        read_into_a_local("key", key)
+        read_into_a_local("item", entry)
+        lines.append("made[key] = item")
+        end_a_walk()
+    } else {
+        read_a_class(model, held)
+    }
+}
+
+func begin_a_walk(held: Model.Type) {
+    var maker = maker_of(held)
+    lines.append("var count = _read_count(from)")
+    lines.append("fallback count.class != Null")
+    lines.append("var made = {maker.name}(from)")
+    lines.append("if count == 0 \{")
+    lines.append("return made")
+    lines.append("}")
+    lines.append("fallback from.goes_deeper()")
+    lines.append("var index = 0")
+    lines.append("while index < count \{")
+}
+
+func end_a_walk() {
+    lines.append("index = index + 1")
+    lines.append("}")
+    lines.append("from.comes_back()")
+    lines.append("return made")
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func read_a_class(model: Model.ClassModel, held: Model.Type) {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    var carried = model.declared_attributes.where(serializer.is_carried)
+    begin_an_object(held, not carried.is_empty)
+    var index = 0
+    while index < carried.count {
+        var attribute = carried[index]
+        read_an_attribute(attribute.name, attribute.attribute_type)
+        index = index + 1
+    }
+    end_an_object(not carried.is_empty)
+}
+
+func begin_an_object(held: Model.Type, holds_something: Boolean) {
+    var maker = maker_of(held)
+    if holds_something {
+        lines.append("fallback from.goes_deeper()")
+    }
+    lines.append("var made = {maker.name}(from)")
+}
+
+func end_an_object(holds_something: Boolean) {
+    if holds_something {
+        lines.append("from.comes_back()")
+    }
+    lines.append("return made")
+}
+
+# ../../../../documentation/json.md#a-value-from-outside-goes-through-the-setters
+func read_an_attribute(name: String, held: Model.Type) {
+    var local_name = "{name}_read"
+    read_into_a_local(local_name, held)
+    lines.append("made.{name} = {local_name}")
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func maker_of(held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("make", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var made = made_conversions.helper(buffer, name, held, place_type())
+    var making = ["return $answer()"]
+    made_conversions.write(made, buffer.file.path, making)
+    return made
+}

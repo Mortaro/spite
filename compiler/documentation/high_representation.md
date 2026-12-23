@@ -178,9 +178,35 @@ The assignment is an ordinary one, so the class's setter runs. `read_Integer` is
 `return from`, and its answer says which type the cast goes to, so no type has to be spelled out in a file that might know it under another name. The names begin with
 `spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
 
-Bytes still go through two classes of the library that walk over the attributes, `BinaryWriter<T>` and `BinaryReader<T>`. They are internal, so a program that names one is
-refused. Each asks `$value_type` what it is, so only the branch for that type is compiled. The reader makes the object first and then fills it, so an attribute without a
-default holds nothing until its value arrives.
+Bytes are written and read by functions on `Buffer`, one for each type that is met (`building/bytes_writing.spite`, `building/bytes_reading.spite`):
+
+```gdscript
+func append_form_of_Player(from: Player) {
+    _append_text(from.attributes["name"].value)
+    append_integer_little_endian(from.attributes["score"].value)
+}
+
+func read_Player(from: Spite.BytesPlace): Player? {
+    fallback from.goes_deeper()
+    var made = make_Player(from)
+    var name_read = _read_text(from)
+    fallback name_read.class != Null
+    made.name = name_read
+    var score_read = read_integer_little_endian_at(from.at)
+    fallback score_read.class != Null
+    from.at = from.at + 4
+    made.score = score_read
+    from.comes_back()
+    return made
+}
+```
+
+- `Buffer(from: Player)` makes one buffer and every function appends to it. `Player(from: Buffer)` reads from the start and answers only if exactly all bytes were used.
+- `Spite.BytesPlace` holds where the reading is and how deep. It is internal, so a program can't name it.
+- Each value is checked against the end of the bytes once, where it is read, and what is broken ends the reading with `null`. A count can't be larger than the bytes that
+  are left, and nothing is nested deeper than 1000.
+- A `T?` that is `null` and a `T?` that is broken both answer `null`, so a broken one also puts the place below 0, and whoever asked looks there.
+- The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
 
 ## What the later stages record on it
 
