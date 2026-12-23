@@ -7057,6 +7057,11 @@ settled over all the classes an item reaches before any answer is kept, from the
 them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
 about first.
 
+A list without items [holds the one shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count is
+never 1. The walk takes it as held once, by its address, since nothing writes into it: the first item gives the list a
+`Buffer` of its own. Without that, one item with an empty list anywhere below it kept its whole loop in order, which
+was nearly every loop over a compiler's or a page's objects.
+
 **What a program can observe:** the time, and the same output and bytes. A pass that crashes reports its band's
 frames; when several would crash, the one reported may be another than the first in the list's order. Not in
 `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.

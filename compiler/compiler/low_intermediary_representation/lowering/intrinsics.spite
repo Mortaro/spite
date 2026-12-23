@@ -234,7 +234,25 @@ func held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var once = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', holds, one, true)
     lowering.emit(compared)
-    return lowering.single(once)
+    var held = call.receiver.value_type
+    if held.name != "Buffer" or not lowering.state.program.settings.shares_the_empty_room {
+        return lowering.single(once)
+    }
+    var values = Values(lowering.state)
+    var shared = values.shared_empty_room()
+    var is_the_shared_room = compared_registers('equal', object.value, shared)
+    var alone = lowering.new_register()
+    var either = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        alone,
+        'bits_or',
+        once,
+        is_the_shared_room,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(either)
+    return lowering.single(alone)
 }
 
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
