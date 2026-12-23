@@ -1,0 +1,24 @@
+singleton
+
+var asked = 0
+var board: Board
+
+func Guard() {
+    board = Board()
+    Seat.functions.each(wrap)
+}
+
+func shown(): Integer {
+    var label = board.node.find_first_child(Label)
+    crash label
+    return label.shown
+}
+
+func wrap(function: FunctionDeclaration) {
+    function.wrappers.append(counted)
+}
+
+func counted(wrapped: Function, call: Call<Seat>): wrapped.returns {
+    asked = asked + 1
+    return call.call()
+}
