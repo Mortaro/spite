@@ -249,11 +249,10 @@ func banded_loop(
     if not holds_only_the_item {
         var writes_an_object = not proof.walked_classes.is_empty or not proof.walked_edges.is_empty
         element_written = writes_an_object and element.kind == 'object' and walks.class_reaches(element.name)
-    }
-    var reached_by_an_item = reached_classes(walks, element, holds_only_the_item)
-    if element_written and proof.reads_what_another_writes(reached_by_an_item) {
-        note_in_order(loop, list_class, "a pass may read what another pass writes")
-        return null
+        if element_written and proof.reads_what_another_writes(walks.collected) {
+            note_in_order(loop, list_class, "a pass may read what another pass writes")
+            return null
+        }
     }
     var stands_alone = parted.names.is_empty and proof.own_written.is_empty and proof.deferred.is_empty
     var keeps_its_slots = not element_written or not proof.fills_a_slot
@@ -261,8 +260,7 @@ func banded_loop(
     if not holds_only_the_item and keeps_its_slots {
         writes_only_the_item = not walks.reaches_past(element, proof.followed_types)
     }
-    var only_touches_the_item = keeps_its_slots and writes_only_the_item and not proof.reads_a_written_place()
-    var asks_at_most_the_item = stands_alone and only_touches_the_item
+    var asks_at_most_the_item = stands_alone and keeps_its_slots and writes_only_the_item
     exact_weights.is_rough = false
     var exact_weight = exact_weights.weight_of_block(middle)
     var is_a_guess = exact_weights.is_rough
@@ -349,16 +347,6 @@ func banded_loop(
     var leaving = HighIntermediaryRepresentation.Statements.Assign(index_name, ended, 0)
     driving.statements.append(leaving)
     return driving
-}
-
-# ../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
-func reached_classes(walks: Owned.Walks, element: Model.Type, holds_only_the_item: Boolean): Dictionary<String, Boolean> {
-    if holds_only_the_item {
-        var only_the_item = Dictionary<String, Boolean>()
-        only_the_item[element.name] = true
-        return only_the_item
-    }
-    return walks.collected
 }
 
 # ../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item

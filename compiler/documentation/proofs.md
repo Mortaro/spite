@@ -3806,14 +3806,13 @@ everywhere, each for a reason:
   same attribute or those items through something shared, the loop runs in order if a pass reads a shared value
   that could be an element, or reads through such a back reference or name to a class an item reaches. An
   attribute the passes only read, or only write, never puts a loop in order by this rule.
-  A pass that writes its item alone and reads the same attribute of an object its item points at (`before.value`)
-  still runs in bands, but every item's count is then read before the first band starts and not as each item is run: an
-  object that is pointed at and also in the list has two holders, and the loop runs in order.
+  A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
+  write is an attribute of the item, and reading that of another object takes a value that could be an element, which
+  that proof refuses.
 - **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
   `position_loops.spite`.
-- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items,
-  tests/a_pass_reading_its_parent_item_runs_in_order.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
 
 ### A pass that writes its own object first gets a copy per band
 

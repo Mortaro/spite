@@ -160,16 +160,11 @@ func give_up_on_a_read_element_a_pass_writes() {
 
 # ../../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
 func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean {
-    fallback reads_a_written_place()
+    fallback written_places.any(places_read_elsewhere.contains)
     if not shared_element_read.is_empty {
         return true
     }
     return held_by_no_count.any(reachable.contains)
-}
-
-# ../../../../documentation/proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order
-func reads_a_written_place(): Boolean {
-    return written_places.any(places_read_elsewhere.contains)
 }
 
 func note_a_write(place: String, origin: Integer) {
@@ -872,8 +867,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     }
     var place = "{attribute.owner}.{attribute.name}"
     note_a_read(place, object_origin)
-    var holds_what_it_reads = not has(object_origin, shared) and not has(object_origin, item)
-    if not holds_what_it_reads and high.model.holds_no_count(attribute) {
+    if has(object_origin, shared) and high.model.holds_no_count(attribute) {
         note_what_no_count_holds(attribute.attribute_type)
     }
     var held = stored_at(place)

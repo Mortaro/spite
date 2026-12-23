@@ -6701,8 +6701,8 @@ more by a guess gets a band for every processor above the count the guess asks f
 
 **The rule asks** that the passes write nothing but their own item, or only the item's own slot in a list of numbers.
 A loop over positions also needs a weight that is not a guess. A pass that also writes what its item points at, its own
-object, a singleton or a list it appends to keeps the limit of 256. So does one that writes a link to an item of the same class,
-or that reads through such a link what the passes write (`body.leader.height`); a class that only has such a link, which the pass never reads, is no obstacle, and one that puts another object in the item's slot.
+object, a singleton or a list it appends to keeps the limit of 256. So does one that reads or writes a link to an item of the same
+class (`body.leader.height`); a class that only has such a link, which the pass never reads, is no obstacle, and one that puts another object in the item's slot.
 
 **The code that reports a stop is not work of the loop.** `crash x` compiles to a test and a report that runs at most
 once. The weight leaves the report out, so three plain loops over 1,000 numbers no longer start threads for it.
