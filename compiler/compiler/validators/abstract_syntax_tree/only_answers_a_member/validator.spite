@@ -8,6 +8,7 @@ var declared_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeD
 var parameter_names = List<String>()
 var plain_getters = List<String>()
 var gathered = Validators.Answer()
+var is_to_be_a_getter = false
 var called_by_the_language = ["get_is_empty"]
 
 # ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
@@ -16,15 +17,33 @@ func check(
     starting_class_name: String,
     starting_questions: Symbols.FileQuestions,
 ): Validators.Answer {
+    start(walk, starting_class_name, starting_questions)
+    walk.function_declarations.each(check_function)
+    return gathered
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func check_a_getter_to_be(
+    walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    starting_questions: Symbols.FileQuestions,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Validators.Answer {
+    start(walk, starting_class_name, starting_questions)
+    is_to_be_a_getter = true
+    check_function(function)
+    return gathered
+}
+
+func start(walk: AbstractSyntaxTree.Walk, starting_class_name: String, starting_questions: Symbols.FileQuestions) {
     gathered = Validators.Answer()
+    is_to_be_a_getter = false
     questions = starting_questions
     path = walk.file.path
     namespace = walk.file.namespace
     declared_attributes = walk.attribute_declarations
     class_name = starting_class_name
     plain_getters = walk.function_declarations.filter(answers_its_storage).map_names()
-    walk.function_declarations.each(check_function)
-    return gathered
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -62,7 +81,7 @@ func check_a_read(
 ) {
     fallback function.parameters.is_empty
     var asked = asked_name_of(function.name)
-    var is_a_getter = function.name.starts_with("get_")
+    var is_a_getter = is_to_be_a_getter or function.name.starts_with("get_")
     fallback is_a_getter or asked == read.name
     var written = written_path(read)
     fallback not written.is_empty

@@ -266,7 +266,8 @@ var mass = 1
 
 The other way round, a function named without `()` is the function, not what it answers. Reaching into it, putting
 it in a text's hole, comparing it with a value, testing it as a condition or passing it where a value is wanted is
-refused, naming the function and the call to write; one that takes arguments lists them:
+refused, naming the function and the call to write; one that takes arguments lists them, and so does a name that was
+set to the function:
 
 ```gdscript title=uncalled_function_error/uncalled_function_error.spite entry error
 var console = Console()

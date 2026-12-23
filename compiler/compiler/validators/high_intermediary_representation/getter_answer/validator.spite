@@ -1,6 +1,7 @@
 var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
 var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
 var shadowed = Validators.AbstractSyntaxTree.ShadowedFunction.Validator()
+var answers_a_member = Validators.AbstractSyntaxTree.OnlyAnswersAMember.Validator()
 var names = Model.AccessorNames()
 var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
 
@@ -44,6 +45,13 @@ func check_a_function(
             context,
             "'{name}()' gives a value that is already there, so it must be the getter '{getter_name}', but {owner.shown} already has '{read_name}': keep one of them",
         )
+    }
+    var walk = AbstractSyntaxTree.Walk(owner.file)
+    var questions = Symbols.FileQuestions(context.resolver.state.symbols, owner.file.path)
+    var class_name = owner.file.class_name()
+    var refused = answers_a_member.check_a_getter_to_be(walk, class_name, questions, copies.declaration)
+    if refused.is_a_mistake {
+        return refused
     }
     var answer = Validators.Answer()
     answer.fix = "'{name}()' gives a value that is already there, so it is the getter '{getter_name}'"
@@ -153,7 +161,8 @@ func is_filled_by(
     var index = 0
     while index < copies.copied.count {
         var copy = copies.copied[index]
-        if fillers.find_by_name(copy.owner) {
+        var fit = "{copy.owner}>{shape_key}"
+        if fillers.find_by_name(copy.owner) or context.copied_fits.contains(fit) {
             return true
         }
         index = index + 1
