@@ -4,15 +4,17 @@ var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var waiting = List<String>()
-var seen = List<String>()
+var seen = Dictionary<String, Boolean>()
 var counted_classes = List<String>()
+var is_counted = Dictionary<String, Boolean>()
 var counted_alone = List<String>()
+var is_counted_alone = Dictionary<String, Boolean>()
 var called_on_this = Dictionary<String, Boolean>()
 var counts_the_taken_owners = false
 var reaches_every_class = false
 var runs_beside_the_program = false
 var makers = Dictionary<String, List<String>>()
-var plain_classes = List<String>()
+var plain_classes = Dictionary<String, Boolean>()
 var is_halting = false
 var current_key = ""
 var taken_as_values: List<String>
@@ -55,7 +57,7 @@ func follow_every_root() {
         var key = waiting.remove_last()
         crash key.class == String
         if not seen.contains(key) {
-            seen.append(key)
+            seen[key] = true
             follow_a_function(key)
         }
     }
@@ -105,11 +107,11 @@ func count_a_type(of_type: Model.Type) {
 }
 
 func count_a_class(class_key: String) {
-    fallback not counted_classes.contains(class_key)
+    fallback not is_counted.contains(class_key)
     fallback is_halting or not plain_classes.contains(class_key)
     var model = high.model.class_named(class_key)
     fallback model
-    counted_classes.append(class_key)
+    note_a_counted_class(class_key)
     if runs_beside_the_program {
         follow_what_the_class_runs(model)
     }
@@ -134,10 +136,17 @@ func count_a_class(class_key: String) {
 
 # ../../../documentation/proofs.md#a-band-counts-of-its-own-object-only-what-it-reads
 func count_the_object_alone(class_key: String) {
-    fallback not counted_alone.contains(class_key)
+    fallback not is_counted_alone.contains(class_key)
     fallback is_halting or not plain_classes.contains(class_key)
     fallback high.model.class_named(class_key)
     counted_alone.append(class_key)
+    is_counted_alone[class_key] = true
+}
+
+func note_a_counted_class(class_key: String) {
+    fallback not is_counted.contains(class_key)
+    counted_classes.append(class_key)
+    is_counted[class_key] = true
 }
 
 func every_counted_class(): List<String> {
@@ -145,7 +154,7 @@ func every_counted_class(): List<String> {
     var index = 0
     while index < counted_alone.count {
         var class_key = counted_alone[index]
-        if not every.contains(class_key) {
+        if not is_counted.contains(class_key) {
             every.append(class_key)
         }
         index = index + 1
@@ -264,14 +273,7 @@ func count_the_held(held_types: List<Model.Type>) {
 }
 
 func add_the_counted(other: ThreadReach) {
-    var index = 0
-    while index < other.counted_classes.count {
-        var class_key = other.counted_classes[index]
-        if not counted_classes.contains(class_key) {
-            counted_classes.append(class_key)
-        }
-        index = index + 1
-    }
+    other.counted_classes.each(note_a_counted_class)
     other.counted_alone.each(count_the_object_alone)
     if other.reaches_every_class {
         reaches_every_class = true

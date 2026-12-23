@@ -22,7 +22,7 @@ var makes = Dictionary<String, List<String>>()
 var current_makes = List<String>()
 var constructors = Dictionary<String, List<String>>()
 var pending_keys = List<String>()
-var seen_keys = List<String>()
+var seen_keys = Dictionary<String, Boolean>()
 var found_singletons = List<String>()
 var steady_singletons = List<String>()
 var atomic_singletons = List<String>()
@@ -128,26 +128,27 @@ func runs_under_its_starters_lock(key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
 func find_what_reads_first() {
+    var touched = shown_by_key(touching)
     var keys = own_reads.keys
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if reads_first(key) {
+        if reads_first(key, touched) {
             reading_first.append(key)
         }
         index = index + 1
     }
 }
 
-func reads_first(key: String): Boolean {
+func reads_first(key: String, touched: Dictionary<String, Boolean>): Boolean {
     fallback is_locked(key) and not uses_itself.contains(key) and not is_resumable(key)
-    fallback touching_own_calls(key) == 0
+    fallback touching_own_calls(key, touched) == 0
     var owner_key = owner_of(key)
     return not reaches_a_write_of(owner_key, key)
 }
 
 func reaches_a_write_of(owner_key: String, key: String): Boolean {
-    var seen = List<String>()
+    var seen = Dictionary<String, Boolean>()
     var waiting = List<String>()
     waiting.append(key)
     var callbacks_added = false
@@ -155,7 +156,7 @@ func reaches_a_write_of(owner_key: String, key: String): Boolean {
         var next = waiting.remove_last()
         crash next.class == String
         if not seen.contains(next) {
-            seen.append(next)
+            seen[next] = true
             if writes(next, owner_key) {
                 return true
             }
@@ -190,6 +191,8 @@ func writes(key: String, owner_key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-function-that-calls-one-function-of-its-singleton-takes-no-lock
 func touch_what_calls_itself_twice() {
+    var touched = shown_by_key(touching)
+    var own_users = shown_by_key(uses_itself)
     var changed = true
     while changed {
         changed = false
@@ -197,11 +200,16 @@ func touch_what_calls_itself_twice() {
         var index = 0
         while index < keys.count {
             var key = keys[index]
-            var twice = touching_own_calls(key) > 1
-            var reads_and_calls = touching_own_calls(key) > 0 and touching.contains(key)
-            if not uses_itself.contains(key) and (twice or reads_and_calls) {
+            var is_a_user = own_users.contains(key)
+            var calls = 0
+            if not is_a_user {
+                calls = touching_own_calls(key, touched)
+            }
+            if calls > 1 or calls > 0 and touched.contains(key) {
+                own_users[key] = true
                 uses_itself.append(key)
-                if not touching.contains(key) {
+                if not touched.contains(key) {
+                    touched[key] = true
                     touching.append(key)
                 }
                 changed = true
@@ -211,7 +219,18 @@ func touch_what_calls_itself_twice() {
     }
 }
 
-func touching_own_calls(key: String): Integer {
+func shown_by_key(keys: List<String>): Dictionary<String, Boolean> {
+    var shown = Dictionary<String, Boolean>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        shown[key] = true
+        index = index + 1
+    }
+    return shown
+}
+
+func touching_own_calls(key: String, touched: Dictionary<String, Boolean>): Integer {
     var count = 0
     var sites = own_call_sites[key]
     if sites.class != List<String> {
@@ -220,7 +239,7 @@ func touching_own_calls(key: String): Integer {
     var index = 0
     while index < sites.count {
         var callee = sites[index]
-        if touching.contains(callee) {
+        if touched.contains(callee) {
             count = count + 1
         }
         index = index + 1
@@ -1245,7 +1264,7 @@ func circle_text(parts: List<String>): String {
 # ../../../documentation/classes_and_files.md#singletons
 func singletons_reached_from(key: String): List<String> {
     pending_keys = List<String>()
-    seen_keys = List<String>()
+    seen_keys = Dictionary<String, Boolean>()
     found_singletons = List<String>()
     pending_keys.append(key)
     follow_the_pending()
@@ -1254,7 +1273,7 @@ func singletons_reached_from(key: String): List<String> {
 
 func singletons_made_by(class_key: String): List<String> {
     pending_keys = List<String>()
-    seen_keys = List<String>()
+    seen_keys = Dictionary<String, Boolean>()
     found_singletons = List<String>()
     add_the_making(class_key)
     follow_the_pending()
@@ -1284,7 +1303,7 @@ func add_a_pending_key(key: String) {
 
 func follow_a_function(key: String) {
     fallback not seen_keys.contains(key)
-    seen_keys.append(key)
+    seen_keys[key] = true
     var called = callees[key]
     if called.class == List<String> {
         called.each(add_a_pending_key)
