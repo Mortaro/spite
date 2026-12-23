@@ -31,6 +31,8 @@ var unread = List<String>()
 var held_classes = List<String>()
 var waiting = Dictionary<String, Boolean>()
 var waiting_keys = List<String>()
+var answered = Dictionary<String, Boolean>()
+var answered_keys = List<String>()
 
 func add_a_function(key: String, stub: Long, slot: Long, digest: String, owner: String) {
     if not function_keys.contains(key) {
@@ -62,6 +64,25 @@ func written_at_last(key: String) {
     fallback waiting[key] == true
     waiting.remove_at(key)
     waiting_keys.remove(key)
+}
+
+# ../../documentation/hot_reload.md#a-whole-compile-writes-again-what-an-answer-wrote
+func add_an_answered(key: String) {
+    fallback answered[key] != true
+    answered[key] = true
+    answered_keys.append(key)
+}
+
+# ../../documentation/hot_reload.md#a-whole-compile-writes-again-what-an-answer-wrote
+func written_by_a_whole_compile(key: String) {
+    fallback answered[key] == true
+    answered.remove_at(key)
+    answered_keys.remove(key)
+}
+
+# ../../documentation/hot_reload.md#a-whole-compile-writes-again-what-an-answer-wrote
+func was_answered(key: String): Boolean {
+    return answered[key] == true
 }
 
 # ../../documentation/development_builds.md#what-is-written-whole-at-the-start

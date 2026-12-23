@@ -25,6 +25,7 @@ var synthetics_in_the_program = 0
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
 var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var members_when_bridged = 0
+var bridged_classes = 0
 var reflected = List<String>()
 var object_count = 0
 var object_ordinals = Dictionary<String, Integer>()
@@ -563,6 +564,18 @@ func class_of(of_type: Model.Type): Model.ClassModel {
     }
     crash found
     return found
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func bridge_the_late_classes() {
+    fallback bridged_classes > 0 and bridged_classes < program.order.count and not resolver.state.is_filling
+    var bridges = TextBridges(this)
+    while bridged_classes < program.order.count {
+        var late = program.order[bridged_classes]
+        crash late
+        bridged_classes = bridged_classes + 1
+        bridges.bridge(late)
+    }
 }
 
 func has_a_class(of_type: Model.Type): Boolean {

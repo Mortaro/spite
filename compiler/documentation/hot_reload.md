@@ -231,6 +231,16 @@ function waiting, while the server's quick reload and a first call write every w
 (`UnchangedFunctions.writes_the_waiting`; development_builds.md, "A reload writes a waiting function it builds
 again"). A function a reload library writes is no longer waiting.
 
+### A whole compile writes again what an answer wrote
+
+The server's answer knows less than a whole compile about a function it writes: that nothing listens to a list, that a
+number never leaves its bounds. Its code is right and says more, so its digest differs from the whole compile's. A
+typed line that was the first to need `String._quoted` was followed by a `load` that swapped `_quoted` once more and
+named `String`, which nobody had changed. The manifest marks a function an answer wrote `answered <key>`. A whole
+compile still writes it again, in its better form, and takes the mark away, but doesn't name its class when that is
+a class of the library no file of the program changed
+(`tests/hot_reload_swaps_a_function`).
+
 ### A reload keeps what the class releases
 
 The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering
@@ -704,7 +714,9 @@ A typed REPL line that is not a quick call is answered by the server too. The cl
 typed`; the server reads the session, writes `Spite.Session` from it again (`Building.Reload.Session`), and when its
 `session.spite` is the one the server built (the same kept `var`s and typed functions), the line keeps no `var`, and
 it loads no file, it parses the new `typed_lines.spite` alone, pairs `run_line` with the kept one and translates it
-as a changed body (`QuickReload.took_the_typed_line`). The members the compiler writes into a file (`equals`, `copy`,
+as a changed body (`QuickReload.took_the_typed_line`). The manifest takes the digest of that `typed_lines.spite`
+(`take_the_typed_digest`), so a `load` of a file nobody changed finds every file as the program runs it and answers
+`unchanged` (`tests/hot_reload_adds_and_removes_functions`). The members the compiler writes into a file (`equals`, `copy`,
 `deep_copy`, getters and setters) are left out of both sides: `Spite.Session` is a singleton, so the class has none
 of them, though the file alone would. The answer carries the line's `session value` as a full compile's
 does; an answer to a save or a quick call carries none, though the kept `run_line` is the last typed line's. Any other line (a `var` kept for later lines, a new typed function, a `load`) is answered `full` and compiled as
