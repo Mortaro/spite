@@ -1584,8 +1584,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
   The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
   (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
-  is read again only when the facts of a function it calls grew, and one last pass over every studied body confirms
-  nothing grows (the old pass-until-nothing-changes loop stays as that check). Frame starts gather each body's writes
+  is read again only when the facts of a function it calls grew, and one last pass over the newly asked bodies confirms
+  nothing grows (the old pass-until-nothing-changes loop stays as that check). A body studied for an earlier question
+  is not read again: every function it calls was studied with it, so nothing it reads can have grown since
+  (mortaro/spite#421). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.

@@ -455,8 +455,9 @@ func add_the_callees(waiting: List<String>, called: List<String>?) {
     }
 }
 
+# ../../../documentation/proofs.md#whether-a-function-waits
 func study(asked: List<String>) {
-    var bodies_read = 0
+    var newly_read = List<String>()
     asked.each(add_pending)
     while not pending.is_empty {
         var key = pending.remove_last()
@@ -465,24 +466,24 @@ func study(asked: List<String>) {
             studied.append(key)
             read_function(key)
             if bodies[key] and not excluded.contains(key) {
-                bodies_read = bodies_read + 1
+                newly_read.append(key)
             }
         }
     }
-    fallback bodies_read > 0
-    settle_from_what_changed()
+    fallback not newly_read.is_empty
+    settle_from_what_changed(newly_read)
     changed = true
     while changed {
         changed = false
-        studied.each(read_function)
+        newly_read.each(read_function)
     }
     attribute_reaches = Dictionary<String, List<String>>()
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
-func settle_from_what_changed() {
-    var callers = callers_of_the_studied()
-    var round = studied.copy()
+func settle_from_what_changed(newly_read: List<String>) {
+    var callers = callers_among(newly_read)
+    var round = newly_read
     while not round.is_empty {
         var next = List<String>()
         var index = 0
@@ -502,11 +503,11 @@ func settle_from_what_changed() {
     }
 }
 
-func callers_of_the_studied(): Dictionary<String, List<String>> {
+func callers_among(newly_read: List<String>): Dictionary<String, List<String>> {
     var callers = Dictionary<String, List<String>>()
     var index = 0
-    while index < studied.count {
-        var caller = studied[index]
+    while index < newly_read.count {
+        var caller = newly_read[index]
         var called = studied_callees[caller]
         if called.class == List<String> {
             var called_index = 0
