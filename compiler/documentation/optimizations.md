@@ -1726,6 +1726,24 @@ take no lock (`<key>$alone` in the `.functions` map).
 **What a program can observe:** the time, and a larger executable. A count is still the read and write of one word,
 so the gain is the lock: about twenty cycles a count on Mortaro's machine.
 
+## Registers are given out ahead of the writing
+
+Which register or frame slot each value of a function lives in depends on that function and on nothing another one left
+behind, and working it out is most of what the generator does. So the generator takes the functions in stretches of 1024,
+gives out the registers of a whole stretch first (`Emitter.emit_a_stretch`, a `map`, so it runs on every thread), and
+then writes the machine code of the stretch one function after another, as before. The executable is the same to the last
+byte on any number of threads.
+
+- **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
+  functions, never for the whole program.
+
+**When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
+of a function that counts alone, whose registers are given out as it is written.
+
+**What a user can observe:** the time of a build.
+
+**Lives in:** `generators/x64/emitter.spite`.
+
 ## Small blocks come from the compiler's own free lists
 
 Every object, list storage, text and task frame used to be one `HeapAlloc` and one `HeapFree` (about 60 ns each on
