@@ -9,6 +9,7 @@ var candidates = Dictionary<String, String>()
 var refused = List<String>()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var live = List<String>()
+var referenced_names = Dictionary<String, Boolean>()
 var waiting = List<String>()
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var no_body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -315,18 +316,24 @@ func reference_a_value_call(call: HighIntermediaryRepresentation.Values.Function
 }
 
 func reference_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    var name = call.member.name
+    reference_every_function_named(call.member.name)
+    reference_value(call.receiver)
+    call.arguments.each(reference_present)
+}
+
+func reference_every_function_named(name: String) {
+    fallback not referenced_names.contains(name)
+    referenced_names[name] = true
+    var ending = ".{name}"
     var keys = bodies.keys
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if key.ends_with(".{name}") {
+        if key.ends_with(ending) {
             add_live(key)
         }
         index = index + 1
     }
-    reference_value(call.receiver)
-    call.arguments.each(reference_present)
 }
 
 func reference_a_class_of(made: HighIntermediaryRepresentation.Values.Class.OfValue) {
