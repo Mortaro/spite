@@ -1,0 +1,36 @@
+var console = Console()
+var program = Program()
+
+var _many = 20000
+
+# ../../../compiler/documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func RoundsOfALocalCounterRunInsideTheBands() {
+    var crowded = World()
+    crowded.fill(_many)
+    crowded.advance_ticks()
+    crash crowded.orbits.last
+    console.print(crowded.orbits.last.angle)
+    var functions = _high_ir().split("\nfunction ")
+    var advancing = functions.find(_advances_the_ticks)
+    crash advancing
+    var starts_every_round = advancing.contains("while (")
+    console.print("the bands start once:", not starts_every_round)
+}
+
+func _advances_the_ticks(function: String): Boolean {
+    return function.starts_with("RoundsOfALocalCounterRunInsideTheBands.World.advance_ticks(")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

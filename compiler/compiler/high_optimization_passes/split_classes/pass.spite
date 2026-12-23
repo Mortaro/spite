@@ -61,11 +61,10 @@ func note_the_trusted_functions() {
 func is_trusted(key: String): Boolean {
     fallback called_keys.contains(key) and not untrusted_keys.contains(key)
     var parts = key.split(".")
-    var name = parts.last
-    crash name.class == String
+    crash parts.last.class == String
     var names = Model.LanguageNames()
-    var spoken_by_the_compiler = name == "drop" or name == names.value_text or name == "deep_copy"
-    return not spoken_by_the_compiler and not shape_members.contains(name)
+    var spoken_by_the_compiler = parts.last == "drop" or parts.last == names.value_text or parts.last == "deep_copy"
+    return not spoken_by_the_compiler and not shape_members.contains(parts.last)
 }
 
 func note_the_writes_of(function: HighIntermediaryRepresentation.HighFunction) {
@@ -389,10 +388,9 @@ func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Intege
         var pair = pairs[index]
         var sides = pair.split("=")
         var region = sides.first
-        var written = sides.last
         crash region.class == String
-        crash written.class == String
-        var number: Long? = written
+        crash sides.last.class == String
+        var number: Long? = sides.last
         crash number.class == Long
         call.known_positions.append(position)
         call.known_regions.append(region)
@@ -504,9 +502,8 @@ func keys_holding_a_known_value(): List<String> {
         crash known.class == String
         if known != unknown and known != bottom {
             var parts = name.split("|")
-            var key = parts.first
-            crash key.class == String
-            add_once(holding, key)
+            crash parts.first.class == String
+            add_once(holding, parts.first)
         }
         index = index + 1
     }

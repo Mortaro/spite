@@ -1,0 +1,81 @@
+var console = Console()
+
+var _kernel = DynamicLibrary()
+var _counters_size = 72
+var _peak_place = 8
+var _claimed = 500000000
+var _seven_bits = 128
+var _real_numbers = 10000000
+var _allowed = 16000000
+
+func AClaimedCountReservesNoMemory() {
+    var opened = _kernel.load_file("kernel32.dll")
+    crash opened
+    _kernel.declarations["this_process"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcess", [], Long)
+    _kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
+        "K32GetProcessMemoryInfo",
+        [
+            DynamicLibrary.Argument("process", Long)
+            DynamicLibrary.Argument("counters", List<Long>)
+            DynamicLibrary.Argument("size", Integer)
+        ],
+        Integer,
+    )
+    var short_claim = claiming(1)
+    var one_missing: List<Integer>? = short_claim
+    console.print("one item claimed:", one_missing.class == Null)
+    var before = greatest_memory()
+    var claim = claiming(_claimed)
+    var numbers: List<Integer>? = claim
+    console.print("500,000,000 numbers claimed:", numbers.class == Null)
+    var texts: List<String>? = claim
+    console.print("500,000,000 texts claimed:", texts.class == Null)
+    var words: Dictionary<String, Integer>? = claim
+    console.print("500,000,000 keys claimed:", words.class == Null)
+    var text: String? = claim
+    console.print("a text of 500,000,000 bytes claimed:", text.class == Null)
+    var after = greatest_memory()
+    console.print("no memory was reserved for them:", after - before < _allowed)
+    var real = List<Integer>()
+    while real.count < _real_numbers {
+        real.append(real.count)
+    }
+    var later = greatest_memory()
+    console.print("a list that is really there is seen:", real.last, later - after > _allowed)
+}
+
+func claiming(count: Integer): Buffer {
+    var bytes = Buffer()
+    var left = count
+    while left >= _seven_bits {
+        add(bytes, left % _seven_bits + _seven_bits)
+        left = left / _seven_bits
+    }
+    add(bytes, left)
+    return bytes
+}
+
+func add(bytes: Buffer, number: Integer) {
+    var byte: Byte? = number
+    crash byte.class == Byte
+    bytes.append(byte)
+}
+
+func greatest_memory(): Long {
+    var asking = DynamicLibrary.Call(_kernel.declarations["this_process"])
+    var process: Long = asking.call()
+    var counters = List<Long>()
+    counters.append(_counters_size)
+    while counters.count <= _peak_place {
+        counters.append(0)
+    }
+    var measuring = DynamicLibrary.Call(_kernel.declarations["memory"])
+    measuring.arguments["process"] = process
+    measuring.arguments["counters"] = counters
+    measuring.arguments["size"] = _counters_size
+    var answered: Integer = measuring.call()
+    crash answered != 0
+    var peak = counters[_peak_place]
+    crash peak.class == Long
+    return peak
+}

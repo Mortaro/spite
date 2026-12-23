@@ -52,6 +52,8 @@ var markup_paths = List<String>()
 var live_prepared = List<String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
+var singleton_files = SingletonFiles()
+var merged_classes = MergedClasses()
 var declared_unions = Dictionary<String, String>()
 var repeated_declarations = List<Repetition>()
 var preloads = Preloads()
@@ -363,11 +365,12 @@ func is_a_singleton(written: String, from_namespace: String): Boolean {
 func opens_with_singleton(class_file: Mapping.ClassFile): Boolean {
     var parsed = files[class_file.path]
     if parsed {
-        return parsed_as_a_singleton(parsed)
+        return singleton_files.opens_with_the_word(parsed)
     }
+    fallback singleton_files.writes_the_word(class_file.path)
     var tree = tree_to_ask_about(class_file)
     fallback tree
-    return parsed_as_a_singleton(tree)
+    return singleton_files.opens_with_the_word(tree)
 }
 
 func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {
@@ -428,15 +431,6 @@ func parsed_or_asked_declares(class_file: Mapping.ClassFile, name: String): Bool
             return true
         }
         index = index + 1
-    }
-    return false
-}
-
-func parsed_as_a_singleton(parsed: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    fallback not parsed.declarations.is_empty
-    var opening = parsed.declarations[0]
-    if opening.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration {
-        return true
     }
     return false
 }
@@ -727,9 +721,8 @@ func volume_name_of(written: String, folder: Path): String {
         var repository: GitPath? = written
         crash repository
         var segments = repository.repository.replace("\\", "/").split("/")
-        var last = segments.last
-        crash last.class == String
-        return last
+        crash segments.last.class == String
+        return segments.last
     }
     var on_disk = FilesOnDisk()
     return on_disk.spelling_of(folder)
@@ -910,7 +903,7 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text.class == String and text.contains("load")
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
@@ -920,26 +913,6 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
         if token.kind == 'keyword_load' or token.kind == 'keyword_preload' {
             return true
         }
-        if token.kind == 'keyword_if' and opens_a_build_condition(tokens, index + 1) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/programs.md#compile-time-settings-build
-func opens_a_build_condition(tokens: List<AbstractSyntaxTree.Tokens.Token>, start: Integer): Boolean {
-    var index = start
-    while index < tokens.count {
-        var token = tokens[index]
-        if token.kind == 'keyword_true' or token.kind == 'keyword_false' {
-            return true
-        }
-        if token.kind == 'name' {
-            return token.text == "build"
-        }
-        fallback token.kind == 'not' or token.kind == 'open_parenthesis'
         index = index + 1
     }
     return false
@@ -1075,6 +1048,7 @@ func note_the_mention(found: List<Mapping.ClassFile>, from_namespace: String) {
 }
 
 func merge_the_class(written_files: List<Mapping.ClassFile>) {
+    fallback not merged_classes.are_merged(written_files, this)
     var class_files = in_merge_order(written_files)
     merged_declarations = List<Compiler.Declaration>()
     merged_places = Dictionary<String, Integer>()
@@ -1090,6 +1064,7 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
         merging_class = class_file.namespace
         if file {
             file.declarations.each(keep_the_declaration)
+            merged_classes.note(class_file.path, file)
         }
         index = index + 1
     }

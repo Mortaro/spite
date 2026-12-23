@@ -1,0 +1,26 @@
+# ../../documentation/architecture.md
+
+var written_words = Dictionary<String, Boolean>()
+
+func opens_with_the_word(parsed: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    fallback not parsed.declarations.is_empty
+    var opening = parsed.declarations[0]
+    if opening.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration {
+        return true
+    }
+    return false
+}
+
+func writes_the_word(path: String): Boolean {
+    var known = written_words[path]
+    if known.class == Boolean {
+        return known
+    }
+    var file_path: Path? = path
+    crash file_path
+    var text = File(file_path).read_as_string()
+    fallback text.class == String
+    var is_written = text.contains("singleton")
+    written_words[path] = is_written
+    return is_written
+}

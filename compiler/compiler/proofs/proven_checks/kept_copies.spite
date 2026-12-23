@@ -67,6 +67,9 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         return getter_may_change_under(read)
     }
     var attributes = writes.attributes_of(read, high.model)
+    if is_read_through_a_change(read, attributes) {
+        return true
+    }
     var is_shared = is_in_a_shared_file(read)
     var index = read.start
     while index < read.loop_end {
@@ -111,6 +114,9 @@ func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead):
         return true
     }
     var attributes = assignments.attributes_read_by(read.getter)
+    if is_read_through_a_change(read, attributes) {
+        return true
+    }
     var is_shared = is_in_a_shared_file(read)
     var index = read.start
     while index < read.loop_end {
@@ -123,6 +129,27 @@ func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead):
         var is_a_call_there = is_shared and is_a_written_call(value)
         if is_a_call_there or reaches and (written or may_change) {
             return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func is_read_through_a_change(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    attributes: List<Model.AttributeModel>,
+): Boolean {
+    var holders = List<Compiler.Value>()
+    note_the_holders(read.path_value, holders)
+    var index = 0
+    while index < holders.count {
+        var holder = holders[index]
+        if holder.class == HighIntermediaryRepresentation.Values.Call {
+            var key = holder.function.key()
+            if assignments.makes_its_answer(key) or may_assign_one_of(holder, attributes) {
+                return true
+            }
         }
         index = index + 1
     }

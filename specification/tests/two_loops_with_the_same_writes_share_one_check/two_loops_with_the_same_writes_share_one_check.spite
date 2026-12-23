@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var _body_count = 8
+var _pair_count = 2000
+
+# ../../../compiler/documentation/optimizations.md#a-check-asks-what-its-own-loop-writes
+func TwoLoopsWithTheSameWritesShareOneCheck() {
+    var bodies = List<Body>()
+    var index = 0
+    while index < _body_count {
+        var body = Body()
+        bodies.append(body)
+        index = index + 1
+    }
+    var pairs = List<Pair>()
+    index = 0
+    while index < _pair_count {
+        var first = bodies[index % _body_count]
+        var second = bodies[(index + 1) % _body_count]
+        crash first and second
+        var pair = Pair(first, second)
+        pairs.append(pair)
+        index = index + 1
+    }
+    pairs.each(weigh)
+    pairs.each(weigh_again)
+    pairs.each(touch)
+    crash pairs.last
+    console.print(pairs.last.weight.amount, pairs.last.first.touched)
+    var functions = _high_ir().split("\nfunction ")
+    var checks = functions.filter(_checks_a_pair)
+    console.print("checks for three loops, two of them writing the same:", checks.count)
+}
+
+func _checks_a_pair(function: String): Boolean {
+    return function.starts_with("TwoLoopsWithTheSameWritesShareOneCheck.Pair.$held_alone")
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
+
+func weigh(pair: Pair) {
+    pair.weigh()
+}
+
+func weigh_again(pair: Pair) {
+    pair.weigh()
+}
+
+func touch(pair: Pair) {
+    pair.touch()
+}
