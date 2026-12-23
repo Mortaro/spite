@@ -1476,7 +1476,7 @@ or `write_body_buffer(buffer)`, so an image or a compressed body is never forced
 | `Http.Server.next_request(): Http.Request?` | waits for the next well-formed request, on a new connection or on one kept open; a malformed or oversized one is answered with [its error](#http-limits) and its connection closed; `null` when the listener fails or is closed |
 | `Http.Server.respond(request, response): Boolean` | writes the response with its `content-length`, and keeps the connection open for the client's next request unless the client asked to close it; `false` when the response could not be written whole |
 | `Http.Server.close()` | stops listening and closes every connection kept open |
-| `Http.Client.send(address: IpAddress, port, request): Http.Response?` | sends the request with `host` (the name the address was resolved from, or the address itself) and `content-length` over a connection kept open to that host and port, or a new one, and reads the response, whether its body is sized, chunked or ends when the connection closes; `null` when nobody answers or the response is malformed |
+| `Http.Client.send(address: IpAddress, port, request): Http.Response?` | sends the request with `host` (the name the address was resolved from, or the address itself, with `:` and the port unless the port is 80; a `host` you set in `headers` is written as it is) and `content-length` over a connection kept open to that host and port, or a new one, and reads the response, whether its body is sized, chunked or ends when the connection closes; `null` when nobody answers or the response is malformed |
 | `Http.Client.close()` | closes the connections it keeps open |
 
 **Connections are kept alive.** HTTP/1.1 keeps a connection open between exchanges, and both sides do: a server
@@ -1615,7 +1615,7 @@ received is a `WebSocket.Message`, one holder with two reads: `is_text`, `read_a
 A message goes out as one frame whose length is written in 7, 16 or 64 bits, whichever is the fewest; a client masks
 every frame with four bytes from `Cryptography.SecureRandom` and a server none. A client sends a fresh random key, the `host`
 (with the port when it is not 80), and the request's headers, and a request that is not a `GET`, has a body or sets
-`host`, `upgrade`, `connection`, `content-length`, `transfer-encoding` or a `sec-websocket-` header other than
+`upgrade`, `connection`, `content-length`, `transfer-encoding` or a `sec-websocket-` header other than
 `sec-websocket-protocol` halts. A path or a header [no HTTP message can hold](#http) makes `connect` answer `false` without connecting. Calling `connect` twice halts, and so does `accept` on a request that does not ask to upgrade.
 
 **What arrives is checked, and a broken connection says so.** Pings are answered with a pong of the same bytes while `receive()`

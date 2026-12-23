@@ -1,0 +1,38 @@
+var done = false
+
+var _http = Http.Client()
+var _port = 47951
+var _six_port = 47952
+
+func visit() {
+    var here: IpAddress = "127.0.0.1"
+    send(here, _port, "/plain", "")
+    send(here, _port, "/own", "example.test")
+    open(here, "/socket", "")
+    open(here, "/own_socket", "example.test")
+    var six: IpAddress = "::1"
+    send(six, _six_port, "/six", "")
+    send(here, _port, "/last", "")
+    done = true
+}
+
+func send(address: IpAddress, port: Integer, path: String, own_host: String) {
+    var request = Http.Request()
+    request.path = path
+    if not own_host.is_empty {
+        request.headers["Host"] = own_host
+    }
+    var response = _http.send(address, port, request)
+    crash response
+}
+
+func open(address: IpAddress, path: String, own_host: String) {
+    var request = Http.Request()
+    request.path = path
+    if not own_host.is_empty {
+        request.set_header("host", own_host)
+    }
+    var socket = WebSocket.Client()
+    var opened = socket.connect(address, _port, request)
+    crash not opened
+}
