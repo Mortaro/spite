@@ -1475,7 +1475,9 @@ item's class; nothing is refused.
 body with its loop wrapped in an `if` per `filter_`, and calls that. The last step may be `filter_`, `count_`, `any_`,
 `all_`, `sum_`, `each_`, `map_` or `find_by_`, and a `map_` may stand in the middle too:
 `items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over `items` that names each item's
-owner in the loop, with no list of owners made.
+owner in the loop, with no list of owners made. The compiler reads what a template does, not what it is called, so a
+template of your own on `List` joins a chain too when it is one loop over every item that asks nothing else of the
+list.
 
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()

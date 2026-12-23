@@ -3309,9 +3309,14 @@ hold:
   attributes are all numbers, `Boolean`s or enums, or objects it holds inside it (see [an object only its holder
   holds lives inside it](#an-object-only-its-holder-holds-lives-inside-it)) when the list's objects can then sit in
   one array per attribute (below);
-- every function of the list that the program can reach is its making, `count()`, `is_empty()`, `append`,
-  `get_at` (and what `append` calls to grow), a `sum_`, `count_`, `any_` or `all_` template, or a chain of
-  templates fused into one loop (`items.map_owners().sum_age()`) that reads its items only for their attributes;
+- every function of the list that the program can reach is its making, `append` (and what it calls to grow),
+  `get_at`, or one whose body keeps the rules below: each item it reads
+  (`var item = _read_value(index)`) is kept in a local that is only read for attributes, written for attributes or
+  called on, it writes no attribute of the list, and it calls nothing on the list that has no body to read. So the
+  library's `sum_`, `count_`, `any_`, `all_`, `map_` and `each_` templates, a chain fused into one loop
+  (`items.map_owners().sum_age()`) and a template a program adds to `List` are held to one rule, the one a loop
+  written in the program's own functions is held to (mortaro/spite#1143,
+  `tests/own_walks_keep_items_in_the_storage`);
 - every `append` is given a local made with the class's constructor and read nowhere else
   (`var point = Point(x, y)` then `points.append(point)`), or an object a literal makes in place;
 - every `list[index]` is tested (`if`, `crash`), read for an attribute or a call of the class, or kept in a local
@@ -3344,8 +3349,13 @@ With every `Point` made as `var point = Point(index % 1000, index % 30)` and the
 the list's storage (`objects_of_one_class_sit_together`: 64 ms before, 39 ms after; `report_over_records`: 517 ms
 before, 433 ms after).
 
-**Not built:** one array per attribute (the layout the attributes a walk reads would want), an element holding
-text or objects, an object appended that is read again after, and the list's other functions.
+The functions named above are the only ones the pass knows by name, each because of what no body can say: a list is
+filled with attributes of its own when it is made, `append` takes a fresh item in, and `get_at` hands one out (it is
+judged where it is called: `list[index]` is a place, a bare call hands the item on).
+
+**Not built:** an element holding text or objects, an object appended that is read again after, a template that reads
+its items with a bare `get_at(index)`, and the list's functions that move or hand out items (`find_by_`, `sort_by_`,
+`remove_at`, ...).
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each stride in the layout.
 
@@ -3359,8 +3369,8 @@ whole object took twenty-four. `append` copies each attribute of the object into
 moves each array to its place in the larger room.
 
 **When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
-items are only read and written for attributes (never the receiver of a function of the class, and never summed or
-counted through a function member such as `sum_fingerprint`). The list's `get_at` as a function is never called
+items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
+a function member included). The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
@@ -6944,6 +6954,16 @@ last step is `count_`, `any_`, `all_`, `sum_`, `each_` or `map_` (a `filter_` or
 class, so it runs on its own list). A program sees only the order: each element's members run before the next
 element's.
 
+The pass knows no template by its name (mortaro/spite#1143): `ListLoop` (`fused_chains/list_loop.spite`) reads what
+the template's body does. It is one walk when its only loop at the top starts at 0, runs while the position is below
+the list's count, reads the item first (`_read_value(index)` or `get_at(index)`, with a `crash item` after it), steps
+on by one last, and nothing else in it names the list, the position or a member of the list; inside the loop it calls
+only `append` on a list it made itself. A walk that appends the item when the member holds and answers that list is a
+`filter_` step, one that appends each member's value is a `map_` step, and any walk may be the last step, after a
+`map_` only when it names no `$element_type`. So a template a program adds to `List` in its own `spite/list.spite`
+joins a chain as the library's do, in the middle and at the end (`tests/own_chains_run_as_one_loop`), and one that
+divides by the list's `count` at its end runs on its own list.
+
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()
 ```
@@ -6967,7 +6987,8 @@ body, only a call of it, so a reload swaps a member alone and the loop calls the
 loop never goes past the count the list had when it started
 ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 
-**Not built:** a `filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
+**Not built:** a step in the middle that tests more than its member (`if item.attributes[member].value > 2`), a
+`filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
 `Dictionary`'s values.
 
 ## A parameter every call passes the same constant is that constant

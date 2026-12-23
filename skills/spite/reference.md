@@ -550,6 +550,7 @@ its read is the error everywhere.
   subscribed) and never copies the class; any other use keeps the count, and the count that knows the cycle frees it.
 - A chain of templates, `teams.filter_active().map_leads().sum_age()`, runs as one loop with no list in between,
   element by element: each element's members run before the next element's, even ones that print, and that order is the rule.
+  Your own template on `List` joins when it is one loop over every item that asks nothing else of the list.
 - To remove many elements, never call `remove_at` or `remove_swapping` in a loop: `creatures.remove_where_dead()`
   or `numbers.remove_where(is_odd)` removes every one the test is true for in one pass and keeps the rest in
   order (never on a chain or a `Dictionary`). `truncate(count)` drops the tail. When the test is not a function of the element (a mask of
