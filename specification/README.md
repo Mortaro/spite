@@ -161,7 +161,7 @@ A development build may be slower or faster than a release build, never answer d
 (and `--release`, [Which build a test is](#which-build-a-test-is)) and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
 `arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), whose executable
 compiles each function at its first call through its compile server (mortaro/spite#866), and what that run prints
-is compared too (the compiler's `fixed:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
+is compared too (the compiler's `fixed:`, `note:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
 expected files are not read. Each
 `conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
 list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and
