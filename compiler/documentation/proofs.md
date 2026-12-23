@@ -3396,7 +3396,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   when every read of it in the program is one the passes make, and those read only what they wrote themselves. A
   function counts as the passes' only when each of its calls is in the loop or in another such function, and nothing
   else can enter it: no call on another object, no function value kept anywhere, no `type` whose member it fills, no
-  wrapper, no constructor. Every other read counts as one after the loop, wherever it stands: beside the loop, in
+  wrapper, no constructor. A function handed to a walk over a list, a dictionary or a range (which a counting `while`
+  is) is called there and nowhere later, so that counts as a call where it stands. Every other read counts as one after the loop, wherever it stands: beside the loop, in
   another function, on another object, through a `type`, in a walk over the attributes, in a second loop. Whether the
   reader writes the attribute first isn't asked, since the loop may run between that write and the read.
 - **Buys**: bands for passes that write their working state only when an item needs it, as a proof that skips some
