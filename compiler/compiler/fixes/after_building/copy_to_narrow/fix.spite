@@ -15,7 +15,6 @@ func fixed(
     crash tree and found
     fallback found.holder
     crash site.source.class == String
-    crash context.current_function.declaration
     var statement = found.statement
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
     var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()
@@ -25,6 +24,7 @@ func fixed(
         "'{statement.name}' only copied '{site.source}' so it could be narrowed; narrowed '{site.source}' itself and used it directly",
     )
     writer.removed_later(tree, found.holder.statements, site.line, problem)
-    var renaming = Fixes.Renaming(context.current_function.declaration, statement.name, site.source)
+    var function = sites.function_as_written(context, tree)
+    var renaming = Fixes.Renaming(function, statement.name, site.source)
     writer.renamed_with_the_last_fix(renaming)
 }
