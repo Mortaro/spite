@@ -572,6 +572,9 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         is_atomic_here = state.waits.is_atomic(state.lowering_owner)
     }
     fallback not is_atomic_here or not updates.lowered_an_update(assign)
+    if assign.gives_its_default {
+        fallback state.layout.has_slot_named("{assign.attribute.owner}.{assign.attribute.name}")
+    }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)
     var fresh = is_a_fresh_slot(assign)
@@ -755,6 +758,8 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     var width = lowering.width_of(attribute_type)
     var two_words = TwoWordValues(state)
     counting.kept(value, attribute_type)
+    var families = FamilyPlaces(state)
+    families.before_a_place_is_stored(object, attribute)
     var old = lowering.new_register()
     if lowering.may_point(attribute_type) {
         var loaded_old = LowIntermediaryRepresentation.Instructions.Load(
@@ -772,6 +777,7 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, width, region, false)
     lowering.emit(stored)
     two_words.store_the_class_word(object, attribute, value, region)
+    families.after_a_place_is_stored(object, attribute, value.value)
     if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
@@ -794,14 +800,8 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
 }
 
 func store_a_back_reference(object: Integer, attribute: Model.AttributeModel, value: Lowered) {
-    var lowering = FunctionLowering(state)
     var counting = Counting(state)
-    var offset = state.layout.offset_of(attribute)
-    var old = lowering.new_register()
-    var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, object, offset, 'bits_64', true, "", false)
-    lowering.emit(loaded_old)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', "", false)
-    lowering.emit(stored)
+    var old = exchange_the_link(object, attribute, value)
     var slot = state.layout.back_slot_of(attribute)
     var pointing = "D755 back reference: it points back without a count, so only its back word goes up"
     count_back(value.value, slot, "_point_back", attribute.name, pointing)
@@ -810,6 +810,28 @@ func store_a_back_reference(object: Integer, attribute: Model.AttributeModel, va
     }
     var letting_go = "overwritten; D755 back reference: it held no count, so only its back word goes down"
     count_back(old, slot, "_let_go_back", attribute.name, letting_go)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    var old = lowering.new_register()
+    var is_made_here = state.lowering_name == "_attribute_defaults" or state.lowering_name.ends_with("$defaults")
+    if state.layout.keeps_a_parent(attribute) and not is_made_here {
+        var arguments = List<Integer>()
+        arguments.append(object)
+        arguments.append(value.value)
+        var key = "_family_move_{attribute.owner}"
+        var moved = LowIntermediaryRepresentation.Instructions.Call(old, key, arguments, -1, false)
+        lowering.emit(moved)
+        return old
+    }
+    var offset = state.layout.offset_of(attribute)
+    var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, object, offset, 'bits_64', true, "", false)
+    lowering.emit(loaded_old)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    return old
 }
 
 func count_back(object: Integer, slot: Integer, helper: String, attribute_name: String, reason: String) {

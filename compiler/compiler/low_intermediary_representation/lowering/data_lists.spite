@@ -60,6 +60,8 @@ func label_of(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
     }
     write_the_items(bytes, room_at, item_size, made.constant_items)
     var label = state.data_label(bytes)
+    note_the_head(label, 0, list_key)
+    note_the_head(label, buffer_at, "Buffer")
     if not is_inside {
         state.note_a_pointer(label, layout.offset_of(buffer_attribute), buffer_at)
     }
@@ -103,10 +105,17 @@ func rounded(size: Integer): Integer {
 
 func write_the_head(bytes: Buffer, at: Integer, class_key: String) {
     if state.layout.has_a_class_word(class_key) {
-        var class_id: Long = state.layout.class_id_of(class_key)
+        var class_id: Long = state.class_number(class_key)
         bytes.write_long_little_endian_at(at, class_id)
     }
     bytes.write_long_little_endian_at(at + _word, state.layout.immortal_count)
+}
+
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func note_the_head(label: Integer, at: Integer, class_key: String) {
+    if state.layout.has_a_class_word(class_key) {
+        state.note_a_class_word(label, at, class_key)
+    }
 }
 
 func write_a_number(bytes: Buffer, class_key: String, name: String, number: Integer) {

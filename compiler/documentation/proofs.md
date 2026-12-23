@@ -1348,25 +1348,33 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 
 ### An attribute nothing writes is read as its default
 
-- **Status**: built (#395).
-- **Rule**: an attribute no built function writes outside its default, whose default is one number literal,
-  holds that number wherever it is read, so the proof `ranges` reads it as that number's range (a decimal's as the
-  bound of [a decimal range](#a-range-proves-a-decimal-fits)): after
+- **Status**: built (#395, mortaro/spite#1302).
+- **Rule**: an attribute no built function writes outside its default, whose default comes to one number while
+  compiling, holds that number wherever it is read, so the proof `ranges` reads it as that number's range (a decimal's
+  as the bound of [a decimal range](#a-range-proves-a-decimal-fits)): after
   `var _hundred = 100`, `floor.minimum(_hundred)` runs to at most 100, and `fallback amount < _thousand` bounds
   `amount` as `amount < 1000` does ([values_and_types.md](../../documentation/values_and_types.md#named-numbers)).
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ...) and the classes of a fixed layout (`Buffer`,
   the scalars, `Spite.*`) count as written.
-- **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes.
-- **Missing**: a default that is not one literal (`var _bound = _hundred * 2`, a preset) keeps its type's range.
+  A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
+  that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
+  declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
+  classes come. The arithmetic is that of `proofs/literal_conversions/numbers.spite`, in the numbers' own types.
+- **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes, and an optimized build
+  reads the number itself.
+- **Missing**: a default that calls a function, makes the object it reads from (`Limits().most * 4`) or comes to a
+  negative decimal or an `UnsignedLong` keeps its type's range and is worked out when the object is made. So does one
+  whose arithmetic doesn't fit, which stops there as before.
 - **Falls back**: in a reload, an attribute the running program did not prove with the same number keeps its type's
   range ([A reload keeps only what the running program proved](#a-reload-keeps-only-what-the-running-program-proved)).
 - **Lives in**: `high_intermediary_representation/attribute_uses.spite`, the one walk that decides which attributes
-  nothing writes. The proof `ranges` runs it before it proves and records the numbers
-  (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
+  nothing writes, and `default_numbers.spite` beside it, which works out what a default comes to. The proof `ranges`
+  runs the walk before it proves and records the numbers (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
   built since, and crashes if any of those attributes is written there.
-- **Checked by**: tests/named_bounds_prove_ranges.
+- **Checked by**: tests/named_bounds_prove_ranges, tests/a_default_counts_as_the_number_it_comes_to,
+  tests/a_default_that_does_not_fit_stops_where_it_is_made.
 
 ### The range of a register
 
@@ -1720,8 +1728,8 @@ every build.
   caller that hands it over does.
 - **Falls back**: where the flow can't follow a value, every function taken as a value with its signature counts
   (D5303): the lists may then hold too much, never too little. The facts answer on the finished program; a function the study cannot build reaches nothing.
-- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`, `follow_a_stored_function`),
-  `building/stored_functions.spite`, `building/wrappers.spite`
+- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`), `building/followed_functions.spite`
+  (`follow_a_stored_function`), `building/stored_functions.spite`, `building/wrappers.spite`
   (`add_the_reach`, `settle_the_reaches`), the proof `proofs/compile_time_facts` (`check_the_candidates`).
 - **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes,
   tests/a_functions_reads_and_writes_follow_stored_functions.
@@ -2528,6 +2536,59 @@ every build.
   calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
   found late can make one round deepen through it before the cycles are worked out again, and the program has
   finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
+
+### A held child keeps its parent
+
+- **Status**: built for a parent and a child of two classes.
+- **Rule**: a back reference `c.a: P?` keeps its `P` while something outside `P` holds `c`, when every hold `P` itself
+  can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
+  `Dictionary<K, C>` with a scalar or `String` key. Nothing else `P` or `C` holds, followed through its attributes,
+  its bound types, the classes of a union or a `type`, the receivers of the functions the program takes as values and
+  the links other pairs may keep, may lead to a `C` or a `P`; `C` has no second attribute without a count; the two are
+  not one class; and no class is both a kept child and a kept parent. The first attribute that breaks this is the
+  reason the optimization report gives.
+- **How**: the count of a `P` reaching zero asks `_family_settle_P` before anything of it is freed, its `drop()`
+  included. One look adds up the holds the places of `P` have on each child that names it; a child with more than
+  those is held from outside. Each such child is marked: its own holds move from its count into its back word, so its
+  count is what holds it from outside, and it takes one count on its parent. The parent then lives on as any counted
+  object does, so a read of `c.a` is one count up and one down. The count of a marked child reaching zero moves its
+  own holds back and gives the count on the parent up; the last one brings the parent to the same question again.
+  The holds of a marked child are always its count and its back word together, so nothing is freed early whatever
+  changes: a child taken out of a place only brings the next look sooner. Storing another parent takes the mark off.
+- **One child after another**: a program that holds only the child it stands on (`current = current.next()`) lets the
+  last mark go at each step. Where the parent keeps its children in one list or dictionary, each stands in it once, and
+  none names another parent, the look after the first starts at the place of the last child it found and searches
+  outwards to both sides, stopping at the first child held from outside; only that one is marked. A child added to the
+  list, a child that moves away and a list held elsewhere bring the full look back. Such a parent leads to no other, so
+  it closes no ring. A walk to a neighbour costs a few steps; a jump costs up to one look.
+- **Places that change**: the lists of a kept parent carry a flag in their count. A child added to such a list, or
+  stored into an attribute of a kept parent, is told: a marked child of that very parent moves the new hold into its
+  back word, a marked child of another parent loses its mark. Storing another list into a kept parent takes every
+  mark of it off.
+- **Why nothing is left over**: two parents that hold each other's children would each keep the other. A look
+  therefore follows each child of another parent it finds, over the marked children of kept parents, and a parent
+  that would be reached again is not kept. One look visits each kept parent once and at most 1,000 of them; past that
+  the parent goes as if it had been reached, so a let-go never walks the whole program. A ring closes only when a child is marked, which happens in a look, or
+  when a marked child is stored, which takes the mark off, so no ring of marks ever exists. With three classes in a
+  chain a ring could pass through a parent that is held plainly by its own parent, where no look sees it, so the
+  upper of the two pairs stays without a count.
+- **Costs**: one compare where a child is written into a list of its class or an attribute of its parent, one where
+  the last hold of a child or a parent goes. A parent that goes walks its own children up to three times; one walk
+  tells that nobody holds any.
+- **Threads**: where the program counts with several threads, one lock covers the looks and the changes of a mark, no
+  code of the program runs under it, and a child whose last hold goes while its own holds are moved back waits for
+  that let-go in a mark of its own.
+- **Reload**: a reload that would stop keeping a pair is refused, since the running program may hold such a parent.
+- **Falls back**: the link reads `null` once the parent is freed, as every back reference does.
+- **Lives in**: `model/parent_pair_study.spite` and `model/parent_pairs.spite` (which pairs), `Layout.kept_children`,
+  `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
+  `family_places.spite` (where a place is written) and `nearby_looks.spite` (the look that starts at the last place).
+- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
+  tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
+  tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
+  tests/a_child_held_beside_its_parents_list_stays_as_it_was,
+  tests/a_walk_over_held_children_finds_the_next_one_nearby, tests/hot_reload_refuses_to_let_a_kept_parent_go,
+  tests/links_to_a_parent_are_reported.
 
 ### Children that never outlive their owner point back without a count
 
@@ -3844,6 +3905,23 @@ everywhere, each for a reason:
   `position_loops.spite`.
 - **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
 
+### A pass that may change how long its own list is asks the count
+
+- **Status**: built for loops over a list's positions and for `each_step()` (mortaro/spite#1317, D5230).
+- **Rule**: `while index < steps.count` ends where the list ends at that moment, also when a pass made it longer or
+  shorter. A loop whose passes append to the list they walk by its own name never runs in bands. When they may reach
+  that list through something else (`frog.pond.frogs.append(other)`, a name that may hold the same list, an attribute
+  the list is read through), the walk at run time decides as always: the objects they share put the loop in order,
+  and running in order asks the count before every pass, exactly as the loop is written. The counter keeps the place
+  where the loop stopped, and a counter that starts past the end stays there. An item measured before the bands are chosen is no exception: the length is read again after
+  it.
+- **Costs**: one read of the count per pass, only in such loops. A loop whose passes can't write a list of the walked
+  class reads the length once.
+- **Lives in**: `high_optimization_passes/banded_loops/position_loops.spite` (`may_change_how_long`,
+  `leave_where_it_stopped`), `banded_loops/places.spite` (`is_reached_through`).
+- **Checked by**: tests/a_loop_reaches_what_its_passes_add, tests/a_loop_over_a_list_its_passes_change,
+  tests/a_walk_ends_where_its_list_ends.
+
 ### A pass that writes its own object first gets a copy per band
 
 - **Status**: built for loops over a list's positions (mortaro/spite#788, D4902).
@@ -3857,9 +3935,9 @@ everywhere, each for a reason:
   writing it again: no other object reads it, and no function of the class reached from outside reads it first.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
-  told apart from the object by nothing the program does. A number attribute nothing writes is not copied: every
-  read of it is already its default ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)),
-  and a copy would be the one write that proof was made without.
+  told apart from the object by nothing the program does. A number attribute nothing writes is handed to the
+  copy only where it keeps a slot, and that is no write of it: the copy holds what its default gives every object
+  ([an attribute nothing writes](#an-attribute-nothing-writes-is-read-as-its-default)).
 - **Buys**: bands for passes that keep per-item working state in their own object, such as a proof's per-function
   `ranges`, `declared` and `proving`.
 - **Missing**: walks given a named function; objects other than the loop's own; attributes read after the loop that
@@ -3870,7 +3948,8 @@ everywhere, each for a reason:
   `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/own_copy_life.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
-  tests/band_own_object_keeps_a_number_nothing_writes.
+  tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
+  and its twin in development.
 
 ### A shape is a call to each class that fills it
 

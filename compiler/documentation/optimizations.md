@@ -629,8 +629,8 @@ which no REPL command and no reload can write (a call already running finishes o
 
 ## A named bound proves what its number proves
 
-An attribute that no built function writes outside its default, whose default is one whole-number literal, always
-holds that number, so the range proof reads it as the number
+An attribute that no built function writes outside its default, whose default comes to one number while compiling
+(`100`, or `_hundred * 2` when nothing writes `_hundred` either), always holds that number, so the range proof reads it as the number
 ([proofs.md](proofs.md#an-attribute-nothing-writes-is-read-as-its-default)). A bound given a name proves arithmetic
 as the literal does:
 
@@ -2260,8 +2260,8 @@ those two defaults.
 An attribute that no built function writes always holds what its default made, so the compiler gives it no slot
 and makes the default where the attribute is read, when that cannot be told apart:
 
-- a number, a `Boolean` or an enum: the read is the default itself, a constant when the default is one literal,
-  or a call that computes it;
+- a number, a `Boolean` or an enum: the read is the default itself, a constant when the default
+  [comes to one number](#a-named-bound-proves-what-its-number-proves), or a call that computes it;
 - a text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
@@ -6351,8 +6351,8 @@ writes by hand (the small block allocator, the runtime routines): each names a p
 its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
 they need around them, the process heap and the flags; Linux answers with its system routines, named after the
 primitives). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
-`rax`. `low_intermediary_representation/system_primitives.spite` is the one list of them, and says beside each what
-it answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
+`rax`. [What each system primitive answers](architecture.md#what-each-system-primitive-answers) lists them, with what
+each answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
 when it cannot grow, 0 from `written` when the stream takes no more, `no_thread_slot_left` from `thread_slot` when the
 system has no slot left. The passes treat a primitive as a call of the
 system: it reads its operands, may write memory and is never moved, folded or removed.
@@ -7331,16 +7331,20 @@ went from 15.5 ms to 13.9 ms).
 the answer of a `filter_` template (or of a chain of them), the compiler writes one function on the first list's
 class, `_fused_is_lit_then_sum_brightness`, from the last template's body with its loop's step wrapped in an `if`
 per `filter_`, and calls that on the first list (the high pass `high_optimization_passes/fused_chains`).
-The last step may be `filter_`, `count_`, `any_`, `all_`, `sum_`, `each_`, `map_` or `find_by_`. A `map_` may
+The last step may be `filter_`, `count_`, `any_`, `all_`, `sum_`, `map_` or `find_by_`. A `map_` may
 stand in the middle too: `items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over
 `items`, `_fused_is_active_to_owner_is_adult_then_sum_age`, that names each item's owner in the loop
 (`var item = fused_item_0.owner`) and filters and sums it there, with no list of owners made. After a `map_` the
-last step is `count_`, `any_`, `all_`, `sum_`, `each_` or `map_` (a `filter_` or `find_by_` there answers the mapped
+last step is `count_`, `any_`, `all_`, `sum_` or `map_` (a `filter_` or `find_by_` there answers the mapped
 class, so it runs on its own list). A program sees only the order: each element's members run before the next
 element's.
 
+A walk that answers nothing, `each_` or one of the program's own, is no step of a chain: it runs on the list the steps
+before it made, so what it writes changes no answer of theirs, and it may run in bands
+(`tests/a_walk_without_an_answer_waits_for_the_chain`).
+
 The pass knows no template by its name (mortaro/spite#1143): `ListLoop` (`fused_chains/list_loop.spite`) reads what
-the template's body does. It is one walk when its only loop at the top starts at 0, runs while the position is below
+the template's body does. It is one walk when it answers something and its only loop at the top starts at 0, runs while the position is below
 the list's count, reads the item first (`_read_value(index)` or `get_at(index)`, with a `crash item` after it), steps
 on by one last, and nothing else in it names the list, the position or a member of the list; inside the loop it calls
 only `append` on a list it made itself. A walk that appends the item when the member holds and answers that list is a

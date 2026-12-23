@@ -792,6 +792,13 @@ build that continues another asks this of every accessor, in a program that wrap
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
 
+### A note is told once a build
+
+A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
+a build that starts again) has printed its notes already, and the build after it finds them again. `Diagnostics.Notes`
+asks `Gathering.is_told_first` for each note and prints only those the build has not printed. `Gathering.start` and
+each quick reload begin with none told.
+
 ### A getter's written name
 
 A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
@@ -1076,7 +1083,7 @@ most only goes down.
 
 Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted` and `large_blocks_given_back` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
 
-`low_intermediary_representation/system_primitives.spite` lists their names; what each takes and answers:
+What each takes and answers:
 
 - `heap_block(size)`: a block of at least size bytes; 0 when there is no memory left.
 - `zeroed_heap_block(size)`: the same, with every byte zero; 0 when there is no memory left.
@@ -1804,6 +1811,28 @@ were added, with a dictionary of the lines it holds so a repeated line is left o
 file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
 the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
 and a sorted insert for every line.
+
+### A link to a parent is reported
+
+The section "Links to a parent" (`printers/optimization_report/parent_links.spite`) lists each attribute that names a
+class which keeps the attribute's own class: `Player.team` names a `Team`, and `Team.players` holds `Player`s. Each line
+says what becomes of the link today:
+
+- **It can be lost:** `BackReferences.holds_no_count` answers yes, so it reads `null` once nothing else holds the parent.
+  The line names the attribute that stops a held child from keeping its parent
+  ([proofs.md](proofs.md#a-held-child-keeps-its-parent)).
+- **It is kept without a count:** a held child keeps its parent. Where an attribute of the parent takes a child that no
+  function links in the same way, the line says that it may hold a child of another parent.
+- **It is kept:** it is counted. A build says whether the count for cycles frees the two (both in one component of
+  `LoweredProgram.cycle_capable`); `--validate-unreached` lowers nothing, so there the line says only that it is counted.
+
+A line also says whether some function links the two both ways (`BackReferences.linked`), and whether one class stands on
+both sides or two. Where the parent is itself such a child of another class, it names the longest chain. Two attributes that name each other's class
+are one line: the one that can be lost, or the first by name. A library class made for the program's classes
+(`TreeNode<Piece>`) is listed too. The walk reads the class graph and the study of back references once the program is
+lowered, so it changes nothing that is built.
+
+**Checked by:** tests/links_to_a_parent_are_reported.
 
 ## Passes
 

@@ -112,8 +112,7 @@ func pointer_test(value: Lowered): Integer {
 # ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
 func number_into_a_union(number: Lowered, number_type: Model.Type): Lowered {
     var lowering = FunctionLowering(state)
-    var class_id = state.layout.class_id_of(number_type.name)
-    var class_word = lowering.constant(class_id)
+    var class_word = lowering.class_id_constant(number_type.name)
     var bits = bits_of(number.value, number_type)
     var made = Lowered(bits, class_word)
     made.holds_a_class = true
@@ -303,7 +302,7 @@ func boxed_for_a_place(value: Lowered, union_type: Model.Type): Lowered {
     while index < united.members.count {
         var member = united.members[index]
         if lowering.is_held_in_place(member) {
-            var wanted = lowering.constant(state.layout.class_id_of(member.name))
+            var wanted = lowering.class_id_constant(member.name)
             var matches = lowering.new_register()
             var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', value.presence, wanted, true)
             lowering.emit(compared)

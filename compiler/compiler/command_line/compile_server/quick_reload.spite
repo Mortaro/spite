@@ -1146,6 +1146,24 @@ func first_unwritten_call(lowered: LowIntermediaryRepresentation.LoweredProgram)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keeps_the_kept_parents(): Boolean {
+    crash high.layout
+    var kept = high.layout.kept_children
+    if kept.is_empty or added_attribute_names.is_empty {
+        return true
+    }
+    var study = Model.ParentPairs()
+    var now = study.children(high.model)
+    var index = 0
+    while index < kept.count {
+        var child = kept[index]
+        fallback now.contains(child)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keeps_the_program_facts(
     rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
     facts_count: Integer,
@@ -1157,6 +1175,8 @@ func keeps_the_program_facts(
     fallback high.context.facts_asked.count == facts_count
     mismatch = "{reached} calls, reads, writes or makes other things than before, and the new code makes a class the program never made"
     fallback makes_only_what_the_program_makes(made_count)
+    mismatch = "the new attributes may let a held object lose the parent it keeps"
+    fallback keeps_the_kept_parents()
     var old_waits = high.waits
     crash high.assignments
     crash old_waits

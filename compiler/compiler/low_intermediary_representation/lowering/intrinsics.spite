@@ -1,5 +1,6 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
+var addressed_list = -1
 var library_members = Symbols.LibraryMembers()
 
 var _report_names: List<String> = [
@@ -222,13 +223,16 @@ func command_line_address(): Lowered {
 }
 
 func held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    crash call.receiver
     var object = lowering.lower_value(call.receiver)
     var count = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(count, object.value, 8, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var families = FamilyPlaces(lowering.state)
+    var holds = families.holds_of(object.value, call.receiver.value_type, count)
     var one = lowering.constant(1)
     var once = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', count, one, true)
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', holds, one, true)
     lowering.emit(compared)
     return lowering.single(once)
 }
@@ -247,9 +251,11 @@ func item_held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var count = lowering.new_register()
     var loaded_count = LowIntermediaryRepresentation.Instructions.Load(count, object, 8, 'bits_64', true, "", false)
     lowering.emit(loaded_count)
+    var families = FamilyPlaces(lowering.state)
+    var holds = families.holds_of(object, element, count)
     var one = lowering.constant(1)
     var once = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', count, one, true)
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', holds, one, true)
     lowering.emit(compared)
     return lowering.single(once)
 }
@@ -291,6 +297,8 @@ func bound_to_a_freed_object(call: HighIntermediaryRepresentation.Values.Call): 
     var is_freed = lowering.new_register()
     var compared_count = LowIntermediaryRepresentation.Instructions.Compare(is_freed, 'equal', count, zero, true)
     lowering.emit(compared_count)
+    var families = FamilyPlaces(lowering.state)
+    is_freed = families.unless_it_is_looked_at(owner, is_freed)
     var freed = LowIntermediaryRepresentation.Instructions.Copy(answer, is_freed)
     lowering.emit(freed)
     lowering.jump_to(known)
@@ -1372,6 +1380,7 @@ func item_size(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func item_address(call: HighIntermediaryRepresentation.Values.Call, element: Model.Type): Integer {
     var list = lowering.lower_value(call.receiver)
+    addressed_list = list.value
     var at = argument(call, 0)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
     crash owner
@@ -1507,11 +1516,11 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         return lowering.single(-1)
     }
     if lowering.may_point(element) and writes_past_the_end(call) {
-        write_into_an_empty_slot(address, value)
+        write_into_an_empty_slot(address, value, element)
         return lowering.single(-1)
     }
     if lowering.may_point(element) {
-        write_a_pointer(address, value)
+        write_a_pointer(address, value, element)
         return lowering.single(-1)
     }
     var region = lowering.items_region_of(call.function.owner, element)
@@ -1559,17 +1568,20 @@ func writes_past_the_end(call: HighIntermediaryRepresentation.Values.Call): Bool
     return false
 }
 
-func write_into_an_empty_slot(address: Integer, value: Lowered) {
+func write_into_an_empty_slot(address: Integer, value: Lowered, element: Model.Type) {
     var lowering_counting = Counting(lowering.state)
+    var families = FamilyPlaces(lowering.state)
     if not value.owned {
         lowering_counting.retain(value.value)
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
     lowering.emit(stored)
+    families.after_an_item_is_written(addressed_list, element, value.value)
 }
 
-func write_a_pointer(address: Integer, value: Lowered) {
+func write_a_pointer(address: Integer, value: Lowered, element: Model.Type) {
     var lowering_counting = Counting(lowering.state)
+    var families = FamilyPlaces(lowering.state)
     var old = lowering.new_register()
     var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, address, 0, 'bits_64', true, "", false)
     lowering.emit(loaded_old)
@@ -1587,6 +1599,7 @@ func write_a_pointer(address: Integer, value: Lowered) {
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
     lowering.emit(stored)
+    families.after_an_item_is_written(addressed_list, element, value.value)
     lowering_counting.release(old)
     lowering.jump_to(after)
     lowering.switch_to(keeping)
