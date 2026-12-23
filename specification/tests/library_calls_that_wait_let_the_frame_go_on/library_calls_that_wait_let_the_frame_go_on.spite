@@ -1,0 +1,78 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var commands = Commands()
+var documents = Documents()
+var passwords = Passwords()
+var questions = Questions()
+var tcp_guest = TcpGuest()
+var tcp_host = TcpHost()
+var tls_guest = TlsGuest()
+var tls_host = TlsHost()
+var udp_guest = UdpGuest()
+var udp_host = UdpHost()
+var web_guest = WebGuest()
+var web_host = WebHost()
+var web_socket_guest = WebSocketGuest()
+var web_socket_host = WebSocketHost()
+var frames = 0
+
+var _a_frame_that_never_comes = 1000
+
+# ../../../compiler/documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func LibraryCallsThatWaitLetTheFrameGoOn() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while frames < 3 {
+        frames = frames + 1
+        if frames == _a_frame_that_never_comes {
+            commands.run()
+            documents.exchange()
+            passwords.sign_in()
+            questions.ask()
+            tcp_guest.talk()
+            tcp_host.serve()
+            tls_guest.talk()
+            tls_host.serve()
+            udp_guest.talk()
+            udp_host.serve()
+            web_guest.ask()
+            web_host.serve()
+            web_socket_guest.talk()
+            web_socket_host.serve()
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("bytes counted without any of them running: {counted_bytes()}")
+    print_report()
+}
+
+func counted_bytes(): Integer {
+    var on_this_machine = commands.counted + documents.counted + passwords.counted + questions.counted
+    var over_plain = tcp_guest.counted + tcp_host.counted + udp_guest.counted + udp_host.counted
+    var over_tls = tls_guest.counted + tls_host.counted
+    var over_the_web = web_guest.counted + web_host.counted + web_socket_guest.counted + web_socket_host.counted
+    return on_this_machine + over_plain + over_tls + over_the_web
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/library_calls_that_wait_let_the_frame_go_on.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    var printing = false
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            printing = line.starts_with("## Waits that hold the frame")
+            if printing {
+                console.print(line)
+            }
+        } else if printing and line.starts_with("- [") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

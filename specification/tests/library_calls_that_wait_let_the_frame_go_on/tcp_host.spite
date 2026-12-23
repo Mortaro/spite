@@ -1,0 +1,18 @@
+var server = Tcp.Server()
+var counted = 0
+
+func serve() {
+    var guest = server.accept()
+    crash guest
+    var line = guest.read_line()
+    crash line.class == String
+    var line_length = line.length
+    crash guest.write_line("{line_length} letters")
+    var bytes = guest.read_as_buffer()
+    crash bytes.class == Buffer
+    var byte_count = bytes.filled_bytes
+    crash guest.write_buffer(bytes)
+    crash guest.write_string("{byte_count} bytes")
+    guest.close()
+    counted = byte_count
+}
