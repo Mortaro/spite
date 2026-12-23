@@ -273,11 +273,9 @@ func _gather_a_line(room: Buffer, longest: Integer): Integer? {
         } else {
             closed = true
         }
-        if idle_limit and newline.class != Integer {
-            var taken = _clock.elapsed() - begun
-            if _is_too_slow(taken, idle_limit, gathered.filled_bytes) {
-                closed = true
-            }
+        var taken = _clock.elapsed() - begun
+        if idle_limit and newline.class != Integer and _is_too_slow(taken, idle_limit, gathered.filled_bytes) {
+            closed = true
         }
     }
     pending = _text_of(gathered, gathered.filled_bytes)
@@ -310,6 +308,13 @@ func _receive_text(room: Buffer) {
 
 func _read_as_buffer_now(): Buffer {
     return _chunk(false, 65536)
+}
+
+func _throw_away_what_came() {
+    var room = Buffer(4096)
+    if _receive_now(room, 4096) < 0 {
+        closed = true
+    }
 }
 
 func _read_exactly(count: Integer): Buffer? {
