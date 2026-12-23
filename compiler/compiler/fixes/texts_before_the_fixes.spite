@@ -1,0 +1,146 @@
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+
+var gathering = Diagnostics.Gathering()
+var console = Console()
+var restarts = Restarts()
+
+var _folder_name = "before_the_fixes"
+var _kept_count = 0
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func forget_an_earlier_command() {
+    fallback restarts.so_far() == 0
+    forget()
+}
+
+func forget() {
+    _kept_count = 0
+    var folder_path = kept_folder()
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func keep(path: String, before: String, after: String, problems: List<Diagnostics.Problem>) {
+    if _kept_count == 0 {
+        forget()
+        var folder_path = kept_folder()
+        var holder = Directory(folder_path.parent)
+        crash holder.exists() or holder.create()
+        var folder = Directory(folder_path)
+        crash folder.create()
+    }
+    var fixes_here = List<String>()
+    var index = 0
+    while index < problems.count {
+        var problem = problems[index]
+        if problem.file_path == path {
+            fixes_here.append(problem.text)
+        }
+        index = index + 1
+    }
+    var told = fixes_here.join("; ")
+    write_a_part(_kept_count, "path", path)
+    write_a_part(_kept_count, "before", before)
+    write_a_part(_kept_count, "after", after)
+    write_a_part(_kept_count, "fixes", told)
+    _kept_count = _kept_count + 1
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func note_a_later_text(path: String, text: String) {
+    fallback restarts.so_far() > 0
+    var index = 0
+    var kept_path = part_of(index, "path")
+    while kept_path.class == String {
+        if kept_path == path {
+            write_a_part(index, "after", text)
+        }
+        index = index + 1
+        kept_path = part_of(index, "path")
+    }
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func take_back(refused: List<Diagnostics.Problem>) {
+    fallback restarts.so_far() > 0 and is_refused(refused)
+    var taken = Diagnostics.Report()
+    var rule = Validators.CommandLine.FixThatBreaksTheProgram.Validator()
+    var index = 0
+    var path = part_of(index, "path")
+    while path.class == String {
+        var before = part_of(index, "before")
+        var after = part_of(index, "after")
+        var told = part_of(index, "fixes")
+        crash before.class == String and after.class == String and told.class == String
+        var file_path: Path? = path
+        crash file_path
+        var file = File(file_path)
+        var current = file.read_as_string()
+        var is_as_fixed = current == after
+        if is_as_fixed {
+            is_as_fixed = file.write_string(before)
+        }
+        var answer = rule.check(path, told, is_as_fixed)
+        taken.add_all(answer.mistakes)
+        index = index + 1
+        path = part_of(index, "path")
+    }
+    forget()
+    fallback not taken.problems.is_empty
+    var printer = Printers.Diagnostics.Printer(taken)
+    var text = printer.text()
+    console.error(text)
+}
+
+func is_refused(refused: List<Diagnostics.Problem>): Boolean {
+    var index = 0
+    var path = part_of(index, "path")
+    while path.class == String {
+        if names_the_file(refused, path) {
+            return true
+        }
+        index = index + 1
+        path = part_of(index, "path")
+    }
+    return false
+}
+
+func names_the_file(refused: List<Diagnostics.Problem>, path: String): Boolean {
+    var index = 0
+    while index < refused.count {
+        var problem = refused[index]
+        var is_an_error = not problem.is_fix and not problem.is_note
+        if is_an_error and problem.file_path == path {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func kept_folder(): Path {
+    var folder: Path? = "{gathering.program_folder}/.spite/{_folder_name}"
+    crash folder
+    return folder
+}
+
+func part_path(index: Integer, part: String): Path {
+    var folder = kept_folder()
+    var path: Path? = "{folder}/{index}.{part}.txt"
+    crash path
+    return path
+}
+
+func part_of(index: Integer, part: String): String? {
+    var path = part_path(index, part)
+    var file = File(path)
+    fallback file.exists()
+    return file.read_as_string()
+}
+
+func write_a_part(index: Integer, part: String, text: String) {
+    var path = part_path(index, part)
+    var file = File(path)
+    crash file.write_string(text)
+}

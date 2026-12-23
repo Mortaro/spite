@@ -15,6 +15,10 @@ var replacements = Printers.Spite.Replacements()
 var most_restarts = 8
 var most_fix_passes = 8
 var edit_name = "SPITE_EDIT_BEFORE_WRITING"
+var instead_name = "SPITE_WRITE_INSTEAD_OF_A_FIX"
+var dropped_name = "SPITE_DROP_WHILE_READING"
+var before_the_fixes = TextsBeforeTheFixes()
+var was_accepted = false
 var read_texts = Dictionary<String, String>()
 var left_paths = List<String>()
 var reads_a_left_file_again = true
@@ -618,6 +622,11 @@ func wrote_what_was_found(): Boolean {
         var reading = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, text)
         var reread = reading.run()
         check_it_reads_back(tree.path, printed, text, reread)
+        var read = read_texts[tree.path]
+        if read.class == String {
+            var read_again = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, read)
+            fallback read_the_whole_text(read_again)
+        }
         texts.append(text)
         paths.append(tree.path)
         index = index + 1
@@ -628,11 +637,18 @@ func wrote_what_was_found(): Boolean {
         unchanging_answer.tell()
         fallback not unchanging_answer.is_a_mistake
     }
+    before_the_fixes.forget_an_earlier_command()
+    var is_kept = was_accepted and later_moves.is_empty
     index = 0
     while index < trees.count {
         var tree = trees[index]
         var text = texts[index]
         crash text.class == String
+        text = text_to_write(text)
+        var before = read_texts[tree.path]
+        if is_kept and before.class == String {
+            before_the_fixes.keep(tree.path, before, text, problems)
+        }
         save(tree.path, text)
         index = index + 1
     }
@@ -645,6 +661,31 @@ func wrote_what_was_found(): Boolean {
     crash problems.first
     restart_cause = problems.first.text
     return true
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func the_program_was_accepted() {
+    was_accepted = true
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func take_back_what_was_refused(refused: List<Diagnostics.Problem>) {
+    before_the_fixes.take_back(refused)
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func text_to_write(text: String): String {
+    var instead_path = program.environment(instead_name)
+    var restarts = Restarts()
+    if instead_path.class != String or restarts.so_far() > 0 {
+        return text
+    }
+    var source_path: Path? = instead_path
+    crash source_path
+    var source = File(source_path)
+    var instead = source.read_as_string()
+    crash instead.class == String
+    return instead
 }
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
@@ -799,6 +840,8 @@ func write(
     var is_clean = gathering.raised == raised and again.token_fixes.is_empty
     check_it_reads_back(path, tree, text, reread)
     fallback keeps_the_code(path, tree, reread, problems)
+    var read_again = reading.again(reading.text)
+    fallback read_the_whole_text(read_again)
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
     return true
@@ -876,6 +919,27 @@ func keeps_the_code(
     return answer.mistakes.is_empty
 }
 
+# ../../../documentation/style.md#what-the-formatter-rewrites
+func read_the_whole_text(reading: Compiler.AbstractSyntaxTree): Boolean {
+    var tree = reading.run()
+    var printer = Printers.Spite.Printer(tree)
+    var printed = printer.text()
+    var dropped = program.environment(dropped_name)
+    if dropped.class == String {
+        printed = printed.replace(dropped, "")
+    }
+    if printed == reading.text {
+        return true
+    }
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(printed, first_line)
+    var printed_tokens = lexer.tokens_of()
+    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+    var answer = safety.check_nothing_was_dropped(reading.path, reading.tokens, printed_tokens)
+    answer.tell()
+    return answer.mistakes.is_empty
+}
+
 # ../cache/contract.md#the-file-entry
 func read_back_of(path: String): ReadBack {
     var read_back = read_backs[path]
@@ -903,6 +967,7 @@ func save(path: String, text: String) {
     var writable_answer = writable.check(writing)
     writable_answer.tell()
     read_texts[path] = text
+    before_the_fixes.note_a_later_text(path, text)
     if saved and not saved_paths.contains(path) {
         saved_paths.append(path)
     }

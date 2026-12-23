@@ -45,6 +45,82 @@ func check_the_texts(
     crash kept
 }
 
+# ../../../../../documentation/style.md#what-the-formatter-rewrites
+func check_nothing_was_dropped(
+    checked_path: String,
+    read: List<AbstractSyntaxTree.Tokens.Token>,
+    printed: List<AbstractSyntaxTree.Tokens.Token>,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    var left = Dictionary<String, Integer>()
+    var printed_index = 0
+    while printed_index < printed.count {
+        var token = printed[printed_index]
+        var spelling = spelling_of(token)
+        var before = left[spelling]
+        if before.class == Integer {
+            left[spelling] = before + 1
+        } else {
+            left[spelling] = 1
+        }
+        printed_index = printed_index + 1
+    }
+    var index = 0
+    while index < read.count {
+        var token = read[index]
+        var spelling = spelling_of(token)
+        var count = left[spelling]
+        if not may_be_left_out(read, index) and (count.class != Integer or count == 0) {
+            var problem = Diagnostics.Problem(
+                checked_path,
+                token.line,
+                "the compiler read this line without '{token.lexeme}', so it writes nothing into the file: this is an error of the compiler, not of the program",
+            )
+            answer.mistakes.append(problem)
+            return answer
+        }
+        if count.class == Integer {
+            left[spelling] = count - 1
+        }
+        index = index + 1
+    }
+    return answer
+}
+
+# ../../../../../documentation/style.md#what-the-formatter-rewrites
+func may_be_left_out(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Boolean {
+    var kind = kind_at(read, index)
+    if kind == 'keyword_else' {
+        return kind_at(read, index + 1) == 'open_brace' and kind_at(read, index + 2) == 'close_brace'
+    }
+    if kind == 'keyword_false' {
+        return kind_at(read, index - 1) == 'keyword_crash'
+    }
+    var is_a_mark = kind == 'comma' or kind == 'end_of_file'
+    var is_a_parenthesis = kind == 'open_parenthesis' or kind == 'close_parenthesis'
+    var is_a_brace = kind == 'open_brace' or kind == 'close_brace'
+    return is_a_mark or is_a_parenthesis or is_a_brace
+}
+
+func kind_at(read: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): AbstractSyntaxTree.Tokens.Token.Kind? {
+    fallback index >= 0 and index < read.count
+    return read[index].kind
+}
+
+func spelling_of(token: AbstractSyntaxTree.Tokens.Token): String {
+    var spelling = token.lexeme
+    if token.kind != 'text_literal' {
+        return spelling
+    }
+    var left_out = [" ", "\n", "\r", "\t", ",", "(", ")"]
+    var index = 0
+    while index < left_out.count {
+        spelling = spelling.replace(left_out[index], "")
+        index = index + 1
+    }
+    return spelling
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check_the_kept_code(
     checked_path: String,

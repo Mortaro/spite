@@ -676,7 +676,8 @@ library seen from a program) it is an error asking for the point.
 
 Immutable, length-prefixed (not a bare `char*`), reference counted. A value is placed inside written text rather
 than joined to it with `+`: `"hello {name}"`, where `{ }` holds one value of any type (every numeric type,
-`Boolean`, and enum format themselves) and `\{` is a brace meant literally. Two values still join with `+`, and
+`Boolean`, and enum format themselves) and `\{` is a brace meant literally. A hole holds one value: anything after it
+is an error that names what is left over, since the brace was most likely meant as text. Two values still join with `+`, and
 joining written text with `+` is an error naming the form above. `==`/`!=`/`<`/`>` compare by content.
 
 One character of it is a `Rune`, not a shorter text: `text[index]` answers the `Rune?` that starts at byte `index`,

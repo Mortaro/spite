@@ -1380,6 +1380,22 @@ restarts.
 
 A `fixed:` line names the line the mistake was on in the file that run read.
 
+### A fix that breaks the program is taken back
+
+A fix is read back before it is written, but only as text. When the proofs ended without an error and the compile
+starts over only for its fixes, the compiler had accepted the whole program, so an error the next compile finds in a
+file it fixed is the fix's doing. `Fixes.TextsBeforeTheFixes` therefore keeps what each such file held, what the fixes
+wrote and what they said, in `.spite/before_the_fixes`. A next compile that refuses one of those files writes every one
+of them back and says so once per file, naming the fix, as an error of the compiler (`FixThatBreaksTheProgram`), and
+the command ends there: a fix taken back is not tried again.
+
+- A file that no longer holds what the compiler wrote was changed by its author, so it is left as it is.
+- A later round of fixes of an accepted program replaces what was kept: the program before it was accepted too.
+- Fixes written while a file is read, or beside an error, are not kept: the program was not accepted yet, so an error
+  after them may be the author's. Neither are fixes that move a file.
+
+Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
+
 ### One compiler runs the restarts
 
 A fix written once a file is read is read back and fixed again in the same compile (`Fixes.fixed_again`): the next pass

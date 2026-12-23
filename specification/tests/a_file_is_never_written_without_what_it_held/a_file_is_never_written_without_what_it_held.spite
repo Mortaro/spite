@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/held"
+
+# ../../../documentation/style.md#what-the-formatter-rewrites
+func AFileIsNeverWrittenWithoutWhatItHeld() {
+    make_the_folder()
+    compile("read whole", "")
+    compile("a dropped word", "second")
+}
+
+func compile(case_name: String, dropped: String) {
+    var written = program_text()
+    write("{folder}/held.spite", written)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var compiling = Process(compiler, ["--validate-unreached", "--release"])
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    if not dropped.is_empty {
+        compiling.environment_variables["SPITE_DROP_WHILE_READING"] = dropped
+    }
+    var compiled_code = compiling.run()
+    var errors = compiling.read_errors_as_string()
+    crash errors.class == String
+    var after = read("{folder}/held.spite")
+    var names_it = errors.contains("held.spite:5: error: the compiler read this line without 'second'")
+    console.print("{case_name}: compiled", compiled_code)
+    console.print("  the error names what was dropped", names_it)
+    console.print("  the file is as its author wrote it", after == written)
+}
+
+func program_text(): String {
+    var lines = ["var console = Console()", "", "func Held() \{", "    var first = 1", "    var second  =  2"]
+    lines.append("    console.print(first, second)")
+    lines.append("}")
+    lines.append("")
+    return lines.join("\n")
+}
+
+func read(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func make_the_folder() {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}

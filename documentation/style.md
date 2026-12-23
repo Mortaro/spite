@@ -50,8 +50,9 @@ that only formats: `--validate-unreached` formats and checks without building ([
 - A switch case with one short statement stays on its line; `crash false` becomes a bare `crash`, the one form
   for a branch that cannot happen ([failure.md](failure.md#crash)).
 
-It never reorders code or drops a comment: it re-reads its own output and checks that the program and every
-comment survived, and if it cannot prove that, it leaves the file alone and says why, which is an error that stops
+It never reorders code or drops a comment, or anything else: before a file is written, by a fix or by the formatter,
+every word, number, text and sign the compiler read in it must stand in what it prints. It re-reads its own output
+and checks that the program and every comment survived, and if it cannot prove that, it leaves the file alone and says why, which is an error that stops
 the compile, so a program is never compiled from text that is not in the one style.
 
 Everything on this page happens while compiling. None of it reaches the built program, which carries no trace
