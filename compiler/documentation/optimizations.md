@@ -4323,11 +4323,11 @@ the table a crash report reads, so its name is in the executable only where the 
 
 ## A lookup at one distance reads its parents
 
-`node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
+`tree_node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
 there ([proofs.md](proofs.md#a-lookup-every-placement-proves-is-present)) and every tag placing the class, through each
 wrapper's brace too, puts the nearest `Kind` the same number of parents up, the walk is that many `_parent` reads and
 the `_owner` read of the last: `Gun` placed only in `<Stand>` inside `<Camera>` reads `node._parent._parent._owner`
-for `node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
+for `tree_node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
 
 How: `proofs/placed_lookups` counts, for each proven lookup it judges, the distances at which the class asked for
 is first met above each placement (`steps_of`, remembered per class) and keeps the one distance on the call

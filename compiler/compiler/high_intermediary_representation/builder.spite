@@ -10,6 +10,7 @@ var statements_state = Building.StatementsState()
 var statements = Building.Statements(statements_state)
 var program = HighProgram(no_program)
 var defaults_built = 0
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var late_questions_found = false
 var frames_started = false
 var reloader_added = false
@@ -76,6 +77,7 @@ func build(): HighProgram {
     var placeholders = Building.PlaceholderDefaults(context)
     placeholders.confirm()
     unreached_checking.check_the_unreached(this)
+    judge_the_tree_reads()
     var unbuilt = Building.UnbuiltClassTests(context)
     unbuilt.check()
     if gathering.has_found_something {
@@ -93,6 +95,29 @@ func build(): HighProgram {
     program.replaced_library_classes = replaced_classes.names(context.resolver.state.symbols)
     program.context = context
     return program
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func judge_the_tree_reads() {
+    var index = 0
+    while index < context.tree_reads.count {
+        var class_key = context.tree_reads[index]
+        var line = context.tree_read_lines[index]
+        var reading_class = context.tree_read_classes[index]
+        var reading_function = context.tree_read_functions[index]
+        crash line.class == Integer and reading_class and reading_function
+        var owner = context.program.class_named(class_key)
+        if owner and not context.placed_by_a_fit.contains(class_key) {
+            context.current_class = reading_class
+            context.current_function = reading_function
+            context.line = line
+            var own_type = owner.type_of_an_instance()
+            var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
+            var answer = unknown_member.check_an_attribute(context, null, own_type, tree_names.variable)
+            context.tell(answer)
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
@@ -847,23 +872,25 @@ func declare_parameter(parameter: Model.ParameterModel) {
     context.note_a_shared_list(internal_name, parameter.parameter_type)
 }
 
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func leave_out_an_earlier(function: Model.FunctionModel) {
+    var place = context.made_classes.index_of(function.owner)
+    fallback place != defaults_built
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        if built.function === function {
+            program.built_functions.remove_at(index)
+            return
+        }
+        index = index + 1
+    }
+}
+
 func build_defaults(class_key: String) {
     var owner = context.program.class_named(class_key)
     crash owner
-    var function = Model.FunctionModel(
-        "_attribute_defaults",
-        class_key,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        false,
-        false,
-        false,
-        false,
-    )
+    var function = context.defaults_model_of(class_key)
     if owner.bound_types.count > 0 {
         var walk = AbstractSyntaxTree.Walk(owner.file)
         var null_defaults = Validators.AbstractSyntaxTree.NullDefault.Validator()
@@ -895,6 +922,7 @@ func build_defaults(class_key: String) {
         groups.append(group)
         index = index + 1
     }
+    leave_out_an_earlier(function)
     finish(function, body)
     default_order.note(owner, groups, body)
 }
@@ -959,6 +987,10 @@ func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     }
     context.line = line
     var values = Building.Values(context)
+    if attribute.name == tree_names.place {
+        var tree_places = Building.TreePlaces(context, values)
+        return tree_places.default_of_the_place(context.current_class, line)
+    }
     var fitting = Building.Fitting(values.context, values)
     var literals = Building.Literals(values.context, values)
     var value = fitting.fitted_value_of(attribute.declaration.value, attribute.attribute_type)

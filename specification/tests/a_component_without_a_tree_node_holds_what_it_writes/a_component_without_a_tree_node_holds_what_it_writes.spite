@@ -1,0 +1,31 @@
+type Piece {
+    tree_node: TreeNode<AComponentWithoutATreeNodeHoldsWhatItWrites.Piece>
+}
+
+var console = Console()
+
+func AComponentWithoutATreeNodeHoldsWhatItWrites() {
+    var box = Shelf.Box()
+    show(box, "")
+    box.is_open = false
+    show(box, "")
+    var labels = box.tree_node.find_all_children(Shelf.Label)
+    var last = labels.last
+    crash last
+    console.print("the last stands below the box", last.tree_node.root === box)
+    var button = box.tree_node.find_first_child(Shelf.Button)
+    crash button
+    button.report()
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func show(piece: Piece, indent: String) {
+    console.print("{indent}{piece.class.name}")
+    var pieces = piece.tree_node.children()
+    var index = 0
+    while index < pieces.count {
+        var below = pieces[index]
+        show(below, "{indent}  ")
+        index = index + 1
+    }
+}

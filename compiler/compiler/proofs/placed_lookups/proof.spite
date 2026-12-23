@@ -7,6 +7,7 @@ enum Verdict {
 
 var program = Model.ProgramModel()
 var library = Mapping.LibraryFile()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var placements = Dictionary<String, List<Placement>>()
 var placed_by_hand = List<String>()
 var any_placed_by_hand = false
@@ -463,7 +464,8 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     note_a_gathering(call)
     fallback reads_a_node(call.receiver)
     var holder = holder_of_a_node(call.receiver)
-    fallback call.function.declaration and is_the_node_class(call.function.owner)
+    fallback call.function.declaration
+    fallback is_the_node_class(call.function.owner) or is_the_place_class(call.function.owner)
     if call.function.declaration.name == "remove_from_parent" {
         note_a_removal(holder)
         return
@@ -690,7 +692,7 @@ func reader_name(): String {
 }
 
 func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: String, function_name: String) {
-    var child = call.arguments[0]
+    var child = placed_object(call.arguments[0])
     crash child
     var placed = class_key_of(child)
     if not call.is_written_by_the_compiler {
@@ -709,8 +711,9 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
     var site = Placement(placed, holder, path, line)
     site.function_key = reading_key
     site.placed_local = local_name_of(child)
-    if call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        site.holder_local = local_name_of(call.receiver.object)
+    var holding = object_of_a_place(call.receiver)
+    if holding {
+        site.holder_local = local_name_of(holding)
     }
     sites.append(site)
 }
@@ -726,8 +729,7 @@ func local_name_of(value: Compiler.Value?): String {
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func note_a_placement_under_an_unknown(call: HighIntermediaryRepresentation.Values.Call) {
-    var child = call.arguments[0]
-    crash child
+    var child = placed_object(call.arguments[0])
     var placed = class_key_of(child)
     note_a_hand_placement(placed)
 }
@@ -743,17 +745,40 @@ func note_a_hand_placement(placed: String) {
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func reads_a_node(receiver: Compiler.Value?): Boolean {
-    fallback receiver
-    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    return receiver.attribute.name == "node"
+    var holding = object_of_a_place(receiver)
+    if holding {
+        return true
+    }
+    return false
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func object_of_a_place(read: Compiler.Value?): Compiler.Value? {
+    fallback read
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        return object_of_a_place(read.converted)
+    }
+    if read.class == HighIntermediaryRepresentation.Values.MakeObject and is_the_node_class(read.value_type.name) {
+        return object_of_a_place(read.arguments[0])
+    }
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback read.attribute.name == tree_names.place or read.attribute.name == tree_names.variable
+    return read.object
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func placed_object(given: Compiler.Value?): Compiler.Value? {
+    var placed = object_of_a_place(given)
+    if placed {
+        return placed
+    }
+    return given
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func holder_of_a_node(receiver: Compiler.Value?): String {
-    fallback receiver
-    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    fallback receiver.attribute.name == "node"
-    return class_key_of(receiver.object)
+    var holding = object_of_a_place(receiver)
+    return class_key_of(holding)
 }
 
 func class_key_of(value: Compiler.Value?): String {
@@ -783,7 +808,14 @@ func is_the_node_class(key: String): Boolean {
     var model = program.class_named(key)
     fallback model
     var file_path = model.file.path.replace("\\", "/")
-    return library.holds(file_path) and file_path.ends_with("spite/tree_node.spite")
+    return library.holds(file_path) and file_path.ends_with(tree_names.node_file)
+}
+
+func is_the_place_class(key: String): Boolean {
+    var model = program.class_named(key)
+    fallback model
+    var file_path = model.file.path.replace("\\", "/")
+    return library.holds(file_path) and file_path.ends_with(tree_names.place_file)
 }
 
 func shown_name(key: String): String {

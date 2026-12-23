@@ -6,12 +6,7 @@ var set_site_writers = List<String>()
 var current_block = ""
 var current_writer = ""
 var takes_back = false
-var tree_type: String
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func PassedBlocks(starting_tree_type: String) {
-    tree_type = starting_tree_type
-}
+var tree_names = TreeNames()
 
 # ../../../../documentation/markup.md#a-tag-in-a-block-among-passed-children-is-matched
 func learn_a_set_site(name: String, tag: String) {
@@ -23,9 +18,11 @@ func learn_a_set_site(name: String, tag: String) {
     members.append("var _set_held_{name} = Spite.List<{tag}>()")
     members.append("var _set_helds_{name} = Spite.List<Spite.List<{tag}>>()")
     var lines = List<String>()
-    lines.append("func _again_take_{name}(place: Spite.Integer): {tag} \{")
+    lines.append(
+        "func _again_take_{name}(place: Spite.Integer, {tree_names.above}: {tree_names.place_class}): {tag} \{",
+    )
     lines.append("    if place < 0 \{")
-    lines.append("        var made = {tag}()")
+    lines.append("        var made = {tag}({tree_names.above})")
     lines.append("        _set_held_{name}.append(made)")
     lines.append("        return made")
     lines.append("    }")
@@ -44,10 +41,10 @@ func learn_a_passed_again(name: String, tag: String, is_on_top: Boolean) {
     members.append("var _passed_kept_{name} = Spite.List<{tag}>()")
     var lines = List<String>()
     if is_on_top {
-        members.append("var _passed_unders_{name} = Spite.List<{tree_type}>()")
-        lines.append("func _passed_again_{name}(under: {tree_type}): {tag} \{")
+        members.append("var _passed_unders_{name} = Spite.List<{tree_names.placed}>()")
+        lines.append("func _passed_again_{name}(under: {tree_names.placed}): {tag} \{")
     } else {
-        lines.append("func _passed_again_{name}(holder: {tree_type}): {tag} \{")
+        lines.append("func _passed_again_{name}(holder: {tree_names.placed}): {tag} \{")
     }
     lines.append("    var passed_at = 0")
     lines.append("    while passed_at < _passed_kept_{name}.count \{")
@@ -55,15 +52,17 @@ func learn_a_passed_again(name: String, tag: String, is_on_top: Boolean) {
     if is_on_top {
         lines.append("        var passed_under = _passed_unders_{name}[passed_at]")
         lines.append("        crash passed_under")
-        lines.append("        var passed_same = passed_under.node === under.node")
-        lines.append("        if passed_same and not passed_kept.node.parent \{")
+        lines.append("        var passed_same = passed_under.{tree_names.place} === under.{tree_names.place}")
+        lines.append("        if passed_same and not passed_kept.{tree_names.place}.parent \{")
         lines.append("            _passed_kept_{name}.remove_at(passed_at)")
         lines.append("            _passed_unders_{name}.remove_at(passed_at)")
         lines.append("            return passed_kept")
         lines.append("        }")
     } else {
-        lines.append("        if passed_kept.node.parent \{")
-        lines.append("            var passed_same = passed_kept.node.parent === holder")
+        lines.append("        if passed_kept.{tree_names.place}.parent \{")
+        lines.append(
+            "            var passed_same = passed_kept.{tree_names.place}.parent === holder.{tree_names.place}",
+        )
         lines.append("            if passed_same \{")
         lines.append("                _passed_kept_{name}.remove_at(passed_at)")
         lines.append("                return passed_kept")
@@ -72,7 +71,11 @@ func learn_a_passed_again(name: String, tag: String, is_on_top: Boolean) {
     }
     lines.append("        passed_at = passed_at + 1")
     lines.append("    }")
-    lines.append("    return {tag}()")
+    if is_on_top {
+        lines.append("    return {tag}(under.{tree_names.place})")
+    } else {
+        lines.append("    return {tag}(holder.{tree_names.place})")
+    }
     lines.append("}")
     var text = lines.join("\n")
     members.append(text)
@@ -82,7 +85,7 @@ func learn_a_passed_again(name: String, tag: String, is_on_top: Boolean) {
 func first_run(block: String, list_name: String): List<String> {
     var lines = List<String>()
     lines.append("var again_at_{block} = {list_name}.count")
-    lines.append("var again_before_{block}: {tree_type}? = {list_name}.last")
+    lines.append("var again_before_{block}: {tree_names.placed}? = {list_name}.last")
     lines.append("if not again_before_{block} \{")
     lines.append("    again_before_{block} = placed_before")
     lines.append("}")
@@ -148,7 +151,7 @@ func store_the_kept(lines: List<String>, block: String) {
             lines.append("            var again_left_{site} = 0")
             lines.append("            while again_left_{site} < _set_last_{site}.count \{")
             lines.append("                var again_unused_{site} = _set_last_{site}[again_left_{site}]")
-            lines.append("                again_unused_{site}.node.remove_from_parent()")
+            lines.append("                again_unused_{site}.{tree_names.place}.remove_from_parent()")
             lines.append("                again_left_{site} = again_left_{site} + 1")
             lines.append("            }")
             lines.append("            _set_last_{site}.clear()")
@@ -205,9 +208,9 @@ func recorded(name: String, tag: String, list_name: String): List<String> {
     lines.append("var again_copy_{name} = {list_name}.copy()")
     lines.append("_sets_{name}_objects.append(again_copy_{name})")
     members.append("var _sets_{name}_given = Spite.List<{tag}>()")
-    members.append("var _sets_{name}_under = Spite.List<{tree_type}>()")
-    members.append("var _sets_{name}_before = Spite.List<{tree_type}?>()")
-    members.append("var _sets_{name}_objects = Spite.List<Spite.List<{tree_type}>>()")
+    members.append("var _sets_{name}_under = Spite.List<{tree_names.placed}>()")
+    members.append("var _sets_{name}_before = Spite.List<{tree_names.placed}?>()")
+    members.append("var _sets_{name}_objects = Spite.List<Spite.List<{tree_names.placed}>>()")
     return lines
 }
 
@@ -218,7 +221,7 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("    var again_k = 0")
     lines.append("    while again_k < _sets_{name}_under.count \{")
     lines.append("        var again_objects = _sets_{name}_objects[again_k]")
-    lines.append("        crash again_objects.class == Spite.List<{tree_type}>")
+    lines.append("        crash again_objects.class == Spite.List<{tree_names.placed}>")
     lines.append("        var again_under = _sets_{name}_under[again_k]")
     lines.append("        var again_before = _sets_{name}_before[again_k]")
     lines.append("        var again_given = _sets_{name}_given[again_k]")
@@ -226,16 +229,16 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("        var again_start = -1")
     lines.append("        if again_objects.count > 0 \{")
     lines.append("            var again_first = again_objects[0]")
-    lines.append("            if again_first.node.parent \{")
-    lines.append("                crash again_first.node.index.class == Spite.Integer")
-    lines.append("                again_start = again_first.node.index")
+    lines.append("            if again_first.{tree_names.place}.parent \{")
+    lines.append("                crash again_first.{tree_names.place}.index.class == Spite.Integer")
+    lines.append("                again_start = again_first.{tree_names.place}.index")
     lines.append("            }")
     lines.append("        } else if again_before \{")
-    lines.append("            if again_before.node.parent \{")
-    lines.append("                crash again_before.node.index.class == Spite.Integer")
-    lines.append("                again_start = again_before.node.index + 1")
+    lines.append("            if again_before.{tree_names.place}.parent \{")
+    lines.append("                crash again_before.{tree_names.place}.index.class == Spite.Integer")
+    lines.append("                again_start = again_before.{tree_names.place}.index + 1")
     lines.append("            }")
-    lines.append("        } else if again_under.node.parent \{")
+    lines.append("        } else if again_under.{tree_names.place}.parent \{")
     lines.append("            again_start = 0")
     lines.append("        }")
     lines.append("        if again_start < 0 \{")
@@ -269,7 +272,7 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("            while again_gone < again_count \{")
     lines.append("                var again_leaving = again_objects[again_block_at]")
     lines.append("                crash again_leaving")
-    lines.append("                again_leaving.node.remove_from_parent()")
+    lines.append("                again_leaving.{tree_names.place}.remove_from_parent()")
     lines.append("                again_objects.remove_at(again_block_at)")
     lines.append("                again_gone = again_gone + 1")
     lines.append("            }")
@@ -288,7 +291,9 @@ func add_the_run_again(name: String, block: String, earlier: List<String>, every
     lines.append("            var again_put = 0")
     lines.append("            while again_put < again_fresh.count \{")
     lines.append("                var again_entry = again_fresh[again_put]")
-    lines.append("                again_under.node.insert_child(again_entry, again_start + again_block_at + again_put)")
+    lines.append(
+        "                again_under.{tree_names.place}.insert_child(again_entry.{tree_names.place}, again_start + again_block_at + again_put)",
+    )
     lines.append("                again_objects.insert(again_block_at + again_put, again_entry)")
     lines.append("                again_put = again_put + 1")
     lines.append("            }")

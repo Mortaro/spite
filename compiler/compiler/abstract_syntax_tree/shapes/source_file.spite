@@ -18,8 +18,11 @@ var live_writes_lines = List<Integer>()
 var live_keys = List<Expressions.BinaryExpression>()
 var live_key_tags = List<String>()
 var live_given = List<String>()
-var live_passed = List<Declarations.AttributeDeclaration>()
-var live_passed_tags = List<String>()
+var stands_in_a_tree = false
+var tree_tags = List<String>()
+var tree_tag_lines = List<Integer>()
+var trees = List<String>()
+var reads_its_place_while_made = false
 var passed_unfollowed = List<String>()
 var passed_unfollowed_lines = List<Integer>()
 var rewrites = AbstractSyntaxTree.Walk.Rewrites()
@@ -43,6 +46,31 @@ func written_paths(): List<String> {
 
 func declarations_count(): Integer {
     return declarations.count
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func note_a_tree_tag(tag: String, line: Integer) {
+    var index = 0
+    while index < tree_tags.count {
+        fallback tree_tags[index] != tag or tree_tag_lines[index] != line
+        index = index + 1
+    }
+    tree_tags.append(tag)
+    tree_tag_lines.append(line)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func move_declaration_to(moved: Compiler.Declaration, place: Integer) {
+    var index = 0
+    while index < declarations.count {
+        var declaration = declarations[index]
+        if declaration === moved {
+            declarations.remove_at(index)
+            declarations.insert(place, moved)
+            return
+        }
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare

@@ -399,7 +399,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
   a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = TreeNode(this)` (no tree type written: the compiler gives every
   such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Slop.Component>(this)`) places its tags
-  through `node` instead (`holder.node.append_child(child)`, no `parent`/`children`), and `node.find_first_parent(Kind)`,
+  through `node` instead (`holder.tree_node.append_child(child)`, no `parent`/`children`), and `tree_node.find_first_parent(Kind)`,
   `find_all_children(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
   placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, and where that `Kind` is always the same
   number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its

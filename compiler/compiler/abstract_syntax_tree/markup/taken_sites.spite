@@ -1,7 +1,7 @@
 var sites = List<String>()
 var tags = List<String>()
 var takes_back = false
-var keeps_a_node = false
+var tree_names = TreeNames()
 var taking_class = "Spite.Taking"
 var taken_class = "Spite.Taken"
 var file: AbstractSyntaxTree.Shapes.SourceFile
@@ -12,18 +12,22 @@ func TakenSites(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
-func taking(element: AbstractSyntaxTree.Shapes.Markup.Element, site: String): List<Compiler.WrittenStatement> {
+func taking(
+    element: AbstractSyntaxTree.Shapes.Markup.Element,
+    site: String,
+    above: String,
+): List<Compiler.WrittenStatement> {
     var printed_key = ""
     var key = element.written_attributes.find_by_name("key")
     if key and key.value {
         var printer = Printers.Spite.ExpressionPrinter(key.value)
         printed_key = printer.text()
     }
-    var lines = taking_lines(site, element.tag, printed_key)
+    var lines = taking_lines(site, element.tag, above, printed_key)
     var statements = parsed(lines, element.line)
     var moving = SourceLines()
     var walk = moving.walk_of(statements)
-    var making = "{element.tag}()"
+    var making = "{element.tag}({above})"
     var index = 0
     while index < walk.expressions.count {
         var found = walk.expressions[index]
@@ -55,9 +59,9 @@ func before_the_fill(
         lines.append("    {site}_at = {kept}.at")
         lines.append("    {site}_drop = {kept}.placed_before")
         lines.append("}")
-        lines.append("var {site}_kept_count = {object}.node.children().count - {site}_drop")
-        lines.append("{object}.node.remove_children({site}_kept_count, {site}_drop)")
-        lines.append("var {site}_start = {object}.node.children().count")
+        lines.append("var {site}_kept_count = {object}.{tree_names.place}.children.count - {site}_drop")
+        lines.append("{object}.{tree_names.place}.remove_children({site}_kept_count, {site}_drop)")
+        lines.append("var {site}_start = {object}.{tree_names.place}.children.count")
     }
     lines.append("_taking.enter({site}_serial)")
     return parsed(lines, element.line)
@@ -73,7 +77,7 @@ func after_the_fill(
     var lines = List<String>()
     lines.append("_taking.leave()")
     if places_through_the_node(element) {
-        lines.append("var {site}_placed = {object}.node.children().count - {site}_start")
+        lines.append("var {site}_placed = {object}.{tree_names.place}.children.count - {site}_start")
         lines.append("if {site}_at >= 0 and {kept} \{")
         lines.append("    {kept}.placed({site}_slot, {site}_at, {site}_placed)")
         lines.append("}")
@@ -83,7 +87,7 @@ func after_the_fill(
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func places_through_the_node(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
-    return keeps_a_node and not element.children.is_empty
+    return not element.children.is_empty
 }
 
 func parsed(lines: List<String>, line: Integer): List<Compiler.WrittenStatement> {
@@ -111,7 +115,7 @@ func mark_a_making(expression: Compiler.Expression, making: String) {
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
-func taking_lines(site: String, tag: String, key: String): List<String> {
+func taking_lines(site: String, tag: String, above: String, key: String): List<String> {
     sites.append(site)
     tags.append(tag)
     takes_back = true
@@ -137,7 +141,7 @@ func taking_lines(site: String, tag: String, key: String): List<String> {
     lines.append("    {site}_made = {kept}.take({site}_place)")
     lines.append("}")
     lines.append("if {site}_made.class != {tag} \{")
-    lines.append("    {site}_made = {tag}()")
+    lines.append("    {site}_made = {tag}({above})")
     lines.append("    if {kept} \{")
     lines.append("        {kept}.keep({site}_made)")
     lines.append("    }")

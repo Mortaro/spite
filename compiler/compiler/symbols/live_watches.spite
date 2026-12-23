@@ -18,6 +18,7 @@ var values = [
 ]
 var found_type = ""
 var may_be_missing = false
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var grown_before = List<List<Compiler.Declaration>>()
@@ -39,6 +40,8 @@ func run() {
 
 # ../../../documentation/markup.md#a-list-a-brace-reads
 func watch_the_paths(paths: List<String>) {
+    var tree_members = TreeMembers(this)
+    tree_members.run()
     var index = 0
     while index < paths.count {
         var path = paths[index]
@@ -51,10 +54,7 @@ func watch_the_paths(paths: List<String>) {
             reader.live_attribute_types = written.live_attribute_types
             reader.live_keys = written.live_keys
             reader.live_key_tags = written.live_key_tags
-            reader.live_passed = written.live_passed
-            reader.live_passed_tags = written.live_passed_tags
             reader.live_given = written.live_given
-            type_the_passed_lists(reader)
             whole.type_the_kept_locals(reader)
             type_the_given_values(reader)
             watch_the_telling_setters(reader)
@@ -65,34 +65,6 @@ func watch_the_paths(paths: List<String>) {
         }
         index = index + 1
     }
-}
-
-# ../../../documentation/markup.md#the-children-a-tag-is-passed
-func type_the_passed_lists(reader: AbstractSyntaxTree.Shapes.SourceFile) {
-    var index = 0
-    while index < reader.live_passed.count {
-        var declaration = reader.live_passed[index]
-        var tag = reader.live_passed_tags[index]
-        crash tag.class == String
-        type_a_passed_list(reader, declaration, tag)
-        index = index + 1
-    }
-}
-
-func type_a_passed_list(
-    reader: AbstractSyntaxTree.Shapes.SourceFile,
-    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-    tag: String,
-) {
-    var tagged = class_tree_of(tag, reader)
-    fallback tagged
-    var written = attribute_type(tagged, "children")
-    var item = item_of(written, "List<")
-    fallback not item.is_empty
-    var qualified = whole.qualified_type_of(item, tagged)
-    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
-    var made = generated.parsed_expression("Spite.List<{qualified}>()", declaration.line)
-    declaration.value = made
 }
 
 # ../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
@@ -342,8 +314,7 @@ func watch_a_root(
         return
     }
     if is_a_node(written, where) {
-        var node_type = node_written(written, where)
-        watch_a_node(lines, watching, piece, root, place, node_type)
+        watch_a_node(lines, watching, piece, root, place)
         return
     }
     var watched = class_tree_of(written, where)
@@ -510,54 +481,53 @@ func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Bo
     fallback class_file
     var path = class_file.path.replace("\\", "/")
     var is_the_library = library.holds(path) or symbols.is_library_path(class_file.path)
-    return is_the_library and path.ends_with("spite/tree_node.spite")
+    return is_the_library and path.ends_with(tree_names.node_file)
 }
 
 # ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var start = written.index_of("<")
-    if start.class != Integer {
-        return "Spite.TreeNode<Spite.Tree.Placed>"
-    }
-    var length = written.length
-    var given = written.slice(start + 1, length - 1)
-    crash given.class == String
-    var qualified = whole.qualified_type_of(given, where)
-    return "Spite.TreeNode<{qualified}>"
-}
-
-# ../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func watch_a_node(
-    lines: List<String>,
-    watching: List<String>,
-    piece: String,
-    root: String,
-    place: Integer,
-    node_type: String,
-) {
+func watch_a_node(lines: List<String>, watching: List<String>, piece: String, root: String, place: Integer) {
     var seen = "_live_seen_{piece}_{place}"
     var told_function = "_live_heard_{piece}_{place}"
-    lines.append("var {seen}: {node_type}? = null")
+    var place_class = tree_names.place_class
+    lines.append("var {seen}: {place_class}? = null")
     lines.append("")
-    lines.append("func {told_function}(_changed: {node_type}) \{")
+    lines.append("func {told_function}(_changed: {place_class}) \{")
     lines.append("    _live_{piece}()")
     lines.append("}")
-    watching.append("    var watched_{place} = {root}")
+    watching.append("    var watched_{place}: {place_class}? = null")
+    if may_be_missing {
+        watching.append("    var node_{place} = {root}")
+        watching.append("    if node_{place} \{")
+        watching.append("        watched_{place} = node_{place}.{tree_names.viewed_place}")
+        watching.append("    }")
+    } else {
+        var read = place_read_by(root)
+        watching.append("    watched_{place} = {read}")
+    }
     watching.append("    var earlier_{place} = {seen}")
     watching.append("    if earlier_{place} !== watched_{place} \{")
-    watching.append("        if earlier_{place}.class == {node_type} \{")
-    watching.append("            earlier_{place}._unwatch_changes({told_function})")
+    watching.append("        if earlier_{place} \{")
+    watching.append("            earlier_{place}.unwatch_changes({told_function})")
     watching.append("        }")
-    if may_be_missing {
-        var narrowed = narrowed_name(root, place)
-        watching.append("        if {narrowed} \{")
-        watching.append("            {narrowed}._watch_changes({told_function})")
-        watching.append("        }")
-    } else {
-        watching.append("        watched_{place}._watch_changes({told_function})")
-    }
+    watching.append("        if watched_{place} \{")
+    watching.append("            watched_{place}.watch_changes({told_function})")
+    watching.append("        }")
     watching.append("        {seen} = watched_{place}")
     watching.append("    }")
+}
+
+func place_read_by(root: String): String {
+    if root == tree_names.variable {
+        return tree_names.place
+    }
+    var ending = ".{tree_names.variable}"
+    if not root.ends_with(ending) {
+        return "{root}.{tree_names.viewed_place}"
+    }
+    var length = root.length - ending.length
+    var owner = root.slice(0, length)
+    crash owner.class == String
+    return tree_names.place_of(owner)
 }
 
 # ../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
@@ -621,6 +591,9 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
         fallback tree
         found_type = attribute_type(tree, value.name)
         found_in = tree
+        if value.name == tree_names.variable and found_type.is_empty {
+            found_type = "{tree_names.node_class}<{tree_names.placed}>"
+        }
         return
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression

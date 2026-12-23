@@ -8,57 +8,57 @@ var shelf = Shelf()
 var _most_waits = 600
 
 func HotReloadKeepsThePassedChildren() {
-    var crate = shelf.node.find_first_child(Crate)
+    var crate = shelf.tree_node.find_first_child(Crate)
     crash crate
     crate.state = 7
-    var inner = crate.node.find_first_child(Lamp)
+    var inner = crate.tree_node.find_first_child(Lamp)
     crash inner
     inner.glow = 3
     report("made", crate, inner)
     write_a_file(
         "shelf.spite",
-        "var node = TreeNode(this)\n\nfunc Shelf() \{\n    <Holder>\n        <Crate key=\"held\">\n            <Lamp lit=\{1} />\n        </Crate>\n    </Holder>\n    <Lamp lit=\{2} />\n}\n",
+        "func Shelf() \{\n    <Holder>\n        <Crate key=\"held\">\n            <Lamp lit=\{1} />\n        </Crate>\n    </Holder>\n    <Lamp lit=\{2} />\n}\n",
     )
     wait_for(1)
     report("after the writer's reload", crate, inner)
     write_a_file(
         "holder.spite",
-        "var node = TreeNode(this)\nvar size = 3\n\nfunc Holder() \{\n    <Box>\n        \{children}\n    </Box>\n}\n",
+        "var size = 3\n\nfunc Holder() \{\n    <Box>\n        \{children}\n    </Box>\n}\n",
     )
     wait_for(2)
     report("after the wrapper's reload", crate, inner)
     write_a_file(
         "holder.spite",
-        "var node = TreeNode(this)\n\nfunc Holder() \{\n    <Box>\n        \{children}\n    </Box>\n    <Lamp lit=\{5} />\n}\n",
+        "func Holder() \{\n    <Box>\n        \{children}\n    </Box>\n    <Lamp lit=\{5} />\n}\n",
     )
     wait_for(3)
     report("after the wrapper's new tag", crate, inner)
     write_a_file(
         "holder.spite",
-        "var node = TreeNode(this)\n\nfunc Holder() \{\n    <Box>\n        \{children}\n    </Box>\n}\n",
+        "func Holder() \{\n    <Box>\n        \{children}\n    </Box>\n}\n",
     )
     wait_for(4)
     write_a_file(
         "shelf.spite",
-        "var node = TreeNode(this)\n\nfunc Shelf() \{\n    <Holder>\n        <Crate key=\"held\">\n            <Lamp lit=\{1} />\n        </Crate>\n    </Holder>\n    <Lamp lit=\{1} />\n}\n",
+        "func Shelf() \{\n    <Holder>\n        <Crate key=\"held\">\n            <Lamp lit=\{1} />\n        </Crate>\n    </Holder>\n    <Lamp lit=\{1} />\n}\n",
     )
     wait_for(5)
     report("put back", crate, inner)
 }
 
 func report(when: String, crate: Crate, inner: Lamp) {
-    var crates = shelf.node.find_all_children(Crate)
+    var crates = shelf.tree_node.find_all_children(Crate)
     var count = crates.count
-    var now = shelf.node.find_first_child(Crate)
+    var now = shelf.tree_node.find_first_child(Crate)
     crash now
-    var now_inner = now.node.find_first_child(Lamp)
+    var now_inner = now.tree_node.find_first_child(Lamp)
     crash now_inner
-    var lamps = now.node.find_all_children(Lamp)
+    var lamps = now.tree_node.find_all_children(Lamp)
     var inner_count = lamps.count
-    var boxes = shelf.node.find_all_children(Box)
+    var boxes = shelf.tree_node.find_all_children(Box)
     var box = boxes[0]
     crash box
-    var in_the_box = box.node.children().count
+    var in_the_box = box.tree_node.children().count
     var same = now === crate
     var same_inner = now_inner === inner
     console.print(when, count, same, now.state, same_inner, now_inner.glow, inner_count, in_the_box)

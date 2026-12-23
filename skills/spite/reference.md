@@ -1181,7 +1181,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.node.parent === holder.node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.tree_node.parent === holder.node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1394,9 +1394,9 @@ its read is the error everywhere.
   `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
   its own, `TreeNode<Slop.Component>(this)`; nothing gets `node` without
   declaring it, and a program's own `TreeNode` is not it). In a class that declares it every tag is placed through `node`, and the
-  tag classes declare `node` too: a top-level tag is `node.append_child(child)`, a nested one `holder.node.append_child(child)`
-  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert_child(child, at)` and each run
-  takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
+  tag classes declare `node` too: a top-level tag is `tree_node.append_child(child)`, a nested one `holder.tree_node.append_child(child)`
+  (nothing passed through `children`, no `parent`), a live block's tags `holder.tree_node.insert_child(child, at)` and each run
+  takes the last run's out with `holder.tree_node.remove_children(at, count)`; when it starts, every object the last run made loses the children
   that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
   keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children()`,
   `root`, `index` (`Integer?`), `siblings()`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
@@ -1409,14 +1409,14 @@ its read is the error everywhere.
   tree by hand with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()`, `remove_children(start, count)` (up to `count`
   children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
-  the top, `node.find_first_parent(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
+  the top, `tree_node.find_first_parent(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
   `Arena`, whatever other `Transform`s are placed elsewhere),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
-  it, and Gun.aim reads node.find_first_parent(Camera)`; it stays `Kind?` when the class or one above it is made by code,
+  it, and Gun.aim reads tree_node.find_first_parent(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
   is made, through any function its making reaches (another object's, a function value); a proof that turned out
-  wrong halts at the read, `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it
+  wrong halts at the read, `spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it
   found nothing there: ...`, never a read through `null`. A proven
   `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one

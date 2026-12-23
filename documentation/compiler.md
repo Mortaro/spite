@@ -663,7 +663,7 @@ operator calls is written as that call.
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
 (`shape.class == Circle`), the `==` by which a class's given `equals` compares an attribute that holds a singleton, an
 enum, a union, a `type` or a function value, and the storage `attributes["age"].value`, which the accessors themselves read and write.
-Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `node.append_child(twin_6)`, a
+Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `tree_node.append_child(twin_6)`, a
 `_children_of_twin_6` function for its children), a live block as the `_live_*` attributes and functions that keep it
 current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`
 per branch, a `chose_<line>` flag saying which branch ran (the tags are calls now, which would no longer make the
@@ -765,7 +765,7 @@ The report has one section per optimisation, with how many places it lists:
   changes in it; a band writes down its calls that only change it and makes them in order after the join ``): no
   lock when it never changes, atomic updates for a counter or flag, a lock (shared by a counted loop of reads), or
   its own lock. Only a build fills this section.
-- **Lookups that walk their parents**: each `node.find_first_parent(Kind)` that walks up the tree instead of reading a fixed
+- **Lookups that walk their parents**: each `tree_node.find_first_parent(Kind)` that walks up the tree instead of reading a fixed
   number of parents ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)), with why:
   the `Kind` is at more than one distance (`` `find_first_parent(Camera)` walks the parents of a `Gun`: where it is placed, the
   `Camera` is 1 or 2 parents up, not one distance ``), a placement is known only while running, it is read while the

@@ -12,12 +12,7 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     singletons.asked = asked
     singletons.mark(tree)
     parsing.live_settings = symbols.plan.live_settings()
-    parsing.keeps_a_node = keeps_the_library_node(tree)
-    if parsing.keeps_a_node {
-        name_the_tree(tree)
-    }
-    parsing.lacks_a_node = not parsing.keeps_a_node and lacks_a_node(tree)
-    parsing.tags_taking_children = tags_taking_them(tree, parsing.keeps_a_node)
+    parsing.tags_taking_children = tags_taking_them(tree)
     parsing.taking_class = name_of_the_library_class("Taking", tree.namespace)
     parsing.taken_class = name_of_the_library_class("Taken", tree.namespace)
     var written = tree.declarations.copy()
@@ -89,69 +84,6 @@ func stands_before_the_plain_attributes(declaration: Compiler.Declaration): Bool
     return declaration.class != AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
 }
 
-# ../../../documentation/markup.md#a-tree-the-language-keeps
-func keeps_the_library_node(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    var written = placing.written_node_name()
-    fallback not written.is_empty
-    var is_the_node = names_the_library_node(written, tree.namespace)
-    var answer = yes_or_no(is_the_node)
-    asked.add("node\t{written}", answer)
-    return is_the_node
-}
-
-# ../../../documentation/markup.md#a-tree-the-language-keeps
-func name_the_tree(tree: AbstractSyntaxTree.Shapes.SourceFile) {
-    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    fallback not placing.names_the_placed_tree() and not placing.names_its_tree()
-    placing.write_the_tree_type("Spite.Tree.Placed")
-}
-
-func names_the_library_node(written: String, namespace: String): Boolean {
-    if written == "Spite.TreeNode" {
-        return true
-    }
-    fallback written == "TreeNode"
-    var library = Mapping.LibraryFile()
-    var searched = namespace
-    while not searched.is_empty {
-        var own = symbols.map.written_class_named("{searched}.TreeNode")
-        fallback not own or library.holds(own.path)
-        searched = symbols.enclosing(searched)
-    }
-    return true
-}
-
-# ../../../documentation/markup.md#a-tree-the-language-keeps
-func lacks_a_node(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    var tags = placing.standing_tags()
-    var class_files = symbols.map.class_files_of(tree.namespace)
-    fallback not tags.is_empty and class_files.count < 2
-    if not placing.declares_children {
-        return true
-    }
-    var index = 0
-    while index < tags.count {
-        var tag = tags[index]
-        var needs_one = needs_a_node_above(tag, tree.namespace)
-        var answer = yes_or_no(needs_one)
-        asked.add("placed\t{tag}", answer)
-        if needs_one {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func needs_a_node_above(tag: String, namespace: String): Boolean {
-    var tree = tree_of_a_tag(tag, namespace)
-    fallback tree
-    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    return placing.keeps_a_node() and not placing.declares("parent")
-}
-
 func tree_of_a_tag(tag: String, namespace: String): AbstractSyntaxTree.Shapes.SourceFile? {
     var class_file = symbols.find(tag, namespace)
     fallback class_file
@@ -163,11 +95,8 @@ func tree_of_a_tag(tag: String, namespace: String): AbstractSyntaxTree.Shapes.So
 }
 
 # ../../../documentation/markup.md#children-made-where-the-brace-is
-func tags_taking_them(tree: AbstractSyntaxTree.Shapes.SourceFile, keeps_a_node: Boolean): List<String> {
+func tags_taking_them(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var taking = List<String>()
-    if not keeps_a_node {
-        return taking
-    }
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
     var tags = placing.tags_holding_children()
     var index = 0
@@ -200,7 +129,7 @@ func receives_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
         return true
     }
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    return placing.keeps_a_node() and placing.places_children()
+    return placing.places_children()
 }
 
 func receives_through_the_compiler(declaration: Compiler.Declaration): Boolean {
@@ -232,17 +161,9 @@ func answer_now(question: String, namespace: String, singletons: SingletonAttrib
         var is_one = singletons.names_a_singleton(about, namespace)
         return yes_or_no(is_one)
     }
-    if kind == "node" {
-        var is_the_node = names_the_library_node(about, namespace)
-        return yes_or_no(is_the_node)
-    }
     if kind == "children" {
         var takes = takes_children(about, namespace)
         return yes_or_no(takes)
-    }
-    if kind == "placed" {
-        var needs_one = needs_a_node_above(about, namespace)
-        return yes_or_no(needs_one)
     }
     crash kind == "library"
     return library_class_named(about, namespace)

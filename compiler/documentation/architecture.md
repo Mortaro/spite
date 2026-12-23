@@ -201,7 +201,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
 0. `literal_answers`: a number or an enum value the proof `literal_conversions` worked out replaces its call.
    Right after it, `emptied_calls`: a call of a function that has nothing left to do is left out
-   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `node.find_first_parent(Kind)` the placement proof found at one distance is that many
+   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `tree_node.find_first_parent(Kind)` the placement proof found at one distance is that many
    parent reads ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
    walks it (`proofs/walked_lists`, asked per call) is a call of the function's copy taking the items
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).

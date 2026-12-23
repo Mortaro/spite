@@ -1,0 +1,158 @@
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
+
+var children = List<Spite.Tree.Place>()
+var is_listed = false
+var _watchers: Observer<Spite.Tree.Place>? = null
+var owner: Spite.Tree.Placed
+var parent: Spite.Tree.Place?
+
+func Place(starting_owner: Spite.Tree.Placed, above: Spite.Tree.Place?) {
+    owner = starting_owner
+    parent = above
+}
+
+func append_child(child: Spite.Tree.Place) {
+    var end = children.count
+    insert_child(child, end)
+}
+
+func insert_child(child: Spite.Tree.Place, index: Integer) {
+    crash child !== this
+    crash not child.is_above(this)
+    child.remove_from_parent()
+    child.parent = this
+    child.is_listed = true
+    children.insert(index, child)
+    _tell_up()
+    child._tell_down()
+}
+
+func remove_from_parent() {
+    var above = parent
+    parent = null
+    fallback above and is_listed
+    is_listed = false
+    var place = above.place_of(this)
+    crash place.class == Integer
+    above.children.remove_at(place)
+    above._tell_up()
+    _tell_down()
+}
+
+func remove_children(start: Integer, count: Integer) {
+    var first = start
+    if first < 0 {
+        first = 0
+    }
+    var removed = 0
+    while removed < count and first < children.count {
+        var child = children[first]
+        crash child
+        child.remove_from_parent()
+        removed = removed + 1
+    }
+}
+
+func owners(): List<Spite.Tree.Placed> {
+    var found = List<Spite.Tree.Placed>()
+    var index = 0
+    while index < children.count {
+        var child = children[index]
+        found.append(child.owner)
+        index = index + 1
+    }
+    return found
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
+func owner_at(index: Integer): Spite.Tree.Placed? {
+    var child = children[index]
+    fallback child
+    return child.owner
+}
+
+func get_index(): Integer? {
+    fallback parent
+    return parent.place_of(this)
+}
+
+func place_of(child: Spite.Tree.Place): Integer? {
+    fallback child.is_listed
+    var index = 0
+    while index < children.count {
+        var held = children[index]
+        if held === child {
+            return index
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func below(): List<Spite.Tree.Place> {
+    var found = List<Spite.Tree.Place>()
+    var waiting = List<Spite.Tree.Place>()
+    waiting.append(this)
+    while not waiting.is_empty {
+        var next_place = waiting.remove_last()
+        crash next_place
+        if next_place !== this {
+            found.append(next_place)
+        }
+        var index = next_place.children.count - 1
+        while index >= 0 {
+            var child = next_place.children[index]
+            crash child
+            waiting.append(child)
+            index = index - 1
+        }
+    }
+    return found
+}
+
+func is_above(other: Spite.Tree.Place): Boolean {
+    var above: Spite.Tree.Place? = other
+    while above {
+        if above === this {
+            return true
+        }
+        above = above.parent
+    }
+    return false
+}
+
+func watch_changes(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
+    if not _watchers {
+        _watchers = Observer<Spite.Tree.Place>()
+    }
+    crash _watchers
+    _watchers.subscribe(heard)
+}
+
+func unwatch_changes(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
+    fallback _watchers
+    _watchers.unsubscribe(heard)
+}
+
+func _tell_up() {
+    var told: Spite.Tree.Place? = this
+    while told {
+        told._tell()
+        told = told.parent
+    }
+}
+
+func _tell_down() {
+    _tell()
+    var told = below()
+    told.each(_tell_one)
+}
+
+func _tell_one(told: Spite.Tree.Place) {
+    told._tell()
+}
+
+func _tell() {
+    fallback _watchers
+    _watchers.notify(this)
+}

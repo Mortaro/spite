@@ -1,7 +1,6 @@
-var keeps_a_node = false
 var passed_sites = List<String>()
 var captured = List<String>()
-var tree_type = ""
+var tree_names = TreeNames()
 var watched = List<String>()
 var watched_types = List<String>()
 var written_setters = List<String>()
@@ -63,7 +62,6 @@ var region_sites = List<String>()
 var region_site_tags = List<String>()
 var region_site_pieces = List<Integer>()
 var handing_sites = List<String>()
-var kept_passed = List<String>()
 var made_braces = List<String>()
 var hands_again_from_a_block = false
 var again_blocks = List<Integer>()
@@ -242,7 +240,7 @@ func case_holds_tags(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCas
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func takes(name: String, attribute: String, value: Compiler.Expression): Boolean {
-    fallback sites.contains(name) and attribute != "parent"
+    fallback sites.contains(name)
     start_reading()
     read_expression(value)
     var follows = unfollowed_texts.is_empty
@@ -256,7 +254,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
         var tag = site_type_of(name)
         function_name = "_live_each_{index}"
         lines.append("func {function_name}(live_site: {tag}) \{")
-        lines.append("    fallback live_site.node.parent")
+        lines.append("    fallback live_site.{tree_names.place}.parent")
     } else {
         lines.append("func {function_name}() \{")
         leave_without_a_tag(lines, name)
@@ -987,28 +985,13 @@ func add_a_region(index: Integer, owner: String, lowered: List<Compiler.WrittenS
     current_region = -1
     var lines = List<String>()
     lines.append("func _live_{index}() \{")
-    var listed = "live_owner_{index}.children"
-    if keeps_a_node {
-        listed = "live_owner_{index}.node.children()"
-    }
     if owner == "this" {
         lines.append("    _live_in_{index}(this)")
-    } else if keeps_a_node and passed_sites.contains(owner) {
+    } else if passed_sites.contains(owner) {
         add_a_run_over_the_sites(lines, index, owner)
-    } else if keeps_a_node {
-        lines.append("    fallback _live_site_{owner}")
-        lines.append("    _live_in_{index}(_live_site_{owner})")
     } else {
-        listed = "_live_passed_{owner}"
         lines.append("    fallback _live_site_{owner}")
         lines.append("    _live_in_{index}(_live_site_{owner})")
-        lines.append("    _live_hand_{index}()")
-        lines.append("}")
-        lines.append("")
-        lines.append("func _live_hand_{index}() \{")
-        lines.append("    fallback _live_site_{owner}")
-        lines.append("    var live_passed_{index} = _live_passed_{owner}.copy()")
-        lines.append("    _live_site_{owner}.children = live_passed_{index}")
     }
     lines.append("}")
     lines.append("")
@@ -1026,19 +1009,7 @@ func add_a_region(index: Integer, owner: String, lowered: List<Compiler.WrittenS
         lines.append(definitions)
     }
     lines.append("    var live_at_{index} = _live_fixed_{index}{added}")
-    if keeps_a_node {
-        lines.append("    live_owner_{index}.node.remove_children(live_at_{index}, _live_count_{index})")
-    } else {
-        lines.append("    var live_gone_{index} = 0")
-        lines.append("    while live_gone_{index} < _live_count_{index} \{")
-        lines.append("        var live_dropped_{index} = {listed}[live_at_{index}]")
-        lines.append("        if live_dropped_{index} \{")
-        lines.append("            live_dropped_{index}.parent = null")
-        lines.append("        }")
-        lines.append("        {listed}.remove_at(live_at_{index})")
-        lines.append("        live_gone_{index} = live_gone_{index} + 1")
-        lines.append("    }")
-    }
+    lines.append("    live_owner_{index}.{tree_names.place}.remove_children(live_at_{index}, _live_count_{index})")
     lines.append("    var live_start_{index} = live_at_{index}")
     add_the_rotations(lines, index)
     add_the_made_drops(lines, index)
@@ -1079,7 +1050,7 @@ func add_a_run_over_the_sites(lines: List<String>, index: Integer, owner: String
         }
         place = place + 1
     }
-    site_regions.held_tree_type = tree_type
+    site_regions.held_tree_type = tree_names.placed
     site_regions.add_the_run(lines, index, owner, held, tags, made)
 }
 
@@ -1106,7 +1077,7 @@ func add_the_handed_rotation(lines: List<String>, site: String) {
     fallback handing_sites.contains(site)
     lines.append("    _live_last_handed_{site} = _live_held_handed_{site}")
     lines.append("    _live_last_handed_{site}.reverse()")
-    lines.append("    _live_held_handed_{site} = Spite.List<Spite.List<{tree_type}>>()")
+    lines.append("    _live_held_handed_{site} = Spite.List<Spite.List<{tree_names.placed}>>()")
     add_the_unhanding(lines, site)
 }
 
@@ -1120,8 +1091,10 @@ func add_the_unhanding(lines: List<String>, site: String) {
     lines.append("        var live_handed_at_{site} = 0")
     lines.append("        while live_handed_at_{site} < live_handed_{site}.count \{")
     lines.append("            var live_handed_child_{site} = live_handed_{site}[live_handed_at_{site}]")
-    lines.append("            if live_handed_child_{site}.node.parent === live_holder_{site} \{")
-    lines.append("                live_handed_child_{site}.node.remove_from_parent()")
+    lines.append(
+        "            if live_handed_child_{site}.{tree_names.place}.parent === live_holder_{site}.{tree_names.place} \{",
+    )
+    lines.append("                live_handed_child_{site}.{tree_names.place}.remove_from_parent()")
     lines.append("            }")
     lines.append("            live_handed_at_{site} = live_handed_at_{site} + 1")
     lines.append("        }")
@@ -1131,13 +1104,6 @@ func add_the_unhanding(lines: List<String>, site: String) {
 
 func add_the_region_members(lines: List<String>) {
     var place = 0
-    while place < kept_passed.count {
-        var kept_owner = kept_passed[place]
-        var made_list = passed_list_making()
-        lines.append("var _live_passed_{kept_owner} = {made_list}")
-        place = place + 1
-    }
-    place = 0
     while place < region_indexes.count {
         var index = region_indexes[place]
         lines.append("var _live_count_{index} = 0")
@@ -1148,7 +1114,7 @@ func add_the_region_members(lines: List<String>) {
     place = 0
     while place < made_braces.count {
         var made = made_braces[place]
-        lines.append("var _live_{made} = Spite.List<{tree_type}>()")
+        lines.append("var _live_{made} = Spite.List<{tree_names.placed}>()")
         place = place + 1
     }
     place = 0
@@ -1159,9 +1125,9 @@ func add_the_region_members(lines: List<String>) {
         lines.append("var _live_last_{site} = Spite.List<{tag}>()")
         lines.append("var _live_held_{site} = Spite.List<{tag}>()")
         if handing_sites.contains(site) {
-            lines.append("var _live_last_handed_{site} = Spite.List<Spite.List<{tree_type}>>()")
-            lines.append("var _live_held_handed_{site} = Spite.List<Spite.List<{tree_type}>>()")
-            lines.append("var _live_handing_{site} = Spite.List<{tree_type}>()")
+            lines.append("var _live_last_handed_{site} = Spite.List<Spite.List<{tree_names.placed}>>()")
+            lines.append("var _live_held_handed_{site} = Spite.List<Spite.List<{tree_names.placed}>>()")
+            lines.append("var _live_handing_{site} = Spite.List<{tree_names.placed}>()")
         }
         place = place + 1
     }
@@ -1175,9 +1141,11 @@ func add_the_takes(lines: List<String>) {
         var tag = region_site_tags[place]
         crash tag.class == String
         lines.append("")
-        lines.append("func _live_take_{site}(place: Spite.Integer): {tag} \{")
+        lines.append(
+            "func _live_take_{site}(place: Spite.Integer, {tree_names.above}: {tree_names.place_class}): {tag} \{",
+        )
         lines.append("    if place < 0 \{")
-        lines.append("        var made = {tag}()")
+        lines.append("        var made = {tag}({tree_names.above})")
         lines.append("        _live_held_{site}.append(made)")
         add_the_handing(lines, site, "        ")
         lines.append("        return made")
@@ -1203,7 +1171,7 @@ func add_the_handed_take(lines: List<String>, site: String) {
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
 func add_the_handing(lines: List<String>, site: String, indent: String) {
     fallback handing_sites.contains(site)
-    lines.append("{indent}_live_handing_{site} = Spite.List<{tree_type}>()")
+    lines.append("{indent}_live_handing_{site} = Spite.List<{tree_names.placed}>()")
     lines.append("{indent}_live_held_handed_{site}.append(_live_handing_{site})")
 }
 
@@ -1417,7 +1385,7 @@ func add_the_members() {
         index = index + 1
     }
     add_the_region_members(lines)
-    site_regions.add_the_members(lines, tree_type)
+    site_regions.add_the_members(lines, tree_names.placed)
     var reloads = ReloadMembers(this)
     reloads.add_the_reassembly(lines)
     pieces.each(lines.append)
@@ -1433,7 +1401,6 @@ func add_the_members() {
     add_the_written_dispatch()
     made.each(place_a_site)
     made.each(splice_a_region)
-    made.each(note_a_passed_list)
     add_the_written_calls()
     reloads.listen_to_reloads()
     file.declarations.each(drop_the_unread_definers)
@@ -1596,44 +1563,6 @@ func append_the_calls(declaration: Compiler.Declaration, setter: String, calls: 
         }
         place = place + 1
     }
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func note_a_passed_list(declaration: Compiler.Declaration) {
-    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    fallback declaration.name.starts_with("_live_passed_")
-    var name_length = declaration.name.length
-    var owner = declaration.name.slice(13, name_length)
-    crash owner.class == String
-    var place = sites.index_of(owner)
-    fallback place.class == Integer
-    var tag = site_types[place]
-    crash tag.class == String
-    file.live_passed.append(declaration)
-    file.live_passed_tags.append(tag)
-}
-
-# ../../../../documentation/markup.md#a-live-block-among-the-children
-func keep_the_passed(owner: String): Boolean {
-    fallback not kept_passed.contains(owner)
-    kept_passed.append(owner)
-    return true
-}
-
-# ../../../../documentation/markup.md#a-live-block-among-the-children
-func passed_list_making(): String {
-    var index = 0
-    while index < file.declarations.count {
-        var declaration = file.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == "children" {
-            var written = generated.type_of_an_attribute(declaration)
-            if written.starts_with("List<") {
-                return "{written}()"
-            }
-        }
-        index = index + 1
-    }
-    return "children.copy()"
 }
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is
@@ -1850,7 +1779,7 @@ func add_the_made_drops(lines: List<String>, index: Integer) {
             lines.append("    var live_dropped_at_{made} = 0")
             lines.append("    while live_dropped_at_{made} < live_dropping_{made}.count \{")
             lines.append("        var live_leaving_{made} = live_dropping_{made}[live_dropped_at_{made}]")
-            lines.append("        live_leaving_{made}.node.remove_from_parent()")
+            lines.append("        live_leaving_{made}.{tree_names.place}.remove_from_parent()")
             lines.append("        live_dropped_at_{made} = live_dropped_at_{made} + 1")
             lines.append("    }")
         }

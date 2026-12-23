@@ -723,7 +723,7 @@ compiles none of them, and their comparisons do not count as reads of the reflec
 
 ### A lookup at one distance reads its parents
 
-`node.find_first_parent(Camera)` walks up the tree comparing classes. Where the compiler has proven the answer is there
+`tree_node.find_first_parent(Camera)` walks up the tree comparing classes. Where the compiler has proven the answer is there
 ([markup.md](markup.md#placement-is-proven-while-compiling)) and every tag placing the class puts the nearest
 `Camera` the same number of parents up, through a wrapper's `{children}` brace too, the lookup is that many parent
 reads: a `Gun` written only in `<Stand>` inside `<Camera>` reads its parent's parent, with no loop and no class test.

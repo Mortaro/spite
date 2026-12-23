@@ -1,3 +1,4 @@
+var tree_names = TreeNames()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
@@ -6,162 +7,138 @@ func TreePlacing(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
-func keeps_a_node(): Boolean {
-    var declared = node_declaration()
-    if declared {
-        return true
-    }
-    return false
-}
-
-func node_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
+func declared_tree(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
-        var found = node_of(declaration)
-        if found {
-            return found
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == tree_names.variable {
+            return declaration
         }
         index = index + 1
     }
     return null
 }
 
-func node_of(declaration: Compiler.Declaration): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
-    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    fallback declaration.name == "node" and makes_a_node(declaration.value)
-    return declaration
-}
-
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
-func makes_a_node(value: Compiler.Expression?): Boolean {
-    fallback value
-    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and value.arguments.count == 1
-    var owner = value.arguments[0]
-    fallback owner.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and owner.kind == 'keyword_this'
-    var written = written_node_class(value.callee)
-    return written == "TreeNode" or written == "Spite.TreeNode"
-}
-
-func written_node_class(callee: Compiler.Expression?): String {
-    fallback callee
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return callee.name
-    }
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var outer = callee.target
-    fallback outer.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    return "{outer.name}.{callee.name}"
-}
-
-# ../../../../documentation/markup.md#a-tree-the-language-keeps
-func written_node_name(): String {
-    var declared = node_declaration()
-    fallback declared and declared.value
-    var made = declared.value
-    fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    return written_node_class(made.callee)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
 func tree_type(): String {
-    var given = given_tree_types()
-    if given.is_empty {
-        return file.class_name()
-    }
-    var first = given[0]
-    crash first and first.type_reference
-    var printer = Printers.Spite.TypePrinter(first.type_reference)
-    return printer.text()
+    var declared = declared_tree()
+    fallback declared
+    return tree_type_in(declared.declared_type)
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
-func names_its_tree(): Boolean {
-    var given = given_tree_types()
-    return not given.is_empty
-}
-
-# ../../../../documentation/markup.md#a-tree-the-language-keeps
-func names_the_placed_tree(): Boolean {
-    var given = given_tree_types()
-    fallback given.count == 1
-    var only = given[0]
-    fallback only.is_type
-    crash only.type_reference
-    var printer = Printers.Spite.TypePrinter(only.type_reference)
-    return printer.text() == "Spite.Tree.Placed"
-}
-
-func given_tree_types(): List<AbstractSyntaxTree.Shapes.Types.GenericArgument> {
-    var declared = node_declaration()
-    crash declared and declared.value
-    var made = declared.value
-    crash made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    var given = made.generic_arguments
-    var callee = made.callee
-    if given.is_empty and callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        given = callee.generic_arguments
-    }
+func tree_type_in(written: Compiler.Type?): String {
+    fallback written
+    var printer = Printers.Spite.TypePrinter(written)
+    var text = printer.text()
+    var opening = text.index_of("<")
+    fallback opening.class == Integer and text.ends_with(">")
+    var class_written = text.slice(0, opening)
+    fallback class_written == "TreeNode" or class_written == tree_names.node_class
+    var last = text.length - 1
+    var given = text.slice(opening + 1, last)
+    crash given.class == String
     return given
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
-func write_the_tree_type(type_name: String) {
-    var declared = node_declaration()
-    crash declared
-    var written = written_node_name()
-    var text = "var node = {written}<{type_name}>(this)"
-    var lexer = AbstractSyntaxTree.Lexer(text, declared.line)
-    var made_tokens = lexer.tokens_of()
-    var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
-    var parsed = parser.parse_file()
-    var first = parsed.declarations[0]
-    crash first and first.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    declared.value = first.value
+func add_the_place() {
+    var generated = GeneratedMembers(file)
+    var place = place_of_the_first_plain_attribute()
+    var line = 1
+    var declared = declared_tree()
+    if declared and not declared.value {
+        var written = tree_type()
+        line = declared.line
+        declared.value = generated.parsed_expression("{tree_names.node_class}<{written}>({tree_names.place})", line)
+        file.move_declaration_to(declared, place)
+    }
+    fallback not declares(tree_names.place)
+    var lines = List<String>()
+    lines.append("var {tree_names.place}: {tree_names.place_class}? = null")
+    lines.append("")
+    lines.append("func {tree_names.placing_alone}() \{")
+    lines.append("    if not {tree_names.place} \{")
+    lines.append("        {tree_names.place} = {tree_names.place_class}(this, null)")
+    lines.append("    }")
+    lines.append("}")
+    lines.append("")
+    lines.append("func {tree_names.placing_under}({tree_names.above}: {tree_names.place_class}) \{")
+    lines.append("    {tree_names.place} = {tree_names.place_class}(this, {tree_names.above})")
+    lines.append("}")
+    var text = lines.join("\n")
+    var made = generated.parsed_compiler_declarations(text, line)
+    crash made.first
+    file.declarations.insert(place, made.first)
+    made.remove_at(0)
+    made.each(file.declarations.append)
 }
 
-# ../../../../documentation/markup.md#a-constructor-assembles-its-tags
-func standing_tags(): List<String> {
-    var tags = List<String>()
-    var class_name = file.class_name()
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func reads_its_place_while_made(): Boolean {
+    var named = tree_type()
+    if not named.is_empty or not file.tree_tags.is_empty {
+        return true
+    }
+    var walk = AbstractSyntaxTree.Walk(file)
+    return walk.expressions.any(is_the_object_itself)
+}
+
+func is_the_object_itself(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var written = found.expression
+    return written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'keyword_this'
+}
+
+func place_of_the_first_plain_attribute(): Integer {
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-            var assembles = declaration.is_a_constructor_of(class_name) and declaration.parameters.is_empty
-            if assembles {
-                note_the_standing(declaration.body, tags)
-            }
+            return index
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and not declaration.holds_a_singleton {
+            return index
         }
         index = index + 1
     }
-    return tags
+    return file.declarations.count
 }
 
-func note_the_standing(body: AbstractSyntaxTree.Shapes.Statements.Block?, tags: List<String>) {
-    var nothing = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    var walk = AbstractSyntaxTree.Walk(nothing)
-    walk.read_block(body)
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func type_named(wanted: String): AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration? {
     var index = 0
-    while index < walk.statements.count {
-        var found = walk.statements[index]
-        var statement = found.statement
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
-            note_a_tag(statement.markup, tags)
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.name == wanted {
+            return declaration
         }
         index = index + 1
     }
+    return null
 }
 
-func note_a_tag(element: AbstractSyntaxTree.Shapes.Markup.Element?, tags: List<String>) {
-    fallback element
-    tags.append(element.tag)
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func union_named(wanted: String): AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration? {
     var index = 0
-    while index < element.children.count {
-        var child = element.children[index]
-        note_a_tag(child.element, tags)
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration and declaration.name == wanted {
+            return declaration
+        }
         index = index + 1
     }
+    return null
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func add_a_place_to(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration) {
+    fallback not declaration.has_a_member(tree_names.place)
+    var generated = GeneratedMembers(file)
+    var text = "type Placed \{\n    {tree_names.place}: {tree_names.place_class}?\n}"
+    var made = generated.parsed_compiler_declarations(text, declaration.line)
+    crash made.first
+    crash made.first.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    made.first.members.each(declaration.members.append)
 }
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is

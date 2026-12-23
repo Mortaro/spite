@@ -134,6 +134,7 @@ func call_value(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, expe
     if not expected or expected.kind != 'function' {
         var made = value_of_the_call(call, expected)
         mark_what_the_compiler_wrote(call, made)
+        TreePlaces(context, values).note_a_placement(made)
         return made
     }
     var rule = Validators.HighIntermediaryRepresentation.CallAsFunctionValue.Validator()
@@ -363,6 +364,15 @@ func constructed_as(
     class_path: List<String>,
     expected: Model.Type?,
 ): Compiler.Value {
+    var tree_places = TreePlaces(context, values)
+    var above = tree_places.above_given_in(call)
+    if above {
+        crash call.callee
+        var plain = AbstractSyntaxTree.Shapes.Expressions.CallExpression(call.callee, call.generic_arguments, [])
+        plain.line = call.line
+        var made_alone = constructed_as(plain, made_type, class_path, expected)
+        return tree_places.made_under(made_alone, above, call.is_written_by_the_compiler)
+    }
     var passing_arguments = Arguments(context, values)
     var no_object_made = Validators.HighIntermediaryRepresentation.NoObjectMade.Validator()
     var no_object_made_answer = no_object_made.check(context, made_type)
