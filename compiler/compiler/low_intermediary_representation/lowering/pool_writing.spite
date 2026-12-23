@@ -4,6 +4,9 @@ var machine = MachineWriting(lowering)
 var start_text = "spite: the program stopped: the system could not start a thread for a Parallel (CreateThread failed)\n"
 var forever: Long = 4294967295
 
+var _all_processor_groups: Long = 65535
+var _low_32_bits: Long = 4294967295
+
 func PoolWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
     machine = MachineWriting(starting_lowering)
@@ -15,9 +18,31 @@ func write_the_pool() {
     lowering.state.program.pool_state = machine.zeroed_label(48)
     lowering.state.program.name_state(lowering.state.program.pool_state, "pool")
     lowering.state.program.watches_waits = true
+    write_the_processor_count()
     write_submit()
     write_worker()
     write_join()
+}
+
+# ../../../documentation/optimizations.md#the-number-of-processors-is-asked-once
+func write_the_processor_count() {
+    machine.begin("_processors_counted", 0)
+    var label = machine.zeroed_label(8)
+    lowering.state.program.name_state(label, "processors")
+    var place = machine.data_at(label)
+    var known = machine.loaded(place, 0)
+    var is_unknown = machine.is_zero(known)
+    var asked_before = machine.opened_when(is_unknown)
+    var every_group = machine.constant_of(_all_processor_groups)
+    var groups = machine.one_listed(every_group)
+    var answered = machine.answered_by_the_system("processor_count", groups)
+    var low_half = machine.constant_of(_low_32_bits)
+    var counted = machine.both(answered, low_half)
+    machine.stored(place, 0, counted)
+    machine.answered(counted)
+    machine.closed(asked_before)
+    machine.answered(known)
+    machine.finish()
 }
 
 func state(): Integer {
