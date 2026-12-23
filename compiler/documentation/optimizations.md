@@ -4832,7 +4832,10 @@ exchange, as for a [late default](#a-default-nobody-reads-is-not-made-until-it-i
 of its own, so both subscribe to the same observer. A `notify` that finds no observer yet comes before every
 subscription, so it had nobody to tell. The pass runs where late defaults run, after the passes that decide the
 layout, and leaves alone an attribute that is read through a `type`, absent, rebuilt, folded, a back reference or
-inside its holder. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite.
+inside its holder. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite. The
+slots left empty are noted (`HighProgram.empty_slots`), so the run of [a making while
+compiling](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) knows that a list just made has nobody to tell, and
+a default that fills a list still counts as quiet.
 
 A reload builds the functions of a save with the same rewrite (`QuickReload.rebuilt_functions`), so a function a save
 calls for the first time, like `subscribe` on a list that was made before, finds its observer the same way. Making the

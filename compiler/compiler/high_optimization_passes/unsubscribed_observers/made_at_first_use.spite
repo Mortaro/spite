@@ -77,7 +77,23 @@ func is_a_left_out_default(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback statement.object and statement.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
-    return is_made_at_first_use(statement.attribute)
+    fallback is_made_at_first_use(statement.attribute)
+    note_an_empty_slot(statement.attribute)
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func note_an_empty_slot(attribute: Model.AttributeModel) {
+    var names = program.empty_slots[attribute.owner]
+    if names.class != List<String> {
+        var first = List<String>()
+        first.append(attribute.name)
+        program.empty_slots[attribute.owner] = first
+        return
+    }
+    if not names.contains(attribute.name) {
+        names.append(attribute.name)
+    }
 }
 
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription

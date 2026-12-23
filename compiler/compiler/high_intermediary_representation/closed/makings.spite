@@ -4,6 +4,7 @@
 var model = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var functions_not_quiet = List<String>()
+var empty_slots = Dictionary<String, List<String>>()
 var singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var answered = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var refused = Dictionary<String, Boolean>()
@@ -370,6 +371,7 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     var arguments = values_of(made.arguments)
     var object = Object(class_key)
     object.made_in = places.making
+    hold_the_empty_slots(object)
     var held = object_value(object)
     var no_arguments = List<Value>()
     if not made.skips_the_defaults {
@@ -381,6 +383,18 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
         run(constructor_key, held, arguments)
     }
     return held
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func hold_the_empty_slots(object: Object) {
+    var names = empty_slots[object.class_key]
+    fallback names.class == List<String>
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        object.held_values[name] = Value('null')
+        index = index + 1
+    }
 }
 
 func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
