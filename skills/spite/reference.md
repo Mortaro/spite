@@ -1251,7 +1251,8 @@ its read is the error everywhere.
   file loaded with `environment.load_from_file(".env")` (answers `false` when it cannot be read), else the
   default. The text is autocast to the setting's type (`Boolean`, `Integer` or any number, `String`, an enum `var mood: Mood =
   'calm'`, or any class with `func Color(from: String): Color?`); a setting of another type (`var tags = List<String>()`) is a compile error. A value not of the setting's type stops the program
-  with an error naming the setting and exit code 1.
+  with an error naming the setting and exit code 1. A setter written in `spite/environment.spite` (`func set_workers(value: Integer)`) runs
+  for the value that was given, in the order the settings are declared, never for a default.
   A setting named like a `Build` field is a compile error naming both. A program given any argument makes
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
