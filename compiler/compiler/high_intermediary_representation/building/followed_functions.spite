@@ -1,0 +1,177 @@
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+
+var facts: Facts
+
+func FollowedFunctions(starting_facts: Facts) {
+    facts = starting_facts
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func follow_the_stored_ones(handed: List<Compiler.Value>, callee: String) {
+    var index = 0
+    while index < handed.count {
+        var value = handed[index]
+        if is_a_stored_function(value) and facts.stored_functions.may_be_called_by(callee, index) {
+            follow_a_stored_function(value)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_stored_function(value: Compiler.Value): Boolean {
+    fallback value.value_type.kind == 'function'
+    fallback value.class != HighIntermediaryRepresentation.Values.Function.Value
+    var own_parameter = facts.parameter_called(value)
+    return own_parameter.is_empty
+}
+
+func follow_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function.Value) {
+    var key = taken.function.key()
+    facts.add_a_reached_key(key)
+    if may_change(key, "this") {
+        var reached = facts.roots(taken.receiver)
+        mark_the_attributes(reached)
+    }
+    if may_change(key, "h:this") {
+        var held = facts.contents_of(taken.receiver)
+        mark_the_attributes(held)
+    }
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func follow_a_stored_function(value: Compiler.Value) {
+    var targets = facts.stored_functions.reached_by(value, facts.current_key)
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        facts.add_a_reached_key(target)
+        var takers = facts.stored_functions.takers_of(target)
+        takers.each(facts.study_later)
+        mark_what_it_was_taken_from(target, "this")
+        mark_what_it_was_taken_from(target, "h:this")
+        index = index + 1
+    }
+}
+
+func mark_what_it_was_taken_from(key: String, slot: String) {
+    fallback may_change(key, slot)
+    var held = facts.stored_functions.attributes_it_was_taken_from("{slot}|{key}")
+    facts.mark(held)
+}
+
+func may_change(key: String, slot: String): Boolean {
+    var body = facts.bodies[key]
+    if not body {
+        return true
+    }
+    return facts.callee_writes(body.function, slot)
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func note_what_it_was_taken_from(key: String, receiver: Compiler.Value?) {
+    var reached = facts.roots(receiver)
+    var held = facts.contents_of(receiver)
+    note_the_attributes("this|{key}", reached)
+    note_the_attributes("h:this|{key}", held)
+}
+
+func note_the_attributes(noted_as: String, slots: List<String>) {
+    var attributes = slots.filter(is_an_attribute_slot)
+    if facts.stored_functions.note_what_it_was_taken_from(noted_as, attributes) {
+        facts.changed = true
+    }
+}
+
+func mark_what_a_value_is_handed(value: Compiler.Value, place: Integer, slots: List<String>) {
+    var seen_by_the_caller = slots.filter(facts.is_seen_by_the_caller)
+    facts.mark(seen_by_the_caller)
+    if may_change_what_it_is_handed(value, place) {
+        mark_the_attributes(slots)
+    }
+}
+
+func mark_the_attributes(slots: List<String>) {
+    var attributes = slots.filter(is_an_attribute_slot)
+    facts.mark(attributes)
+}
+
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+func may_change_what_it_is_handed(value: Compiler.Value, place: Integer): Boolean {
+    if not facts.follows_attributes {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        return is_handed_what_can_change(value.function, place)
+    }
+    var targets = facts.stored_functions.reached_by(value, facts.current_key)
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        if changes_its_argument(target, place) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes_its_argument(key: String, place: Integer): Boolean {
+    var body = facts.bodies[key]
+    if not body {
+        return true
+    }
+    var parameter = body.function.parameters[place]
+    fallback parameter
+    fallback is_handed_what_can_change(body.function, place)
+    return function_writes_at(body.function, place) or facts.callee_writes(body.function, "h:{parameter.name}")
+}
+
+func is_handed_what_can_change(function: Model.FunctionModel, place: Integer): Boolean {
+    var parameter = function.parameters[place]
+    fallback parameter
+    return parameter.parameter_type.kind != 'function'
+}
+
+func handed_function_writes(handed: Compiler.Value, place: Integer): Boolean {
+    if handed.class == HighIntermediaryRepresentation.Values.Function.Value {
+        return function_writes_at(handed.function, place)
+    }
+    if handed.class == HighIntermediaryRepresentation.Values.Conversion {
+        return converted_function_writes(handed.converted, place)
+    }
+    return true
+}
+
+func converted_function_writes(converted: Compiler.Value?, place: Integer): Boolean {
+    crash converted
+    return handed_function_writes(converted, place)
+}
+
+func function_writes_at(function: Model.FunctionModel, place: Integer): Boolean {
+    var parameter = function.parameters[place]
+    fallback parameter
+    if facts.callee_writes(function, "p:{parameter.name}") {
+        return true
+    }
+    var key = function.key()
+    var through = facts.slots_written_through_values(key)
+    return through.contains("p:{parameter.name}")
+}
+
+# ../../../documentation/proofs.md#whether-a-function-writes-a-parameter
+func changed_through(taken: HighIntermediaryRepresentation.Values.Function.Value): List<String> {
+    var found = List<String>()
+    if facts.callee_writes(taken.function, "this") {
+        var reached = facts.roots(taken.receiver)
+        facts.aliases.add_all(found, reached)
+    }
+    if facts.callee_writes(taken.function, "h:this") {
+        var held = facts.contents_of(taken.receiver)
+        facts.aliases.add_all(found, held)
+    }
+    return found
+}
+
+func is_an_attribute_slot(slot: String): Boolean {
+    return slot.starts_with("o:")
+}
