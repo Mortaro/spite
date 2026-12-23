@@ -12,7 +12,7 @@ func Saved() {
     wait_for_the_server()
     save_and_say(1, "    return \"one \{shown}\"\n")
     save_and_say(2, "    return \"two \{shown}\"\n")
-    save_and_say(3, "    var lamp = Lamp()\n    var made: Greeter = lamp\n    return \"three \{made.shown} \{shown}\"\n")
+    save_and_say(3, "    var lamp = Lamp()\n    var made: Greeter? = lamp\n    crash made\n    return \"three \{made.shown} \{shown}\"\n")
 }
 
 func save_and_say(count: Integer, body: String) {
@@ -63,7 +63,7 @@ func write_greeter(body: String) {
     var file_path: Path? = "{build.program}/greeter.spite"
     crash file_path
     var file = File(file_path)
-    var conversion = "func Greeter(from: Lamp): Greeter \{\n    var made = Greeter()\n    made.shown = from.color\n    return made\n}\n"
+    var conversion = "func Greeter(from: Lamp): Greeter? \{\n    var made = Greeter()\n    made.shown = from.color\n    return made\n}\n"
     var text = "var shown = \"plain\"\n\nfunc greeting(): String \{\n{body}}\n\n{conversion}"
     var written = file.write_string(text)
     if not written {
