@@ -72,6 +72,8 @@ func reshape(shapes: List<Shape>) {
 ```
 
 Before it starts, the loop checks that no two items share something that a step changes. If they do, it runs in order.
+A loop whose steps add to or take from the very list it walks is run as written: it sees the new items and ends where
+its list ends.
 
 ### `each` and `map` given a function run in bands
 

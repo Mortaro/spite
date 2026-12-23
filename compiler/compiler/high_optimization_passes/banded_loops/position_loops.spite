@@ -359,8 +359,7 @@ func banded_loop(
         run_the_left_out(driving, band, index_name)
     }
     var ended = read("{index_name}$length", integer)
-    var leaving = HighIntermediaryRepresentation.Statements.Assign(index_name, ended, 0)
-    driving.statements.append(leaving)
+    raise_to(driving, index_name, ended)
     if asks_the_count {
         leave_where_it_stopped(driving, index_name)
     }
@@ -1486,6 +1485,16 @@ func add(made: Model.FunctionModel, body: HighIntermediaryRepresentation.Stateme
 func declare(block: HighIntermediaryRepresentation.Statements.Block, name: String, value: Compiler.Value) {
     var made = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, 0, "")
     block.statements.append(made)
+}
+
+func raise_to(block: HighIntermediaryRepresentation.Statements.Block, name: String, least: Compiler.Value) {
+    var current = read(name, integer)
+    var below = operation('less', current, least, boolean)
+    var raising = HighIntermediaryRepresentation.Statements.Block(0)
+    var raised = HighIntermediaryRepresentation.Statements.Assign(name, least, 0)
+    raising.statements.append(raised)
+    var floored = HighIntermediaryRepresentation.Statements.If(below, raising, null, 0, "")
+    block.statements.append(floored)
 }
 
 func lower_to(block: HighIntermediaryRepresentation.Statements.Block, name: String, most: Compiler.Value) {
