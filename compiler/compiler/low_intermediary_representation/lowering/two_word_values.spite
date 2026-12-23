@@ -4,7 +4,7 @@ func TwoWordValues(starting_state: FunctionLoweringState) {
     state = starting_state
 }
 
-func loaded(address: Integer, offset: Integer, region: String): Lowered {
+func two_loaded_words(address: Integer, offset: Integer, region: String): Lowered {
     var lowering = FunctionLowering(state)
     var first = lowering.new_register()
     var loaded_first = LowIntermediaryRepresentation.Instructions.Load(
@@ -123,7 +123,12 @@ func number_into_a_union(number: Lowered, number_type: Model.Type): Lowered {
         var picked_bits = LowIntermediaryRepresentation.Instructions.Select(no_bits, number.presence, bits, zero)
         lowering.emit(picked_bits)
         var no_class = lowering.new_register()
-        var picked_class = LowIntermediaryRepresentation.Instructions.Select(no_class, number.presence, class_word, zero)
+        var picked_class = LowIntermediaryRepresentation.Instructions.Select(
+            no_class,
+            number.presence,
+            class_word,
+            zero,
+        )
         lowering.emit(picked_class)
         made = Lowered(no_bits, no_class)
         made.holds_a_class = true
@@ -216,7 +221,15 @@ func class_of(value: Lowered): Integer {
     var reading = lowering.new_block()
     var after = lowering.new_block()
     var both = lowering.new_register()
-    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(both, 'bits_and', points, present, 'bits_64', false, false)
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        both,
+        'bits_and',
+        points,
+        present,
+        'bits_64',
+        false,
+        false,
+    )
     lowering.emit(joined)
     var branched = LowIntermediaryRepresentation.Instructions.Branch(both, reading, after)
     lowering.emit(branched)
@@ -234,13 +247,33 @@ func same_words(left: Lowered, right: Lowered): Integer {
     var left_class = second_word_or_zero(left)
     var right_class = second_word_or_zero(right)
     var same_value = lowering.new_register()
-    var compared_values = LowIntermediaryRepresentation.Instructions.Compare(same_value, 'equal', left.value, right.value, true)
+    var compared_values = LowIntermediaryRepresentation.Instructions.Compare(
+        same_value,
+        'equal',
+        left.value,
+        right.value,
+        true,
+    )
     lowering.emit(compared_values)
     var same_class = lowering.new_register()
-    var compared_classes = LowIntermediaryRepresentation.Instructions.Compare(same_class, 'equal', left_class, right_class, true)
+    var compared_classes = LowIntermediaryRepresentation.Instructions.Compare(
+        same_class,
+        'equal',
+        left_class,
+        right_class,
+        true,
+    )
     lowering.emit(compared_classes)
     var both = lowering.new_register()
-    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(both, 'bits_and', same_value, same_class, 'bits_64', false, false)
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        both,
+        'bits_and',
+        same_value,
+        same_class,
+        'bits_64',
+        false,
+        false,
+    )
     lowering.emit(joined)
     return both
 }
@@ -259,7 +292,15 @@ func is_present(value: Lowered): Integer {
     crash value.holds_a_class
     var zero = lowering.constant(0)
     var either = lowering.new_register()
-    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(either, 'bits_or', value.value, value.presence, 'bits_64', false, false)
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        either,
+        'bits_or',
+        value.value,
+        value.presence,
+        'bits_64',
+        false,
+        false,
+    )
     lowering.emit(joined)
     var present = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(present, 'not_equal', either, zero, true)
@@ -304,7 +345,13 @@ func boxed_for_a_place(value: Lowered, union_type: Model.Type): Lowered {
         if lowering.is_held_in_place(member) {
             var wanted = lowering.class_id_constant(member.name)
             var matches = lowering.new_register()
-            var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', value.presence, wanted, true)
+            var compared = LowIntermediaryRepresentation.Instructions.Compare(
+                matches,
+                'equal',
+                value.presence,
+                wanted,
+                true,
+            )
             lowering.emit(compared)
             var boxing = lowering.new_block()
             var after_this = lowering.new_block()
@@ -337,7 +384,15 @@ func class_word_of_a_place(object: Integer, attribute: Model.AttributeModel, reg
         return -1
     }
     var class_word = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_word, object, offset, 'bits_64', false, "", false)
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(
+        class_word,
+        object,
+        offset,
+        'bits_64',
+        false,
+        "",
+        false,
+    )
     if not region.is_empty {
         loaded.region = "{region}?"
     }
@@ -386,7 +441,15 @@ func write_an_item(address: Integer, value: Lowered, is_past_the_end: Boolean) {
         var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, address, 0, 'bits_64', true, "", false)
         lowering.emit(loaded_old)
         var old_class = lowering.new_register()
-        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(old_class, address, 8, 'bits_64', false, "", false)
+        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(
+            old_class,
+            address,
+            8,
+            'bits_64',
+            false,
+            "",
+            false,
+        )
         lowering.emit(loaded_class)
         state.class_words[old] = old_class
     }

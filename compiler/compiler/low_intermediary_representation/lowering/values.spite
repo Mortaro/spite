@@ -127,7 +127,8 @@ func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): L
     var class_word = state.class_words[register]
     if class_word.class == Integer {
         var two_words = TwoWordValues(state)
-        return two_words.in_its_form(Lowered(register, class_word), read.attribute.attribute_type)
+        var lowered = Lowered(register, class_word)
+        return two_words.in_its_form(lowered, read.attribute.attribute_type)
     }
     return lowering.single(register)
 }
@@ -195,7 +196,8 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     var two_words = TwoWordValues(state)
     var class_word = two_words.class_word_of_a_place(object.value, attribute, region)
     if class_word >= 0 {
-        return two_words.in_its_form(Lowered(target, class_word), attribute_type)
+        var lowered = Lowered(target, class_word)
+        return two_words.in_its_form(lowered, attribute_type)
     }
     if not lowering.is_a_nullable_scalar(attribute_type) {
         return lowering.single(target)
@@ -495,14 +497,26 @@ func buffer_sized_when_it_runs(made: HighIntermediaryRepresentation.Values.MakeO
     var apart = lowering.new_block()
     var made_it = lowering.new_block()
     var wants_bytes = lowering.new_register()
-    var compared_bytes = LowIntermediaryRepresentation.Instructions.Compare(wants_bytes, 'greater', asked.value, zero, true)
+    var compared_bytes = LowIntermediaryRepresentation.Instructions.Compare(
+        wants_bytes,
+        'greater',
+        asked.value,
+        zero,
+        true,
+    )
     lowering.emit(compared_bytes)
     var bytes_test = LowIntermediaryRepresentation.Instructions.Branch(wants_bytes, asking, apart)
     lowering.emit(bytes_test)
     lowering.switch_to(asking)
     var with_an_end = lowering.address_plus(asked.value, one)
     var fits = lowering.new_register()
-    var compared_room = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', with_an_end, room, true)
+    var compared_room = LowIntermediaryRepresentation.Instructions.Compare(
+        fits,
+        'less_or_equal',
+        with_an_end,
+        room,
+        true,
+    )
     lowering.emit(compared_room)
     var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits, carrying, apart)
     lowering.emit(room_test)

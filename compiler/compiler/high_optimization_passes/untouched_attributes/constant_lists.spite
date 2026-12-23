@@ -1,7 +1,7 @@
 # ../../../documentation/optimizations.md#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-data
 
-var program: HighIntermediaryRepresentation.HighProgram
 var scalars = Model.ScalarAnswers()
+
 var studied = false
 var reads = Dictionary<String, Integer>()
 var kept = Dictionary<String, Integer>()
@@ -19,6 +19,7 @@ var reading_functions: List<String> = [
     "contains"
     "index_of"
 ]
+var program: HighIntermediaryRepresentation.HighProgram
 
 var _most_bytes = 4096
 
@@ -27,7 +28,10 @@ func ConstantLists(starting_program: HighIntermediaryRepresentation.HighProgram)
 }
 
 # ../../../documentation/optimizations.md#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-data
-func shared_list_of(attribute: Model.AttributeModel, span: List<Compiler.Statement>): HighIntermediaryRepresentation.Values.MakeObject? {
+func shared_list_of(
+    attribute: Model.AttributeModel,
+    span: List<Compiler.Statement>,
+): HighIntermediaryRepresentation.Values.MakeObject? {
     var of_type = attribute.attribute_type
     fallback of_type.kind == 'object' and not of_type.is_nullable and of_type.name.starts_with("List_of_")
     var item_size = item_size_of(of_type.name)
@@ -216,9 +220,7 @@ func pass_on(held: String, function: Model.FunctionModel, index: Integer) {
 
 func target_of(function: Model.FunctionModel, index: Integer): String {
     var key = function.key()
-    if not built_keys.contains(key) or index >= function.parameters.count {
-        return ""
-    }
+    fallback not (not built_keys.contains(key) or index >= function.parameters.count)
     var parameter = function.parameters[index]
     if parameter.class == Model.ParameterModel {
         return "{key}|{parameter.name}"

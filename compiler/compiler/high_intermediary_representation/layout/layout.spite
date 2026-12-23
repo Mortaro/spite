@@ -1,4 +1,5 @@
 # ../../../documentation/architecture.md#a-class-layout-is-packed-or-movable
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
 
 type ClassPlacing {
     seed_the_class_ids: Function<Layout, Nothing>
@@ -53,9 +54,8 @@ var protected_names: List<String> = [
     library_members.foreign_callback_function
     library_members.foreign_callback_cell
 ]
-
-# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
 var packed_roomless_flag = -1
+
 var _smallest_room = 64
 var _narrow_class_word = 2
 var _marks_offset = 2
@@ -331,7 +331,13 @@ func note_a_running_place(places: Dictionary<String, String>, entry: String) {
     places[name] = rest
 }
 
-func keep_a_place(key: String, was: String, taken: Dictionary<Integer, Boolean>, end: Integer, carries: Boolean): Integer {
+func keep_a_place(
+    key: String,
+    was: String,
+    taken: Dictionary<Integer, Boolean>,
+    end: Integer,
+    carries: Boolean,
+): Integer {
     var at = was.index_of("@")
     crash at.class == Integer
     var length = was.length

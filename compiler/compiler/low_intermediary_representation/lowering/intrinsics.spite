@@ -70,7 +70,7 @@ func frame_result(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var frame = lowering.lower_value(frame_value)
     if lowering.travels_as_two_words(call.value_type) {
         var two_words = TwoWordValues(lowering.state)
-        var both = two_words.loaded(frame.value, 16, "")
+        var both = two_words.two_loaded_words(frame.value, 16, "")
         both.owned = lowering.may_point(call.value_type)
         return both
     }
@@ -1363,7 +1363,14 @@ func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): L
 }
 
 func store_the_own_room(list: Integer, offset: Integer, buffer: Integer, list_key: String) {
-    var stored = LowIntermediaryRepresentation.Instructions.Store(list, offset, buffer, 'bits_64', "{list_key}._buffer", false)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(
+        list,
+        offset,
+        buffer,
+        'bits_64',
+        "{list_key}._buffer",
+        false,
+    )
     lowering.emit(stored)
 }
 

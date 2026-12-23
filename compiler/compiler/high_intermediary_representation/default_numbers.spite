@@ -1,10 +1,9 @@
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 
 var arithmetic = Proofs.LiteralConversions.Numbers()
-
 var program = Model.ProgramModel()
-var numbers = Dictionary<String, Compiler.Value>()
 var counted: Model.AttributeModel? = null
+var numbers: Dictionary<String, Compiler.Value>
 
 func DefaultNumbers(starting_program: Model.ProgramModel, starting_numbers: Dictionary<String, Compiler.Value>) {
     program = starting_program
@@ -39,9 +38,7 @@ func held_of(value: Compiler.Value?): Proofs.LiteralConversions.Held? {
 
 func held_of_a_read(read: Values.AttributeRead): Proofs.LiteralConversions.Held? {
     fallback does_nothing_else(read.object)
-    if read.object.class == Values.ThisRead and not is_set_before(read.attribute.name) {
-        return null
-    }
+    fallback read.object.class != Values.ThisRead or is_set_before(read.attribute.name)
     var key = "{read.attribute.owner}.{read.attribute.name}"
     var number = numbers[key]
     return held_of(number)
@@ -141,7 +138,7 @@ func written_number(held: Proofs.LiteralConversions.Held, of_type: Model.Type): 
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func written_decimal(number: Double, of_type: Model.Type): Compiler.Value? {
-    var digits = "{number}"
+    var digits: String = number
     fallback digits.contains(".") and not digits.contains("e") and not digits.starts_with("-")
     var again = arithmetic.read_a_decimal(digits, of_type.name)
     fallback again
