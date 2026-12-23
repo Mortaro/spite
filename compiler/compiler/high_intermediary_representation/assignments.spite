@@ -48,8 +48,6 @@ var last_move = ""
 var keeps_the_reads = false
 var current_reads = List<Model.AttributeModel>()
 var reads_of = Dictionary<String, List<Model.AttributeModel>>()
-var current_makings = List<String>()
-var makings_of = Dictionary<String, List<String>>()
 var pieces_read_now: PiecesReadNow? = null
 var local_drops = LocalDrops()
 var wide_drops = List<String>()
@@ -57,6 +55,7 @@ var apart = List<String>()
 var drops_gone_wide = List<String>()
 var no_program_model = Model.ProgramModel()
 var held_drops = HeldDrops(no_program_model)
+var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model)
 var attribute_keys = AttributeKeys()
 
@@ -83,7 +82,7 @@ func read_the_program(high: HighProgram) {
     callbacks = List<String>()
     bodies = Dictionary<String, HighFunction>()
     reads_of = Dictionary<String, List<Model.AttributeModel>>()
-    makings_of = Dictionary<String, List<String>>()
+    answer_makings = AnswerMakings()
     started_work = List<String>()
     untold_observers = high.observers_nothing_subscribes_to()
     if skips_fresh_objects {
@@ -303,7 +302,7 @@ func read_a_function(function: HighFunction) {
     current_reads = List<Model.AttributeModel>()
     held_drops.hold_nothing_yet()
     held_drops.note_the_owner(function.function.owner)
-    current_makings = List<String>()
+    answer_makings.make_nothing_yet()
     is_in_the_library = is_library_code(function.function)
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
     var makes_its_object = function.function.is_a_constructor() or function.function.name == "_attribute_defaults"
@@ -333,7 +332,7 @@ func read_a_function(function: HighFunction) {
     bodies[key] = function
     if keeps_the_reads {
         reads_of[key] = current_reads
-        makings_of[key] = current_makings
+        answer_makings.keep_what_is_made(key)
     }
     var runs_its_drop = not local_drops.is_kept_for_the_run(function.function.owner)
     if function.function.name == language_names.drop_name {
@@ -543,21 +542,8 @@ func makes_its_answer(key: String): Boolean {
     fallback built and built.function.answer
     var answered = built.function.answer.present()
     fallback answered.kind == 'object'
-    return may_make(key, answered.name)
-}
-
-func may_make(key: String, class_key: String): Boolean {
     var reached = reach_of(key)
-    var index = 0
-    while index < keys.count {
-        var reached_key = keys[index]
-        var makings = makings_of[reached_key]
-        if reached[index] == true and makings.class == List<String> and makings.contains(class_key) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return answer_makings.is_made_in_one_of(answered.name, keys, reached)
 }
 
 func add_the_new_attributes(
@@ -1799,7 +1785,7 @@ func read_a_making(made: Values.MakeObject) {
         note_a_callback(made)
     }
     current_calls.append("{class_key}._attribute_defaults")
-    current_makings.append(class_key)
+    answer_makings.note(class_key)
     if made.constructor {
         var constructor_key = made.constructor.key()
         current_calls.append(constructor_key)
