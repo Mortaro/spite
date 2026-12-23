@@ -212,7 +212,10 @@ func is_a_silent_statement(statement: Compiler.Statement): Boolean {
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
         return is_a_silent_setter_call(statement)
     }
-    why = "a statement other than a store, a setter call or a return when something is missing"
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        return is_a_silent_value(statement.value)
+    }
+    why = "a statement other than a store, a local, a setter call or a return when something is missing"
     return false
 }
 
@@ -222,6 +225,9 @@ func is_a_presence_return(branch: HighIntermediaryRepresentation.Statements.If):
     var only = branch.then_branch.statements[0]
     fallback only.class == HighIntermediaryRepresentation.Statements.Return and not only.value
     fallback branch.condition and branch.condition.class == HighIntermediaryRepresentation.Values.Negation
+    if branch.condition.negated.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return true
+    }
     fallback branch.condition.negated and branch.condition.negated.class == HighIntermediaryRepresentation.Values.PresenceTest
     fallback branch.condition.negated.tested
     fallback is_a_silent_value(branch.condition.negated.tested)

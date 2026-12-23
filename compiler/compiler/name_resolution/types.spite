@@ -608,15 +608,22 @@ func asked_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Ty
     state.context = outer_context
     state.line = outer_line
     state.read_parameters = outer_parameters
+    if bound.is_nothing {
+        return unresolved()
+    }
+    var asked_shown = shown_type(bound)
+    var function: Model.FunctionModel? = null
     var model = state.program.class_named(bound.name)
-    crash model
-    var function = model.function_named(function_name)
+    if model {
+        asked_shown = model.shown
+        function = model.function_named(function_name)
+    }
     rule_answer = rule.check_a_function(
         function,
         state.context.file.path,
         state.line,
         state.context.shown,
-        model.shown,
+        asked_shown,
         function_name,
         place_text,
     )
@@ -634,7 +641,7 @@ func asked_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Ty
         state.context.file.path,
         state.line,
         state.context.shown,
-        model.shown,
+        asked_shown,
         function_name,
         place,
         count,
@@ -648,13 +655,15 @@ func asked_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Ty
 
 # ../../../documentation/reflection.md#the-spite-classes
 func generic_of(described: Model.Type, written: String, prefix: String): Model.Type {
+    var bound: Model.Type? = null
     var model = state.program.class_named(described.name)
-    crash model
     var prefix_length = prefix.length
     var written_length = written.length
     var name = written.slice(prefix_length, written_length - 2)
     crash name.class == String
-    var bound = model.bound_types["${name}"]
+    if model {
+        bound = model.bound_types["${name}"]
+    }
     var member_rule = Validators.NameResolution.TypeMember.Validator()
     var shown_described = shown_type(described)
     var member_rule_answer = member_rule.check_a_generic(
@@ -1078,7 +1087,7 @@ func class_type_of(
     if parameter_count == 0 {
         return plain_type_of(found.namespace)
     }
-    if argument_count == 0 {
+    if argument_count != parameter_count {
         return unresolved()
     }
     var given = types_of_arguments(arguments)

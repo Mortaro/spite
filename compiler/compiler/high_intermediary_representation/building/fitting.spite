@@ -112,6 +112,10 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
         var function_object = function_object_of(value)
         return fitted(function_object, wanted)
     }
+    var read_through_the_type = read_from_bytes_through_a_type(value, wanted)
+    if read_through_the_type {
+        return fitted(read_through_the_type, wanted)
+    }
     if wanted.kind == 'shape' and given.kind != 'shape' {
         var null_meets_a_present_shape = given.is_nullable and not wanted.is_nullable
         if null_meets_a_present_shape {
@@ -214,10 +218,33 @@ func can_be_converted(given: Model.Type, wanted: Model.Type): Boolean {
     if is_a_class_in_bytes(given, wanted) or is_a_class_in_bytes(wanted, given) {
         return not given.is_nullable
     }
+    if given.kind == 'shape' and wanted.kind == 'object' and wanted.name == "Buffer" {
+        return not given.is_nullable
+    }
     if is_generic and not given.is_nullable and declares_a_generic_conversion(given, wanted) {
         return true
     }
     return given_kind and wanted_kind and not given.is_nullable and not is_generic and not is_internal
+}
+
+# ../../../../documentation/json.md#a-type-crosses-as-its-attributes
+func read_from_bytes_through_a_type(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
+    var given = value.value_type
+    fallback wanted.kind == 'shape' and given.kind == 'object' and given.name == "Buffer" and not given.is_nullable
+    fallback not has_the_shape_members(given, wanted)
+    var buffer = context.class_of(given)
+    var made_type = wanted.present()
+    var conversion = buffer.conversion_into(made_type.name, given)
+    if not conversion {
+        var defaults = DefaultConversions(context, values)
+        conversion = defaults.type_read_from_bytes(buffer, made_type)
+    }
+    fallback conversion
+    context.need(conversion)
+    var receiver = values.receiver_of_a_conversion(conversion, given)
+    var arguments = List<Compiler.Value>()
+    arguments.append(value)
+    return HighIntermediaryRepresentation.Values.Call(conversion, receiver, arguments, "", "")
 }
 
 # ../../../../documentation/json.md#a-class-value-crosses-as-its-fingerprint

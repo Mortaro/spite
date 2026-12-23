@@ -1,0 +1,103 @@
+union Held {
+    String
+    Dictionary<String, Integer>
+}
+
+var console = Console()
+var kept: Held = "none"
+
+var _port = 47391
+
+func ATextFromOutsideEqualsAConstant() {
+    var json: Json? = "\{\"name\": 1, \"favourite_color\": \"dark green\"}"
+    crash json.class == Json
+    compare_a_json(json)
+    compare_a_union()
+    compare_a_dictionary()
+    compare_a_file()
+    compare_a_buffer()
+    compare_a_socket()
+}
+
+func compare_a_json(json: Json) {
+    var members = json.value
+    crash members.class == Dictionary<String, Json>
+    var keys = members.keys
+    var key = keys[1]
+    crash key.class == String
+    var held = members["favourite_color"]
+    crash held.class == Json
+    var color = held.value
+    crash color.class == String
+    var is_known = members.contains("favourite_color")
+    var place = keys.index_of("favourite_color")
+    console.print("json:", key == "favourite_color", color == "dark green", is_known, place)
+    console.print("json, another text:", key == "favourite_colour", color == "dark red")
+}
+
+func compare_a_union() {
+    var words = "red,dark green".split(",")
+    var word = words[1]
+    crash word.class == String
+    var held: Held = word
+    if held.class == String {
+        console.print("union:", held == "dark green")
+    }
+    kept = word
+    var again = kept
+    if again.class == String {
+        console.print("attribute:", again == "dark green")
+    }
+}
+
+func compare_a_dictionary() {
+    var words = "red,dark green".split(",")
+    var counted = Dictionary<String, Integer>()
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        counted[word] = index
+        index = index + 1
+    }
+    var held: Held = counted
+    crash held.class == Dictionary<String, Integer>
+    var keys = held.keys
+    var last = keys.last
+    var found = held["dark green"]
+    console.print("dictionary:", found, last == "dark green")
+}
+
+func compare_a_file() {
+    var store = File(".spite/outside.txt")
+    var is_written = store.write_string("dark green")
+    crash is_written
+    var text = store.read_as_string()
+    console.print("file:", text == "dark green")
+}
+
+func compare_a_buffer() {
+    var bytes: Buffer = "dark green"
+    var text = bytes.read_as_string()
+    crash text.class == String
+    var held: Held = text
+    crash held.class == String
+    console.print("buffer:", text == "dark green", held == "dark green")
+}
+
+func compare_a_socket() {
+    var server = Tcp.Server()
+    var is_listening = server.listen_locally(_port)
+    crash is_listening
+    var client = Tcp.Client()
+    var is_connected = client.connect_locally(_port)
+    crash is_connected
+    var connection = server.accept()
+    crash connection.class == Tcp.Connection
+    var is_sent = client.write_line("dark green")
+    crash is_sent
+    var line = connection.read_line()
+    connection.close()
+    client.close()
+    server.close()
+    console.print("socket:", line == "dark green")
+}

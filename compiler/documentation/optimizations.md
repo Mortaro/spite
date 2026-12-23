@@ -4566,6 +4566,33 @@ text `Machine.in_a_text` builds from `name` across a wait reaches `DynamicLibrar
 writes the export's own `name`, so the machine was held in place and tests/state_machine_keeps_written_order
 printed false.
 
+The branch of a failed `crash` is left out, in the function and in what it calls: it shows the values around it and
+ends the program, so nothing it writes is there for the frame to lose (`If.only_reports_a_crash`). Counted, the text
+it makes of a `counted = bytes.filled_bytes` read before the wait was a write to a `Buffer`, and
+`crash peer.write_line("got {counted} bytes")` in a server started from a frame loop held the frame its client
+needed, for ever (tests/tls_exchange, tests/frame_starts_past_a_crash).
+
+A write to an object the called function made itself is no write to the caller's object of the same class.
+`Tcp.Connection._chunk(limit)` fills a `Buffer` it makes; handed a number read from another `Buffer`'s
+`filled_bytes`, it counted as writing that one, and an `Http.Server` or `WebSocket.Server` started from a frame loop
+held the frame. The writes a call reaches are followed with the object they are made on (`Mentions.written_on`,
+`called_on`): `this` of a function called on a made object is that object, and a constructor's `this` is always new.
+A made object counts as someone else's again when its function also stores it in an attribute, a list or a
+dictionary, hands it to a constructor, gives it a second name, starts a call with it or takes a function of it. Handed
+to a function, it is followed into the parameter (`FrameStarts.keeps`): one that stores the parameter, answers it or
+hands it on to a function that does keeps the object, and so does a call through a `type` or a function value, which
+nobody follows. A function the compiler writes is read like any other (`FrameStarts.body_of`): it joins the program
+after this study, and `Buffer._reserve`, called before each write of `filled_bytes`, taken for an unknown one made
+every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
+(tests/frame_starts_past_an_object_a_call_makes).
+
+A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
+writes (`FrameStarts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
+nowhere (`answers_its_own`), nobody it is handed to keeps it, and it is no singleton. Without this a `Tls.Connection` that sends fills
+its own `Buffer` attributes, which counted against the size of the bytes a server had just read, and `Tls.Server`
+started from a frame loop held the frame (tests/library_calls_that_wait_let_the_frame_go_on, one piece of work for
+each class of the library that waits).
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the
@@ -7365,8 +7392,8 @@ A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-
 [folded dictionaries](#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded)) leaves the function that
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
-shape of its name), and then each function it called that is a template's copy or of the same class, under the same
-test, so the executable carries only code the program can run.
+shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
+template's copy or of the same class, under the same test, so the executable carries only code the program can run.
 
 ```spite
 var lamps = List<Lamp>()

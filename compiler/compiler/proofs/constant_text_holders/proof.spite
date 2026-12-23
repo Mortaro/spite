@@ -216,9 +216,14 @@ func give(destination: String, value: Compiler.Value?) {
     give_a_place(destination, place, value.value_type)
 }
 
+# ../../../documentation/proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func give_a_place(destination: String, place: String, of_type: Model.Type) {
     if is_a_collection(of_type) {
         places.join(destination, place)
+        return
+    }
+    if of_type.is_told_apart_when_read() {
+        places.taint(destination)
         return
     }
     places.flow(place, destination)

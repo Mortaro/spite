@@ -400,6 +400,7 @@ and line. To fix it, compile the package itself: run `spite --validate-unreached
 
 So your build never changes a file that somebody else uses as well, and what is right in a package doesn't depend on who loads it. For example, a check
 that isn't needed in your program stays in a package without an error, since another program may need it.
+A local made only to be checked, such as `var last = numbers.last`, stays there too when a call stands between it and where it is read.
 
 ### A file of the program's repository is grouped by its compile
 

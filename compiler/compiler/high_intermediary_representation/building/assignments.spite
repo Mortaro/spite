@@ -203,6 +203,7 @@ func assign_through_a_shape(
     name: String,
 ) {
     var fitting = Fitting(state.values.context, state.values)
+    var statements = Statements(state)
     var shape = state.context.program.shape_keyed(object.value_type.name)
     crash shape
     var member = shape.member_named(name)
@@ -250,6 +251,7 @@ func write_to_each_class(
     wanted: Model.Type,
 ) {
     var fitting = Fitting(state.values.context, state.values)
+    var statements = Statements(state)
     var writes_by_class = WritesByClass(state.context, state.values)
     var writing = writes_by_class.writing_of(shape, name, wanted)
     var value = fitting.fitted_value_of(statement.value, wanted)
@@ -329,7 +331,7 @@ func assigned_through_the_walk(
 
 # ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
 func held_for_the_room(object: Compiler.Value): Compiler.Value {
-    var rooms = RoomForms(state.context, state.values)
+    var rooms = RoomForms(state.context)
     if rooms.again(object) {
         return object
     }
@@ -379,6 +381,7 @@ func assign_an_attribute(
     path: String,
 ) {
     var fitting = Fitting(state.values.context, state.values)
+    var statements = Statements(state)
     fitting.is_on_its_own_line = true
     var value = fitting.fitted_value_of(statement.value, attribute.attribute_type)
     if state.context.program.stores_its_own_held_back(attribute) {
@@ -400,7 +403,7 @@ func assign_an_attribute(
     }
     state.context.scope.forget(path)
     forget_the_printed_path(path)
-    var rooms = RoomForms(state.context, state.values)
+    var rooms = RoomForms(state.context)
     if rooms.holds_room(attribute) and not rooms.needs_no_room(assigned) {
         target = held_for_the_room(target)
         assigned = counted_for_the_room(assigned)
@@ -779,7 +782,7 @@ func assign_an_index(
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_write(state.context, function, object.value_type, target)
     state.context.tell(not_indexed_answer)
-    if not function {
+    if not function or function.parameters.count != not_indexed.set_at_parameters {
         state.values.go_on_past_a_mistake()
         return
     }
@@ -823,7 +826,7 @@ func assign_an_item_through_a_type(
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_write_through_a_type(state.context, member, object.value_type)
     state.context.tell(not_indexed_answer)
-    if not member {
+    if not member or member.parameters.count != not_indexed.set_at_parameters {
         state.values.go_on_past_a_mistake()
         return
     }

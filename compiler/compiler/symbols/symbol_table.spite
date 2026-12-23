@@ -1823,6 +1823,31 @@ func read(class_file: Mapping.ClassFile) {
     }
 }
 
+# ../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func may_convert_into(written: String, from_namespace: String): Boolean {
+    var found = class_files_of(written, from_namespace)
+    return found.is_empty or found.any(converts_a_value)
+}
+
+func converts_a_value(class_file: Mapping.ClassFile): Boolean {
+    var tree = file_for(class_file.path)
+    if not tree {
+        tree = tree_to_ask_about(class_file)
+    }
+    if not tree {
+        return true
+    }
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_conversion() {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func file_for(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     var merged = merged_files[path]
     if merged {

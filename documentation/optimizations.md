@@ -1725,7 +1725,7 @@ about one function in its own attributes before going on to the next. That runs 
 writes there is written before the pass reads it, through every call on the same object: each band then works on a
 copy of the object, and the band that runs the list's last position writes those attributes back, so after the loop
 the object holds what the last pass left, as running in order leaves it. An attribute that some pass may leave
-unwritten must not be read after the loop before it is written again. The object must not be handed on (passed,
+unwritten keeps the loop in order. The object must not be handed on (passed,
 kept or compared), and neither it nor what those attributes hold may have a `drop` that does work; otherwise the
 loop runs in order, and the optimization report names the attribute.
 

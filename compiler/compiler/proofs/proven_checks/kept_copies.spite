@@ -67,18 +67,19 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     if changes.effect or may_answer_through_a_type(read, changes.getters) {
         return true
     }
+    if assignments.makes_its_answer(read.getter) {
+        return true
+    }
     var is_shared = is_in_a_shared_file(read)
     var index = read.start
     while index < read.loop_end {
-        if not read.is_left_behind(index) {
-            var value = read.calls[index]
-            crash value
-            if is_handed_what_holds_it(read, value) or is_shared and is_a_written_call(value) {
-                return true
-            }
-            if changes.change_at(index) {
-                return true
-            }
+        var value = read.calls[index]
+        crash value
+        if is_shared and is_a_written_call(value) {
+            return true
+        }
+        if not read.is_left_behind(index) and (is_handed_what_holds_it(read, value) or changes.change_at(index)) {
+            return true
         }
         index = index + 1
     }

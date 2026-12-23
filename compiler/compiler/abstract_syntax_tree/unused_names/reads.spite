@@ -9,6 +9,13 @@ var farthest_line = 2147483647
 var declared = List<AbstractSyntaxTree.Shapes.Statements.VariableStatement>()
 var assigned = List<String>()
 var type_reads = List<String>()
+var table: Symbols.SymbolTable? = null
+var namespace = ""
+
+func knows_the_classes(starting_table: Symbols.SymbolTable?, starting_namespace: String) {
+    table = starting_table
+    namespace = starting_namespace
+}
 
 func read_the_function(walk: AbstractSyntaxTree.Walk, starting_function_name: String) {
     function_name = starting_function_name
@@ -180,6 +187,10 @@ func may_convert(value: Compiler.Expression, written: AbstractSyntaxTree.Shapes.
     fallback written
     var name = written.path.last
     crash name.class == String
+    if table {
+        var path = written.path.join(".")
+        fallback table.may_convert_into(path, namespace)
+    }
     var is_plain = name == "String" or name == "Boolean" or scalars.is_a_scalar(name)
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         var is_a_number = value.kind == 'integer_literal' or value.kind == 'decimal_literal'

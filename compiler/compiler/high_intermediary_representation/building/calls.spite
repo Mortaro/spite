@@ -209,7 +209,7 @@ func judge_a_conversion_by_name(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     made_type: Model.Type,
     expected: Model.Type?,
-) {
+): Boolean {
     fallback call.arguments.count == 1 and may_be_converted(made_type)
     var argument = call.arguments[0]
     var given = values.value_of(argument, null)
@@ -217,7 +217,7 @@ func judge_a_conversion_by_name(
     var conversion_by_name = Validators.HighIntermediaryRepresentation.ConversionByName.Validator()
     var conversion_by_name_answer = conversion_by_name.check(context, call, made_type, expected, shown)
     var rewriting = Rewriting(context)
-    rewriting.rewrite_a_conversion(call, made_type, expected, conversion_by_name_answer)
+    return rewriting.rewrite_a_conversion(call, made_type, expected, conversion_by_name_answer)
 }
 
 func conversion_answer_shown(made_type: Model.Type, given_type: Model.Type): String {
@@ -367,7 +367,12 @@ func constructed_as(
     var no_object_made = Validators.HighIntermediaryRepresentation.NoObjectMade.Validator()
     var no_object_made_answer = no_object_made.check(context, made_type)
     context.tell(no_object_made_answer)
-    judge_a_conversion_by_name(call, made_type, expected)
+    var is_a_cast = judge_a_conversion_by_name(call, made_type, expected)
+    if is_a_cast and expected {
+        var fitting = Fitting(context, values)
+        var argument = call.arguments[0]
+        return fitting.fitted_value_of(argument, expected)
+    }
     var made = context.class_of(made_type)
     var constraints = Constraints(context, values)
     constraints.check(made)

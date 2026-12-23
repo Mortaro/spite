@@ -999,7 +999,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check(context, function, target.value_type, index)
     context.tell(not_indexed_answer)
-    if not function {
+    if not function or function.parameters.count != not_indexed.get_at_parameters {
         return values.unbuilt()
     }
     context.need(function)
@@ -1053,7 +1053,7 @@ func item_through_a_type(
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_type(context, member, target.value_type)
     context.tell(not_indexed_answer)
-    if not member {
+    if not member or member.parameters.count != not_indexed.get_at_parameters {
         return values.unbuilt()
     }
     var parameter = member.parameters[0]
@@ -1147,7 +1147,7 @@ func note_the_declared_value(
     var owner_key = known.attribute_owner_named_by(index.index)
     fallback owner_key == listed_of
     var name = known.attribute_name_named_by(index.index)
-    note_the_value_of(index, owner_key, name, instance)
+    note_the_value_of(index, owner_key, name, instance, true)
 }
 
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
@@ -1158,7 +1158,7 @@ func note_the_named_value(
 ) {
     var name = values.key_name_of(index.index)
     fallback name.class == String and not name.starts_with("_")
-    note_the_value_of(index, listed_of, name, instance)
+    note_the_value_of(index, listed_of, name, instance, false)
 }
 
 func note_the_value_of(
@@ -1166,13 +1166,16 @@ func note_the_value_of(
     owner_key: String,
     name: String,
     instance: Compiler.Value?,
+    is_of_a_walk: Boolean,
 ) {
     fallback instance
     var model = context.program.class_named(owner_key)
     fallback model
     var attribute = model.attribute_named(name)
     fallback attribute and attribute.attribute_type.kind != 'function'
-    context.declared_value = HighIntermediaryRepresentation.Values.AttributeRead(instance, attribute)
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(instance, attribute)
+    read.is_of_a_walk = is_of_a_walk
+    context.declared_value = read
     context.declared_value_path = path_of_an_index(index)
 }
 

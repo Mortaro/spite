@@ -289,6 +289,9 @@ func pattern_argument_count(
     var walked_argument_count = Validators.HighIntermediaryRepresentation.WalkedArgumentCount.Validator()
     var walked_argument_count_answer = walked_argument_count.check(context, function)
     context.tell(walked_argument_count_answer)
+    if walked_argument_count_answer.is_a_mistake {
+        return values.unbuilt()
+    }
     var walked_class = context.program.class_named(bound_pattern.class_key)
     if not walked_class {
         return values.unbuilt()
@@ -548,16 +551,28 @@ func constant_type_asked_of(target: Compiler.Expression?): Model.Type? {
 func satisfied_by(found: Model.Type, wanted: Model.Type): Boolean {
     var fitting = Fitting(context, values)
     if found.kind != 'union' or found.is_nullable {
-        return fitting.satisfies(found, wanted)
+        var fits = fitting.satisfies(found, wanted)
+        if fits {
+            note_what_the_type_names(found, wanted)
+        }
+        return fits
     }
     var united = fitting.union_model_of(found)
     var index = 0
     while index < united.members.count {
         var member = united.members[index]
         fallback fitting.satisfies(member, wanted)
+        note_what_the_type_names(member, wanted)
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/proofs.md#unused-is-an-error
+func note_what_the_type_names(found: Model.Type, wanted: Model.Type) {
+    fallback found.kind == 'object' and wanted.kind == 'shape'
+    var copies = TypedCopies(context, values)
+    copies.note_a_copied_fit(found, wanted)
 }
 
 # ../../../../documentation/reflection.md#whether-a-union-satisfies-a-type
