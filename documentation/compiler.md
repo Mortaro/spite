@@ -569,9 +569,10 @@ project's own folder structure: a class of the program is written where its file
 `libs/kit/`), a class loaded from outside the program's folder under its root's folder (`load "../kit"` at
 `kit/tools/hammer.spite`). A class of the standard library is printed whole under `library/` (`library/string.spite`,
 `library/spite/class.spite`), as the program ends up with it, for reading: that folder holds its own `.final-classes`
-file, so it is never part of the printed program, which reads the library itself. What the program supplied to a
-library class (a reopening, a monkey patch) is printed again at the top (`string.spite`), where the printed program
-reopens the class with exactly those members. A class merged from several files is written once, where its first file of the
+file, so it is never part of the printed program, which reads the library itself. What a loaded `spite`
+folder supplied to a library class (a reopening, a monkey patch) stands there too, under the link to its file, and is not
+printed again in the program: the printed `load` line still names that folder, so the printed program reopens the class
+with exactly those members. A class merged from several files is written once, where its first file of the
 program sits. It is useful after a `load` or a reopening: the file holds the declarations that won, so reopening
 stops being invisible. What it writes is a program, not a report: running the printed
 entry file runs the same program. `Build` is printed with the defaults it
