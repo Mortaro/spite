@@ -1,0 +1,75 @@
+var console = Console()
+var program = Program()
+
+var _many = 300000
+var _few = 100
+
+func BandLightPasses() {
+    var particles = List<Particle>()
+    fill(particles, _many)
+    particles.each_advance()
+    show("one pass", particles)
+    advance_often(particles)
+    show("ten rounds more", particles)
+    hold_some_twice(particles)
+    particles.each_advance()
+    show("some held twice", particles)
+    advance_often(particles)
+    show("ten rounds with some held twice", particles)
+    var few = List<Particle>()
+    fill(few, _few)
+    few.each_advance()
+    show("a short list", few)
+    var empty = List<Particle>()
+    empty.each_advance()
+    show("an empty list", empty)
+    particles.each_settle()
+    show("a pass that takes a fallback", particles)
+    var is_banded = runs_in_bands("_each_range_advance")
+    console.print("the light pass runs in bands:", is_banded)
+}
+
+func fill(particles: List<Particle>, count: Integer) {
+    var index = 0
+    while index < count {
+        var particle = Particle(index)
+        particles.append(particle)
+        index = index + 1
+    }
+}
+
+func hold_some_twice(particles: List<Particle>) {
+    var index = 0
+    while index < _many {
+        var particle = particles[index]
+        crash particle
+        particles.append(particle)
+        index = index + 1000
+    }
+}
+
+func advance_often(particles: List<Particle>) {
+    var round = 0
+    while round < 10 {
+        particles.each_advance()
+        round = round + 1
+    }
+}
+
+func show(title: String, particles: List<Particle>) {
+    var places = particles.sum_place()
+    var bounces = particles.sum_bounces()
+    console.print("{title}: places {places}, bounces {bounces}")
+}
+
+func runs_in_bands(range: String): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var high_path = "{stem}.high_ir.txt"
+    var written_path: Path? = high_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    return written.contains("{range}$bands(")
+}

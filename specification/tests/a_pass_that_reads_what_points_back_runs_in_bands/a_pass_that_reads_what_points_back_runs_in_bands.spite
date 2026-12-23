@@ -1,0 +1,50 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _orbit_count = 20000
+
+# ../../../compiler/documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
+func APassThatReadsWhatPointsBackRunsInBands() {
+    var world = World()
+    var index = 0
+    while index < _orbit_count {
+        var orbit = Orbit(world)
+        world.orbits.append(orbit)
+        index = index + 1
+    }
+    world.orbits.each_advance()
+    world.tick = 7
+    world.orbits.each_advance()
+    var angles = world.orbits.sum_angle()
+    console.print("angles:", angles)
+    read_the_low_ir()
+    var is_banded = any_line("_each_range_advance$bands$band1$band_split")
+    console.print("the pass has bands:", is_banded)
+    var asks_the_world = any_line("$held_alone")
+    console.print("the bands ask who holds the world:", asks_the_world)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func any_line(part: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains(part) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -3467,7 +3467,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### Passes that write only what they alone reach
 
 - **Status**: partly built (mortaro/spite#411).
-- **Rule**: a pass of `list.each_f()` runs in bands when every value it
+- **Rule**: the passes of `list.each_f()`, or of a loop over a list's positions, run in bands when every value one
   handles, through every function it calls (the library's included) and every constructor and attribute defaults
   of what it makes, has a known origin, and it writes only through values that are its own. A value is made in the
   pass (an object or a list it makes), the element itself, or shared (anything else: a text written in the
@@ -3512,17 +3512,34 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   to the item's slot, and appends to shared lists joined in item order.
 - **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
   proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
-  it and the function it was in (and the program's own function that reached it, when that one is the library's).
-- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the proof `banded_walks` for each
-  `each_f()` (it runs right before the high pass `banded_loops`, which reads the walks and counts it noted) and by
-  `position_loops.spite` for a loop over positions. A pass is weighed as [calls in a
+  it and the function it was in (and the program's own function that reached it, when that one is the library's). A
+  proven loop of the program that looks too light for bands is listed too when that is a guess, for example because a loop
+  inside its passes ends at something only the item knows.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the high pass `banded_loops`
+  (`position_loops.spite`) for a loop over positions and for each `each_f()`, which `member_walks.spite` writes as such
+  a loop. A pass is weighed as [calls in a
   row](optimizations.md#independent-calls-in-a-row-run-at-once) are (`proofs/work_weights.spite`), every function it
   reaches included.
 - **Checked by**: tests/band_passes, tests/banded_pass_halts (a pass that halts prints what came before the loop
   and nothing after it, as running in order does, mortaro/spite#222), tests/band_passes_that_make_objects,
-  tests/a_pass_is_weighed_through_what_it_assigns, tests/loops_run_in_order_reported (the report names a
+  tests/a_pass_is_weighed_through_what_it_assigns, tests/a_light_guess_is_reported, tests/loops_run_in_order_reported (the report names a
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
+
+### A pass that writes only its item asks only for the item
+
+- **Status**: built (mortaro/spite#1120).
+- **Rule**: a pass is first proven with its item as the one object it may write: whatever the item points at counts as
+  shared, so the pass may read it and not write it. When that holds, bands need each item to be held once, and nothing
+  about what the items point at. When it doesn't, the pass is proven again with everything the item alone reaches as
+  its own, and the bands also walk that and ask whether each object there is held once.
+- **Buys**: an orbit that holds its world and reads `world.tick` runs in bands. Every orbit holds the same world, and the
+  world holds the list, so a walk from an orbit would find the world held by all of them.
+- **Falls back**: the second proof, and then the loop in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`item_origin`), asked twice by
+  `position_loops.spite` (`proof_of`).
+- **Checked by**: tests/a_pass_that_reads_what_points_back_runs_in_bands,
+  tests/a_pass_in_bands_reads_the_counter_of_its_rounds.
 
 ### An object made for its owner is told apart
 
@@ -3808,6 +3825,24 @@ everywhere, each for a reason:
   (`singletons.spite`, `reads_under_the_lock`). Not in the inspectable builds.
 - **Checked by**: tests/singleton_forms, tests/singleton_lock_calls, tests/lone_atomic_counter,
   tests/steady_singleton_reads (output only).
+
+### A pass that reads what another pass writes runs in order
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1308).
+- **Rule**: the walk at run time finds an object two items hold, by its count. It can't find an object a pass
+  reaches without its own item: through the walked list itself (`members[0].part.amount`), through a back reference,
+  which holds no count, or through a name declared before the loop, which may borrow its object. So
+  when the passes write an attribute or a list's items through their item (`Part.amount`), and also read that
+  same attribute or those items through something shared, the loop runs in order if a pass reads a shared value
+  that could be an element, or reads through such a back reference or name to a class an item reaches. An
+  attribute the passes only read, or only write, never puts a loop in order by this rule.
+  A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
+  write is an attribute of the item, and reading that of another object takes a value that could be an element, which
+  that proof refuses.
+- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
+  `position_loops.spite`.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
 
 ### A pass that writes its own object first gets a copy per band
 
