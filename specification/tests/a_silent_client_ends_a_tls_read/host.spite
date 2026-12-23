@@ -1,0 +1,24 @@
+var done = false
+var told = List<String>()
+
+var _server = Tls.Server()
+var _port = 47971
+var _limit = Duration(500, 'milliseconds')
+
+func listen(certificate: Tls.Certificate): Boolean {
+    _server.certificate = certificate
+    return _server.listen_locally(_port)
+}
+
+func serve() {
+    var peer = _server.accept()
+    crash peer
+    peer.idle_limit = _limit
+    var first = peer.read_line()
+    crash first.class == String
+    told.append("the first line: {first}")
+    var second = peer.read_line()
+    told.append("a client that says nothing more: {second.class == String}, closed {peer.closed}")
+    _server.close()
+    done = true
+}
