@@ -181,6 +181,11 @@ A file that lists only `fixed:`, `formatted` and `note:` lines belongs to a prog
 of them, so a new note is a difference too. Such a program is compiled once more as the fixes left it: that compile
 changes nothing and refuses nothing, and may tell its notes again.
 
+### A program prints its lines in order
+
+What a program prints is compared line by line, in the order it printed them: line 3 of `expected_output.txt` is the
+third line. Only the errors of a compile may come in any order.
+
 ## The format
 
 A program has the standard library with no `load` line. The repositories sit side by side under one folder, as
