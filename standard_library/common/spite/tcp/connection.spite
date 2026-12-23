@@ -11,7 +11,7 @@ var _first_four_byte_lead = 240
 var _first_byte_no_character_starts_with = 248
 var _remote_address = IpAddress()
 var _remote_port = 0
-var _longest_text = 2147483647
+var _longest_line = 67108864
 var _smallest_room = 65536
 var _largest_room = 1048576
 var _room_growth = 4
@@ -25,7 +25,7 @@ var _piece_within_a_limit = 16384
 var _lines_taken = 0
 
 func read_line(): String? {
-    return _read_line_within(_longest_text)
+    return _read_line_within(_longest_line)
 }
 
 func read_as_buffer(): Buffer? {
@@ -171,20 +171,30 @@ func _read_line_now(): String? {
     if newline.class != Integer and not closed {
         var room = Buffer(4096)
         var received = _receive_now(room, 4096)
-        while newline.class != Integer and received > 0 {
-            room._take_written(received)
-            var more = _text_of(room, received)
-            pending = "{pending}{more}"
-            newline = pending.index_of("\n")
-            if newline.class != Integer {
-                received = _receive_now(room, 4096)
-            }
-        }
-        if received < 0 {
+        if received > 0 {
+            newline = _gather_what_is_there(room, received)
+        } else if received < 0 {
             closed = true
         }
     }
-    return _pending_line()
+    return _line_within(newline, _longest_line)
+}
+
+func _gather_what_is_there(room: Buffer, first_received: Integer): Integer? {
+    var gathered: Buffer = pending
+    var received = first_received
+    var newline: Integer? = null
+    while newline.class != Integer and received > 0 and gathered.filled_bytes <= _longest_line {
+        newline = _take_in(gathered, room, received)
+        if newline.class != Integer {
+            received = _receive_now(room, 4096)
+        }
+    }
+    if received < 0 {
+        closed = true
+    }
+    pending = _text_of(gathered, gathered.filled_bytes)
+    return newline
 }
 
 func _wait_from(now: Duration) {
@@ -218,6 +228,20 @@ func _is_too_slow(taken: Duration, limit: Duration, received_bytes: Long): Boole
 
 func _pending_line(): String? {
     var newline = pending.index_of("\n")
+    return _line_within(newline, _longest_line)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#a-line-has-an-end
+func _line_within(newline: Integer?, longest: Integer): String? {
+    var length = pending.length
+    if newline.class == Integer {
+        length = newline
+    }
+    if length > longest {
+        close()
+        pending = ""
+        return null
+    }
     fallback newline.class == Integer
     var line = _take_line(newline)
     var bytes: Buffer = line
@@ -227,31 +251,48 @@ func _pending_line(): String? {
 func _read_line_within(longest: Integer): String? {
     var newline = pending.index_of("\n")
     if newline.class != Integer and not closed {
-        _use_blocking_calls()
         var room = Buffer(4096)
-        var begun: Duration? = null
-        while newline.class != Integer and not closed and pending.length <= longest {
-            _receive_text(room)
-            newline = pending.index_of("\n")
-            if idle_limit and newline.class != Integer {
-                begun = _begun_or_closed(begun, idle_limit)
+        _receive_text(room)
+        newline = pending.index_of("\n")
+        if newline.class != Integer and not closed {
+            newline = _gather_a_line(room, longest)
+        }
+    }
+    return _line_within(newline, longest)
+}
+
+func _gather_a_line(room: Buffer, longest: Integer): Integer? {
+    var begun = _clock.elapsed()
+    var gathered: Buffer = pending
+    var newline: Integer? = null
+    while newline.class != Integer and not closed and gathered.filled_bytes <= longest {
+        _use_blocking_calls()
+        var received = _receive_into(room, 4096)
+        if received > 0 {
+            newline = _take_in(gathered, room, received)
+        } else {
+            closed = true
+        }
+        if idle_limit and newline.class != Integer {
+            var taken = _clock.elapsed() - begun
+            if _is_too_slow(taken, idle_limit, gathered.filled_bytes) {
+                closed = true
             }
         }
     }
-    fallback newline.class == Integer and newline <= longest
-    return _pending_line()
+    pending = _text_of(gathered, gathered.filled_bytes)
+    return newline
 }
 
-func _begun_or_closed(begun: Duration?, limit: Duration): Duration {
-    var now = _clock.elapsed()
-    if begun.class != Duration {
-        return now
-    }
-    var taken = now - begun
-    if _is_too_slow(taken, limit, pending.length) {
-        closed = true
-    }
-    return begun
+func _take_in(gathered: Buffer, room: Buffer, received: Integer): Integer? {
+    room._take_written(received)
+    _received_bytes = _received_bytes + received
+    var held = gathered.filled_bytes
+    gathered.append_buffer(room, 0, received)
+    var piece = _text_of(room, received)
+    var newline = piece.index_of("\n")
+    fallback newline.class == Integer
+    return held + newline
 }
 
 func _receive_text(room: Buffer) {

@@ -1238,6 +1238,12 @@ after it, so a peer's bytes never ride inside a `String`. A write to a closed co
 never connected is closed from the start, so its reads answer `null` and its writes `false` without asking the system, and so
 is one after `close()`. A write that fails because the peer went away closes the connection.
 
+### A line has an end
+
+A line ends at 64 MiB, on a `Tls` connection too. If more comes without a line end, `read_line` ends the connection and answers
+`null`. That is far above what programs send each other on purpose, but many strangers at once can still fill your memory with
+it. If you expect short lines from strangers, use `read_as_buffer` and stop when you have more than you expect.
+
 ### A silent client
 
 A server that reads a line from anybody can wait for ever, since a client may connect and say nothing. `idle_limit` ends
@@ -1510,7 +1516,10 @@ program waits in `next_request`, and only that time counts for what a client sen
 
 Past `largest_waiting` + 192 open connections the one that has been silent for longest makes room for a new one, and
 bodies still arriving hold at most 32 times `largest_body` together. A length a client declares reserves nothing: the
-room grows with what has arrived. An `Http.Client` closes on a header line over 64 KiB, and answers `null`.
+room grows with what has arrived.
+
+`Http.Client` and `WebSocket.Client` hold a server to the same limits: for an answer with a first line over 8 KiB, with over 32 KiB
+of headers or with over 200, `send` answers `null` and `connect` answers `false`.
 
 ## WebSocket
 

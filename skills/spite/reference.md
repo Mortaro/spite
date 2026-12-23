@@ -1520,7 +1520,7 @@ TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `liste
 (`read_line(): String?`, `write_line(text)`), text (`read_as_string(): String?`, `null` for bytes that are not UTF-8, waiting only for the rest of a character the network cut at the end; `write_string(text)`) or bytes as a
 `Buffer` (`read_as_buffer(): Buffer?`, a fresh buffer of what arrived, `write_buffer(buffer)`). Every read waits:
 there is no `_now` read. A peer that hung up is not an error: `closed` turns `true`, reads answer `null` and
-writes send nothing. On a connection a stranger opened, set `connection.idle_limit = Duration(5, 'seconds')` (`null`, the
+writes send nothing. `read_line()` ends the connection and answers `null` past 64 MiB without a line end. On a connection a stranger opened, set `connection.idle_limit = Duration(5, 'seconds')` (`null`, the
 default, waits for ever): a read then answers `null` and closes when nothing comes for that long or a line drips in, a write
 when nothing is taken. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
 never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows, 1.3

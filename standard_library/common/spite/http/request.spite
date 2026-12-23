@@ -140,6 +140,36 @@ func _read_header(line: String): Boolean {
     return true
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#http-limits
+func _read_answered_headers(connection: Tcp.Connection, answered: Dictionary<String, String>): Boolean {
+    var held = 0
+    var count = 0
+    while count <= _most_headers {
+        var left = _largest_head - held
+        var longest = left.maximum(1)
+        var line = connection._read_line_within(longest)
+        fallback line.class == String
+        if line.is_empty {
+            return true
+        }
+        var colon = line.index_of(":")
+        fallback colon.class == Integer and colon > 0
+        var name = line.slice(0, colon)
+        crash name.class == String
+        var line_length = line.length
+        var value = line.slice(colon + 1, line_length)
+        crash value.class == String
+        var lowered = name.lower_case
+        var trimmed = value.trimmed
+        var before = answered[lowered]
+        fallback before.class != String or before == trimmed or lowered != "content-length"
+        answered[lowered] = trimmed
+        held = held + line_length + 1
+        count = count + 1
+    }
+    return false
+}
+
 func _read_length(largest_body: Integer): Boolean {
     var encoding = header("transfer-encoding")
     fallback encoding.class != String

@@ -1,0 +1,93 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var server = Tcp.Server()
+var secret_server = Tls.Server()
+var sender = Sender()
+
+var _port = 47949
+var _secret_port = 47950
+var _longest_line = 67108864
+var _most_seconds = 60
+
+func ALineHasAnEnd() {
+    var asked = program.environment("SENDS")
+    if asked.class == String {
+        sender.send(asked)
+        return
+    }
+    crash server.listen_locally(_port)
+    a_line_without_an_end()
+    the_longest_line()
+    a_line_with_one_letter_more()
+    a_line_without_an_end_over_tls()
+    server.close()
+}
+
+func a_line_without_an_end() {
+    start("endless")
+    var connection = server.accept()
+    crash connection
+    var line = connection.read_line()
+    var is_null = line.class != String
+    console.print("a line without an end: null {is_null}, closed {connection.closed}")
+    show_what_the_sender_saw()
+}
+
+func the_longest_line() {
+    start("longest")
+    var connection = server.accept()
+    crash connection
+    var began = clock.elapsed()
+    var line = connection.read_line()
+    crash line.class == String
+    var taken = clock.elapsed() - began
+    var is_quick = taken < Duration(_most_seconds, 'seconds')
+    var after = connection.read_line()
+    crash after.class == String
+    console.print("64 MiB: whole {line.length == _longest_line}, quick {is_quick}, then {after}")
+}
+
+func a_line_with_one_letter_more() {
+    start("one more")
+    var connection = server.accept()
+    crash connection
+    var line = connection.read_line()
+    var is_null = line.class != String
+    console.print("one letter more: null {is_null}, closed {connection.closed}")
+}
+
+func a_line_without_an_end_over_tls() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    secret_server.certificate = certificate
+    crash secret_server.listen_locally(_secret_port)
+    var file = File(".spite/certificate.pem")
+    var text: String = certificate
+    crash file.write_string(text)
+    start("endless over tls")
+    var connection = secret_server.accept()
+    crash connection
+    var line = connection.read_line()
+    var is_null = line.class != String
+    console.print("a line without an end over TLS: null {is_null}, closed {connection.closed}")
+    show_what_the_sender_saw()
+    secret_server.close()
+}
+
+func start(sends: String) {
+    var path = program.executable_path()
+    crash path.class == String
+    var child = Process(path, [])
+    child.environment_variables["SENDS"] = sends
+    crash child.start()
+}
+
+func show_what_the_sender_saw() {
+    var connection = server.accept()
+    crash connection
+    var told = connection.read_line()
+    crash told.class == String
+    console.print("  {told}")
+}
