@@ -1,6 +1,9 @@
 var console = Console()
+var program = Program()
 
 var movers = List<Mover>()
+var darts = List<Dart>()
+var low_form = ""
 
 var _mover_count = 5
 var _step_count = 4
@@ -25,6 +28,10 @@ func ValuesLiveInsideTheirOnlyHolder() {
     change_one_and_its_copy()
     name_the_parts()
     drop_all_but_a_name()
+    throw_the_darts()
+    read_the_low_form()
+    show_where("Dart.place")
+    show_where("Dart.speed")
 }
 
 func move(mover: Mover) {
@@ -77,4 +84,39 @@ func drop_all_but_a_name() {
     movers.clear()
     var place = last.position
     console.print("left: {last.name} at {place.shown()}")
+}
+
+func throw_the_darts() {
+    var index = 0
+    while index < _mover_count {
+        var speed: Float = index
+        var dart = Dart(Point(speed, 1.0, -speed))
+        darts.append(dart)
+        index = index + 1
+    }
+    var step = 0
+    while step < _step_count {
+        darts.each_fly()
+        step = step + 1
+    }
+    console.print("darts reached {darts.sum_reached()}")
+}
+
+func show_where(attribute: String) {
+    var where = "inside"
+    if low_form.contains(".{attribute}\n") {
+        where = "a pointer"
+    }
+    console.print("{attribute}: {where}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = path.replace(".exe", ".low_ir.txt")
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    low_form = written
 }

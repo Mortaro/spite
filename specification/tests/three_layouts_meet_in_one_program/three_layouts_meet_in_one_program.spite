@@ -1,0 +1,128 @@
+var console = Console()
+var program = Program()
+
+var kept = List<Kit>()
+
+var _many = 200
+var _kinds = 8
+var _rounds = 8
+var _chosen = 3
+
+# ../../../compiler/documentation/optimizations.md#attributes-few-objects-set-are-kept-in-parts
+func ThreeLayoutsMeetInOneProgram() {
+    var bodies = List<Body>()
+    var sheets = List<Sheet>()
+    var kits = List<Kit>()
+    var number = 0
+    while number < _many {
+        var body = Body(1.0 * number)
+        bodies.append(body)
+        var sheet = made_sheet(number % _kinds)
+        sheets.append(sheet)
+        var kit = made_kit(number % _kinds)
+        kits.append(kit)
+        number = number + 1
+    }
+    var chosen = kits[_chosen]
+    crash chosen
+    kept.append(chosen)
+    var round = 0
+    while round < _rounds {
+        bodies.each_step()
+        kits.each_drift()
+        round = round + 1
+    }
+    chosen.barium = 40
+    chosen.place = Place(-7.0, 9.0)
+    tell_the_bodies(bodies)
+    tell_the_kits(kits)
+    console.print("sheets {sheets.sum_total()}")
+    var copied = chosen.copy()
+    var is_the_same = copied == chosen
+    copied.place = Place(5.0, 2.0)
+    copied.gold = 11
+    var is_still_the_same = copied == chosen
+    console.print("same {is_the_same}, then {is_still_the_same}")
+    console.print("chosen {chosen.place.x} {chosen.gold} {chosen.total()}, copied {copied.place.x} {copied.gold} {copied.total()}")
+    read_the_low_form()
+}
+
+func made_sheet(kind: Integer): Sheet {
+    if kind == 0 {
+        return <Sheet iron={1} copper={3} />
+    } else if kind == 1 {
+        return <Sheet zinc={2} silver={4} />
+    } else if kind == 2 {
+        return <Sheet gold={3} tin={5} />
+    } else if kind == 3 {
+        return <Sheet lead={4} nickel={6} />
+    } else if kind == 4 {
+        return <Sheet cobalt={5} sodium={7} />
+    } else if kind == 5 {
+        return <Sheet calcium={6} carbon={8} />
+    } else if kind == 6 {
+        return <Sheet boron={7} silicon={9} />
+    }
+    return Sheet()
+}
+
+func made_kit(kind: Integer): Kit {
+    if kind == 0 {
+        return <Kit iron={1} copper={3} />
+    } else if kind == 1 {
+        return <Kit zinc={2} silver={4} />
+    } else if kind == 2 {
+        return <Kit gold={3} tin={5} />
+    } else if kind == 3 {
+        return <Kit lead={4} nickel={6} />
+    } else if kind == 4 {
+        return <Kit cobalt={5} sodium={7} />
+    } else if kind == 5 {
+        return <Kit calcium={6} carbon={8} />
+    } else if kind == 6 {
+        return <Kit boron={7} silicon={9} />
+    }
+    return Kit()
+}
+
+func tell_the_bodies(bodies: List<Body>) {
+    var across = 0.0
+    var heat = 0
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        across = across + body.place.x
+        heat = heat + body.heat
+        index = index + 1
+    }
+    console.print("bodies {across}, heat {heat}")
+}
+
+func tell_the_kits(kits: List<Kit>) {
+    var across = 0.0
+    var down = 0.0
+    var index = 0
+    while index < kits.count {
+        var kit = kits[index]
+        across = across + kit.place.x
+        down = down + kit.place.y
+        index = index + 1
+    }
+    var last = kept.last
+    crash last
+    console.print("kits {across} {down}, total {kits.sum_total()}, kept {last.place.x} {last.barium}")
+}
+
+func read_the_low_form() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var in_columns = text.contains("Body.step$item")
+    var is_inside = not text.contains(".Body.place\n")
+    var in_parts = text.contains("_own_part_")
+    console.print("bodies in columns {in_columns}, their places inside {is_inside}, sheets in parts {in_parts}")
+}

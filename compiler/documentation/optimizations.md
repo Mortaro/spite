@@ -7454,8 +7454,8 @@ holder for one object, a class with objects or texts in it.
 
 A back reference refuses only the attribute that is one and the class it points at. It once refused the whole program,
 and the library has one in every program (`Function._declaration`, whose owner lists its wrappers), so nothing was
-laid inside anywhere while every answer stayed right. The spec `plain_numbers_are_laid_inside_their_holder` therefore
-reads from the low form where each value lies.
+laid inside anywhere while every answer stayed right. The specs `plain_numbers_are_laid_inside_their_holder` and
+`values_live_inside_their_only_holder` therefore read from the low form where each value lies.
 
 ### A room is only the numbers
 
@@ -7642,6 +7642,15 @@ The block of defaults belongs to all objects of the class, is never written and 
 A constant that isn't the default skips the second question. When threads can enter the program, two of them may write
 two numbers of one part at once: the block is put in place with one locked exchange, and the slower thread gives its
 block back and writes into the other's. The blocks are given back with the object, after its `drop()` ran.
+
+### Where the layouts meet, the order of the passes decides
+
+A list of one array per attribute, an object laid inside its holder and a class in parts can all fit one class. The
+order is fixed: [objects inside their holder](#an-object-only-its-holder-holds-lives-inside-it) first, then the lists,
+then the parts. The first two go together, since an object inside its holder is just more numbers of that holder, and a
+list keeps an array for each of them. Parts come last and take only a class that neither of the others touched: a
+pointer to a block would undo what they saved. `tests/three_layouts_meet_in_one_program` has a class of each kind, and
+`Kit`, which asks for all three.
 
 ## A sum over a loop is kept in lanes
 
