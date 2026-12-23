@@ -783,6 +783,13 @@ build that continues another asks this of every accessor, in a program that wrap
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
 
+### A note is told once a build
+
+A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
+a build that starts again) has printed its notes already, and the build after it finds them again. `Diagnostics.Notes`
+asks `Gathering.is_told_first` for each note and prints only those the build has not printed. `Gathering.start` and
+each quick reload begin with none told.
+
 ### A getter's written name
 
 A program writes `list.count` for the library's `get_count`, so a name matched on the written program, before the
