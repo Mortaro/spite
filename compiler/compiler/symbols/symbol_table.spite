@@ -53,6 +53,7 @@ var live_prepared = List<String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var singleton_files = SingletonFiles()
+var source_texts = SourceTexts()
 var merged_classes = MergedClasses()
 var declared_unions = Dictionary<String, String>()
 var repeated_declarations = List<Repetition>()
@@ -267,9 +268,8 @@ func text_of_the_class(path: String): String {
         return typed
     }
     fallback not map.is_implicit(path)
-    var file_path: Path? = path
-    crash file_path
-    var bytes = File(file_path).read_as_buffer()
+    var bytes = source_texts.bytes_of(path)
+    source_texts.let_go(path)
     var text: String? = null
     if bytes.class == Buffer {
         text = bytes.read_as_string()
@@ -370,7 +370,7 @@ func opens_with_singleton(class_file: Mapping.ClassFile): Boolean {
     if parsed {
         return singleton_files.opens_with_the_word(parsed)
     }
-    fallback singleton_files.writes_the_word(class_file.path)
+    fallback singleton_files.is_opened_by_the_word(class_file.path, source_texts)
     var tree = tree_to_ask_about(class_file)
     fallback tree
     return singleton_files.opens_with_the_word(tree)
@@ -383,9 +383,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     }
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
-    var file_path: Path? = class_file.path
-    crash file_path
-    var text = File(file_path).read_as_string()
+    var text = source_texts.text_of(class_file.path)
     fallback text.class == String
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
@@ -902,10 +900,7 @@ func follow_a_files_loads(class_file: Mapping.ClassFile) {
 func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
-    var file_path: Path? = class_file.path
-    crash file_path
-    var file = File(file_path)
-    var text = file.read_as_string()
+    var text = source_texts.text_of(class_file.path)
     fallback text.class == String and text.contains("load")
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
@@ -1566,10 +1561,7 @@ func scan_for_mentions(class_file: Mapping.ClassFile) {
     fallback not files[class_file.path] and not scanned_for_mentions.contains(class_file.path)
     scanned_for_mentions.append(class_file.path)
     fallback not map.is_implicit(class_file.path)
-    var file_path: Path? = class_file.path
-    crash file_path
-    var file = File(file_path)
-    var text = file.read_as_string()
+    var text = source_texts.text_of(class_file.path)
     fallback text.class == String
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
