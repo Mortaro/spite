@@ -1,4 +1,5 @@
 var library = Mapping.LibraryFile()
+var standard_library = Mapping.StandardLibrary()
 var values = [
     "Integer"
     "Long"
@@ -308,7 +309,7 @@ func watch_a_root(
         tell(reader, root, "")
         return
     }
-    fallback not values.contains(written)
+    fallback not is_a_value(written)
     var place = watching.count
     var seen = "_live_seen_{piece}_{place}"
     var item = item_of(written, "List<")
@@ -393,7 +394,7 @@ func follow_a_local(
         tell(reader, name, "")
         return
     }
-    fallback not values.contains(written)
+    fallback not is_a_value(written)
     var watched = class_tree_of(written, where)
     if not watched {
         tell(reader, name, written)
@@ -652,17 +653,31 @@ func bare(written: String): String {
     return sliced
 }
 
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func is_a_value(written: String): Boolean {
+    var parts = written.split(".")
+    var name = parts.last
+    crash name.class == String
+    var names_the_library = parts.count == 2 and parts.first == standard_library.implied_namespace
+    return (parts.count == 1 or names_the_library) and values.contains(name)
+}
+
 func item_of(written: String, opening: String): String {
-    fallback written.starts_with(opening) and written.ends_with(">")
+    fallback written.ends_with(">")
     var written_length = written.length
     var start = opening.length
+    if not written.starts_with(opening) {
+        var whole_opening = "{standard_library.implied_namespace}.{opening}"
+        fallback written.starts_with(whole_opening)
+        start = whole_opening.length
+    }
     var item = written.slice(start, written_length - 1)
     crash item.class == String
     return item
 }
 
 func class_file_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Mapping.ClassFile? {
-    fallback not written.contains("<") and not values.contains(written)
+    fallback not written.contains("<") and not is_a_value(written)
     return symbols.find(written, where.namespace)
 }
 
