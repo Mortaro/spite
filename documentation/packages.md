@@ -633,6 +633,9 @@ and line, as a mistake in the standard library always was; the package's own com
 where it is the root) fixes it with the usual `fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
 So compiling one program never changes a file another program loads, and a package is not shipped needing a fix.
 
+A copy made only to narrow (`var last = numbers.last`, then `crash last`) is left alone there when a call stands where
+the copy is used, the crash's own report too: a package that builds today goes on building.
+
 ```
 var heard = 1
 

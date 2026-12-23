@@ -76,7 +76,7 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
         var may_change = is_handed_what_holds_it(read, value) or writes.undoes(read, index)
         var is_a_call_there = is_shared and is_a_written_call(value)
         var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
-        if reaches and (may_change or is_a_call_there or lets_go or may_assign_one_of(value, attributes)) {
+        if is_a_call_there or (reaches and (may_change or lets_go or may_assign_one_of(value, attributes))) {
             return true
         }
         index = index + 1
@@ -121,7 +121,7 @@ func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead):
         var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
         var may_change = is_handed_what_holds_it(read, value) or lets_go or may_assign_one_of(value, attributes)
         var is_a_call_there = is_shared and is_a_written_call(value)
-        if reaches and (written or may_change or is_a_call_there) {
+        if is_a_call_there or (reaches and (written or may_change)) {
             return true
         }
         index = index + 1
