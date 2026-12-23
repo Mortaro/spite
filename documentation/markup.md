@@ -467,6 +467,9 @@ loop where nobody could tell the difference. There it runs once, after the loop.
 If a piece hears of the same change in two ways, for example through two names of one list, it still runs once. It never runs because of something that it did
 itself, such as placing its own tags in a tree that it reads.
 
+Two live blocks of one component never run inside each other. If placing the tags of one changes what the other reads, the other runs right after it, so the tags
+stay in the order you wrote them.
+
 ### A piece gives its value to the tag that stands
 
 Working out a brace may replace the very tag that it is for, when the call in it writes something that the parent's tags depend on. So the value is worked out

@@ -1389,22 +1389,31 @@ func run_apart(
     generated: AbstractSyntaxTree.Markup.GeneratedMembers,
     piece: String,
 ) {
+    keep_the_body_apart(reader, generated, piece)
     var function = function_named(reader, "_live_{piece}")
     fallback function and function.body
-    var text = "func _live_body_{piece}() \{\n    _live_stop_{piece}()\n}"
+    var started = statement_of(generated, "_live_start_{piece}()", function.line)
+    var stopped = statement_of(generated, "_live_stop_{piece}()", function.line)
+    function.body.statements.insert(0, started)
+    function.body.statements.append(stopped)
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func keep_the_body_apart(
+    reader: AbstractSyntaxTree.Shapes.SourceFile,
+    generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+    piece: String,
+) {
+    var function = function_named(reader, "_live_{piece}")
+    fallback function and function.body
+    var called = statement_of(generated, "_live_body_{piece}()", function.line)
+    var text = "func _live_body_{piece}() \{\n    _live_{piece}()\n}"
     var made = generated.parsed_declarations(text, function.line)
     crash made.first and made.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.first.body
     made.first.body.statements = function.body.statements
     generated.add_a_declaration(made.first)
     var running = List<Compiler.WrittenStatement>()
-    var calls = ["_live_start_{piece}()", "_live_body_{piece}()", "_live_stop_{piece}()"]
-    var index = 0
-    while index < calls.count {
-        var call = calls[index]
-        var statement = statement_of(generated, call, function.line)
-        running.append(statement)
-        index = index + 1
-    }
+    running.append(called)
     function.body.statements = running
 }
 
