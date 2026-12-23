@@ -1402,7 +1402,9 @@ what they call, so it runs in every build.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value or a `type` may be such a call when the program has one. The report of a failed `crash` in a function
+a function value may be such a call when the program has one, and a call through a `type` is one when a class that
+fills the type answers it with such a call (`console.print(count)` converts through `Printable`, which only `Integer`
+fills here, so a cycle through it stays certain). The report of a failed `crash` in a function
 it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
 call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 Functions whose certain calls lead back to
