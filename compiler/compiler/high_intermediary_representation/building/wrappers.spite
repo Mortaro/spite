@@ -898,7 +898,7 @@ func settle_the_calls(built: List<HighIntermediaryRepresentation.HighFunction>):
     fallback not state.context.calls_asked.is_empty
     var studied = built.copy()
     state.context.synthetic_functions.each(studied.append)
-    var built_count = studied.count
+    var built_count = studied.count + state.context.fills.count
     var asked_count = state.context.calls_asked.count
     var nothing_new = built_count == state.context.calls_settled_built and asked_count == state.context.calls_settled_asked
     fallback not nothing_new
@@ -907,6 +907,7 @@ func settle_the_calls(built: List<HighIntermediaryRepresentation.HighFunction>):
     var no_exclusions = List<String>()
     var facts = Facts(state.context.program, studied, no_exclusions)
     facts.follows_attributes = true
+    facts.stored_functions.follow_also(state.context.fills)
     var changed = false
     var index = 0
     while index < state.context.calls_asked.count {
@@ -1119,7 +1120,7 @@ func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>
     fallback not state.context.reach_asked.is_empty
     var studied = built.copy()
     state.context.synthetic_functions.each(studied.append)
-    var built_count = studied.count
+    var built_count = studied.count + state.context.fills.count
     var asked_count = state.context.reach_asked.count
     var nothing_new = built_count == state.context.reach_settled_built and asked_count == state.context.reach_settled_asked
     fallback not nothing_new
@@ -1128,6 +1129,7 @@ func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>
     var no_exclusions = List<String>()
     var facts = Facts(state.context.program, studied, no_exclusions)
     facts.follows_attributes = true
+    facts.stored_functions.follow_also(state.context.fills)
     var asked_keys = List<String>()
     var asked_index = 0
     while asked_index < state.context.reach_asked.count {
