@@ -2947,6 +2947,12 @@ func squares(count: Integer): List<Integer> {
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
 
+### A room that cannot double grows to what is asked
+
+Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
+large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
+growing instead of stopping at a doubling that does not fit (mortaro/spite#1324).
+
 ## An empty list holds no room of its own
 
 A list's items live in a `Buffer` the list holds (`var _buffer = Buffer(0)`), and a `Buffer` is 88 bytes: its header,

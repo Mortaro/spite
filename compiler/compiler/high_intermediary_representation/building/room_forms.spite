@@ -5,6 +5,7 @@ var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
+var _largest_room_to_double = 1073741823
 
 func RoomForms(starting_context: Context) {
     context = starting_context
@@ -180,10 +181,10 @@ func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Stateme
     var block = HighIntermediaryRepresentation.Statements.Block(0)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var held = HighIntermediaryRepresentation.Values.AttributeRead(own, capacity)
-    var two = HighIntermediaryRepresentation.Values.WholeNumber(integer, 2, false)
-    var doubled = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'multiply', held, two, null)
-    var grown_declared = HighIntermediaryRepresentation.Statements.Declare("grown", integer, doubled, 0, "")
+    var wanted_first = HighIntermediaryRepresentation.Values.LocalRead(integer, "wanted")
+    var grown_declared = HighIntermediaryRepresentation.Statements.Declare("grown", integer, wanted_first, 0, "")
     block.statements.append(grown_declared)
+    doubled_when_it_fits(block, owner, held)
     var wanted = HighIntermediaryRepresentation.Values.LocalRead(integer, "wanted")
     at_least(block, wanted)
     if is_a_list(owner) {
@@ -198,6 +199,31 @@ func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Stateme
     var kept = HighIntermediaryRepresentation.Statements.Assign.Attribute(own_again, capacity, grown, 0)
     block.statements.append(kept)
     return block
+}
+
+# ../../../documentation/optimizations.md#a-room-that-cannot-double-grows-to-what-is-asked
+func doubled_when_it_fits(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    owner: Model.ClassModel,
+    held: Compiler.Value,
+) {
+    var integer = context.scalar_type("Integer")
+    var boolean = context.boolean()
+    var largest = HighIntermediaryRepresentation.Values.WholeNumber(integer, _largest_room_to_double, false)
+    var fits = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', held, largest, null)
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var room_name = room_name_of(owner)
+    var capacity = owner.attribute_named(room_name)
+    crash capacity
+    var held_again = HighIntermediaryRepresentation.Values.AttributeRead(own, capacity)
+    var two = HighIntermediaryRepresentation.Values.WholeNumber(integer, 2, false)
+    var doubled = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'multiply', held_again, two, null)
+    var doubling = HighIntermediaryRepresentation.Statements.Block(0)
+    var grown = HighIntermediaryRepresentation.Statements.Assign("grown", doubled, 0)
+    doubling.statements.append(grown)
+    var testing = HighIntermediaryRepresentation.Statements.If(fits, doubling, null, 0, "")
+    block.statements.append(testing)
 }
 
 func at_least(block: HighIntermediaryRepresentation.Statements.Block, least: Compiler.Value) {
