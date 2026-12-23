@@ -931,7 +931,7 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
-    fallback text.class == String
+    fallback text.class == String and text.contains("load")
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
@@ -941,26 +941,6 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
         if token.kind == 'keyword_load' or token.kind == 'keyword_preload' {
             return true
         }
-        if token.kind == 'keyword_if' and opens_a_build_condition(tokens, index + 1) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/programs.md#compile-time-settings-build
-func opens_a_build_condition(tokens: List<AbstractSyntaxTree.Tokens.Token>, start: Integer): Boolean {
-    var index = start
-    while index < tokens.count {
-        var token = tokens[index]
-        if token.kind == 'keyword_true' or token.kind == 'keyword_false' {
-            return true
-        }
-        if token.kind == 'name' {
-            return token.text == "build"
-        }
-        fallback token.kind == 'not' or token.kind == 'open_parenthesis'
         index = index + 1
     }
     return false
