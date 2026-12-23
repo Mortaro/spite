@@ -4,11 +4,13 @@ var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
+var typed_copies = TypedCopies(context, values)
 var json_walks = JsonWalks()
 
 func DefaultConversions(starting_context: Context, starting_values: Values) {
     context = starting_context
     values = starting_values
+    typed_copies = TypedCopies(context, values)
 }
 
 # ../../../../documentation/json.md#write-and-read-bytes
@@ -49,7 +51,6 @@ func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model
     if exact {
         return exact
     }
-    var typed = TypedCopies(context, values)
     var found: Model.FunctionModel? = null
     var index = 0
     while index < target.declared_functions.count {
@@ -67,7 +68,7 @@ func declared_conversion_of(target: Model.ClassModel, source: Model.Type): Model
     var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
     var arguments = List<Compiler.Value>()
     arguments.append(from)
-    return typed.copy_for(found, arguments)
+    return typed_copies.copy_for(found, arguments)
 }
 
 func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel, given: Model.Type): Boolean {
@@ -75,9 +76,8 @@ func takes_what_it_meets(target: Model.ClassModel, function: Model.FunctionModel
     fallback function.declared and function.declared.is_a_conversion and function.answer
     fallback function.answer.name == target.key and function.parameters.count == 1
     var taken = function.parameters[0]
-    var typed = TypedCopies(context, values)
-    fallback typed.is_open(taken.parameter_type)
-    var copied = typed.copied_type(given, taken.parameter_type)
+    fallback typed_copies.is_open(taken.parameter_type)
+    var copied = typed_copies.copied_type(given, taken.parameter_type)
     if copied {
         return true
     }
@@ -90,14 +90,13 @@ func surely_converts(target: Model.ClassModel, source: Model.Type): Boolean {
     if target.conversion_from(given) {
         return true
     }
-    var typed = TypedCopies(context, values)
     var index = 0
     while index < target.declared_functions.count {
         var function = target.declared_functions[index]
         if takes_what_it_meets(target, function, given) {
             var taken = function.parameters[0]
             crash taken
-            if typed.promises(given, taken.parameter_type) {
+            if typed_copies.promises(given, taken.parameter_type) {
                 return true
             }
         }
