@@ -12,12 +12,12 @@ func Saved() {
     wait_for_the_server()
     save_and_say(1, "    return \"one \{shown}\"\n")
     save_and_say(2, "    return \"two \{shown}\"\n")
-    save_and_say(3, "    var lamp = Lamp()\n    var made: Greeter? = lamp\n    crash made\n    return \"three \{made.shown} \{shown}\"\n")
+    save_and_say(3, "    var lamp = Lamp()\n    var made: Greeter? = lamp\n    return \"three \{made.shown} \{shown}\"\n")
 }
 
 func save_and_say(count: Integer, body: String) {
     write_greeter(body)
-    var ending = _word_of(count)
+    var ending = word_of(count)
     var waited = 0
     var now = greeter.greeting()
     var fifty_milliseconds = Duration(50, 'milliseconds')
@@ -29,7 +29,7 @@ func save_and_say(count: Integer, body: String) {
     console.print("said {now}")
 }
 
-func _word_of(count: Integer): String {
+func word_of(count: Integer): String {
     if count == 1 {
         return "one"
     }
@@ -64,7 +64,7 @@ func write_greeter(body: String) {
     crash file_path
     var file = File(file_path)
     var conversion = "func Greeter(from: Lamp): Greeter? \{\n    var made = Greeter()\n    made.shown = from.color\n    return made\n}\n"
-    var text = "var shown = \"plain\"\n\nfunc greeting(): String \{\n{body}}\n\n{conversion}"
+    var text = "var shown = \"plain\"\n\n{conversion}\nfunc greeting(): String \{\n{body}}\n"
     var written = file.write_string(text)
     if not written {
         console.print("greeter.spite could not be written")
