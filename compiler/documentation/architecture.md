@@ -631,6 +631,13 @@ program sees a key: a name is looked up from the nearest class outwards and reac
 class answers `Spite.<Name>` as its dotted name (`DescribedNames.dotted_name_of`), and a check that reads a name as
 written asks `FolderMap.key_reached` for the key the name reaches. A class's nested classes are the ones its key holds (`FolderMap.nested_classes_of`), so `Spite.nested_classes` lists the reflection classes and a walk over it never reads the whole library.
 
+## A note is told once a build
+
+A note is printed when it is found, so what a pass built and put back (the late questions, a build that starts again)
+has printed its notes already, and the build after it finds them again. `Diagnostics.Notes` asks
+`Gathering.is_told_first` for each note and prints only those the build has not printed. `Gathering.start` and each
+quick reload begin with none told.
+
 ## The resolver and the reflection builder
 
 A class too large for one file keeps its fields in one state object, and each concern is a class beside it that takes
