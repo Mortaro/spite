@@ -295,6 +295,9 @@ func finished_binary(
     given_left: Compiler.Value,
     given_right: Compiler.Value,
 ): Compiler.Value {
+    if compares_who_listens(given_left) {
+        return values.boolean_constant(true)
+    }
     var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
     var uncalled_answer = uncalled.check_a_comparison(context, given_left, given_right)
     context.tell(uncalled_answer)
@@ -808,6 +811,18 @@ func compares_a_maybe(left: Compiler.Value, right: Compiler.Value): Boolean {
     fallback left_type.kind != 'shape' and right_type.kind != 'shape'
     fallback left_type.kind != 'nothing' and right_type.kind != 'nothing'
     return left_type.is_nullable or right_type.is_nullable
+}
+
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
+func compares_who_listens(left: Compiler.Value): Boolean {
+    fallback left.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var language_names = Model.LanguageNames()
+    var function = context.current_function
+    fallback function.name == language_names.equals_name and function.declaration
+    var written = Symbols.Written.Members()
+    fallback written.is_a_written_member(function.declaration)
+    var own_parts = OwnParts(context)
+    return own_parts.is_about_who_listens(context.current_class, left.attribute)
 }
 
 # ../../../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side
