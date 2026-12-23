@@ -119,6 +119,14 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/while_and_item_written_in_the_body, conformance/while_and_call_in_the_body,
   conformance/while_and_write_through_another_object.
 
+### A side that tests no class reads no narrowing
+
+Before a function is built, each comparison written in it is asked whether it tests a class the value can't have
+(`fixes/after_building/type_test`), and the right side of `and` and `or` is asked with what the left side settled. Only
+a class test reads what is settled, so a right side with none is asked without reading the left side first:
+`index >= 0 and index < count` opens no scope for it. An `or` whose left side is an `or` reads it all the same, so a
+long chain still reads each left side once, as below. The building itself reads every side as before.
+
 ### A chain of `or` reads each left side once
 
 - **Status**: built (batch bq1, mortaro/spite#850), for [Every side of an `and` narrows](#every-side-of-an-and-narrows).
