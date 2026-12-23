@@ -137,8 +137,7 @@ converts, with one line or two for each public attribute. For a class with a `na
 ```gdscript
 func Json(from: Player): Json {
     var members = Dictionary<String, Json>()
-    var name_json = Json()
-    name_json.value = from.attributes["name"].value
+    var name_json = json_holding(from.attributes["name"].value)
     members["name"] = name_json
     var score_json: Json = from.attributes["score"].value
     members["score"] = score_json
@@ -167,7 +166,7 @@ func Player(from: Json): Player? {
     var spite_made = Player()
     var score_spite_json = from._member_named(spite_names, spite_values, "score")
     if score_spite_json.class != Null {
-        var score_spite_read = score_spite_json.read_Integer_from_Json(score_spite_json)
+        var score_spite_read = score_spite_json.read_Integer(score_spite_json)
         fallback score_spite_read.class != Null
         spite_made.score = score_spite_read
     }
@@ -175,7 +174,7 @@ func Player(from: Json): Player? {
 }
 ```
 
-The assignment is an ordinary one, so the class's setter runs. `read_Integer_from_Json` is one more function that the compiler makes, one for each type: its body is
+The assignment is an ordinary one, so the class's setter runs. `read_Integer` is one more function that the compiler makes, one for each type: its body is
 `return from`, and its answer says which type the cast goes to, so no type has to be spelled out in a file that might know it under another name. The names begin with
 `spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
 

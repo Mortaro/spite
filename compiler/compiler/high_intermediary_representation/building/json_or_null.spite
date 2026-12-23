@@ -4,6 +4,7 @@ var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
+var made_conversions = MadeConversions()
 
 func JsonOrNull(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -29,51 +30,28 @@ func conversion_from(given: Model.Type): Model.FunctionModel {
     var model = context.program.class_named("Json")
     crash model
     var source_name = given.name.replace(".", "_")
-    var known = model.function_named("json_or_null_from_{source_name}")
+    var name = "json_or_null_of_{source_name}"
+    var known = model.function_named(name)
     if known {
         return known
     }
-    var json = model.type_of_an_instance()
+    var answered = model.type_of_an_instance()
     var decimals = HeldDecimals(context)
-    var answered = json
     if decimals.may_hold_one(given) {
-        answered = json.nullable()
+        answered = answered.nullable()
     }
-    var defaults = DefaultConversions(context, values)
-    var made = defaults.named_conversion_model(model, "json_or_null", answered, given)
-    build(made, json, answered, given)
+    var made = made_conversions.helper(model, name, answered, given)
+    var lines = List<String>()
+    lines.append("if from.class != Null \{")
+    if given.kind == 'object' and given.name == "String" {
+        lines.append("var made = Json()")
+        lines.append("made.value = from")
+        lines.append("return made")
+    } else {
+        lines.append("return from")
+    }
+    lines.append("}")
+    lines.append("return Json()")
+    made_conversions.write(made, model.file.path, lines)
     return made
-}
-
-# ../../../../documentation/json.md#a-class-converts-to-json
-func build(made: Model.FunctionModel, json: Model.Type, answered: Model.Type, given: Model.Type) {
-    var present = given.present()
-    var narrowing: HighIntermediaryRepresentation.Values.Conversion.Kind = 'present'
-    if values.is_held_in_a_box(present) {
-        narrowing = 'unbox'
-    }
-    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
-    var narrowed = HighIntermediaryRepresentation.Values.Conversion(present, narrowing, from, "")
-    var outer = context.pending
-    context.pending = List<Compiler.Statement>()
-    var fitting = Fitting(context, values)
-    var converted = fitting.fitted(narrowed, answered)
-    var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
-    context.pending.each(then_branch.statements.append)
-    var returned = HighIntermediaryRepresentation.Statements.Return(converted, 0)
-    then_branch.statements.append(returned)
-    var read = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
-    var tested = HighIntermediaryRepresentation.Values.PresenceTest(read)
-    var test = HighIntermediaryRepresentation.Statements.If(tested, then_branch, null, 0, "")
-    context.pending = List<Compiler.Statement>()
-    var collections = Collections(context, values)
-    var empty = collections.new_list(json)
-    var answered_null = HighIntermediaryRepresentation.Statements.Return(empty, 0)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    body.statements.append(test)
-    context.pending.each(body.statements.append)
-    context.pending = outer
-    body.statements.append(answered_null)
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
 }

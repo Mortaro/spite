@@ -15,7 +15,7 @@ func conversion_into(target: Model.ClassModel, json: Model.ClassModel): Model.Fu
     var walks = JsonWalks()
     var read_type = target.type_of_an_instance()
     var json_type = json.type_of_an_instance()
-    var made = made_conversions.begun(target, target.key, read_type.nullable(), json_type)
+    var made = made_conversions.begun(target, read_type.nullable(), json_type)
     lines = List<String>()
     if walks.reads_through_its_conversion(context, target) {
         read_what_it_takes(target, json)
@@ -85,12 +85,12 @@ func read_an_attribute(attribute: Model.AttributeModel, json: Model.ClassModel) 
 func reader_of(json: Model.ClassModel, wanted: Model.Type): Model.FunctionModel {
     var wanted_name = wanted.name.replace(".", "_")
     var name = "read_{wanted_name}"
-    var known = json.function_named("{name}_from_Json")
+    var known = json.function_named(name)
     if known {
         return known
     }
     var json_type = json.type_of_an_instance()
-    var made = made_conversions.begun(json, name, wanted.nullable(), json_type)
+    var made = made_conversions.helper(json, name, wanted.nullable(), json_type)
     var reading = List<String>()
     if wanted.kind == 'enumeration' {
         reading.append("var name: String? = from")
