@@ -4,20 +4,21 @@ var build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func ReplLineRunningCodeRestsOnBuildsWhole() {
-    type_lines_into("ring", "box.held = Link(box)\nbox.shown()\n", "in a ring the running code does not look for")
-    type_lines_into("value", "box.change = box.raised\nbox.total()\n", "a function that is now a function value may write Lines.Box.count")
+    var ring_log = type_lines_into("ring", "box.held = Link(box)\n")
+    var is_told = ring_log.contains("objects of Lines.Box may now hold each other in a ring")
+    console.print("because of the ring: {is_told}")
+    type_lines_into("value", "box.change = box.raised\nbox.total()\n")
 }
 
 # ../../../compiler/documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
-func type_lines_into(name: String, typed_lines: String, reason: String) {
+func type_lines_into(name: String, typed_lines: String): String {
     console.print(name)
     var outside = "{build.program}/{name}"
     var child = "{outside}/lines"
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("lines.txt", "{child}/lines.spite")
-    copy_a_text("box.txt", "{child}/box.spite")
-    copy_a_text("held.txt", "{child}/held.spite")
+    copy_a_text("{name}_lines.txt", "{child}/lines.spite")
+    copy_a_text("{name}_box.txt", "{child}/box.spite")
     copy_a_text("leaf.txt", "{child}/leaf.spite")
     copy_a_text("link.txt", "{child}/link.spite")
     var log_path = "{child}/.spite/build/lines.compile_server.log"
@@ -47,8 +48,10 @@ func type_lines_into(name: String, typed_lines: String, reason: String) {
     var lines = prompts_apart.split("\n")
     lines.each(print_a_line)
     var log = text_of(log_path)
-    var is_told = log.contains(reason)
-    console.print("built whole for it: {is_told}")
+    var log_lines = log.split("\n")
+    var whole_builds = log_lines.filter(is_a_whole_build)
+    console.print("whole builds: {whole_builds.count}")
+    return log
 }
 
 func text_of(path: String): String {
@@ -58,6 +61,10 @@ func text_of(path: String): String {
     var text = file.read_as_string()
     crash text.class == String
     return text
+}
+
+func is_a_whole_build(line: String): Boolean {
+    return line.starts_with("answered full in ") and line.contains("compiled by the server's own compiler")
 }
 
 func stop_the_compile_server(folder: String) {
