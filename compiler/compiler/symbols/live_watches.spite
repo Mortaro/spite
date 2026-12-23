@@ -91,7 +91,7 @@ func type_a_passed_list(
     fallback not item.is_empty
     var qualified = whole.qualified_type_of(item, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
-    var made = generated.parsed_expression("List<{qualified}>()", declaration.line)
+    var made = generated.parsed_expression("Spite.List<{qualified}>()", declaration.line)
     declaration.value = made
 }
 
@@ -272,7 +272,7 @@ func watch_a_piece(
         }
         var condition = asked.join(" or ")
         lines.append("")
-        lines.append("func _live_heard_{piece}(written: String) \{")
+        lines.append("func _live_heard_{piece}(written: Spite.String) \{")
         lines.append("    fallback {condition}")
         lines.append("    _live_{piece}()")
         lines.append("}")
@@ -316,7 +316,7 @@ func watch_a_root(
     var item = item_of(written, "List<")
     if not item.is_empty {
         var qualified = whole.qualified_type_of(item, where)
-        watch_a_collection(lines, watching, piece, root, place, "List<{qualified}>", "ListChange<{qualified}>")
+        watch_a_collection(lines, watching, piece, root, place, "Spite.List<{qualified}>", "Spite.ListChange<{qualified}>")
         return
     }
     var pair = item_of(written, "Dictionary<")
@@ -328,8 +328,8 @@ func watch_a_root(
             piece,
             root,
             place,
-            "Dictionary<{qualified}>",
-            "DictionaryChange<{qualified}>",
+            "Spite.Dictionary<{qualified}>",
+            "Spite.DictionaryChange<{qualified}>",
         )
         return
     }
@@ -407,7 +407,7 @@ func follow_a_local(
     names.each(heard.append)
     var qualified = whole.qualified_type_of(written, where)
     var followed = "_live_followed_{piece}_{name}"
-    lines.append("var {followed} = List<{qualified}>()")
+    lines.append("var {followed} = Spite.List<{qualified}>()")
     lines.append("")
     lines.append("func _live_follow_{piece}_{name}(watched: {qualified}?) \{")
     lines.append("    fallback watched.class == {qualified}")
@@ -799,17 +799,17 @@ func prepare(watched: AbstractSyntaxTree.Shapes.SourceFile, names: List<String>)
         symbols.live_prepared.append(watched.path)
         var forward = watched.path.replace("\\", "/")
         symbols.markup_paths.append(forward)
-        lines.append("var _jsx_writes = Observer<String>()")
+        lines.append("var _jsx_writes = Spite.Observer<Spite.String>()")
         lines.append("")
-        lines.append("func jsx_watch_writes(heard: Spite.Function<String, Nothing>) \{")
+        lines.append("func jsx_watch_writes(heard: Spite.Function<Spite.String, Nothing>) \{")
         lines.append("    _jsx_writes.subscribe(heard)")
         lines.append("}")
         lines.append("")
-        lines.append("func jsx_unwatch_writes(heard: Spite.Function<String, Nothing>) \{")
+        lines.append("func jsx_unwatch_writes(heard: Spite.Function<Spite.String, Nothing>) \{")
         lines.append("    _jsx_writes.unsubscribe(heard)")
         lines.append("}")
         lines.append("")
-        lines.append("func _jsx_tell(written: String) \{")
+        lines.append("func _jsx_tell(written: Spite.String) \{")
         lines.append("    _jsx_writes.notify(written)")
         lines.append("}")
     }

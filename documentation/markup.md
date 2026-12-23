@@ -366,7 +366,8 @@ call. So `[Vector3(1.5, 2.0, 3.0)]` in a live loop, a class of your own with a c
 `if` all work without the `<Float>`.
 
 A class of yours may have the name of a library class. `var value = 0.0` in your `uniform/float.spite` is still a number, so
-`<Uniform.Float value={size} />` takes one each time `size` is written.
+`<Uniform.Float value={size} />` takes one each time `size` is written. The same holds for your component beside a `list.spite`,
+an `integer.spite` or an `observer.spite` of yours: the code made for its braces and tags always means the library's.
 
 Where an argument does not say its type by itself (`Vector3(width, 2.0, 3.0)`), a value given to a prop takes the class of
 the value, and an object or list a brace reads through is not followed, which the compiler notes. A local kept for the
