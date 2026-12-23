@@ -507,19 +507,17 @@ func check_a_value_function(function: Model.FunctionModel) {
     )
 }
 
+# ../../../documentation/proofs.md#a-text-is-written-only-while-nothing-else-holds-it
 func writes_a_text(function: Model.FunctionModel): Boolean {
     var key = function.key()
     var slots = slots_of(mutated, key)
-    var owner = function.owner
-    if slots.contains("this") and (owner == "String" or owner == "Buffer") {
+    if slots.contains("this") and function.owner == "String" {
         return true
     }
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
-        var kind = parameter.parameter_type
-        var holds_a_text = kind.name == "String" or kind.name == "Buffer"
-        if slots.contains(parameter.name) and holds_a_text {
+        if slots.contains(parameter.name) and parameter.parameter_type.name == "String" {
             return true
         }
         index = index + 1

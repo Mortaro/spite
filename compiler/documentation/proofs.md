@@ -2163,7 +2163,8 @@ every build.
   join here. What a function does with its `this` and its parameters (keeps them, writes them) is summarised per function and
   followed through every call until nothing changes. A text's `Buffer` is never kept: it is only read where it is,
   handed to a call that keeps nothing of it, or named by a local that does the same. A function that writes a text
-  it is handed is never taken as a value or called through a shape. When anything breaks the rule the whole program
+  it is handed is never taken as a value or called through a shape; one that writes a `Buffer` may be, since a text's
+  `Buffer` never gets there. When anything breaks the rule the whole program
   keeps every text as today.
 - **Buys**: [a text literal made once in the program's data](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)
   and [a text split only to search it](optimizations.md#a-text-split-only-to-search-it-is-scanned-in-place): a text
@@ -2171,7 +2172,8 @@ every build.
 - **Falls back**: every literal is made on each evaluation and every split is made, as before. A literal that starts
   a local the function writes into is made on each evaluation in a program where the rule holds.
 - **Lives in**: `high_optimization_passes/constant_texts/written_texts.spite`, embedded.
-- **Checked by**: tests/constant_texts (counts with `--debug-memory`, and literals appended to and kept). Since
+- **Checked by**: tests/constant_texts (counts with `--debug-memory`, and literals appended to and kept),
+  tests/a_function_value_may_write_a_buffer (the report names no literal). Since
   D4090 no public function of `String` writes into a text, so only the library and a program reopening `String`
   write one in place; text a program builds (`text = "{text}!"`) is [appended in place](optimizations.md#text-appended-to-itself-grows-in-place).
 
