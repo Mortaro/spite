@@ -3212,9 +3212,11 @@ its first bytes at the first append, the room it would have carried.
   one inside it, and an attribute's default `Buffer` that every constructor of its class appends to on its own lines.
   Such a making carries its room whatever it asks for.
 - **A list's own `Buffer`.** A list that grows out of [the shared empty room](#an-empty-list-holds-no-room-of-its-own)
-  makes its `Buffer` with the room only when its first growth fits it (`_resize_the_shared_room` is given the bytes
-  `_reserve` is about to want); a list whose first growth is larger, and every dictionary's table, takes no room it
-  would leave behind.
+  makes its `Buffer` with the room when the four items of its smallest first growth fit it, so for items of up to 8
+  bytes, and without it for larger ones, whose first growth never fits. The size of an item is known while compiling, so
+  `_reserve` holds one way to make the `Buffer`, small enough to be copied into a function: there the list and its `Buffer`
+  [live in the frame](#a-buffer-that-never-leaves-its-function-lives-in-the-frame), and no test for the room runs. A
+  dictionary's table takes no room it would leave behind.
 - **The mark.** A `Buffer` made without its room has a flag byte set (`Layout.roomless_flag_offset`): beside the marks
   of a text's `Buffer` and of an orphan in the spare bytes of the count's slot, or, when classes take a two-byte word,
   in the first byte a packed `Buffer` leaves free (after its `Boolean`, in the padding of its 32 bytes). Only `_resize_room` reads it, on the way where the storage is still

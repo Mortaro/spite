@@ -23,6 +23,7 @@ var _rescue_room = 288
 var _state_allocations = 1104
 var _state_frees = 1112
 var _state_bytes = 1120
+var _first_items_of_a_list = 4
 
 func Intrinsics(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -1360,25 +1361,23 @@ func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): L
     var test = LowIntermediaryRepresentation.Instructions.Branch(same, making, after)
     lowering.emit(test)
     lowering.switch_to(making)
-    var wanted = argument(call, 0)
-    var one = lowering.constant(1)
-    var with_an_end = lowering.address_plus(wanted, one)
-    var room = lowering.constant(lowering.state.layout.inline_room)
-    var fits = compared_registers('less_or_equal', with_an_end, room)
-    var carrying = lowering.new_block()
-    var apart = lowering.new_block()
-    var fit_test = LowIntermediaryRepresentation.Instructions.Branch(fits, carrying, apart)
-    lowering.emit(fit_test)
-    lowering.switch_to(carrying)
-    var fresh = values.make_object("Buffer")
+    var fresh = first_buffer_of(call)
     store_the_own_room(list.value, offset, fresh, owner.key)
-    lowering.jump_to(after)
-    lowering.switch_to(apart)
-    var roomless = values.buffer_without_room("Buffer._attribute_defaults")
-    store_the_own_room(list.value, offset, roomless, owner.key)
     lowering.jump_to(after)
     lowering.switch_to(after)
     return lowering.single(-1)
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func first_buffer_of(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    var values = Values(lowering.state)
+    var element = element_type_of(call)
+    var size = slot_size_of(call.function.owner, element)
+    var first_bytes = size * _first_items_of_a_list
+    if first_bytes < lowering.state.layout.inline_room {
+        return values.make_object("Buffer")
+    }
+    return values.buffer_without_room("Buffer._attribute_defaults")
 }
 
 func store_the_own_room(list: Integer, offset: Integer, buffer: Integer, list_key: String) {

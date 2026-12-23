@@ -267,8 +267,7 @@ func list_room(block: HighIntermediaryRepresentation.Statements.Block, listing: 
     var room = listing.attribute_named(library_members.buffer)
     crash room
     var room_model = context.class_of(room.attribute_type)
-    var first_wanted = grown_bytes(listing)
-    own_room_first(block, listing, room_model, first_wanted)
+    own_room_first(block, listing, room_model)
     var reserving = reserve_of(room_model)
     var bytes = grown_bytes(listing)
     var wanted = List<Compiler.Value>()
@@ -297,22 +296,15 @@ func own_room_first(
     block: HighIntermediaryRepresentation.Statements.Block,
     listing: Model.ClassModel,
     room_model: Model.ClassModel,
-    wanted_bytes: Compiler.Value,
 ) {
     var own_type = listing.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var forms = HeldOnceForms(context)
     var nothing = context.scalar_type("Nothing")
     var taking = forms.intrinsic(listing, "_resize_the_shared_room", nothing)
-    if taking.parameters.is_empty {
-        var integer = context.scalar_type("Integer")
-        var wanted_parameter = Model.ParameterModel("wanted", integer, false)
-        taking.parameters.append(wanted_parameter)
-    }
     context.need_defaults(room_model.key)
-    var wanted = List<Compiler.Value>()
-    wanted.append(wanted_bytes)
-    var taken = HighIntermediaryRepresentation.Values.Call(taking, own, wanted, "", "")
+    var no_arguments = List<Compiler.Value>()
+    var taken = HighIntermediaryRepresentation.Values.Call(taking, own, no_arguments, "", "")
     var taking_room = HighIntermediaryRepresentation.Statements.Evaluate(taken, 0)
     block.statements.append(taking_room)
 }
