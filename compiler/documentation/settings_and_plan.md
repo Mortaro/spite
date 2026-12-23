@@ -111,7 +111,10 @@ reaches it. `build_plan/asked_checks.spite` holds the words there are:
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares. A word that isn't a check is an error that names the checks there are, so a typing
-mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
+mistake never looks like a clean check. Only a plan that a compile goes by asks for the variable
+(`BuildPlan.ask_for_the_checks`): many objects hold a plan by default that their constructor replaces, and such a default is
+[left out](optimizations.md#defaults-the-constructor-replaces-are-never-made) only while making it asks the system nothing.
+A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the
 compile fails.
 
