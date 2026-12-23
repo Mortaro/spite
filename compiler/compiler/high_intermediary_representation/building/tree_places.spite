@@ -10,11 +10,24 @@ func TreePlaces(starting_context: Context, starting_values: Values) {
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func read_in_a_tree(target: Compiler.Value, name: String): Compiler.Value? {
+    if name == tree_names.children_place {
+        return children_place_of(target)
+    }
     fallback name == tree_names.place or name == tree_names.variable
     if name == tree_names.place {
         return place_of(target)
     }
     return node_of(target)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func children_place_of(target: Compiler.Value): Compiler.Value? {
+    fallback target.value_type.kind == 'object'
+    var owner = context.class_of(target.value_type)
+    fallback not owner.attribute_named(tree_names.children_place)
+    var place_type = Model.Type('object', tree_names.place_class)
+    var no_place = place_type.nullable()
+    return HighIntermediaryRepresentation.Values.NullConstant(no_place)
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
@@ -217,7 +230,7 @@ func above_given_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
         return given
     }
     fallback given.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback given.name == tree_names.place
+    fallback given.name == tree_names.place or given.name == tree_names.children_place
     return given
 }
 
@@ -241,9 +254,8 @@ func made_under(making: Compiler.Value, above: Compiler.Expression, is_the_compi
         skips_the_defaults,
     )
     bare.is_written_by_the_compiler = is_the_compilers
-    var given = values.value_of(above, null)
-    var arguments = List<Compiler.Value>()
-    arguments.append(given)
+    var passing_arguments = Arguments(context, values)
+    var arguments = passing_arguments.fitted_arguments(function, [above])
     return HighIntermediaryRepresentation.Values.Call(function, bare, arguments, "", "")
 }
 
@@ -323,7 +335,11 @@ func default_of_the_place(owner: Model.ClassModel, line: Integer): Compiler.Stat
 func note_a_placement(call: Compiler.Value) {
     fallback call.class == HighIntermediaryRepresentation.Values.Call
     var name = call.function.name
-    fallback name == "append_child" or name == "insert_child"
+    if name == "add_child" and call.function.owner == tree_names.gathering_class {
+        judge_a_placement(call)
+        return
+    }
+    fallback name == "append_child" or name == "insert_child" or name == "place_child"
     if call.function.owner == tree_names.place_class {
         judge_a_placement(call)
         return

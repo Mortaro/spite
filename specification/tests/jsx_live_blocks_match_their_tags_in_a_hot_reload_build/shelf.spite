@@ -7,7 +7,7 @@ var names = List<String>()
 var crates = List<Crate>()
 var shown = false
 var kind: Kind = 'box'
-var children = List<Panel>()
+var tree_node: TreeNode<Panel.Holder>
 
 func Shelf() {
     <Panel title="top"/>
@@ -38,10 +38,11 @@ func Shelf() {
 }
 
 func describe(): String {
+    var placed = tree_node.find_direct_children(Panel)
     var parts = List<String>()
     var index = 0
-    while index < children.count {
-        var child = children[index]
+    while index < placed.count {
+        var child = placed[index]
         var shown_child = child.describe()
         parts.append(shown_child)
         index = index + 1
@@ -50,9 +51,10 @@ func describe(): String {
 }
 
 func row(at: Integer): Panel? {
-    var rows = children[1]
+    var placed = tree_node.find_direct_children(Panel)
+    var rows = placed[1]
     if shown {
-        rows = children[2]
+        rows = placed[2]
     }
     fallback rows
     return rows.children[at]

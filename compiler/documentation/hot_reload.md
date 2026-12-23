@@ -400,14 +400,9 @@ pieces as before. The reload's new or removed `_live_*` attributes move the obje
 ([A reload moves objects to new attributes](#a-reload-moves-objects-to-new-attributes)), and the validator lets a class
 holding `_live_reassemble` take them (D3749).
 
-A wrapper's brace runs the writer's `_children_of_<tag>` maker again whenever a reload hands the children again or
-runs the wrapper's pieces, so in a build that swaps code each tag the maker makes takes back its object
-(mortaro/spite#751, D3941): a tag at the top of the passed children calls `_passed_again_<name>(placed_under)`, which
-answers the object it made last time for the same place (`_passed_unders_<name>`) while that object is out of the tree
-(the brace took its set out just before), and a tag inside another calls `_passed_again_<name>(<holder>)`, which
-answers the object it made inside the holder taken back; otherwise it makes one. `_live_reassemble()` first takes out
-the children each region placed in an owner a tag takes back, last region first, so a wrapper assembled again holds
-its passed children once.
+The children a tag passes are made by the constructor that writes them, like every other tag, so each takes back its
+object the same way and the list handed to the wrapper holds the same objects again. The wrapper's own reload runs its
+brace again over the `children` it still holds.
 
 In a build that swaps code, every public attribute a brace could read gets its generated setter (`set_<name>`), even
 when no brace reads it now; a plain build writes one only for an attribute a brace reads. So a body edit that stops

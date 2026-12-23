@@ -49,7 +49,7 @@ A pass or proof never tests the mode itself.
 | `checks_the_loaded_files` | `proofs/reload_changed_classes` | a session without `--hot-reload` |
 | `needs_the_fault_frames`, `reports_through_the_rescue` | `high_intermediary_representation` (the builder) and `high_intermediary_representation/building` (reports) | swaps code |
 | `has_a_running_program` | `proof_list.spite`, `high_pass_list.spite`: the two reload proofs are listed only then, and take the running program's host as given | a reload with `reload_at` (the compile server's first build has none, D4872) |
-| `live_settings()`: `names_tags_by_place`, `keeps_every_brace_live`, `keeps_every_setter`, `dispatches_the_writes`, `assembles_again`, `passes_tags_again`, `listens_to_reloads` | `abstract_syntax_tree/markup` (through `symbols` (desugaring)), the desugared cache key | `--hot-reload` or `--repl` ([architecture.md](../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-plan)) |
+| `live_settings()`: `names_tags_by_place`, `keeps_every_brace_live`, `keeps_every_setter`, `dispatches_the_writes`, `assembles_again`, `listens_to_reloads` | `abstract_syntax_tree/markup` (through `symbols` (desugaring)), the desugared cache key | `--hot-reload` or `--repl` ([architecture.md](../../documentation/architecture.md#markup-is-given-its-live-hooks-by-the-plan)) |
 
 ## The implementations each stage is given
 

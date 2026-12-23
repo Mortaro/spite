@@ -1,0 +1,101 @@
+var standing = 0
+var second_line = 0
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func second_line_in(file: AbstractSyntaxTree.Shapes.SourceFile): Integer {
+    standing = 0
+    second_line = 0
+    file.declarations.each(count_a_declaration)
+    return second_line
+}
+
+func count_a_declaration(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    standing = 0
+    count_a_block(declaration.body)
+}
+
+func count_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    if block.is_a_brace {
+        var only = block.statements[0]
+        crash only
+        crash only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+        count_a_value(only.value, block.line)
+        return
+    }
+    block.statements.each(count_a_statement)
+}
+
+func count_a_statement(statement: Compiler.WrittenStatement) {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: count_an_element(statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: count_an_element(statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: count_an_element(statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: count_the_branches(statement)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: count_a_loop(statement)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: count_the_cases(statement)
+        AbstractSyntaxTree.Shapes.Statements.Block: count_a_block(statement)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
+    }
+}
+
+func count_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    var before = standing
+    count_a_block(statement.then_branch)
+    var after_the_first = standing
+    standing = before
+    count_a_block(statement.else_branch)
+    if after_the_first > standing {
+        standing = after_the_first
+    }
+}
+
+func count_the_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
+    var before = standing
+    var most = standing
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        standing = before
+        count_a_block(switch_case.body)
+        if standing > most {
+            most = standing
+        }
+        index = index + 1
+    }
+    standing = most
+}
+
+func count_a_loop(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
+    var before = standing
+    count_a_block(statement.body)
+    if standing > before {
+        count_a_block(statement.body)
+    }
+}
+
+func count_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    element.children.each(count_a_child)
+}
+
+func count_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    count_an_element(child.element)
+    if child.kind == 'expression' {
+        count_a_value(child.expression, child.line)
+    }
+    fallback child.statement
+    count_a_statement(child.statement)
+}
+
+func count_a_value(value: Compiler.Expression?, line: Integer) {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and value.name == "children"
+    standing = standing + 1
+    if standing == 2 and second_line == 0 {
+        second_line = line
+    }
+}

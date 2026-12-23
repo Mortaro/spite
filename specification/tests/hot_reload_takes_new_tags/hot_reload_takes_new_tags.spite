@@ -8,7 +8,7 @@ var shelf = Shelf()
 var _most_waits = 600
 
 func HotReloadTakesNewTags() {
-    var rows = shelf.children[1]
+    var rows = shelf.tree_node.find_direct_children(Panel)[1]
     crash rows
     rows.clicks = 3
     var one = rows.children[0]
@@ -63,13 +63,13 @@ func HotReloadTakesNewTags() {
 func show(rows: Panel) {
     var described = shelf.describe()
     console.print(described)
-    var now = shelf.children[1]
+    var now = shelf.tree_node.find_direct_children(Panel)[1]
     crash now
     console.print("the same rows:", now === rows)
 }
 
 func holder_of(panel: Panel): Panel.Holder? {
-    return panel.parent
+    return panel.tree_node.parent
 }
 
 func wait_for(generation: Integer) {
@@ -84,7 +84,7 @@ func wait_for(generation: Integer) {
 func write_the_shelf(tags: List<String>) {
     var lines = [
         "var shown = true"
-        "var children = List<Panel>()"
+        "var tree_node: TreeNode<Panel.Holder>"
         ""
         "func Shelf() \{"
     ]
@@ -93,10 +93,11 @@ func write_the_shelf(tags: List<String>) {
         "}"
         ""
         "func describe(): String \{"
+        "    var placed = tree_node.find_direct_children(Panel)"
         "    var parts = List<String>()"
         "    var index = 0"
-        "    while index < children.count \{"
-        "        var child = children[index]"
+        "    while index < placed.count \{"
+        "        var child = placed[index]"
         "        var shown_child = child.describe()"
         "        parts.append(shown_child)"
         "        index = index + 1"

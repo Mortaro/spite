@@ -736,7 +736,7 @@ object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the o
   since they are never the same object: `'===' asks whether two names hold the very same object, and a 'Crate' is
   never the same object as a 'Box'`;
 - on a value typed by a `type` beside a class that has the `type`'s members (a class without them is never the
-  same object: `lamp.tree_node.parent === holder.node`, a `Spite.Tree.Placed` beside a `TreeNode`, is the error above), on a
+  same object: `lamp.tree_node.parent === holder.tree_node`, an object of the tree beside a `TreeNode`, is the error above), on a
   function value (the same function on the very same instance), and on a value of a union whose every member is a
   class, beside any value it may hold: `part === wanted` with a `Part` from a `List<Part>`, `held === apple` with a `Fruit`, with no
   `if part.class == Label` first;

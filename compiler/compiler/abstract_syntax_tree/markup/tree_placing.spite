@@ -1,4 +1,5 @@
 var tree_names = TreeNames()
+var braces = List<Compiler.Expression>()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
@@ -63,7 +64,7 @@ func add_the_place() {
     lines.append("    }")
     lines.append("}")
     lines.append("")
-    lines.append("func {tree_names.placing_under}({tree_names.above}: {tree_names.place_class}) \{")
+    lines.append("func {tree_names.placing_under}({tree_names.above}: {tree_names.place_class}?) \{")
     lines.append("    {tree_names.place} = {tree_names.place_class}(this, {tree_names.above})")
     lines.append("}")
     var text = lines.join("\n")
@@ -141,7 +142,7 @@ func add_a_place_to(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDecl
     made.first.members.each(declaration.members.append)
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func tags_holding_children(): List<String> {
     var tags = List<String>()
     var index = 0
@@ -195,7 +196,7 @@ func note_the_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatem
     }
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?, tags: List<String>) {
     fallback element
     var holds_children = false
@@ -216,10 +217,9 @@ func note_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?, tags: L
     }
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func children_braces(): List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression> {
     var found = List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression>()
-    fallback not declares_children
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
@@ -231,14 +231,57 @@ func children_braces(): List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExp
     return found
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func places_children(): Boolean {
-    var braces = children_braces()
-    return not braces.is_empty
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func children_attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == "children" {
+            return declaration
+        }
+        index = index + 1
+    }
+    return null
 }
 
-func get_declares_children(): Boolean {
-    return declares("children")
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func names_the_children(value: Compiler.Expression?): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and value.name == "children"
+    var attribute = children_attribute()
+    fallback attribute
+    return true
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func questions_about_braces(): List<String> {
+    braces = List<Compiler.Expression>()
+    var questions = List<String>()
+    var types = VisibleTypes()
+    types.learn_the_file(file)
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            types.learn_the_function(declaration)
+            braces = List<Compiler.Expression>()
+            var found = List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression>()
+            gather_in_a_block(declaration.body, found)
+            add_the_questions(types, questions)
+        }
+        index = index + 1
+    }
+    return questions
+}
+
+func add_the_questions(types: VisibleTypes, questions: List<String>) {
+    var index = 0
+    while index < braces.count {
+        var question = types.question_about(braces[index])
+        if not question.is_empty and not questions.contains(question) {
+            questions.append(question)
+        }
+        index = index + 1
+    }
 }
 
 func declares(wanted: String): Boolean {
@@ -346,6 +389,7 @@ func gather_a_name(
     found: List<AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression>,
 ) {
     fallback value
+    braces.append(value)
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and value.name == "children"
     found.append(value)
 }

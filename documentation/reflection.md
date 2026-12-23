@@ -680,7 +680,7 @@ inside `Tag`'s own functions, and outside it is refused with the same words, `fu
 
 ### The compiler's own attributes are not listed
 
-The state the compiler writes into a class for its tags (`_live_count_0`, `_live_site_box_3`, the `_live_reload` and
+The state the compiler writes into a class for its tags (`_live_run_0`, `_live_site_box_3`, the `_live_reload` and
 `_live_shape` of a build that swaps code) is not an attribute the program declared, so neither `.attributes` nor a walk
 over them lists it, in any build: a walk over a component's attributes sees what its file writes, whatever the build
 adds for its tags. A build that swaps code keeps a handle for each tag of an assembly, and a framework that walks the
@@ -688,7 +688,7 @@ attributes of every component made a function per tag per walk for it: a game wi
 finished its first hot-reload build (mortaro/spite#857).
 
 The same holds for functions: the ones the compiler writes for its tags, copies and checks (`_live_0`,
-`_children_of_box`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
+`_live_in_0`, `_made_anew`) are not in `.functions`; a private function the class's file writes is.
 
 ### `Spite.Class`
 

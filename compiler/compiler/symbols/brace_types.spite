@@ -1,0 +1,191 @@
+var found_type = ""
+var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
+var symbols: SymbolTable
+var whole: WholeTypes
+
+# ../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func BraceTypes(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+    whole = WholeTypes(symbols)
+}
+
+# ../../../documentation/markup.md#the-children-a-tag-is-passed
+func item_taken_by(tag: String, namespace: String): String {
+    var tree = tree_of(tag, namespace)
+    if not tree {
+        return "!other"
+    }
+    var written = type_taken_by(tree)
+    if written.is_empty {
+        return "!none"
+    }
+    var item = item_of_a_list(written)
+    if item.is_empty {
+        return "!other"
+    }
+    if not reads_its_children(tree) {
+        return "!unplaced"
+    }
+    return whole.qualified_type_of(item, tree)
+}
+
+func type_taken_by(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var setter = function_named(tree, "set_children")
+    if setter and setter.parameters.first and setter.parameters.first.declared_type {
+        var printer = Printers.Spite.TypePrinter(setter.parameters.first.declared_type)
+        return printer.text()
+    }
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var attribute = placing.children_attribute()
+    fallback attribute
+    return whole.type_of_an_attribute(attribute, tree)
+}
+
+# ../../../documentation/markup.md#the-children-a-tag-is-passed
+func reads_its_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    if function_named(tree, "set_children") {
+        return true
+    }
+    var walk = AbstractSyntaxTree.Walk(tree)
+    return walk.names("children")
+}
+
+# ../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func list_type_of(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    found_type = ""
+    found_in = tree
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(tree)
+    var value = generated.parsed_expression(question, 1)
+    follow(value)
+    var item = item_of_a_list(found_type)
+    fallback not item.is_empty and found_in
+    return whole.qualified_type_of(found_type, found_in)
+}
+
+func follow(value: Compiler.Expression?) {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        follow_a_name(value.name)
+        return
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        follow(value.target)
+        enter_the_class()
+        follow_a_name(value.name)
+        return
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        follow(value.target)
+        found_type = item_of_a_list(found_type)
+        return
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        follow_a_call(value)
+        return
+    }
+    found_type = ""
+}
+
+func follow_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback call.callee and found_in
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(found_in)
+    var made = generated.made_type_of(call)
+    if not made.is_empty {
+        found_type = made
+        return
+    }
+    var name = ""
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        name = call.callee.name
+    }
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        follow(call.callee.target)
+        enter_the_class()
+        name = call.callee.name
+    }
+    found_type = answer_of(name)
+}
+
+func enter_the_class() {
+    var written = without_the_mark(found_type)
+    var where = found_in
+    found_type = ""
+    found_in = null
+    fallback where and not written.is_empty and not written.contains("<")
+    found_in = tree_of(written, where.namespace)
+}
+
+func follow_a_name(name: String) {
+    found_type = ""
+    fallback found_in
+    var index = 0
+    while index < found_in.declarations.count {
+        var declaration = found_in.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
+            found_type = whole.type_of_an_attribute(declaration, found_in)
+            return
+        }
+        index = index + 1
+    }
+    found_type = answer_of("get_{name}")
+}
+
+func answer_of(name: String): String {
+    fallback found_in
+    var function = function_named(found_in, name)
+    fallback function and function.result
+    var printer = Printers.Spite.TypePrinter(function.result)
+    return printer.text()
+}
+
+func function_named(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
+            return declaration
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func without_the_mark(written: String): String {
+    if not written.ends_with("?") {
+        return written
+    }
+    var last = written.length - 1
+    var text = written.slice(0, last)
+    crash text.class == String
+    return text
+}
+
+func item_of_a_list(written: String): String {
+    var text = without_the_mark(written)
+    fallback text.ends_with(">")
+    var start = 0
+    if text.starts_with("List<") {
+        start = 5
+    }
+    if text.starts_with("Spite.List<") {
+        start = 11
+    }
+    fallback start > 0
+    var last = text.length - 1
+    var item = text.slice(start, last)
+    crash item.class == String
+    return item
+}
+
+func tree_of(name: String, namespace: String): AbstractSyntaxTree.Shapes.SourceFile? {
+    var class_file = symbols.find(name, namespace)
+    fallback class_file
+    var read = symbols.files[class_file.path]
+    if read {
+        return read
+    }
+    return symbols.tree_to_ask_about(class_file)
+}

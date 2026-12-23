@@ -8,7 +8,7 @@ var shelf = Shelf()
 var _most_waits = 600
 
 func HotReloadEditsANestedChoice() {
-    var themed_on = shelf.children[1]
+    var themed_on = shelf.tree_node.find_direct_children(Panel)[1]
     crash themed_on
     themed_on.clicks = 2
     show()
@@ -29,14 +29,14 @@ func HotReloadEditsANestedChoice() {
     write_the_shelf(edited)
     wait_for(1)
     show()
-    var bright = shelf.children[1]
+    var bright = shelf.tree_node.find_direct_children(Panel)[1]
     crash bright
     console.print("the same object:", bright === themed_on)
     shelf.disabled = true
     show()
     shelf.disabled = false
     show()
-    var again = shelf.children[1]
+    var again = shelf.tree_node.find_direct_children(Panel)[1]
     crash again
     console.print("kept across the switch:", again === themed_on)
     shelf.themed = false
@@ -49,7 +49,7 @@ func show() {
 }
 
 func holder_of(panel: Panel): Panel.Holder? {
-    return panel.parent
+    return panel.tree_node.parent
 }
 
 func wait_for(generation: Integer) {
@@ -62,16 +62,17 @@ func wait_for(generation: Integer) {
 }
 
 func write_the_shelf(tags: List<String>) {
-    var lines = ["var themed = true", "var disabled = false", "var children = List<Panel>()", "", "func Shelf() \{"]
+    var lines = ["var themed = true", "var disabled = false", "var tree_node: TreeNode<Panel.Holder>", "", "func Shelf() \{"]
     tags.each(lines.append)
     var rest = [
         "}"
         ""
         "func describe(): String \{"
+        "    var placed = tree_node.find_direct_children(Panel)"
         "    var parts = List<String>()"
         "    var index = 0"
-        "    while index < children.count \{"
-        "        var child = children[index]"
+        "    while index < placed.count \{"
+        "        var child = placed[index]"
         "        var shown_child = child.describe()"
         "        parts.append(shown_child)"
         "        index = index + 1"

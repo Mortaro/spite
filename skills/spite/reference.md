@@ -1333,16 +1333,13 @@ its read is the error everywhere.
   is `var view_1 = View()`, `view_1.padding = 24` (through `set_padding` when there is one), `view_1.wrap = true`,
   `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: the tag first,
   attributes in the order written, then each child built the same way in order, then the children set at once as one list, always a list, even for one child. A tag never takes constructor arguments, and is never an argument.
-- In a constructor that takes no arguments a tag may also stand on its own line. At the top level
-  it is the component's own tree: built as above, then `child.parent = this` and `this.children.append(child)`, each
-  child once it is whole, in the order written, so a component holds several top-level children with no fragment. The
-  tags written inside a tag are the children passed to it, handed as one more attribute: each `child.parent = tag`,
-  then `tag.children = [...]` once, through `set_children` when declared (gathered in a local
-  `tag_passed` list, typed by `tag.children`, when a child is a statement or a brace), so a wrapper places what it is
-  passed in its own tree from its setter. A tag in an `if`, `while` or `switch` attaches to the tag around the block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
+- In a constructor that takes no arguments a tag may also stand on its own line. At the top level it stands under the
+  component, in the order written, so a component holds several top-level tags with no fragment. The tags written inside a
+  tag are the children passed to it, handed over once as one more attribute, `tag.children = tag_children`, through
+  `set_children` when declared (see the children below). A tag in an `if`, `while` or `switch` belongs to the tag around the
+  block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
-  an attribute), and a `{list}` child the file shows is a `List` is handed entry by entry. `parent` and `children`
-  are the classes' own attributes, the ordinary error when missing. A live piece only reads: a brace or block that
+  an attribute). A live piece only reads: a brace or block that
   assigns an attribute, writes through one or changes a list it holds (in its lines or a function it calls) is
   refused (`... a live piece only reads: it writes in 'count = count + 1'`). A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
@@ -1360,11 +1357,10 @@ its read is the error everywhere.
   order = ["red"]` is a `List<String>`, `var full = Thing.Full()` what `Full` answers), and a write runs the pieces. An `if`,
   `while` or `switch` that writes tags (top level, or among a top-level tag's children) is a live block: it runs again
   as a whole and its tags take their place among the parent's children again (among a tag's children, the whole
-  passed list is handed to it again through its `children` setter, from the list the component keeps,
-  `_live_passed_<tag>`), each matched to the last run's objects
+  list is handed to it again through its `children`), each matched to the last run's objects
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
   made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
-  dropped with `parent = null`. A write runs the pieces it reaches inside the write, before the next line, in every
+  taken out of the tree; what stays in its place is not touched, so one more row costs one placing. A write runs the pieces it reaches inside the write, before the next line, in every
   program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
   and the loop reads none of them), which runs them once after the loop. A brace among the
@@ -1389,23 +1385,17 @@ its read is the error everywhere.
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-local-is-followed-by-what-it-holds)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-constructor-assembles-its-tags)
-- A class joins a tree the language keeps by declaring `var node = TreeNode(this)` (a generic library class in
-  plain Spite, handed its object; a program writes no tree type: every `TreeNode(this)` written without one is a
-  `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
-  its own, `TreeNode<Slop.Component>(this)`; nothing gets `node` without
-  declaring it, and a program's own `TreeNode` is not it). In a class that declares it every tag is placed through `node`, and the
-  tag classes declare `node` too: a top-level tag is `tree_node.append_child(child)`, a nested one `holder.tree_node.append_child(child)`
-  (nothing passed through `children`, no `parent`), a live block's tags `holder.tree_node.insert_child(child, at)` and each run
-  takes the last run's out with `holder.tree_node.remove_children(at, count)`; when it starts, every object the last run made loses the children
-  that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
-  keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children()`,
+- Everything a tag places stands in a tree, and `child.tree_node` is its place there, readable from outside for any class. A class
+  that looks around itself declares `var tree_node: TreeNode<Stage.Piece>`, with no value: the compiler gives it before the
+  constructor, and `tree_node.parent` is already known there for an object a tag makes. The type is what the tree holds (a
+  `type`, a union or a class, by its full name); a tag whose class does not fit it is an error, and so is a class of one tree
+  inside another. A class that never looks around declares nothing and can stand in any tree it fits. Never assign
+  `tree_node`. A `type` may list `tree_node: TreeNode<Stage.Piece>`, and every class with its other members has it. Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children()`,
   `root`, `index` (`Integer?`), `siblings()`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
   answer the tree's type; `find_first_parent(Kind)` (from the parent up), `find_first_child(Kind)` answer `Kind?`, and
   `find_all_parents(Kind)`, `find_direct_children(Kind)`, `find_all_children(Kind)` (anywhere below) a `List<Kind>` in tree order, for a class or a `type` written at
   the call (they take `TreeNode.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
-  other branch left out; a class known only while running cannot make the list: error). The class was `Node` and
-  its lookups `closest`, `parents`, `children_of`, `find`, `find_first`, `find_key`, `contains`, `append`, `insert`,
-  `remove` until D4970: rename them by hand, nothing rewrites them, and `Node` is free for a class of your own. Build a
+  other branch left out; a class known only while running cannot make the list: error). Build a
   tree by hand with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()`, `remove_children(start, count)` (up to `count`
   children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
@@ -1421,44 +1411,33 @@ its read is the error everywhere.
   `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
   that still walks and why.
-- In such a tree a wrapper writes `{children}` where the children written inside its tag go; `children` is declared
-  nowhere and no `set_children` is written. The compiler adds `_children_passed` (a `Function<Wrapper, Spite.Tree.Placed, Spite.Tree.Placed?, List<Spite.Tree.Placed>>?`)
-  and its setter, and the tag does not make its children: it hands a function of the writing component that makes
-  them (`orbit_9.children = _children_of_orbit_9`), and the brace calls it with its own object and places each object
-  it answers there, so the children are made at the brace and their `parent` is the brace's tag. Props keep the
-  writer's scope and re-run on every object made from the tag, by every brace (until its brace drops it); a
-  constructor local they read is given again in the function, and a local given inside a block (a loop's counter) is
-  kept per tag in lists of the writer (`_given_orbit_11_index`), its type read from its declaration (write it when the
-  value does not say it, or the tag is refused). A brace never reached makes nothing, one in a live `if`/`while` makes
-  and drops them with it, two braces make two sets; a live `if`/`while`/`switch` at the top of the passed children
-  runs again in its place in every set (the rest of each set keeps its objects), its tags matched by `key` or
-  position to that set's last objects as in a live block, and a `var` written among the passed children before it
-  is a local it reads, given again on each run; so does a live brace there
-  (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
-  block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
+- What a class takes inside its tag it declares, `var children = List<Stage.Piece>()` (any element type: `List<Row>()`,
+  `List<String>()`), and `{children}` in its constructor is where they stand:
+  `func Orbit() { <Camera>{children}</Camera> }`. `children` is what it was given; `tree_node.children()` is what stands
+  directly under it (the camera). Children in a tag whose class declares none, or never uses them, are an error, and so
+  is `{children}` with nothing declared. The passed objects are made once, where they are written (props and locals of the writer),
+  and held by the list: a brace in an `if` that goes and comes back places the same objects with their state. Held but not
+  placed, one has `tree_node.parent == null`. Two `{children}` only where one stands at a time (`if`/`else`, `switch` cases).
   `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
-  block, nor when the tag hands them again).
-  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#children-made-where-the-brace-is)
+  block, nor when the class writes its own `children`).
+- A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`. `append`, `insert`, `remove_at`,
+  `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
+  `while` that only writes `{item}`. `null` places nothing.
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An
   error about one attribute (through a setter or a lowercase tag's parameter) names the attribute's line, as an error about
   one argument of a call written over several lines names that argument's line; one about the whole tag names the
   tag's line.
-- Children are set, not appended: `parent.children = [...]` is an ordinary assignment, through
-  `set_children` when the class declares one, and the list literal takes its element type from the attribute
-  (`var children = List<Component>()`, `Component` a `type`), so every child is type-checked when the program is
-  built. A class that takes no children declares no `children`, and a tag of it holding children is the ordinary
-  "has no attribute or function 'children'" error at the tag's line. Spite declares `children` on no class.
+- Every child is checked when the program is built, against the element type of `children` and against the tree it stands in.
 - A default a tag assigns at once is never made: `var children = List<Component>()` costs nothing on a tag that sets
   its children, unless the class sets them through `set_children`, a call that may read the default.
   [optimizations.md](https://github.com/mortaro/spite/blob/master/documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made)
-- `{expression}` as a child is one entry of that list, in its place among the nested tags; a call is held
-  in a local first (`badge_6` for `badge()`). A whole list is the attribute instead:
-  `<View children={buttons} />`, which is also how a child shown only sometimes is written (build the list with an
-  `if`). A child the file shows is a `List` or a `Boolean` is an error, and so is a tag
-  setting `children=` and holding children; a list it cannot see does not fit a class or `type` element, the
-  ordinary type error.
+- `{expression}` as a child stands in its place among the nested tags; a call is held in a local first (`badge_6` for
+  `badge()`), and a list puts in each entry. `<View children={buttons} />` is the same as a tag holding only `{buttons}`. A
+  child the file shows is a `Boolean` is an error (write an `if`), and so is a tag setting `children=` and holding children.
 - A tag whose body is text and no tag gets one `String` child, spaces collapsed and trimmed: `<Label>{count} items</Label>`
   is `label.children = ["{count} items"]`, so its `children` must take a `String` (`List<String>`), else an error naming
   the tag. A body of holes alone whose values are text, numbers or `Boolean`s (`<Ui.Text>{name}</Ui.Text>`,
@@ -1473,8 +1452,7 @@ its read is the error everywhere.
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
   The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, inside a function that holds tags as well when its statement holds no tag (a statement holding a tag, and a guarding `if` that would move tags, keep the error); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
-- `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
-  from Spite. Markup by ordinary calls still works.
+- Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
   function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
   `while` among the children, a live block matched by `key` or position. In a
@@ -1482,7 +1460,7 @@ its read is the error everywhere.
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
   removed or wrapped assembles the running components again, each tag taking back the object it made, and a reload
   that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
-  back the object it made in that set, so passed children keep their state too; every followed public attribute has
+  back the object it made, so passed children keep their state too; every followed public attribute has
   its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or
   `_passed_` name.
 

@@ -1,0 +1,70 @@
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed
+
+var _gathered = List<Spite.Tree.Place>()
+var _held: Spite.Tree.Place
+var _spot: Integer
+
+func Gathering(starting_held: Spite.Tree.Place, starting_spot: Integer) {
+    _held = starting_held
+    _spot = starting_spot
+}
+
+func add_child(child: Spite.Tree.Place) {
+    _gathered.append(child)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed
+func put() {
+    var start = _start()
+    var count = _count_from(start)
+    var same = 0
+    while same < count and same < _gathered.count and _stand_alike(start + same, same) {
+        same = same + 1
+    }
+    var after = 0
+    while after < count - same and after < _gathered.count - same and _stand_alike(start + count - 1 - after, _gathered.count - 1 - after) {
+        after = after + 1
+    }
+    _held.remove_children(start + same, count - same - after)
+    var place = start + same
+    var index = same
+    while index < _gathered.count - after {
+        var child = _gathered[index]
+        crash child
+        if not _stands_here(child) {
+            _held.insert_child(child, place)
+            child.spot = _spot
+            place = place + 1
+        }
+        index = index + 1
+    }
+}
+
+func _start(): Integer {
+    var start = 0
+    var index = 0
+    while index < _held.children.count {
+        var child = _held.children[index]
+        if child.spot > 0 and child.spot < _spot {
+            start = index + 1
+        }
+        index = index + 1
+    }
+    return start
+}
+
+func _count_from(start: Integer): Integer {
+    var end = start
+    while end < _held.children.count and _held.children[end].spot == _spot {
+        end = end + 1
+    }
+    return end - start
+}
+
+func _stand_alike(place: Integer, index: Integer): Boolean {
+    return _held.children[place] === _gathered[index]
+}
+
+func _stands_here(child: Spite.Tree.Place): Boolean {
+    return child.is_listed and child.spot == _spot and child.parent === _held
+}

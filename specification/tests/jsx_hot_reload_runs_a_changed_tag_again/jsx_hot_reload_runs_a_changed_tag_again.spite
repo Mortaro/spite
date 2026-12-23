@@ -8,7 +8,7 @@ var shelf = Shelf()
 var _most_waits = 600
 
 func JsxHotReloadRunsAChangedTagAgain() {
-    var box = shelf.children[0]
+    var box = shelf.tree_node.find_direct_children(Box)[0]
     crash box
     console.print("width", box.width)
     make_a_spare()
@@ -21,7 +21,7 @@ func JsxHotReloadRunsAChangedTagAgain() {
         generation = reload.generation()
         waited = waited + 1
     }
-    var now = shelf.children[0]
+    var now = shelf.tree_node.find_direct_children(Box)[0]
     crash now
     console.print("width", now.width)
     console.print("the same box:", now === box)
@@ -40,15 +40,15 @@ func make_a_spare() {
 }
 
 func shelf_around(box: Box): Shelf? {
-    fallback box.parent
-    return box.parent.parent
+    fallback box.tree_node.parent
+    return box.tree_node.parent.parent
 }
 
 func write_the_shelf(width: Integer) {
     var file_path: Path? = "{build.program}/shelf.spite"
     crash file_path
     var file = File(file_path)
-    var text = "var console = Console()\n\nvar name = \"shelf\"\nvar children = List<Box>()\nvar parent: Shelf? = null\n\nfunc Shelf() \{\n    <Box width=\{{width}} />\n}\n\nfunc drop() \{\n    console.print(name, \"is let go\")\n}\n"
+    var text = "var console = Console()\n\nvar name = \"shelf\"\n\nfunc Shelf() \{\n    <Box width=\{{width}} />\n}\n\nfunc drop() \{\n    console.print(name, \"is let go\")\n}\n"
     var written = file.write_string(text)
     if not written {
         console.print("shelf.spite could not be written")

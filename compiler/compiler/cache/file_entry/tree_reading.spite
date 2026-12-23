@@ -3,7 +3,6 @@
 var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = AbstractSyntaxTree.Tokens.Token.Kind.values
 var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyntaxTree.Shapes.Markup.Child.Kind.values
 var read_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
-var read_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var reading: ByteReading
 
 # ../../../documentation/development_builds.md#units
@@ -85,12 +84,9 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
         left = left - 1
     }
     var live_key_tags = reading.texts()
-    var live_given = reading.texts()
     var stands_in_a_tree = reading.flag()
     var tree_tags = reading.texts()
     var tree_tag_lines = reading.numbers()
-    var passed_unfollowed = reading.texts()
-    var passed_unfollowed_lines = reading.numbers()
     var path = reading.text()
     var namespace = reading.text()
     var read = AbstractSyntaxTree.Shapes.SourceFile(path, namespace)
@@ -113,12 +109,9 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     read.live_writes_lines = live_writes_lines
     read.live_keys = live_keys
     read.live_key_tags = live_key_tags
-    read.live_given = live_given
     read.stands_in_a_tree = stands_in_a_tree
     read.tree_tags = tree_tags
     read.tree_tag_lines = tree_tag_lines
-    read.passed_unfollowed = passed_unfollowed
-    read.passed_unfollowed_lines = passed_unfollowed_lines
     return read
 }
 
@@ -243,19 +236,7 @@ func attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     read.line = line
     read.path = path
     read.holds_a_singleton = holds_a_singleton
-    read_attributes.append(read)
     return read
-}
-
-# ../contract.md#the-desugared-entry
-func kept_attribute(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-    var place = reading.count
-    if place == 0 {
-        return attribute()
-    }
-    var kept = read_attributes[place - 1]
-    crash kept
-    return kept
 }
 
 func function(): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
@@ -731,6 +712,7 @@ func call(): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
     var is_a_range_literal = reading.flag()
     var places_what_was_passed = reading.flag()
     var may_drop_what_was_passed = reading.flag()
+    var passes_to = reading.text()
     var line = reading.number()
     var column = reading.number()
     var callee = optional_expression()
@@ -743,6 +725,7 @@ func call(): AbstractSyntaxTree.Shapes.Expressions.CallExpression {
     read.is_a_range_literal = is_a_range_literal
     read.places_what_was_passed = places_what_was_passed
     read.may_drop_what_was_passed = may_drop_what_was_passed
+    read.passes_to = passes_to
     read.line = line
     read.column = column
     read.callee = callee

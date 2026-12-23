@@ -209,6 +209,9 @@ func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile
     if name.is_empty {
         return name
     }
+    if declares_the_type(name, where) {
+        return "{where.namespace}.{name}"
+    }
     var class_file = symbols.find(name, where.namespace)
     if not class_file {
         return name
@@ -223,34 +226,14 @@ func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile
     return "{prefix}{name}"
 }
 
-# ../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func type_the_kept_locals(reader: AbstractSyntaxTree.Shapes.SourceFile) {
-    var index = 0
-    while index < reader.live_given.count {
-        var entry = reader.live_given[index]
-        var bar = entry.index_of("|")
-        crash bar.class == Integer
-        var length = entry.length
-        var name = entry.slice(0, bar)
-        var value = entry.slice(bar + 1, length)
-        crash name.class == String
-        crash value.class == String
-        type_a_kept_local(reader, name, value)
-        index = index + 1
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func declares_the_type(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(where)
+    var named_type = placing.type_named(name)
+    if named_type {
+        return true
     }
-}
-
-func type_a_kept_local(reader: AbstractSyntaxTree.Shapes.SourceFile, name: String, value: String) {
-    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
-    var index = 0
-    while index < reader.declarations.count {
-        var declaration = reader.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == name {
-            var given = generated.parsed_expression(value, declaration.line)
-            var written = type_of_a_value(given, reader)
-            fallback not written.is_empty
-            declaration.value = generated.parsed_expression("Spite.List<{written}>()", declaration.line)
-        }
-        index = index + 1
-    }
+    var united = placing.union_named(name)
+    fallback united
+    return true
 }

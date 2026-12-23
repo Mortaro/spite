@@ -12,7 +12,8 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     singletons.asked = asked
     singletons.mark(tree)
     parsing.live_settings = symbols.plan.live_settings()
-    parsing.tags_taking_children = tags_taking_them(tree)
+    parsing.children_types = children_types_of(tree)
+    parsing.brace_types = brace_types_of(tree)
     parsing.taking_class = name_of_the_library_class("Taking", tree.namespace)
     parsing.taken_class = name_of_the_library_class("Taken", tree.namespace)
     var written = tree.declarations.copy()
@@ -84,57 +85,38 @@ func stands_before_the_plain_attributes(declaration: Compiler.Declaration): Bool
     return declaration.class != AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
 }
 
-func tree_of_a_tag(tag: String, namespace: String): AbstractSyntaxTree.Shapes.SourceFile? {
-    var class_file = symbols.find(tag, namespace)
-    fallback class_file
-    var read = symbols.files[class_file.path]
-    if read {
-        return read
-    }
-    return symbols.tree_to_ask_about(class_file)
-}
-
-# ../../../documentation/markup.md#children-made-where-the-brace-is
-func tags_taking_them(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
-    var taking = List<String>()
+# ../../../documentation/markup.md#the-children-a-tag-is-passed
+func children_types_of(tree: AbstractSyntaxTree.Shapes.SourceFile): Dictionary<String, String> {
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
     var tags = placing.tags_holding_children()
+    var brace_types = BraceTypes(symbols)
+    var types = Dictionary<String, String>()
     var index = 0
     while index < tags.count {
         var tag = tags[index]
-        if not taking.contains(tag) and is_asked_taking_children(tag, tree.namespace) {
-            taking.append(tag)
-        }
+        var item = brace_types.item_taken_by(tag, tree.namespace)
+        asked.add("children\t{tag}", item)
+        types[tag] = item
         index = index + 1
     }
-    return taking
+    return types
 }
 
-func is_asked_taking_children(tag: String, namespace: String): Boolean {
-    var takes = takes_children(tag, namespace)
-    var answer = yes_or_no(takes)
-    asked.add("children\t{tag}", answer)
-    return takes
-}
-
-func takes_children(tag: String, namespace: String): Boolean {
-    var tree = tree_of_a_tag(tag, namespace)
-    fallback tree
-    return receives_children(tree)
-}
-
-# ../../../documentation/markup.md#children-made-where-the-brace-is
-func receives_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    if tree.declarations.any(receives_through_the_compiler) {
-        return true
-    }
+# ../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func brace_types_of(tree: AbstractSyntaxTree.Shapes.SourceFile): Dictionary<String, String> {
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    return placing.places_children()
-}
-
-func receives_through_the_compiler(declaration: Compiler.Declaration): Boolean {
-    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    return declaration.name == "set_children" and declaration.source == "compiler passed"
+    var questions = placing.questions_about_braces()
+    var brace_types = BraceTypes(symbols)
+    var types = Dictionary<String, String>()
+    var index = 0
+    while index < questions.count {
+        var question = questions[index]
+        var list_type = brace_types.list_type_of(question, tree)
+        asked.add("brace\t{question}", list_type)
+        types[question] = list_type
+        index = index + 1
+    }
+    return types
 }
 
 # ../cache/contract.md#the-desugared-entry
@@ -145,28 +127,31 @@ func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.Source
     var index = 0
     while index < questions.count {
         var question = questions[index]
-        var answer = answer_now(question, tree.namespace, singletons)
+        var answer = answer_now(question, tree, singletons)
         answers.append(answer)
         index = index + 1
     }
     return answers
 }
 
-func answer_now(question: String, namespace: String, singletons: SingletonAttributes): String {
+func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, singletons: SingletonAttributes): String {
     var parts = question.split("\t")
     crash parts.count == 2
     var kind = parts[0]
     var about = parts[1]
     if kind == "singleton" {
-        var is_one = singletons.names_a_singleton(about, namespace)
+        var is_one = singletons.names_a_singleton(about, tree.namespace)
         return yes_or_no(is_one)
     }
+    var brace_types = BraceTypes(symbols)
     if kind == "children" {
-        var takes = takes_children(about, namespace)
-        return yes_or_no(takes)
+        return brace_types.item_taken_by(about, tree.namespace)
+    }
+    if kind == "brace" {
+        return brace_types.list_type_of(about, tree)
     }
     crash kind == "library"
-    return library_class_named(about, namespace)
+    return library_class_named(about, tree.namespace)
 }
 
 # ../cache/contract.md#the-desugared-entry

@@ -604,7 +604,7 @@ given are printed as functions of the class too, since the compiler writes them 
 attribute's `func set_age(value: Integer)` and `func get_age(): Integer` where the class writes none and no
 `set_attribute` or `get_attribute` template, and `equals`, `copy` and `deep_copy` where it writes none
 ([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
-[Every class has equals](functions_and_operators.md#every-class-has-equals)). The `_live_*` and `_children_of_*`
+[Every class has equals](functions_and_operators.md#every-class-has-equals)). The `_live_*`
 members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
 program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
 all ([below](#see-the-classes-desugared)).
@@ -663,8 +663,7 @@ operator calls is written as that call.
 What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
 (`shape.class == Circle`), the `==` by which a class's given `equals` compares an attribute that holds a singleton, an
 enum, a union, a `type` or a function value, and the storage `attributes["age"].value`, which the accessors themselves read and write.
-Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `tree_node.append_child(twin_6)`, a
-`_children_of_twin_6` function for its children), a live block as the `_live_*` attributes and functions that keep it
+Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `twin_6.children = twin_6_children`), a live block as the `_live_*` attributes and functions that keep it
 current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`
 per branch, a `chose_<line>` flag saying which branch ran (the tags are calls now, which would no longer make the
 nesting legal).

@@ -1,3 +1,4 @@
+var beside_tags = false
 var file: AbstractSyntaxTree.Shapes.SourceFile
 
 # ../../../../documentation/markup.md#a-brace-at-the-top-of-a-constructor
@@ -13,17 +14,55 @@ func mark_a_declaration(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
     var class_name = file.class_name()
     fallback declaration.is_a_constructor_of(class_name) and declaration.parameters.is_empty
-    fallback declaration.body.statements.any(holds_a_tag)
+    beside_tags = declaration.body.statements.any(holds_a_tag)
     declaration.body.statements.each(mark_a_statement)
 }
 
+# ../../../../documentation/markup.md#a-brace-at-the-top-of-a-constructor
 func mark_a_statement(statement: Compiler.WrittenStatement) {
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.Block
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.Block: mark_a_brace(statement)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: mark_the_branches(statement)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: mark_a_block(statement.body)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: statement.cases.each(mark_a_case)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
+    }
+}
+
+func mark_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    mark_a_block(statement.then_branch)
+    mark_a_block(statement.else_branch)
+}
+
+func mark_a_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
+    mark_a_block(switch_case.body)
+}
+
+func mark_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    block.statements.each(mark_a_statement)
+}
+
+func mark_a_brace(statement: AbstractSyntaxTree.Shapes.Statements.Block) {
     fallback statement.line == statement.end_line and statement.statements.count == 1
     var only = statement.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement and only.value
     fallback not only.markup
+    fallback beside_tags or names_a_value(only.value)
     statement.is_a_brace = true
+}
+
+func names_a_value(written: Compiler.Expression): Boolean {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return true
+    }
+    return written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
 }
 
 func holds_a_tag(statement: Compiler.WrittenStatement): Boolean {

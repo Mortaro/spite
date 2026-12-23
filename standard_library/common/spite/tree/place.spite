@@ -2,6 +2,7 @@
 
 var children = List<Spite.Tree.Place>()
 var is_listed = false
+var spot = 0
 var _watchers: Observer<Spite.Tree.Place>? = null
 var owner: Spite.Tree.Placed
 var parent: Spite.Tree.Place?
@@ -16,12 +17,19 @@ func append_child(child: Spite.Tree.Place) {
     insert_child(child, end)
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-live-block-among-the-children
+func place_child(child: Spite.Tree.Place, written_spot: Integer) {
+    append_child(child)
+    child.spot = written_spot
+}
+
 func insert_child(child: Spite.Tree.Place, index: Integer) {
     crash child !== this
     crash not child.is_above(this)
     child.remove_from_parent()
     child.parent = this
     child.is_listed = true
+    child.spot = 0
     children.insert(index, child)
     _tell_up()
     child._tell_down()

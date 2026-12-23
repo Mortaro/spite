@@ -4,11 +4,6 @@ var results = Dictionary<String, String>()
 var declared_functions = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var taken = List<String>()
 var nullable = List<String>()
-var given_in_blocks = List<String>()
-var block_depth = -1
-var local_types = Dictionary<String, String>()
-var local_values = Dictionary<String, String>()
-var typing_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 
 # ../../../../documentation/markup.md#an-expression-as-a-child
 func learn_the_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
@@ -64,9 +59,6 @@ func head_of(written_type: Compiler.Type?): String {
 # ../../../../documentation/markup.md#generated-names
 func learn_the_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     taken = List<String>()
-    given_in_blocks = List<String>()
-    local_types = Dictionary<String, String>()
-    local_values = Dictionary<String, String>()
     function.parameters.each(learn_a_parameter)
     learn_a_block(function.body)
 }
@@ -79,9 +71,7 @@ func learn_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Paramet
 
 func learn_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
     fallback block
-    block_depth = block_depth + 1
     block.statements.each(learn_a_statement)
-    block_depth = block_depth - 1
 }
 
 func learn_a_statement(statement: Compiler.WrittenStatement) {
@@ -92,7 +82,7 @@ func learn_a_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: statement.cases.each(learn_a_case)
         AbstractSyntaxTree.Shapes.Statements.Block: learn_a_block(statement)
         AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
-        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: learn_an_assignment(statement)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
         AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
@@ -100,77 +90,13 @@ func learn_a_statement(statement: Compiler.WrittenStatement) {
     }
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func learn_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
-    fallback block_depth > 0 and statement.target
-    fallback statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    given_in_blocks.append(statement.target.name)
-}
-
 func learn_a_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     taken.append(local.name)
-    if block_depth > 0 {
-        given_in_blocks.append(local.name)
-    }
     if local.markup {
         declared[local.name] = "markup"
         return
     }
     learn_a_name(local.name, local.declared_type, local.value)
-    learn_a_local_type(local)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func learn_a_local_type(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
-    if local.declared_type {
-        var printer = Printers.Spite.TypePrinter(local.declared_type)
-        local_types[local.name] = printer.text()
-        local_values[local.name] = ""
-        return
-    }
-    var typing = GeneratedMembers(typing_file)
-    var written = typing.type_of_a_value(local.value)
-    fallback not written.is_empty
-    local_types[local.name] = typing.spelled_type_of(local.value, written)
-    local_values[local.name] = value_that_types(local.value)
-}
-
-# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
-func value_that_types(value: Compiler.Expression?): String {
-    fallback value and leaves_its_type_open(value)
-    var printer = Printers.Spite.ExpressionPrinter(value)
-    return printer.text()
-}
-
-# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
-func leaves_its_type_open(value: Compiler.Expression): Boolean {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
-        return value.entries.any(leaves_its_type_open)
-    }
-    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not value.arguments.is_empty
-    var typing = GeneratedMembers(typing_file)
-    var written = typing.type_of_a_value(value)
-    return not written.is_empty and not written.contains("<") and written != "Boolean"
-}
-
-# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func is_typed_by_its_value(name: String): Boolean {
-    var value = local_values[name]
-    fallback value.class == String
-    return not value.is_empty
-}
-
-# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func check_a_kept_local(name: String, lines: List<String>) {
-    if is_typed_by_its_value(name) {
-        lines.append("crash {name}.class != Null")
-        return
-    }
-    var written = local_types[name]
-    crash written.class == String
-    if not written.ends_with("?") {
-        lines.append("crash {name}.class == {written}")
-    }
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -193,20 +119,56 @@ func learn_a_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) 
 # ../../../../documentation/markup.md#an-expression-as-a-child
 func is_a_list(expression: Compiler.Expression?): Boolean {
     var head = head_of_value(expression)
-    return head == "List"
+    return is_the_list(head)
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func is_a_maker(expression: Compiler.Expression?): Boolean {
-    var head = head_of_value(expression)
-    return head == "Function" or head == "Spite.Function"
+func is_a_list_named(name: String): Boolean {
+    var head = head_of_name(name)
+    return is_the_list(head)
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+func is_the_list(head: String): Boolean {
+    return head == "List" or head == "Spite.List"
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
 func may_be_null(expression: Compiler.Expression?): Boolean {
-    fallback expression
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     return nullable.contains(expression.name)
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func question_about(expression: Compiler.Expression?): String {
+    fallback expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return question_about_a_name(expression.name)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var target = question_about(expression.target)
+        fallback not target.is_empty
+        return "{target}.{expression.name}"
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        var target = question_about(expression.target)
+        fallback not target.is_empty
+        return "{target}[0]"
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var callee = question_about(expression.callee)
+    fallback not callee.is_empty
+    return "{callee}()"
+}
+
+func question_about_a_name(name: String): String {
+    if not taken.contains(name) {
+        return name
+    }
+    var value = values[name]
+    fallback value
+    values.remove_at(name)
+    var question = question_about(value)
+    values[name] = value
+    return question
 }
 
 func is_a_boolean(expression: Compiler.Expression?): Boolean {

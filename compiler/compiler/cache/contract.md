@@ -116,10 +116,10 @@ reach of the generic copies made before start) reads it and skips the rest of th
 
 `FileReading.desugared` keeps the tree after `Symbols.Desugaring` (the markup lowered, the singleton marks, the
 generated members), which `symbols/symbol_table.spite` asks for once the fixes have run. Desugaring asks other
-classes five kinds of question, and records each with its answer in `Desugaring.asked` (a `Record`):
+classes four kinds of question, and records each with its answer in `Desugaring.asked` (a `Record`):
 `singleton <class>` (is the attribute's class a singleton, seen from this file and the folders it loads),
-`node <class>` (does the written node name the library's `Spite.Node`), `children <tag>` (does the tag's class take
-children), `placed <tag>` (does the tag's class keep a node and no `parent`, asked for a component that keeps none) and
+`children <tag>` (what the tag's class takes as children, by its full name, or that it declares none, declares something
+else than a list, or never uses them), `brace <expression>` (which list a brace names, `null` allowed or not, or none) and
 `library <name>` (`Taking` or `Spite.Taking`, as the namespace sees it).
 
 - Its early key is the stage `desugared`, its format's version, the file entry's key of the text the tree was read
@@ -131,7 +131,7 @@ children), `placed <tag>` (does the tag's class keep a node and no `parent`, ask
   runs and writes its entry under the questions it asked; a record is written only when there is none.
 - The entry holds the tree and the lines desugaring held in `Diagnostics.GeneratedLines` for the file (where a
   generated line or name was written, `GeneratedLines.rows_of`), which a hit holds again. The live lists that point
-  into the tree (`live_keys`, `live_passed`, which `symbols/live_watches.spite` changes in place) are written as the
+  into the tree (`live_keys`, which `symbols/live_watches.spite` changes in place) are written as the
   place of the node they point at, so they point into the read tree too.
 - Desugaring tells one thing besides the tree: the notes of a brace whose read the compiler cannot follow
   (`LiveRead.Validator.check`, from the tree's `live_unfollowed`). A hit tells them again from the read tree

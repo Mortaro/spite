@@ -386,28 +386,23 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `_set_body(null)`, which is a call), and one taking `T?` fits where one taking `T` is needed: write no helper for it.
 - A call or a constructor is never an argument of another call: compute it into a named `var` first.
 - A user interface tree may be written as tags (JSX), after `return` or `var name =`, or on its own line in a
-  constructor that takes no arguments: a top-level tag is the component's own tree (`child.parent = this`,
-  `this.children.append(child)`, in written order), and the tags inside a tag are passed to it as one more
-  attribute, `tag.children = [...]` once through `set_children` (each `child.parent = tag` first); there an
-  `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are passed to that tag. Each tag is a construction
-  with no arguments, each attribute an assignment, and the children one assignment of a list, `view.children =
-  [text, badge]` (each nested tag or `{value}` one entry, typed by the `children` attribute, through `set_children`
-  when declared; a whole list is `children={list}`); a lowercase tag calls the function of its own name with its
-  attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A `{list}`
-  on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
+  constructor that takes no arguments: a top-level tag stands under the component, and the tags inside a tag are passed to
+  it as its `children`. A class that takes children declares them, `var children = List<Stage.Piece>()`, and writes
+  `{children}` in its constructor where they stand (`<Camera>{children}</Camera>`); passing children to a class that declares none, or
+  never uses them, is an error. An `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are
+  passed to that tag. Each tag is a construction with no arguments, and each attribute an assignment; a lowercase tag calls the function of its own name with its
+  attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A list in a brace,
+  `{items}`, places each entry and is followed: `append`, `insert` and `remove_at` change the tree at once. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = TreeNode(this)` (no tree type written: the compiler gives every
-  such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Slop.Component>(this)`) places its tags
-  through `node` instead (`holder.tree_node.append_child(child)`, no `parent`/`children`), and `tree_node.find_first_parent(Kind)`,
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. Everything a tag places has a place in a tree, `child.tree_node` from outside.
+  A class that looks around itself declares `var tree_node: TreeNode<Stage.Piece>` with no value (the compiler gives it; the
+  type is what the tree holds), and one that does not declares nothing. `tree_node.parent`, `tree_node.children()` (what stands
+  directly under it, not what it was given), `tree_node.find_first_parent(Kind)`,
   `find_all_children(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
-  placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, and where that `Kind` is always the same
-  number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
-  written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
-  brace's tag and `find_first_parent(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
-  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
-  `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
-  written among them before it is a local it reads. While a brace or live block runs, a tag it makes, even in a
+  placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, through a wrapper's `{children}` too. The
+  objects a tag passes are made once and held by `children`, so a brace that goes and comes back places the same ones. A live
+  `if`/`while` matches its tags by `key` or position. While a brace or live block runs, a tag it makes, even in a
   function it calls (`{rows()}`), takes back the object that tag made on its last run (by `key`, else position), so
   rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }

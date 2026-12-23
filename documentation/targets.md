@@ -116,7 +116,7 @@ to, as `Console` and `File` sit on `DynamicLibrary`.
 
 Markup is written two ways, and both compile to ordinary code. The compiler turns tags (JSX) into statements
 before it resolves a name: each tag makes an object with no arguments, each attribute is an assignment through its
-setter, and the children are set as one list, `parent.children = [...]`; a component writes its tags in its
+setter, and what it holds is handed over as one list, `panel.children = panel_children`; a component writes its tags in its
 constructor, and what they read runs again when it is written ([markup.md](markup.md)). Markup by calls still works: `missing_function` plus literals, with as many children as the call has
 arguments. That costs no new feature, because a template function is generated per call site:
 
