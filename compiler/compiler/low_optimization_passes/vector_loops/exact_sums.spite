@@ -18,6 +18,7 @@ var wild_floats = Dictionary<String, Exact>()
 var wild_doubles = Dictionary<String, Exact>()
 var holders = Holders(program)
 var fact_readers = FactReaders()
+var own_integers = OwnIntegers(program)
 var unknown_fact = Exact()
 var region_doubles = Dictionary<String, Exact>()
 var killed = Dictionary<String, Boolean>()
@@ -58,6 +59,7 @@ var _largest_unsigned_integer: Long = 4294967295
 
 func ExactSums(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
+    own_integers = OwnIntegers(program)
     unknown_fact.forget()
 }
 
@@ -169,7 +171,7 @@ func make_the_facts(function: LowIntermediaryRepresentation.LowFunction) {
         var place = 0
         while place < block.instructions.count {
             var instruction = block.instructions[place]
-            operands.read(instruction)
+            operands.read_unless_eight_at_a_time(instruction)
             var defined = 0
             while defined < operands.defines.count {
                 var target = operands.defines[defined]
@@ -265,7 +267,7 @@ func note_a_narrow_definition(instruction: Compiler.Instruction, narrow_flags: L
         LowIntermediaryRepresentation.Instructions.CompareExchange: stays = false
         LowIntermediaryRepresentation.Instructions.Stop: stays = false
         LowIntermediaryRepresentation.Instructions.Exit: stays = false
-        LowIntermediaryRepresentation.Instructions.VectorLoop: stays = false
+        LowIntermediaryRepresentation.Instructions.VectorLoop: stays = true
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: stays = false
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: stays = false
         LowIntermediaryRepresentation.Instructions.Select: stays = false
@@ -432,6 +434,9 @@ func decimal_of(function_index: Integer, register: Integer, size: Integer): Exac
 }
 
 func is_an_integer(function_index: Integer, register: Integer): Boolean {
+    if not is_settled and own_integers.is_an_integer(function_index, register) {
+        return true
+    }
     learn_the_facts()
     var fact = fact_in(wholes, function_index, register)
     return fact.is_known and not fact.is_empty and fits_an_integer(fact.low, fact.high)
@@ -862,7 +867,7 @@ func spread_one(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         spread_a_call(instruction)
     }
-    operands.read(instruction)
+    operands.read_unless_eight_at_a_time(instruction)
     var targets = List<Integer>()
     operands.defines.each(targets.append)
     var index = 0
@@ -1278,7 +1283,7 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
         var place = 0
         while place < block.instructions.count {
             var instruction = block.instructions[place]
-            operands.read(instruction)
+            operands.read_unless_eight_at_a_time(instruction)
             var defined = 0
             while defined < operands.defines.count {
                 var target = operands.defines[defined]

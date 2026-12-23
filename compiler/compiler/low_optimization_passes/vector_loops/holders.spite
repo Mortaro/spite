@@ -204,7 +204,7 @@ func spread_one(instruction: Compiler.Instruction, block_index: Integer, place: 
         LowIntermediaryRepresentation.Instructions.CompareExchange: hold_unknowns(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: hold_unknowns(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: hold_unknowns(instruction)
-        LowIntermediaryRepresentation.Instructions.VectorLoop: hold_unknowns(instruction)
+        LowIntermediaryRepresentation.Instructions.VectorLoop: return
     }
 }
 
@@ -457,7 +457,7 @@ func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
         var place = 0
         while place < block.instructions.count {
             var instruction = block.instructions[place]
-            operands.read(instruction)
+            operands.read_unless_eight_at_a_time(instruction)
             var defined = 0
             while defined < operands.defines.count {
                 var target = operands.defines[defined]

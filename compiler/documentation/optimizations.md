@@ -7988,8 +7988,13 @@ A round limit stands behind that proof, since a compiler never hangs: past 200 r
 rounds spreading one function until it settles, far beyond what the ladder lets a real program take, every fact
 that still changes is forgotten (unknown proves nothing), and the next rounds end.
 
-The facts are found when a loop first asks for one, or just before the first loop is changed, so a program none of whose
-loops asks never pays for them, and every answer is about the program as it was before the first change.
+The facts are found when a loop first asks for one, so a program none of whose loops asks never pays for them. A loop
+that asks whether a register holds a whole number of 32 bits is answered by the register's own writes when they
+settle it (`own_integers.spite`): a 32-bit sum, a read of 32 bits or fewer, a constant, a comparison, a call that
+answers an `Integer`, an `Integer` parameter, or a copy of such a register. Only when they don't, and for every
+decimal total, are the facts of the whole program found. A loop already running in lanes is passed over by then: the
+loop as written is still there and does the same work, and no fact depends on the order of the blocks, so every answer
+is about the program as it was written.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
 decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
