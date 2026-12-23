@@ -20,6 +20,8 @@ var back_held = List<String>()
 var back_offsets = Dictionary<String, Integer>()
 var shared_back_held = List<String>()
 var shared_back_offset = -1
+var kept_children = List<String>()
+var kept_owners = List<String>()
 var header_size = 16
 var slot_size = 8
 var storage_offset = 16
@@ -64,6 +66,8 @@ func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing
     offsets["Spite.FunctionValue.address"] = 16
     offsets["Spite.FunctionValue.owner"] = 24
     program.order.each(note_the_back_references)
+    var children = program.children_keeping_their_parent()
+    children.each(keep_the_parent_of)
     var callback_owners = program.callback_owners()
     callback_owners.each(hold_back)
     var function_value_owners = program.function_value_owners()
@@ -118,6 +122,10 @@ func described(model: Model.ClassModel): String {
     var back = back_offsets[model.key]
     if back.class == Integer {
         parts.append("^back@{back}")
+    }
+    if kept_children.contains(model.key) {
+        var link = link_to_the_kept_parent(model.key)
+        parts.append("^keeps@{link.name}")
     }
     var joined = parts.join("|")
     return "{shown_size};{joined}"
@@ -722,6 +730,33 @@ func note_a_back_reference(attribute: Model.AttributeModel) {
         return
     }
     note_a_back_held(attribute.attribute_type.name)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func keep_the_parent_of(child: String) {
+    var link = link_to_the_kept_parent(child)
+    var parent = link.attribute_type.name
+    kept_children.append(child)
+    hold_back(child)
+    if not kept_owners.contains(parent) {
+        kept_owners.append(parent)
+    }
+}
+
+func link_to_the_kept_parent(child: String): Model.AttributeModel {
+    var link = program.kept_parents.link_of(child)
+    crash link
+    return link
+}
+
+func keeps_a_parent(attribute: Model.AttributeModel): Boolean {
+    fallback kept_children.contains(attribute.owner)
+    var link = link_to_the_kept_parent(attribute.owner)
+    return link.name == attribute.name
+}
+
+func is_in_a_family(class_key: String): Boolean {
+    return kept_children.contains(class_key) or kept_owners.contains(class_key)
 }
 
 func note_a_back_held(key: String) {

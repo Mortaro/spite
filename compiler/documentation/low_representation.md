@@ -125,6 +125,7 @@ wrote, and stops if one does, since that is a fault of its own.
 | one function: the big `switch` over values and statements | `lowering/function_lowering.spite` |
 | one concern each: calls, counting, conversions, singletons | `lowering/` |
 | what a stop in a band needs to name its callers | `lowering/starter_notes.spite` |
+| a parent kept by a held child of it | `lowering/family_writing.spite`, what a store asks in `lowering/family_places.spite`, the look that starts nearby in `lowering/nearby_looks.spite` |
 | the instructions, a file each | `instructions/`, `vector/` |
 | a function, a block, the program | `low_function.spite`, `low_block.spite`, `lowered_program.spite` |
 | a function's unit | `lowered_unit.spite`, `lowering/unit_join.spite` |

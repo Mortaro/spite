@@ -93,7 +93,8 @@ a large program that is tens of megabytes less at the start. A constant that the
 - a function writes more or fewer literal objects of one form than before, since nobody could say which running object came from which literal,
 - the routines that all functions share are compiled differently,
 - changed code reaches state without a name,
-- the room for new code is full.
+- the room for new code is full,
+- a held child would no longer [keep its parent](proofs.md#a-held-child-keeps-its-parent), since the program may hold one that does.
 
 The program then keeps all of its code.
 

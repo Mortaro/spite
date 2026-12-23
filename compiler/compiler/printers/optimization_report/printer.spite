@@ -18,6 +18,8 @@ var fixpoint_loops = Section("Fixed-point loops that run every pass")
 var lookups = Section("Lookups that walk their parents")
 var setter_loops = Section("Setter calls in loops of writes")
 var packed_pairs = Section("Neighbouring numbers computed in pairs")
+var parent_links = Section("Links to a parent")
+var cycle_capable: Dictionary<String, Integer>? = null
 var drops = Section("Drop places")
 var is_lowered = false
 var source_lines = Dictionary<String, List<String>>()
@@ -65,6 +67,7 @@ func text(): String {
     add_the_singleton_forms()
     add_the_fixpoint_loops()
     add_the_setter_loops()
+    add_the_parent_links()
     var written = List<String>()
     written.append("# Optimisation report")
     written.append("")
@@ -85,6 +88,7 @@ func text(): String {
     add_a_section(written, lookups)
     add_a_section(written, setter_loops)
     add_a_section(written, packed_pairs)
+    add_a_section(written, parent_links)
     add_the_drop_places(written)
     written.append("")
     var report = written.join("\n")
@@ -94,6 +98,7 @@ func text(): String {
 # ../../../documentation/architecture.md#a-drop-carries-its-place
 func take_the_drops(low: LowIntermediaryRepresentation.LoweredProgram) {
     is_lowered = true
+    cycle_capable = low.cycle_capable
     var places = DropPlaces(low)
     places.sites.each(add_a_drop_place)
     low.lowered_functions.each(add_the_pairs)
@@ -119,6 +124,24 @@ func add_the_pairs(function: LowIntermediaryRepresentation.LowFunction) {
     fallback line.class == Integer
     var counted = "{function.packed_pairs} pairs of neighbouring numbers are computed at once"
     packed_pairs.add(path, line, "`{owner}.{name}`: {counted}, {function.saved_by_pairs} instructions fewer")
+}
+
+# ../../../documentation/architecture.md#a-link-to-a-parent-is-reported
+func add_the_parent_links() {
+    var found = ParentLinks(high.model, cycle_capable)
+    found.find()
+    var index = 0
+    while index < found.links.count {
+        var link = found.links[index]
+        var path = link.holder.file.path.replace("\\", "/")
+        var is_a_generic_class = not link.holder.bound_types.is_empty
+        var is_listed = is_the_programs(path, link.holder.key) or is_a_generic_class and not path.is_empty
+        if is_listed and link.attribute.declaration {
+            var described = found.described(link)
+            parent_links.add(path, link.attribute.declaration.line, described)
+        }
+        index = index + 1
+    }
 }
 
 func add_a_drop_place(site: LowIntermediaryRepresentation.DropSite) {

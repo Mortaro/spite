@@ -1801,6 +1801,28 @@ file. Before the section is written it is sorted once: its files by name, then e
 the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
 and a sorted insert for every line.
 
+### A link to a parent is reported
+
+The section "Links to a parent" (`printers/optimization_report/parent_links.spite`) lists each attribute that names a
+class which keeps the attribute's own class: `Player.team` names a `Team`, and `Team.players` holds `Player`s. Each line
+says what becomes of the link today:
+
+- **It can be lost:** `BackReferences.holds_no_count` answers yes, so it reads `null` once nothing else holds the parent.
+  The line names the attribute that stops a held child from keeping its parent
+  ([proofs.md](proofs.md#a-held-child-keeps-its-parent)).
+- **It is kept without a count:** a held child keeps its parent. Where an attribute of the parent takes a child that no
+  function links in the same way, the line says that it may hold a child of another parent.
+- **It is kept:** it is counted. A build says whether the count for cycles frees the two (both in one component of
+  `LoweredProgram.cycle_capable`); `--validate-unreached` lowers nothing, so there the line says only that it is counted.
+
+A line also says whether some function links the two both ways (`BackReferences.linked`), and whether one class stands on
+both sides or two. Where the parent is itself such a child of another class, it names the longest chain. Two attributes that name each other's class
+are one line: the one that can be lost, or the first by name. A library class made for the program's classes
+(`TreeNode<Piece>`) is listed too. The walk reads the class graph and the study of back references once the program is
+lowered, so it changes nothing that is built.
+
+**Checked by:** tests/links_to_a_parent_are_reported.
+
 ## Passes
 
 `<stage>/<name>/pass.spite` is the pass of the folder (a proof's is `proof.spite`); a high pass's and every proof's fits the stage's type, and a low pass's entry class is `<name>.spite`. What several low passes

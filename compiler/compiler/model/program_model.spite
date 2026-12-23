@@ -14,6 +14,7 @@ var shape_fillers = Dictionary<String, List<Type>>()
 var back_references = BackReferences()
 var kept_callbacks = KeptCallbacks()
 var own_function_values = OwnFunctionValues()
+var kept_parents = ParentPairs()
 var reload_host: ReloadHost? = null
 var running: RunningProgram = NoRunningProgram()
 var owners_held_by_observers = List<String>()
@@ -108,6 +109,7 @@ func study_is_behind(): Boolean {
 func renew_the_study() {
     fallback study_is_behind()
     back_references = BackReferences()
+    kept_parents = ParentPairs()
 }
 
 func closing_slot_of(function: FunctionModel, local: String, local_type: Type): AttributeModel? {
@@ -120,6 +122,15 @@ func classes_held_by(attribute: AttributeModel): List<String> {
 
 func keeps_its_callback(site: String): Boolean {
     return kept_callbacks.keeps_its_callback(this, site)
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func children_keeping_their_parent(): List<String> {
+    return kept_parents.children(this)
+}
+
+func keeps_its_parent(attribute: AttributeModel): Boolean {
+    return kept_parents.is_kept(this, attribute)
 }
 
 func callback_owners(): List<String> {

@@ -451,6 +451,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   children) are plain references: the compiler finds the back reference and frees the cycle. Keep the back
   attribute nullable (`var parent: Parent? = null`), set where the child is made or stored (through any number of
   calls and attributes); it may hold a union or a `type` when every class it may hold keeps the child the same way. A
+  child held from elsewhere keeps its parent and the whole family (`child.parent = null` cuts it) when the two are two
+  classes and only the parent's own attributes, `List`s and `Dictionary`s hold the child; otherwise `parent` reads
+  `null` once nothing else holds the parent, and `--optimization-report` names what prevents it. A
   plain `var parent: Parent` frees only when no child outlives its parent: made by it (`Child(name, this)`), kept only
   in its list, used only while the parent is held by `this`, a parameter or an outer-block local never assigned again;
   never returned, stored elsewhere, copied or handed to a function value, and neither class's `drop()` reads the list
