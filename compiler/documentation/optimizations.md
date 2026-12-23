@@ -4206,8 +4206,11 @@ A write to an object the called function made itself is no write to the caller's
 held the frame. The writes a call reaches are followed with the object they are made on (`Mentions.written_on`,
 `called_on`): `this` of a function called on a made object is that object, and a constructor's `this` is always new.
 A made object counts as someone else's again when its function also stores it in an attribute, a list or a
-dictionary, hands it to a constructor, gives it a second name or takes a function of it. One an ordinary function
-is handed and stores is not followed (tests/frame_starts_past_an_object_a_call_makes).
+dictionary, hands it to a constructor, gives it a second name, starts a call with it or takes a function of it. Handed
+to a function, it is followed into the parameter (`FrameStarts.keeps`): one that stores the parameter, answers it or
+hands it on to a function that does keeps the object, and so does a call through a `type` or a function value, which
+nobody follows. A function of the system is no keeper: it stores nothing where Spite code finds it
+(tests/frame_starts_past_an_object_a_call_makes).
 
 ## A read from a known object cannot fault, and goes when nothing reads it
 

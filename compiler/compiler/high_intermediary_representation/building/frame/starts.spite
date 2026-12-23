@@ -1289,6 +1289,56 @@ func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: 
 }
 
 func effects_of(key: String): Mentions {
+    var effects = gathered_of(key)
+    if effects.is_settled {
+        return effects
+    }
+    effects.is_settled = true
+    var index = 0
+    while index < effects.made_names.count {
+        var name = effects.made_names[index]
+        var visited = List<String>()
+        if is_handed_to_a_keeper(effects, name, visited) {
+            effects.kept_names.append(name)
+        }
+        index = index + 1
+    }
+    return effects
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func is_handed_to_a_keeper(effects: Mentions, name: String, visited: List<String>): Boolean {
+    var index = 0
+    while index < effects.handed_names.count {
+        if effects.handed_names[index] == name {
+            var callee = effects.handed_keys[index]
+            var parameter = effects.handed_as[index]
+            crash callee.class == String and parameter.class == String
+            if keeps(callee, parameter, visited) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func keeps(key: String, name: String, visited: List<String>): Boolean {
+    var visit = "{key} {name}"
+    fallback not visited.contains(visit)
+    visited.append(visit)
+    if not bodies.contains(key) {
+        return true
+    }
+    var effects = gathered_of(key)
+    if effects.kept_names.contains(name) or effects.returned_names.contains(name) {
+        return true
+    }
+    return is_handed_to_a_keeper(effects, name, visited)
+}
+
+func gathered_of(key: String): Mentions {
     var known = gathered_effects[key]
     if known {
         return known
