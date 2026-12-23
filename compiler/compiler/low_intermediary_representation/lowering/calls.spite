@@ -933,9 +933,33 @@ func foreign_argument(argument: Compiler.Value): Integer {
         return terminated_text(argument_value.value)
     }
     if argument_type.kind == 'object' and argument_type.name == "Buffer" {
-        return lowering.storage_of(argument_value.value)
+        return bytes_for_c(argument_value.value)
     }
     return argument_value.value
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func bytes_for_c(buffer: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var storage = lowering.storage_of(buffer)
+    if not state.program.settings.shares_the_empty_room {
+        return storage
+    }
+    var no_bytes = Buffer()
+    no_bytes.append_long_little_endian(0)
+    var label = state.data_label(no_bytes)
+    state.mark_a_constant(label)
+    var ended = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(ended, label)
+    lowering.emit(addressed)
+    var zero = lowering.constant(0)
+    var is_missing = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_missing, 'equal', storage, zero, true)
+    lowering.emit(compared)
+    var handed = lowering.new_register()
+    var chosen = LowIntermediaryRepresentation.Instructions.Select(handed, is_missing, ended, storage)
+    lowering.emit(chosen)
+    return handed
 }
 
 func bytes_of_text(text: Integer): Integer {

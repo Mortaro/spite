@@ -3216,7 +3216,7 @@ func write(value: Integer) {
 }
 ```
 
-A `Note` nobody writes to holds 40 bytes of `Buffer` where it held 88. One written to takes a block of 48 bytes for
+A `Note` nobody writes to holds 40 bytes of `Buffer` where it held 88, and no block for bytes it doesn't have. One written to takes a block of 48 bytes for
 its first bytes at the first append, the room it would have carried.
 
 - **Who keeps the room.** `high_optimization_passes/buffer_rooms` marks a making that is about to be filled
@@ -3232,9 +3232,11 @@ its first bytes at the first append, the room it would have carried.
 - **The mark.** A `Buffer` made without its room has a flag byte set (`Layout.roomless_flag_offset`): beside the marks
   of a text's `Buffer` and of an orphan in the spare bytes of the count's slot, or, when classes take a two-byte word,
   in the first byte a packed `Buffer` leaves free (after its `Boolean`, in the padding of its 32 bytes). Only `_resize_room` reads it, on the way where the storage is still
-  null: a `Buffer` with the mark takes a block of its own (`lowering/intrinsics.spite`, `carries_its_room`). Every
+  null: a `Buffer` with the mark takes a block of its own once it is asked for a byte (`lowering/intrinsics.spite`,
+  `carries_its_room`). Every
   other place finds the room as before, by comparing the storage with the address right after the `Buffer`, which a
-  block of its own never has: freeing (`free_the_storage`), a hand-over to C (the storage or null), copying
+  block of its own never has: freeing (`free_the_storage`), a hand-over to C (the storage, or eight zero bytes in the
+  program's data when there is none, so C reads an empty text and never a null; `lowering/calls.spite`), copying
   (`copy`, `slice`), the count watcher (the tag in front, never the
   size), `--debug-memory`'s report (each block's own size), a text's `Buffer` (always made with its room, never
   marked), the shared empty room and lists in the data (written with their storage, never marked), and
