@@ -63,15 +63,16 @@ func rewrite_a_conversion(
     made_type: Model.Type,
     expected: Model.Type?,
     refused: Validators.Answer,
-) {
+): Boolean {
     var conversions = Validators.HighIntermediaryRepresentation.ConversionByName.Validator()
     var rewrite = conversions.check_a_rewrite(context, made_type, expected, refused)
     if not rewrite.is_fixable {
         context.tell(refused)
-        return
+        return false
     }
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_conversion_by_name(context, call, made_type, expected, refused)
+    return true
 }
 
 # ../../../../documentation/functions_and_operators.md#use-the-operator-not-its-function

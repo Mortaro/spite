@@ -24,6 +24,8 @@ var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
 var gathered_effects = Dictionary<String, Mentions>()
+var synthetic_bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var synthetics_noted = 0
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -1348,7 +1350,7 @@ func is_answered_by_its_maker(effects: Mentions, name: String, open: List<String
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func answers_its_own(key: String, open: List<String>): Boolean {
-    fallback bodies.contains(key)
+    fallback body_of(key)
     var effects = gathered_of(key)
     fallback not effects.returned_names.is_empty
     var index = 0
@@ -1398,7 +1400,7 @@ func keeps(key: String, name: String, visited: List<String>): Boolean {
     var visit = "{key} {name}"
     fallback not visited.contains(visit)
     visited.append(visit)
-    if not bodies.contains(key) {
+    if not body_of(key) {
         return true
     }
     var effects = gathered_of(key)
@@ -1408,12 +1410,27 @@ func keeps(key: String, name: String, visited: List<String>): Boolean {
     return is_handed_to_a_keeper(effects, name, visited)
 }
 
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func body_of(key: String): HighIntermediaryRepresentation.HighFunction? {
+    var known = bodies[key]
+    if known {
+        return known
+    }
+    while synthetics_noted < context.synthetic_functions.count {
+        var synthetic = context.synthetic_functions[synthetics_noted]
+        var synthetic_key = synthetic.function.key()
+        synthetic_bodies[synthetic_key] = synthetic
+        synthetics_noted = synthetics_noted + 1
+    }
+    return synthetic_bodies[key]
+}
+
 func gathered_of(key: String): Mentions {
     var known = gathered_effects[key]
     if known {
         return known
     }
-    var high = bodies[key]
+    var high = body_of(key)
     crash high
     var effects = mentions()
     effects.gather_block(high.body)

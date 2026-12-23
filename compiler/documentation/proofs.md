@@ -1858,7 +1858,10 @@ are walked, and only the program's own functions are told of. It runs in every b
   a set](#a-list-used-only-as-a-set), so every name for one list shares its items. A place is tainted when a text
   that is not a literal living in the data can reach it: a join, a slice, a `String()`, the answer of a call the
   proof does not follow, a conversion out of a union, the `this` of `String`, a text read through a shape or a
-  function value. A list or a dictionary handed to code the proof does not follow (a function it does not walk, a
+  function value. A place given a value that is only told apart when it is read (a union, a shape, a started call) is
+  tainted, because the same name or attribute is read as a `String` or a dictionary further on
+  (`var held = json.value`, then `held["age"]` once `held.class` was tested), and nothing says where that one came
+  from. A list or a dictionary handed to code the proof does not follow (a function it does not walk, a
   foreign call, a function value, a shape, a conversion into a union) taints its items. The parameters and answers
   of a function taken as a value, of a shape's filler, of the entry, of `String` and `Buffer`, and of every function
   no call of the program reaches (the code that calls it is the compiler's) are tainted, and so is a parameter a
@@ -1876,7 +1879,9 @@ are walked, and only the program's own functions are told of. It runs in every b
 - **Lives in**: `proofs/constant_text_holders` (`places.spite`, the places, the flows and the taint;
   `proof.spite`, the walk), registered through `HighOptimizationPasses.Proving`.
 - **Checked by**: tests/texts_compared_by_address (literals through a list, a parameter, an attribute and a
-  dictionary compare the same, and a join and a slice equal to a literal still compare equal).
+  dictionary compare the same, and a join and a slice equal to a literal still compare equal),
+  tests/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
+  literals they spell, and find them as keys).
 
 ### A dictionary whose keys only ever hold constant texts hashes their addresses
 
@@ -2786,8 +2791,9 @@ refuses nothing (D1781).
   `equals` a list or a dictionary is given, only reads both), when none
   of its lists reaches code the proof does not follow (a foreign call, a function value, a call through a `type` that
   some class fills with something other than a function the program builds, a conversion into a union or a shape,
-  an answer one of those hands back, or the receiver of a function taken as a value: each taints the family, and the
-  items of a tainted list are tainted too), and when its items are `String`s or whole numbers. A call through a
+  an answer one of those hands back, a name, an attribute or an item given a value that is only told apart when it is
+  read (a union, a shape, a started call), or the receiver of a function taken as a value: each taints the family, and
+  the items of a tainted list are tainted too), and when its items are `String`s or whole numbers. A call through a
   `type` whose every filler is a class with that member as a function the program builds is followed like a call of
   each of them: its arguments join each filler's parameters and its answer joins their answers (the compiler's own
   `Outputs.Generator`, filled by both generators, hands the reload its declared keys this way). The functions of `List` and `Dictionary` themselves are not walked: a call of one is judged by its
@@ -2835,7 +2841,8 @@ refuses nothing (D1781).
   but walking the blocks their proof skipped (`HighProgram.band_ending_blocks`). The band proof marks each search and
   `append` it studied by the lists it saw there (`Call.receiver_made_in_a_band`, `Call.receiver_not_made_in_a_band`,
   `Owned.Writes.keep_the_set_calls`) once the loop is banded.
-- **Checked by**: tests/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
+- **Checked by**: tests/a_list_out_of_a_union_is_searched_as_it_stands (a list searched through a union's name after its
+  items changed), tests/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
   and a list that stops being a set keeps its answers), tests/a_list_handed_through_a_type_keeps_its_index (a list handed
   through a `type` two classes fill is searched as fast as one handed straight to a class),
   tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
