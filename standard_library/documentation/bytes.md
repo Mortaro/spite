@@ -167,22 +167,13 @@ hello
 | `base64.encode_url(bytes)` | letters that can stand in a link: `-` and `_` in the place of `+` and `/`, and no `=` at the end |
 | `base64.decode_url(letters)` | the bytes of such letters, or `null` |
 
-# `BinaryWriter`, `BinaryReader`
+# A value as bytes
 
-They do the work when you write `var bytes: Buffer = player` and `var player: Player? = bytes`. You only need them yourself when you
-want to write or read an attribute in a way of your own.
-
-| Write | You get |
-|---|---|
-| `BinaryWriter<Player>().write(player)` | the bytes, the same as `var bytes: Buffer = player` |
-| `BinaryReader<Player>().read(bytes)` | the player, or `null` if these bytes aren't exactly one |
-| `BinaryWriter<Player>().schema()`, `BinaryReader<Player>().schema()` | a number that changes when the attributes of `Player` do. Store it with the bytes to notice old ones |
-
-`read` is safe with bytes from strangers: whatever is in them, you get a value or `null`. Private attributes, those that start with `_`,
-aren't written.
+Write `var bytes: Buffer = player` and you have the bytes of a `Player`. Write `var player: Player? = bytes` and you have the player
+again, or `null` if these bytes aren't exactly one. That is safe with bytes from strangers: whatever is in them, you get a value or
+`null`. Private attributes, those that start with `_`, aren't written.
 
 Reading [calls the setters](../../documentation/json.md#a-value-from-outside-goes-through-the-setters) that `Player` has. Let them correct a wrong
 value: a `crash` in one of them would stop your program.
 
-Both go through the attributes one by one, with `write_attribute` and `read_attribute`. Reopen those to treat some
-differently ([metaprogramming.md](../../documentation/metaprogramming.md)).
+[The binary format](../../documentation/json.md#the-binary-format) says what each kind of value becomes.

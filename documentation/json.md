@@ -630,7 +630,7 @@ from the new source, since nothing in the bytes says which class they are or wha
 - **Reading never trusts a count.** A text length or an element count larger than the bytes left fails the read
   before anything is allocated, so a corrupt or hostile buffer cannot make a reader allocate gigabytes.
 
-### The schema hash
+### The bytes say nothing of their version
 
 Splitting a byte stream into messages, and checking that both ends were built from the same classes, belong to the
 protocol that carries the bytes, not to the bytes: a value's bytes stay bare so that thousands of them can share one
@@ -639,8 +639,7 @@ buffer. A protocol that wants a handshake sends its own version or hash of its m
 ## How fast and how small
 
 A small object (an `Integer` id, a short name, two `Float`s, a `Short`, a `Boolean` and an enum) is about 94 bytes
-of JSON and 24 bytes of binary. What testing a binary schema costs against C is in
-its benchmark.
+of JSON and 24 bytes of binary.
 
 JSON's cost is making and parsing text: every number is formatted and parsed, every key written and matched, and
 every member is a `Json` of its own. Bytes store each number with one instruction and read it with one; what they

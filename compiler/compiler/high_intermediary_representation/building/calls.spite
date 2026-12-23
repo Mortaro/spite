@@ -1325,10 +1325,6 @@ func called(
 ): Compiler.Value {
     values.judge_a_called_copy(function)
     var passing_arguments = Arguments(context, values)
-    var schema = schema_of(function)
-    if schema {
-        return schema
-    }
     var preloaded = volumes_preloaded(function)
     if preloaded {
         return preloaded
@@ -1482,20 +1478,6 @@ func function_parameter_named(name: String, function: Model.FunctionModel): Stri
         index = index + 1
     }
     return ""
-}
-
-func schema_of(function: Model.FunctionModel): Compiler.Value? {
-    fallback function.name == "schema" and not function.has_a_body()
-    var owner = context.program.class_named(function.owner)
-    fallback owner
-    var is_binary = owner.key.starts_with("BinaryWriter_of_") or owner.key.starts_with("BinaryReader_of_")
-    fallback is_binary
-    var described = owner.bound_types["$value_type"]
-    fallback described
-    var schema = Schema(context)
-    var hashed = schema.hash_of(described)
-    var long = context.scalar_type("Long")
-    return HighIntermediaryRepresentation.Values.WholeNumber(long, hashed, false)
 }
 
 # ../../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back

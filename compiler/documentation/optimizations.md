@@ -4082,8 +4082,7 @@ func turn_all(points: List<Point>) {
 ```
 
 `points.each(turn)` calls a copy of `List_of_Point.each` in which `turn` is inlined. Measured on
-`maths_on_constants_is_worked_out_while_compiling`: 60 ms before, 21 ms after; on `a_binary_schema_is_a_constant`,
-whose `headers.count(is_current)` gets the same treatment, 5.4 ms before, 3.5 ms after.
+`maths_on_constants_is_worked_out_while_compiling`: 60 ms before, 21 ms after.
 
 What a user can observe: the time, and the copies, named `<function>$known<n>`, in the executable's function map.
 
@@ -8112,8 +8111,7 @@ the REPL fold nothing, since each function there must be replaceable on its own.
 **What a user can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
 debugger names the kept function. The `.functions` map still lists every folded function, with the kept one's span
 and a fourth field `folded into <kept>`, and a native fault in shared code names every function sharing it
-(`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB, and
-`a_binary_schema_is_a_constant`'s from 788 KB to 756 KB, with its time unchanged.
+(`A or B (they share this code)`), so a report never points at only the kept one (mortaro/spite#783). The executable is smaller: the compiler's own by 134 KB.
 
 ```spite
 var console = Console()
