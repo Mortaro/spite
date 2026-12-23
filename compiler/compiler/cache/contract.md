@@ -116,10 +116,11 @@ reach of the generic copies made before start) reads it and skips the rest of th
 
 `FileReading.desugared` keeps the tree after `Symbols.Desugaring` (the markup lowered, the singleton marks, the
 generated members), which `symbols/symbol_table.spite` asks for once the fixes have run. Desugaring asks other
-classes four kinds of question, and records each with its answer in `Desugaring.asked` (a `Record`):
+classes five kinds of question, and records each with its answer in `Desugaring.asked` (a `Record`):
 `singleton <class>` (is the attribute's class a singleton, seen from this file and the folders it loads),
 `node <class>` (does the written node name the library's `Spite.Node`), `children <tag>` (does the tag's class take
-children) and `library <name>` (`Taking` or `Spite.Taking`, as the namespace sees it).
+children), `placed <tag>` (does the tag's class keep a node and no `parent`, asked for a component that keeps none) and
+`library <name>` (`Taking` or `Spite.Taking`, as the namespace sees it).
 
 - Its early key is the stage `desugared`, its format's version, the file entry's key of the text the tree was read
   from, and the live settings the plan gives markup (`LiveSettings.key_text()`, all on in a `--hot-reload` or `--repl` build). The record under it

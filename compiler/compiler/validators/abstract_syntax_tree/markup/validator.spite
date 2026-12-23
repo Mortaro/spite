@@ -4,6 +4,7 @@ var class_name = ""
 var function_name = ""
 var in_an_assembly = false
 var assembling = false
+var lacks_a_node = false
 var types = AbstractSyntaxTree.Markup.VisibleTypes()
 
 # ../../../../../documentation/markup.md#what-the-compiler-refuses
@@ -73,6 +74,13 @@ func check_a_standing_tag(statement: AbstractSyntaxTree.Shapes.Statements.Expres
             "'<{statement.markup.tag}>' stands on its own line in '{function_name}', and only a constructor that takes no arguments attaches a tag written there: write it in '{class_name}()', or after 'return' or 'var name ='",
         )
         return
+    }
+    if lacks_a_node {
+        lacks_a_node = false
+        refuse(
+            statement.markup.line,
+            "'{class_name}()' writes '<{statement.markup.tag}>', and '{class_name}' has no place in a tree to hold it: declare 'var node = TreeNode(this)'",
+        )
     }
     var outer = assembling
     assembling = true

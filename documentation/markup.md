@@ -120,8 +120,9 @@ func Inventory() {
 
 A tag is made before its children, and each child is attached once it is whole, so a tree is made from the top down
 and linked from its leaves up. `parent` and
-`children` are what the classes declare, so a class with no `parent` is the ordinary assignment error at the tag's
-line, and so is a component with no `children`. Inside such a tag, a `{list}` child the compiler can see is a list
+`children` are what the classes declare, unless they [keep a node](#a-tree-the-language-keeps). A component with
+neither `children` nor a node is refused at its first tag, and so is one without a node whose tag names a class that
+keeps one. A tag's class with no `parent` is the ordinary assignment error at the tag's line. Inside such a tag, a `{list}` child the compiler can see is a list
 (the same reading as [below](#an-expression-as-a-child)) is handed entry by entry, in order. A tag on its own line
 anywhere else, in a function or in a constructor that takes arguments, is refused.
 
@@ -1385,6 +1386,7 @@ code still writes stays the error, since those writes sit in the code the tags w
 '{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'
 a tag stands only after 'return' or 'var name =', which it is built before: build it into a local there and pass the local
 '<Note>' stands on its own line in 'show', and only a constructor that takes no arguments attaches a tag written there: write it in 'Inventory()', or after 'return' or 'var name ='
+'Inventory()' writes '<Panel>', and 'Inventory' has no place in a tree to hold it: declare 'var node = TreeNode(this)'
 the children of '<Orbit>' are made where its brace places them, and they read 'item', a local given inside a block, which is kept for them only when its declaration says its type: write it, as 'var item: Item = ...', or keep it in an attribute of 'Game'
 '<View>' holds the statement 'if shown \{' among its children, and only a tag a constructor that takes no arguments assembles holds statements: build its children in a local list and hand it as 'children=\{list}'
 ```
