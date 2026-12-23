@@ -1,0 +1,21 @@
+compiler=$(readlink -f "$1"); library=$2; folder=$3
+cd "$folder" || exit 1
+rm -rf .spite
+"$compiler" --release --build "--standard-library-path=$library" > output.txt 2> errors.txt &
+first=$!
+killed=""
+waits=0
+while [ -z "$killed" ] && kill -0 "$first" 2>/dev/null && [ "$waits" -lt 1200 ]; do
+  below=$(ps -o pid= --ppid "$first")
+  for step in $below; do below="$below $(ps -o pid= --ppid "$step")"; done
+  for one in $below; do
+    if [ -z "$killed" ] && [ "$(readlink /proc/"$one"/exe 2>/dev/null)" = "$compiler" ]; then kill -9 "$one" && killed=$one; fi
+  done
+  sleep 0.05
+  waits=$((waits + 1))
+done
+wait "$first"
+answered=$?
+if [ -n "$killed" ]; then echo "the restarted compile is killed"; else echo "no restarted compile was found"; fi
+if [ "$answered" != 0 ]; then echo "the first compile fails"; else echo "the first compile answers 0"; fi
+echo "its last line: $(grep -v '^Killed' errors.txt | tail -1 | sed 's/^error: //; s/, answering .*//')"

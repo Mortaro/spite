@@ -1797,6 +1797,10 @@ the file yet. Every other fix starts the compile over, as a new process with not
   start it writes the file and ends; the first one removes the file and runs the next. The file and not an exit code
   says so, since the program a compile runs may end with any number. A compiler that finds no path, or cannot write the
   file, runs the others itself.
+- **It says when a compiler it ran was ended from outside.** A compiler it runs that ends with a code of its own
+  (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
+  before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
+  same on every system (#1343).
 - **It lets go of what it built first.** A fix told after reading the program (`Symbols.starts_over`), after building
   with mistakes found, or after the proofs (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no
   program, so everything on the way is freed before the next compiler starts (#994).

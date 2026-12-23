@@ -1,0 +1,25 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$compiler = (Resolve-Path -LiteralPath $compiler).Path
+Remove-Item -Recurse -Force (Join-Path $folder '.spite') -ErrorAction SilentlyContinue
+$info = New-Object System.Diagnostics.ProcessStartInfo $compiler, "--release --build `"--standard-library-path=$library`""
+$info.WorkingDirectory = $folder; $info.UseShellExecute = $false; $info.RedirectStandardError = $true; $info.RedirectStandardOutput = $true
+$first = [System.Diagnostics.Process]::Start($info)
+$errors = $first.StandardError.ReadToEndAsync(); $output = $first.StandardOutput.ReadToEndAsync()
+$killed = $null
+$waits = 0
+while (-not $first.HasExited -and -not $killed -and $waits -lt 1200) {
+  $all = @(Get-CimInstance Win32_Process)
+  $queue = @($first.Id)
+  foreach ($round in 1..3) {
+    $next = @(); foreach ($id in $queue) { $next += @($all | Where-Object { $_.ParentProcessId -eq $id }) }
+    foreach ($one in $next) { if ($one.ExecutablePath -eq $compiler -and -not $killed) { Stop-Process -Id $one.ProcessId -Force; $killed = $one.ProcessId } }
+    $queue = @($next | ForEach-Object { $_.ProcessId })
+  }
+  Start-Sleep -Milliseconds 50
+  $waits++
+}
+$first.WaitForExit()
+if ($killed) { 'the restarted compile is killed' } else { 'no restarted compile was found' }
+if ($first.ExitCode -ne 0) { 'the first compile fails' } else { 'the first compile answers 0' }
+$last = @($errors.Result -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) | Select-Object -Last 1
+'its last line: ' + ($last -replace '^error: ', '' -replace ', answering .*$', '')
