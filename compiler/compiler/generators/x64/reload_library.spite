@@ -102,7 +102,8 @@ func note_the_removed() {
         var found = spans.span_of(key)
         var is_still_declared = known_names.declared_keys.contains(key)
         var still_runs = emitter.state.program.running_keys.contains(key)
-        if is_shown and found.class != Integer and not is_still_declared and not still_runs {
+        var is_made = host.made_functions.contains(key)
+        if is_shown and not is_made and found.class != Integer and not is_still_declared and not still_runs {
             answer.append("removed {key}")
         }
         index = index + 1
@@ -642,6 +643,7 @@ func append_a_name(name: String) {
 
 func update_the_host() {
     host.generation = host.generation + 1
+    spans.made_functions.each(host.add_a_made_function)
     var index = 0
     while index < copied_keys.count {
         var key = copied_keys[index]

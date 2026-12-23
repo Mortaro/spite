@@ -1,3 +1,4 @@
+var library = Mapping.LibraryFile()
 var shown_paths = Mapping.ShownPaths()
 var root_keys = Mapping.RootKeys()
 var generated_lines = Diagnostics.GeneratedLines()
@@ -172,7 +173,7 @@ func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
         owner_shown = owner_model.shown
         reported = made_functions.reported(model, owner_model.file)
     }
-    if reported.is_empty {
+    if reported.is_empty or library.is_written_for_the_prompt(state.path) {
         state.function.place = call_frames.no_place
         return
     }
@@ -247,7 +248,6 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
     fallback state.waits.reaches_a_wait(called_key)
     var owner = state.layout.program.class_named(call.function.owner)
     fallback owner
-    var library = Mapping.LibraryFile()
     return library.holds(owner.file.path)
 }
 

@@ -1378,9 +1378,12 @@ Beside every executable the compiler writes `<name>.functions`: one line per fun
 end as offsets from the start of the code section and its key (`# spite functions 1`, then `start\tend\tkey` in
 hexadecimal). A function [folded into an identical one](optimizations.md#identical-functions-are-folded-into-one)
 has a line after them with the kept function's span and a fourth field, `folded into <kept key>`, so the map names
-every function the program has; the fault report reads only the three-field lines. Nothing of it is in the
+every function the program has. A function whose key [isn't what a report calls it](../../documentation/failure.md#a-report-names-what-is-written)
+has a fifth field with that name, or `-` when a report leaves it out, and a sixth, `made`, when it stands beside a function
+somebody wrote, so that its calls aren't counted. The fourth field is then empty unless the function was folded. The names come from the same table
+as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Nothing of the file is in the
 executable. When a native fault halts the program, the fault report reads that
-file and adds `spite.function\t<key>` for the function that faulted and one `spite.caller\t<key>` for each frame it
+file and adds `spite.function\t<name>` for the function that faulted and one `spite.caller\t<name>` for each frame it
 walks up through the frame pointers; without the file it prints only the fault line.
 
 ## The unwind tables

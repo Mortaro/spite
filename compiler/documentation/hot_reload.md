@@ -51,6 +51,7 @@ Its attributes are its facts:
 | `function_keys`, with `stubs`, `slots`, `digests` and `owners` by key | each function: where it starts, its slot, the digest of its machine code and its class |
 | `lowered_keys`, `lowered_digests` | what each function's [low representation](low_representation.md) was |
 | `waiting_keys` | the functions that [wait for their first call](development_builds.md#a-function-waits-for-its-first-call) |
+| `made_functions` | the functions the compiler made out of your code: a reload that drops one doesn't say `removed` |
 | `state_names`, `states` | each singleton, static object and counter, and its address |
 | `imports`, `library_imports` | the system functions it can call, and where |
 | `class_keys` with `class_ids` and `layouts`, `enum_keys` with `enums` | so that objects and values keep their meaning |
