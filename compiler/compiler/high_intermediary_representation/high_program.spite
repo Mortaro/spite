@@ -3,7 +3,8 @@ var settings = Environment()
 var model = Model.ProgramModel()
 var built_functions = List<HighFunction>()
 var checked_functions = List<HighFunction>()
-var running_functions = List<HighFunction>()
+var lowered_now = List<HighFunction>()
+var lowers_only_some = false
 var entry: Model.FunctionModel? = null
 var prompt: Model.FunctionModel? = null
 var reload_start: Model.FunctionModel? = null
@@ -91,6 +92,14 @@ var static_singletons = List<String>()
 var static_class_objects = List<String>()
 var counts_every_class_atomically = true
 var counts_alone_outside_the_work = false
+
+# ../../documentation/hot_reload.md#a-reload-keeps-what-the-class-releases
+func functions_to_lower(): List<HighFunction> {
+    if lowers_only_some {
+        return lowered_now
+    }
+    return built_functions
+}
 
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model

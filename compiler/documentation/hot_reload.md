@@ -232,10 +232,12 @@ again"). A function a reload library writes is no longer waiting.
 
 ### A reload keeps what the class releases
 
-The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), but the parts the compiler writes for every class, such as the release
-that runs an object's `drop()` before it is freed and the one that lets a singleton go, are lowered with them and compared like any function. They ask
-the whole program which functions it built (`HighProgram.running_functions`), so a quick save writes them as a full compile does: a `drop()` the save
-did not touch still runs, for objects made before the save and after it.
+The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering
+lowers, while `built_functions` stays the whole program the running code was built from. Everything that asks what the program has reads the whole
+one, as a full compile does: the release that runs an object's `drop()` before it is freed and the one that lets a singleton go, which singletons
+nothing writes, which stores into an object no object holds close no cycle, which class objects are written whole, which deferred functions are
+built, and the bodies a band copy or an unguarded copy is lowered from. So a `drop()` the save did not touch still runs, for objects made before the
+save and after it, and a function the save left alone still counts for what the new code may assume.
 
 ## A fix in a development build restarts the compile
 
