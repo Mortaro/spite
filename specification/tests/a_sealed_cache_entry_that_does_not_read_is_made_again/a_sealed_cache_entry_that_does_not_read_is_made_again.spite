@@ -1,0 +1,171 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/sealed_program"
+var store = ".spite/sealed_store"
+
+var _digest_start: UnsignedLong = 14695981039346656037
+var _digest_prime: UnsignedLong = 1099511628211
+var _word_bytes = 8
+var _a_count_past_the_end = 127
+var _a_long_number_byte = 255
+var _bytes_of_a_long_number = 20
+
+# ../../../compiler/documentation/cache.md#a-damaged-entry-counts-as-missing
+func ASealedCacheEntryThatDoesNotReadIsMadeAgain() {
+    var here = program.working_directory()
+    crash here.class == String
+    remove_the_folder(store)
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    write_a_file(
+        "{folder}/sealed_program.spite",
+        "var console = Console()\n\nfunc SealedProgram() \{\n    var helper = Helper()\n    var greeting = helper.greeting()\n    console.print(greeting)\n}\n",
+    )
+    write_a_file("{folder}/helper.spite", "func greeting(): String \{\n    return \"hello\"\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var store_path = "{here}/{store}"
+    var first = checked(compiler, store_path)
+    var entries = entries_in(store)
+    console.print("checked cleanly", first == "0:", "entries made", entries > 0)
+    var past_the_end = Buffer()
+    past_the_end.append(_a_count_past_the_end)
+    try_with("a count past the end", past_the_end, compiler, store_path, first, entries)
+    var long_number = Buffer()
+    var index = 0
+    while index < _bytes_of_a_long_number {
+        long_number.append(_a_long_number_byte)
+        index = index + 1
+    }
+    try_with("a number that never ends", long_number, compiler, store_path, first, entries)
+    var every_byte = Buffer()
+    var value = 0
+    while value < 256 {
+        var byte: Byte? = value
+        crash byte.class == Byte
+        every_byte.append(byte)
+        value = value + 1
+    }
+    try_with("every byte once", every_byte, compiler, store_path, first, entries)
+}
+
+func try_with(name: String, body: Buffer, compiler: String, store_path: String, first: String, entries: Integer) {
+    var replaced = replace_every_entry(store, body)
+    var again = checked(compiler, store_path)
+    var once_more = checked(compiler, store_path)
+    console.print(name, "replaced", replaced == entries, "same", again == first, "same again", once_more == first)
+}
+
+func checked(compiler: String, store_path: String): String {
+    var arguments = ["--validate-unreached", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.environment_variables["CACHE_PATH"] = store_path
+    var code = checking.run()
+    crash code.class == Integer
+    var output = checking.read_output_as_string()
+    crash output.class == String
+    return "{code}:{output}"
+}
+
+func entries_in(path: String): Integer {
+    var files = files_in(path)
+    return files.count
+}
+
+func files_in(path: String): List<File> {
+    var found = List<File>()
+    var folder_path: Path? = path
+    crash folder_path
+    var holder = Directory(folder_path)
+    var inside = holder.entries()
+    crash inside.class == List<Directory.Entry>
+    var index = 0
+    while index < inside.count {
+        var entry = inside[index]
+        if entry.class == Directory {
+            var deeper = files_in(entry.path)
+            deeper.each(found.append)
+        }
+        var is_kept = entry.path.contains("/objects/") or entry.path.contains("/records/")
+        if entry.class == File and is_kept {
+            found.append(entry)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func replace_every_entry(path: String, body: Buffer): Integer {
+    var files = files_in(path)
+    var index = 0
+    while index < files.count {
+        var file = files[index]
+        var sealed = sealed_copy(body)
+        crash file.write_buffer(sealed)
+        index = index + 1
+    }
+    return files.count
+}
+
+# ../../../compiler/documentation/cache.md#many-sessions-at-once
+func sealed_copy(body: Buffer): Buffer {
+    var count = body.filled_bytes
+    var sealed = Buffer()
+    sealed.append_buffer(body, 0, count)
+    var mixed = mixed_with(_digest_start, count)
+    var at = 0
+    while at + _word_bytes <= count {
+        var word = body.read_unsigned_long_little_endian_at(at)
+        crash word.class == UnsignedLong
+        mixed = mixed_word(mixed, word)
+        at = at + _word_bytes
+    }
+    while at < count {
+        var read = body[at]
+        mixed = mixed_with(mixed, read)
+        at = at + 1
+    }
+    var length: Long = count
+    sealed.append_long_little_endian(length)
+    sealed.append_unsigned_long_little_endian(mixed)
+    return sealed
+}
+
+func mixed_with(mixed: UnsignedLong, value: Integer): UnsignedLong {
+    var word: UnsignedLong? = value
+    crash word.class == UnsignedLong
+    return mixed_word(mixed, word)
+}
+
+func mixed_word(mixed: UnsignedLong, word: UnsignedLong): UnsignedLong {
+    var folded = mixed.bits_exclusive_or(word)
+    return folded.wrapping_multiply(_digest_prime)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
