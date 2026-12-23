@@ -1,0 +1,85 @@
+union Held {
+    String
+    List<Step>
+}
+
+var console = Console()
+
+var _step_count = 12
+var _far_estimate = 500
+
+# ../../../compiler/documentation/optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func AQueueOutOfAUnionTakesWhatStandsInIt() {
+    take_from_the_front()
+    take_the_smallest()
+}
+
+func take_from_the_front() {
+    var steps = filled()
+    var held: Held = steps
+    crash held.class == List<Step>
+    var order = List<Integer>()
+    while held.count > 0 {
+        var first = held.remove_first()
+        crash first
+        order.append(first.estimate)
+        if order.count == 3 {
+            change(steps)
+        }
+    }
+    var shown = order.join(" ")
+    console.print("front:", shown)
+}
+
+func take_the_smallest() {
+    var steps = filled()
+    var held: Held = steps
+    crash held.class == List<Step>
+    var order = List<Integer>()
+    while held.count > 0 {
+        var cheapest = take_the_cheapest(held)
+        order.append(cheapest.estimate)
+        if order.count == 3 {
+            change(steps)
+        }
+    }
+    var shown = order.join(" ")
+    console.print("smallest:", shown)
+}
+
+func take_the_cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count {
+        var step = open[index]
+        var known = open[chosen]
+        crash known
+        if step.estimate < known.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+func change(steps: List<Step>) {
+    var far = Step(_far_estimate)
+    steps[0] = far
+    var near = Step(1)
+    steps.append(near)
+}
+
+func filled(): List<Step> {
+    var steps = List<Step>()
+    var index = 0
+    while index < _step_count {
+        var estimate = (index * 5 + 3) % _step_count + 10
+        var step = Step(estimate)
+        steps.append(step)
+        index = index + 1
+    }
+    return steps
+}
