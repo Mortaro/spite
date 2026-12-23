@@ -304,28 +304,8 @@ func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
     fallback target.key != "Buffer" and is_serialized(read_type, "JsonReader")
     var json = context.program.class_named("Json")
     fallback json
-    var json_type = json.type_of_an_instance()
-    var answered = read_type.nullable()
-    var made = conversion_model(target, answered, json_type)
-    var walked = List<Model.Type>()
-    walked.append(read_type)
-    var reader_type = context.resolver.monomorphiser.generic_instance_of("JsonReader", walked)
-    var collections = Collections(context, values)
-    var reader = collections.made_list(reader_type)
-    var from = HighIntermediaryRepresentation.Values.LocalRead(json_type, "from")
-    var arguments = List<Compiler.Value>()
-    arguments.append(from)
-    var calls = Calls(context, values)
-    var walk = "read"
-    if json_walks.is_walked_by_its_attributes(context, read_type) {
-        walk = "object_of"
-    }
-    if walk == "object_of" and json_walks.reads_through_its_conversion(context, target) {
-        walk = "converted_of"
-    }
-    var read = calls.method_call(reader, walk, arguments)
-    answer_with(made, read)
-    return made
+    var reading = JsonReading(context)
+    return reading.conversion_into(target, json)
 }
 
 func is_serialized(walked: Model.Type, walk: String): Boolean {

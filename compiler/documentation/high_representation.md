@@ -156,15 +156,32 @@ What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and ea
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the conversions of the classes inside don't walk them again.
 
-The other three ways call a class of the library that walks over the attributes. They are internal, so a program that names one is refused:
+Reading a `Json` is the same the other way round, a function on the class that is read. `building/json_reading.spite` writes it:
 
-| Class | Does |
-|---|---|
-| `JsonReader<T>` | fills a `T` from a `Json` |
-| `BinaryWriter<T>`, `BinaryReader<T>` | the same with bytes, both ways |
+```gdscript
+func Player(from: Json): Player? {
+    var spite_members = from._members_or_null()
+    fallback spite_members.class != Null
+    var spite_names = spite_members.keys
+    var spite_values = spite_members.values
+    var spite_made = Player()
+    var score_spite_json = from._member_named(spite_names, spite_values, "score")
+    if score_spite_json.class != Null {
+        var score_spite_read = score_spite_json.read_Integer_from_Json(score_spite_json)
+        fallback score_spite_read.class != Null
+        spite_made.score = score_spite_read
+    }
+    return spite_made
+}
+```
 
-They are ordinary Spite. Each asks `$value_type` what it is, so only the branch for that type is compiled. A reader makes the object first and then fills it,
-so an attribute without a default holds nothing until its value arrives. The text of JSON is read by `Json.Parsing` and written by `Json`.
+The assignment is an ordinary one, so the class's setter runs. `read_Integer_from_Json` is one more function that the compiler makes, one for each type: its body is
+`return from`, and its answer says which type the cast goes to, so no type has to be spelled out in a file that might know it under another name. The names begin with
+`spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
+
+Bytes still go through two classes of the library that walk over the attributes, `BinaryWriter<T>` and `BinaryReader<T>`. They are internal, so a program that names one is
+refused. Each asks `$value_type` what it is, so only the branch for that type is compiled. The reader makes the object first and then fills it, so an attribute without a
+default holds nothing until its value arrives.
 
 ## What the later stages record on it
 

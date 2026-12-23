@@ -3,7 +3,10 @@ var source_lines = AbstractSyntaxTree.Markup.SourceLines()
 var members = Symbols.Written.Members()
 
 # ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
-func begun(owner: Model.ClassModel, class_name: String, answered: Model.Type, given: Model.Type): Model.FunctionModel {
+func begun(owner: Model.ClassModel, made_key: String, answered: Model.Type, given: Model.Type): Model.FunctionModel {
+    var key_parts = made_key.split(".")
+    var class_name = key_parts.last
+    crash class_name.class == String
     var source_name = given.name.replace(".", "_")
     var declared = Model.DeclaredFunction(false, true, false, -1, -1)
     var made = Model.FunctionModel(
@@ -38,6 +41,19 @@ func write(made: Model.FunctionModel, path: String, lines: List<String>) {
     var declaration = parsed(lines, class_name, source_name)
     declaration.path = path
     made.declaration = declaration
+}
+
+# ../../../../documentation/metaprogramming.md#generics-and-codegen-values-
+func name_within_itself(owner: Model.ClassModel): String {
+    var parts = owner.file.namespace.split(".")
+    var name = parts.last
+    crash name.class == String
+    if owner.bound_types.is_empty {
+        return name
+    }
+    var bound_names = owner.bound_types.keys
+    var arguments = bound_names.join(", ")
+    return "{name}<{arguments}>"
 }
 
 # ../../../documentation/architecture.md#code-the-compiler-writes-is-marked
