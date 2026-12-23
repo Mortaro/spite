@@ -1,0 +1,89 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../compiler/documentation/hot_reload.md#a-reload-keeps-what-the-class-releases
+func AQuickSaveLeavesAClassAsAColdStartMakesIt() {
+    var outside = "{build.program}/a_quick_save_leaves_a_class_as_a_cold_start_makes_it"
+    make_a_folder(outside)
+    make_a_folder("{outside}/cold")
+    var saved = lines_of("{outside}/saver", "part.txt")
+    console.print(saved)
+    var cold = lines_of("{outside}/cold/saver", "part_saved.txt")
+    var after_the_save = saved.split("from here")
+    var after_the_start = cold.split("from here")
+    crash after_the_save.count == 2 and after_the_start.count == 2
+    var same = after_the_save[1] == after_the_start[1]
+    console.print("a cold start says the same: {same}")
+    if not same {
+        console.print(cold)
+    }
+}
+
+func lines_of(child: String, part: String): String {
+    make_a_folder(child)
+    remove_a_file("{child}/.spite/build/saver.compile_server.log")
+    remove_a_file("{child}/.spite/build/saver.compile_server")
+    copy_a_text("saver.txt", "{child}/saver.spite")
+    copy_a_text("held.txt", "{child}/held.spite")
+    copy_a_text("tally.txt", "{child}/tally.spite")
+    copy_a_text("part_saved.txt", "{child}/part_saved.txt")
+    copy_a_text(part, "{child}/part.spite")
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var kept = List<String>()
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var trimmed = line.trimmed
+        if is_the_programs(trimmed) {
+            kept.append(trimmed)
+        }
+        index = index + 1
+    }
+    kept.append("exit {code}")
+    return kept.join("\n")
+}
+
+func is_the_programs(line: String): Boolean {
+    return not line.is_empty and not line.contains("note:") and not line.starts_with("spite:")
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
