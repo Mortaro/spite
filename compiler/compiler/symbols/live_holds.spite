@@ -213,9 +213,10 @@ func hold_a_path(
         falls_back = true
         return ""
     }
-    fallback not watches.values.contains(written)
-    var is_a_list = written.starts_with("List<")
-    fallback not is_a_list and not written.starts_with("Dictionary<")
+    fallback not watches.is_a_value(written)
+    var item = watches.item_of(written, "List<")
+    var pair = watches.item_of(written, "Dictionary<")
+    fallback item.is_empty and pair.is_empty
     var tree = watches.class_tree_of(written, where)
     if not tree {
         watches.tell(reader, shown, written)

@@ -1,0 +1,23 @@
+var counted = 0
+
+var _port = 47931
+
+func talk() {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    var bytes = Buffer()
+    bytes.append(1)
+    var byte_count = bytes.filled_bytes
+    crash client.write_buffer(bytes)
+    crash client.write_line("{byte_count} bytes")
+    var line = client.read_line()
+    crash line.class == String
+    var more = client.read_as_buffer()
+    crash more.class == Buffer
+    var more_count = more.filled_bytes
+    crash client.write_string("{more_count} bytes")
+    var text = client.read_as_string()
+    crash text.class == String
+    client.close()
+    counted = line.length + text.length
+}

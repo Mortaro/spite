@@ -23,8 +23,7 @@ var own_callees = Dictionary<String, List<String>>()
 var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
-var gathered_writes = Dictionary<String, List<String>>()
-var gathered_callees = Dictionary<String, List<String>>()
+var gathered_effects = Dictionary<String, Mentions>()
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -954,7 +953,9 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         walk(current.condition)
-        walk_block(current.then_branch)
+        if not current.only_reports_a_crash {
+            walk_block(current.then_branch)
+        }
         link = current.else_if()
         if not link {
             walk_block(current.else_branch)
@@ -1011,8 +1012,7 @@ func walk_naming(name: String, value: Compiler.Value?) {
 }
 
 func derive(name: String, seen: Mentions) {
-    var sources = List<String>()
-    append_all(seen.read_attributes, sources)
+    var sources = shared_reads(seen)
     var index = 0
     while index < seen.locals.count {
         var local = seen.locals[index]
@@ -1071,7 +1071,8 @@ func passed_source(call: HighIntermediaryRepresentation.Values.Call, source: Str
         var argument = call.arguments[index]
         var seen = mentions()
         seen.gather(argument)
-        append_all(seen.read_attributes, sources)
+        var shared = shared_reads(seen)
+        append_all(shared, sources)
         var local_index = 0
         while local_index < seen.locals.count {
             var local = seen.locals[local_index]
@@ -1218,8 +1219,7 @@ func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen
 }
 
 func handed_sources(seen: Mentions): List<String> {
-    var names = List<String>()
-    append_all(seen.read_attributes, names)
+    var names = shared_reads(seen)
     var index = 0
     while index < seen.locals.count {
         var local = seen.locals[index]
@@ -1244,49 +1244,181 @@ func carried_source_in(locals: List<String>): String {
     return ""
 }
 
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, source: String) {
     if is_a_collection_change(call) {
         note_a_list_change(call)
-    } else {
-        var key = call.function.key()
-        var seen = List<String>()
-        var attribute = attribute_written_by(key, source, seen)
-        if not attribute.is_empty {
+        return
+    }
+    var key = call.function.key()
+    var here = gathered_of(current_key)
+    var place = here.place_of(call.receiver)
+    var is_made = is_made_here(current_key, place, false)
+    var reached = List<String>()
+    var visited = List<String>()
+    add_the_writes(key, is_made, reached, visited)
+    var index = 0
+    while index < reached.count {
+        var attribute = reached[index]
+        if matches(source, attribute) {
             note_found(attribute)
         }
-        if is_from_a_parameter(source) {
-            var reached = List<String>()
-            var visited = List<String>()
-            add_the_writes(key, reached, visited)
-            reached.each(note_a_parameter_write)
-        }
+        index = index + 1
+    }
+    if is_from_a_parameter(source) {
+        reached.each(note_a_parameter_write)
     }
 }
 
-func add_the_writes(key: String, into: List<String>, visited: List<String>) {
-    fallback not visited.contains(key) and is_a_built_function(key)
-    visited.append(key)
-    gather_once(key)
-    var written_here = gathered_writes[key]
-    var called_here = gathered_callees[key]
-    crash written_here.class == List<String> and called_here.class == List<String>
-    append_all(written_here, into)
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: List<String>) {
+    var visit = "{key} {is_made}"
+    fallback not visited.contains(visit) and is_a_built_function(key)
+    visited.append(visit)
+    var effects = gathered_of(key)
+    var write_index = 0
+    while write_index < effects.written.count {
+        var attribute = effects.written[write_index]
+        var written_place = effects.written_on[write_index]
+        crash written_place.class == String
+        if not is_made_here(key, written_place, is_made) {
+            into.append(attribute)
+        }
+        write_index = write_index + 1
+    }
     var index = 0
-    while index < called_here.count {
-        var callee = called_here[index]
-        add_the_writes(callee, into, visited)
+    while index < effects.callees.count {
+        var callee = effects.callees[index]
+        var called_place = effects.called_on[index]
+        crash called_place.class == String
+        var callee_is_made = is_made_here(key, called_place, is_made)
+        add_the_writes(callee, callee_is_made, into, visited)
         index = index + 1
     }
 }
 
-func gather_once(key: String) {
-    fallback not gathered_writes.contains(key)
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func is_made_here(key: String, place: String, this_is_made: Boolean): Boolean {
+    var effects = gathered_of(key)
+    if place == effects.this_object {
+        return this_is_made
+    }
+    if place == effects.new_object {
+        return true
+    }
+    var open = List<String>()
+    return is_only_its_functions(key, place, open)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func is_only_its_functions(key: String, name: String, open: List<String>): Boolean {
+    var effects = gathered_of(key)
+    fallback effects.made_names.contains(name) and not effects.kept_names.contains(name)
+    if effects.own_names.contains(name) {
+        return true
+    }
+    var visit = "{key} {name}"
+    fallback not open.contains(visit)
+    open.append(visit)
+    var visited = List<String>()
+    var is_own = not is_handed_to_a_keeper(effects, name, visited) and is_answered_by_its_maker(effects, name, open)
+    var closed = open.remove_last()
+    crash closed.class == String
+    if is_own {
+        effects.own_names.append(name)
+    } else {
+        effects.kept_names.append(name)
+    }
+    return is_own
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func is_answered_by_its_maker(effects: Mentions, name: String, open: List<String>): Boolean {
+    var index = 0
+    while index < effects.answered_names.count {
+        if effects.answered_names[index] == name {
+            var callee = effects.answered_by[index]
+            crash callee.class == String
+            fallback answers_its_own(callee, open)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func answers_its_own(key: String, open: List<String>): Boolean {
+    fallback bodies.contains(key)
+    var effects = gathered_of(key)
+    fallback not effects.returned_names.is_empty
+    var index = 0
+    while index < effects.returned_names.count {
+        var name = effects.returned_names[index]
+        fallback is_only_its_functions(key, name, open)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func shared_reads(seen: Mentions): List<String> {
+    var shared = List<String>()
+    var index = 0
+    while index < seen.read_attributes.count {
+        var attribute = seen.read_attributes[index]
+        var place = seen.read_on[index]
+        crash place.class == String
+        if not is_made_here(current_key, place, false) {
+            shared.append(attribute)
+        }
+        index = index + 1
+    }
+    return shared
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func is_handed_to_a_keeper(effects: Mentions, name: String, visited: List<String>): Boolean {
+    var index = 0
+    while index < effects.handed_names.count {
+        if effects.handed_names[index] == name {
+            var callee = effects.handed_keys[index]
+            var parameter = effects.handed_as[index]
+            crash callee.class == String and parameter.class == String
+            if keeps(callee, parameter, visited) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func keeps(key: String, name: String, visited: List<String>): Boolean {
+    var visit = "{key} {name}"
+    fallback not visited.contains(visit)
+    visited.append(visit)
+    if not bodies.contains(key) {
+        return true
+    }
+    var effects = gathered_of(key)
+    if effects.kept_names.contains(name) or effects.returned_names.contains(name) {
+        return true
+    }
+    return is_handed_to_a_keeper(effects, name, visited)
+}
+
+func gathered_of(key: String): Mentions {
+    var known = gathered_effects[key]
+    if known {
+        return known
+    }
     var high = bodies[key]
     crash high
-    var found_writes = mentions()
-    found_writes.gather_block(high.body)
-    gathered_writes[key] = found_writes.written
-    gathered_callees[key] = found_writes.callees
+    var effects = mentions()
+    effects.gather_block(high.body)
+    gathered_effects[key] = effects
+    return effects
 }
 
 func is_a_collection_change(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -1318,31 +1450,4 @@ func note_found(attribute: String) {
     var shown = parts.last
     crash shown.class == String
     found_attribute = shown
-}
-
-func attribute_written_by(key: String, source: String, seen: List<String>): String {
-    fallback not seen.contains(key) and is_a_built_function(key)
-    seen.append(key)
-    gather_once(key)
-    var written_here = gathered_writes[key]
-    var called_here = gathered_callees[key]
-    crash written_here.class == List<String> and called_here.class == List<String>
-    var index = 0
-    while index < written_here.count {
-        var attribute = written_here[index]
-        if matches(source, attribute) {
-            return attribute
-        }
-        index = index + 1
-    }
-    var callee_index = 0
-    while callee_index < called_here.count {
-        var callee = called_here[callee_index]
-        var written = attribute_written_by(callee, source, seen)
-        if not written.is_empty {
-            return written
-        }
-        callee_index = callee_index + 1
-    }
-    return ""
 }
