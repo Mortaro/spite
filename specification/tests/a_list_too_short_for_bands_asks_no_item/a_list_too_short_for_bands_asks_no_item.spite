@@ -1,0 +1,55 @@
+# ../../../compiler/documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _few = 100
+var _passes_name = "_each_range_advance$bands$band1:"
+var _asked_name = "_each_range_advance$bands$band1$asking:"
+
+func AListTooShortForBandsAsksNoItem() {
+    var sparks = List<Spark>()
+    var index = 0
+    while index < _few {
+        var spark = Spark()
+        sparks.append(spark)
+        index = index + 1
+    }
+    sparks.each_advance()
+    var summed = sparks.sum_x()
+    console.print("moved:", summed > 0.14, summed < 0.16)
+    read_the_low_ir()
+    var passes = headline_of(_passes_name)
+    var takes_the_places = passes.contains(" 3 parameters")
+    console.print("the band as written takes only its places:", takes_the_places)
+    var asked = headline_of(_asked_name)
+    console.print("a function of its own asks each item:", not asked.is_empty)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func headline_of(name: String): String {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") and line.contains(name) {
+            return line
+        }
+        index = index + 1
+    }
+    return ""
+}

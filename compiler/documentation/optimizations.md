@@ -6902,7 +6902,8 @@ func advance() {
 
 **Each item is asked as it is run.** Where a pass writes more than its item, the driver reads every element's reference count before the first band
 starts. For a light pass that read costs as much as the pass, since both wait on the same memory, so here the band asks
-each item right before running it, when the item is in the cache anyway. An item held somewhere else too is left out,
+up to 64 items and runs the loop as written over them right after, when they're in the cache anyway. A list that runs in
+order asks nothing: it goes through the loop as written. An item held somewhere else too is left out,
 and once every band has joined, the program's own thread runs the ones left out, in order (the same band function, told
 which items to take). A pass that touches its own item only doesn't care when the others ran, and an item the list holds
 twice gets its two passes one after the other.
