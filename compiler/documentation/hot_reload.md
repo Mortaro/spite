@@ -362,8 +362,8 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
 - **What nothing reaches is set aside.** A function that is copied per argument type is built as it was written too,
   so its mistakes are found. In a whole build the pass for unreached functions drops it; in a line
   the copy is the one that runs. The original, and what only the original reaches, is built and checked but neither
-  studied nor written: `count + 1` writes the few functions that show an Integer, not all of `Console.Description`.
-  The server remembers what it set aside. The first line or save that reaches such a function takes it out again, and
+  studied nor written, and while it is aside no later study reads it: `count + 1` writes the few functions that show an Integer, not all of `Console.Description`.
+  The server keeps what it set aside, and the checks after the swap still look at it. The first line or save that reaches such a function takes it out again, and
   it is then studied and written like a function built that moment. A call the search did not see is answered `full`.
 - **What waits for its first call comes along.** In a development build a function the line reaches may still wait for
   its first call ([development_builds.md](development_builds.md#what-waits-for-the-first-call)). Left waiting, each one

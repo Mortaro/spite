@@ -13,13 +13,68 @@ var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var brought = List<HighIntermediaryRepresentation.HighFunction>()
 var returned_keys = List<String>()
 var left_keys = List<String>()
+var taken_out = List<HighIntermediaryRepresentation.HighFunction>()
 var kept_aside = List<String>()
+var aside_functions = List<HighIntermediaryRepresentation.HighFunction>()
 
 var _fill_prefix = "_fill_"
 var _shape_prefix = "shape "
 
 func forget_everything() {
     kept_aside = List<String>()
+    aside_functions = List<HighIntermediaryRepresentation.HighFunction>()
+}
+
+# ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+func put_beside(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback not aside_functions.is_empty
+    var held = Dictionary<String, Boolean>()
+    var together = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key()
+        held[key] = true
+        together.append(function)
+        index = index + 1
+    }
+    index = 0
+    while index < aside_functions.count {
+        var function = aside_functions[index]
+        var key = function.function.key()
+        if not held.contains(key) {
+            together.append(function)
+        }
+        index = index + 1
+    }
+    high.built_functions = together
+}
+
+# ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+func take_out(high: HighIntermediaryRepresentation.HighProgram, keys: List<String>) {
+    fallback not keys.is_empty
+    var leaving = Dictionary<String, Boolean>()
+    var key_index = 0
+    while key_index < keys.count {
+        var key = keys[key_index]
+        leaving[key] = true
+        key_index = key_index + 1
+    }
+    var staying = List<HighIntermediaryRepresentation.HighFunction>()
+    var taken = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key()
+        if leaving.contains(key) {
+            taken.append(function)
+        } else {
+            staying.append(function)
+        }
+        index = index + 1
+    }
+    high.built_functions = staying
+    taken_out = taken
 }
 
 func settle(
@@ -35,6 +90,7 @@ func settle(
     brought = List<HighIntermediaryRepresentation.HighFunction>()
     returned_keys = List<String>()
     left_keys = kept_aside
+    taken_out = aside_functions
     called_keys = Dictionary<String, List<String>>()
     var asks_for_something = takes_a_line or not kept_aside.is_empty or not originals.is_empty
     fallback asks_for_something
@@ -79,10 +135,12 @@ func settle(
         returned_keys = List<String>()
         left_keys = kept_aside
     }
+    take_out(high, left_keys)
 }
 
 func keep_what_was_left() {
     kept_aside = left_keys
+    aside_functions = taken_out
 }
 
 func note_what_runs(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {
