@@ -136,12 +136,22 @@ func is_the_same_type(given: Model.Type, wanted: Model.Type): Boolean {
 }
 
 # ../../../../documentation/json.md#write-and-read-bytes
+# ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
 func receiver_of_a_conversion(conversion: Model.FunctionModel, made_type: Model.Type): Compiler.Value {
-    if conversion.is_synthetic {
+    if is_written_by_the_compiler(conversion) {
         var nothing = made_type.nullable()
         return HighIntermediaryRepresentation.Values.NullConstant(nothing)
     }
     return unused_receiver_of(made_type)
+}
+
+func is_written_by_the_compiler(conversion: Model.FunctionModel): Boolean {
+    if conversion.is_synthetic {
+        return true
+    }
+    fallback conversion.declaration
+    var written = Symbols.Written.Members()
+    return written.is_a_written_member(conversion.declaration)
 }
 
 func unused_receiver_of(made_type: Model.Type): Compiler.Value {

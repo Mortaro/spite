@@ -450,7 +450,9 @@ such a receiver, and making it cost an object for every conversion wherever the
 
 **When it applies:** to a receiver of the [section above](#a-receiver-nothing-reads-is-made-without-its-defaults) whose
 defaults are all quiet and use no singleton first, when the function has a body, is called at once and finishes without
-waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
+waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`). A conversion the compiler wrote itself, such as
+the two between an [enum](../../documentation/values_and_types.md#enums) and its text, names no `this` in any program, so its
+call is written without a receiver from the start, in every build (`Values.receiver_of_a_conversion`).
 
 **When it does not apply:** a call that runs as work of its own, a function that may wait, and a function without a
 body keep their receiver, as something other than the call may hold it; so does a class with a `drop()` and every

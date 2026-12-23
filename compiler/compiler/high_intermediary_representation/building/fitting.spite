@@ -370,12 +370,9 @@ func called_in(
     var literals = Literals(context, values)
     context.need(conversion)
     var receiver = literals.this_value()
-    if conversion.is_synthetic {
+    if conversion.is_synthetic or context.current_class.key != owner.key {
         var owner_type = owner.type_of_an_instance()
         receiver = values.receiver_of_a_conversion(conversion, owner_type)
-    } else if context.current_class.key != owner.key {
-        var owner_type = owner.type_of_an_instance()
-        receiver = values.unused_receiver_of(owner_type)
     }
     var given = List<Compiler.Value>()
     given.append(value)
