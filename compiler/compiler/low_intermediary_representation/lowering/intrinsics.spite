@@ -228,7 +228,31 @@ func held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var once = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', count, one, true)
     lowering.emit(compared)
+    if call.function.owner == "Buffer" and lowering.state.program.settings.shares_the_empty_room {
+        return or_the_shared_room(object.value, once)
+    }
     return lowering.single(once)
+}
+
+# ../../../documentation/optimizations.md#a-list-still-empty-is-held-by-its-owner-alone
+func or_the_shared_room(buffer: Integer, once: Integer): Lowered {
+    var values = Values(lowering.state)
+    var shared = values.shared_empty_room()
+    var same = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(same, 'equal', buffer, shared, true)
+    lowering.emit(compared)
+    var either = lowering.new_register()
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        either,
+        'bits_or',
+        once,
+        same,
+        'bits_64',
+        false,
+        true,
+    )
+    lowering.emit(joined)
+    return lowering.single(either)
 }
 
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands

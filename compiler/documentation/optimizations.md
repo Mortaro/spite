@@ -6333,6 +6333,14 @@ attribute it cannot walk (a union, a function value, or a back reference that ho
 A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
 runs in order too.
 
+### A list still empty is held by its owner alone
+
+A list never given an item holds the one [shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count
+says that everybody holds it. Nothing writes into it: the first item appended makes the list its own `Buffer` first.
+So the check asks of a `Buffer` whether it is held once or is the shared one, and a loop that fills each item's
+empty list runs in bands as it does when the lists already hold something (mortaro/spite#1332). A list two items
+share is still held twice itself, and runs the loop in order. Checked by tests/each_items_empty_list_is_filled_in_bands.
+
 ### A check asks what its own loop writes
 
 The walk of a class is a function on that class, `$held_alone<n>`, and loops share it only when their passes write
