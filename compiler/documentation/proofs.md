@@ -1720,8 +1720,8 @@ every build.
   caller that hands it over does.
 - **Falls back**: where the flow can't follow a value, every function taken as a value with its signature counts
   (D5303): the lists may then hold too much, never too little. The facts answer on the finished program; a function the study cannot build reaches nothing.
-- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`, `follow_a_stored_function`),
-  `building/stored_functions.spite`, `building/wrappers.spite`
+- **Lives in**: `building/facts.spite` (`attribute_reach`, `program_attribute_reach`), `building/followed_functions.spite`
+  (`follow_a_stored_function`), `building/stored_functions.spite`, `building/wrappers.spite`
   (`add_the_reach`, `settle_the_reaches`), the proof `proofs/compile_time_facts` (`check_the_candidates`).
 - **Checked by**: tests/function_accesses, tests/run_time_accesses, tests/reads_through_other_classes,
   tests/a_functions_reads_and_writes_follow_stored_functions.
