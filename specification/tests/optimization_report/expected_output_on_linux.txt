@@ -1,0 +1,30 @@
+name 0, name 1, name 2 2 2
+visitor with 0 tags 3
+visitor with 0 tags 3
+1 9
+# Optimisation report
+## Lists that hold references
+- [tests/optimization_report/optimization_report.spite:4](../../optimization_report.spite#L4): `List<OptimizationReport.Badge>` keeps a reference to each item: its attribute 'tags' is a List<String>, which cannot be laid inline
+- [tests/optimization_report/optimization_report.spite:5](../../optimization_report.spite#L5): `List<OptimizationReport.Spot>` keeps a reference to each item: 'OptimizationReport.Spot' is made only of numbers and enum values and would fit inline, but a list holds its items inline only when every append is given an object made for it and its items are only read
+## Lists not in the frame
+- [tests/optimization_report/optimization_report.spite:10](../../optimization_report.spite#L10): `names` is made on the heap: line 13 appends to it in a loop, so how many items it holds is not known while compiling
+## Objects not in the frame
+- [tests/optimization_report/optimization_report.spite:26](../../optimization_report.spite#L26): `badge` (`OptimizationReport.Badge`) is made on the heap: line 27 lets it go: `badges.append(badge)`
+## Copies not elided
+- [tests/optimization_report/optimization_report.spite:28](../../optimization_report.spite#L28): `var twin = badge.copy()` allocates a copy: 'OptimizationReport.Badge' holds text, a list or another object, and only a copy of a class of numbers is laid in the frame
+- [tests/optimization_report/optimization_report.spite:34](../../optimization_report.spite#L34): `var copied = spot.copy()` allocates a copy: line 35 lets it go: `spots.append(copied)`
+- [tests/optimization_report/optimization_report.spite:36](../../optimization_report.spite#L36): `var shared = spot.copy()` allocates a copy: line 37 lets it go: `remember(shared)`
+## Overflow checks kept
+- [tests/optimization_report/optimization_report.spite:59](../../optimization_report.spite#L59): `product * 3` keeps its overflow check: 'product' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer
+## Waits that hold the frame
+## Chains run step by step
+## Text literals made on each evaluation
+## Loops run in order
+- [tests/optimization_report/optimization_report.spite:42](../../optimization_report.spite#L42): a loop over the positions of a `List<OptimizationReport.Badge>` runs in order: it holds the conversion `into_shape` of an object it did not make
+- [tests/optimization_report/optimization_report.spite:76](../../optimization_report.spite#L76): a loop over the positions of a `List<String>` runs in order: it makes a foreign call (in `Kernel.write`)
+## Singletons other threads reach
+## Fixed-point loops that run every pass
+## Lookups that walk their parents
+## Setter calls in loops of writes
+## Neighbouring numbers computed in pairs
+## Drop places
