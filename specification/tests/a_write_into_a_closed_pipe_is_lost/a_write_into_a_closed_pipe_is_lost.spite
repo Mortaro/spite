@@ -1,17 +1,19 @@
 var console = Console()
 var program = Program()
+var build = Build()
 
-var folder = ".spite/closed_pipe"
-var writer = "var console = Console()\n\nfunc ClosedPipeWriter() \{\n    var index = 0\n    while index < 200000 \{\n        console.print(\"line \{index}\")\n        index = index + 1\n    }\n    console.error(\"finished after the pipe closed\")\n}\n"
+var writer = "var console = Console()\n\nvar _line_count = 200000\n\nfunc ClosedPipeWriter() \{\n    var index = 0\n    while index < _line_count \{\n        console.print(\"line \{index}\")\n        index = index + 1\n    }\n    console.error(\"finished after the pipe closed\")\n}\n"
 var through_a_closed_pipe = "w=; for f in .spite/build/closed_pipe_writer.exe .spite/build/closed_pipe_writer; do [ -f \"$f\" ] && w=$f; done; \{ \"$w\" 2> errors.txt; echo $? > code.txt; } | head -c 5 > /dev/null; cat code.txt errors.txt"
+var folder: String
 
 # ../../../standard_library/documentation/console.md
 func AWriteIntoAClosedPipeIsLost() {
+    folder = "{build.program}/closed_pipe_writer"
     make_the_folder()
     write_a_file("{folder}/closed_pipe_writer.spite", writer)
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
-    var building = Process(compiler, ["--release"])
+    var building = Process(compiler, ["--build", "--release"])
     building.working_directory = folder
     var built = building.run()
     crash built == 0
