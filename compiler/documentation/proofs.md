@@ -4520,7 +4520,8 @@ everywhere, each for a reason:
   is a function value by a function value with the same parameter types and answer (D1255).
 - **How, for a `$T`**: the class a `$T` is given is compared with its constraint the same way, each member's types
   as well as its name (D1398), and a `type` member's own members are compared by type too, a pair of class and
-  `type` already being compared counting as fitting so a `type` that names itself ends. A `T?` is compared as its `T`,
+  `type` already being compared counting as fitting so a `type` that names itself ends. Every member has to fit, so
+  a pair met once isn't compared again until the outermost comparison ends (`PairsMet`, mortaro/spite#1354). A `T?` is compared as its `T`,
   and null has to fill every member too: it has a text (`String(from: Null)`) and nothing else
   (D754, D1934).
 - **Missing**: nothing known.
@@ -4533,7 +4534,8 @@ everywhere, each for a reason:
   shape_return_type_mismatch, shape_parameter_type_mismatch, shape_parameter_narrower_than_the_type,
   shape_parameter_wider_than_the_type, generic_constraints, generic_constraint_nullable,
   generic_constraint_not_a_type, generic_constraint_given_a_type, shape_operator_without_function,
-  generic_constraint_mistyped, tests/nullable_meets_printable, tests/generic_constraint_given_a_type_that_fits.
+  generic_constraint_mistyped, tests/nullable_meets_printable, tests/generic_constraint_given_a_type_that_fits,
+  tests/types_that_name_each_other_are_fitted.
 
 ### A value written through a `type` fits the attribute
 
