@@ -916,6 +916,9 @@ starts, and the report is written there. If the report itself runs into the dama
 Some functions in a report you didn't write: a setter, a constructor made from the defaults, a piece of markup that runs again. They are named by
 the line they stand for, such as the attribute's.
 
+A crash inside `drop()` names the line where the object was let go: where a local ends, an attribute is given another value or a list is cleared. Both
+builds name the same callers for it, and for every other call the compiler writes: `equals` behind `==`, a getter, a setter, a singleton's constructor.
+
 ### A crash names the same file on every machine
 
 Paths start at the program's folder, never at the disk: `crash_report/crash_report.spite`. Files of a package start at the package's folder, files of

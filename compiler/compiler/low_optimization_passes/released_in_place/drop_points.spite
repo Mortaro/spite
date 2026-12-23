@@ -43,6 +43,7 @@ func split_at_a_drop_point(block_index: Integer) {
     crash block
     var at = first_drop_point(block)
     fallback at >= 0
+    var dropping = block.instructions[at]
     var head = List<Compiler.Instruction>()
     var tail = List<Compiler.Instruction>()
     var index = 0
@@ -92,6 +93,9 @@ func split_at_a_drop_point(block_index: Integer) {
     crash due_block
     var no_arguments = List<Integer>()
     var collected = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_when_due", no_arguments, -1, false)
+    if dropping.class == LowIntermediaryRepresentation.Instructions.Call {
+        collected.stand_where(dropping)
+    }
     due_block.instructions.append(collected)
     var back = LowIntermediaryRepresentation.Instructions.Jump(after)
     due_block.instructions.append(back)
