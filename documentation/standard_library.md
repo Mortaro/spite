@@ -1376,7 +1376,7 @@ func UdpPing() {
     crash server.open_locally(_ping_port)
     var client = Udp.Client()
     crash client.open()
-    var ping = Buffer(from: "ping")
+    var ping: Buffer = "ping"
     var server_address: IpAddress = "127.0.0.1"
     crash client.send_to(server_address, _ping_port, ping)
     var arrived = server.receive()
@@ -1386,7 +1386,7 @@ func UdpPing() {
     var sender = arrived.sender_address
     var sender_port = arrived.sender_port
     console.print("{text} from {sender}")
-    var pong = Buffer(from: "pong")
+    var pong: Buffer = "pong"
     crash server.send_to(sender, sender_port, pong)
     var answer = client.receive()
     crash answer

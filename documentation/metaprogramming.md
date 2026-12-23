@@ -1468,6 +1468,7 @@ func spark(count: Integer) {
 singleton
 
 var console = Console()
+var crossings = 0
 
 func Watcher() {
     Class.instances.each(bind)
@@ -1483,6 +1484,7 @@ func wrap(function: FunctionDeclaration) {
 }
 
 func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
     wrapped(passed_arguments(call))
 }
 
@@ -1492,20 +1494,23 @@ func passed_argument(argument: Argument, call: Call<Console.Shown>): argument.cl
 }
 ```
 ```gdscript title=wrapper_spread/wrapper_spread.spite entry
+var console = Console()
 var watcher = Watcher()
 
 func WrapperSpread() {
     var seat = Seat()
     seat.spark(3)
+    console.print("crossings", watcher.crossings)
 }
 ```
 ```output
 passing count
 spark 3
+crossings 1
 ```
 
 `passed_arguments(call)` is `passed_count(call)` in the copy of `cross` that wraps `spark`, so the call is the plain
-`next(count)`. Each argument may be checked or changed on the way, since each is its own copy of `passed_argument`.
+`wrapped(count)`. Each argument may be checked or changed on the way, since each is its own copy of `passed_argument`.
 
 ### What a wrapped call does
 

@@ -610,8 +610,8 @@ func wear(part: Class) {
 ```
 ```output
 bytes: 17
-Hair {color: "red"}
-Boots {size: 41}
+Hair { color: "red" }
+Boots { size: 41 }
 ```
 
 ### A type crosses as its attributes

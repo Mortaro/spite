@@ -270,10 +270,6 @@ singleton
 
 var position = List<Position>()
 var velocity = List<Velocity>()
-
-func get_size(): Integer {
-    return position.count
-}
 ```
 ```gdscript title=walked_row_doc/runner.spite
 generic $row_type
@@ -282,7 +278,7 @@ var columns = Columns()
 
 func run(mover: Mover) {
     var index = 0
-    while index < columns.size {
+    while index < columns.position.count {
         var row = $row_type()
         fill_attributes(row, index)
         mover.update_each(row)
