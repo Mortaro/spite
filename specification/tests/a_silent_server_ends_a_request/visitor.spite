@@ -1,0 +1,39 @@
+var done = false
+var told = List<String>()
+
+var _http = Http.Client()
+var _port = 47961
+var _limit = Duration(500, 'milliseconds')
+
+func visit() {
+    _http.idle_limit = _limit
+    ask("a server that answers", "/whole")
+    ask("a silent server", "/silent")
+    ask("a server that stops in the headers", "/half_headers")
+    ask("a server that stops in the body", "/half_body")
+    ask("a server that sends a byte at a time", "/drops")
+    ask_over_tcp()
+    done = true
+}
+
+func ask(label: String, path: String) {
+    var request = Http.Request()
+    request.path = path
+    var here: IpAddress = "127.0.0.1"
+    var response = _http.send(here, _port, request)
+    if not response {
+        told.append("{label}: null")
+        return
+    }
+    var body = response.read_body_as_string()
+    told.append("{label}: {response.status} {body}")
+}
+
+func ask_over_tcp() {
+    var client = Tcp.Client()
+    client.idle_limit = _limit
+    crash client.connect_locally(_port)
+    crash client.write_string("GET /last HTTP/1.1\r\n\r\n")
+    var line = client.read_line()
+    told.append("a silent Tcp.Client: {line.class == String}, closed {client.closed}")
+}

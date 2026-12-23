@@ -1222,7 +1222,7 @@ the client left: true
 | `write_line(text): Boolean`, `write_string(text): Boolean`, `write_buffer(buffer): Boolean` | sends all of it, waiting while the system's buffer is full |
 | `closed: Boolean` | `true` once the other end has closed the connection (or it broke, or `close()` was called) |
 | `remote_address: IpAddress`, `remote_port: Integer` | get-only: the peer, the address and port a client connected to or a server accepted from (an IPv4 address inside `::ffff:` is that IPv4 address), so a server can tell its callers apart; they stay after the connection closes, and reading them on a client that never connected halts, since it has no peer |
-| `idle_limit: Duration?` | on a `Tcp.Connection`: how long a read or a write waits for the other end; `null`, the default, waits for ever ([below](#a-silent-client)) |
+| `idle_limit: Duration?` | on a `Tcp.Connection`, a `Tcp.Client` (kept for each `connect`) and a `Tls.Connection`: how long a read or a write waits for the other end; `null`, the default, waits for ever ([below](#a-silent-client)) |
 | `close()` | closes it |
 
 **Every read waits.** There is one read per kind, and it waits for what it answers or for the end: inside a
@@ -1478,6 +1478,7 @@ or `write_body_buffer(buffer)`, so an image or a compressed body is never forced
 | `Http.Server.close()` | stops listening and closes every connection kept open |
 | `Http.Client.send(address: IpAddress, port, request): Http.Response?` | sends the request with `host` (the name the address was resolved from, or the address itself, with `:` and the port unless the port is 80; a `host` you set in `headers` is written as it is) and `content-length` over a connection kept open to that host and port, or a new one, and reads the response, whether its body is sized, chunked or ends when the connection closes; `null` when nobody answers or the response is malformed |
 | `Http.Client.close()` | closes the connections it keeps open |
+| `Http.Client.idle_limit: Duration?` | `send` answers `null` when the server is silent for longer than that, or when the whole answer takes longer than that and one millisecond for each byte that came, so `largest_body` also bounds how long an answer may take; `null`, the default, waits for ever. Set one whenever the server isn't your own |
 
 **Connections are kept alive.** HTTP/1.1 keeps a connection open between exchanges, and both sides do: a server
 answers `connection: keep-alive` and waits on every open connection and on its listener at once, and a client

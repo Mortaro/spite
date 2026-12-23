@@ -1,0 +1,61 @@
+var program = Program()
+
+var done = false
+
+var _server = Tcp.Server()
+var _port = 47961
+var _held = List<Tcp.Connection>()
+var _most_drops = 40
+var _drop_pause = Duration(300, 'milliseconds')
+
+func listen(): Boolean {
+    return _server.listen_locally(_port)
+}
+
+func serve() {
+    while not done {
+        var peer = _server.accept()
+        crash peer
+        var first_line = peer.read_line()
+        crash first_line.class == String
+        var line = peer.read_line()
+        while line.class == String and line != "" {
+            line = peer.read_line()
+        }
+        answer(peer, first_line)
+        done = first_line == "GET /last HTTP/1.1"
+    }
+    _held.each(close_one)
+    _server.close()
+}
+
+func answer(peer: Tcp.Connection, first_line: String) {
+    if first_line == "GET /half_headers HTTP/1.1" {
+        crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 5\r\n")
+    }
+    if first_line == "GET /half_body HTTP/1.1" {
+        crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 10\r\n\r\nhello")
+    }
+    if first_line == "GET /drops HTTP/1.1" {
+        crash peer.write_string("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n")
+        drop_by_drop(peer)
+    }
+    if first_line == "GET /whole HTTP/1.1" {
+        crash peer.write_string("HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nhello")
+    }
+    _held.append(peer)
+}
+
+func drop_by_drop(peer: Tcp.Connection) {
+    var dropped = 0
+    var written = true
+    while written and dropped < _most_drops {
+        program.sleep(_drop_pause)
+        written = peer.write_string("a")
+        dropped = dropped + 1
+    }
+}
+
+func close_one(peer: Tcp.Connection) {
+    peer.close()
+}

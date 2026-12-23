@@ -1522,7 +1522,7 @@ TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `liste
 there is no `_now` read. A peer that hung up is not an error: `closed` turns `true`, reads answer `null` and
 writes send nothing. `read_line()` ends the connection and answers `null` past 64 MiB without a line end. On a connection a stranger opened, set `connection.idle_limit = Duration(5, 'seconds')` (`null`, the
 default, waits for ever): a read then answers `null` and closes when nothing comes for that long or a line drips in, a write
-when nothing is taken. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
+when nothing is taken; `Tcp.Client`, `Tls.Connection` and `Http.Client` have the same `idle_limit` (for `Http.Client`, `send` answers `null` when the server is silent that long or the whole answer takes longer than the limit and a millisecond a byte). `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
 never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows, 1.3
 where the system has it): `Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and
 `accept(): Tls.Connection?` answers each client as it connects and shakes hands on that connection's first read or
