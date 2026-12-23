@@ -16,6 +16,7 @@ var exits = List<String>()
 var has_left = false
 var is_open = true
 var is_certain = true
+var program = Model.ProgramModel()
 
 # ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
 func gather(built: HighIntermediaryRepresentation.HighFunction) {
@@ -260,7 +261,7 @@ func walk_a_value(value: Compiler.Value?) {
     switch value {
         HighIntermediaryRepresentation.Values.AttributeRead: walk_a_value(value.object)
         HighIntermediaryRepresentation.Values.Call: walk_a_call(value)
-        HighIntermediaryRepresentation.Values.ShapeCall: walk_an_unknown_call(value.receiver, value.arguments)
+        HighIntermediaryRepresentation.Values.ShapeCall: walk_a_shape_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: walk_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_an_unknown_call(value.called, value.arguments)
         HighIntermediaryRepresentation.Values.Conversion: walk_a_value(value.converted)
@@ -296,6 +297,30 @@ func walk_an_unknown_call(called: Compiler.Value?, arguments: List<Compiler.Valu
     walk_a_value(called)
     arguments.each(walk_a_present)
     hear_an_unknown_call()
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func walk_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    walk_a_value(call.receiver)
+    call.arguments.each(walk_a_present)
+    var fillers = program.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        hear_a_filled_call("{filler.name}.{call.member.name}")
+        hear_a_filled_call("{filler.name}.get_{call.member.name}")
+        index = index + 1
+    }
+}
+
+func hear_a_filled_call(key: String) {
+    if is_gathering {
+        gather_a_call(key)
+        return
+    }
+    if may_end.contains(key) {
+        leave()
+    }
 }
 
 func walk_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
