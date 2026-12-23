@@ -923,7 +923,13 @@ func leftmost(value: Compiler.Value): Compiler.Value {
     }
     if value.class == HighIntermediaryRepresentation.Values.Call and value.is_a_join {
         crash value.receiver
-        return leftmost(value.receiver)
+        var opening = leftmost(value.receiver)
+        if opening.class == HighIntermediaryRepresentation.Values.TextConstant and opening.text.is_empty {
+            var following = value.arguments[0]
+            crash following
+            return leftmost(following)
+        }
+        return opening
     }
     return value
 }
