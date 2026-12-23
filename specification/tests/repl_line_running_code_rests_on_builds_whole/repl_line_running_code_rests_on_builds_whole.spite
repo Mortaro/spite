@@ -4,14 +4,12 @@ var build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func ReplLineRunningCodeRestsOnBuildsWhole() {
-    var ring_log = type_lines_into("ring", "box.held = Link(box)\n")
-    var is_told = ring_log.contains("objects of Lines.Box may now hold each other in a ring")
-    console.print("because of the ring: {is_told}")
+    type_lines_into("ring", "box.held = Link(box)\n")
     type_lines_into("value", "box.change = box.raised\nbox.total()\n")
 }
 
 # ../../../compiler/documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
-func type_lines_into(name: String, typed_lines: String): String {
+func type_lines_into(name: String, typed_lines: String) {
     console.print(name)
     var outside = "{build.program}/{name}"
     var child = "{outside}/lines"
@@ -51,7 +49,8 @@ func type_lines_into(name: String, typed_lines: String): String {
     var log_lines = log.split("\n")
     var whole_builds = log_lines.filter(is_a_whole_build)
     console.print("whole builds: {whole_builds.count}")
-    return log
+    var is_told = log.contains("objects of Lines.Box may now hold each other in a ring")
+    console.print("because of a ring: {is_told}")
 }
 
 func text_of(path: String): String {
