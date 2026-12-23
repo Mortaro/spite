@@ -3617,7 +3617,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order:
   the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
   starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
-  it reach the band's root, through every call the waits graph knows: functions of other locks, function values by
+  it (those of every singleton that [shares it](#singletons-whose-locks-cross-share-one-lock)) reach the band's root, through every call the waits graph knows: functions of other locks, function values by
   what they may reach, and the program's callbacks once a function C calls back is reached. A band root no call
   reaches (its starter unseen) counts every lock as held. A lock no holder of which reaches the root (the one
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
@@ -3630,7 +3630,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
   band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
-  `fallback` keep their bands), band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
+  `fallback` keep their bands), a_band_calling_the_singleton_it_shares_a_lock_with_runs_in_order, band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
   reaches the band only through another singleton's function), band_in_a_fixer_names_who_holds_the_lock (the report names the
   function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
