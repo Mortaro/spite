@@ -543,6 +543,27 @@ func truncate_queued(count: Integer) {
     queued.truncate(count)
 }
 
+# ../../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func keep_queued_only(built: List<HighIntermediaryRepresentation.HighFunction>) {
+    var still_built = Dictionary<String, Boolean>()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        still_built[function.function.key()] = true
+        index = index + 1
+    }
+    var kept = List<String>()
+    index = 0
+    while index < queued.count {
+        var key = queued[index]
+        if still_built.contains(key) {
+            kept.append(key)
+        }
+        index = index + 1
+    }
+    replace_queued(kept)
+}
+
 func replace_queued(kept: List<String>) {
     queued = kept
     queued_keys = Dictionary<String, Boolean>()

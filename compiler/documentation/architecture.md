@@ -337,6 +337,9 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   as it was. `replaced` records the function a call reached before a pass
   replaced it, for `unreached_functions`. In a build that keeps every observer (the plan's
   `leaves_out_unheard_observers` is false) the new functions tell theirs too.
+  A pass that leaves built functions out makes the context forget them (`keep_queued_only`), so a function a later
+  pass asks for again is built again: a heap's functions asking for a `Buffer` function an earlier pass left out as
+  unreached find it built, whatever else the program's system library happens to reach.
   A function whose body a pass writes itself through a building form goes to the context's `synthetic_functions`, like
   one the builder writes. `synthetics_in_the_program` counts those the program has, so `build_the_needed` adds each
   one since then exactly once, whether it was made before that call or during it.

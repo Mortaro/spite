@@ -17,8 +17,18 @@ func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepr
     var index = 0
     while index < passes.count {
         var pass = passes[index]
+        var built_before = high.built_functions.count
         pass.optimized(high)
+        if high.built_functions.count < built_before {
+            forget_what_was_left_out(high)
+        }
         index = index + 1
     }
     return high
+}
+
+# ../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func forget_what_was_left_out(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.context
+    high.context.keep_queued_only(high.built_functions)
 }
