@@ -1502,6 +1502,11 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 | reading a file (its lexer and parser) | the same: the check `reading <path>` is marked failed, the rest of that file's mistakes are dropped (a syntax mistake after a spelling one), and `SymbolTable.read_one_class` leaves the file's tree out, as if the file were not there; the other files are still read | the lexer and parser always read a file to its end (an `Unreadable` token, an `Unfit` piece), so a read is never left half way; leaving the tree out is what a fresh compile that skipped the file did |
 | anything else (the command line, the mapping, name resolution, the steps after the proofs) | everything found so far is told and the compile ends | nothing can go on without it |
 
+Since the caller goes on after a mistake it told, it never crashes on the value the mistake was about: it answers
+`Values.unbuilt()`, or `null` where its own callers take one, or returns after `Values.go_on_past_a_mistake()`. So a
+call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
+would end the compile with the errors of the other functions untold.
+
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
 skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those

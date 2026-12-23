@@ -635,7 +635,8 @@ func average_member(member: AttributeDeclaration): Float? {
     var total = 0.0
     var index = 0
     while index < item_count {
-        var item = _read_value(index)
+        var item = this[index]
+        crash item
         total = total + item.attributes[member].value
         index = index + 1
     }
@@ -668,7 +669,7 @@ func ListAverage() {
 3.5
 ```
 
-It is a template for the items because it reads `member` on one of them. If it reads the member on nothing, that is an error:
+`this[index]` is the list's own item. It is a template for the items because it reads `member` on one of them. If it reads the member on nothing, that is an error:
 
 ```gdscript title=spite/list.spite
 func total_member(member: AttributeDeclaration): Integer {

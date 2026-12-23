@@ -266,7 +266,7 @@ func note_an_attribute_use(
         fallback listed.name == "attributes"
         used = class_of_a_use(listed.target, declaration, name, walk)
     }
-    crash used
+    fallback used
     var index = 0
     while index < classes.count {
         var known = classes[index]
@@ -276,12 +276,13 @@ func note_an_attribute_use(
     classes.append(used)
 }
 
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
 func class_of_a_use(
     target: Compiler.Expression?,
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     name: String,
     walk: AbstractSyntaxTree.Walk,
-): Model.Type {
+): Model.Type? {
     var passed_names = List<String>()
     var known = class_of_a_value(target, declaration, walk, passed_names)
     var rule = Validators.NameResolution.TemplateRange.Validator()
@@ -295,7 +296,6 @@ func class_of_a_use(
         name,
     )
     rule_answer.tell()
-    crash known
     return known
 }
 
@@ -305,6 +305,9 @@ func class_of_a_value(
     walk: AbstractSyntaxTree.Walk,
     passed_names: List<String>,
 ): Model.Type? {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and target.kind == 'keyword_this' {
+        return Model.Type('object', state.context.key)
+    }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return class_of_a_name(target.name, declaration, walk, passed_names)
     }
@@ -682,6 +685,7 @@ func owner_of_a_pattern_call(
         var words = callee.name.split("_")
         if words.contains(name) {
             var walked = class_of_a_use(callee.target, declaration, name, walk)
+            fallback walked
             return Model.Type('parameters', "{walked.name}|{callee.name}")
         }
     }
