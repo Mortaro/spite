@@ -40,6 +40,7 @@ func start(starting_folder: String) {
 }
 
 func add(problem: Problem) {
+    fallback not repeats_in_the_library(problem)
     raised = raised + 1
     var written_line = generated.shown_at(problem.file_path, problem.line)
     var is_in_a_piece = written_line != problem.line
@@ -57,6 +58,21 @@ func add(problem: Problem) {
     problems.append(problem)
     fallback not is_in_a_piece or not fixes.has_fixed(problem.file_path, problem.line)
     show(problem)
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func repeats_in_the_library(problem: Problem): Boolean {
+    var library = Mapping.LibraryFile()
+    fallback library.holds(problem.file_path)
+    var index = 0
+    while index < problems.count {
+        var earlier = problems[index]
+        if problem.text.starts_with("{earlier.text}, in its copy for ") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
