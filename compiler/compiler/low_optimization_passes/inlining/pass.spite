@@ -42,6 +42,10 @@ var is_late = false
 var caller_counts_alone = false
 var widened_on = false
 var only_in_loops = Dictionary<String, Boolean>()
+var register_totals = Dictionary<String, Integer>()
+var caller_size = 0
+var made_registers = Dictionary<Integer, Boolean>()
+var knows_the_made = false
 
 var _drop_point = "_cycle_drop_point"
 var _most_successor_steps = 4000
@@ -307,6 +311,8 @@ func calls_a_function(): Boolean {
 func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     fallback not function.is_resumable and function.has_a_written_place
     var inlined = 0
+    caller_size = size_of(function)
+    knows_the_made = false
     var block_index = 0
     while block_index < function.blocks.count and inlined < most_inlined {
         if inlined_in_block(function, block_index) {
@@ -318,6 +324,16 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     if inlined > 0 {
         changed_keys.append(function.key)
     }
+}
+
+func registers_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
+    var known = register_totals[function.key]
+    if known.class == Integer {
+        return known
+    }
+    var total = operands.most_register_of(function)
+    register_totals[function.key] = total
+    return total
 }
 
 func size_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
@@ -334,6 +350,30 @@ func size_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
 func inlined_in_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
+    var blocks_before = function.blocks.count
+    var size_before = checks.operation_count(block.instructions)
+    fallback changed_in_block(function, block_index, block)
+    caller_size = caller_size - size_before + checks.operation_count(block.instructions)
+    var added = blocks_before
+    while added < function.blocks.count {
+        var one = function.blocks[added]
+        caller_size = caller_size + checks.operation_count(one.instructions)
+        added = added + 1
+    }
+    knows_the_made = false
+    if function.blocks.count > blocks_before {
+        register_totals[function.key] = function.register_count
+    } else {
+        register_totals.remove(function.key)
+    }
+    return true
+}
+
+func changed_in_block(
+    function: LowIntermediaryRepresentation.LowFunction,
+    block_index: Integer,
+    block: LowIntermediaryRepresentation.LowBlock,
+): Boolean {
     var index = 0
     while index < block.instructions.count {
         var instruction = block.instructions[index]
@@ -346,7 +386,7 @@ func inlined_in_block(function: LowIntermediaryRepresentation.LowFunction, block
         }
         var callee = callee_of(instruction, function, block_index)
         if callee {
-            fallback size_of(function) <= largest_caller
+            fallback caller_size <= largest_caller
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
                 inline_the_call(function, block_index, index, instruction, callee)
                 return true
@@ -387,7 +427,7 @@ func guarded_call(
     fallback not callee.is_resumable and callee.parameter_count == instruction.arguments.count
     fallback callee.answer_decimal_size == 0 and callee.parameter_decimal_sizes.is_empty
     var side = returning_side(callee)
-    fallback side >= 0 and size_of(function) <= largest_caller
+    fallback side >= 0 and caller_size <= largest_caller
     fallback is_in_a_loop(function, block_index)
     guard_the_call(function, block_index, index, instruction, callee, side)
     return true
@@ -507,8 +547,8 @@ func guard_the_call(
 ) {
     var block = function.blocks[block_index]
     crash block
-    register_base = operands.most_register_of(function)
-    var callee_registers = operands.most_register_of(callee)
+    register_base = registers_of(function)
+    var callee_registers = registers_of(callee)
     function.register_count = register_base + callee_registers + 1
     var calling = LowIntermediaryRepresentation.LowBlock()
     calling.place = block.place
@@ -715,11 +755,13 @@ func passes_a_made_object(
     call: LowIntermediaryRepresentation.Instructions.Call,
     caller: LowIntermediaryRepresentation.LowFunction,
 ): Boolean {
-    var made = made_registers_of(caller)
+    if not knows_the_made {
+        find_the_made_registers(caller)
+    }
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        if made.contains(argument) {
+        if made_registers[argument] == true {
             return true
         }
         index = index + 1
@@ -728,33 +770,28 @@ func passes_a_made_object(
 }
 
 # ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
-func made_registers_of(caller: LowIntermediaryRepresentation.LowFunction): List<Integer> {
-    var made = List<Integer>()
+func find_the_made_registers(caller: LowIntermediaryRepresentation.LowFunction) {
+    made_registers = Dictionary<Integer, Boolean>()
+    knows_the_made = true
     var growing = true
     while growing {
-        var before = made.count
+        var before = made_registers.count
         var block_index = 0
         while block_index < caller.blocks.count {
             var block = caller.blocks[block_index]
-            var index = 0
-            while index < block.instructions.count {
-                var instruction = block.instructions[index]
-                note_a_made_register(instruction, made)
-                index = index + 1
-            }
+            block.instructions.each(note_a_made_register)
             block_index = block_index + 1
         }
-        growing = made.count != before
+        growing = made_registers.count != before
     }
-    return made
 }
 
-func note_a_made_register(instruction: Compiler.Instruction, made: List<Integer>) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and not made.contains(instruction.target) {
-        made.append(instruction.target)
+func note_a_made_register(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        made_registers[instruction.target] = true
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and made.contains(instruction.source) and not made.contains(instruction.target) {
-        made.append(instruction.target)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and made_registers[instruction.source] == true {
+        made_registers[instruction.target] = true
     }
 }
 
@@ -767,8 +804,8 @@ func inline_the_call(
 ) {
     var block = function.blocks[block_index]
     crash block
-    register_base = operands.most_register_of(function)
-    var callee_registers = operands.most_register_of(callee)
+    register_base = registers_of(function)
+    var callee_registers = registers_of(callee)
     held_register = callee_registers
     function.register_count = register_base + callee_registers + 1
     block_base = function.blocks.count
