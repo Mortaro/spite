@@ -6,6 +6,18 @@ var _library = DynamicLibrary()
 func Ncrypt() {
     var opened = _library.load_file("ncrypt.dll")
     crash opened
+    _library.declarations["create_key_in_memory"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptCreatePersistedKey",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("algorithm", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("no_name", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key_specification", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["create_persisted_key"] = DynamicLibrary.FunctionDeclaration(
         "NCryptCreatePersistedKey",
         [
@@ -26,6 +38,31 @@ func Ncrypt() {
         ],
         Nothing,
     )
+    _library.declarations["enum_keys"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptEnumKeys",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("no_scope", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key_name", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("state", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["export_key"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptExportKey",
+        [
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("exporting_key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("blob_type", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("parameters", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("output", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("room", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("written", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["finalize_key"] = DynamicLibrary.FunctionDeclaration(
         "NCryptFinalizeKey",
         [
@@ -33,6 +70,13 @@ func Ncrypt() {
             DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
         ],
         DynamicLibrary.CInt,
+    )
+    _library.declarations["free_buffer"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptFreeBuffer",
+        [
+            DynamicLibrary.Argument("buffer", DynamicLibrary.CPointer),
+        ],
+        Nothing,
     )
     _library.declarations["free_object"] = DynamicLibrary.FunctionDeclaration(
         "NCryptFreeObject",
@@ -51,6 +95,17 @@ func Ncrypt() {
             DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("data", Buffer),
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["open_key"] = DynamicLibrary.FunctionDeclaration(
+        "NCryptOpenKey",
+        [
+            DynamicLibrary.Argument("provider", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("key", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("key_specification", DynamicLibrary.CInt),
             DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
         ],
         DynamicLibrary.CInt,
@@ -75,6 +130,24 @@ func Ncrypt() {
         ],
         DynamicLibrary.CInt,
     )
+}
+
+func create_key_in_memory(
+    provider: Long,
+    key: Long,
+    algorithm: String,
+    key_specification: Integer,
+    flags: Integer,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["create_key_in_memory"])
+    var no_name: Long = 0
+    call.arguments["provider"] = provider
+    call.arguments["key"] = key
+    call.arguments["algorithm"] = algorithm
+    call.arguments["no_name"] = no_name
+    call.arguments["key_specification"] = key_specification
+    call.arguments["flags"] = flags
+    return call.call()
 }
 
 func create_persisted_key(
@@ -102,11 +175,49 @@ func delete_key(key: Long, flags: Integer) {
     call.call()
 }
 
+func enum_keys(provider: Long, no_scope: Long, key_name: Long, state: Long, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["enum_keys"])
+    call.arguments["provider"] = provider
+    call.arguments["no_scope"] = no_scope
+    call.arguments["key_name"] = key_name
+    call.arguments["state"] = state
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func export_key(
+    key: Long,
+    exporting_key: Long,
+    blob_type: String,
+    parameters: Long,
+    output: Long,
+    room: Integer,
+    written: Long,
+    flags: Integer,
+): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["export_key"])
+    call.arguments["key"] = key
+    call.arguments["exporting_key"] = exporting_key
+    call.arguments["blob_type"] = blob_type
+    call.arguments["parameters"] = parameters
+    call.arguments["output"] = output
+    call.arguments["room"] = room
+    call.arguments["written"] = written
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
 func finalize_key(key: Long, flags: Integer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["finalize_key"])
     call.arguments["key"] = key
     call.arguments["flags"] = flags
     return call.call()
+}
+
+func free_buffer(buffer: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["free_buffer"])
+    call.arguments["buffer"] = buffer
+    call.call()
 }
 
 func free_object(object: Long) {
@@ -133,6 +244,16 @@ func import_key(
     call.arguments["key"] = key
     call.arguments["data"] = data
     call.arguments["size"] = size
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func open_key(provider: Long, key: Long, name: String, key_specification: Integer, flags: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["open_key"])
+    call.arguments["provider"] = provider
+    call.arguments["key"] = key
+    call.arguments["name"] = name
+    call.arguments["key_specification"] = key_specification
     call.arguments["flags"] = flags
     return call.call()
 }

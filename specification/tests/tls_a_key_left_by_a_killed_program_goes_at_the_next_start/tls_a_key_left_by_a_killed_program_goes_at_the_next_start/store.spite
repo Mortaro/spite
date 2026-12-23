@@ -1,0 +1,74 @@
+var keys = Windows.Ncrypt()
+var kernel = Windows.Kernel32()
+
+var _room = 4096
+var _commit_and_reserve = 12288
+var _read_and_write = 4
+var _release = 32768
+var _provider_at = 0
+var _state_at = 8
+var _found_at = 16
+var _quiet = 64
+
+func process_id(): Integer {
+    return kernel.current_process_id()
+}
+
+func keys_of(owner: String): Integer {
+    var anywhere: Long = 0
+    var size: Long = _room
+    var scratch = kernel.virtual_allocate(anywhere, size, _commit_and_reserve, _read_and_write)
+    crash scratch != 0
+    var view = viewed(scratch, _room)
+    var opened = keys.open_storage_provider(scratch + _provider_at, "Microsoft Software Key Storage Provider", 0)
+    crash opened == 0
+    var provider = view.read_long_little_endian_at(_provider_at)
+    crash provider.class == Long
+    var prefix = "spite-tls-{owner}-"
+    var count = 0
+    var nothing: Long = 0
+    var found = keys.enum_keys(provider, nothing, scratch + _found_at, scratch + _state_at, _quiet)
+    while found == 0 {
+        var entry = view.read_long_little_endian_at(_found_at)
+        crash entry.class == Long
+        var entry_view = viewed(entry, 8)
+        var name_address = entry_view.read_long_little_endian_at(0)
+        crash name_address.class == Long
+        var length = kernel.wide_text_length(name_address)
+        var name_view = viewed(name_address, length * 2)
+        if starts_with(name_view, length, prefix) {
+            count = count + 1
+        }
+        keys.free_buffer(entry)
+        found = keys.enum_keys(provider, nothing, scratch + _found_at, scratch + _state_at, _quiet)
+    }
+    var state = view.read_long_little_endian_at(_state_at)
+    crash state.class == Long
+    if state != 0 {
+        keys.free_buffer(state)
+    }
+    keys.free_object(provider)
+    var whole: Long = 0
+    kernel.free_virtual(scratch, whole, _release)
+    return count
+}
+
+func starts_with(wide: Buffer, length: Integer, prefix: String): Boolean {
+    var narrow: Buffer = prefix
+    fallback length >= narrow.filled_bytes
+    var index = 0
+    while index < narrow.filled_bytes {
+        fallback wide[index * 2] == narrow[index] and wide[index * 2 + 1] == 0
+        index = index + 1
+    }
+    return true
+}
+
+func viewed(address: Long, size: Integer): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = size
+    var bytes: Buffer? = memory
+    crash bytes.class == Buffer
+    return bytes
+}

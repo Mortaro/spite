@@ -1375,6 +1375,10 @@ tells the peer the session ended before it closes the connection.
 | `var read: Tls.Certificate? = text` | reads PEM text: the `CERTIFICATE` blocks (the server's own first, then its chain) and, for a server, its `PRIVATE KEY` (PKCS#8, as `openssl` and Let's Encrypt write it); `null` when there is no certificate, the text is broken, or the system refuses the key |
 | `var text: String = certificate` | its text, `String(from:)`: the certificate as PEM, never the key, so a client can be handed it to `trust` |
 
+On Windows the private key is kept in the key store of the user the program runs as, and nobody else on the PC can read it. A program that runs
+while nobody is signed in, over ssh or as a service, can use it too. The key leaves the store when the certificate is let go of. When a program is
+ended before that, the next certificate any program of that user makes removes the keys the ended program left.
+
 **The check is the system's.** A client trusts what the operating system trusts (on Windows the machine's and the
 user's root authorities, on Linux OpenSSL's default authorities, the system's `/etc/ssl/certs`) plus what it was told
 to `trust`, and checks the name the way browsers do. Windows checks the certificate once the handshake is over and
