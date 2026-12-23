@@ -10,7 +10,6 @@ var command_line = CommandLine()
 var started_id = ""
 
 var _start_pause_milliseconds = 50
-var _program_patience = 25
 var _writing_patience = 600
 var _writing_pause = 200
 
@@ -70,37 +69,47 @@ func start_the_batch(writes_the_start: Boolean) {
     var since = clock.now().since_1970.total('milliseconds')
     var id: String = since
     started_id = id
+    var words = argument_words()
+    var executable = executable_text()
+    words.append("--executable-path={executable}")
+    if writes_the_start {
+        words.append("--writes-the-start")
+    }
+    var watching_path = command_line.beside_the_executable("compile_server_watch")
+    write_a_file(watching_path, id)
+    var watching = words.copy()
+    watching.append("--watches-the-program={id}")
+    start_in_the_background(watching)
+    var keeping = words.copy()
+    keeping.append("--keeps-the-compile-server={id}")
+    start_in_the_background(keeping)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func start_in_the_background(words: List<String>) {
+    var compiler = compiler_path()
+    var starting = Process(compiler, words)
+    starting.working_directory = folder()
+    var restarts = Fixes.Restarts()
+    starting.environment_variables[restarts.request_name] = ""
+    crash starting.start()
+}
+
+func compiler_path(): String {
     var compiler = program.executable_path()
     crash compiler.class == String
-    var compiler_path = compiler.replace("\\", "/")
-    var executable = command_line.executable_path().replace("\\", "/")
-    var folder = command_line.program_folder.replace("\\", "/")
-    var arguments = arguments_text()
-    var stop_file = stop_path_of(id).replace("/", "\\")
-    var lines = List<String>()
-    lines.append("@echo off")
-    lines.append("cd /d \"{folder}\"")
-    var serving = "for /l %%i in (1,1,1000) do if not exist \"{stop_file}\" (\"{compiler_path}\" {arguments} --executable-path=\"{executable}\" --compile-server={id} >nul 2>&1 & ping -n 4 127.0.0.1 >nul)"
-    if writes_the_start {
-        var ready = command_line.beside_the_executable("development_start").replace("/", "\\")
-        var ended = command_line.beside_the_executable("development_start_ended").replace("/", "\\")
-        var said = command_line.beside_the_executable("development_start_said").replace("/", "\\")
-        var run_arguments = arguments_of_the_run()
-        lines.append(
-            "\"{compiler_path}\" {run_arguments} --executable-path=\"{executable}\" --compile-server={id} --writes-the-start >nul 2>\"{said}\"",
-        )
-        lines.append("echo ended>\"{ended}\"")
-        serving = "if exist \"{ready}\" ({serving})"
-    }
-    lines.append(serving)
-    lines.append("")
-    var batch = command_line.beside_the_executable("compile_server.cmd")
-    var windows_executable = executable.replace("/", "\\")
-    write_the_watcher(id, windows_executable, stop_file, writes_the_start)
-    var batch_text = lines.join("\r\n")
-    write_a_file(batch, batch_text)
-    var windows_batch = batch.replace("/", "\\")
-    start_hidden("cmd.exe", "'/c', '\"\"{windows_batch}\" {id}\"'")
+    return compiler.replace("\\", "/")
+}
+
+func executable_text(): String {
+    return command_line.executable_path().replace("\\", "/")
+}
+
+func folder(): Path {
+    var folder_text = command_line.program_folder.replace("\\", "/")
+    var folder_path: Path? = folder_text
+    crash folder_path
+    return folder_path
 }
 
 func is_a_file(path: String): Boolean {
@@ -118,29 +127,6 @@ func text_of(path: String): String {
     var text = file.read_as_string()
     fallback text.class == String
     return text.trimmed
-}
-
-# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-func start_hidden(file: String, arguments: String) {
-    var command = "Start-Process -FilePath {file} -ArgumentList {arguments} -WindowStyle Hidden"
-    var passed = [
-        "/c"
-        "start"
-        ""
-        "/b"
-        "powershell.exe"
-        "-NoProfile"
-        "-NonInteractive"
-        "-ExecutionPolicy"
-        "Bypass"
-        "-Command"
-        command
-    ]
-    var starting = Process("cmd.exe", passed)
-    var restarts = Fixes.Restarts()
-    starting.environment_variables[restarts.request_name] = ""
-    var started = starting.run_attached()
-    crash started.class == Integer
 }
 
 func arguments_text(): String {
@@ -249,10 +235,19 @@ func stop_a_listening_server() {
     fallback not told.is_empty
     var parts = told.split(" ")
     fallback parts.count == 2
-    var port_part = parts[0]
     var id = parts[1]
     var stop_path = stop_path_of(id)
     write_a_file(stop_path, id)
+    stop_the_server_of(id)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func stop_the_server_of(id: String) {
+    var told = port_text()
+    fallback told.ends_with(" {id}")
+    var parts = told.split(" ")
+    fallback parts.count == 2
+    var port_part = parts[0]
     var port: Integer? = port_part
     fallback port.class == Integer
     var socket = Tcp.Client()
@@ -282,6 +277,14 @@ func is_stopped(id: String): Boolean {
 
 func stop_path_of(id: String): String {
     return command_line.beside_the_executable("compile_server_stop_{id}")
+}
+
+func running_path_of(id: String): String {
+    return command_line.beside_the_executable("running_{id}")
+}
+
+func lock_path_of(id: String): String {
+    return command_line.beside_the_executable("running_{id}.lock")
 }
 
 func write_the_port(port: Integer, id: String) {
@@ -320,16 +323,6 @@ func remove_a_file(path: String) {
     fallback file.remove()
 }
 
-# ../../../documentation/development_builds.md#how-a-start-runs
-func write_the_wait_for_the_start(lines: List<String>) {
-    var ready = command_line.beside_the_executable("development_start").replace("/", "\\")
-    var ended = command_line.beside_the_executable("development_start_ended").replace("/", "\\")
-    lines.append(
-        "while (-not (Test-Path '{ready}') -and -not (Test-Path '{ended}')) \{ Start-Sleep -Milliseconds 200 \}",
-    )
-    lines.append("if (-not (Test-Path '{ready}')) \{ exit \}")
-}
-
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func waited_for_the_last_start(): Long {
     var started = clock.now()
@@ -364,19 +357,6 @@ func still_writes_the_start(): Boolean {
     return true
 }
 
-# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func write_the_wait_for_the_kept_build(lines: List<String>) {
-    var kept = command_line.beside_the_executable("development_start_kept").replace("/", "\\")
-    var ended = command_line.beside_the_executable("development_start_ended").replace("/", "\\")
-    lines.append("$waited = 0")
-    lines.append(
-        "while (-not (Test-Path '{kept}') -and -not (Test-Path '{ended}') -and $waited -lt {_writing_patience}) \{",
-    )
-    lines.append("    Start-Sleep -Milliseconds 200")
-    lines.append("    $waited = $waited + 1")
-    lines.append("\}")
-}
-
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 func tell_the_console(text: String) {
     var said = command_line.beside_the_executable("compile_server_says")
@@ -385,60 +365,12 @@ func tell_the_console(text: String) {
 
 # ../../../documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
 func watch_the_program_for(id: String) {
-    var watcher_path: Path? = command_line.beside_the_executable("compile_server_watch.ps1")
-    crash watcher_path
-    var watcher = File(watcher_path)
-    var known = ""
-    if watcher.exists() {
-        var text = watcher.read_as_string()
-        if text.class == String {
-            known = text
-        }
-    }
-    fallback not known.contains("'{id}'")
-    var executable = command_line.executable_path().replace("/", "\\")
-    var stop_file = stop_path_of(id).replace("/", "\\")
-    write_the_watcher(id, executable, stop_file, false)
-}
-
-# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-func write_the_watcher(id: String, executable: String, stop_file: String, waits_for_the_start: Boolean) {
-    var lines = List<String>()
-    lines.append("$program = '{executable}'")
-    lines.append("$name = [System.IO.Path]::GetFileNameWithoutExtension($program)")
-    if waits_for_the_start {
-        write_the_wait_for_the_start(lines)
-    }
-    lines.append("$tries = 0")
-    lines.append(
-        "while ($tries -lt {_program_patience} -and -not (Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object \{ $_.Path -eq $program \})) \{",
-    )
-    lines.append("    Start-Sleep -Milliseconds 200")
-    lines.append("    $tries = $tries + 1")
-    lines.append("\}")
-    lines.append(
-        "Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object \{ $_.Path -eq $program \} | Wait-Process",
-    )
-    if waits_for_the_start {
-        write_the_wait_for_the_kept_build(lines)
-    }
-    lines.append("Set-Content -Path '{stop_file}' -Value '{id}'")
-    var batch = command_line.beside_the_executable("compile_server.cmd").replace("/", "\\")
-    lines.append("$batch = '{batch}'")
-    lines.append(
-        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -and $_.CommandLine.Contains($batch) -and $_.CommandLine.Contains('{id}') \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue \}",
-    )
-    lines.append("$server = 'compile-server=' + '{id}'")
-    lines.append(
-        "Get-CimInstance Win32_Process | Where-Object \{ $_.CommandLine -match $server \} | ForEach-Object \{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue \}",
-    )
-    lines.append("")
-    var watcher = command_line.beside_the_executable("compile_server_watch.ps1")
-    var watcher_text = lines.join("\r\n")
-    write_a_file(watcher, watcher_text)
-    var windows_watcher = watcher.replace("/", "\\")
-    start_hidden(
-        "powershell.exe",
-        "'-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', '\"{windows_watcher}\"'",
-    )
+    var watching_path = command_line.beside_the_executable("compile_server_watch")
+    var watched = text_of(watching_path)
+    fallback watched != id
+    var words = argument_words()
+    var executable = executable_text()
+    words.append("--executable-path={executable}")
+    words.append("--watches-the-program={id}")
+    start_in_the_background(words)
 }

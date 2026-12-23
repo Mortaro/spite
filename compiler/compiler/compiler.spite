@@ -144,6 +144,11 @@ func Compiler() {
     }
     var command_line = CommandLine()
     command_line.run()
+    var keeper = CommandLine.CompileServer.Keeper(command_line)
+    if keeper.asks() {
+        keeper.run()
+        return
+    }
     progress.show_for(command_line.plan)
     var server = CommandLine.CompileServer.Server(command_line)
     if server.asks {
@@ -212,16 +217,8 @@ func Compiler() {
         }
     }
     progress.showing.reached("writing the executable")
-    var generator = made_generator(command_line, low)
+    var generator = command_line.generator_for(low)
     outputs.run(high, low, generator)
-}
-
-# ../documentation/architecture.md#the-targets
-func made_generator(command_line: CommandLine, low: LowIntermediaryRepresentation.LoweredProgram): Outputs.Generator {
-    if command_line.environment.target_operating_system != "linux" {
-        return command_line.plan.windows_generator(low)
-    }
-    return command_line.plan.linux_generator(low)
 }
 
 # ../documentation/architecture.md#the-order

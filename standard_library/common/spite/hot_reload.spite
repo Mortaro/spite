@@ -34,6 +34,7 @@ var _compiles_in_full = "compiles in full"
 var _said_it_compiles = false
 var _started_a_server = false
 var _servers_started = 0
+var _running_marks = List<LockedFile>()
 var _clock = Clock()
 var _deferred_checks = 0
 var _most_deferred_checks = 20
@@ -50,6 +51,7 @@ func start(built_in: String, built_by: String, built_with: String, watched_folde
     started = true
     _take_the_room()
     _forget_what_an_earlier_run_left()
+    _mark_the_run()
     working_folder = built_in
     compiler = built_by
     arguments = built_with
@@ -668,6 +670,7 @@ func _start_a_server_when_alone(executable: String) {
     var now = _clock.now()
     var since_1970 = now.since_1970.total('milliseconds')
     var id = "{since_1970}{_servers_started}"
+    _mark_running_for(id)
     var command = "\"{compiler}\" {arguments} --executable-path=\"{executable}\" --compile-server={id}"
     var no_arguments = List<String>()
     var server = Process(command, no_arguments)
@@ -675,6 +678,28 @@ func _start_a_server_when_alone(executable: String) {
     crash folder
     server.working_directory = folder
     crash server.start()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func _mark_the_run() {
+    var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
+    fallback started_by_a_run.class == String
+    _mark_running_for(started_by_a_run)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func _mark_running_for(id: String) {
+    var stem = _executable_stem()
+    var lock_path: Path? = "{stem}.running_{id}.lock"
+    crash lock_path
+    var lock_file = File(lock_path)
+    var held = lock_file.lock()
+    fallback held
+    _running_marks.append(held)
+    var running_path: Path? = "{stem}.running_{id}"
+    crash running_path
+    var running = File(running_path)
+    fallback running.write_string(id)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
