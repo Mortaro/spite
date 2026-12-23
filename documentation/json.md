@@ -100,7 +100,7 @@ not one whole JSON value: a missing brace, anything after the value (`{} x`), a 
 (`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. It reads what a web
 browser's `JSON.parse` reads, spaces around the value and a lone text, number or `null` included, and refuses what it
 refuses: a leading zero (`01`), a raw control character inside a text, a trailing comma, a comment, `NaN`, single
-quotes and a byte order mark. Of two equal keys the last one is kept. Two things answer `null` where `JSON.parse`
+quotes and a byte order mark. Of two equal keys the last one is kept, at the place where it was last written. Two things answer `null` where `JSON.parse`
 answers something: `1e999`, which it reads as infinity, and a lone surrogate escape (`"\ud800"`), which UTF-8 text
 cannot hold. The depth limit keeps text from
 outside from running the reader out of stack. Narrow it
