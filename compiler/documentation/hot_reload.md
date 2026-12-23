@@ -783,7 +783,8 @@ or one only the checks after the swap find, is still answered `full`. A saved fi
 The server builds a typed line into the program it keeps, so a refused line has to leave it again: its functions, the
 copies and classes it asked for, the sites it recorded, its walk and its text. `BeforeTheLine` holds them before the
 line is built (`hold_the_text` before it is read, `hold_the_functions` and a `Building.Checkpoint` before it is built)
-and `refusal_of_the_typed_line` and every answer `full` put them back. What the line recorded is judged before it is
+and `refusal_of_the_typed_line` and every answer `full` put them back, and `drop_the_typed_functions` takes the
+functions the line declared out of the session's class again. What the line recorded is judged before it is
 lowered ([below](#a-typed-line-is-checked-on-what-it-built)), so a line the checks refuse writes no library and the
 server doesn't count its functions as code the program runs. The kept program then holds the last line that was taken, so the checks
 after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names

@@ -49,6 +49,7 @@ var answered_unchanged = false
 var defaults_spent = ""
 var typed_path = ""
 var kept_session_path = ""
+var functions_before_the_line = 0
 var kept_session_text = ""
 var added_functions = List<Model.FunctionModel>()
 var fresh_typed_tree: AbstractSyntaxTree.Shapes.SourceFile? = null
@@ -255,6 +256,7 @@ func answered(address: String): List<String> {
     changed_paths = List<String>()
     changed_digests = Dictionary<String, String>()
     tree_pairs.forget_what_was_paired(high)
+    functions_before_the_line = 0
     rebuilt_keys = List<String>()
     changed_default_classes = List<String>()
     changed_default_names = List<String>()
@@ -450,11 +452,13 @@ func took_the_typed_line(): Boolean {
     var writer = HighIntermediaryRepresentation.Building.Reload.Session(high.context, typed)
     var session_text = writer.source(entry)
     var typed_text = writer.typed_source()
+    high.session_variables = writer.line_variables
     gathering.typed.hold(typed_path, writer.shown_lines)
     mismatch = "the session keeps other variables than the server built"
     if session_text != kept_session_text {
         fallback pairs_the_session(owner, session_text)
     }
+    functions_before_the_line = owner.declared_functions.count
     mismatch = "the line does not compile"
     var tree = tree_pairs.parsed_a_text(typed_path, typed_text, kept_tree, owner)
     fallback tree
@@ -481,6 +485,18 @@ func pairs_the_session(owner: Model.ClassModel, session_text: String): Boolean {
     symbols.files[kept_session_path] = tree
     kept_session_text = session_text
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func drop_the_typed_functions() {
+    fallback functions_before_the_line > 0
+    var owner = high.model.class_named("Spite.Session")
+    crash owner
+    while owner.declared_functions.count > functions_before_the_line {
+        var last = owner.declared_functions.count - 1
+        owner.declared_functions.remove_at(last)
+    }
+    functions_before_the_line = 0
 }
 
 # ../../../documentation/hot_reload.md#a-kept-variable-and-a-typed-function-are-new-functions-of-the-session
@@ -523,6 +539,7 @@ func refusal_of_the_typed_line(): List<String> {
     only.append(found.first)
     var text = checks.listed_and_forgotten(only)
     before_the_line.put_back()
+    drop_the_typed_functions()
     var told = List<String>()
     told.append("stopped 1")
     var lines = text.split("\n")
@@ -540,6 +557,7 @@ func answers_in_full(told: List<String>): Boolean {
 
 func full(reason: String): List<String> {
     before_the_line.put_back()
+    drop_the_typed_functions()
     var only = List<String>()
     only.append("full")
     only.append(reason)
