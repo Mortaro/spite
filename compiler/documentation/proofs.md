@@ -3394,9 +3394,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
   `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
   `lowering/unreached_holders.spite`.
-- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and their twins in
-  development,
-  tests/a_getter_a_type_still_reaches_is_kept.
+- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
+  their twins in development, tests/a_getter_a_type_still_reaches_is_kept.
 
 ### What a pass may leave unwritten is read only by the passes
 
