@@ -232,10 +232,10 @@ func fixed_a_walk_where_it_may(
 ): AbstractSyntaxTree.Walk {
     var path = walk.file.path
     if table.may_fix_later(path) {
-        return fixed_a_walk(walk, class_name, replacing)
+        return fixed_a_walk(walk, class_name, replacing, table)
     }
     if table.may_write_a_later_fix(path) and not writer.waits_to_write(path) {
-        return fixed_a_walk_as_written(walk, class_name, replacing)
+        return fixed_a_walk_as_written(walk, class_name, replacing, table)
     }
     return walk
 }
@@ -245,8 +245,9 @@ func fixed_a_walk(
     walk: AbstractSyntaxTree.Walk,
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+    table: Symbols.SymbolTable,
 ): AbstractSyntaxTree.Walk {
-    var removed = fixed_the_functions(walk, walk.file, class_name, replacing)
+    var removed = fixed_the_functions(walk, walk.file, class_name, replacing, table)
     if removed.is_empty {
         return walk
     }
@@ -258,6 +259,7 @@ func fixed_a_walk_as_written(
     walk: AbstractSyntaxTree.Walk,
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+    table: Symbols.SymbolTable,
 ): AbstractSyntaxTree.Walk {
     var built = walk.file
     var written = writer.tree_as_written(built)
@@ -272,7 +274,7 @@ func fixed_a_walk_as_written(
         index = index + 1
     }
     var walk_of_those = AbstractSyntaxTree.Walk(holding_no_tag)
-    var removed = fixed_the_functions(walk_of_those, written, class_name, replacing)
+    var removed = fixed_the_functions(walk_of_those, written, class_name, replacing, table)
     if removed.is_empty {
         return walk
     }
@@ -284,6 +286,7 @@ func fixed_the_functions(
     written: AbstractSyntaxTree.Shapes.SourceFile,
     class_name: String,
     replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+    table: Symbols.SymbolTable,
 ): List<Diagnostics.Problem> {
     var parameters = IgnoredParameter.Fix()
     var renamed = parameters.fixed(walk, class_name, replacing)
@@ -294,6 +297,7 @@ func fixed_the_functions(
         index = index + 1
     }
     var locals = UnreadPlainLocal.Fix()
+    locals.rule.table = table
     var removed = locals.fixed(walk, class_name)
     index = 0
     while index < removed.count {
