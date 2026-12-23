@@ -1,6 +1,6 @@
 # Development builds
 
-A plain `spite` on Windows makes a development build. It is meant to be on screen quickly and to stay there while you change
+A plain `spite` makes a development build. It is meant to be on screen quickly and to stay there while you change
 the program:
 
     spite                    the program starts, and listens for lines of Spite on a port
@@ -40,7 +40,7 @@ what runs is always what is on the disk. A file the formatter or a fix rewrote w
 tree read back from the text it wrote, so its lines and its digest are those on the disk (`ReadDigests.note_the_written`,
 `tests/a_start_builds_a_formatted_file_once`).
 
-With `--build`, `--release` or for Linux nothing starts this way, and the executable is whole.
+With `--build` or `--release`, and for another system than the compiler's, nothing starts this way, and the executable is whole.
 
 ### What is written whole at the start
 

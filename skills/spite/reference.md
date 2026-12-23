@@ -87,12 +87,12 @@ unchanged file rests on is refused the same way, the answer naming that file: ch
 line or save that calls a function the program never called compiles it then, but a save that first calls `Program().live_allocations()` or `live_bytes()` in a `--hot-reload` build that never counted them is refused: start it again. A `--debug-memory` run still balances
 after reloads: what new code brings in is freed at exit. Use `--validate-unreached` only for the code nothing reaches yet
 or for a program that cannot stay running, and run the tests before calling the work done. Measure speed only on
-`spite --release` (no `--debug-memory`); `--release` with `--hot-reload`, `--repl` or `--repl-port` is refused, and on
-Linux every build is the optimised one: `--optimized` only sets
+`spite --release` (no `--debug-memory`); `--release` with `--hot-reload`, `--repl` or `--repl-port` is refused, and a
+Linux build made on Windows is always the optimised one: `--optimized` only sets
 `Build.optimized` and does not make the program faster. A field of the program's `spite/build.spite` that no flag sets is
 read from its variable (`PLAYER_COUNT=2`), then from a `.env` line in the folder. `--target-operating-system=linux`
 writes a static ELF64 Linux executable (System V, threads and fault reports as on Windows, `--build` or `--validate-unreached`
-only); what it does not build yet (a `.dll`, hot reload and the REPL inside the program) is refused while compiling; a self-contained `.so` opens through Spite's own loader and one built on the C library through the system's dynamic linker, both called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
+only from Windows; a compiler built for Linux runs, hot-reloads and serves the REPL there as on Windows); a `.dll` is refused while compiling; a self-contained `.so` opens through Spite's own loader and one built on the C library through the system's dynamic linker, both called with the System V convention; files, folders, processes, sockets, time zones, secure random and decimal reading run on raw system calls, no libc; a compiler built for Linux builds for Linux when no target is given, itself included; `--target-operating-system=mac` is refused up front, no Mac executable is written yet
 ([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds)). Every answer is one JSON line. The
 REPL is in [repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 

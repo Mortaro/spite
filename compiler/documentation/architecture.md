@@ -1386,9 +1386,8 @@ identity at `gs:0x48`, and call the `pause` primitive by its system's name (`Sle
 target's `fault_unblocking` bytes, which unblock `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`), before
 it goes on at the armed record's stack; the
 stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard page stays). What a Linux build cannot
-do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
-mortaro/spite#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
-with the Windows generator.
+do yet is refused by the target in `refusals.spite`: a foreign function it cannot open, or a system routine it does
+not carry.
 A crash report walks its callers through the frame pointers: `context_captured`, `unwind_entry` and
 `caller_unwound` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the

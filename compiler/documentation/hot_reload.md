@@ -344,10 +344,16 @@ advice to start the program again.
 
 ### A compile server ends with its program
 
-Nothing stays in memory when the program ends, however it ends. A small script, `<program>.compile_server_watch.ps1`, waits for the program's process. When it is
-gone, the script stops the server, the loop that restarts it, and itself.
+Nothing stays in memory when the program ends, however it ends. The run starts the compiler twice more beside the program, in the same way on every system:
 
-A program may end before its server has written the kept build. The script then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
+- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again three seconds after each time it ends;
+- the **watcher** (`--watches-the-program=<id>`) waits for the program. The program holds the lock of `<program>.running_<id>.lock` while it runs, and the system
+  lets go of it when the program ends, killed included. The watcher then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
+  starts no other.
+
+Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone.
+
+A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
 not used.
 
