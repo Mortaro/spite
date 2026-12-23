@@ -69,6 +69,8 @@ A tag stands where a value stands on its own line: `return <View />` and `var vi
 declared type), or, in a constructor that takes no arguments, on its own line as a statement
 ([below](#a-constructor-assembles-its-tags)). Its statements are inserted before that line; `var view = <View />` makes the object in `view` itself.
 A tag anywhere else, such as a call's argument (`show(<View />)`), is an error: no constructor is ever an argument.
+The line before never takes a tag in: after `crash name.class == String`, a `<Row>` on the next line is a tag, not a type
+of `String`.
 
 ## A constructor assembles its tags
 
