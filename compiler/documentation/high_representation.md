@@ -44,6 +44,39 @@ list of its own crash sites. So building a function gives the same result whiche
 it twice does as well: where the builder changes a condition before it builds it (`crash found.statement` tests `found`
 first), it marks the changed tree, and a second build starts from the written one.
 
+### A body records what it read
+
+A body may read answers that other functions add while the program builds (spite_compiler#868). When the
+[`body_reads` check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) is asked for, each body keeps a record
+of those readings (`building/body_reads.spite`), one line each with its family, what was asked and the answer:
+
+| Family | Noted in |
+|---|---|
+| a known copy | `folded/known_copies.spite` |
+| a compared flow | `compared_flows.spite` |
+| a late answer, decided or left open | `late_answers.spite` |
+| retyped parameters | `typed_copies.spite` |
+| a value or instance finder | `wrappers.spite` |
+| what an attribute's reach reads and writes | `wrappers.spite` |
+
+Each family is noted at the `Context` table its helpers read, not at the helpers. The record is what a kept typed body
+would be checked against before it is used again. With the check off nothing is noted.
+
+### Checking the records
+
+Once the build settles, the `body_reads` check builds every body from the source again from a `Checkpoint`. It compares
+the printed high representation and the record of each body with its first build, then puts the build back. Three
+outcomes:
+
+- **same**: the body did not change.
+- **changed with its record**: the body changed and so did its record, so a kept body would have been built again.
+- **missed**: the body changed while its record stayed the same. The check writes `a record missed what it read:
+  Owner.name`, since a kept body would have stayed stale (D4530).
+
+It ends with `body reads: N same, N changed with their record, N missed`. The spec
+`a_body_record_names_what_it_missed` runs it with `drop_a_read` and expects one missed body. A run over the compiler's
+own source is the measurement of D4891 made again with every record.
+
 ## The typed desugar
 
 Most short forms become plain Spite while a file is read ([tags](reading.md#what-desugaring-a-tag-keeps-in-mind)). Some

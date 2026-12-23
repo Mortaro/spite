@@ -103,6 +103,7 @@ func declaration_finder(
         var finds_the_instance = state.context.value_finder_instances[index]
         crash known_type
         if finds_the_instance != true and same_signature(known_type, value_type) {
+            state.context.body_reads.note("value finder", "value", known.function.name)
             return known.function
         }
         index = index + 1
@@ -224,6 +225,7 @@ func instance_finder(
         var finds_the_instance = state.context.value_finder_instances[index]
         crash known_type
         if finds_the_instance == true and same_signature(known_type, value_type) {
+            state.context.body_reads.note("value finder", "instance", known.function.name)
             return known.function
         }
         index = index + 1
@@ -1086,8 +1088,10 @@ func reach_body(
 func settled_slots_of(name: String): List<String> {
     var known = state.context.reach_candidates[name]
     if known.class == List<String> {
+        state.context.body_reads.note("reach", name, known.join(","))
         return known
     }
+    state.context.body_reads.note("reach", name, "")
     return List<String>()
 }
 

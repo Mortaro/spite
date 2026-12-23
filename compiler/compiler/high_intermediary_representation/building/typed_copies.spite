@@ -16,6 +16,10 @@ func retyped_names(function: Model.FunctionModel): List<String> {
     var key = function.key()
     var known = context.retyped_parameters[key]
     if known.class == List<String> {
+        if context.body_reads.forgets() {
+            return List<String>()
+        }
+        context.body_reads.note("retyped parameters", key, known.join(" "))
         return known
     }
     var names = List<String>()
@@ -29,6 +33,7 @@ func retyped_names(function: Model.FunctionModel): List<String> {
         index = index + 1
     }
     context.retyped_parameters[key] = names
+    context.body_reads.note("retyped parameters", key, names.join(" "))
     return names
 }
 

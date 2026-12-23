@@ -115,10 +115,23 @@ func decided(asked: Compiler.Value): Compiler.Value {
             proof.answer_a_fact(asked, facts, facts)
             asked.decides_a_branch = true
             asked.decided_answer = asked.answer
+            context.body_reads.note("late answer", asked_text(asked), "{asked.answer}")
             return values.boolean_constant(asked.answer)
         }
+        context.body_reads.note("late answer", asked_text(asked), "open")
     }
     return asked
+}
+
+func asked_text(asked: HighIntermediaryRepresentation.Values.Function.Fact): String {
+    var keys = List<String>()
+    var index = 0
+    while index < asked.asked_functions.count {
+        var function = asked.asked_functions[index]
+        keys.append(function.key())
+        index = index + 1
+    }
+    return keys.join(" ")
 }
 
 func note_the_asked(asked: HighIntermediaryRepresentation.Values.Function.Fact) {
