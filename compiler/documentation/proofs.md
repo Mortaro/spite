@@ -350,7 +350,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   on the way out, and a skipped pass changed none of it.
 - **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/band_runs_under_the_lock_its_function_holds,
   tests/fixpoint_worklists (`Checked`),
-  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof, conformance/functions_always_call_each_other.
+  conformance/a_crash_condition_that_empties_a_list_undoes_its_proof.
 
 ### A drop whose objects stay where they are made runs only there
 
