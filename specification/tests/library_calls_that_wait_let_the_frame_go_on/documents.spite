@@ -1,0 +1,27 @@
+var counted = 0
+
+var _path = ".spite/never_written.txt"
+
+func exchange() {
+    var path: Path? = _path
+    crash path
+    var file = File(path)
+    var held = file.lock()
+    crash held
+    var bytes = Buffer()
+    bytes.append(1)
+    var byte_count = bytes.filled_bytes
+    crash file.write_buffer(bytes)
+    crash file.append_string("{byte_count} bytes")
+    crash file.append_buffer(bytes).class == Long
+    var part = file.read_buffer_at(0, byte_count)
+    crash part.class == Buffer
+    var part_count = part.filled_bytes
+    crash file.write_string("{part_count} bytes")
+    var text = file.read_as_string()
+    crash text.class == String
+    var whole = file.read_as_buffer()
+    crash whole.class == Buffer
+    held.unlock()
+    counted = text.length + whole.filled_bytes
+}

@@ -1,0 +1,20 @@
+var counted = 0
+
+var _port = 47935
+
+func talk() {
+    var client = WebSocket.Client()
+    var address: IpAddress = "127.0.0.1"
+    var request = Http.Request()
+    crash client.connect(address, _port, request)
+    var bytes = Buffer()
+    bytes.append(1)
+    var byte_count = bytes.filled_bytes
+    crash client.send_buffer(bytes)
+    crash client.send_string("{byte_count} bytes")
+    var message = client.receive()
+    crash message
+    var answer = message.read_as_buffer()
+    client.close()
+    counted = answer.filled_bytes
+}
