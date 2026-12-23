@@ -1230,15 +1230,16 @@ func lowered_alone(
     host: Model.ReloadHost,
     rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
 ): LowIntermediaryRepresentation.LoweredProgram {
-    var everything = high.built_functions
-    high.built_functions = rebuilt
+    high.lowered_now = rebuilt
+    high.lowers_only_some = true
     var facts = HighOptimizationPasses.AnsweredFacts.Pass()
     facts.optimized(high)
     var lowering = LowIntermediaryRepresentation(high)
     lowering.counts_like_the_running = whole_counts_memory
     lowering.counts_in_states_like_the_running = whole_counts_in_states
     var low = lowering.run()
-    high.built_functions = everything
+    high.lowers_only_some = false
+    high.lowered_now = List<HighIntermediaryRepresentation.HighFunction>()
     low.uses_threads = whole_uses_threads
     low.uses_the_pool = whole_uses_the_pool
     low.watches_waits = whole_watches_waits

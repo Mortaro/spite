@@ -3,6 +3,9 @@ var nonblocking = false
 var _winsock_version_2_2 = 514
 var _nonblocking_io_control = -2147195266
 var _would_block_error = 10035
+var _socket_level = 65535
+var _send_limit = 4101
+var _receive_limit = 4102
 
 func _start_sockets() {
     var information = Buffer(512)
@@ -26,11 +29,6 @@ func _connect_address(address: Buffer, length: Integer): Boolean {
 
 func _receive_into(room: Buffer, bytes: Integer): Integer {
     return _receive(handle, room, bytes, 0)
-}
-
-func _send_string(text: String): Integer {
-    var text_length = text.length
-    return _send_text(handle, text, text_length, 0)
 }
 
 func _send_from(room: Buffer, bytes: Integer): Integer {
@@ -57,6 +55,17 @@ func _receive_now(room: Buffer, bytes: Integer): Integer {
     return -1
 }
 
+func _limit_waits(milliseconds: Integer) {
+    var limit = Buffer(4)
+    limit.append_integer_little_endian(milliseconds)
+    _set_socket_option(handle, _socket_level, _send_limit, limit, 4)
+    _set_socket_option(handle, _socket_level, _receive_limit, limit, 4)
+}
+
+func _end_sending() {
+    sockets._end_sending(handle)
+}
+
 func _close_handle() {
     _close_socket(handle)
 }
@@ -79,10 +88,6 @@ func _connect(socket: Long, address: Buffer, length: Integer): Integer {
 
 func _receive(socket: Long, room: Buffer, length: Integer, flags: Integer): Integer {
     return sockets.receive(socket, room, length, flags)
-}
-
-func _send_text(socket: Long, text: String, length: Integer, flags: Integer): Integer {
-    return sockets.send_text(socket, text, length, flags)
 }
 
 func _send(socket: Long, room: Buffer, length: Integer, flags: Integer): Integer {

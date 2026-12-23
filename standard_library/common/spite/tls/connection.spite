@@ -14,10 +14,17 @@ var _first_four_byte_lead = 240
 var _first_byte_no_character_starts_with = 248
 
 func read_line(): String? {
+    var longest = _transport._longest_line
     var newline = _newline_index()
-    while newline < 0 and not closed {
+    while newline < 0 and not closed and _scanned <= longest {
         _take_more()
         newline = _newline_index()
+    }
+    if _scanned > longest {
+        close()
+        _plain = Buffer(0)
+        _scanned = 0
+        return null
     }
     fallback newline >= 0
     var line = _take(newline + 1)

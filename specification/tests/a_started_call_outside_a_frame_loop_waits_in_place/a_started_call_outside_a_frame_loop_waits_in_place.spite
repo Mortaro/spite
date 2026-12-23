@@ -1,0 +1,42 @@
+var console = Console()
+var program = Program()
+
+var desk = Desk()
+var pump = Pump()
+var frames = 0
+var frames_at_the_answer = 0
+var shelf = Shelf()
+
+# ../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
+func AStartedCallOutsideAFrameLoopWaitsInPlace() {
+    var early = desk.give(shelf)
+    console.print("before the loop:", early)
+    desk.open_twice(shelf)
+    console.print("two calls that wait, one inside the other:", shelf.loans)
+    draw_until_loaded()
+    console.print("in the loop the frames went on:", frames_at_the_answer > 1)
+    var late = desk.give(shelf)
+    console.print("after the loop:", late)
+    var left = pump.leave_with(desk, shelf)
+    console.print("a loop left by its answer:", left)
+    var last = desk.give(shelf)
+    console.print("after that loop:", last)
+}
+
+func draw_until_loaded() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    var before = shelf.loans
+    while frames_at_the_answer == 0 {
+        frames = frames + 1
+        if frames == 1 {
+            desk.ask(shelf)
+        }
+        if frames == 2 {
+            desk.open_twice(shelf)
+        }
+        if shelf.loans >= before + 3 {
+            frames_at_the_answer = frames
+        }
+        program.sleep(one_millisecond)
+    }
+}

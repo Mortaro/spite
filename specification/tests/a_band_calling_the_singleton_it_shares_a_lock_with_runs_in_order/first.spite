@@ -1,0 +1,48 @@
+singleton
+
+var second = Second()
+
+var parcels = List<Parcel>()
+var visits = 0
+var weighed = 0
+var rounds = 20
+
+var _pause_milliseconds = 300
+var _parcel_count = 4000
+
+func First() {
+    while parcels.count < _parcel_count {
+        var parcel = Parcel(1)
+        parcels.append(parcel)
+    }
+}
+
+func enter(): Integer {
+    visits = visits + 1
+    var weights = parcels.map(weigh)
+    var total = weights.sum
+    crash total
+    weighed = total
+    var kernel = Kernel()
+    kernel.sleep(_pause_milliseconds)
+    var answer = second.poke()
+    return visits + answer
+}
+
+func weigh(parcel: Parcel): Integer {
+    var total = 0
+    var seen = second.seen()
+    var index = 0
+    while index < rounds and seen >= 0 {
+        if index % parcel.size == 0 {
+            total = total + 1
+        }
+        index = index + 1
+    }
+    return total / rounds
+}
+
+func poke(): Integer {
+    visits = visits + 1
+    return visits
+}

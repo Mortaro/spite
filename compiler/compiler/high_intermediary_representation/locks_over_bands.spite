@@ -218,11 +218,13 @@ func can_be_held_over(waits: Waits, class_key: String, root: String): Boolean {
 func reached_from_the_lock(waits: Waits, class_key: String): Dictionary<String, Boolean> {
     var reached = Dictionary<String, Boolean>()
     var waiting = List<String>()
+    var lock = waits.lock_owner_of(class_key)
     var keys = waits.callees.keys
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if waits.owner_of(key) == class_key and waits.is_locked(key) {
+        var owner_key = waits.owner_of(key)
+        if waits.lock_owner_of(owner_key) == lock and waits.is_locked(key) {
             waiting.append(key)
         }
         index = index + 1

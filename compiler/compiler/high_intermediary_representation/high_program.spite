@@ -3,6 +3,8 @@ var settings = Environment()
 var model = Model.ProgramModel()
 var built_functions = List<HighFunction>()
 var checked_functions = List<HighFunction>()
+var lowered_now = List<HighFunction>()
+var lowers_only_some = false
 var entry: Model.FunctionModel? = null
 var prompt: Model.FunctionModel? = null
 var reload_start: Model.FunctionModel? = null
@@ -45,6 +47,7 @@ var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
 var deferred_functions = List<Model.FunctionModel>()
 var confined_deferrals = List<String>()
+var deferred_reads = Dictionary<String, List<String>>()
 var unconfined_deferrals = List<String>()
 var memo_functions = List<String>()
 var unproven_memo_functions = List<String>()
@@ -93,6 +96,14 @@ var counts_alone_outside_the_work = false
 
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
+}
+
+# ../../documentation/hot_reload.md#a-reload-keeps-what-the-class-releases
+func functions_to_lower(): List<HighFunction> {
+    if lowers_only_some {
+        return lowered_now
+    }
+    return built_functions
 }
 
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it

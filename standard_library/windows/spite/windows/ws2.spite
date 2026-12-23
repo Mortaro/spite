@@ -59,6 +59,14 @@ func Ws2() {
         ],
         Nothing,
     )
+    _library.declarations["end_sending"] = DynamicLibrary.FunctionDeclaration(
+        "shutdown",
+        [
+            DynamicLibrary.Argument("socket", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("direction", DynamicLibrary.CInt),
+        ],
+        Nothing,
+    )
     _library.declarations["free_address_information"] = DynamicLibrary.FunctionDeclaration(
         "freeaddrinfo",
         [
@@ -347,5 +355,12 @@ func start_sockets(version: Integer, information: Buffer) {
     var call = DynamicLibrary.Call(_library.declarations["start_sockets"])
     call.arguments["version"] = version
     call.arguments["information"] = information
+    call.call()
+}
+
+func _end_sending(socket: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["end_sending"])
+    call.arguments["socket"] = socket
+    call.arguments["direction"] = 1
     call.call()
 }

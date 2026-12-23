@@ -69,6 +69,8 @@ A tag stands where a value stands on its own line: `return <View />` and `var vi
 declared type), or, in a constructor that takes no arguments, on its own line as a statement
 ([below](#a-constructor-assembles-its-tags)). Its statements are inserted before that line; `var view = <View />` makes the object in `view` itself.
 A tag anywhere else, such as a call's argument (`show(<View />)`), is an error: no constructor is ever an argument.
+The line before never takes a tag in: after `crash name.class == String`, a `<Row>` on the next line is a tag, not a type
+of `String`.
 
 ## A constructor assembles its tags
 
@@ -366,7 +368,8 @@ call. So `[Vector3(1.5, 2.0, 3.0)]` in a live loop, a class of your own with a c
 `if` all work without the `<Float>`.
 
 A class of yours may have the name of a library class. `var value = 0.0` in your `uniform/float.spite` is still a number, so
-`<Uniform.Float value={size} />` takes one each time `size` is written.
+`<Uniform.Float value={size} />` takes one each time `size` is written. The same holds for your component beside a `list.spite`,
+an `integer.spite` or an `observer.spite` of yours: the code made for its braces and tags always means the library's.
 
 Where an argument does not say its type by itself (`Vector3(width, 2.0, 3.0)`), a value given to a prop takes the class of
 the value, and an object or list a brace reads through is not followed, which the compiler notes. A local kept for the

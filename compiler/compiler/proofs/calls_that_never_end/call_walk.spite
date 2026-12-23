@@ -5,6 +5,8 @@ var callers = Dictionary<String, List<String>>()
 var cycles = Model.CallCycles(callers)
 var enders = List<String>()
 var unknown_callers = List<String>()
+var taken = Dictionary<String, Boolean>()
+var a_taken_one_may_end = false
 var may_end = Dictionary<String, Boolean>()
 var is_gathering = true
 var heard = Dictionary<String, Boolean>()
@@ -29,7 +31,16 @@ func settle() {
     cycles = Model.CallCycles(callers)
     fallback not enders.is_empty
     var waiting = enders.copy()
-    unknown_callers.each(waiting.append)
+    spread_the_end(waiting)
+    var taken_keys = taken.keys
+    a_taken_one_may_end = taken_keys.any(may_end.contains)
+    fallback a_taken_one_may_end
+    var calling_a_value = unknown_callers.copy()
+    spread_the_end(calling_a_value)
+}
+
+# ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
+func spread_the_end(waiting: List<String>) {
     while not waiting.is_empty {
         var key = waiting.remove_last()
         crash key.class == String
@@ -121,7 +132,7 @@ func hear_an_unknown_call() {
         unknown_callers.append(current)
         return
     }
-    if not enders.is_empty {
+    if a_taken_one_may_end {
         leave()
     }
 }
@@ -262,7 +273,7 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: walk_a_value(value.object)
         HighIntermediaryRepresentation.Values.Call: walk_a_call(value)
         HighIntermediaryRepresentation.Values.ShapeCall: walk_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.Function.Value: walk_a_value(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.Value: walk_a_function_value(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_an_unknown_call(value.called, value.arguments)
         HighIntermediaryRepresentation.Values.Conversion: walk_a_value(value.converted)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
@@ -284,6 +295,13 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Class.Object: return
         HighIntermediaryRepresentation.Values.Function.Fact: return
     }
+}
+
+func walk_a_function_value(value: HighIntermediaryRepresentation.Values.Function.Value) {
+    walk_a_value(value.receiver)
+    fallback is_gathering
+    var key = value.function.key()
+    taken[key] = true
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {

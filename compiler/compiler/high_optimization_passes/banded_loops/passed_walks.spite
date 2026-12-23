@@ -318,6 +318,22 @@ func aliased(place: Compiler.Value?, stem: String, line: Integer): Compiler.Valu
     return read(name, place.value_type)
 }
 
+# ../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
+func source_of(place: Compiler.Value?): Compiler.Value? {
+    if place.class != HighIntermediaryRepresentation.Values.LocalRead {
+        return place
+    }
+    var index = 0
+    while index < before.count {
+        var declared = before[index]
+        if declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.name == place.name {
+            return declared.value
+        }
+        index = index + 1
+    }
+    return place
+}
+
 func function_receiver_of(named: HighIntermediaryRepresentation.Values.Function.Value, line: Integer): Compiler.Value? {
     crash named.receiver
     if named.receiver.class == HighIntermediaryRepresentation.Values.ThisRead {

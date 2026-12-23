@@ -192,6 +192,11 @@ func Kernel32() {
         [],
         DynamicLibrary.CPointer,
     )
+    _library.declarations["current_process_id"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentProcessId",
+        [],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["delete_file"] = DynamicLibrary.FunctionDeclaration(
         "DeleteFileW",
         [
@@ -430,6 +435,15 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["open_process"] = DynamicLibrary.FunctionDeclaration(
+        "OpenProcess",
+        [
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("inherits", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("process_id", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+    )
     _library.declarations["overlapped_result"] = DynamicLibrary.FunctionDeclaration(
         "GetOverlappedResult",
         [
@@ -489,6 +503,17 @@ func Kernel32() {
         [
             DynamicLibrary.Argument("process", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("exit_code", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["process_times"] = DynamicLibrary.FunctionDeclaration(
+        "GetProcessTimes",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("creation", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("ending", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("in_kernel", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("in_user", DynamicLibrary.CPointer),
         ],
         DynamicLibrary.CInt,
     )
@@ -924,6 +949,11 @@ func current_process(): Long {
     return call.call()
 }
 
+func current_process_id(): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["current_process_id"])
+    return call.call()
+}
+
 func delete_file(path: Buffer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["delete_file"])
     call.arguments["path"] = path
@@ -1154,6 +1184,14 @@ func narrow_module_file_name(module: Long, room: DynamicLibrary.CBuffer, size: I
     return call.call()
 }
 
+func open_process(access: Integer, inherits: Integer, process_id: Integer): Long {
+    var call = DynamicLibrary.Call(_library.declarations["open_process"])
+    call.arguments["access"] = access
+    call.arguments["inherits"] = inherits
+    call.arguments["process_id"] = process_id
+    return call.call()
+}
+
 func overlapped_result(handle: Long, overlapped: Buffer, transferred: Buffer, wait: Integer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["overlapped_result"])
     call.arguments["handle"] = handle
@@ -1213,6 +1251,16 @@ func process_exit_code(process: Long, exit_code: Buffer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["process_exit_code"])
     call.arguments["process"] = process
     call.arguments["exit_code"] = exit_code
+    return call.call()
+}
+
+func process_times(process: Long, creation: Long, ending: Long, in_kernel: Long, in_user: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["process_times"])
+    call.arguments["process"] = process
+    call.arguments["creation"] = creation
+    call.arguments["ending"] = ending
+    call.arguments["in_kernel"] = in_kernel
+    call.arguments["in_user"] = in_user
     return call.call()
 }
 

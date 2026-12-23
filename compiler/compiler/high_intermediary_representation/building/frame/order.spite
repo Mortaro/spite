@@ -32,8 +32,13 @@ func Order(
 func reason_for(site: Site): String {
     var no_arities = List<Integer>()
     var work = reached_from(site.callees, no_arities)
+    var only_files = not site.keeps_what_follows
+    fallback not only_files or work.uses_files
     var rest = rest_of(site)
     var conflict = work.conflict_with(rest)
+    if only_files {
+        conflict = work.files_conflict_with(rest)
+    }
     fallback not conflict.is_empty
     return "what runs after it before its wait ends touches {conflict}, which it touches too"
 }

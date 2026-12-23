@@ -78,9 +78,13 @@ func receive_the_children(placing: TreePlacing) {
     var first = braces[0]
     var lines = List<String>()
     var own = file.class_name()
-    lines.append("var _children_passed: Function<{own}, {tree_type}, {tree_type}?, List<{tree_type}>>? = null")
+    lines.append(
+        "var _children_passed: Spite.Function<{own}, {tree_type}, {tree_type}?, Spite.List<{tree_type}>>? = null",
+    )
     lines.append("")
-    lines.append("func set_children(passed: Function<{own}, {tree_type}, {tree_type}?, List<{tree_type}>>) \{")
+    lines.append(
+        "func set_children(passed: Spite.Function<{own}, {tree_type}, {tree_type}?, Spite.List<{tree_type}>>) \{",
+    )
     lines.append("    _children_passed = passed")
     lines.append("}")
     var text = lines.join("\n")
@@ -1112,7 +1116,7 @@ func hand_to_a_maker(element: AbstractSyntaxTree.Shapes.Markup.Element, name: St
         defining.each(place)
     }
     var lines = List<String>()
-    lines.append("var {list_name} = List<{tree_type}>()")
+    lines.append("var {list_name} = Spite.List<{tree_type}>()")
     var making = parsed_statements(lines, element.line)
     making.each(place)
     passing_lists.append(list_name)
@@ -1205,7 +1209,7 @@ func given_lookup(name: String, kept: List<String>): List<String> {
 # ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
 func keep_what_is_given(name: String, tag: String, kept: List<String>, line: Integer) {
     fallback not kept.is_empty
-    given_members.append("var _given_{name} = List<{tag}>()")
+    given_members.append("var _given_{name} = Spite.List<{tag}>()")
     var lines = List<String>()
     lines.append("var given_kept_{name} = 0")
     lines.append("while given_kept_{name} < _given_{name}.count \{")
@@ -1228,7 +1232,7 @@ func keep_what_is_given(name: String, tag: String, kept: List<String>, line: Int
         var local = kept[index]
         var written = types.local_types[local]
         crash written.class == String
-        given_members.append("var _given_{name}_{local} = List<{written}>()")
+        given_members.append("var _given_{name}_{local} = Spite.List<{written}>()")
         if types.is_typed_by_its_value(local) {
             var value = types.local_values[local]
             crash value.class == String
@@ -1282,7 +1286,7 @@ func add_a_maker(
     line: Integer,
     drops_what_it_made: Boolean,
 ) {
-    var text = "func {maker}(given_to: {tag}, placed_under: {tree_type}, placed_before: {tree_type}?): List<{tree_type}> \{\n}"
+    var text = "func {maker}(given_to: {tag}, placed_under: {tree_type}, placed_before: {tree_type}?): Spite.List<{tree_type}> \{\n}"
     var lexer = AbstractSyntaxTree.Lexer(text, line - 1)
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
@@ -1521,7 +1525,7 @@ func add_a_block_maker(
     var lines = List<String>()
     looking.each(lines.append)
     definitions.each(lines.append)
-    lines.append("var {made_list} = List<{tree_type}>()")
+    lines.append("var {made_list} = Spite.List<{tree_type}>()")
     var starting = parsed_statements(lines, line)
     starting.each(place)
     passing_lists.append(made_list)
@@ -1552,7 +1556,7 @@ func add_a_block_maker(
     var body = held
     held = outer
     var tag = kept.tag
-    var text = "func _set_block_{block}(given_to: {tag}, placed_under: {tree_type}, placed_before: {tree_type}?): List<{tree_type}> \{\n}"
+    var text = "func _set_block_{block}(given_to: {tag}, placed_under: {tree_type}, placed_before: {tree_type}?): Spite.List<{tree_type}> \{\n}"
     var lexer = AbstractSyntaxTree.Lexer(text, line - 1)
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)

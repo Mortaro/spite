@@ -516,7 +516,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   to `Byte` that keeps a list of it).
 - One character of a text is a `Rune`, not a `String`: `text[index]` answers a `Rune?` (byte index; `null` inside a
   character), `rune.unicode` is its number, `Rune(233)` makes one, and its text is `var character: String = rune`. `letter == "/"`
-  compares runes: `==` becomes `equals`, and `"/"` casts through `Rune(from: String)` (one character; other text halts).
+  compares runes: `==` becomes `equals`, and `"/"` casts through `Rune(from: String)` (one character; other text, damaged bytes included, is `null`, so the comparison is false).
 - A `String` is immutable: no function writes into it, each answers a new text. Build text by assigning the name a new
   one: `text = "{text}{piece}"`, `text = text + piece`, one character from its number `text = "{text}{Rune(code)}"`
   (appended in place when nothing else holds the text, so a loop of these is linear). `second = first` names the same

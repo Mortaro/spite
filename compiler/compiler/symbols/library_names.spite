@@ -12,6 +12,15 @@ var waits = [
 ]
 var file_reads = ["File.read_as_string", "File.read_as_buffer", "File.read_buffer_at"]
 var file_writes = ["File.write_string", "File.append_string", "File.write_buffer", "File.append_buffer"]
+var file_changes = [
+    "File.move_to"
+    "File.remove"
+    "File.set_is_executable"
+    "File.lock"
+    "Directory.move_to"
+    "Directory.remove_all"
+    "Directory.create"
+]
 var sleep = "Program.sleep"
 var relied_on = {
     "Program.sleep": "high_intermediary_representation/waits.spite, assignments.spite, building/facts.spite, building/frame/mentions.spite, building/frame/starts.spite, building/frame/accesses.spite and low_intermediary_representation/lowering/function_lowering.spite"
@@ -48,4 +57,9 @@ func all_waits(): List<String> {
     file_reads.each(every.append)
     file_writes.each(every.append)
     return every
+}
+
+# ../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func changes_files(key: String): Boolean {
+    return file_writes.contains(key) or file_changes.contains(key)
 }

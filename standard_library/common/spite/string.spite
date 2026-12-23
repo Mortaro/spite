@@ -406,9 +406,9 @@ func byte_at(index: Integer): Integer {
 
 func get_at(index: Integer): Rune? {
     fallback index >= 0 and index < _length
+    var size = _buffer._utf8_length_before(index, _length)
+    fallback size > 0
     var lead: Integer = _byte_at(index)
-    var size = _character_size(lead)
-    fallback size > 0 and index + size <= _length
     var unicode = lead - _lead_start(size)
     var place = 1
     while place < size {
@@ -572,10 +572,9 @@ func get_runes(): List<Rune> {
         var lead: Integer = _byte_at(index)
         var size = _character_size(lead)
         var rune = get_at(index)
-        if rune {
+        if rune.class == Rune {
             listed.append(rune)
-        }
-        if size < 1 {
+        } else {
             size = 1
         }
         index = index + size
@@ -584,7 +583,9 @@ func get_runes(): List<Rune> {
 }
 
 func replace(from: String, to: String): String {
-    crash not from.is_empty
+    if from.is_empty {
+        return this
+    }
     var replaced = String()
     var start = 0
     var found = _found_at(from, 0)

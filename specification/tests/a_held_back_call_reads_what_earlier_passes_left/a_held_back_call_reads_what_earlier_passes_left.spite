@@ -1,0 +1,43 @@
+var console = Console()
+var meter = Meter()
+
+var _count = 4000
+
+func AHeldBackCallReadsWhatEarlierPassesLeft() {
+    var bodies = List<Body>()
+    while bodies.count < _count {
+        var body = Body(bodies.count)
+        bodies.append(body)
+    }
+    meter.bodies = bodies
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        body.work()
+        meter.sample()
+        index = index + 1
+    }
+    console.print("while", meter.total)
+    meter.total = 0
+    bodies.each(work_on)
+    console.print("each", meter.total)
+    meter.total = 0
+    gather_into(bodies, meter.gathered)
+    console.print("a list the passes append to", meter.total, meter.gathered.count)
+}
+
+func gather_into(bodies: List<Body>, gathered: List<Integer>) {
+    var index = 0
+    while index < bodies.count {
+        var body = bodies[index]
+        body.work()
+        gathered.append(body.x)
+        meter.sample_the_gathered()
+        index = index + 1
+    }
+}
+
+func work_on(body: Body) {
+    body.work()
+    meter.sample()
+}

@@ -131,17 +131,26 @@ func learn_a_local_type(local: AbstractSyntaxTree.Shapes.Statements.VariableStat
     var typing = GeneratedMembers(typing_file)
     var written = typing.type_of_a_value(local.value)
     fallback not written.is_empty
-    local_types[local.name] = written
-    local_values[local.name] = value_that_types(local.value, written)
+    local_types[local.name] = typing.spelled_type_of(local.value, written)
+    local_values[local.name] = value_that_types(local.value)
 }
 
 # ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
-func value_that_types(value: Compiler.Expression?, written: String): String {
-    fallback value
-    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    fallback not value.arguments.is_empty and not written.contains("<") and written != "Boolean"
+func value_that_types(value: Compiler.Expression?): String {
+    fallback value and leaves_its_type_open(value)
     var printer = Printers.Spite.ExpressionPrinter(value)
     return printer.text()
+}
+
+# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func leaves_its_type_open(value: Compiler.Expression): Boolean {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        return value.entries.any(leaves_its_type_open)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not value.arguments.is_empty
+    var typing = GeneratedMembers(typing_file)
+    var written = typing.type_of_a_value(value)
+    return not written.is_empty and not written.contains("<") and written != "Boolean"
 }
 
 # ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
@@ -154,7 +163,7 @@ func is_typed_by_its_value(name: String): Boolean {
 # ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
 func check_a_kept_local(name: String, lines: List<String>) {
     if is_typed_by_its_value(name) {
-        lines.append("crash {name}")
+        lines.append("crash {name}.class != Null")
         return
     }
     var written = local_types[name]

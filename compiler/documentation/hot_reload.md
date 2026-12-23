@@ -215,7 +215,11 @@ before it reads a `reload_call`. `Spite.ReadEvaluatePrintLoop` then keeps the li
 
 A build that swaps code runs no low pass (D3746), so a function's machine code follows from its lowered code alone.
 Every such build digests each lowered function (`UnchangedFunctions`, run by the driver and the compile server only
-for such a plan: the printed low representation, its flags and its place) and the manifest keeps the digest (`lowered <key> <digest>`). A reload still builds and lowers the whole
+for such a plan: the printed low representation, its flags and its place) and the manifest keeps the digest (`lowered <key> <digest>`). The digest names data by what it is, not by its number, since a line or a new text moves
+the numbering of everything after it: a named state by its name (two states that both start as zeroes differ only
+there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
+as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what
+the data is too (`_let_go_before_<slot>`), never after its number. A reload still builds and lowers the whole
 program, then leaves out of the emission every function whose digest equals the running one: the program already
 runs that code, so only the rest is allocated, emitted and compared. A call into a function left out is resolved
 through the manifest like any call into the running program (`Fixups.fix_a_call` leaves it to the reload library),
@@ -226,6 +230,15 @@ leaves to their first call, and the manifest marks those `waiting <key>`. A full
 function waiting, while the server's quick reload and a first call write every waiting function they lowered
 (`UnchangedFunctions.writes_the_waiting`; development_builds.md, "A reload writes a waiting function it builds
 again"). A function a reload library writes is no longer waiting.
+
+### A reload keeps what the class releases
+
+The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering
+lowers, while `built_functions` stays the whole program the running code was built from. Everything that asks what the program has reads the whole
+one, as a full compile does: the release that runs an object's `drop()` before it is freed and the one that lets a singleton go, which singletons
+nothing writes, which stores into an object no object holds close no cycle, which class objects are written whole, which deferred functions are
+built, and the bodies a band copy or an unguarded copy is lowered from. So a `drop()` the save did not touch still runs, for objects made before the
+save and after it, and a function the save left alone still counts for what the new code may assume.
 
 ## A fix in a development build restarts the compile
 
@@ -298,7 +311,10 @@ A reflection object (`Psd` as a `Spite.Class`, its `call_declarations`, a `Spite
 program asks for it, by its fill function `<kind>._fill_<described>`, and kept in the named state
 `singleton.<kind>:<described>` (mortaro/spite#806). A reload whose compile lowers a fill whose digest differs from the
 running one has `_reload_settle` fill that object again in place, once, when its slot holds a made object: the
-constructor runs again on it, so every reference the program holds answers the new source. An object the program
+constructor runs again on it, so every reference the program holds answers the new source. `_reload_settle` runs a
+fill on whichever thread reaches the check point, so in a build that swaps code every fill and what it calls count
+atomically, whoever else calls them (`AloneCounts.settle_with`): the count a function keeps is part of its digest,
+and it is settled before the fills are compared. An object the program
 never asked for is made from the new fill when it first asks. The compile server does the same for a changed body: it
 forgets the constructions the rebuilt functions wrote (`CallDeclarations.Notes.forget_the_calls_of`), notes them again
 as it builds them, fills again every reflection object of a class of a changed file or whose constructions changed,

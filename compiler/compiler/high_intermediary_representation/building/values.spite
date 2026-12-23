@@ -588,11 +588,19 @@ func judge_a_copied_union(union_type: Model.Type, name: String) {
     while index < united.members.count {
         var member = united.members[index]
         var owner = context.program.class_named(member.name)
-        if owner and not owner.is_singleton {
+        if owner and not owner.is_singleton and not copies_by_its_own(owner, name) {
             judge_a_copied_registration(owner, name)
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
+func copies_by_its_own(owner: Model.ClassModel, name: String): Boolean {
+    var function = owner.function_named(name)
+    fallback function and function.declaration
+    var written = Symbols.WrittenMembers()
+    return not written.is_a_written_member(function.declaration)
 }
 
 # ../../../../documentation/foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback
@@ -723,6 +731,7 @@ func union_shape_of(union_type: Model.Type, name: String): Model.ShapeModel {
     if union_type.is_nullable {
         note_a_maybe_null_type(union_type)
     }
+    judge_a_copied_union(union_type, name)
     var united = fitting.union_model_of(union_type)
     var key = "{united.key}|{name}"
     var known = context.program.shape_keyed(key)

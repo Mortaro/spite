@@ -405,7 +405,7 @@ its read is the error everywhere.
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),
   `Rune(233)` makes one (halting outside Unicode or on a surrogate), `String(from: rune)` its text
   (`var character: String = rune`), which is how it prints and sits in `"[{rune}]"`; `==` compares runes, and a text compared with a rune casts through `Rune(from: String)` (one character;
-  other text halts), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
+  other text, empty, several characters or bytes that are no UTF-8, is `null`, never a halt), so a one-character test is `letter == "/"` (also when `letter` is a `Rune?`).
 - A `String` is immutable (D4090): no function writes into a text, every member answers a new one. A text is an
   object, so `second = first` names the same one, and `second = "{second}A"` gives `second` a new text, `first`
   unchanged. Build text by assigning the name again: `text = "{text}{piece}"`, `text = text + piece`, one character
@@ -413,7 +413,8 @@ its read is the error everywhere.
   holds the text. Bytes become text with `buffer.read_as_string()` (`null` unless UTF-8).
 - No cast syntax: the right side is cast toward the left. `"age {3}"` is `"age 3"`; `var total: Integer = "12"` reads
   it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
-  declared in `Color`, wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
+  declared in `Color` (only a function named after a class is one: `func distance(from: Integer): Integer` is an ordinary
+  function), wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
   it, and the cast answers what the conversion answers (a `T?` is narrowed before a plain `T`); a generic class's
   conversion names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A conversion may take a `type`, or
   name generic arguments that are `type`s (`func String(from: List<Printable?>)`), and then converts every value that
@@ -1519,7 +1520,9 @@ TCP is `Tcp.Server()` (`listen_locally(port)`, `listen_everywhere(port)`, `liste
 (`read_line(): String?`, `write_line(text)`), text (`read_as_string(): String?`, `null` for bytes that are not UTF-8, waiting only for the rest of a character the network cut at the end; `write_string(text)`) or bytes as a
 `Buffer` (`read_as_buffer(): Buffer?`, a fresh buffer of what arrived, `write_buffer(buffer)`). Every read waits:
 there is no `_now` read. A peer that hung up is not an error: `closed` turns `true`, reads answer `null` and
-writes send nothing. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
+writes send nothing. `read_line()` ends the connection and answers `null` past 64 MiB without a line end. On a connection a stranger opened, set `connection.idle_limit = Duration(5, 'seconds')` (`null`, the
+default, waits for ever): a read then answers `null` and closes when nothing comes for that long or a line drips in, a write
+when nothing is taken. `remote_address: IpAddress` and `remote_port` name the peer (they stay after a close; a client that
 never connected halts on them). TLS is the same shape through the system's own TLS (Schannel on Windows, 1.3
 where the system has it): `Tls.Server()` takes a `certificate: Tls.Certificate` before it listens and
 `accept(): Tls.Connection?` answers each client as it connects and shakes hands on that connection's first read or
@@ -1528,7 +1531,9 @@ certificate against the name the `IpAddress` was read from, or the address itsel
 `localhost`), `trust(certificate)` for a self-signed one, and `refusal: String`, why the last connect answered
 `false`; then both talk exactly as TCP does. A certificate is `Tls.Certificate()` then
 `make_self_signed("localhost"): Boolean`, or read from PEM, `var read: Tls.Certificate? = text` (certificates and a
-PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the certificate alone. A handshake needs both ends at once, so one
+PKCS#8 `PRIVATE KEY`); its text (`String(from:)`) is the certificate alone. On Windows its key is in the running
+user's own store, works with nobody signed in (ssh, a service), and a key a killed program left goes at the next
+certificate. A handshake needs both ends at once, so one
 program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
 items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
@@ -1556,7 +1561,7 @@ a `Tcp.Connection` and a value's bytes are a `Buffer`.
 **Bytes that may be text are one holder with two reads**: `read_as_string(): String?` (`null` when not UTF-8) and
 `read_as_buffer()`, on a `File`, a `Tcp.Connection`, a `WebSocket.Message`, a datagram, an HTTP body and a `Process`'s
 output, so nothing that carries bytes forces them through a `String`.
-`Udp.Server()` opens on a known port with `open_locally(port)`, `open_everywhere(port)`, or `open_at(address, port)`, and `Udp.Client()` on a port the system picks with `open()`; both send one `Buffer` datagram per `send_to(address, port, buffer)` and receive one `Udp.Datagram?` per `receive()` (`read_as_string()`, `read_as_buffer()`, `sender_address: IpAddress`, `sender_port`); `Http.Server` (`next_request(): Http.Request?`, `respond(request, response)`) and `Http.Client` (`send(address, port, request): Http.Response?`) speak HTTP/1.1 and keep connections alive on their own; a message whose method, path, header name or value could not stand in its line (a line end, a control character, a space in the path) is never sent (`send` answers `null`, `respond` `false`, `WebSocket.Client.connect` `false`), so outside text needs no cleaning before `set_header`; a body is bytes, `read_body_as_string(): String?`, `read_body_as_buffer()`, `write_body_string(text)`, `write_body_buffer(buffer)`.
+`Udp.Server()` opens on a known port with `open_locally(port)`, `open_everywhere(port)`, or `open_at(address, port)`, and `Udp.Client()` on a port the system picks with `open()`; both send one `Buffer` datagram per `send_to(address, port, buffer)` and receive one `Udp.Datagram?` per `receive()` (`read_as_string()`, `read_as_buffer()`, `sender_address: IpAddress`, `sender_port`); `Http.Server` (`next_request(): Http.Request?`, `respond(request, response)`) and `Http.Client` (`send(address, port, request): Http.Response?`) speak HTTP/1.1 and keep connections alive on their own; a message whose method, path, header name or value could not stand in its line (a line end, a control character, a space in the path) is never sent (`send` answers `null`, `respond` `false`, `WebSocket.Client.connect` `false`), so outside text needs no cleaning before `set_header`; a slow or silent client holds up nobody (`next_request` answers the first request that is whole; a connection silent for `idle_limit` is closed), and overlong lines (414), headers (431) or bodies and ambiguous lengths (400) are refused by the server itself, so a program adds no limits of its own; a body is bytes, `read_body_as_string(): String?`, `read_body_as_buffer()`, `write_body_string(text)`, `write_body_buffer(buffer)`.
 `Window(title, width, height)` opens a hidden desktop window (user32 on Windows, Wayland with xdg-shell on Linux): `show()`, `minimize()`, `resize(w, h)`, `close()`, `title` (settable), get-only `width`, `height`, `scale`, `is_open`, `native_window`/`native_instance` (Windows: HWND/HINSTANCE) or `native_display`/`native_surface` (Linux: `wl_display*`/`wl_surface*`) for a Vulkan surface; on Linux sizes are in the desktop's pixels and `scale_changed` keeps them, `scan_code` is the Linux key code, and key repeat is done by the library; `events()` never waits and `wait_for_events()` waits, both answering `List<Window.Event>` whose `kind` is `'resized'`, `'scale_changed'`, `'close_asked'` (the window stays until `close()`), `'focus_gained'`/`'focus_lost'`, `'pointer_moved'`, `'pointer_pressed'`/`'pointer_released'` (`button`, `x`, `y`), `'wheel_turned'` (`delta_x`, `delta_y` in notches), `'key_pressed'`/`'key_released'` (`key: Window.Key` such as `'letter_a'`, `'digit_1'`, `'escape'`, plus `scan_code`, `is_repeat`), `'text_typed'` (`text`) or `'pointer_moved_by'` (raw `delta_x`, `delta_y` while `lock_pointer()` holds the pointer).
 WebSocket (RFC 6455, `ws`) is a folder's class: a server is `var sockets = WebSocket.Server(http)` over the program's own
 `Http.Server`; in the program's HTTP loop, `if sockets.asks_to_upgrade(request)` then
@@ -1590,7 +1595,8 @@ lock), read files, and append to a list its function made and never hands on, or
 its own, joined in order after the loop); bands take small chunks of the list in turn, so uneven
 passes balance across the threads; what it runs at once prints what running in order prints, and the first crash stops
 the program; threads that wait for each other forever (a singleton's lock held while its holder waits for work whose
-thread wants that lock) stop it too, with a report naming the lock. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes
+thread wants that lock) stop it too, with a report naming the lock; singletons whose locks cross (each calls the other
+while it holds its own, from two threads) get one lock, so they never lock up. A loop in a singleton's function that holds its lock runs its bands under that lock when its passes
 only read the singleton; it runs in order when a pass would take a lock that may be held while the loop runs (a
 function holding it reaches the loop), or changes that singleton, so it never hangs; a lock no holder of which
 reaches the loop, such as the one a failing `fallback` reports under, keeps the bands.

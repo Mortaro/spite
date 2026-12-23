@@ -108,7 +108,7 @@ true true
 `Clock()` keeps its monotonic reading, `elapsed()`, for measuring a frame or a request: the wall clock can jump
 when the machine's time is corrected, and a monotonic clock cannot. A reading is a `Duration` from an arbitrary
 start, so two readings subtract into the time between them (`var taken = clock.elapsed() - started`), and every
-wait the library takes is a `Duration` too: `program.sleep(duration)`, an `Http.Server`'s `idle_limit`, and the
+wait the library takes is a `Duration` too: `program.sleep(duration)`, the `idle_limit` of a `Tcp.Connection` or an `Http.Server`, and the
 quiet time a `FileSystemWatcher` waits for after the last change (100 milliseconds).
 `now()` is the wall clock, and each system reads it its own way (`GetSystemTimeAsFileTime` on Windows,
 `clock_gettime` on Linux and macOS).

@@ -389,6 +389,19 @@ folder: `Windows.Kernel32`, `Windows.Ucrt` (the C runtime), `Windows.Ws2` (socke
 `Windows.Icu`, and for TLS `Windows.Secur32` (Schannel), `Windows.Crypt32` (certificates) and `Windows.Ncrypt` (keys) in `windows/`, and `Linux.Kernel`, the kernel's system calls, and for TLS `Linux.Ssl` and `Linux.Crypto` (OpenSSL), in `linux/`. Each function has a Spite name and Spite types, and every
 class of the standard library (`File`, `Clock`, `Console`, `Process`, `Fault`, `String`, ...) reaches the system only
 through them. They grow with what the library needs; they are not a copy of the whole system interface.
+
+Among them, for a key the library keeps for TLS on Windows:
+
+- `Windows.Ncrypt().create_key_in_memory(provider, key, "RSA", 0, 0)`: a key with no name, which no store keeps.
+- `Windows.Ncrypt().export_key(key, 0, "PKCS8_PRIVATEKEY", 0, room, size, written, 0)`: the key's bytes, into memory you give it.
+- `Windows.Ncrypt().enum_keys(provider, 0, found, state, flags)`: the next key of the user's store, until it answers other than `0`.
+- `Windows.Ncrypt().open_key(provider, key, name, 0, flags)`: a key of the store, by its name.
+- `Windows.Ncrypt().free_buffer(address)`: what `enum_keys` gave back.
+- `Windows.Kernel32().current_process_id()`: the number of this program's process.
+- `Windows.Kernel32().open_process(access, 0, process_id)`: a handle to a running process, `0` if none has that number.
+- `Windows.Kernel32().process_times(process, started, ended, in_kernel, in_user)`: when the process started, which tells it apart from a
+  later one with the same number.
+
 A call through one whose library every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`,
 `ucrtbase.dll` and the like) costs what a C call costs: the optimised build binds it in the executable's import
 table, with nothing looked up when the program runs
@@ -711,9 +724,9 @@ object that holds a `ForeignCallback` is a compile error at the call: a copy wou
 deep copy would make a second callback C was never given. `copy()` is refused when the class's own attributes
 hold one (`ForeignCallback`, `ForeignCallback?`, or as a type argument, `List<ForeignCallback>`); `deep_copy()`
 also when any class it would reach through attributes, lists, unions or a `type` holds one, stopping at a class
-that declares its own `deep_copy()`. The same holds for a copy taken as a function value
-(`var copier = listener.copy`). The words name the class and the attribute; make another object, which registers its
-own callback, instead:
+that declares its own `deep_copy()`. The same holds for a copy taken as a function value (`var copier = listener.copy`)
+and for one called on a union with such a class among its members. The words name the class and the attribute; make
+another object, which registers its own callback, instead:
 
 ```text
 error: a copy of Listener would share the C registration in '_ticking': C calls back the one object that registered it, so make another Listener instead of copying this one

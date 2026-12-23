@@ -559,7 +559,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
 - **Buys**: no dead checks in the source.
 - **How**: inside a `while`, only a proof made inside that loop makes a check redundant (the frame of the scope the
   path was narrowed in is compared with the loop's), since an assignment later in the loop would leave the next
-  pass unproven. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
+  pass unproven. A narrowed local tested again is the presence test its attribute would be
+  (`ConditionTests.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
+  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
   `fallback` is one that asks a compile-time question (a call such as `has_function`, or a `Build` field); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
   bare name is refused too (D1746). The
@@ -581,7 +583,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   which words it by its kind.
 - **Checked by**: conformance/check_proves_nothing, conformance/known_fact_checked, conformance/proven_element,
   conformance/proven_index_check, conformance/fallback_on_plain_value, conformance/crash_then_if_on_plain_value,
-  conformance/leaving_if_proves_nothing,
+  conformance/leaving_if_proves_nothing, conformance/narrowed_locals_checked_again,
+  tests/a_narrowed_local_is_checked_in_a_loop,
   conformance/crash_on_plain_local, conformance/known_fact_inside_its_if, conformance/known_fact_divisor,
   conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
@@ -597,6 +600,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   copies, so it is never a copy. A snapshot taken
   before its source changes is allowed
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
+  A local holding a function that a getter answered (`acts.first`, `bell.chosen`) keeps a value when the function calls it, by its own name or through
+  a copy of it: `acts.first()` would call a function named `first` (`building/called_copy.spite`). One read from an attribute is a copy like any
+  other, since `bell.on_ring()` calls what the attribute holds.
   A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`kept_copies.spite`: `getter_may_change_under`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers (`matrix.inverse`) answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`).
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`).
@@ -608,7 +614,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   narrowed (`note_a_copy`, `note_a_narrowed_copy`, `note_a_loop_copy`, `note_a_tested_copy`, `build_switch`), and
   refused by `validators/high_intermediary_representation/proven_check`.
 - **Checked by**: conformance/copy_to_narrow, conformance/library_copy_to_narrow, conformance/copy_to_narrow_conditions,
-  conformance/copy_to_narrow_not_leaving, conformance/copy_to_narrow_of_a_copy, conformance/copy_to_narrow_of_a_kept_copy, conformance/copy_to_narrow_in_a_generic_class; tests/narrowing_snapshot_copy, tests/copy_of_a_getter_with_an_effect_is_kept, tests/copy_of_a_getter_that_makes_its_answer_is_kept,
+  conformance/copy_to_narrow_not_leaving, conformance/copy_to_narrow_of_a_copy, conformance/copy_to_narrow_of_a_kept_copy, conformance/copy_to_narrow_in_a_generic_class, conformance/copy_to_narrow_of_a_called_copy; tests/a_function_taken_from_a_list_is_called, tests/a_called_copy_stays_at_the_second_start, tests/narrowing_snapshot_copy, tests/copy_of_a_getter_with_an_effect_is_kept, tests/copy_of_a_getter_that_makes_its_answer_is_kept,
   tests/copy_of_a_path_holding_a_call_is_kept, tests/copy_of_a_getter_before_a_change_is_kept, conformance/namespace_nullable,
   conformance/a_copy_is_judged_in_its_own_file,
   tests/a_loaded_file_is_judged_the_same_whoever_loads_it.
@@ -1280,6 +1286,9 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   a `Concurrent` waits; where it cannot tell, the answer is true
   ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure),
   [concurrency.md](../../documentation/concurrency.md)).
+  A call or a read through a `type` reaches what each class fills the member with: its function, its getter, or the
+  function that turns its answer into the member's type (`ProgramModel.functions_filling`); a write through a `type`
+  reaches each class's setter. A read that isn't followed into a getter that waits would hold up the whole program.
 - **Buys**: `function_waits` and `is_resumable` fold.
 - **How**: a function that assigns a local again, assigns an attribute or clears a list, where what it replaces may
   hold a `Concurrent` (the handle itself, an object or a list holding one), lets one go, so it waits (D1134; the
@@ -1302,7 +1311,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
-- **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox.
+- **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox,
+  tests/a_waiting_getter_behind_a_type_gives_way and its twin in development.
 
 ### How many arguments a function takes
 
@@ -1403,7 +1413,8 @@ what they call, so it runs in every build.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value may be such a call when the program has one, and a call through a `type` is one when a class that
+a function value is one when some function the program takes as a value may end the program (a list's change
+observers are called that way on every `append`), and a call through a `type` is one when a class that
 fills the type answers it with such a call (`console.print(count)` converts through `Printable`, which only `Integer`
 fills here, so a cycle through it stays certain). The report of a failed `crash` in a function
 it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
@@ -3343,6 +3354,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave
   unwritten keeps the loop in order: the band with the last position would copy back what its own passes wrote, and
   the pass that wrote last may have run in another band.
+  What the right side of an `and` or an `or` writes counts as unwritten: a pass may never come to it.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
   told apart from the object by nothing the program does. A number attribute nothing writes is handed to the
@@ -3359,7 +3371,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
-  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development.
+  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
+  tests/a_loop_in_bands_keeps_what_is_written_behind_an_and.
 
 ### A shape is a call to each class that fills it
 
@@ -3486,7 +3499,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   change, by any path (an attribute, a local, a parameter, a list's item, an object holding it, or a function of the
   singleton), refuses the band (D4906): the singletons a call may change are its own and every one its function and what
   it calls name, and all of them when it calls through a shape or a function value. So nothing a band runs reads what
-  such a call changes, and the arguments need no count. A band chunk's calls are replayed in the order of the list's
+  such a call changes, and the arguments need no count. The other way round, such a call made after the join would find
+  every pass finished: when it reads, through what it calls, an attribute or a list of a class the passes write, the
+  loop runs in order. A text never changes and a singleton of the library reaches no object of the program, so a
+  `fallback` costs no loop its bands. A band chunk's calls are replayed in the order of the list's
   positions after the join, so the singleton sees the calls in the order running in order makes them. A `fallback` is such a call as
   well, on the fallback ring. The band calls copies of the functions it reaches (`<key>$logged`), and only the copies
   write the call down; every function a band can reach the call from is copied, reading the lowered calls, with a call
@@ -3500,11 +3516,33 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
-  `give_up_on_a_singleton_a_call_changes`), `owned/deferred_confinement.spite`,
+  `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,
+  `owned/deferred_reads.spite`,
   `high_intermediary_representation/waits.spite`
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
-  tests/band_deferred_singleton_read_back_runs_in_order.
+  tests/band_deferred_singleton_read_back_runs_in_order, tests/a_held_back_call_reads_what_earlier_passes_left.
+
+### A call that meets the passes does not wait for the join
+
+- **Status**: built (mortaro/spite#1317, mortaro/spite#1322).
+- **Rule**: a call is written down for after the join only when it is proven to change nothing a pass reads or writes, through
+  every call it makes; what the proof doesn't know counts as a change, and the loop runs in order, as written. As written,
+  the next pass sees the change; written down, it would come after the last one. What such a call reads is
+  [the rule before this one](#a-call-that-only-changes-a-singleton-waits-for-the-join).
+  - The walked list: a pass that calls `note_growth(number)`, which appends to the `numbers` the loop walks, or one that
+    gives the attribute a new list (`cells = List<Cell>()` under `while index < store.cells.count`). A singleton's function
+    that is written down writes only what the singleton alone holds, so its list is the walked one when it's the same attribute. A
+    journal that appends to another list of the same type keeps the bands.
+  - A function of another singleton it calls: `journal.note(size)` calls `board.raise(size)`, which changes the
+    `scale.factor` every pass reads. If that function is written down by the same rule itself, nothing more is asked. If not, every
+    attribute it writes and every list or dictionary it changes is compared with what the passes use, by class and attribute and
+    not by object. A call through a type or a function value, a call into a foreign library, and an object of
+    the program handed to a function of the library count as reaching anything.
+  - The library's own functions hold no object of the program, so printing and a taken `fallback` always wait.
+- **Falls back**: the loop runs in order, and `--optimization-report` names the call and what it may change.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/held_back_changes.spite`, asked in `position_loops.spite`.
+- **Checked by**: tests/a_held_back_call_and_the_walked_list, tests/a_held_back_call_that_meets_the_passes.
 
 ### A function that touches no changing state takes no lock
 
@@ -3540,7 +3578,40 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `low_intermediary_representation/lowering/wait_watch_writing.spite` (`_waits_lock`,
   `_waits_work`, `_waits_left`), `singletons.spite` (`watch_the_wait`), `pool_writing.spite` (the worker's note,
   the join).
-- **Checked by**: tests/threads_that_wait_for_each_other_stop.
+- **Missing**: a wait inside C is not seen: a thread that holds a singleton while a C call waits for a thread C
+  started, which wants that singleton, waits forever unreported, since the watch counts a thread inside C as running.
+- **Checked by**: hand, once: no circle of singleton locks and joins can be written any more that the compiler does
+  not prevent ([below](#singletons-whose-locks-cross-share-one-lock)); the crossed singletons of
+  tests/singletons_crossed_by_another_thread_share_a_lock stopped with the report in a build that did not share
+  their lock yet.
+
+### Singletons whose locks cross share one lock
+
+- **Status**: built (#1148).
+- **Proves**: two threads never wait for each other forever over the locks of singletons the program never wrote a
+  lock for: when a locked function of one singleton, holding its lock, can take the lock of another, and a locked
+  function of that one can take the first's, directly or through more of them, they are one circle and every
+  singleton of it takes one lock, the lock of the first of them by name. A thread holding it holds them all, so no
+  order between them is left to get wrong, and a thread that takes it again, through any of them, only goes deeper,
+  as it does for one singleton.
+- **Rule**: for each locked singleton, the compiler walks every function its locked functions reach while they hold
+  its lock, through calls, function values and attribute writes and reads of other singletons, and stops at a locked
+  function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
+  Only singletons that are locked share: one reached by one thread only has no lock, so a program with one thread
+  and no callbacks pays nothing, and a program without a circle keeps one lock per singleton. A circle's singletons
+  never share their lock with readers ([below](#reading-functions-share-the-lock)), since a thread reading one of
+  them could not then take another to write.
+- **Falls back**: a singleton whose locked functions, while holding its lock, wait for work the program started
+  (a join) keeps a lock of its own: a lock shared with what that work runs would never be let go. Work started and
+  not waited for is no danger, and neither is a loop run in bands: a band whose passes reach a locked function
+  runs in order ([above](#a-band-never-waits-for-a-lock-held-while-it-runs)), so no other thread waits for the lock
+  its holder keeps. Work a thread joins is quiet, so it takes no lock, and a circle through it is stopped by
+  [the watch](#threads-that-wait-for-each-other-forever-stop-the-program).
+- **Lives in**: `high_intermediary_representation/waits.spite` (`share_the_locks_of_circles`,
+  `locked_while_holding`, `lock_owner_of`), `low_intermediary_representation/lowering/singletons.spite`
+  (`lock_label_of`).
+- **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
+  singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock).
 
 ### Reading functions share the lock
 
@@ -3570,7 +3641,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order:
   the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
   starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
-  it reach the band's root, through every call the waits graph knows: functions of other locks, function values by
+  it (those of every singleton that [shares it](#singletons-whose-locks-cross-share-one-lock)) reach the band's root, through every call the waits graph knows: functions of other locks, function values by
   what they may reach, and the program's callbacks once a function C calls back is reached. A band root no call
   reaches (its starter unseen) counts every lock as held. A lock no holder of which reaches the root (the one
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
@@ -3583,7 +3654,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/band_runs_under_the_lock_its_function_holds, band_calling_its_locked_singleton_runs_in_order,
   band_under_a_lock_held_further_up_runs_in_order, band_writing_its_locked_singleton_runs_in_order,
   band_asking_a_remembering_singleton_under_a_held_lock, loops_run_in_order_reported (loops whose passes can reach a failing
-  `fallback` keep their bands), band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
+  `fallback` keep their bands), a_band_calling_the_singleton_it_shares_a_lock_with_runs_in_order, band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
   reaches the band only through another singleton's function), band_in_a_fixer_names_who_holds_the_lock (the report names the
   function whose loop runs its bands in order and the lock it holds), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,

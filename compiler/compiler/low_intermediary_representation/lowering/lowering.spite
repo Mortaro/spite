@@ -130,6 +130,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     study_the_cycles()
     note_the_exit_circles()
     write_the_whole_class_objects()
+    lay_out_the_flights()
     lower_the_built_functions()
     lower_the_unguarded_bodies()
     lower_the_trimmed_defaults()
@@ -285,15 +286,21 @@ func write_the_cycle_guard() {
     guarding.write_the_guard()
 }
 
+# ../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
+func lay_out_the_flights() {
+    fallback high.in_flight_sites > 0
+    var writer_state = FunctionLoweringState()
+    writer_state.start_from(layout, program, singleton_slots)
+    var writer = FunctionLowering(writer_state)
+    var machine = MachineWriting(writer)
+    program.in_flight_table = machine.zeroed_label(48)
+    program.name_state(program.in_flight_table, "flights")
+}
+
 func write_the_work() {
     var writer_state = FunctionLoweringState()
     writer_state.start_from(layout, program, singleton_slots)
     var writer = FunctionLowering(writer_state)
-    if high.in_flight_sites > 0 {
-        var machine = MachineWriting(writer)
-        program.in_flight_table = machine.zeroed_label(40)
-        program.name_state(program.in_flight_table, "flights")
-    }
     var scheduling = Scheduling(writer)
     scheduling.write_the_scheduler()
     var works = WorkWriting(writer)
@@ -357,7 +364,8 @@ func write_the_whole_class_objects() {
 
 # ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
 func lower_the_built_functions() {
-    var units = high.built_functions.map(lowered_alone)
+    var wanted_functions = high.functions_to_lower()
+    var units = wanted_functions.map(lowered_alone)
     var joining = UnitJoin(program, singleton_slots)
     units.each(joining.join)
     var index = 0

@@ -1,0 +1,74 @@
+var console = Console()
+var clock = Clock()
+
+var server = Http.Server()
+var asked = 0
+
+var _port = 47945
+var _idle_milliseconds: Long = 50
+var _pause_milliseconds: Long = 12
+var _longest_seconds: Long = 20
+
+func ASilentClientIsDroppedAfterAWhile() {
+    server.idle_limit = Duration(_idle_milliseconds, 'milliseconds')
+    crash server.listen_locally(_port)
+    var half_a_request = connected("GET / HTTP/1.1\r\nhost: he")
+    var half_a_body = connected("POST / HTTP/1.1\r\nhost: here\r\ncontent-length: 9\r\n\r\nhalf")
+    var nothing = connected("")
+    var asking = connected("")
+    drip(asking)
+    tell("a client that sent half a request", half_a_request)
+    tell("a client that sent half a body", half_a_body)
+    tell("a client that sent nothing", nothing)
+    ask(asking)
+    console.print("the client that kept asking was answered each time:", asked > 1)
+    server.close()
+}
+
+func drip(asking: Tcp.Client) {
+    var dripping = connected("GET /")
+    var longest = Duration(_longest_seconds, 'seconds')
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var started = clock.elapsed()
+    var last_letter = started
+    var is_heard = true
+    var taken = Duration(0, 'seconds')
+    while is_heard and taken < longest {
+        ask(asking)
+        var now = clock.elapsed()
+        taken = now - started
+        var since_the_last_letter = now - last_letter
+        if since_the_last_letter > pause {
+            last_letter = now
+            is_heard = dripping.write_string("a")
+        }
+    }
+    console.print("a client that sends a letter at a time is dropped:", not is_heard)
+}
+
+func ask(client: Tcp.Client) {
+    crash client.write_string("GET /again HTTP/1.1\r\nhost: here\r\n\r\n")
+    var request = server.next_request()
+    crash request and request.path == "/again"
+    var response = Http.Response()
+    crash server.respond(request, response)
+    var ended = false
+    while not ended {
+        var line = client.read_line()
+        crash line.class == String
+        ended = line.is_empty
+    }
+    asked = asked + 1
+}
+
+func tell(label: String, client: Tcp.Client) {
+    var line = client.read_line()
+    console.print("{label} is dropped:", line.class != String and client.closed)
+}
+
+func connected(text: String): Tcp.Client {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    crash client.write_string(text)
+    return client
+}

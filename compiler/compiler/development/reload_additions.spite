@@ -59,11 +59,12 @@ func lay_out_the_reload_point(lowering: LowIntermediaryRepresentation.Lowering) 
     program.crash_gate_label = lowering.zeroed_count()
     program.name_state(program.crash_gate_label, "crash.gate")
     crash lowering.waits
+    var locks = lowering.waits.lock_owners_of_the_locked()
     var stopping = LowIntermediaryRepresentation.Lowering.ThreadStopWriting(
         lowering.layout,
         program,
         lowering.singleton_slots,
-        lowering.waits.locked,
+        locks,
     )
     stopping.write_the_stop()
 }
@@ -256,6 +257,8 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
         fill_keys.append(fill_key)
         fill_index = fill_index + 1
     }
+    var alone_counts = LowIntermediaryRepresentation.Lowering.AloneCounts(stage.program)
+    alone_counts.settle_with(fill_keys)
     var digests = LowIntermediaryRepresentation.UnchangedFunctions(stage.program)
     var index = 0
     while index < stage.program.lowered_functions.count {

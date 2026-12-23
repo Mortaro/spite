@@ -11,6 +11,7 @@ var facts = Facts(no_program, no_functions, no_exclusions)
 var library = Mapping.LibraryFile()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var owners = List<String>()
+var frame_loops = List<HighIntermediaryRepresentation.Statements.While>()
 var loop_bodies = List<HighIntermediaryRepresentation.Statements.Block>()
 var loop_holders = List<String>()
 var loop_owners = List<String>()
@@ -62,6 +63,9 @@ func start_the_calls() {
     value_targets.follow(built, context.program)
     start_what_the_frames_reach()
     value_targets.forget()
+    if context.in_flight_sites > 0 {
+        frame_loops.each(mark_a_frame_loop)
+    }
 }
 
 # ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
@@ -194,7 +198,7 @@ func hold_a_hazard(
             reason = "the frame loop writes `{written}` from a value it read before a wait, and the call could write it while the frame waits"
         }
     }
-    if reason.is_empty and site.keeps_what_follows and reach.waits_in_place(site) {
+    if reason.is_empty and reach.waits_in_place(site) {
         reason = order.reason_for(site)
     }
     if not reason.is_empty {
@@ -223,6 +227,11 @@ func report_and_start(reach: Reach, rests: Rests) {
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
+func mark_a_frame_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    loop.is_a_frame_loop = true
 }
 
 func note_a_held_site(site: Site, rests: Rests) {
@@ -273,6 +282,7 @@ func leave_out_what_cannot_run() {
 
 func study_every_function() {
     facts = Facts(context.program, studied, unreached)
+    facts.follows_values = true
     var keys = List<String>()
     var index = 0
     while index < studied.count {
@@ -285,7 +295,14 @@ func study_every_function() {
 }
 
 func mentions(): Mentions {
-    return Mentions(context.program, facts)
+    return mentions_in(current_key)
+}
+
+# ../../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+func mentions_in(function_key: String): Mentions {
+    var made = Mentions(context.program, facts)
+    made.function_key = function_key
+    return made
 }
 
 func find_frame_loops(high: HighIntermediaryRepresentation.HighFunction) {
@@ -335,6 +352,7 @@ func find_loops_in_branches(branch: HighIntermediaryRepresentation.Statements.If
 # ../../../../documentation/optimizations.md#whether-a-function-sleeps-is-worked-out-once
 func find_loops_in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     if block_sleeps(loop.body) {
+        frame_loops.append(loop)
         note_a_loop(loop.body)
     }
 }
@@ -742,6 +760,7 @@ func frame_side_write(owner_key: String): String {
             keys.append(holder)
         }
         if is_its_own {
+            current_key = holder
             add_frame_callees(body, reachable)
         }
         body_index = body_index + 1
@@ -752,6 +771,7 @@ func frame_side_write(owner_key: String): String {
         var key = frame_functions[function_index]
         var high = bodies[key]
         crash high
+        current_key = key
         add_frame_callees(high.body, reachable)
         function_index = function_index + 1
     }
@@ -784,7 +804,7 @@ func add_statement_callees(statement: Compiler.Statement, into: List<String>) {
     } else {
         var found_calls = mentions()
         found_calls.gather_statement(statement)
-        found_calls.callees.each(into.append)
+        add_the_reached(found_calls, into)
     }
 }
 
@@ -792,7 +812,13 @@ func add_evaluation_callees(evaluated: HighIntermediaryRepresentation.Statements
     fallback not is_a_candidate(evaluated)
     var found_calls = mentions()
     found_calls.gather(evaluated.value)
-    found_calls.callees.each(into.append)
+    add_the_reached(found_calls, into)
+}
+
+func add_the_reached(found_calls: Mentions, into: List<String>) {
+    var reached = found_calls.reached_callees()
+    reached.each(into.append)
+}
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -802,7 +828,7 @@ func add_branch_callees(branch: HighIntermediaryRepresentation.Statements.If, in
         var current = link
         var found_calls = mentions()
         found_calls.gather(current.condition)
-        found_calls.callees.each(into.append)
+        add_the_reached(found_calls, into)
         add_frame_callees(current.then_branch, into)
         link = current.else_if()
         if not link {
@@ -814,7 +840,7 @@ func add_branch_callees(branch: HighIntermediaryRepresentation.Statements.If, in
 func add_loop_callees(loop: HighIntermediaryRepresentation.Statements.While, into: List<String>) {
     var found_calls = mentions()
     found_calls.gather(loop.condition)
-    found_calls.callees.each(into.append)
+    add_the_reached(found_calls, into)
     add_frame_callees(loop.body, into)
 }
 
@@ -847,10 +873,11 @@ func callees_of(key: String): List<String> {
     }
     var high = bodies[key]
     crash high
-    var found_calls = mentions()
+    var found_calls = mentions_in(key)
     found_calls.gather_block(high.body)
-    callee_lists[key] = found_calls.callees
-    return found_calls.callees
+    var reached = found_calls.reached_callees()
+    callee_lists[key] = reached
+    return reached
 }
 
 func first_carried_write(keys: List<String>): String {
@@ -858,7 +885,7 @@ func first_carried_write(keys: List<String>): String {
     while index < keys.count {
         var key = keys[index]
         var waiting = mentions()
-        var is_studied = is_a_built_function(key) and waiting.waits_by_key(key)
+        var is_studied = is_a_built_function(key) and waiting.waits_inside_by_key(key)
         if is_studied and carries_a_write(key) {
             return key
         }
@@ -873,7 +900,7 @@ func summarise_the_returns() {
         var high = built[index]
         var key = high.function.key()
         var waiting = mentions()
-        if is_a_built_function(key) and waiting.waits_by_key(key) {
+        if is_a_built_function(key) and waiting.waits_inside_by_key(key) {
             look_for_a_write(key)
         }
         index = index + 1
@@ -1413,7 +1440,7 @@ func gathered_of(key: String): Mentions {
     }
     var high = body_of(key)
     crash high
-    var effects = mentions()
+    var effects = mentions_in(key)
     effects.gather_block(high.body)
     gathered_effects[key] = effects
     return effects
