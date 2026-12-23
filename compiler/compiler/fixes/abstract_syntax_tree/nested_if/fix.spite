@@ -1,4 +1,5 @@
 var replacements = Printers.Spite.Replacements()
+var code = Printers.Spite.WrittenCode()
 
 var rule = Validators.AbstractSyntaxTree.NestedIfElse.Validator()
 var found = List<Diagnostics.Problem>()
@@ -39,6 +40,7 @@ func fix_an_if(
     joined.line = outer.line
     var printer = Printers.Spite.ExpressionPrinter(joined)
     var written = printer.text()
+    var moved_condition = code.of_an_expression(only.condition)
     replacements.add(outer.condition, joined)
     var nothing_written = List<Compiler.WrittenStatement>()
     walked.mark_replaced(statement_found, nothing_written)
@@ -50,5 +52,6 @@ func fix_an_if(
     problem.class_name = class_name
     problem.function_name = statement_found.function_name
     problem.is_fix = true
+    problem.removes(moved_condition)
     found.append(problem)
 }
