@@ -985,6 +985,7 @@ func walked_value(function: Model.FunctionModel): Compiler.Value? {
     crash attribute
     var fitting = Fitting(context, values)
     var read = HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
+    read.is_of_a_walk = true
     var value_type = walked_value_type(function, attribute)
     var is_open = value_type.kind == 'shape' or value_type.kind == 'union'
     if is_open {
@@ -1002,7 +1003,9 @@ func walked_field(function: Model.FunctionModel): Compiler.Value? {
     var model = context.class_of(walk_copy.walked_object)
     var attribute = model.attribute_named(binding.member)
     crash attribute
-    return HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
+    read.is_of_a_walk = true
+    return read
 }
 
 func walked_object_read(function: Model.FunctionModel): Compiler.Value {
