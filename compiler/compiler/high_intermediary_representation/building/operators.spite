@@ -844,17 +844,11 @@ func held_once(value: Compiler.Value): Compiler.Value {
 # ../../../documentation/architecture.md#a-fold-keeps-the-calls-it-was-asked-of
 func run_what_a_fold_drops(dropped: Compiler.Value) {
     if reads_without_a_call(dropped) {
-        note_a_dropped_read(dropped)
+        context.note_a_dropped_read(dropped)
         return
     }
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(dropped, context.line)
     context.pending.append(evaluated)
-}
-
-# ../../../documentation/proofs.md#unused-is-an-error
-func note_a_dropped_read(dropped: Compiler.Value) {
-    fallback not (dropped.class == HighIntermediaryRepresentation.Values.AttributeRead and dropped.is_of_a_walk)
-    context.dropped_reads.append(dropped)
 }
 
 func reads_without_a_call(value: Compiler.Value?): Boolean {
@@ -1448,7 +1442,7 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     }
     var copied = copied_class_test(binary, tested.value_type)
     if copied {
-        note_a_dropped_read(tested)
+        context.note_a_dropped_read(tested)
         return copied
     }
     judge_a_test_for_no_member(binary, tested, member)
