@@ -4,14 +4,21 @@ var build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
 func ReplLineDescribesAClassForTheFirstTime() {
-    var outside = "{build.program}/described_lines"
+    type_lines_into("lines.txt", "undescribed")
+    type_lines_into("described.txt", "described")
+}
+
+# the first program describes nothing before the lines, the second shows a number through console.debug
+func type_lines_into(source: String, name: String) {
+    console.print(name)
+    var outside = "{build.program}/{name}"
     var child = "{outside}/lines"
     make_a_folder(outside)
     make_a_folder(child)
-    copy_a_text("lines.txt", "{child}/lines.spite")
+    copy_a_text(source, "{child}/lines.spite")
     copy_a_text("lamp.txt", "{child}/lamp.spite")
     remove_a_file("{child}/.spite/build/lines.compile_server.log")
-    write_a_text("{outside}/typed.txt", "count + 1\nlamp\nlamp.brighter()\nnames\ncount * 7\n")
+    write_a_text("{outside}/typed.txt", "count + 1\nlamp\nlamp.brighter()\nnames\nlamp\n")
     var here = program.working_directory()
     crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
@@ -51,7 +58,7 @@ func whole_builds(path: String): Integer {
 }
 
 func is_a_whole_build(line: String): Boolean {
-    return line.starts_with("answered full in ")
+    return line.starts_with("answered full in ") and line.contains("compiled by the server's own compiler")
 }
 
 func stop_the_compile_server(folder: String) {

@@ -333,12 +333,16 @@ never described brings that object's fill along, as [below](#a-line-may-describe
 
 A typed value is shown through `Console.Description`, which asks the value's class for its name and its attributes.
 In a program that never described anything, the first line that shows a value therefore asks for reflection objects
-the running program has no fill for. Such an object is made when it is first asked for, so it needs no change in the
-running program: the server builds the missing fills with the line (`QuickReload.fill_what_is_new`,
-`Builder.newly_filled`), and whatever they ask for in turn, until nothing is missing, and writes them into the
-reload. The answer goes `full` only where an object already made would have to be filled again: the new code asks a
-class for something no fill has told so far (`Building.Features`), or the program looks up declarations by value or
-makes objects through their class, whose functions list every described class.
+the running program has no fill for. Such an object is made when it is first asked for, so the running program needs
+no change for it: the server builds what is missing with the line and writes it into the reload
+(`QuickReload.describe_what_is_new`).
+
+It does so with the step every build describes its classes with (`Builder.fill_the_reflection`), until nothing it
+asks for is missing. That step also brings up to date what the new code changes about objects described before: a
+fill that has to tell more now, a function that finds a declaration by its value, `Class.make`. Every fill and every
+such function whose built code is another one than the server kept is written too, and `_reload_settle` fills the
+objects made already again. The step runs only when the new code asks for a description or hands a class to a `type`,
+or a class of a changed file is described.
 
 ## A reload moves objects to new attributes
 
@@ -732,10 +736,12 @@ the whole checks took 64-70% of a typed line's 11-17 s (mortaro/spite#784).
 
 When building a changed body or a typed line hands a class to a `type` that never held it (`Context.fillers_added`
 moved: a typed `names[0]` shows a `String` through the session's `_loop.shown_value(Console.Shown)`), the
-functions that call through that type were lowered with a dispatch over the classes it held. The server counts each
+functions that call through that type, or ask a value of it for its class, were lowered with a dispatch over the
+classes it held. The server counts each
 type's classes before it builds (`GrownTypes.count_the_fillers`), and when a type grew it lowers again, beside the
 rebuilt functions, every built function that calls through it (`dispatches_again`, `asks_a_grown_shape`: a
-`ShapeCall` on that type among its values, read from the representation, mortaro/spite#842); their built code is unchanged, so no study runs
+`ShapeCall` on that type or a `Class.OfValue` of it among its values, read from the representation,
+mortaro/spite#842); their built code is unchanged, so no study runs
 for them. A type with an attribute among its members is answered `full`, since its attributes may be laid out
 for the classes it held.
 

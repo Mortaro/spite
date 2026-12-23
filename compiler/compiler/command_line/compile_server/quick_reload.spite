@@ -52,7 +52,7 @@ var typed_path = ""
 var kept_session_text = ""
 var fresh_typed_tree: AbstractSyntaxTree.Shapes.SourceFile? = null
 var kept_fill_texts = Dictionary<String, String>()
-var reflection_grew = false
+var kept_rewritten_texts = Dictionary<String, String>()
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
 var grown_types = GrownTypes()
@@ -254,7 +254,6 @@ func answered(address: String): List<String> {
     added_attribute_classes = List<String>()
     added_attribute_names = List<String>()
     answered_unchanged = false
-    reflection_grew = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
     command_line.environment.reload_at = address
@@ -322,11 +321,6 @@ func answered(address: String): List<String> {
         var first_problem = gathering.problems[0]
         crash first_problem
         return full("the changed functions could not be built again: {first_problem.text}")
-    }
-    if reflection_grew {
-        return full(
-            "the new code asks reflection of something the running program never described, so the reflection is described again",
-        )
     }
     if rebuilt.is_empty {
         return full("the changed functions could not be built again")
@@ -881,6 +875,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var nothing_built = List<HighIntermediaryRepresentation.HighFunction>()
     crash high.context
     var context = high.context
+    var fillers_before = context.fillers_added
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
@@ -938,70 +933,79 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var rebuilt = builder.build_the_needed()
     defaults_made.each(rebuilt.append)
     var changed_calls = notes.changed_since(calls_before)
-    fill_the_reflection_again(builder, changed_calls)
-    fill_what_is_new(builder, rebuilt)
-    if reflection_grew {
-        return nothing_built
-    }
+    mark_the_changed_fills(builder, changed_calls)
+    describe_what_is_new(builder, rebuilt, fillers_before)
     return rebuilt
 }
 
 # ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
-func fill_the_reflection_again(builder: HighIntermediaryRepresentation.Builder, changed_calls: List<String>) {
+func mark_the_changed_fills(builder: HighIntermediaryRepresentation.Builder, changed_calls: List<String>) {
     crash high.context
-    var context = high.context
-    var again = List<String>()
     var index = 0
-    while index < context.filled.count {
-        var known = context.filled[index]
+    while index < high.context.filled.count {
+        var known = high.context.filled[index]
         if describes_a_change(known, changed_calls) {
-            again.append(known)
-        }
-        index = index + 1
-    }
-    index = 0
-    while index < again.count {
-        var known = again[index]
-        var filled = builder.reflection_filled_again(known)
-        if filled {
-            refill_if_changed(filled)
+            builder.refill(known)
         }
         index = index + 1
     }
 }
 
 # ../../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
-func fill_what_is_new(
+func describe_what_is_new(
     builder: HighIntermediaryRepresentation.Builder,
     rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+    fillers_before: Integer,
 ) {
     crash high.context
     var context = high.context
-    while not reflection_grew and (not context.unfilled.is_empty or not context.waiting.is_empty) {
+    var has_more = builder.has_more_to_build() or context.fillers_added != fillers_before
+    fallback has_more
+    kept_rewritten_texts = Dictionary<String, String>()
+    var rewritten = rewritten_functions(context)
+    rewritten.each(keep_a_rewritten_text)
+    while has_more {
         var needed = builder.build_the_needed()
         needed.each(rebuilt.append)
-        var filled = builder.newly_filled()
-        if filled {
-            filled.each(add_a_new_fill)
-        }
-        reflection_grew = not filled
+        builder.fill_the_reflection()
+        has_more = builder.has_more_to_build()
     }
+    context.fills.each(take_a_fill)
+    rewritten.each(take_a_rewritten)
 }
 
 # ../../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
-func add_a_new_fill(fill: HighIntermediaryRepresentation.HighFunction) {
-    keep_a_fill_text(fill)
-    var key = fill.function.key()
-    rebuilt_keys.append(key)
-    high.built_functions.append(fill)
-    refilled.append(fill)
+func rewritten_functions(
+    context: HighIntermediaryRepresentation.Building.Context,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    var found = context.value_finders.copy()
+    context.describers.each(found.append)
+    context.function_comparers.each(found.append)
+    if context.made_anew {
+        found.append(context.made_anew)
+    }
+    return found
+}
+
+func keep_a_rewritten_text(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key()
+    kept_rewritten_texts[key] = plain_text(function)
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
+func take_a_rewritten(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key()
+    var now = plain_text(function)
+    fallback kept_rewritten_texts[key] != now
+    refilled.append(function)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
-func refill_if_changed(filled: HighIntermediaryRepresentation.HighFunction) {
+func take_a_fill(filled: HighIntermediaryRepresentation.HighFunction) {
     var key = filled.function.key()
     var now = plain_text(filled)
     fallback kept_fill_texts[key] != now
+    var is_new = kept_fill_texts[key].class != String
     kept_fill_texts[key] = now
     var index = 0
     while index < high.built_functions.count {
@@ -1010,6 +1014,9 @@ func refill_if_changed(filled: HighIntermediaryRepresentation.HighFunction) {
             high.built_functions[index] = filled
         }
         index = index + 1
+    }
+    if is_new {
+        high.built_functions.append(filled)
     }
     rebuilt_keys.append(key)
     refilled.append(filled)
