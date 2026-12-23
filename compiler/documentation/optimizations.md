@@ -7969,7 +7969,10 @@ type, anywhere in the program, stored (and zero). A list filled from bytes, or w
 cannot follow, proves nothing, and neither does a decimal a call answers.
 
 The facts are found by rounds over the program, each function spread until its own facts stop changing, until a
-round changes nothing (#425). They end: a fact only grows (from nothing, to a range, to
+round changes nothing (#425). A round looks again only at the functions something they read changed for since their
+last look: a parameter a call passed a wider fact, or a region (`fact_readers.spite`). A function whose facts are the
+same as at its last look would join the same facts again, which changes nothing, so the answers are those of a round
+over every function. They end: a fact only grows (from nothing, to a range, to
 unknown), so a register that holds a 32-bit number is narrowed to that range only while its fact is empty or still
 lies within it, never once it is unknown or wider, and a range that grows moves each end it widens out to the ladder `0, ±1, ±3, ±7, ..., ±(2^k - 1)`, or
 lowers its exponent. An end moves out at most 61 times between two lowerings (a known range stays below `2^60`

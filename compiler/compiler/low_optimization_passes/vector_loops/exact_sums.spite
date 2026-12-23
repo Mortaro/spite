@@ -17,6 +17,7 @@ var keyed_doubles = Dictionary<String, Exact>()
 var wild_floats = Dictionary<String, Exact>()
 var wild_doubles = Dictionary<String, Exact>()
 var holders = Holders(program)
+var fact_readers = FactReaders()
 var unknown_fact = Exact()
 var region_doubles = Dictionary<String, Exact>()
 var killed = Dictionary<String, Boolean>()
@@ -101,6 +102,8 @@ func study() {
         }
         index = index + 1
     }
+    fact_readers = FactReaders()
+    fact_readers.study(program.lowered_functions, alive)
     changed = true
     var rounds = 0
     while changed {
@@ -113,8 +116,9 @@ func study() {
         while index < program.lowered_functions.count {
             var function = program.lowered_functions[index]
             current = index
-            if alive[index] == true {
+            if fact_readers.waits_for_a_look(index) {
                 spread_until_settled(function)
+                fact_readers.was_looked_at(index)
             }
             index = index + 1
         }
@@ -879,6 +883,8 @@ func spread_one(instruction: Compiler.Instruction) {
 
 func spread_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     if not stored.region.is_empty {
+        var changed_before = changed
+        changed = false
         if stored.width == 'bits_32' {
             var single = read_fact(floats, local_floats, stored.source)
             join_into_region(region_floats, stored.region, single)
@@ -889,6 +895,10 @@ func spread_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
             join_into_region(region_doubles, stored.region, double)
             join_into_keys(keyed_doubles, wild_doubles, stored, double)
         }
+        if changed {
+            fact_readers.look_again_at_the_readers_of(stored.region)
+        }
+        changed = changed or changed_before
     }
 }
 
@@ -984,6 +994,8 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         var callee = program.lowered_functions[called]
         crash callee
         fallback callee.parameter_count == call.arguments.count
+        var changed_before = changed
+        changed = false
         var index = 0
         while index < call.arguments.count {
             var argument = call.arguments[index]
@@ -999,6 +1011,10 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
             join_fact(doubles, called, index, double)
             index = index + 1
         }
+        if changed {
+            fact_readers.look_again_at(called)
+        }
+        changed = changed or changed_before
     }
 }
 
