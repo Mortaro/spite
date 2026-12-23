@@ -448,19 +448,35 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
     if starts_with_the_shared_room(class_key, made) {
         return list_with_the_shared_room(class_key)
     }
+    var defaults_key = defaults_key_of(class_key, made)
     if is_made_without_room(class_key, made) {
-        return buffer_without_room("")
+        return buffer_without_room(defaults_key)
     }
     if is_sized_when_it_runs(class_key, made) {
-        return buffer_sized_when_it_runs(made)
+        return buffer_sized_when_it_runs(made, defaults_key)
     }
-    if made.skips_the_defaults or made.constructor {
-        return make_object_with(class_key, "")
-    }
+    return make_object_with(class_key, defaults_key)
+}
+
+# ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
+func defaults_key_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
+    fallback not made.skips_the_defaults
     if not made.trimmed_defaults_key.is_empty {
-        return make_object_with(class_key, "{made.trimmed_defaults_key}$defaults")
+        return "{made.trimmed_defaults_key}$defaults"
     }
-    return make_object(class_key)
+    if made.constructor {
+        var constructor_key = made.constructor.key()
+        if state.trimmed_keys.contains(constructor_key) {
+            return "{constructor_key}$defaults"
+        }
+        expect_slots_with_defaults(constructor_key)
+    }
+    return "{class_key}._attribute_defaults"
+}
+
+func expect_slots_with_defaults(constructor_key: String) {
+    var expects_its_slots_fresh = state.fresh_by_constructor.contains(constructor_key)
+    crash not expects_its_slots_fresh
 }
 
 func make_object(class_key: String): Integer {
@@ -485,7 +501,10 @@ func is_sized_when_it_runs(class_key: String, made: HighIntermediaryRepresentati
 }
 
 # ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
-func buffer_sized_when_it_runs(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
+func buffer_sized_when_it_runs(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    defaults_key: String,
+): Integer {
     var lowering = FunctionLowering(state)
     var asked = lowering.lower_value(made.arguments[0])
     var zero = lowering.constant(0)
@@ -521,12 +540,12 @@ func buffer_sized_when_it_runs(made: HighIntermediaryRepresentation.Values.MakeO
     var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits, carrying, apart)
     lowering.emit(room_test)
     lowering.switch_to(carrying)
-    var with_room = make_object_with("Buffer", "")
+    var with_room = make_object_with("Buffer", defaults_key)
     var took_the_room = LowIntermediaryRepresentation.Instructions.Copy(object, with_room)
     lowering.emit(took_the_room)
     lowering.jump_to(made_it)
     lowering.switch_to(apart)
-    var without = buffer_without_room("")
+    var without = buffer_without_room(defaults_key)
     var took_none = LowIntermediaryRepresentation.Instructions.Copy(object, without)
     lowering.emit(took_none)
     lowering.jump_to(made_it)
