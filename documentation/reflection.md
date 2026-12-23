@@ -60,7 +60,7 @@ built, so a class whose `copy` nobody calls carries none. A list member template
 so the names of every attribute are one call:
 
 ```gdscript
-var names = Monster.attributes.keys
+var names = Monster.attributes.keys()
 ```
 
 None of this costs anything when the program runs. `Monster` is named in the code, so the compiler knows the
@@ -626,7 +626,7 @@ that would take an argument is mostly a collection indexed or filtered instead; 
 ### What a reflection object always has
 
 A reflection object is made whole, so almost nothing in it is nullable: an attribute's `.declaration`, `.class` and
-`.instance`, a function's `.declaration` and `.instance`, a declaration's `.source_file` and the `.owner` of an enum, a union
+`.instance`, a function's `.declaration` and `.instance`, a declaration's `.source_file()` and the `.owner` of an enum, a union
 or a type are always there. A function that answers nothing `.returns` `Nothing`, the empty union, and an argument or attribute
 whose type is not a class (a function type, a `type`) has `.class` `Nothing`. Only what can really be absent is
 nullable: `Class.outer_class`, because the chain of classes around a class ends at the top, and a bound
@@ -720,12 +720,12 @@ error. Inside a walk, a generic argument can name one: `Query<argument.class.gen
 
 A class has no folder of its own: a reopening may live anywhere a program loads, so `.source_files` is the whole
 list, a folder's class's `.source_directories` answers its directories, and a question about a path is asked of those `File`s. One function or attribute is written in one file, which
-its declaration's `.source_file` answers: a tool that rebuilds what a function's code makes can watch the file that
+its declaration's `.source_file()` answers: a tool that rebuilds what a function's code makes can watch the file that
 code comes from.
 
 ### Where a declaration is written
 
-Every file reflection names, a declaration's or a call's `.source_file` and each of a class's `.source_files`, is in
+Every file reflection names, a declaration's or a call's `.source_file()` and each of a class's `.source_files`, is in
 one form. A file of the program is its whole path, `/` between folders and no `.` or `..` in it, so a function reopened
 through `load "../spite"` is written in `<the folder above the program>/spite/period.spite`. A file of the standard
 library is `spite_standard_library://` and its place in the library, `spite_standard_library://common/spite/double.spite`,
@@ -1015,7 +1015,7 @@ func EnumDeclarations() {
     var tail = described.values["tail"]
     crash tail
     console.print(tail.name, tail.number, tail.index)
-    var names = described.values.keys.join(" ")
+    var names = described.values().keys().join(" ")
     console.print(names)
 }
 ```
@@ -1069,9 +1069,9 @@ var console = Console()
 func ClassDeclarations() {
     var replication = Component.unions["Replication"]
     crash replication
-    var members = replication.members.keys.join(", ")
+    var members = replication.members.keys().join(", ")
     console.print(replication.name_with_outer_classes, "holds", members)
-    var types = Component.types.keys.join(", ")
+    var types = Component.types.keys().join(", ")
     console.print("types:", types)
     var component = Component()
     var mirrored = Mirrored()
@@ -1159,7 +1159,7 @@ object, so nothing in it can be called by itself.
 | `.calls` | a `List<FunctionDeclaration>`: the program's functions its own code calls directly ([below](#who-calls-whom)) | `update_each.calls.map_names()` |
 | `.called_by` | a `List<FunctionDeclaration>`: the program's functions whose own code calls it directly | `remember.called_by.count` |
 | `.wrappers` | a `List<Function>`: the wrapper functions a package added to it while compiling, each bound to its singleton, the first to run first, empty when none; only a declaration has wrappers, a function value has none ([metaprogramming.md](metaprogramming.md#function-wrappers)); kept in the executable only when read while running | `open.wrappers.map_names()` |
-| `.source_file` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file.path` |
+| `.source_file()` | the `File` it is written in: the reopening's file for a function a reopening declares | `alive.source_file().path` |
 | `.source_line` | the line of its `func`, 1 for the first, in that file: the version the program runs, so a reopened function names the reopening's line; a function the compiler writes itself, as a class's constructor when none is written, answers 1 | `alive.source_line` |
 | `.fingerprint` | a `Long` that names the function for good: worked out from its class's `.name_with_outer_classes`, a `.` and its name ([below](#a-fingerprint-names-a-declaration-for-good)) | `Monster.functions["alive"].fingerprint` |
 | `.hole`, `.index` | in a template over functions: the text that stands in the function's name for the template's word, and its place | `phase.hole` is `update` |
@@ -1229,7 +1229,7 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 | `.index` | its place in declaration order, 0 for the first | `Monster.attributes["health"].index` is `1` |
 | `.declaration` | on a bound attribute: its `AttributeDeclaration`, so `attribute.declaration.name` and `attribute.name` agree | `troll.attributes["health"].declaration` |
 | `.instance` | inside a walk over an instance: the walked object, the instance it belongs to | `attribute.instance` |
-| `.source_file` | on a declaration: the `File` it is written in | `Monster.attributes["health"].source_file` |
+| `.source_file()` | on a declaration: the `File` it is written in | `Monster.attributes["health"].source_file()` |
 | `.value` | on an instance's attribute only: that instance's value, typed by `Attribute<Value>`, read and written (`set_value(value)`, through the attribute's own class) | `troll.attributes["health"].value` |
 
 `.name` is the name as it is written. Another spelling of it is the `String`'s own:
@@ -1237,7 +1237,7 @@ declaration's, so `.name` is never empty. A `null` there stays `null`.
 ([standard_library.md](standard_library.md#snake-camel-and-pascal-case)), and in a walk, where the name is known,
 the call is worked out while compiling.
 
-A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file`, never
+A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file()`, never
 a `.value`; whether its class is a singleton is `attribute.class.is_singleton`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
 through the declaration, plus `.value`. What a walk hands its function is decided by the parameter's type: over
 an instance, `troll.attributes.each(describe)` hands a `Attribute<Integer>` parameter each of troll's attributes
@@ -1437,9 +1437,9 @@ a `Function`.
 |---|---|---|
 | `.name` | the function the call names: a construction names its class's constructor, and a class that writes none by its simple name, the same as `.function_declaration.name` | `Psd`, `Box` |
 | `.arguments` | a `List<Spite.CallDeclaration.Argument>`, one for each argument written, in order | `call.arguments.first` |
-| `.source_file` | the `File` the call is written in | `call.source_file.file_name` is `level.spite` |
+| `.source_file()` | the `File` the call is written in | `call.source_file().file_name` is `level.spite` |
 | `.source_line` | the line it is written on, 1 for the first | `call.source_line` |
-| `.function_declaration` | the `Spite.FunctionDeclaration` the call calls: for a construction, the class's constructor, the one the program runs, so a reopened constructor answers the reopening's `.source_file` and `.source_line` | `call.function_declaration.source_line` |
+| `.function_declaration` | the `Spite.FunctionDeclaration` the call calls: for a construction, the class's constructor, the one the program runs, so a reopened constructor answers the reopening's `.source_file()` and `.source_line` | `call.function_declaration.source_line` |
 
 | `Argument` member | Answers | Example |
 |---|---|---|
@@ -1482,7 +1482,8 @@ func cook(call: CallDeclaration) {
     var path = call.arguments.first
     crash path
     if path.is_computed {
-        console.print("computed path in", call.source_file.file_name, "line", call.source_line)
+        var file = call.source_file()
+        console.print("computed path in", file.file_name, "line", call.source_line)
     } else {
         console.print("cook", path.value)
     }
@@ -2113,7 +2114,7 @@ func AttributeListing() {
 }
 ```
 ```diagnostic
-'gadget.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'gadget.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'gadget.attributes["health"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys'
+'gadget.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'gadget.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'gadget.attributes["health"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys()'
 ```
 
 Walk them instead, one function for each kind of value it reads, and the names come from the class:
@@ -2131,7 +2132,7 @@ func AttributeKinds() {
     gadget.attributes.each(double_whole)
     gadget.attributes.each(shout_text)
     gadget.attributes.each(show)
-    var names = Gadget.attributes.keys
+    var names = Gadget.attributes.keys()
     var listed = names.join(", ")
     console.print(listed)
 }

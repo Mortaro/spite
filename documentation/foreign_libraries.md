@@ -166,7 +166,7 @@ var kernel = DynamicLibrary()
 func FunctionAtAnAddress() {
     var opened = kernel.load_file("kernel32.dll")
     crash opened
-    var found = kernel.exports.find_by_name("lstrlenA")
+    var found = kernel.exports().find_by_name("lstrlenA")
     if found {
         kernel.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
             found,

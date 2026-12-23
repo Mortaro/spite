@@ -743,7 +743,7 @@ object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the o
 - between values of two `type`s it compares the objects they hold: `value === target`, with `value` a `Component` and
   `target` a `Region`, answers whether both hold the very same object, whichever class fits the two (below);
 - on a `T?` side: two missing values are the same, a missing one is never the same as an object, so a list read
-  (`child === root.children[0]`) needs no narrowing.
+  (`child === root.children()[0]`) needs no narrowing.
 
 A number, a `Boolean`, a `String` or an enum is a value, not an object (a union holds only classes, so `===` always
 takes one): `===` on them is an error naming the comparison to write, `'===' asks whether two names hold the very same object, and a
@@ -1164,7 +1164,8 @@ var console = Console()
 func GetterRule() {
     var body = Body()
     var length = body.length()
-    console.print(length, body.mirrored.x)
+    var mirrored = body.mirrored
+    console.print(length, mirrored.x)
 }
 ```
 ```output
@@ -1178,8 +1179,9 @@ fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote
 
 A function stays one when it is passed as a value, wrapped, called by a tag, asked for by a type as a function, or
 answers a function or a class, whose read is itself called; the functions operators call (`get_negated`) keep their
-names. Where the new name is taken, or a type reads the getter as
-an attribute, the compiler rewrites nothing and the error names both places. Name a getter for its value, never for a
+names. Where the new name is taken, a type reads the getter as
+an attribute, or the read stands inside an argument, where no call may stand, the compiler rewrites nothing and the
+error names both places. Name a getter for its value, never for a
 verb: `get_trimmed`, `get_rounded`, `get_plural`, read `trimmed`, `rounded` and `plural`.
 
 A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a

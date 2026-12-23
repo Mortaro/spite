@@ -116,7 +116,7 @@ entry down, as `remove_at` does on a list.
 | `remove_at(key)` | | nothing happens when the key is absent |
 | `count` / `is_empty` | `Integer` / `Boolean` | |
 | `clear()` | | removes every entry |
-| `keys` / `values` | `List<Key>` / `List<Value>` | a fresh list, in insertion order |
+| `keys()` / `values()` | `List<Key>` / `List<Value>` | a fresh list, in insertion order |
 | `copy()` / `deep_copy()` | `Dictionary<Key, Value>` | `deep_copy()` copies the values and keeps the same keys, so an object key stays that one object |
 
 `Dictionary` always names both types, in a written type and in `Dictionary<Key, Value>()` alike: `Dictionary<String>`
@@ -138,7 +138,7 @@ func DictionaryTasks() {
     console.print("potions", inventory["potion"])
     console.print("shields", inventory["shield"] == 0)
     var total = 0
-    var values = inventory.values
+    var values = inventory.values()
     var index = 0
     while index < values.count {
         total = total + values[index]
@@ -201,7 +201,7 @@ value types are, so a function taking a `Dictionary<String, Integer>` refuses a 
 The key type is what you look up by, and the dictionary finds a key the way that type means it:
 
 - **numbers** by their value: `Dictionary<Integer, String>` stores and hashes the number itself, never text made
-  from it, and `keys` answers the numbers. A fraction is found by its value too, so `0.0` and `-0.0` are one key,
+  from it, and `keys()` answers the numbers. A fraction is found by its value too, so `0.0` and `-0.0` are one key,
   and so is every `not_a_number`; every whole-number class (`Tiny`, `Byte`, `Short`, `UnsignedShort`, `Integer`,
   `UnsignedInteger`, `Long`, `UnsignedLong`) is a key by value too;
 - **text** by its bytes, and a `Boolean` by whether it is `true`;
@@ -222,7 +222,7 @@ func NumberKeysTasks() {
     names.remove_at(11)
     crash names[7].class == String
     console.print("seven", names[7])
-    var ids = names.keys
+    var ids = names.keys()
     crash ids[0].class == Integer
     var first_id = ids[0] + 100
     var joined_ids = ids.join(",")
@@ -712,7 +712,7 @@ sword 50
 
 `filter_<member>()` and `sort_by_<member>()` return a new list holding the same elements, each one referenced
 once more and not copied. A `Dictionary` answers every template but `remove_where_` and `find_index_by_` through its values: `inventory.sum_price()` is
-`inventory.values.sum_price()`.
+`inventory.values().sum_price()`.
 
 ```gdscript title=template_mistake/repository.spite
 var stars = 0
@@ -896,12 +896,12 @@ answers for each name, in order, and a function answering `Integer?` makes a `Li
 have no members of their own for a template to name). On a long list the compiler may run `each`, `map` and their
 `_with_index` forms across the thread pool when it proves the calls independent; `map` still answers in order
 ([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)). A `Dictionary` takes `each`, `filter` and `sum_by` directly,
-through its values; for the other forms ask for the values first, as in `team.values.any(is_short)`. A function that
+through its values; for the other forms ask for the values first, as in `team.values().any(is_short)`. A function that
 answers the wrong type is an error naming the form: `any`, `all`, `count` and `find` want `Boolean`, `sum_by` a
 number (`'sum_by(shout)': 'shout' is a String, but 'sum_by' needs it to return a number`, and one answering an
 `Integer?` is told to narrow it in a function of its own), `sort_by` a number (`'sort_by(is_short)': 'is_short' is a
 Boolean, but 'sort_by' needs it to return Spite.Number`). `remove_where(f)` is for a `List` only; a `Dictionary` has no `remove_where`, since
-its templates work on a copy of its values: walk `keys` and call `remove_at(key)` for each key to remove.
+its templates work on a copy of its values: walk `keys()` and call `remove_at(key)` for each key to remove.
 
 ```gdscript title=passed_function/greeter.spite
 var console = Console()
@@ -1054,9 +1054,9 @@ func double_of(weight: Float): Float {
 
 ### Sum adds the members up
 
-`sum` adds a list's members with their own `+`, so it works on a list of any class that has one: numbers, text,
+`sum()` adds a list's members with their own `+`, so it works on a list of any class that has one: numbers, text,
 or a class of yours with `func sum(other: Step): Step`. It answers the element's type, or `null` for an empty list,
-so `var total = counts.sum` is followed by `crash total.class == Integer` where the list cannot be empty. A list of a class without
+so `var total = counts.sum()` is followed by `crash total.class == Integer` where the list cannot be empty. A list of a class without
 `+` is an error naming its missing `sum(other)`. `sum_by(measure)` adds what a function answers for each member
 instead, in the class that function answers, `0` for an empty list (above).
 
@@ -1065,13 +1065,13 @@ var console = Console()
 
 func ListSum() {
     var counts = [3, 4, 5]
-    var total = counts.sum
+    var total = counts.sum()
     crash total.class == Integer
     var words = ["ab", "cd"]
-    var joined = words.sum
+    var joined = words.sum()
     crash joined.class == String
     var empty = List<Integer>()
-    var nothing = empty.sum
+    var nothing = empty.sum()
     console.print(total, joined, nothing)
 }
 ```
@@ -1100,8 +1100,8 @@ walks nothing. A step of 0 never reaches its end: written as a number it is an e
 `count` elements, since `..` binds looser than arithmetic (and tighter than a comparison). A `Range(from, to, 1)`
 written out is rewritten to `from..to` with a `fixed:` line; any other step keeps the constructor. A range holds
 only `from`, `to` and `step`, never a list, and has the forms of a `List` that make sense on numbers: `each`, `map`,
-`filter`, `count` (with or without a test), `sum`, `any`, `all`, `find`, `contains`, `first`, `last`, `is_empty`,
-`reversed` (the same numbers the other way) and `to_list()`, plus `each_with_index` and `map_with_index`, whose
+`filter`, `count` (with or without a test), `sum()`, `any`, `all`, `find`, `contains`, `first`, `last`, `is_empty`,
+`reversed()` (the same numbers the other way) and `to_list()`, plus `each_with_index` and `map_with_index`, whose
 index is the place in the walk, from 0. `each` and `map` walk the numbers themselves, with no list made first (only
 `map`'s answer is a list), and run across the thread pool like a list's when the compiler proves the calls
 independent.
@@ -1116,7 +1116,7 @@ func Ranges() {
     console.print(joined)
     var count = 4
     var indices = 0..count - 1
-    var total = indices.sum
+    var total = indices.sum()
     var downward = Range(10, 0, -5)
     var listed = downward.to_list()
     var joined_down = listed.join(" ")

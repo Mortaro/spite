@@ -836,7 +836,7 @@ text by reopening `String` in the `spite` folder beside it. The cast reads the c
 what the class shows (its public attributes and functions). No function's name makes a text: whatever a class calls
 its own functions, only the conversion is what a hole shows.
 
-How a program comes by the value makes no difference: `matrix.translation_part` answers a `Vector3<Float>` that prints
+How a program comes by the value makes no difference: `matrix.translation_part()` answers a `Vector3<Float>` that prints
 in a program that never writes `Vector3`, and so does an object of a generic class of the program or of a package that
 only another class's function makes (`tests/a_value_another_class_hands_out_shows_as_text`).
 

@@ -5,11 +5,10 @@ every class a program can name (`String`, `List`, `Integer`, `File`) is a file t
 `--final-classes` prints each one as the program uses it. Its values are reference counted like every other
 object ([memory.md](memory.md)). When an operation cannot succeed it says so in its type rather than crashing:
 an index or a key that is not there reads as `T?`, a file that cannot be read answers `null`, and text that does
-not parse as a number answers `null`. What a value only reads from itself is a computed attribute, read with no
-parentheses: `names.count`, `names.is_empty`, `names.first`, `text.length`, `text.trimmed`, `number.absolute`,
-`vector.normalized`, `matrix.inverse`, `prices.keys`. A function is a call: it changes something (`names.append(x)`),
-reads the system or the clock (`file.read_as_string()`, `clock.now()`), answers a new object to change (`copy()`,
-`deep_copy()`), converts (`to_*`), or takes arguments
+not parse as a number answers `null`. A plain value or an object that is already there is an attribute or a getter, read with no
+parentheses: `names.count`, `names.is_empty`, `names.first`, `text.length`, `text.trimmed`, `number.absolute`.
+A function is a call: it makes a new object (`vector.normalized()`, `matrix.inverse()`, `prices.keys()`, `names.copy()`),
+changes something (`names.append(x)`), reads the system or the clock (`file.read_as_string()`, `clock.now()`), or takes arguments
 ([functions_and_operators.md](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)).
 
 `common` holds what every operating system shares; `windows`, `linux` and `mac`
@@ -157,7 +156,7 @@ func StringMembers() {
     var second = first[1]
     crash second
     console.print(shouted, count, missing, tail, second)
-    var file_lines = "one\ntwo".lines
+    var file_lines = "one\ntwo".lines()
     var line_count = file_lines.count
     var renamed = line.replace("ada", "Ada").trimmed
     console.print(line_count, renamed)
@@ -177,11 +176,11 @@ ADA 3 null da d
 | `contains(text)`, `starts_with(text)`, `ends_with(text)` | `Boolean` | |
 | `index_of(text)` | `Integer?` | the byte where `text` first starts; `null` when it is absent |
 | `last_index_of(text)` | `Integer?` | the byte where `text` last starts; `null` when it is absent |
-| `runes` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
+| `runes()` | `List<Rune>` | every character in order, each a [`Rune`](#rune); walk it with `each` or a `while` |
 | `replace(from, to)` | `String` | replaces every occurrence; an empty `from` leaves the text as it is |
 | `trimmed`, `upper_case`, `lower_case` | `String` | |
 | `split(separator)` | `List<String>` | an empty separator, `split("")`, gives one text per character |
-| `lines` | `List<String>` | the text split at each line break |
+| `lines()` | `List<String>` | the text split at each line break |
 | `plural`, `singular` | `String` | the English plural or singular of the last word ([below](#plural-and-singular)) |
 | `snake_case`, `camel_case`, `pascal_case` | `String` | the text's words joined as `total_count`, `totalCount` or `TotalCount` ([below](#snake-camel-and-pascal-case)) |
 | `String(from: text)` | `String` | the text itself (`console.debug` shows it quoted, with `"`, `\` and a line break escaped) |
@@ -383,11 +382,11 @@ separator goes, so `"./a/b/../c/"` is `a/c`, and a path that starts at the root 
 |---|---|---|
 | `name` | `String` | the last piece: `d.txt` |
 | `extension` | `String` | after the name's last dot, `txt`; empty when there is none, and for a name that starts with a dot (`.env`) |
-| `parent` | `Path` | everything but the last piece; `.` when there is none; a path ending in `..` climbs once more, so the parent of `..` is `../..` and of `../..` is `../../..` (`../a`'s is `..`) |
+| `parent()` | `Path` | everything but the last piece; `.` when there is none; a path ending in `..` climbs once more, so the parent of `..` is `../..` and of `../..` is `../../..` (`../a`'s is `..`) |
 | `is_rooted` | `Boolean` | starts at the root (`/`) or a drive (`C:`) |
 | `joined(other)` | `Path` | `other` inside this one; a rooted `other` is itself |
 | `is_on_a_volume` | `Boolean` | written `name://...`: a file of a volume, not of the disk, in every program (a program that preloads nothing reads none) ([programs.md](programs.md#preloaded-files)) |
-| `written` | `String` | the text as it was given, untidied; for a `parent` or a `joined` path, its tidied text (a bare drive as its root, `C:/`), so `Directory(path.parent)` opens the parent |
+| `written` | `String` | the text as it was given, untidied; for a `parent()` or a `joined` path, its tidied text (a bare drive as its root, `C:/`), so a `Directory` made from `path.parent()` opens the parent |
 | `==`, text (`String(from:)`) | | two paths are equal when their tidied text is |
 
 `File`, `Directory`, `move_to`, `Environment.load_from_file` and `Process`'s `working_directory` all take a `Path`
@@ -932,10 +931,10 @@ next: A12 for 3 boarding true 2.5 Ticket
 reflection (`Console.Description`), with nothing the compiler writes for it. It takes `...values: List<Shown?>`,
 `type Shown { class: Class }`, which every value meets, and like any function taking a `type` it is compiled once per
 class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
-Text is quoted, inside a list or a dictionary too, so `["1"]` and `[1]` read apart. A value with `keys` and
-`values` (a `Dictionary`, or a class of the program with both) shows its entries, `{"gold": 2, "silver": null}`, read
-through the type `Console.Description.Keyed`: the item at each position of `keys` beside the item at the same position
-of `values`, so the two list the same entries in the same order (a `Dictionary` adds a key and its value together at
+Text is quoted, inside a list or a dictionary too, so `["1"]` and `[1]` read apart. A value with `keys()` and
+`values()` (a `Dictionary`, or a class of the program with both) shows its entries, `{"gold": 2, "silver": null}`, read
+through the type `Console.Description.Keyed`: the item at each position of `keys()` beside the item at the same position
+of `values()`, so the two list the same entries in the same order (a `Dictionary` adds a key and its value together at
 the end, removes both from the same position, and growing moves neither). A value with a `count` and a
 `get_at(index)` (a `List`, or a class of the program with both) shows its items one by one, `[Parcel { weight: 3 }, null]`,
 read through the type `Console.Description.Listed`. Either then shows its public attributes in braces when it has any
@@ -1764,7 +1763,7 @@ bytes has one class, so there is one way to hold it, and it is the class that ca
 List<Byte>: bytes are a Buffer, the one class that holds them and reads the numbers in them: write 'Buffer()' and add
 each byte with 'append(byte)'" at the line that writes it. A list the compiler would make of bytes is refused where it
 is made: a literal whose items are `Byte` values (`[first_byte, second_byte]`) at its line, a call that would answer
-one (`pixels.map_reds()` over a `Byte` attribute, `keys` of a `Dictionary<Byte, String>`) at the call, and a
+one (`pixels.map_reds()` over a `Byte` attribute, `keys()` of a `Dictionary<Byte, String>`) at the call, and a
 generic class of your own bound to `Byte` whose list would hold them (`Box<Byte>` over `List<$held_type>`) at the line
 that binds it. The library's own classes keep what they hold as they like, so a `Dictionary<Byte, String>` is fine
 until its keys are asked for as a list. A list of `Byte?` is not a run of bytes and stays a list.

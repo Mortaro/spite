@@ -113,10 +113,16 @@ func what_keeps_the_name(
     }
     var walk = AbstractSyntaxTree.Walk(owner.file)
     var taken = shadowed.check_against(walk, owner.shown, [name])
-    fallback taken.is_a_mistake
-    var first = taken.mistakes[0]
-    crash first
-    return "line {first.line} already names something '{name}': rename that one"
+    if taken.is_a_mistake {
+        var first = taken.mistakes[0]
+        crash first
+        return "line {first.line} already names something '{name}': rename that one"
+    }
+    var reads = HighIntermediaryRepresentation.Building.ArgumentReads(context, copies.place)
+    var read = reads.first()
+    fallback read
+    var line = read.expression.line
+    return "{read.path}:{line} reads it inside an argument, where no call may stand: read it into a 'var' first"
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

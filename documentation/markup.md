@@ -792,7 +792,7 @@ var console = Console()
 
 func ACommentAmongTheChildren() {
     var panel = Panel()
-    console.print(panel.node.children.count)
+    console.print(panel.node.children().count)
 }
 ```
 ```gdscript title=a_comment_among_the_children/panel.spite
@@ -865,7 +865,7 @@ union `TreeNode.Wanted` of `Class` and `Type`), is compiled for the one written 
 | Member | Answers |
 |---|---|
 | `parent` | the object above, `null` at the root |
-| `children` | the objects directly below, in order |
+| `children()` | the objects directly below, in order |
 | `root` | the topmost object |
 | `find_first_parent(Kind)` | the nearest object above that is a `Kind`, starting at the parent, or `null` |
 | `find_all_parents(Kind)` | every object above that is a `Kind`, nearest first |
@@ -874,7 +874,7 @@ union `TreeNode.Wanted` of `Class` and `Type`), is compiled for the one written 
 | `find_first_child(Kind)` | the first of those, or `null` |
 | `find_child_by_key(key)` | the first object below whose `key` is that text, or `null` |
 | `index` | its place among its parent's children, `null` at the root |
-| `siblings` | its parent's other children |
+| `siblings()` | its parent's other children |
 | `next`, `previous` | the sibling after or before it, or `null` |
 | `has_child(other)` | whether `other` is below it |
 | `inside_tree` | whether it has a parent or children |
@@ -1213,7 +1213,7 @@ var intensity = 0
 
 ### A lookup read by a live piece runs again
 
-A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children` or `node.find_first_parent(Camera)` alike, runs again
+A live piece that reads a lookup, `node.find_all_children(Lamp)`, `node.children()` or `node.find_first_parent(Camera)` alike, runs again
 whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
 and when the node itself, or one above it, is moved. The piece listens to the node it reads, as it listens to a
 list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no

@@ -931,7 +931,7 @@ and per write:
 
 ```gdscript
 func cheapest(): Integer {
-    var nodes = open.keys
+    var nodes = open.keys()
     var best = nodes[0]
     crash best
     var best_cost = open[best]
