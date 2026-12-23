@@ -1,0 +1,94 @@
+# ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var meanings = Meanings()
+
+var _word = 8
+
+func TextData(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+# ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func append_a_text(bytes: Buffer, label: Integer, text: String): Integer {
+    var layout = lowering.state.layout
+    var at = bytes.filled_bytes
+    var text_size = layout.size_of("String")
+    var characters_at = text_size + layout.inline_offset()
+    pad_to(bytes, at + characters_at + text.length + 1)
+    write_an_object_header(bytes, at, "String")
+    var text_numbers = meanings.text_numbers(text)
+    write_the_numbers(bytes, text_numbers, at, "String")
+    var text_flag_at = layout.text_flag_offset()
+    bytes[at + text_flag_at] = 1
+    var buffer_at = at + text_size
+    write_a_buffer_header(bytes, buffer_at, text.length)
+    var written: Buffer = text
+    write_the_bytes(bytes, at + characters_at, written)
+    var joins = TextJoins(lowering)
+    var buffer_slot = joins.string_offset("_buffer")
+    lowering.state.note_a_pointer(label, at + buffer_slot, buffer_at)
+    var storage_slot = buffer_at + layout.storage_offset
+    lowering.state.note_a_pointer(label, storage_slot, at + characters_at)
+    return at
+}
+
+func append_a_buffer(bytes: Buffer, label: Integer, content: Buffer): Integer {
+    var layout = lowering.state.layout
+    var at = bytes.filled_bytes
+    var bytes_at = at + layout.inline_offset()
+    var length = content.filled_bytes
+    pad_to(bytes, bytes_at + length)
+    write_a_buffer_header(bytes, at, length)
+    write_the_bytes(bytes, bytes_at, content)
+    var storage_slot = at + layout.storage_offset
+    lowering.state.note_a_pointer(label, storage_slot, bytes_at)
+    return at
+}
+
+func write_a_buffer_header(bytes: Buffer, at: Integer, length: Integer) {
+    write_an_object_header(bytes, at, "Buffer")
+    var buffer_numbers = meanings.buffer_numbers(length)
+    write_the_numbers(bytes, buffer_numbers, at, "Buffer")
+    var embedded_at = at + lowering.state.layout.embedded_flag_offset()
+    bytes[embedded_at] = 1
+}
+
+func write_an_object_header(bytes: Buffer, at: Integer, class_key: String) {
+    var layout = lowering.state.layout
+    var class_number: Long = layout.class_id_of(class_key)
+    bytes.write_long_little_endian_at(at, class_number)
+    bytes.write_long_little_endian_at(at + _word, layout.immortal_count)
+}
+
+# ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
+func write_the_numbers(bytes: Buffer, held: Dictionary<String, Integer>, start: Integer, class_key: String) {
+    var joins = TextJoins(lowering)
+    var names = held.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var number = held[name]
+        crash number.class == Integer
+        var at = start + joins.attribute_offset(class_key, name)
+        bytes.write_integer_little_endian_at(at, number)
+        index = index + 1
+    }
+}
+
+func write_the_bytes(bytes: Buffer, at: Integer, content: Buffer) {
+    var index = 0
+    while index < content.filled_bytes {
+        var code = content[index]
+        bytes[at + index] = code
+        index = index + 1
+    }
+}
+
+func pad_to(bytes: Buffer, wanted: Integer) {
+    var padded = (wanted + _word - 1) / _word * _word
+    while bytes.filled_bytes < padded {
+        bytes.append(0)
+    }
+}

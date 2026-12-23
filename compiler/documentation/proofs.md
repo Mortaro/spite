@@ -653,7 +653,9 @@ long chain still reads each left side once, as below. The building itself reads 
   program's budget never leaves the compiler's path with the same text unproven. A local holding a literal is not
   a literal, an interpolated text is not one, and neither is text joined with `+`. A check of one such value is the
   "already narrowed" error of the next section.
-- **Lives in**: `proofs/literal_conversions` (run first of all by `proven_present`, so its facts feed the rest;
+- **Lives in**: `proofs/literal_conversions` (what an intrinsic means is read from
+  `low_intermediary_representation/lowering/meanings.spite` and `low_intermediary_representation/numbers.spite`, as everywhere;
+  run first of all by `proven_present`, so its facts feed the rest;
   its refusals are judged in `recorded_sites` in the order built, in `validators/high_intermediary_representation/literal_conversion`),
   and the builder's `note_a_literal_conversion`, `text_literal_read_into_an_enum` and `number_literal_read_into_an_enum`.
   It runs in every build, `--validate-unreached`, `--development`, `--hot-reload` and `--repl` too.

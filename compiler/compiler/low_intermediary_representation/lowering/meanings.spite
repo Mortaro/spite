@@ -124,20 +124,32 @@ func right_operand(name: String): Operand {
 }
 
 func number_operation(
-    call: HighIntermediaryRepresentation.Values.Call,
+    function: Model.FunctionModel,
+    number_type: Model.Type,
 ): LowIntermediaryRepresentation.Instructions.Arithmetic? {
-    var operator = operator_of(call.function.name)
-    fallback operator and call.receiver
-    var number_type = call.receiver.value_type
+    var operator = operator_of(function.name)
+    fallback operator
+    var worked_type = number_type
     var wraps = true
-    if is_read_as_the_other_sign(call.function.name) {
-        crash call.function.answer
-        number_type = call.function.answer
+    if is_read_as_the_other_sign(function.name) {
+        crash function.answer
+        worked_type = function.answer
         wraps = false
     }
-    var width = width_of(number_type)
-    var signed = is_signed(number_type)
+    var width = width_of(worked_type)
+    var signed = is_signed(worked_type)
     return LowIntermediaryRepresentation.Instructions.Arithmetic(-1, operator, -1, -1, width, signed, wraps)
+}
+
+func right_number(name: String, argument: Long?): Long? {
+    var operand = right_operand(name)
+    if operand == 'every_bit' {
+        return -1
+    }
+    if operand == 'zero' {
+        return 0
+    }
+    return argument
 }
 
 func hands_on_the_receiver(name: String): Boolean {
@@ -148,30 +160,30 @@ func hands_on_the_argument(name: String): Boolean {
     return name == "_key_bits"
 }
 
-func is_a_buffer_access(call: HighIntermediaryRepresentation.Values.Call, verb: String): Boolean {
-    var key = call.function.key()
+func is_a_buffer_access(function: Model.FunctionModel, verb: String): Boolean {
+    var key = function.key()
     return key.starts_with("Buffer._{verb}_") and key.ends_with("_at")
 }
 
-func is_swapped(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    return call.function.name.contains("_big_endian_")
+func is_swapped(function: Model.FunctionModel): Boolean {
+    return function.name.contains("_big_endian_")
 }
 
-func load_of(call: HighIntermediaryRepresentation.Values.Call): LowIntermediaryRepresentation.Instructions.Load? {
-    fallback is_a_buffer_access(call, "read")
-    fallback call.function.answer
-    var width = width_of(call.function.answer)
-    var signed = is_signed(call.function.answer)
-    var swapped = is_swapped(call)
+func load_of(function: Model.FunctionModel): LowIntermediaryRepresentation.Instructions.Load? {
+    fallback is_a_buffer_access(function, "read")
+    fallback function.answer
+    var width = width_of(function.answer)
+    var signed = is_signed(function.answer)
+    var swapped = is_swapped(function)
     return LowIntermediaryRepresentation.Instructions.Load(-1, -1, 0, width, signed, "", swapped)
 }
 
-func store_of(call: HighIntermediaryRepresentation.Values.Call): LowIntermediaryRepresentation.Instructions.Store? {
-    fallback is_a_buffer_access(call, "write")
-    var written = call.function.parameters[1]
+func store_of(function: Model.FunctionModel): LowIntermediaryRepresentation.Instructions.Store? {
+    fallback is_a_buffer_access(function, "write")
+    var written = function.parameters[1]
     fallback written
     var width = width_of(written.parameter_type)
-    var swapped = is_swapped(call)
+    var swapped = is_swapped(function)
     return LowIntermediaryRepresentation.Instructions.Store(-1, 0, -1, width, "", swapped)
 }
 
@@ -181,8 +193,7 @@ func text_numbers(text: String): Dictionary<String, Integer> {
     return held
 }
 
-func text_buffer_numbers(text: String): Dictionary<String, Integer> {
-    var length = text.length
+func buffer_numbers(length: Integer): Dictionary<String, Integer> {
     var held = Dictionary<String, Integer>()
     held["reserved_bytes"] = length
     held["filled_bytes"] = length
