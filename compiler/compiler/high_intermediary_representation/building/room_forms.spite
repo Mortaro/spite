@@ -5,11 +5,9 @@ var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
-var values = Values(context)
 
-func RoomForms(starting_context: Context, starting_values: Values) {
+func RoomForms(starting_context: Context) {
     context = starting_context
-    values = starting_values
 }
 
 func is_a_buffer(model: Model.ClassModel): Boolean {
@@ -28,7 +26,7 @@ func room_name_of(owner: Model.ClassModel): String {
 }
 
 func is_a_list(model: Model.ClassModel): Boolean {
-    var forms = HeldOnceForms(context, values)
+    var forms = HeldOnceForms(context)
     fallback forms.is_a_list(model)
     fallback model.attribute_named("_capacity")
     fallback model.attribute_named("_buffer")
@@ -238,7 +236,7 @@ func list_room(block: HighIntermediaryRepresentation.Statements.Block, listing: 
     var room_model = context.class_of(room.attribute_type)
     own_room_first(block, listing, room_model)
     var reserving = reserve_of(room_model)
-    var forms = HeldOnceForms(context, values)
+    var forms = HeldOnceForms(context)
     var sizing = forms.intrinsic(listing, "_item_size", integer)
     var no_values = List<Compiler.Value>()
     var size = HighIntermediaryRepresentation.Values.Call(sizing, own, no_values, "", "")
@@ -261,7 +259,7 @@ func own_room_first(
 ) {
     var own_type = listing.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var forms = HeldOnceForms(context, values)
+    var forms = HeldOnceForms(context)
     var nothing = context.scalar_type("Nothing")
     var taking = forms.intrinsic(listing, "_resize_the_shared_room", nothing)
     context.need_defaults(room_model.key)
