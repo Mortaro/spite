@@ -3845,7 +3845,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: the speed proof `proofs/copies_nothing_changes`, registered among the high passes right after
   `no_thread_counts` (it reads what each call may assign, `HighProgram.assignments`, and the waits), which marks the
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
-- **Checked by**: tests/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
+- **Checked by**: tests/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
+  tests/a_copy_is_another_key_than_its_original, tests/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
   only read is the original, one that is changed is a copy), tests/a_copy_only_read_makes_no_object and
   tests/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/shared_copies (output only),
   tests/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
