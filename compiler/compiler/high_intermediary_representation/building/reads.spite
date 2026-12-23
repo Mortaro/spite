@@ -1686,25 +1686,7 @@ func is_assigned_again(name: String): Boolean {
     if not context.current_function.declaration {
         return true
     }
-    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    var walk = AbstractSyntaxTree.Walk(no_file)
-    walk.read_function(context.current_function.declaration)
-    var index = 0
-    while index < walk.statements.count {
-        var found = walk.statements[index]
-        if assigns_the_name(found.statement, name) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func assigns_the_name(statement: Compiler.WrittenStatement?, name: String): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        return is_the_name(statement.target, name)
-    }
-    return false
+    return context.assigned_names.is_assigned_in(context.current_function.declaration, name)
 }
 
 func is_the_name(written: Compiler.Expression?, name: String): Boolean {
