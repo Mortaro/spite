@@ -99,8 +99,8 @@ the parts' names (`set_at(3, 0, 5.0)` is `column_3_row_0`); a column or row outs
 `a.transform_point(b.transform_point(point))`. A matrix is set to a transform in place, the usual
 way. The three that take one value are written as assignments, `matrix.translation = offset`, `matrix.scale = factor`
 and `matrix.rotation = rotation` (writing `set_translation(offset)` is an error that says so), each writing
-only the parts of the matrix it names; `set_identity()` goes back to the identity; and `set_transform(translation, rotation, scale)`
-(scale first, then rotation, then translation), `set_look_at(eye, target, up)`,
+only the parts of the matrix it names; `reset_to_identity()` goes back to the identity; and
+`set_transform(translation, rotation, scale)` (scale first, then rotation, then translation), `set_look_at(eye, target, up)`,
 `set_perspective(field_of_view, aspect, near, far)` and `set_orthographic(left, right, bottom, top, near, far)`
 are calls. `field_of_view` is the vertical angle, in radians, and `set_look_at` makes a right-handed view: the
 camera at `eye` looks down its own -z toward `target`.
@@ -217,7 +217,7 @@ func height_of(angle: Radians, length: Float): Float {
 
 ## Rotations
 
-A `Quaternion<Float>()` is no rotation, and `set_identity()` sets one back. `set_axis_angle(axis, angle)` turns by
+A `Quaternion<Float>()` is no rotation, and `reset_to_identity()` sets one back. `set_axis_angle(axis, angle)` turns by
 `angle` radians about `axis`, and the axis need not be a unit vector (it is normalized first);
 `set_euler(angles, order)` turns about x, y and z by the parts of `angles`, applied in the order named: `'xyz'`
 turns about x first, then y, then z, as Blender's XYZ Euler does; the other orders are `'xzy'`, `'yxz'`, `'yzx'`,

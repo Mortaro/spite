@@ -1715,10 +1715,10 @@ Read as `x`, `y`, `z`, `w`, with `+ - * /` part by part, `scaled(factor)`,
 offset`, `matrix.scale = factor`, `matrix.rotation = rotation`),
 `set_perspective(field_of_view, aspect, near, far)` (Vulkan: y down, depth 0 to 1), `set_look_at`,
 `rotation.set_axis_angle(axis, angle)`, `set_euler(angles, 'xyz')`; `a * b` applies `b` first;
-`set_identity()`, `set_orthographic(...)`, `matrix.transform_point(point)`, `transform_direction(direction)`,
+`reset_to_identity()`, `set_orthographic(...)`, `matrix.transform_point(point)`, `transform_direction(direction)`,
 `project_point(point)`, `translation_part`, `scale_part`, `rotation_part`, `normal_matrix` (a `Matrix3`),
-`rotation.rotate(vector)`, `inverse` a `Matrix4?`. `Matrix3<Float>()` has `set_identity()`, `set_rotation(quaternion)`,
-`a * b`, `transform(vector)`, `transposed`, `determinant` and `inverse` (a `Matrix3?`). Matrices are column-major,
+`rotation.rotate(vector)`, `inverse` a `Matrix4?`. `Matrix3<Float>()` has `reset_to_identity()`,
+`set_rotation(quaternion)`, `a * b`, `transform(vector)`, `transposed`, `determinant` and `inverse` (a `Matrix3?`). Matrices are column-major,
 parts `column_0_row_0` to `column_3_row_3`, and `matrix.set_at(column, row, value)` sets one (outside 0 to 3 halts). Each answer is a new object, so one step per line:
 `var moved = velocity.scaled(delta)` then `position = position + moved`. Culling and picking: `AxisAlignedBox(lowest,
 highest)` (also `AxisAlignedBox.Empty()` to grow with `including`, `var around: AxisAlignedBox? = points` from a
