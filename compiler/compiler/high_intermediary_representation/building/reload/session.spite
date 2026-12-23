@@ -63,10 +63,16 @@ func source(entry: Model.ClassModel): String {
     lines.append("    _held_program = null")
     lines.append("}")
     lines.append("")
-    lines.append("func get_program(): {entry_shown} \{")
+    lines.append("func _running_program(): {entry_shown} \{")
     lines.append("    crash _held_program")
     lines.append("    return _held_program")
     lines.append("}")
+    if not typed.variable_names.contains("program") {
+        lines.append("")
+        lines.append("func get_program(): {entry_shown} \{")
+        lines.append("    return _running_program()")
+        lines.append("}")
+    }
     entry.declared_attributes.each(forward_an_attribute)
     quick_calls = List<String>()
     quick_lines = List<String>()
@@ -200,11 +206,11 @@ func forward_an_attribute(attribute: Model.AttributeModel) {
     var shown = context.shown(attribute.attribute_type)
     lines.append("")
     lines.append("func get_{name}(): {shown} \{")
-    lines.append("    return program.{name}")
+    lines.append("    return _running_program().{name}")
     lines.append("}")
     lines.append("")
     lines.append("func set_{name}(given: {shown}) \{")
-    lines.append("    program.{name} = given")
+    lines.append("    _running_program().{name} = given")
     lines.append("}")
 }
 
@@ -249,9 +255,9 @@ func forward_a_function(function: Model.FunctionModel) {
     lines.append("")
     lines.append("func {name}({taken_text}){answer} \{")
     if function.answer {
-        lines.append("    return program.{name}({given_text})")
+        lines.append("    return _running_program().{name}({given_text})")
     } else {
-        lines.append("    program.{name}({given_text})")
+        lines.append("    _running_program().{name}({given_text})")
     }
     lines.append("}")
     if context.plan.calls_quickly {
@@ -319,10 +325,10 @@ func write_a_quick_call(function: Model.FunctionModel, kinds: List<String>) {
     }
     var given_text = given.join(", ")
     if function.answer {
-        quick_lines.append("    var answered = program.{name}({given_text})")
+        quick_lines.append("    var answered = _running_program().{name}({given_text})")
         quick_lines.append("    return _loop.shown_value(answered)")
     } else {
-        quick_lines.append("    program.{name}({given_text})")
+        quick_lines.append("    _running_program().{name}({given_text})")
         quick_lines.append("    return null")
     }
     quick_lines.append("}")
@@ -403,7 +409,7 @@ func write_the_set_checks(entry: Model.ClassModel) {
     lines.append("}")
     lines.append("")
     lines.append("func _is_set(name: String): Boolean \{")
-    lines.append("    var running = get_program()")
+    lines.append("    var running = _running_program()")
     var reads = HighIntermediaryRepresentation.LineReads(no_high)
     var index = 0
     while index < entry.declared_attributes.count {

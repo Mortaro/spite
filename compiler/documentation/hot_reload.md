@@ -166,7 +166,7 @@ being loaded, and `line\t<count>` with the line. The compile reads it and writes
 (`building/reload/session.spite`) as two files of one class, both digested in the manifest like program files.
 `.spite/build/spite/session.spite` is the compiler's own code, exempt from the rules like the library: the session
 holds one attribute, the entry instance, so its layout never changes: each of the entry's
-attributes has a `get_`/`set_` pair reading it through `program`, each of its functions a function calling it, so
+attributes has a `get_`/`set_` pair reading it through `_running_program()`, each of its functions a function calling it, so
 a line names them bare; each kept `var` has a `get_`/`set_` pair over `_loop.kept` and `_loop.keep`, which the
 compiler builds as a read and a write of a singleton it writes for the name and the class
 (`.spite/build/spite/kept_<name>_as_<Class>.spite`, `Reload.KeptValues`), so a kept value has its own type. `.spite/build/spite/typed_lines.spite` is what the person typed,
