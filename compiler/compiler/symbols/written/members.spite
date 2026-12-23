@@ -1,4 +1,5 @@
 var source = "compiler member"
+var templates = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 
 # ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
@@ -9,6 +10,8 @@ func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     fallback tree.namespace != "String"
     fallback not declares_by_name(tree.declarations, "get_attributes")
     var written = tree.declarations.copy()
+    templates.clear()
+    written.each(note_a_template)
     var index = 0
     while index < written.count {
         var declaration = written[index]
@@ -88,12 +91,26 @@ func declares(written: List<Compiler.Declaration>, name: String): Boolean {
     var index = 0
     while index < written.count {
         var declaration = written[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and (declaration.name == name or is_a_template_fitting(declaration, name)) {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < templates.count {
+        var template = templates[index]
+        if is_a_template_fitting(template, name) {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+func note_a_template(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback declaration.parameters.any(is_a_declaration)
+    templates.append(declaration)
 }
 
 # ../../../../documentation/metaprogramming.md
@@ -105,7 +122,7 @@ func is_a_template_fitting(
     var index = 0
     while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
-        if names_a_declaration(parameter.declared_type) {
+        if is_a_declaration(parameter) {
             var place = place_of(words, parameter.name)
             if place >= 0 and fits_around(words, place, name) {
                 return true
@@ -129,10 +146,13 @@ func place_of(words: List<String>, named: String): Integer {
     return -1
 }
 
-func names_a_declaration(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+func is_a_declaration(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
+    var written = parameter.declared_type
     fallback written
-    var joined = written.path.join(".")
-    return joined == "AttributeDeclaration" or joined == "Spite.AttributeDeclaration"
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var last = written.path.last
+    fallback last == "AttributeDeclaration"
+    return written.path.count == 1 or written.path.count == 2 and written.path.first == "Spite"
 }
 
 func fits_around(words: List<String>, place: Integer, name: String): Boolean {
