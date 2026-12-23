@@ -52,6 +52,7 @@ var markup_paths = List<String>()
 var live_prepared = List<String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
+var singleton_words = Dictionary<String, Boolean>()
 var declared_unions = Dictionary<String, String>()
 var repeated_declarations = List<Repetition>()
 var preloads = Preloads()
@@ -365,9 +366,24 @@ func opens_with_singleton(class_file: Mapping.ClassFile): Boolean {
     if parsed {
         return parsed_as_a_singleton(parsed)
     }
+    fallback writes_singleton(class_file.path)
     var tree = tree_to_ask_about(class_file)
     fallback tree
     return parsed_as_a_singleton(tree)
+}
+
+func writes_singleton(path: String): Boolean {
+    var known = singleton_words[path]
+    if known.class == Boolean {
+        return known
+    }
+    var file_path: Path? = path
+    crash file_path
+    var text = File(file_path).read_as_string()
+    fallback text.class == String
+    var is_written = text.contains("singleton")
+    singleton_words[path] = is_written
+    return is_written
 }
 
 func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {

@@ -1,0 +1,27 @@
+# ../../../documentation/architecture.md
+
+var read_function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
+var names = Dictionary<String, Boolean>()
+
+func is_assigned_in(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+    if not read_function or read_function !== function {
+        read_the_names_of(function)
+    }
+    return names.contains(name)
+}
+
+func read_the_names_of(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    read_function = function
+    names = Dictionary<String, Boolean>()
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(function)
+    walk.statements.each(note_the_name)
+}
+
+func note_the_name(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback found.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = found.statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    names[target.name] = true
+}
