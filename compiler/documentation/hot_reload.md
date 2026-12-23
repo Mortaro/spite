@@ -230,6 +230,13 @@ function waiting, while the server's quick reload and a first call write every w
 (`UnchangedFunctions.writes_the_waiting`; development_builds.md, "A reload writes a waiting function it builds
 again"). A function a reload library writes is no longer waiting.
 
+### A reload keeps what the class releases
+
+The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), but the parts the compiler writes for every class, such as the release
+that runs an object's `drop()` before it is freed and the one that lets a singleton go, are lowered with them and compared like any function. They ask
+the whole program which functions it built (`HighProgram.running_functions`), so a quick save writes them as a full compile does: a `drop()` the save
+did not touch still runs, for objects made before the save and after it.
+
 ## A fix in a development build restarts the compile
 
 A build that fixes a file (D1833) runs itself again, so what it builds is the file as written, and a fix the first
