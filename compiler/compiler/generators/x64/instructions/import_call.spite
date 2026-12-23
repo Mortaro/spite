@@ -38,6 +38,10 @@ func emit_a_primitive(calling: LowIntermediaryRepresentation.Instructions.System
     place_the_arguments(calling.arguments, no_decimals)
     if calling.primitive == "looked_at_briefly" {
         look_at_a_word_briefly()
+    } else if calling.primitive == "counted_ticks" {
+        count_the_ticks()
+    } else if calling.primitive == "stack_noted" {
+        note_the_stack()
     } else if calling.primitive == "large_blocks_given_back" {
         state.small_blocks.call_return()
     } else {
@@ -59,6 +63,18 @@ func look_at_a_word_briefly() {
     var again = encoder.jump_if(_jump_if_below)
     encoder.patch_dword(again, looking - (again + 4))
     routine_code.land(found)
+}
+
+# ../../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func count_the_ticks() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("0F 31 48 C1 E2 20 48 0B C2")
+}
+
+# ../../../../documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func note_the_stack() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("48 89 21 48 89 69 08 48 8D 05 00 00 00 00 48 89 41 10")
 }
 
 func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>) {

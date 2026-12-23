@@ -1,0 +1,68 @@
+# ../../../documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+var size = 32
+
+var _stack_pointer_offset = 0
+var _frame_pointer_offset = 8
+var _instruction_offset = 16
+var _outer_note_offset = 24
+
+func StarterNotes(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+}
+
+func are_kept(): Boolean {
+    return lowering.state.program.starter_slot >= 0
+}
+
+func take_the_slot() {
+    var nothing = machine.none_listed()
+    var slot = machine.answered_by_the_system("thread_slot", nothing)
+    var place = machine.data_at(lowering.state.program.starter_slot)
+    machine.stored(place, 0, slot)
+}
+
+func write_a_note(block: Integer, offset: Integer) {
+    var held = current()
+    machine.stored(block, offset + _outer_note_offset, held)
+    var note = machine.plus_number(block, offset)
+    var noting = machine.one_listed(note)
+    machine.system_primitive("stack_noted", noting)
+}
+
+func current(): Integer {
+    var slot = slot_number()
+    var asking = machine.one_listed(slot)
+    return machine.answered_by_the_system("thread_slot_read", asking)
+}
+
+func keep(note: Integer) {
+    var slot = slot_number()
+    var setting = machine.two_listed(slot, note)
+    machine.system_primitive("thread_slot_written", setting)
+}
+
+func slot_number(): Integer {
+    var place = machine.data_at(lowering.state.program.starter_slot)
+    return machine.loaded(place, 0)
+}
+
+func stack_pointer(note: Integer): Integer {
+    return machine.loaded(note, _stack_pointer_offset)
+}
+
+func frame_pointer(note: Integer): Integer {
+    return machine.loaded(note, _frame_pointer_offset)
+}
+
+func instruction(note: Integer): Integer {
+    return machine.loaded(note, _instruction_offset)
+}
+
+func outer_note(note: Integer): Integer {
+    return machine.loaded(note, _outer_note_offset)
+}

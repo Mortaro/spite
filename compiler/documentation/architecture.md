@@ -1072,7 +1072,7 @@ most only goes down.
 
 ### What each system primitive answers
 
-Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly` and `large_blocks_given_back` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
+Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted` and `large_blocks_given_back` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
 
 `low_intermediary_representation/system_primitives.spite` lists their names; what each takes and answers:
 
@@ -1104,7 +1104,7 @@ Everything a system does differently, named after what it does and not after any
 - `rested_or_prompted(event, milliseconds)`: waits like rest until the time has passed or the event is prompted; answers 1 for a prompt, taking it, and 0 otherwise, which may come early, so the caller checks its own clock; any other answer means the system could not wait.
 - `thread_started(entry, value)`: a thread running entry(value); 0 when the system could not start one.
 - `thread_joined(thread)`: waits until the thread a StartThread made has ended. Never fails.
-- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
+- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
 

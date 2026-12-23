@@ -105,7 +105,10 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var establisher = machine.room(8)
     var count = machine.variable(0)
     var steps = machine.variable(0)
+    var note = first_note()
+    var stands_at_a_note = machine.variable(0)
     var top = machine.loop_top()
+    go_on_at_the_starter(walked, note, stands_at_a_note)
     var instruction = machine.loaded(walked, _context_instruction_pointer_offset)
     var running = machine.compared_to('not_equal', instruction, 0)
     var short = machine.compared_to('less', steps, most_steps)
@@ -118,7 +121,9 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var unknown = machine.is_zero(entry)
     var described = machine.opened_unless(unknown)
     var base = machine.loaded(base_room, 0)
-    var a_caller = is_a_spite_caller(entry, base, own, steps)
+    var a_function = is_a_spite_caller(entry, base, own, steps)
+    var returns_here = machine.is_zero(stands_at_a_note)
+    var a_caller = machine.both(a_function, returns_here)
     var recording = machine.opened_when(a_caller)
     record_a_caller(chain, count, instruction)
     machine.closed(recording)
@@ -140,9 +145,43 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var leaf = machine.opened_when(a_leaf)
     step_out_of_a_leaf(walked, steps)
     machine.closed(leaf)
+    var passed_the_note = machine.constant_of(0)
+    machine.copied(stands_at_a_note, passed_the_note)
     machine.step_by(steps, 1)
     machine.loop_back(top, done)
     return chain_of(chain, count)
+}
+
+# ../../../documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func first_note(): Integer {
+    var notes = StarterNotes(machine.writing)
+    if notes.are_kept() {
+        var current = notes.current()
+        return machine.kept(current)
+    }
+    return machine.variable(0)
+}
+
+# ../../../documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func go_on_at_the_starter(walked: Integer, note: Integer, stands_at_a_note: Integer) {
+    var notes = StarterNotes(machine.writing)
+    fallback notes.are_kept()
+    var instruction = machine.loaded(walked, _context_instruction_pointer_offset)
+    var at_the_end = machine.is_zero(instruction)
+    var is_noted = machine.compared_to('not_equal', note, 0)
+    var goes_on = machine.both(at_the_end, is_noted)
+    var going_on = machine.opened_when(goes_on)
+    var starter = notes.instruction(note)
+    machine.stored(walked, _context_instruction_pointer_offset, starter)
+    var stack = notes.stack_pointer(note)
+    machine.stored(walked, _context_stack_pointer_offset, stack)
+    var frame = notes.frame_pointer(note)
+    machine.stored(walked, _context_frame_pointer_offset, frame)
+    var outer = notes.outer_note(note)
+    machine.copied(note, outer)
+    var yes = machine.constant_of(1)
+    machine.copied(stands_at_a_note, yes)
+    machine.closed(going_on)
 }
 
 # ../../../documentation/architecture.md#the-unwind-tables

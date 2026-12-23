@@ -6181,7 +6181,7 @@ A `Parallel` (and each band of a banded loop, which the compiler starts with the
 of the pool that waits for work and wakes it, or, when no thread waits, starts a new one with the block;
 `_pool_worker` is every pool thread's entry, which runs a block's work, marks it done, wakes the joiners, and then
 takes the next queued block or waits for one; `_pool_join` waits until a block is done. The pool is one zeroed
-block of the program's data (its lock, its two conditions, its four counts and the queue), so it is
+block of the program's data (its lock, its two conditions, its five counts and the queue), so it is
 made by nothing: it is empty until the first `Parallel`, and a program that makes no `Parallel` (and no helper
 thread for a blocking call) carries none of it, imports no thread function and allocates nothing for one.
 
@@ -6198,18 +6198,6 @@ once grew it past 1024 threads).
 **What a program can observe:** the time. A `Parallel` costs a lock, a queue entry and a wake when a pool thread is
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
 A thread that cannot be started stops the program, naming `CreateThread`.
-
-## The number of processors is asked once
-
-A loop that may run in bands asks how many processors run threads each time it starts. Windows takes about 2,750 ticks
-of the processor for the answer, more than a small loop takes. So the program keeps it: `_processors_counted`, written
-beside the pool, asks the first time (the `processor_count` primitive) and stores the answer in eight bytes of state
-named `processors`. Later calls load it. Two threads that ask first at the same time store the same number, so
-the word needs no lock. A processor added or taken away while the program runs isn't noticed; that changes how many
-bands start, never an answer.
-
-**What a program can observe:** the time. A list of 32 cheap items starts its loop without a call of the system
-(`spite_spec` test `the_processors_are_counted_once`).
 
 ## A thread looks for a moment before it sleeps
 
@@ -6239,6 +6227,18 @@ that look.
 microseconds longer. A thread looks once after each work it finished, never again until the next, so a program that only waits for input
 or for its next frame looks at nothing.
 
+## The number of processors is asked once
+
+A loop that may run in bands asks how many processors run threads each time it starts. Windows takes about 2,750 ticks
+of the processor for the answer, more than a small loop takes. So the program keeps it: `_processors_counted`, written
+beside the pool, asks the first time (the `processor_count` primitive) and stores the answer in eight bytes of state
+named `processors`. Later calls load it. Two threads that ask first at the same time store the same number, so
+the word needs no lock. A processor added or taken away while the program runs isn't noticed; that changes how many
+bands start, never an answer.
+
+**What a program can observe:** the time. A list of 32 cheap items starts its loop without a call of the system
+(`spite_spec` test `the_processors_are_counted_once`).
+
 ## The system primitives are instructions of their own
 
 What runs at once, how work is split, the pool, the scheduler and their queues are decided once for every system
@@ -6257,6 +6257,8 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `clock_ticks`, `clock_frequency` | `the clock's ticks into r7` | `QueryPerformanceCounter`, `QueryPerformanceFrequency` | `clock_gettime` |
 | `processor_count` | `r8 = how many processors run threads` | `GetActiveProcessorCount` | `sched_getaffinity` |
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
+| `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
+| `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
 | `large_blocks_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
@@ -6788,6 +6790,89 @@ it.
 halts the program with the same message, but the frames it reports are those of its band (the function the band
 runs and the library's `_each_range_` loop), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
+
+## A pass whose weight is a guess is measured on its first item
+
+The [weight of a pass](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) is a guess when a loop inside it ends at
+something only the item knows, such as the length of its own list. Such a loop counts as 8 rounds. So this loop asked
+for 106 fillers before it ran in bands, though each of them works for a tenth of a millisecond, and 64 of them ran on one
+processor:
+
+```spite
+func fill_all(fillers: List<Filler>) {
+    fillers.each(fill)
+}
+```
+
+Below the count a guess asks for, the driver now runs the first item alone, where the loop stands, and reads the
+processor's counter before and after (`counted_ticks`, `measured_start` in
+`high_optimization_passes/banded_loops/position_loops.spite`). `_bands_that_pay` (`lowering/pool_writing.spite`) then answers how many bands
+the rest is worth:
+
+- one band for each 100,000 ticks, about 30 microseconds, of the work left: the first item's time times the items left;
+- never more than there are free processors: the works the pool hasn't finished are taken off. So a loop inside a band finds
+  no processor free and runs in order, instead of starting threads by the hundred;
+- under two bands, the rest runs in order.
+
+An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
+its answer counts.
+
+The same is done for a pass whose weight is known, when it is so heavy that fewer than 64 items pay.
+
+**Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
+proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
+share the work, never what comes out.
+
+**What it costs.** Two readings of the counter, about 60 ticks, and a load of
+[the number of processors](#the-number-of-processors-is-asked-once). A first item that is slow for a reason of its own (it
+opens a file, or the machine is busy) makes the driver start bands that don't pay. That is the worst case, and costs one start
+of the bands each time the loop runs.
+
+**When it does not apply:** a pass that weighs less than 256, a pass that
+[appends to a list by chunks](proofs.md#a-list-the-function-made-is-appended-to-by-chunks), and an `each_x()` walk. A list whose first
+two items are light and the others heavy still runs in order. A `--debug-memory` build measures nothing, so what it
+counts is the same in every run.
+
+**What a program can observe:** the time.
+
+## A stop in a band reads as in order
+
+A stop names the calls that led to it. In a loop that ran in bands, this list named the compiler's own functions
+(`run$band1$band_split`, as often as the bands had been halved), and it ended where the band's thread began, so the
+callers of the loop were missing. It differed from run to run. Now it's the list of a loop that runs in order:
+
+```
+spite.frame	jobs/job.spite:48	Jobs.Job	run_or_stop
+spite.frame	jobs/jobs.spite:38	Jobs	run_or_stop
+spite.frame	jobs/jobs.spite:73	Jobs	run_all
+spite.frame	jobs/jobs.spite:13	Jobs	Jobs
+```
+
+- **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
+  calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in
+  `diagnostics/made_functions.spite`).
+- **Callers.** Before a band is handed to the pool, the splitting function notes where its own stack stands
+  (`stack_noted`: the stack pointer, the frame pointer and the place in the code), with the note of the band it runs in itself.
+  The band's thread keeps that note in a thread slot (`starter.slot`) while the band runs. When the report reaches the end of
+  the thread's stack, it goes on at the note (`go_on_at_the_starter` in `lowering/fault_report_writing.spite`,
+  `lowering/starter_notes.spite`).
+
+**Why it is right.** The splitting function joins each band it started before it returns, so the noted frame and everything above it
+stand still while the band runs. The report only reads that stack: it takes no lock, sends the starter nothing and waits for
+nobody, so it doesn't matter whether the starter works, sleeps in its join, or stopped too and sleeps at
+[the gate](#the-first-crash-stops-every-thread). The walk has a fixed most of steps over all the stacks together, so it ends even
+when the memory it reads is damaged.
+
+**What it costs.** For each band four stores, two writes and one read of a thread slot, a few nanoseconds beside the
+microseconds of handing the band over. A program without bands has no slot.
+
+**When it does not apply:** a call that the compiler runs beside its caller, and a `Parallel`. The caller may have moved on, so the
+list still ends at the place where it started, marked `started`. Which item stops first when several would is
+[open in bands](#the-first-crash-stops-every-thread).
+
+**What a program can observe:** the `spite.frame` lines of a stop (`spite_spec` test
+`a_stop_reads_the_same_in_order_and_in_bands`; `every_band_stopping_at_once_ends_with_one_report` stops every band at once, 20
+times, with a time limit).
 
 ## A counted loop of one banded pass runs its count inside each band
 

@@ -4,9 +4,6 @@ var machine = MachineWriting(lowering)
 var start_text = "spite: the program stopped: the system could not start a thread for a Parallel (CreateThread failed)\n"
 var forever: Long = 4294967295
 
-var _all_processor_groups: Long = 65535
-var _low_32_bits: Long = 4294967295
-
 var _pool_size = 144
 var _work_arrives = 8
 var _idle_workers = 16
@@ -14,11 +11,17 @@ var _work_is_done = 40
 var _looking_workers = 48
 var _queued_works = 56
 var _sleeping_callers = 64
+var _unfinished_works = 72
 var _first_queued = 128
 var _last_queued = 136
 var _block_is_done = 8
 var _next_block = 32
 var _longest_look: Long = 60000
+var _ticks_of_a_band: Long = 100000
+var _longest_counted_item: Long = 1000000000
+var _shortest_sure_item: Long = 100000
+var _all_processor_groups: Long = 65535
+var _low_32_bits: Long = 4294967295
 var _milliseconds_of_a_nap: Long = 1000
 
 func PoolWriting(starting_lowering: FunctionLowering) {
@@ -35,6 +38,7 @@ func write_the_pool() {
     write_the_processor_count()
     write_submit()
     write_worker()
+    write_bands_that_pay()
     write_join()
 }
 
@@ -117,6 +121,7 @@ func write_submit() {
     count_the_work("_cycle_work_started")
     var pool = state()
     lock(pool)
+    count_at(pool, _unfinished_works, 1)
     var idle = machine.loaded(pool, _idle_workers)
     var has_idle = machine.compared_to('greater', idle, 0)
     var none_idle = machine.opened_when(has_idle)
@@ -171,6 +176,7 @@ func write_worker() {
     count_the_work("_cycle_work_ended")
     lock(pool)
     machine.stored_number(current, _block_is_done, 1)
+    count_at(pool, _unfinished_works, -1)
     wake_the_sleeping_callers(pool)
     var counted = machine.variable(0)
     look_for_work(pool, counted)
@@ -224,6 +230,53 @@ func look_for_work(pool: Integer, counted: Integer) {
     lock(pool)
     count_at(pool, _looking_workers, -1)
     machine.closed(one_queued)
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func write_bands_that_pay() {
+    machine.begin("_bands_that_pay", 2)
+    var nothing = machine.none_listed()
+    var now = machine.answered_by_the_system("counted_ticks", nothing)
+    var passed = machine.difference_of(now, 0)
+    var spent = machine.kept(passed)
+    var longest = machine.constant_of(_longest_counted_item)
+    lower_to(spent, longest)
+    var work = machine.product_of(spent, 1)
+    var each_band = machine.constant_of(_ticks_of_a_band)
+    var paid = machine.quotient_of(work, each_band)
+    var bands = machine.kept(paid)
+    answer_one_below_two(bands)
+    var nothing_given = machine.none_listed()
+    var processors = machine.called("_processors_counted", nothing_given)
+    var pool = state()
+    var unfinished = machine.loaded(pool, _unfinished_works)
+    var free = machine.difference_of(processors, unfinished)
+    lower_to(bands, free)
+    lower_to(bands, 1)
+    answer_one_below_two(bands)
+    var is_short = machine.compared_to('less', spent, _shortest_sure_item)
+    var is_sure = machine.opened_when(is_short)
+    var zero = machine.constant_of(0)
+    var unsure = machine.difference_of(zero, bands)
+    machine.answered(unsure)
+    machine.closed(is_sure)
+    machine.answered(bands)
+    machine.finish()
+}
+
+func lower_to(value: Integer, most: Integer) {
+    var is_above = machine.compared('greater', value, most)
+    var lowered = machine.opened_when(is_above)
+    machine.copied(value, most)
+    machine.closed(lowered)
+}
+
+func answer_one_below_two(bands: Integer) {
+    var is_one = machine.compared_to('less', bands, 2)
+    var several = machine.opened_when(is_one)
+    var one = machine.constant_of(1)
+    machine.answered(one)
+    machine.closed(several)
 }
 
 # ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
