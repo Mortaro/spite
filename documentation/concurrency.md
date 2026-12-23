@@ -296,6 +296,8 @@ read 'forty-two' while frames kept running: true
   ones that finished are let go, and the program does not end until every one has finished.
 - **The frame's own pace stays.** The loop's sleep, and a function of the loop's own object that sleeps, is the
   frame's pace and waits where it is written.
+- **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so the same call
+  waits where it is written: a file loaded in the setup code is there on the next line.
 - **What follows keeps its order.** Inside a function, `save()` followed by `load()` means the load sees the save.
   So a piece waits where it is written when what follows it might see the difference. That covers the rest of its
   function, and the rest of each function of the same object that called it, up to the end of the frame's pass.

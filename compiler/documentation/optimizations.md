@@ -4135,6 +4135,17 @@ waits in its read, and `Client.dial` itself runs plainly. Waiting in place is se
 not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
 
+## A started call outside a frame loop waits in place
+
+mortaro/spite#1319. A started call is one statement in a function, and that function may be called before the frame
+loop as well as from it: `desk.give(job)` in the setup code and again in a frame. Outside a frame loop there is no
+frame to keep running, so there the call waits where it is written. The compiler can't tell the two apart at
+the statement, so the running program does, with one test at each started call: the table of started work counts the
+frame loops that run (`StartedCalls.enter_a_frame_loop`, `leave_a_frame_loop`, and every `return` out of the loop,
+which leaves it before its answer is worked out), and a started call that finds none runs the plain call kept beside
+it (`Evaluate.waited`). A loop on another thread counts too, so a call is started whenever any frame loop runs. After
+the last one ends, a call waits in place again. A program that starts nothing has no table and no count.
+
 ## A started call keeps the order of what follows it
 
 A site whose caller is not the frame loop's own code on another object is checked against what follows it

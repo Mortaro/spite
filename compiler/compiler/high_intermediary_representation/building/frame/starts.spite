@@ -11,6 +11,7 @@ var facts = Facts(no_program, no_functions, no_exclusions)
 var library = Mapping.LibraryFile()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var owners = List<String>()
+var frame_loops = List<HighIntermediaryRepresentation.Statements.While>()
 var loop_bodies = List<HighIntermediaryRepresentation.Statements.Block>()
 var loop_holders = List<String>()
 var loop_owners = List<String>()
@@ -61,6 +62,9 @@ func start_the_calls() {
     value_targets.follow(built, context.program)
     start_what_the_frames_reach()
     value_targets.forget()
+    if context.in_flight_sites > 0 {
+        frame_loops.each(mark_a_frame_loop)
+    }
 }
 
 # ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
@@ -224,6 +228,11 @@ func report_and_start(reach: Reach, rests: Rests) {
     }
 }
 
+# ../../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
+func mark_a_frame_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    loop.is_a_frame_loop = true
+}
+
 func note_a_held_site(site: Site, rests: Rests) {
     var written_call = shown_call(site.evaluate.value)
     var shown = "`{written_call}` waits in place"
@@ -334,6 +343,7 @@ func find_loops_in_branches(branch: HighIntermediaryRepresentation.Statements.If
 # ../../../../documentation/optimizations.md#whether-a-function-sleeps-is-worked-out-once
 func find_loops_in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     if block_sleeps(loop.body) {
+        frame_loops.append(loop)
         note_a_loop(loop.body)
     }
 }
