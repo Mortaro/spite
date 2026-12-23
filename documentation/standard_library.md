@@ -1726,14 +1726,15 @@ function, and the compiler sizes it and reads back what was written
 position, `read_<number>_at(position)` or `buffer[position]`, each write too, `write_<number>_at`, `buffer[position] =
 byte`, or adds at the end, `append_<number>`, and a program walking a message keeps its own, `var at = 0`, moved past
 what it read. There is one way to read a number. `slice(start)` is the bytes from `start` on, a buffer of their own, so
-a value inside a message is read from where it starts: `var item: Item? = bytes.slice(at)`.
+a value inside a message is read from where it starts: `var rest = bytes.slice(at)`, `fallback rest.class == Buffer` for a
+start that is not inside the bytes, then `var item: Item? = rest`.
 
 | Member | Result | Notes |
 |---|---|---|
 | `read_<number>_at(position)` | `<number>?` | the number whose bytes start at `position`; `null` unless every byte is in the buffer |
 | `append_<number>(value)` | | adds the number's bytes at the end |
 | `write_<number>_at(position, value)` | | replaces the bytes at `position`; a position whose bytes are not all in the buffer halts |
-| `slice(start)` | `Buffer` | a new buffer of the bytes from `start` to the end; a `start` below 0 or past `filled_bytes` halts |
+| `slice(start)` | `Buffer?` | a new buffer of the bytes from `start` to the end, empty for `start == filled_bytes`; `null` for a `start` below 0 or past `filled_bytes` |
 | `read_buffer_at(position, count)` | `Buffer?` | a new buffer of the `count` bytes at `position`; `null` unless every byte is there, and for a negative `count` |
 | `append_buffer(other, start, count)` | | copies `count` bytes of `other`, from `start`, to the end (`other` may be the buffer itself); a negative `start` or `count`, or a run not inside `other`, halts |
 | `write_buffer_at(position, other, start, count)` | | replaces the `count` bytes at `position` with `count` bytes of `other` from `start` (`other` may be the buffer itself, the runs overlapping); a run not inside either buffer halts |
