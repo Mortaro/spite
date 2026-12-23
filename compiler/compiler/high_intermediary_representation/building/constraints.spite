@@ -287,15 +287,13 @@ func note_a_statement_alias(statement: Compiler.WrittenStatement?, function_name
     if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         note_a_named_this(statement.name, statement.value, function_name)
     }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        note_an_assigned_this(statement.target, statement.value, function_name)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    note_an_assigned_this(statement.target, statement.value, function_name)
 }
 
 func note_an_assigned_this(target: Compiler.Expression?, value: Compiler.Expression?, function_name: String) {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        note_a_named_this(target.name, value, function_name)
-    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    note_a_named_this(target.name, value, function_name)
 }
 
 func note_a_named_this(name: String, value: Compiler.Expression?, function_name: String) {
@@ -367,9 +365,8 @@ func is_this(expression: Compiler.Expression?): Boolean {
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-        check_a_constraint(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
+    check_a_constraint(declaration)
 }
 
 func check_a_constraint(declared: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration) {

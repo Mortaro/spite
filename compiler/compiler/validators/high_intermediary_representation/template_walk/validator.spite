@@ -376,16 +376,14 @@ func check_the_core(context: HighIntermediaryRepresentation.Building.Context, co
     if core.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         check_a_test(context, core)
     }
-    if core.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
-        var tested = printed(core.condition)
-        check_a_negated_test(context, "not {tested}", "return false")
-    }
+    fallback core.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
+    var tested = printed(core.condition)
+    check_a_negated_test(context, "not {tested}", "return false")
 }
 
 func check_the_call(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Expression?) {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        check_a_call(context, value)
-    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    check_a_call(context, value)
 }
 
 func check_a_call(
@@ -414,15 +412,14 @@ func check_a_call(
             check_a_held_member_call_with_its_index(context, receiver, callee.name)
         }
     }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var is_with_each = gives_each_element(call) and not callee.is_a_class_name
-        if is_with_each {
-            check_a_function_call(context, callee.name)
-        }
-        var is_with_its_index = gives_each_element_and_its_index(call) and not callee.is_a_class_name
-        if is_with_its_index {
-            check_a_function_call_with_its_index(context, callee.name)
-        }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var is_with_each = gives_each_element(call) and not callee.is_a_class_name
+    if is_with_each {
+        check_a_function_call(context, callee.name)
+    }
+    var is_with_its_index = gives_each_element_and_its_index(call) and not callee.is_a_class_name
+    if is_with_its_index {
+        check_a_function_call_with_its_index(context, callee.name)
     }
 }
 
