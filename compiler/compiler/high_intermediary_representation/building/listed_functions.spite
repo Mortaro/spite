@@ -52,15 +52,20 @@ func add_what_the_class_writes(
 
 func is_the_class_own(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
     fallback not declared.is_synthetic and not declared.is_written_by_the_compiler
+    fallback not is_a_written_member(declared)
     fallback not reads_or_writes_a_binding(model, declared)
     return not is_a_templates_accessor(model, declared)
 }
 
-# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
-func reads_or_writes_a_binding(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
+func is_a_written_member(declared: Model.FunctionModel): Boolean {
     fallback declared.declaration
     var written = Symbols.Written.Members()
-    fallback written.is_a_written_member(declared.declaration)
+    return written.is_a_written_member(declared.declaration)
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func reads_or_writes_a_binding(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
+    fallback is_a_written_member(declared)
     var stored = stored_name_of(declared.name)
     var attribute = model.attribute_named(stored)
     fallback attribute
