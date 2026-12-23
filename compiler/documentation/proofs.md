@@ -390,7 +390,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/a_call_handed_an_alias_of_a_list_undoes_its_proof,
   conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
   conformance/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
-  conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` holds function values, which reach
+  conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` some reached code subscribes to holds function values, which reach
   anything), conformance/a_getter_wrapper_that_changes_a_list_undoes_its_proof (a wrapped getter makes its wrapper's
   singleton).
 ### An item that may have moved is proven again
