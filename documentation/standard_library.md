@@ -1028,7 +1028,7 @@ name? no input
 |---|---|
 | `exit(code)` | flushes what was printed and ends the process with `code` |
 | `sleep(duration)` | waits the `Duration`'s whole milliseconds; other waiting work runs meanwhile ([concurrency.md](concurrency.md)). A duration under a millisecond, zero or negative only lets other work have its turn |
-| `environment(name)` | the process environment variable, of any length, as a `String?`: `null` when it is not set |
+| `environment(name)` | the process environment variable, of any length, as a `String?`: `null` when it is not set, and on Linux when its bytes are no UTF-8 text |
 | `executable_path()` | the path of the running executable, as the operating system gives it, as a `String?`: `null` when the system refuses or the path is not UTF-8 |
 | `working_directory()` | the folder the program runs in, as a `String?`: `null` when the system refuses or the path is not UTF-8 |
 | `live_allocations()` | how many allocations are alive |
