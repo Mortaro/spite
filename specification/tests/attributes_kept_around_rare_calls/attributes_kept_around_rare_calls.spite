@@ -3,6 +3,8 @@ var program = Program()
 
 var runs = List<Function<Integer, Nothing>>()
 
+var narrowing_shifts = 0
+
 var _later_limit = 50000
 
 func AttributesKeptAroundRareCalls() {
@@ -18,6 +20,7 @@ func AttributesKeptAroundRareCalls() {
     console.print(tally.total, tally.largest, weight, tally.trims, rare_count)
     var away = accesses_away_from_calls()
     console.print("attribute accesses in the loop away from its calls:", away)
+    console.print("shifts that cut a number that fits already:", narrowing_shifts)
 }
 
 func accesses_away_from_calls(): Integer {
@@ -62,6 +65,9 @@ func accesses_away_from_calls(): Integer {
             }
             if line.contains("return") {
                 block_ends = true
+            }
+            if line.contains(" shift_left ") {
+                narrowing_shifts = narrowing_shifts + 1
             }
         }
         index = index + 1

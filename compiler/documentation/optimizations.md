@@ -4735,7 +4735,8 @@ in a buffer's storage, never in an object's slots.
 A loop in which every memory access carries a region, and which makes no call, allocation or other write of memory,
 keeps each region it stores to in a register when all its accesses go through one register written before the loop
 at one offset: the attribute is loaded once before the loop, each read inside is the register, each store writes
-the register (narrowed to the attribute's width when the value might not fit it), and it is stored once at each
+the register (narrowed to the attribute's width when the value might not fit it; a counter every write of which is
+a number of 32 bits fits an `Integer`), and it is stored once at each
 way out of the loop. It applies when the object is known to be there before the loop runs (the register is the
 slot of a singleton made at start, the loop's first block reads through it, or nothing in the loop tests it) and
 every way out leads only from the loop or only stops the program. In a program with threads it applies only to the
