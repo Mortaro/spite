@@ -1163,11 +1163,12 @@ var console = Console()
 
 func GetterRule() {
     var body = Body()
-    console.print(body.length(), body.mirrored.x)
+    var length = body.length()
+    console.print(length, body.mirrored.x)
 }
 ```
 ```output
-5.0 -3.0
+5 -3
 ```
 ```diagnostic
 fixed: 'length()' gives a value that is already there, so it is the getter 'get_length': renamed it

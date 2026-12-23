@@ -1,6 +1,8 @@
 var state = EmitterState()
 var edge_moves = EdgeMoves(state)
 
+var _most_repeated_instructions = 8
+
 func BlockAnalysis(starting_state: EmitterState) {
     state = starting_state
     edge_moves = EdgeMoves(starting_state)
@@ -83,31 +85,19 @@ func rotates_into(head: Integer): Boolean {
     fallback state.loop_heads[head] == true and not edge_moves.moves_at_the_tail(head) and not state.allocation.answers.moves_at_the_head(head)
     var block = state.allocation.state.function.blocks[head]
     crash block
-    var count = block.instructions.count
-    fallback count >= 1 and count <= 4
+    fallback tests_freely(block)
     crash block.instructions.last
     if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return tests_and_leaves(head, block.instructions.last, block)
+        return leaves_without_moves(head, block.instructions.last)
     }
     return false
 }
 
-func tests_and_leaves(
-    head: Integer,
-    branch: LowIntermediaryRepresentation.Instructions.Branch,
-    block: LowIntermediaryRepresentation.LowBlock,
-): Boolean {
+func leaves_without_moves(head: Integer, branch: LowIntermediaryRepresentation.Instructions.Branch): Boolean {
     fallback branch.when_true != head and branch.when_false != head
     var true_moves = state.allocation.answers.moves_on_the_edge(head, branch.when_true)
     var false_moves = state.allocation.answers.moves_on_the_edge(head, branch.when_false)
-    fallback not true_moves and not false_moves
-    var index = 0
-    while index + 1 < block.instructions.count {
-        var instruction = block.instructions[index]
-        fallback repeats_freely(instruction)
-        index = index + 1
-    }
-    return true
+    return not true_moves and not false_moves
 }
 
 # ../../../documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
@@ -122,19 +112,20 @@ func follows_a_rotating_head(
     fallback state.loop_heads[previous] == true
     var head = function.blocks[previous]
     crash head
-    var count = head.instructions.count
-    fallback count >= 1 and count <= 4
+    fallback tests_freely(head)
     crash head.instructions.last
     if head.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var enters = head.instructions.last.when_true == block_index or head.instructions.last.when_false == block_index
-        return enters and tests_freely(head)
+        return head.instructions.last.when_true == block_index or head.instructions.last.when_false == block_index
     }
     return false
 }
 
+# ../../../documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
 func tests_freely(head: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var count = head.instructions.count
+    fallback count >= 1 and count <= _most_repeated_instructions
     var index = 0
-    while index + 1 < head.instructions.count {
+    while index + 1 < count {
         var instruction = head.instructions[index]
         fallback repeats_freely(instruction)
         index = index + 1
@@ -147,5 +138,17 @@ func repeats_freely(instruction: Compiler.Instruction): Boolean {
     var decimal_compares = instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare
     var loads = instruction.class == LowIntermediaryRepresentation.Instructions.Load
     var copies = instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    return compares or decimal_compares or loads or copies
+    var sets = instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    return compares or decimal_compares or loads or copies or sets or computes_freely(instruction)
+}
+
+# ../../../documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
+func computes_freely(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        return instruction.wraps and instruction.operator != 'divide' and instruction.operator != 'remainder'
+    }
+    return false
 }

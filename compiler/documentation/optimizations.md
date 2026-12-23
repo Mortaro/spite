@@ -5371,7 +5371,8 @@ is entered from above. **What a program can observe:** the time, and an executab
 
 ## A loop tests its condition at the bottom
 
-A loop's head that only tests (up to three comparisons, loads and copies, then the branch) is written a second time
+A loop's head that only works out its test (up to seven comparisons, loads, copies, constants and sums that cannot
+halt, then the branch) is written a second time
 at the end of each block that jumps back to it, so a pass ends with the test and a jump straight to the body instead
 of a jump to the head and the test there: one taken jump per pass instead of two. The copy is made only where no
 value changes its register on the way into the head or out of it, and the head itself is still there for the first
@@ -5383,8 +5384,9 @@ pass.
         index = index + 1
     }
 
-ends each pass with `cmp index, count` and a `jl` back to the sum. **When it does not apply:** a head that computes
-(arithmetic, a call) or that moves a value between registers on its edges still jumps back to the test at the top.
+ends each pass with `cmp index, count` and a `jl` back to the sum. **When it does not apply:** a head with a call,
+a division or a sum that may halt, whose own cost is far above one jump, or a head that moves a value between registers
+on its edges still jumps back to the test at the top.
 The block written right after such a head and entered from it (the body the copied test jumps back to) starts on a
 16-byte boundary, as the head starts on a 32-byte one, so the jump that closes each pass lands at the start of a
 fetch block; the padding runs once, on the way in from the head.
