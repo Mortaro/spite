@@ -324,8 +324,9 @@ Their code is the code any build writes from the same sources, so they answer wh
 answers. A class that appears by a later save is a new file, so the reload is a full one and the fresh server holds
 it; a save that hands an existing class to a `type` lowers every function calling through it again (`GrownTypes`)
 and writes it, as above. `Class.instances` is a list the reading function builds inline, so it follows the same
-rule. A typed line or a save whose new code asks reflection of something the running program never described is
-answered `full` (`QuickReload.reflection_grew`), not by a crash of the server.
+rule. A typed line or a save whose new code asks reflection of something the running program never described brings
+the missing fills along ([hot_reload.md](hot_reload.md#a-line-may-describe-a-class-for-the-first-time)); it is
+answered `full` (`QuickReload.reflection_grew`) only where a fill the program already has would change.
 
 ### The kept build is the started executable
 

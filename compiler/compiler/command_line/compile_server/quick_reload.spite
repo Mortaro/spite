@@ -939,6 +939,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     defaults_made.each(rebuilt.append)
     var changed_calls = notes.changed_since(calls_before)
     fill_the_reflection_again(builder, changed_calls)
+    fill_what_is_new(builder, rebuilt)
     if reflection_grew {
         return nothing_built
     }
@@ -967,7 +968,33 @@ func fill_the_reflection_again(builder: HighIntermediaryRepresentation.Builder, 
         }
         index = index + 1
     }
-    reflection_grew = not context.unfilled.is_empty or not context.waiting.is_empty
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
+func fill_what_is_new(
+    builder: HighIntermediaryRepresentation.Builder,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+) {
+    crash high.context
+    var context = high.context
+    while not reflection_grew and (not context.unfilled.is_empty or not context.waiting.is_empty) {
+        var needed = builder.build_the_needed()
+        needed.each(rebuilt.append)
+        var filled = builder.newly_filled()
+        if filled {
+            filled.each(add_a_new_fill)
+        }
+        reflection_grew = not filled
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
+func add_a_new_fill(fill: HighIntermediaryRepresentation.HighFunction) {
+    keep_a_fill_text(fill)
+    var key = fill.function.key()
+    rebuilt_keys.append(key)
+    high.built_functions.append(fill)
+    refilled.append(fill)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers

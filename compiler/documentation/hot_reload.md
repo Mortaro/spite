@@ -327,7 +327,18 @@ never asked for is made from the new fill when it first asks. The compile server
 forgets the constructions the rebuilt functions wrote (`CallDeclarations.Notes.forget_the_calls_of`), notes them again
 as it builds them, fills again every reflection object of a class of a changed file or whose constructions changed,
 and swaps in each fill whose built code changed; a new fill that asks reflection of anything the running program
-never described goes `full`.
+never described brings that object's fill along, as [below](#a-line-may-describe-a-class-for-the-first-time).
+
+## A line may describe a class for the first time
+
+A typed value is shown through `Console.Description`, which asks the value's class for its name and its attributes.
+In a program that never described anything, the first line that shows a value therefore asks for reflection objects
+the running program has no fill for. Such an object is made when it is first asked for, so it needs no change in the
+running program: the server builds the missing fills with the line (`QuickReload.fill_what_is_new`,
+`Builder.newly_filled`), and whatever they ask for in turn, until nothing is missing, and writes them into the
+reload. The answer goes `full` only where an object already made would have to be filled again: the new code asks a
+class for something no fill has told so far (`Building.Features`), or the program looks up declarations by value or
+makes objects through their class, whose functions list every described class.
 
 ## A reload moves objects to new attributes
 
