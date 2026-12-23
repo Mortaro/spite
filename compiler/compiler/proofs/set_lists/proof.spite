@@ -181,14 +181,21 @@ func walk_a_statement(statement: Compiler.Statement) {
 
 func hold_in_a_name(name: String, value: Compiler.Value?) {
     var place = optional_place_of(value)
-    join("{walked_key}|{name}", place)
+    join_the_given("{walked_key}|{name}", place, value)
+}
+
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func join_the_given(destination: String, place: String, value: Compiler.Value?) {
+    join(destination, place)
+    fallback value and value.value_type.is_told_apart_when_read()
+    taint(destination)
 }
 
 func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     walk(written.object)
     var place = optional_place_of(written.value)
     var attribute = written.attribute
-    join("{attribute.owner}.{attribute.name}", place)
+    join_the_given("{attribute.owner}.{attribute.name}", place, written.value)
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -205,7 +212,7 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
 
 func walk_a_return(answered: HighIntermediaryRepresentation.Statements.Return) {
     var place = optional_place_of(answered.value)
-    join("{walked_key} answers", place)
+    join_the_given("{walked_key} answers", place, answered.value)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -482,7 +489,7 @@ func place_of_the_fillers_call(call: HighIntermediaryRepresentation.Values.Shape
         crash model
         var function = model.function_named(call.member.name)
         crash function
-        hand_the_places_to(function, arguments)
+        hand_the_places_to(function, arguments, call.arguments)
         var key = function.key()
         var answered = "{key} answers"
         if answers.is_empty {
@@ -496,14 +503,15 @@ func place_of_the_fillers_call(call: HighIntermediaryRepresentation.Values.Shape
     return answers
 }
 
-func hand_the_places_to(function: Model.FunctionModel, arguments: List<String>) {
+func hand_the_places_to(function: Model.FunctionModel, arguments: List<String>, values: List<Compiler.Value>) {
     var key = function.key()
     var index = 0
     while index < arguments.count {
         var place = arguments[index]
         if index < function.parameters.count {
             var parameter = function.parameters[index]
-            join("{key}|{parameter.name}", place)
+            var value = values[index]
+            join_the_given("{key}|{parameter.name}", place, value)
         } else {
             taint(place)
         }
@@ -586,7 +594,7 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
         if index < function.parameters.count {
             var parameter = function.parameters[index]
             var given = "{key}|{parameter.name}"
-            join(given, place)
+            join_the_given(given, place, argument)
             if not is_built {
                 taint(given)
             }
@@ -621,7 +629,7 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
         return ""
     }
     if name == "append" {
-        join_each(arguments, list)
+        join_each(arguments, list, call.arguments)
         return ""
     }
     if item_reading_names.contains(name) {
@@ -637,7 +645,7 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
     }
     note_a_write(list)
     if item_writing_names.contains(name) {
-        join_each(arguments, list)
+        join_each(arguments, list, call.arguments)
         return ""
     }
     if item_taking_names.contains(name) {
@@ -840,7 +848,7 @@ func place_of_a_dictionary_call(call: HighIntermediaryRepresentation.Values.Call
         var stored = arguments.last
         crash stored.class == String
         var held = element_of(dictionary)
-        join(held, stored)
+        join_the_given(held, stored, call.arguments.last)
         return ""
     }
     if keyed_names.contains(name) {
@@ -855,13 +863,15 @@ func places_of(values: List<Compiler.Value>): List<String> {
     return values.map(place_of)
 }
 
-func join_each(arguments: List<String>, list: String) {
+func join_each(arguments: List<String>, list: String, values: List<Compiler.Value>) {
     var index = 0
     while index < arguments.count {
         var place = arguments[index]
-        if not place.is_empty {
+        var value = values[index]
+        crash value
+        if not place.is_empty or value.value_type.is_told_apart_when_read() {
             var held = element_of(list)
-            join(held, place)
+            join_the_given(held, place, value)
         }
         index = index + 1
     }
