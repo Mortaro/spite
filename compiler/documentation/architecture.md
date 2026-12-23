@@ -479,7 +479,9 @@ passes from settling the singletons to the last live values, the registers writt
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
 constants, releasing in place, vector loops,
-and the last shaping of blocks, live values and copy coalescing. Last come two passes over the whole program: the one
+and the last shaping of blocks, live values, copy coalescing and
+[the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values
+once more after them. Last come two passes over the whole program: the one
 that leaves out the functions nothing reaches any more, and the folding of identical functions. A build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`), and a held development build (`--development --hot-reload=false`, mortaro/spite#946), runs none of
 them (`LowPassList`, D3746, extending D3624): the lowered code goes straight

@@ -626,7 +626,8 @@ its read is the error everywhere.
   the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
   program, since the answer reads every built function.
 - Do not hand-optimise: the compiler folds `Build` fields and codegen tests, fuses chains, appends to text in
-  place, puts short-lived buffers in the frame, keeps only the branch a constant every call passes takes and shakes
+  place, puts short-lived buffers in the frame, computes two `Float`s side by side in an object at once where both get the same
+  calculation (never write lanes or intrinsics by hand), keeps only the branch a constant every call passes takes and shakes
   out what is unused, on its own. Every such optimisation,
   and what it could ever change that you see, is in [optimizations.md](https://github.com/mortaro/spite/blob/master/documentation/optimizations.md).
 - On a list or dictionary of a class or of text: `filter_<member>()`, `count_<member>()`, `any_`, `all_` (a `Boolean` member),

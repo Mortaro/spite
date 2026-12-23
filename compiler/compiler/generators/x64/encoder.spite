@@ -26,6 +26,8 @@ var _shift_left_rax_operands = 224
 var _shift_right_rax_operands = 232
 var _shift_right_keeping_the_sign_rax_operands = 248
 var _sse_mandatory_prefix = 102
+var _shuffle_whole_opcode = 112
+var _unpack_low_opcode = 20
 var _move_from_xmm_opcode = 126
 var _single_precision_prefix = 243
 var _double_precision_prefix = 242
@@ -463,6 +465,20 @@ func scalar_operation(operation_code: Integer, target: Integer, source: Integer,
         prefix = _double_precision_prefix
     }
     sse_operands(prefix, false, operation_code, target, source)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func packed_operation(operation_code: Integer, target: Integer, source: Integer) {
+    sse_operands(0, false, operation_code, target, source)
+}
+
+func repeat_the_low_float(target: Integer, source: Integer) {
+    sse_operands(_sse_mandatory_prefix, false, _shuffle_whole_opcode, target, source)
+    byte(0)
+}
+
+func join_the_low_floats(target: Integer, second: Integer) {
+    sse_operands(0, false, _unpack_low_opcode, target, second)
 }
 
 func compare_xmm(first: Integer, second: Integer, is_double: Boolean) {

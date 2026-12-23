@@ -7538,6 +7538,56 @@ loop must not write memory, so throwing its work away loses nothing.
 
 **What a program can observe:** only time.
 
+## Two neighbouring numbers are computed at once
+
+Outside a vector loop, two `Float`s that lie side by side in an object and get the same calculation are read, computed
+and written with one instruction each:
+
+```spite
+func move(speed: Spot, time: Float) {
+    across = across + speed.across * time
+    along = along + speed.along * time
+}
+```
+
+`across` and `along` are the first eight bytes of a `Spot`, so the ten instructions of the two lines are six: two reads
+of eight bytes, `time` put in both halves of a register, one `mulps`, one `addps`, one write of eight bytes. The pass
+(`low_optimization_passes/packed_pairs`) looks at the shape and at nothing else: no class or attribute name is in it.
+
+It starts at two 32-bit writes to one address, the first at a multiple of eight and the second four bytes further, and
+follows both values back at the same time. They may be two reads side by side, two constants, one number used for both,
+or the same operation (`+`, `-`, `*`, `/`) on two such pairs. Anything else ends the search and the code stays as it was.
+Left stays left and right stays right, so of two NaNs the same one is kept.
+
+A pair is written only where all of this holds:
+
+- **Nobody can tell the order.** Between the first write and the second nothing reads that number, may stop the program or
+  calls anything. No write that may be the same place stands between a read and the place it moves to. A write or read of
+  eight bytes counts as touching every attribute of its class.
+- **No read leaves the object.** Both numbers are read in the program as written, so the eight bytes are the object's.
+- **No other thread sees it.** A class started work reaches outside a band is left alone.
+- **It pays.** At least two instructions go, after the ones that bring the numbers together. A number that something else
+  still reads is computed for it as before and not counted.
+
+A pair read right after its halves were written one by one waits about nine cycles, since the processor can't hand two
+small writes to one larger read (16 cycles against 7, measured on a Ryzen 9 5950X; the other way round, a pair written
+and one half read, costs nothing extra). So a pair is not read where the same straight run wrote a half alone, and a
+second round over the program joins the remaining single writes of every two attributes that are read as a pair
+somewhere. That round adds no instruction.
+
+A pair needs SSE2 only, which every x64 processor has, so there is no test for the processor and both systems share it.
+The low representation shows a pair as `r9 = r7 add r8, decimal, two at once` and a brought-together one as
+`r7 = r3 beside r4`. `--optimization-report` lists the functions with pairs and the instructions saved.
+
+Measured alone, for the two neighbouring numbers and the third one together: moving a point by a speed 4.5 cycles to 3.2
+to 4.1, a point through a turned and placed box 9.8 to 11.6 down to 7.4 to 7.6. A calculation whose every step waits for
+the one before, such as a row of a contact solver, gains nothing: it is as slow as its longest chain.
+
+**What a program can observe:** nothing but time (`tests/neighbouring_numbers_are_computed_in_pairs`).
+
+**Not built:** four numbers at once, `Double`s, a total of the products (`dot_product` adds in a fixed order), and pairs
+whose result is not written to neighbours.
+
 ## A decimal sum is split into lanes only where every partial sum is exact
 
 Adding decimals in another order can change the answer, since each addition rounds. A decimal total is kept in lanes
