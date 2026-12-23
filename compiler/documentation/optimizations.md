@@ -7971,6 +7971,9 @@ A round limit stands behind that proof, since a compiler never hangs: past 200 r
 rounds spreading one function until it settles, far beyond what the ladder lets a real program take, every fact
 that still changes is forgotten (unknown proves nothing), and the next rounds end.
 
+The facts are found when a loop first asks for one, or just before the first loop is changed, so a program none of whose
+loops asks never pays for them, and every answer is about the program as it was before the first change.
+
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
 decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
 order: the loop still runs in lanes if it has no such total, and runs as written if it has.

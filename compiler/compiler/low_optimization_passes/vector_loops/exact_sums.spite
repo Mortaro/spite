@@ -60,6 +60,12 @@ func ExactSums(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     unknown_fact.forget()
 }
 
+# ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
+func learn_the_facts() {
+    fallback not is_settled
+    study()
+}
+
 func study() {
     var index = 0
     while index < program.lowered_functions.count {
@@ -406,20 +412,15 @@ func settle_fact(lists: List<List<Exact?>>, function_index: Integer, register: I
 }
 
 func float_of(function_index: Integer, register: Integer): Exact {
-    if not is_settled {
-        return unknown_fact
-    }
     return fact_in(floats, function_index, register)
 }
 
 func double_of(function_index: Integer, register: Integer): Exact {
-    if not is_settled {
-        return unknown_fact
-    }
     return fact_in(doubles, function_index, register)
 }
 
 func decimal_of(function_index: Integer, register: Integer, size: Integer): Exact {
+    learn_the_facts()
     if size == 8 {
         return double_of(function_index, register)
     }
@@ -427,7 +428,7 @@ func decimal_of(function_index: Integer, register: Integer, size: Integer): Exac
 }
 
 func is_an_integer(function_index: Integer, register: Integer): Boolean {
-    fallback is_settled
+    learn_the_facts()
     var fact = fact_in(wholes, function_index, register)
     return fact.is_known and not fact.is_empty and fits_an_integer(fact.low, fact.high)
 }
@@ -450,9 +451,7 @@ func joined_or_taken(known: Exact, adding: Exact): Exact {
 }
 
 func definition_fact(function_index: Integer, instruction: Compiler.Instruction, size: Integer): Exact {
-    if not is_settled {
-        return unknown_fact
-    }
+    learn_the_facts()
     current = function_index
     return defined_decimal(instruction, size)
 }
