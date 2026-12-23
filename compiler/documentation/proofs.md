@@ -3341,6 +3341,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   passes on the object itself and makes no copy, so a short loop called often costs what the loop as written costs. An attribute a pass may leave
   unwritten keeps the loop in order: the band with the last position would copy back what its own passes wrote, and
   the pass that wrote last may have run in another band.
+  What the right side of an `and` or an `or` writes counts as unwritten: a pass may never come to it.
   The own object is not handed on (passed, kept, compared or answered), the attributes it writes are read only
   through it, and neither its class nor what those attributes hold has a `drop` that does work, so the copies are
   told apart from the object by nothing the program does. A number attribute nothing writes is handed to the
@@ -3357,7 +3358,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
 - **Checked by**: tests/band_own_object_copied, tests/band_own_object_read_first_runs_in_order,
   tests/band_own_object_keeps_a_number_nothing_writes, tests/band_own_object_reads_its_named_numbers
-  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development.
+  and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
+  tests/a_loop_in_bands_keeps_what_is_written_behind_an_and.
 
 ### A shape is a call to each class that fills it
 
