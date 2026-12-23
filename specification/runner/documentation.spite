@@ -1,5 +1,6 @@
 var programs = List<DocumentationProgram>()
 var missing_folder = ""
+var unreadable = List<String>()
 var programs_folder = ".spite/docs"
 var expected_folder = ".spite/docs_expected"
 
@@ -41,7 +42,10 @@ func read_folder(root: String, inside: String) {
     }
     var folder = folder_at(where)
     var entries = folder.entries()
-    crash entries.class == List<Entry>
+    if entries.class != List<Entry> {
+        unreadable.append(where)
+        return
+    }
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -64,7 +68,10 @@ func read_child_file(root: String, inside: String, child: String) {
     var page = joined_name(inside, child)
     var file = file_at("{root}/{page}")
     var text = file.read_as_string()
-    crash text.class == String
+    if text.class != String {
+        unreadable.append(page)
+        return
+    }
     read_page(page, text)
 }
 

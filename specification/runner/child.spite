@@ -114,7 +114,7 @@ func start(command: String): Boolean {
     fallback made != 0
     var made_process = information.read_long_little_endian_at(0)
     var made_thread = information.read_long_little_endian_at(8)
-    crash made_process.class == Long and made_thread.class == Long
+    fallback made_process.class == Long and made_thread.class == Long
     process = made_process
     assign_process_to_job_object(job, process)
     resume_thread(made_thread)
@@ -144,13 +144,11 @@ func seconds_running(): Long {
     return (now - started) / 1000
 }
 
-func exit_code(): Integer {
+func exit_code(): Integer? {
     var answer = zeroed(4)
     var read = exit_code_of_process(process, answer)
-    crash read != 0
-    var code = answer.read_integer_little_endian_at(0)
-    crash code.class == Integer
-    return code
+    fallback read != 0
+    return answer.read_integer_little_endian_at(0)
 }
 
 func stop() {
