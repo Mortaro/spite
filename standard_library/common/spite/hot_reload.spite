@@ -41,6 +41,8 @@ var _server_pause_milliseconds = 100
 var _most_server_pauses = 6000
 var _room_size: Long = 1006632960
 var _room_step = 65536
+var _room_places = 64
+var _between_places = 1048576
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: String, watched_folders: List<String>) {
@@ -136,7 +138,7 @@ func reload_now(): String {
         return refused(lost_the_manifest)
     }
     if not reserve_the_room() {
-        return refused("no room near the program could be reserved for the new code (at {next_address})")
+        return refused("no room near the program could be reserved for the new code")
     }
     var address = next_address
     var executable = program.executable_path()
@@ -512,12 +514,18 @@ func reserve_the_room(): Boolean {
         return true
     }
     var wanted = _room_start()
-    var size: Long = _room_size
-    var reserved = _reserved_at(wanted, size)
-    fallback reserved == wanted
-    next_address = wanted
-    room_end = wanted + size
-    return true
+    var place = 0
+    while place < _room_places {
+        var reserved = _reserved_at(wanted, _room_size)
+        if reserved == wanted {
+            next_address = wanted
+            room_end = wanted + _room_size
+            return true
+        }
+        wanted = wanted + _between_places
+        place = place + 1
+    }
+    return false
 }
 
 func _room_start(): Long
