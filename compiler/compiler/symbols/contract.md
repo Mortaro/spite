@@ -12,6 +12,7 @@ The classes of the program, read a class at a time as names ask for them.
 - `desugaring.spite`: hands a class just read to its desugar, with the tags whose class declares `set_children` (their children are made where a brace places them, mortaro/spite#707), after marking the attributes that hold a singleton.
 - `file_questions.spite`: what the file rules and the fixes may ask other classes and the file's place, each question recorded with its answer for the checked and fixed entries ([../cache/contract.md](../cache/contract.md#the-checked-entry)).
 - `indexed_classes.spite`: whether a class may declare the `get_at` or `set_at` its `[ ]` calls, which decides if a walked index is rewritten (mortaro/spite#1156).
+- `found_files.spite`: which files a written name means in a folder, each answer kept until the folder map changes ([architecture.md](../../documentation/architecture.md#a-name-is-looked-up-once-in-each-folder)).
 - `source_texts.spite`: the bytes of each file, read from the disk once and kept until the class of the file is read ([architecture.md](../../documentation/architecture.md#each-file-is-read-once)).
 - `singleton_files.spite`: whether a file opens with `singleton`, from its first word outside a comment.
 - `singleton_attributes.spite`: marks each attribute whose class is a singleton (its declared type, else the class its default makes), which the file order groups first (mortaro/spite#765).

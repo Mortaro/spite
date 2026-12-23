@@ -7,6 +7,7 @@ var program = Program()
 var wraps_functions = false
 var load_reader = Mapping.LoadReader()
 var map = Mapping.FolderMap()
+var found_files = FoundFiles(map)
 var files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var merged_files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var merged_declarations = List<Compiler.Declaration>()
@@ -67,6 +68,7 @@ var conversions = WaitingConversions()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
+    found_files = FoundFiles(starting_map)
 }
 
 func entry_class(folder: String): Mapping.ClassFile {
@@ -1012,7 +1014,7 @@ func folder_reached(written: String, from_namespace: String): Mapping.MappedFold
             return folder
         }
         keep_going = not searched.is_empty
-        searched = enclosing(searched)
+        searched = names.enclosing(searched)
     }
     return null
 }
@@ -1461,7 +1463,7 @@ func entry_class_reached(written: String, from_namespace: String): Mapping.Class
         if here {
             return here
         }
-        searched = enclosing(searched)
+        searched = names.enclosing(searched)
     }
     var roots = map.root_namespaces()
     var index = 0
@@ -1485,7 +1487,7 @@ func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
 
 # ../../../documentation/classes_and_files.md#a-folder-is-a-class
 func outer_class_of(key: String): String {
-    return enclosing(key)
+    return names.enclosing(key)
 }
 
 func namespace_folder(written: String): Mapping.MappedFolder? {
@@ -1743,63 +1745,9 @@ func find(written: String, from_namespace: String): Mapping.ClassFile? {
     return class_files_of(written, from_namespace).last
 }
 
-# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
+# ../../documentation/architecture.md#a-name-is-looked-up-once-in-each-folder
 func class_files_of(written: String, from_namespace: String): List<Mapping.ClassFile> {
-    var found = files_named(written, from_namespace)
-    if not found.is_empty or not names.has_two_capitals_in_a_row(written) {
-        return found
-    }
-    var spelled = names.with_capitals_as_words(written)
-    return files_named(spelled, from_namespace)
-}
-
-# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
-func files_named(written: String, from_namespace: String): List<Mapping.ClassFile> {
-    var searched = from_namespace
-    var keep_going = not searched.is_empty
-    while keep_going {
-        var here = find_here(searched, written)
-        if here.count > 0 {
-            return here
-        }
-        searched = enclosing(searched)
-        keep_going = not searched.is_empty
-    }
-    var from_the_library = map.reached_from_the_library(written, from_namespace)
-    if from_the_library.count > 0 {
-        return from_the_library
-    }
-    var in_spite = map.library_class_files_of(written)
-    if in_spite.count > 0 {
-        return in_spite
-    }
-    var roots = map.root_namespaces()
-    var index = 0
-    while index < roots.count {
-        var found = find_here(roots[index], written)
-        if found.count > 0 and map.may_reach_into(roots[index], from_namespace) {
-            return found
-        }
-        index = index + 1
-    }
-    return map.reached_last(written)
-}
-
-func find_here(namespace: String, written: String): List<Mapping.ClassFile> {
-    var qualified = names.joined(namespace, written)
-    return map.class_files_of(qualified)
-}
-
-func enclosing(namespace: String): String {
-    var segments = namespace.split(".")
-    fallback segments.count >= 2
-    var shorter = List<String>()
-    var index = 0
-    while index < segments.count - 1 {
-        shorter.append(segments[index])
-        index = index + 1
-    }
-    return shorter.join(".")
+    return found_files.files_of(written, from_namespace)
 }
 
 func file_count(): Integer {

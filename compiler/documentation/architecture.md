@@ -629,6 +629,17 @@ for each file. The bytes are let go when the file's class is read, and those of 
 Whether a class is a singleton is settled by the first word of its file that isn't in a comment (`symbols/singleton_files.spite`). Nothing after that word is
 looked at, so the answer costs the same for a long file. Only a file that does open with it is parsed to answer the question.
 
+## A name is looked up once in each folder
+
+A class is named after its file and its folders, so a name written in a folder means the same class wherever it's written there. `SymbolTable.class_files_of` keeps each answer under
+that folder and that name (`symbols/found_files.spite`), the empty ones too, and an answer that is kept is found without making a text.
+
+The first time, the name is looked for in the folder, then in each folder around it, then in the library, then in the other roots.
+
+A file that's added, removed or moved to another name can change any of these answers. `Mapping.FolderMap` counts its changes (`note_a_change`), and
+`FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
+A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
+
 ## A conversion waits for the class it takes
 
 `String` has a conversion from each class of the library that shows as text, so reading every mention in `string.spite`
