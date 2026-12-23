@@ -174,6 +174,11 @@ program must be refused both ways with the same words. A test that is itself abo
 Without `--tests` it takes the programs listed in `runner/same_in_both_builds.txt`, chosen where the two could differ most:
 reflection, singletons and the order they are made in, crash reports.
 
+### A program prints its lines in order
+
+What a program prints is compared line by line, in the order it printed them: line 3 of `expected_output.txt` is the
+third line. Only the errors of a compile may come in any order.
+
 ### What a test may answer differently
 
 `--both` compares every line, with three exceptions:
