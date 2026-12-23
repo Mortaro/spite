@@ -2295,8 +2295,8 @@ Glow GenericCopiesAreClasses.Glow 0
 ```
 
 Describing a class makes no object of it: a class object's `.attributes` are its declarations, which need no object,
-and its `.functions` are read from the class as the compiler built it. The program's entry class is described the
-same way, but its `.functions` is empty, since making one would run the program again.
+and its `.functions` are read from the class as the compiler built it. The class a program starts
+with is described the same way: it lists its own functions and finds them by name.
 
 ## The names reflection gives every object
 

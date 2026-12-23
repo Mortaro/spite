@@ -1565,8 +1565,8 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
-- **Checked by**: tests/entry_function_waits, tests/function_waits_asked_again, tests/reflection_objects;
-  conformance/function_waits_paradox.
+- **Checked by**: tests/entry_function_waits, tests/the_first_class_lists_its_functions,
+  tests/function_waits_asked_again, tests/reflection_objects; conformance/function_waits_paradox.
 
 ### How many arguments a function takes
 
