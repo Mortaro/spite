@@ -4212,6 +4212,13 @@ hands it on to a function that does keeps the object, and so does a call through
 nobody follows. A function of the system is no keeper: it stores nothing where Spite code finds it
 (tests/frame_starts_past_an_object_a_call_makes).
 
+A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
+writes (`FrameStarts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
+nowhere (`answers_its_own`), nobody it is handed to keeps it, and it is no singleton. Without this a `Tls.Connection` that sends fills
+its own `Buffer` attributes, which counted against the size of the bytes a server had just read, and `Tls.Server`
+started from a frame loop held the frame (tests/library_calls_that_wait_let_the_frame_go_on, one piece of work for
+each class of the library that waits).
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the

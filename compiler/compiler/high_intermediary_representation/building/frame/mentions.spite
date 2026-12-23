@@ -4,6 +4,7 @@ var no_exclusions = List<String>()
 var facts = Facts(program, no_built, no_exclusions)
 var calls = List<HighIntermediaryRepresentation.Values.Call>()
 var read_attributes = List<String>()
+var read_on = List<String>()
 var locals = List<String>()
 var callees = List<String>()
 var called_on = List<String>()
@@ -11,15 +12,18 @@ var written = List<String>()
 var written_on = List<String>()
 var made_names = List<String>()
 var kept_names = List<String>()
+var own_names = List<String>()
+var answered_names = List<String>()
+var answered_by = List<String>()
 var returned_names = List<String>()
 var handed_names = List<String>()
 var handed_keys = List<String>()
 var handed_as = List<String>()
-var is_settled = false
 var waits = false
+var this_object = "this object"
+var new_object = "a new object"
 
-var _this_object = "this object"
-var _new_object = "a new object"
+var _returned_object = "the returned object"
 
 func Mentions(starting_program: Model.ProgramModel, starting_facts: Facts) {
     program = starting_program
@@ -51,22 +55,59 @@ func gather_a_naming(name: String, value: Compiler.Value?, is_new: Boolean) {
     gather(value)
     note_a_kept(value)
     fallback value
-    if value.class != HighIntermediaryRepresentation.Values.MakeObject {
-        kept_names.append(name)
-        return
-    }
+    note_a_making(name, value, is_new)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func note_a_making(name: String, value: Compiler.Value, is_new: Boolean) {
+    var made = without_its_conversions(value)
     if is_new {
         made_names.append(name)
     }
-    fallback value.constructor
-    var key = value.constructor.key()
-    note_a_handed(name, key, _this_object)
+    if made.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if is_a_singleton(made.value_type) {
+            kept_names.append(name)
+        }
+        if made.constructor {
+            var constructor_key = made.constructor.key()
+            note_a_handed(name, constructor_key, this_object)
+        }
+    } else if made.class == HighIntermediaryRepresentation.Values.Call {
+        var key = made.function.key()
+        answered_names.append(name)
+        answered_by.append(key)
+    } else if made.class != HighIntermediaryRepresentation.Values.NullConstant {
+        kept_names.append(name)
+    }
 }
 
+func is_a_singleton(of_type: Model.Type): Boolean {
+    var model = program.class_named(of_type.name)
+    fallback model
+    return model.is_singleton
+}
+
+func without_its_conversions(value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        var is_narrowed = value.kind == 'present' or value.kind == 'proven' or value.kind == 'out_of_union'
+        var is_widened = value.kind == 'nullable' or value.kind == 'into_union'
+        fallback is_narrowed or is_widened
+        return without_its_conversions(value.converted)
+    }
+    return value
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
-    var name = name_of(returned.value)
-    returned_names.append(name)
     gather(returned.value)
+    fallback returned.value
+    var name = name_of(returned.value)
+    if name.is_empty {
+        note_a_making(_returned_object, returned.value, true)
+        name = _returned_object
+    }
+    returned_names.append(name)
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
@@ -97,7 +138,7 @@ func note_a_handed(name: String, key: String, parameter: String) {
 func note_the_handed(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
     var receiver_name = name_of(call.receiver)
-    note_a_handed(receiver_name, key, _this_object)
+    note_a_handed(receiver_name, key, this_object)
     var parameters = call.function.parameters
     var index = 0
     while index < call.arguments.count {
@@ -120,23 +161,12 @@ func note_a_kept_item(value: Compiler.Value) {
 func place_of(object: Compiler.Value?): String {
     fallback object
     if object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return _this_object
+        return this_object
     }
     if object.class == HighIntermediaryRepresentation.Values.LocalRead {
         return object.name
     }
     return ""
-}
-
-# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func is_made_here(place: String, this_is_made: Boolean): Boolean {
-    if place == _this_object {
-        return this_is_made
-    }
-    if place == _new_object {
-        return true
-    }
-    return made_names.contains(place) and not kept_names.contains(place)
 }
 
 func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -301,7 +331,9 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     var read_attribute = read.attribute
+    var place = name_of(read.object)
     read_attributes.append("{read_attribute.owner}.{read_attribute.name}")
+    read_on.append(place)
     gather(read.object)
 }
 
@@ -345,6 +377,6 @@ func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     fallback made.constructor
     var key = made.constructor.key()
     callees.append(key)
-    called_on.append(_new_object)
+    called_on.append(new_object)
     note_a_wait(key)
 }
