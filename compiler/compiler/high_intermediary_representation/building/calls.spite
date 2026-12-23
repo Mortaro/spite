@@ -76,6 +76,7 @@ func enum_value_by_name(
 ): Compiler.Value? {
     var fitting = Fitting(context, values)
     fallback callee.name == "find_by_name" and call.arguments.count == 1
+    var argument = call.arguments[0]
     var listed = callee.target
     var lists_the_values = false
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -87,7 +88,6 @@ func enum_value_by_name(
     var declared = context.resolver.types.declared_type_in(path, context.current_class)
     fallback declared
     fallback declared.kind == 'enumeration'
-    var argument = call.arguments[0]
     var maybe = declared.nullable()
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and argument.kind == 'symbol_literal' {
         var named = fitting.fitted_value_of(argument, declared)
@@ -1171,9 +1171,8 @@ func plain_name_of(shown: String): String {
         return shown
     }
     var parts = shown.split(".")
-    var last = parts.last
-    crash last.class == String
-    return last
+    crash parts.last.class == String
+    return parts.last
 }
 
 func enum_value_found(
@@ -1183,6 +1182,7 @@ func enum_value_found(
 ): Compiler.Value? {
     var literals = Literals(context, values)
     fallback callee.name == "find_by_name" and written.count == 1
+    var asked = written[0]
     var listed = callee.target
     var lists_every_value = false
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -1193,7 +1193,6 @@ func enum_value_found(
     var element = owner.bound_types["$element_type"]
     fallback element
     fallback element.kind == 'enumeration' and not element.is_nullable
-    var asked = written[0]
     var symbol: String? = null
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         symbol = literals.symbol_literal_text(asked)

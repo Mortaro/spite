@@ -143,7 +143,8 @@ func pointer_into_a_union(pointer: Lowered): Lowered {
     if pointer.holds_a_class {
         return pointer
     }
-    var made = Lowered(pointer.value, lowering.constant(0))
+    var no_class = lowering.constant(0)
+    var made = Lowered(pointer.value, no_class)
     made.owned = pointer.owned
     made.holds_a_class = true
     state.class_words[made.value] = made.presence
@@ -153,7 +154,8 @@ func pointer_into_a_union(pointer: Lowered): Lowered {
 # ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
 func bits_of(number: Integer, number_type: Model.Type): Integer {
     var lowering = FunctionLowering(state)
-    if not lowering.is_a_decimal(number_type.present()) {
+    var present_number = number_type.present()
+    if not lowering.is_a_decimal(present_number) {
         return number
     }
     var zero = lowering.constant(0)
@@ -162,7 +164,7 @@ func bits_of(number: Integer, number_type: Model.Type): Integer {
     lowering.emit(taken)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(room, 0, zero, 'bits_64', "", false)
     lowering.emit(cleared)
-    var width = lowering.width_of(number_type.present())
+    var width = lowering.width_of(present_number)
     var stored = LowIntermediaryRepresentation.Instructions.Store(room, 0, number, width, "", false)
     lowering.emit(stored)
     var bits = lowering.new_register()
@@ -331,7 +333,8 @@ func boxed_for_a_place(value: Lowered, union_type: Model.Type): Lowered {
     lowering.emit(branched)
     lowering.switch_to(pointing)
     if not value.owned {
-        counting.retain_a_pointer(value.value, union_type.present())
+        var present_union = union_type.present()
+        counting.retain_a_pointer(value.value, present_union)
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(target, value.value)
     lowering.emit(copied)

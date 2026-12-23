@@ -413,12 +413,11 @@ func attribute_place_of(model: Model.ClassModel, name: String): Integer {
 }
 
 func takes_an_attribute(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
-    var written = parameter.declared_type
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var path = written.path.join(".")
+    if parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        var path = parameter.declared_type.path.join(".")
         var reached = context.resolver.state.symbols.find(path, context.current_class.file.namespace)
         var key = context.resolver.state.symbols.map.key_reached(reached, path)
-        return key == "Spite.AttributeDeclaration" and written.arguments.is_empty
+        return key == "Spite.AttributeDeclaration" and parameter.declared_type.arguments.is_empty
     }
     return false
 }

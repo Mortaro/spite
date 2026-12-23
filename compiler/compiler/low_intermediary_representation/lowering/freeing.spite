@@ -476,7 +476,8 @@ func clear_an_attribute(attribute: Model.AttributeModel, object: Integer) {
     var zero = lowering.constant(0)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(object, offset, zero, 'bits_64', "", false)
     lowering.emit(cleared)
-    two_words.store_the_class_word(object, attribute, lowering.single(zero), "")
+    var nothing_there = lowering.single(zero)
+    two_words.store_the_class_word(object, attribute, nothing_there, "")
     releasing_site = attribute_site(attribute, "its holder is cleared")
     release_known(held, attribute.attribute_type)
     releasing_site = no_site
@@ -1164,7 +1165,8 @@ func count_of_the_items(model: Model.ClassModel, object: Integer): Integer {
 
 func load_an_item(storage: Integer, position: Integer, element: Model.Type): Integer {
     var meanings = Meanings()
-    var size = lowering.constant(meanings.item_size_in(element, layout.program))
+    var item_size = meanings.item_size_in(element, layout.program)
+    var size = lowering.constant(item_size)
     var scaled = lowering.new_register()
     var multiplied = LowIntermediaryRepresentation.Instructions.Arithmetic(
         scaled,

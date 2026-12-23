@@ -51,11 +51,10 @@ func note_a_taker(declaration: Compiler.Declaration) {
     var index = 0
     while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
-        var written = parameter.declared_type
-        if written {
-            var key = key_of_a_type(written, tree.namespace)
+        if parameter.declared_type {
+            var key = key_of_a_type(parameter.declared_type, tree.namespace)
             if not key.is_empty {
-                taker.add(index, written, key)
+                taker.add(index, parameter.declared_type, key)
             }
         }
         index = index + 1
@@ -426,9 +425,8 @@ func binding_for(
     if not bound.is_empty {
         return bound
     }
-    var last = named.path.last
-    crash last.class == String
-    var usual = names.snake_case_of(last)
+    crash named.path.last.class == String
+    var usual = names.snake_case_of(named.path.last)
     if is_free(taker, written, usual, key) {
         return usual
     }

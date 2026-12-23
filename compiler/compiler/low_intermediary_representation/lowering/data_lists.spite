@@ -31,7 +31,8 @@ func label_of(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
     var room_bytes = count * item_size
     var buffer_attribute = attribute_of(list_key, "_buffer")
     var is_inside = layout.is_embedded(buffer_attribute)
-    var list_size = rounded(layout.made_size_of(list_key))
+    var made_size = layout.made_size_of(list_key)
+    var list_size = rounded(made_size)
     var buffer_at = list_size
     if is_inside {
         buffer_at = layout.offset_of(buffer_attribute)
@@ -63,7 +64,8 @@ func label_of(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
     note_the_head(label, 0, list_key)
     note_the_head(label, buffer_at, "Buffer")
     if not is_inside {
-        state.note_a_pointer(label, layout.offset_of(buffer_attribute), buffer_at)
+        var buffer_offset = layout.offset_of(buffer_attribute)
+        state.note_a_pointer(label, buffer_offset, buffer_at)
     }
     state.note_a_pointer(label, buffer_at + layout.storage_offset, room_at)
     state.keep_a_static(name, label)
@@ -121,13 +123,15 @@ func note_the_head(label: Integer, at: Integer, class_key: String) {
 func write_a_number(bytes: Buffer, class_key: String, name: String, number: Integer) {
     fallback state.layout.has_slot_named("{class_key}.{name}")
     var attribute = attribute_of(class_key, name)
-    bytes.write_integer_little_endian_at(state.layout.offset_of(attribute), number)
+    var offset = state.layout.offset_of(attribute)
+    bytes.write_integer_little_endian_at(offset, number)
 }
 
 func write_a_buffer_number(bytes: Buffer, buffer_at: Integer, name: String, number: Integer) {
     fallback state.layout.has_slot_named("Buffer.{name}")
     var attribute = attribute_of("Buffer", name)
-    bytes.write_integer_little_endian_at(buffer_at + state.layout.offset_of(attribute), number)
+    var offset = state.layout.offset_of(attribute)
+    bytes.write_integer_little_endian_at(buffer_at + offset, number)
 }
 
 func write_the_items(bytes: Buffer, room_at: Integer, item_size: Integer, items: List<Compiler.Value>) {

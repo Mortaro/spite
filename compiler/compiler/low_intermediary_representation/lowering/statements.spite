@@ -86,7 +86,8 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     }
     state.line = declare.line
     var two_words = TwoWordValues(state)
-    var value = two_words.in_its_form(lower_a_declared_value(declare), declare.declared_type)
+    var lowered_value = lower_a_declared_value(declare)
+    var value = two_words.in_its_form(lowered_value, declare.declared_type)
     var register = lowering.new_register()
     state.locals[declare.name] = register
     state.register_names[register] = declare.name
@@ -520,7 +521,8 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     crash register.class == Integer
     crash assign.value
     var assigned_type = assign.value.value_type
-    var value = two_words.in_its_form(counting.lower_a_kept_value(assign.value), assigned_type)
+    var lowered_value = counting.lower_a_kept_value(assign.value)
+    var value = two_words.in_its_form(lowered_value, assigned_type)
     var presence = state.local_presences[assign.name]
     counting.kept(value, assigned_type)
     var old = lowering.new_register()

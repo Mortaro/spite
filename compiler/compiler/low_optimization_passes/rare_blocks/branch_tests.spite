@@ -311,16 +311,19 @@ func only_answers(block_index: Integer): Boolean {
 }
 
 func is_work_of_its_own(instruction: Compiler.Instruction): Boolean {
-    switch instruction {
-        LowIntermediaryRepresentation.Instructions.Call: return not tidies_up(instruction.function)
-        LowIntermediaryRepresentation.Instructions.Store: return not instruction.region.is_empty
-        LowIntermediaryRepresentation.Instructions.CallAt: return true
-        LowIntermediaryRepresentation.Instructions.ImportCall: return true
-        LowIntermediaryRepresentation.Instructions.Allocate: return true
-        LowIntermediaryRepresentation.Instructions.CopyBytes: return true
-        LowIntermediaryRepresentation.Instructions.VectorLoop: return true
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return not tidies_up(instruction.function)
     }
-    return false
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        return not instruction.region.is_empty
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt or instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        return true
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.CopyBytes or instruction.class == LowIntermediaryRepresentation.Instructions.VectorLoop
 }
 
 func tidies_up(name: String): Boolean {

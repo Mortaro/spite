@@ -262,9 +262,8 @@ func studied_place(): String {
 
 func shown_name(function: Model.FunctionModel): String {
     var parts = function.owner.split(".")
-    var owner = parts.last
-    crash owner.class == String
-    return "{owner}.{function.name}"
+    crash parts.last.class == String
+    return "{parts.last}.{function.name}"
 }
 
 func is_the_programs_own(function: Model.FunctionModel): Boolean {
@@ -633,11 +632,10 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
         if is_the_walked_slot(current, value) {
             element_written = true
         }
-        var slot_value = value.arguments.last
-        if slot_value and not is_plain(slot_value.value_type) {
+        if value.arguments.last and not is_plain(value.arguments.last.value_type) {
             fills_a_slot = true
         }
-        fallback reads(current, slot_value)
+        fallback reads(current, value.arguments.last)
         return
     }
     fallback reads(current, value)
@@ -1369,10 +1367,9 @@ func add_the_reached(reached: List<String>) {
     while index < keys.count {
         var context = keys[index]
         var parts = context.split("|")
-        var key = parts.first
-        crash key.class == String
-        if not reached.contains(key) {
-            reached.append(key)
+        crash parts.first.class == String
+        if not reached.contains(parts.first) {
+            reached.append(parts.first)
         }
         index = index + 1
     }

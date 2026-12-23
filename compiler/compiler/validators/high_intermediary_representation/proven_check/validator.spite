@@ -335,12 +335,11 @@ func default_value(result: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.
     if result.is_nullable {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
     }
-    var last = result.path.last
-    crash last.class == String
-    if whole_number_names.contains(last) {
+    crash result.path.last.class == String
+    if whole_number_names.contains(result.path.last) {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
     }
-    if last == "Boolean" {
+    if result.path.last == "Boolean" {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
     }
     return null
@@ -419,6 +418,7 @@ func line_of_the_next_one(walk: AbstractSyntaxTree.Walk, copy_line: Integer, nam
     while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
+        crash statement
         var is_one = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name
         var is_a_later_one = is_one and statement.line > copy_line
         if is_a_later_one and (next == 0 or statement.line < next) {

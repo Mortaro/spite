@@ -70,15 +70,14 @@ func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
     type_a_getter(model, declaration)
     var parameter = declaration.parameters.first
     fallback parameter and declaration.parameters.count == 1
-    var written = parameter.declared_type
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
+    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and parameter.declared_type.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
     fallback function.parameters.first
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
     var shown = printer.type_text(function.parameters.first.parameter_type)
-    written.path = [shown]
-    written.names_an_attributes_type = false
+    parameter.declared_type.path = [shown]
+    parameter.declared_type.names_an_attributes_type = false
 }
 
 # ../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
@@ -299,9 +298,8 @@ func with_paths_shortened(
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
     var segments = model.key.split(".")
-    var class_name = segments.last
-    crash class_name.class == String
-    var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(symbols, written, class_name)
+    crash segments.last.class == String
+    var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(symbols, written, segments.last)
     return own_namespace.shortened(tokens, text)
 }
 
@@ -358,9 +356,8 @@ func path_of(key: String): String {
         index = index + 1
     }
     if symbols.is_a_folder_class(key) {
-        var own = written.last
-        crash own.class == String
-        written.append(own)
+        crash written.last.class == String
+        written.append(written.last)
     }
     var joined = written.join("/")
     return "{folder}/{joined}.spite"

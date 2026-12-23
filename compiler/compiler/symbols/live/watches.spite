@@ -108,11 +108,12 @@ func type_a_given_value(reader: AbstractSyntaxTree.Shapes.SourceFile, statements
     fallback statements.last and statements.last.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
     fallback statements.last.target and statements.last.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback statements.last.target.target and statements.last.target.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var member_name = statements.last.target.name
     var site_type = attribute_type(reader, statements.last.target.target.name)
     var tag = bare(site_type)
     var tagged = class_tree_of(tag, reader)
     fallback tagged
-    var written = type_a_write_takes(tagged, statements.last.target.name)
+    var written = type_a_write_takes(tagged, member_name)
     fallback not written.is_empty
     var qualified = whole.qualified_type_of(written, tagged)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
@@ -926,9 +927,8 @@ func type_of(value: Compiler.Expression?, reader: AbstractSyntaxTree.Shapes.Sour
     var pair = item_of(outer, "Dictionary<")
     fallback not pair.is_empty
     var parts = pair.split(", ")
-    var last = parts.last
-    crash last.class == String
-    found_type = maybe(last)
+    crash parts.last.class == String
+    found_type = maybe(parts.last)
 }
 
 # ../../../../documentation/markup.md#an-object-held-as-a-type

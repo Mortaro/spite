@@ -1382,10 +1382,9 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
     look(call.called)
     call.arguments.each(look_present)
     follow_the_handed(call.arguments, "")
-    var called = call.called
-    crash called
-    if called.class == HighIntermediaryRepresentation.Values.Function.Value {
-        look_a_known_value_call(called, call.arguments)
+    crash call.called
+    if call.called.class == HighIntermediaryRepresentation.Values.Function.Value {
+        look_a_known_value_call(call.called, call.arguments)
         return
     }
     var waited = waits_callees[current_key]
@@ -1398,19 +1397,19 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
         waits_learned = waits_learned + 1
     }
     fallback is_told
-    var reached = mentions(called)
+    var reached = mentions(call.called)
     mark(reached)
-    var through = parameter_called(called)
+    var through = parameter_called(call.called)
     var followed = FollowedFunctions(this)
     if follows_attributes and through.is_empty {
-        followed.follow_a_stored_function(called)
+        followed.follow_a_stored_function(call.called)
     }
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var passed = mentions(argument)
         if through.is_empty {
-            followed.mark_what_a_value_is_handed(called, index, passed)
+            followed.mark_what_a_value_is_handed(call.called, index, passed)
         } else {
             note_a_write_through_a_value(through, index, passed)
         }

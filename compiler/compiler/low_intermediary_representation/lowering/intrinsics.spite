@@ -1118,10 +1118,11 @@ func carries_its_room(buffer: Integer, place: Integer, moving: Integer) {
         return
     }
     var roomless = lowering.new_register()
+    var flag_offset = layout.roomless_flag_offset()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(
         roomless,
         buffer,
-        layout.roomless_flag_offset(),
+        flag_offset,
         'bits_8',
         false,
         "",
@@ -1525,7 +1526,8 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         var address_of_two = item_address(call, element)
         var conversions = Conversions(lowering.state)
         var both = conversions.into_a_union_of_two_words(kept, written.value_type)
-        two_words.write_an_item(address_of_two, both, writes_past_the_end(call))
+        var is_past_the_end = writes_past_the_end(call)
+        two_words.write_an_item(address_of_two, both, is_past_the_end)
         return lowering.single(-1)
     }
     var value = two_words.for_a_place(kept, written.value_type)

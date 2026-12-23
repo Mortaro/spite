@@ -187,10 +187,9 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var receiver = call.receiver
     var only_reads = call.function.owner.starts_with("List_of_") and reading_functions.contains(call.function.name)
-    if receiver and only_reads {
-        var held = held_name(receiver)
+    if call.receiver and only_reads {
+        var held = held_name(call.receiver)
         if not held.is_empty {
             count_in(kept, held)
         }
@@ -265,7 +264,6 @@ func is_only_read(name: String): Boolean {
         var index = 0
         while index < targets.count {
             var target = targets[index]
-            crash target.class == String
             fallback candidates.contains(target) and not refused.contains(target)
             allowed = allowed + 1
             index = index + 1

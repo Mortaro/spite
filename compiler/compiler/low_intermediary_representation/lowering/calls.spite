@@ -153,7 +153,8 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
             }
         } else if is_a_held_argument(value, values, called_keys) {
             var two_words = TwoWordValues(state)
-            var held = two_words.in_its_form(lower_a_held_argument(value), value.value_type)
+            var lowered_value = lower_a_held_argument(value)
+            var held = two_words.in_its_form(lowered_value, value.value_type)
             arguments.append(held.value)
             if held.presence >= 0 {
                 arguments.append(held.presence)
@@ -182,7 +183,8 @@ func taking_callee(called_keys: List<String>): String {
 func handed_over(value: Compiler.Value): Lowered {
     var counting = Counting(state)
     var two_words = TwoWordValues(state)
-    var handed = two_words.in_its_form(counting.lower_a_kept_value(value), value.value_type)
+    var lowered_value = counting.lower_a_kept_value(value)
+    var handed = two_words.in_its_form(lowered_value, value.value_type)
     if not handed.owned {
         counting.retain_counted(handed.value, value.value_type)
     }

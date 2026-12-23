@@ -64,13 +64,12 @@ func mark_a_local(
     block: HighIntermediaryRepresentation.Statements.Block,
     at: Integer,
 ) {
-    var made = declared.value
-    fallback made and made.class == HighIntermediaryRepresentation.Values.MakeObject and made.value_type.name == "Buffer"
+    fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.MakeObject and declared.value.value_type.name == "Buffer"
     var index = at + 1
     while index < block.statements.count {
         var statement = block.statements[index]
         if appends_to_the_local(statement, declared.name) {
-            made.keeps_its_room = true
+            declared.value.keeps_its_room = true
             return
         }
         index = index + 1
@@ -111,8 +110,7 @@ func mark_a_default(
     assign: HighIntermediaryRepresentation.Statements.Assign.Attribute,
     made_by: List<HighIntermediaryRepresentation.HighFunction>,
 ) {
-    var made = assign.value
-    fallback made and made.class == HighIntermediaryRepresentation.Values.MakeObject and made.value_type.name == "Buffer"
+    fallback assign.value and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject and assign.value.value_type.name == "Buffer"
     var name = assign.attribute.name
     var index = 0
     while index < made_by.count {
@@ -120,7 +118,7 @@ func mark_a_default(
         fallback appends_on_its_own_lines(constructor.body, name)
         index = index + 1
     }
-    made.keeps_its_room = true
+    assign.value.keeps_its_room = true
 }
 
 func appends_on_its_own_lines(body: HighIntermediaryRepresentation.Statements.Block, attribute_name: String): Boolean {
@@ -138,25 +136,21 @@ func appends_on_its_own_lines(body: HighIntermediaryRepresentation.Statements.Bl
 func is_an_append_to_a_local(statement: Compiler.Statement, name: String): Boolean {
     var call = appending_call(statement)
     fallback call
-    var receiver = call.receiver
-    fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.LocalRead
-    return receiver.name == name
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    return call.receiver.name == name
 }
 
 func is_an_append_to_an_attribute(statement: Compiler.Statement, name: String): Boolean {
     var call = appending_call(statement)
     fallback call
-    var receiver = call.receiver
-    fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var holder = receiver.object
-    fallback holder and holder.class == HighIntermediaryRepresentation.Values.ThisRead
-    return receiver.attribute.name == name
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback call.receiver.object and call.receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return call.receiver.attribute.name == name
 }
 
 func appending_call(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
-    var value = statement.value
-    fallback value and value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.owner == "Buffer" and value.function.name.starts_with("append")
-    return value
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.value.function.owner == "Buffer" and statement.value.function.name.starts_with("append")
+    return statement.value
 }
