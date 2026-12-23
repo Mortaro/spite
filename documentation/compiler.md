@@ -866,7 +866,7 @@ A repeated `fixed:` line is shortened the same way.
 The last line of a compile that failed is the count of errors left, `3 errors` (`1 error`); each was printed above
 it. When the compiler's fixes changed the files and it compiled them again, the errors printed before the fixes that
 the second compile no longer finds are named once, in one line of places, `void: combat/attack.spite:12, ...`, and
-are not counted. Places are always the path from where the compiler runs, never a bare file name that two files
+are not counted. A second compile that finds nothing more prints that line too, and no count. Places are always the path from where the compiler runs, never a bare file name that two files
 share.
 
 ### A check runs in one process

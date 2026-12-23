@@ -1292,8 +1292,10 @@ The first process of a compile empties that file; the compile a fix restarts rea
 place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
 `print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
 errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
-found (D5233, D5236). An error in a piece the compiler wrote for a tag is not printed while a fix waits for the
-line it stands for, since the piece repeats what the fix rewrites; it stays gathered, so it is told if it is still there.
+found (D5233, D5236). An error on a line a fix waits for is not printed: a line is
+read more than once (an attribute's default while its type is found and while it is made, a tag in the piece the
+compiler wrote for it), and the second reading repeats what the fix rewrites. It stays gathered, so it is told if it
+is still there.
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs
