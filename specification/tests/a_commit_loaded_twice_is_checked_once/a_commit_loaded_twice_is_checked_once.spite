@@ -18,12 +18,14 @@ func ACommitLoadedTwiceIsCheckedOnce() {
         "{root}/twice/twice.spite",
         "var console = Console()\n\nfunc Twice() \{\n    load \"../repo@{commit}/kit\"\n    load \"../repo@{commit}/tools\"\n    var widget = Widget()\n    var wrench = Wrench()\n    console.print(widget.size, wrench.size)\n}\n",
     )
-    compile("once", "first")
-    compile("twice", "first")
+    var first_with_one_load = compile("once", "first")
+    var first_with_two_loads = compile("twice", "first")
     var with_one_load = compile("once", "second")
     var with_two_loads = compile("twice", "second")
+    var is_fetched = first_with_one_load > 0 and first_with_two_loads > 0
     var is_asked = with_one_load > 0
     var is_the_same = with_one_load == with_two_loads
+    console.print("the first compiles run git:", is_fetched)
     console.print("one load runs git:", is_asked)
     console.print("a second load of the commit runs it no more often:", is_the_same)
     if not is_the_same {

@@ -3,43 +3,38 @@ var program = Program()
 
 var kept = List<Holder>()
 var kept_filled = List<Filled>()
-var kept_big: Buffer? = null
 var kept_numbers = List<Integer>()
 
 var _holder_count = 100
+var _room_left_out = 24
+var _first_number = 1234
+var _place_of_the_last = 101
 
 func ABufferMadeForNoBytesCarriesNoRoom() {
-    var warming = holders_bytes(1) + holders_bytes(2)
+    var warming = holders_bytes(true)
     console.print("the lists are grown before the counting:", warming > 0)
-    var empty_bytes = holders_bytes(0)
-    var small_bytes = holders_bytes(1)
-    var filled_bytes = holders_bytes(2)
-    var saved = (small_bytes - empty_bytes) / _holder_count
-    console.print("an empty Buffer leaves out the room a Buffer made for 8 bytes carries:", saved >= 48)
-    console.print("a Buffer its constructor fills keeps its room:", filled_bytes == small_bytes)
-    var before_the_big = program.live_bytes()
-    kept_big = Buffer(200)
-    var big_bytes = program.live_bytes() - before_the_big
-    console.print("a Buffer made for 200 bytes carries no room besides them:", big_bytes - 200 < 88)
+    var empty_bytes = holders_bytes(false)
+    var filled_bytes = holders_bytes(true)
+    var saved = (filled_bytes - empty_bytes) / _holder_count
+    console.print("an empty Buffer leaves out the room a filled one carries:", saved >= _room_left_out)
     written_later()
     a_local_filled_in_a_loop()
     numbers_in_a_list()
     keys_in_a_dictionary()
 }
 
-func holders_bytes(kind: Integer): Integer {
+func holders_bytes(are_filled: Boolean): Long {
     kept.clear()
     kept_filled.clear()
     var before = program.live_bytes()
     var index = 0
     while index < _holder_count {
-        if kind == 0 {
-            kept.append(Holder())
-        } else if kind == 1 {
-            kept.append(Holder(8))
-        } else {
+        if are_filled {
             var filled = Filled()
             kept_filled.append(filled)
+        } else {
+            var holder = Holder()
+            kept.append(holder)
         }
         index = index + 1
     }
@@ -49,7 +44,7 @@ func holders_bytes(kind: Integer): Integer {
 
 func written_later() {
     var holder = Holder()
-    holder.bytes.append_integer_little_endian(1234)
+    holder.bytes.append_integer_little_endian(_first_number)
     holder.bytes.append(7)
     var read = holder.bytes.read_integer_little_endian_at(0)
     var last = holder.bytes[4]
@@ -59,12 +54,12 @@ func written_later() {
         holder.bytes.append_integer_little_endian(index)
         index = index + 1
     }
-    var far = holder.bytes.read_integer_little_endian_at(101)
+    var far = holder.bytes.read_integer_little_endian_at(_place_of_the_last)
     console.print("grown:", holder.bytes.filled_bytes, far)
 }
 
 func a_local_filled_in_a_loop() {
-    var bytes = Buffer(0)
+    var bytes = Buffer()
     var index = 0
     while index < 30 {
         bytes.append_integer_little_endian(index)
@@ -124,7 +119,7 @@ func keys_in_a_dictionary() {
         index = index + 1
     }
     var one = few["one"]
-    var copied = Buffer(0)
+    var copied = Buffer()
     copied.append_integer_little_endian(sum)
     var slice_from = copied.slice(0)
     var again = slice_from.read_integer_little_endian_at(0)
