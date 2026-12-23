@@ -4146,6 +4146,29 @@ which leaves it before its answer is worked out), and a started call that finds 
 it (`Evaluate.waited`). A loop on another thread counts too, so a call is started whenever any frame loop runs. After
 the last one ends, a call waits in place again. A program that starts nothing has no table and no count.
 
+## A function value waits through the functions that reach it
+
+Whether a call waits also decides what a frame loop may start: a function that writes an attribute from a value it
+read before a wait holds the calls that could write it meanwhile
+([a wait that carries a value](#a-wait-that-carries-a-value-holds-the-frame)). So the study of the waits follows
+function values the way `FrameReach` does (`Facts.follows_values`, on for a frame's study only):
+
+- A function handed to a call counts at the call that hands it: `tests.each(before.append)` waits only when `append`
+  does. That another part of the program hands `each` a function that waits changes nothing here.
+- A call through a value that is no parameter waits when a function that can flow into it does
+  (`ValueTargets.targets_of`). When what flows there isn't known, every function of its signature the program takes as
+  a value counts.
+- Inside a function, a call through its own parameter waits when any function handed to it anywhere does
+  (`Facts.waits_inside`), so a value it carries across that call still holds the frame.
+- The functions a frame reaches include the ones it hands over (`Mentions.reached_callees`): `pauses.each(add_after)`
+  is held when `add_after` writes back what it read before its sleep.
+
+Counted by the number of its arguments, as every value call outside a frame's study is, one waiting function handed to
+an `each` made every `each` of the program wait. A server whose loop also noted something with
+`tests.each(before.append)` then started none of its calls and stood in its first `accept` for ever
+(tests/frame_starts_past_a_function_nothing_waits_in). And a handed function was not looked into, so a write it carried
+across its wait was lost (tests/frame_waits_kept_through_a_function_value).
+
 ## A started call keeps the order of what follows it
 
 A site whose caller is not the frame loop's own code on another object is checked against what follows it

@@ -20,6 +20,9 @@ var handed_names = List<String>()
 var handed_keys = List<String>()
 var handed_as = List<String>()
 var waits = false
+var function_key = ""
+var value_callees = List<String>()
+var value_targets = ValueTargets()
 var this_object = "this object"
 var new_object = "a new object"
 
@@ -214,6 +217,29 @@ func gather_present(value: Compiler.Value) {
     gather(value)
 }
 
+# ../../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+func gather_a_handed(value: Compiler.Value) {
+    if value.value_type.kind == 'function' {
+        note_what_a_value_reaches(value)
+    }
+    gather(value)
+}
+
+# ../../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+func note_what_a_value_reaches(value: Compiler.Value) {
+    fallback facts.follows_values
+    var targets = value_targets.targets_of(value, function_key)
+    targets.each(value_callees.append)
+    waits = waits or targets.any(facts.waits_when_run)
+}
+
+# ../../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+func reached_callees(): List<String> {
+    var reached = callees.copy()
+    value_callees.each(reached.append)
+    return reached
+}
+
 func gather(value: Compiler.Value?) {
     fallback value
     switch value {
@@ -226,7 +252,7 @@ func gather(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Class.Membership: gather(value.tested)
         HighIntermediaryRepresentation.Values.EnumFromText: gather(value.text)
         HighIntermediaryRepresentation.Values.EnumText: gather(value.number)
-        HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(gather_present)
+        HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(gather_a_handed)
         HighIntermediaryRepresentation.Values.Function.Value: gather_a_taken_function(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: gather_a_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: gather_in_a_chain(value)
@@ -286,7 +312,7 @@ func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         call.arguments.each(note_a_kept_item)
     }
     gather(call.receiver)
-    call.arguments.each(gather_present)
+    call.arguments.each(gather_a_handed)
 }
 
 func holds_items(receiver: Compiler.Value?): Boolean {
@@ -306,6 +332,11 @@ func note_a_wait(key: String) {
     }
 }
 
+# ../../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+func waits_inside_by_key(key: String): Boolean {
+    return waits_by_key(key) or facts.waits_inside(key)
+}
+
 func waits_by_key(key: String): Boolean {
     var names = facts.library_names
     var blocks = names.waits.contains(key) or names.file_reads.contains(key)
@@ -318,7 +349,7 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
     note_a_kept(call.receiver)
     call.arguments.each(note_a_kept_item)
     gather(call.receiver)
-    call.arguments.each(gather_present)
+    call.arguments.each(gather_a_handed)
 }
 
 func note_a_filling(key: String) {
@@ -363,15 +394,20 @@ func gather_a_start(work: Compiler.Value?) {
 }
 
 func gather_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
-    waits = true
+    crash call.called
+    if facts.follows_values {
+        note_what_a_value_reaches(call.called)
+    } else {
+        waits = true
+    }
     call.arguments.each(note_a_kept_item)
     gather(call.called)
-    call.arguments.each(gather_present)
+    call.arguments.each(gather_a_handed)
 }
 
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     made.arguments.each(note_a_kept_item)
-    made.arguments.each(gather_present)
+    made.arguments.each(gather_a_handed)
     fallback made.constructor
     var key = made.constructor.key()
     callees.append(key)
