@@ -206,7 +206,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
-  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
@@ -253,7 +253,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
   built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
-- **Checked by**: tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
+- **Checked by**: tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
   tests/value_call_reaches_functions_taken_later,
   tests/narrowing_kept_across_harmless_call, tests/copy_right_before_a_loop_is_kept;
   conformance/call_in_loop_right_after_the_check_undoes_narrowing,
