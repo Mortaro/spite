@@ -129,31 +129,41 @@ writes an ordinary function, as Spite text, in which the type is called `Answer`
 The text is parsed and built like a function that the program wrote, though it is never put into a file. Each use asks for the function again, because an attempt that was taken back also took it off the list of what is still to be built. No later stage knows these functions by name. A pass that makes one
 faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
 
-### A conversion to JSON or bytes calls the library
+### A conversion to JSON or bytes is an ordinary function
 
-When a class meets a `Json` or a `Buffer` and declares no conversion for it, the builder writes one. It is short: it calls a class of the library that walks
-over the attributes. These four are internal, so a program that names one is refused:
-
-| Class | Does |
-|---|---|
-| `JsonWriter<T>`, `JsonReader<T>` | make a `Json` from a `T`, and fill a `T` from a `Json` |
-| `BinaryWriter<T>`, `BinaryReader<T>` | the same with bytes |
-
-They are ordinary Spite. Each asks `$value_type` what it is, so only the branch for that type is compiled. For a class, `write_attributes(shown)` is unrolled into one call
-for each attribute:
+When a value meets a `Json` and its class declares no conversion for it, the builder writes one: an ordinary function on `Json`, one for each type that a program really
+converts, with one line or two for each public attribute. For a class with a `name` and a `score` it is:
 
 ```gdscript
-func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
-    var name = attribute.name
-    fallback not name.starts_with("_")
-    fallback not attribute.class.is_singleton
-    var attribute_json = JsonWriter<attribute.class>()
-    var member = attribute_json.write(shown.attributes[attribute].value)
-    ...
+func Json(from: Player): Json {
+    var members = Dictionary<String, Json>()
+    var name_json = Json()
+    name_json.value = from.attributes["name"].value
+    members["name"] = name_json
+    var score_json: Json = from.attributes["score"].value
+    members["score"] = score_json
+    var made = Json()
+    made.value = members
+    return made
 }
 ```
 
-A class with a conversion of its own, and a union, go through that conversion, wherever in a value the class is met. A reader makes the object first and then fills it,
+`building/json_writing.spite` writes these lines, and `building/made_conversions.spite` parses them and marks them as [code the compiler
+writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score` is a cast like any other, so a class inside a class, a class with a conversion of its own,
+a union, and a class that holds itself all go through the conversion of their type. The function is known before its lines are written, which is what lets a class hold itself.
+What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and each line that may be refused is followed by a `fallback`.
+
+Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
+so the conversions of the classes inside don't walk them again.
+
+The other three ways call a class of the library that walks over the attributes. They are internal, so a program that names one is refused:
+
+| Class | Does |
+|---|---|
+| `JsonReader<T>` | fills a `T` from a `Json` |
+| `BinaryWriter<T>`, `BinaryReader<T>` | the same with bytes, both ways |
+
+They are ordinary Spite. Each asks `$value_type` what it is, so only the branch for that type is compiled. A reader makes the object first and then fills it,
 so an attribute without a default holds nothing until its value arrives. The text of JSON is read by `Json.Parsing` and written by `Json`.
 
 ## What the later stages record on it

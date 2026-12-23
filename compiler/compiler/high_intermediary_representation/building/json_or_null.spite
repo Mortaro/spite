@@ -14,13 +14,9 @@ func JsonOrNull(starting_context: Context, starting_values: Values) {
 func held_or_null(value: Compiler.Value, json: Model.Type): Compiler.Value? {
     var given = value.value_type
     fallback given.is_nullable
-    var model = context.class_of(json)
-    var source_name = given.name.replace(".", "_")
-    var made = model.function_named("Json_or_null_from_{source_name}")
-    if not made {
-        made = made_for(model, json, given)
-    }
-    fallback made
+    var decimals = HeldDecimals(context)
+    fallback given.name == json.name or not decimals.may_hold_one(given)
+    var made = conversion_from(given)
     context.need(made)
     var arguments = List<Compiler.Value>()
     arguments.append(value)
@@ -28,12 +24,30 @@ func held_or_null(value: Compiler.Value, json: Model.Type): Compiler.Value? {
     return HighIntermediaryRepresentation.Values.Call(made, receiver, arguments, "", "")
 }
 
-# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
-func made_for(model: Model.ClassModel, json: Model.Type, given: Model.Type): Model.FunctionModel? {
-    var present = given.present()
+# ../../../../documentation/json.md#a-class-converts-to-json
+func conversion_from(given: Model.Type): Model.FunctionModel {
+    var model = context.program.class_named("Json")
+    crash model
+    var source_name = given.name.replace(".", "_")
+    var known = model.function_named("json_or_null_from_{source_name}")
+    if known {
+        return known
+    }
+    var json = model.type_of_an_instance()
     var decimals = HeldDecimals(context)
-    var is_a_json = present.kind == 'object' and present.name == json.name
-    fallback is_a_json or not decimals.may_hold_one(present)
+    var answered = json
+    if decimals.may_hold_one(given) {
+        answered = json.nullable()
+    }
+    var defaults = DefaultConversions(context, values)
+    var made = defaults.named_conversion_model(model, "json_or_null", answered, given)
+    build(made, json, answered, given)
+    return made
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func build(made: Model.FunctionModel, json: Model.Type, answered: Model.Type, given: Model.Type) {
+    var present = given.present()
     var narrowing: HighIntermediaryRepresentation.Values.Conversion.Kind = 'present'
     if values.is_held_in_a_box(present) {
         narrowing = 'unbox'
@@ -43,11 +57,9 @@ func made_for(model: Model.ClassModel, json: Model.Type, given: Model.Type): Mod
     var outer = context.pending
     context.pending = List<Compiler.Statement>()
     var fitting = Fitting(context, values)
-    var converted = fitting.fitted(narrowed, json)
+    var converted = fitting.fitted(narrowed, answered)
     var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
     context.pending.each(then_branch.statements.append)
-    var defaults = DefaultConversions(context, values)
-    var made = defaults.named_conversion_model(model, "Json_or_null", json, given)
     var returned = HighIntermediaryRepresentation.Statements.Return(converted, 0)
     then_branch.statements.append(returned)
     var read = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
@@ -64,5 +76,4 @@ func made_for(model: Model.ClassModel, json: Model.Type, given: Model.Type): Mod
     body.statements.append(answered_null)
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
     context.synthetic_functions.append(function)
-    return made
 }

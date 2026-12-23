@@ -1,0 +1,158 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var made_conversions = MadeConversions()
+var lines = List<String>()
+
+func JsonWriting(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func conversion_from(json: Model.ClassModel, given: Model.Type): Model.FunctionModel {
+    var decimals = HeldDecimals(context)
+    var answered = json.type_of_an_instance()
+    if decimals.may_hold_one(given) {
+        answered = answered.nullable()
+    }
+    var made = made_conversions.begun(json, json.key, answered, given)
+    lines = List<String>()
+    if given.kind == 'enumeration' {
+        lines.append("var name: String = from")
+        answer_a_json_of("name")
+    } else if given.kind == 'scalar' {
+        write_a_scalar(given)
+    } else {
+        write_an_object(given)
+    }
+    made_conversions.write(made, json.file.path, lines)
+    return made
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func conversion_of_a_text(json: Model.ClassModel): Model.FunctionModel {
+    var known = json.function_named("json_holding_from_String")
+    if known {
+        return known
+    }
+    var text = context.text()
+    var answered = json.type_of_an_instance()
+    var made = made_conversions.begun(json, "json_holding", answered, text)
+    lines = List<String>()
+    answer_a_json_of("from")
+    made_conversions.write(made, json.file.path, lines)
+    return made
+}
+
+func answer_a_json_of(held: String) {
+    lines.append("var made = Json()")
+    lines.append("made.value = {held}")
+    lines.append("return made")
+}
+
+# ../../../../standard_library/documentation/json.md#make-one
+func write_a_scalar(given: Model.Type) {
+    if given.name == "Boolean" {
+        answer_a_json_of("from")
+        return
+    }
+    if given.name == "Float" or given.name == "Double" {
+        lines.append("fallback from.is_finite")
+    }
+    lines.append("var number: Double = from")
+    answer_a_json_of("number")
+}
+
+func write_an_object(given: Model.Type) {
+    var model = context.class_of(given)
+    var element = model.bound_types["$element_type"]
+    var entry = model.bound_types["$value_type"]
+    if element and model.file.namespace == "List" {
+        write_a_list(element)
+    } else if entry and model.file.namespace == "Dictionary" {
+        write_a_dictionary(entry)
+    } else {
+        write_a_class(model)
+    }
+}
+
+func write_a_list(element: Model.Type) {
+    lines.append("var items = List<Json>()")
+    lines.append("var index = 0")
+    lines.append("while index < from.count \{")
+    lines.append("var element = from[index]")
+    write_a_json("item", "element", element)
+    lines.append("items.append(item)")
+    lines.append("index = index + 1")
+    lines.append("}")
+    answer_a_json_of("items")
+}
+
+func write_a_dictionary(entry: Model.Type) {
+    lines.append("var held_keys = from.keys")
+    lines.append("var held_values = from.values")
+    lines.append("var entries = Dictionary<String, Json>()")
+    lines.append("var index = 0")
+    lines.append("while index < held_keys.count and index < held_values.count \{")
+    lines.append("var key = held_keys[index]")
+    lines.append("var key_text: String = key")
+    lines.append("var held = held_values[index]")
+    write_a_json("written", "held", entry)
+    lines.append("entries[key_text] = written")
+    lines.append("index = index + 1")
+    lines.append("}")
+    answer_a_json_of("entries")
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func write_a_class(model: Model.ClassModel) {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    lines.append("var members = Dictionary<String, Json>()")
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if serializer.is_carried(attribute) {
+            var local_name = "{attribute.name}_json"
+            write_a_json(local_name, "from.attributes[\"{attribute.name}\"].value", attribute.attribute_type)
+            lines.append("members[\"{attribute.name}\"] = {local_name}")
+        }
+        index = index + 1
+    }
+    answer_a_json_of("members")
+}
+
+# ../../../../documentation/json.md#a-class-converts-to-json
+func write_a_json(name: String, written: String, held: Model.Type) {
+    var decimals = HeldDecimals(context)
+    var may_be_refused = decimals.may_hold_one(held)
+    if held.kind == 'object' and held.name == "String" {
+        write_a_text(name, written, held)
+    } else if held.is_nullable {
+        var json_or_null = JsonOrNull(context, values)
+        var conversion = json_or_null.conversion_from(held)
+        lines.append("var {name} = {conversion.name}({written})")
+    } else if may_be_refused {
+        lines.append("var {name}: Json? = {written}")
+    } else {
+        lines.append("var {name}: Json = {written}")
+    }
+    if may_be_refused {
+        lines.append("fallback {name}.class == Json")
+    }
+}
+
+func write_a_text(name: String, written: String, held: Model.Type) {
+    lines.append("var {name} = Json()")
+    if not held.is_nullable {
+        lines.append("{name}.value = {written}")
+        return
+    }
+    lines.append("var {name}_text = {written}")
+    lines.append("if {name}_text.class == String \{")
+    lines.append("{name}.value = {name}_text")
+    lines.append("}")
+}

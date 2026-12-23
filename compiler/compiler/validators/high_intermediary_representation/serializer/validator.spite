@@ -129,7 +129,16 @@ func problem_of_a_walk(serializer: String, serialized: Model.Type): String {
     asked_walk = serializer
     remedy = ""
     told_at_their_types = List<Diagnostics.Problem>()
-    return problem_of(serialized, "")
+    visited = List<String>()
+    var problem = problem_of(serialized, "")
+    if problem.is_empty {
+        visited.each(note_it_is_carried)
+    }
+    return problem
+}
+
+func note_it_is_carried(key: String) {
+    context.carried_classes["{asked_walk} {key}"] = true
 }
 
 func problem_of(serialized: Model.Type, path: String): String {
@@ -183,6 +192,11 @@ func shape_problem(named: String, shown: String, shape_type: Model.Type): String
 func object_problem(present: Model.Type, path: String): String {
     fallback format == "JSON" or present.name != "Spite.Class"
     fallback context.has_a_class(present)
+    if format == "JSON" and present.name == "Buffer" {
+        remedy = "hold a text made of its bytes"
+        var held = named_or_it(path)
+        return "{held} holds a Buffer, and JSON has no form for bytes"
+    }
     if format == "binary" and present.name == "Json" {
         remedy = "hold its text, a String"
         var named = named_or_it(path)
@@ -262,6 +276,8 @@ func class_problem(present: Model.Type, path: String): String {
         return dictionary_problem(model, path)
     }
     fallback model.key != "String" and not visited.contains(model.key)
+    var carried = context.carried_classes["{asked_walk} {model.key}"]
+    fallback carried.class != Boolean
     var is_binary_bytes = format == "binary" and model.key == "Buffer"
     fallback not is_binary_bytes
     visited.append(model.key)
@@ -331,8 +347,8 @@ func answers_its_own_json(model: Model.ClassModel): Boolean {
     fallback json
     var own_type = model.type_of_an_instance()
     var written = json.conversion_from(own_type)
-    fallback written.class == Model.FunctionModel and not written.is_synthetic
-    return true
+    fallback written.class == Model.FunctionModel
+    return written.is_the_authors_own()
 }
 
 func dictionary_problem(model: Model.ClassModel, path: String): String {
@@ -389,7 +405,7 @@ func attribute_problem(model: Model.ClassModel): String {
 
 # ../../../../../documentation/json.md#what-has-no-form-is-told-at-the-attribute
 func problem_of_an_attribute(model: Model.ClassModel, owner: String, attribute: Model.AttributeModel): String {
-    fallback not attribute.name.starts_with("_") and not holds_a_singleton(attribute.attribute_type)
+    fallback is_carried(attribute)
     var subject = "{owner}.{attribute.name}"
     var told_before = told_at_their_types.count
     var found = problem_of(attribute.attribute_type, subject)
@@ -406,6 +422,11 @@ func problem_of_an_attribute(model: Model.ClassModel, owner: String, attribute: 
         tell_at_its_type(model, attribute.declaration.path, attribute.declaration.line, problem, advice)
     }
     return problem
+}
+
+# ../../../../../documentation/json.md#a-class-converts-to-json
+func is_carried(attribute: Model.AttributeModel): Boolean {
+    return not attribute.name.starts_with("_") and not holds_a_singleton(attribute.attribute_type)
 }
 
 func holds_a_singleton(held: Model.Type): Boolean {
