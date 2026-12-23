@@ -6,6 +6,7 @@ The compile server a `--hot-reload` or REPL run starts beside the program (`docu
 the program once, keeps it and answers on a local port, `client.spite` is a reload compile's question to it, and
 `quick_reload.spite` translates the changed bodies alone, or answers `full`; `swap_checks.spite` runs the checks after a
 swap and the checks of a typed line, and lists what a check refuses;
+`file_shapes.spite` writes what a file declares, which a changed body leaves the same;
 `before_the_line.spite` holds what a typed line changes, and puts it back when the line is refused;
 `grown_types.spite` finds the functions to lower again when a type holds a new class; `studied_writes.spite` tells what a rebuilt function writes that it did not, and a drop no longer kept local; `kept_cycles.spite` tells when classes the program runs may newly hold each other in a ring; `differences.spite` names what the whole-program studies answer differently.
 

@@ -1,0 +1,55 @@
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var members = Symbols.WrittenMembers()
+    var lines = List<String>()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if not members.is_a_written_member(declaration) {
+            var line = shape_line(declaration)
+            lines.append(line)
+        }
+        index = index + 1
+    }
+    return lines.join("\n")
+}
+
+func shape_line(declaration: Compiler.Declaration): String {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        return signature_line(declaration)
+    }
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        var written_type = "inferred"
+        if declaration.declared_type {
+            written_type = written_type_text(declaration.declared_type)
+        }
+        return "var {declaration.name}: {written_type}"
+    }
+    var printer = Printers.Spite.DeclarationPrinter(declaration)
+    return printer.text()
+}
+
+func signature_line(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    var parameters = List<String>()
+    var index = 0
+    while index < declaration.parameters.count {
+        var parameter = declaration.parameters[index]
+        var written_type = "inferred"
+        if parameter.declared_type {
+            written_type = written_type_text(parameter.declared_type)
+        }
+        parameters.append("{parameter.name}: {written_type} {parameter.is_variadic}")
+        index = index + 1
+    }
+    var joined = parameters.join(", ")
+    var result_text = "nothing"
+    if declaration.result {
+        result_text = written_type_text(declaration.result)
+    }
+    return "func {declaration.name}({joined}): {result_text} {declaration.source}"
+}
+
+func written_type_text(written: Compiler.Type): String {
+    var printer = Printers.Spite.TypePrinter(written)
+    return printer.text()
+}

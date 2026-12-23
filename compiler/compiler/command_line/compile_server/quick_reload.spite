@@ -30,7 +30,6 @@ var added_attribute_classes = List<String>()
 var added_attribute_names = List<String>()
 var kept_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
-var fresh_walks = List<AbstractSyntaxTree.Walk>()
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
 var spent = ""
 var whole_uses_threads = false
@@ -59,6 +58,7 @@ var kept_rewritten_texts = Dictionary<String, String>()
 var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
 var before_the_line = BeforeTheLine()
+var file_shapes = FileShapes()
 var grown_types = GrownTypes()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
@@ -423,7 +423,7 @@ func took_the_typed_line(): Boolean {
     var members = Symbols.WrittenMembers()
     members.remove_the_written(tree)
     mismatch = "the typed functions changed"
-    fallback shape_of(kept_tree) == shape_of(tree)
+    fallback file_shapes.shape_of(kept_tree) == file_shapes.shape_of(tree)
     fallback pairs_a_tree(owner, typed_path, tree)
     var symbols = high.context.resolver.state.symbols
     symbols.typed_texts[typed_path] = typed_text
@@ -1476,8 +1476,8 @@ func pairs_the_changed_trees(): Boolean {
         fallback owner
         var tree = parsed_again(path, kept_tree, owner)
         fallback tree
-        var kept_shape = shape_of(kept_tree)
-        var now_shape = shape_of(tree)
+        var kept_shape = file_shapes.shape_of(kept_tree)
+        var now_shape = file_shapes.shape_of(tree)
         fallback kept_shape == now_shape or only_adds_private_parts(kept_shape, now_shape, "func _")
         fresh_trees[path] = tree
         index = index + 1
@@ -1556,7 +1556,6 @@ func parsed_a_text(
         var class_name = owner.file.class_name()
         var questions = Symbols.FileQuestions(symbols, tree.path)
         var walk = rules.check(tree, class_name, symbols, questions, links)
-        fresh_walks.append(walk)
         take_a_fresh_walk(symbols, walk, class_name)
     }
     gathering.goes_on = false
@@ -1582,62 +1581,6 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-# ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
-func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var members = Symbols.WrittenMembers()
-    var lines = List<String>()
-    var index = 0
-    while index < tree.declarations.count {
-        var declaration = tree.declarations[index]
-        if not members.is_a_written_member(declaration) {
-            var line = shape_line(declaration)
-            lines.append(line)
-        }
-        index = index + 1
-    }
-    return lines.join("\n")
-}
-
-func shape_line(declaration: Compiler.Declaration): String {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        return signature_line(declaration)
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        var written_type = "inferred"
-        if declaration.declared_type {
-            written_type = written_type_text(declaration.declared_type)
-        }
-        return "var {declaration.name}: {written_type}"
-    }
-    var printer = Printers.Spite.DeclarationPrinter(declaration)
-    return printer.text()
-}
-
-func signature_line(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
-    var parameters = List<String>()
-    var index = 0
-    while index < declaration.parameters.count {
-        var parameter = declaration.parameters[index]
-        var written_type = "inferred"
-        if parameter.declared_type {
-            written_type = written_type_text(parameter.declared_type)
-        }
-        parameters.append("{parameter.name}: {written_type} {parameter.is_variadic}")
-        index = index + 1
-    }
-    var joined = parameters.join(", ")
-    var result_text = "nothing"
-    if declaration.result {
-        result_text = written_type_text(declaration.result)
-    }
-    return "func {declaration.name}({joined}): {result_text} {declaration.source}"
-}
-
-func written_type_text(written: Compiler.Type): String {
-    var printer = Printers.Spite.TypePrinter(written)
-    return printer.text()
-}
-
 func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var paired = List<Integer>()
     var index = 0
@@ -1685,13 +1628,13 @@ func kept_function_for(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     paired: List<Integer>,
 ): Integer {
-    var wanted = signature_line(declaration)
+    var wanted = file_shapes.signature_line(declaration)
     var index = 0
     while index < owner.declared_functions.count {
         var function = owner.declared_functions[index]
         if function.declaration and not paired.contains(index) {
             var is_from_the_file = function.declaration.path.replace("\\", "/") == path
-            if is_from_the_file and signature_line(function.declaration) == wanted {
+            if is_from_the_file and file_shapes.signature_line(function.declaration) == wanted {
                 return index
             }
         }
