@@ -46,7 +46,8 @@ leaves out what an earlier unit brought already. The makers of singletons are lo
 
 A unit names the classes it makes and tests rather than numbering them: an `Allocate` and a `Constant` holding a class id
 carry the class's key, and so does each class word in the unit's data, with a 0 in place of the number. `UnitJoin` gives
-each its number from the layout. A unit's code is then the same whichever classes the program numbered first, which a
+each its number from the layout. In the data it writes only [the word's two bytes](optimizations.md#a-class-word-takes-two-bytes),
+since the six after them may hold attributes, such as the length of a text. A unit's code is then the same whichever classes the program numbered first, which a
 unit kept for another program needs (#869).
 
 So the result does not depend on the order in which functions were lowered.
