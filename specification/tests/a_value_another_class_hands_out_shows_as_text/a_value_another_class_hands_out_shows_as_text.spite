@@ -1,0 +1,109 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func AValueAnotherClassHandsOutShowsAsText() {
+    var matrix = "var matrix = Matrix4<Float>()"
+    build_and_show("plain", "vector_three", "VectorThree", matrix, "matrix.translation_part")
+    build_and_show("plain", "turned", "Turned", matrix, "matrix.rotation_part")
+    build_and_show("plain", "matrix_three", "MatrixThree", matrix, "matrix.normal_matrix")
+    build_and_show("plain", "matrix_four", "MatrixFour", "var turn = Quaternion<Float>()", "turn.to_matrix()")
+    build_and_show("plain", "vector_two", "VectorTwo", "var random = Random(1)", "random.point_in_circle(0.0)")
+    build_and_show("plain", "plane_given", "PlaneGiven", "var view = Frustum()", "view.left")
+    build_and_show("plain", "angle", "Angle", "var run = 0.0", "run.arc_sine")
+    build_and_show("plain", "letter", "Letter", "var word = \"word\"", "word[0]")
+    build_from_the_giver("corner", "Corner")
+    build_from_the_giver("shade", "Shade")
+    build_from_the_giver("pause", "Pause")
+    build_from_the_giver("month", "Month")
+    build_from_the_giver("place", "Place")
+    build_from_the_giver("sight", "Sight")
+    build_from_the_giver("struck", "Struck")
+    build_from_the_giver("day", "Day")
+    build_from_the_giver("hour", "Hour")
+    copy_into("own/spite", "string", "pair_text")
+    copy_into("own/own_generic", "holder", "holder")
+    copy_into("own/own_generic", "pair", "pair")
+    var holder = "load \"../spite\"\n    var holder = Holder(2.5)"
+    build_and_show("own", "own_generic", "OwnGeneric", holder, "holder.pair()")
+    copy_into("packaged/spite", "string", "slot_text")
+    copy_into("packaged/shelf", "rack", "rack")
+    copy_into("packaged/shelf", "slot", "slot")
+    var rack = "load \"../spite\"\n    load \"../shelf\"\n    var rack = Shelf.Rack(4)"
+    build_and_show("packaged", "from_a_package", "FromAPackage", rack, "rack.slot()")
+}
+
+func build_from_the_giver(name: String, class_name: String) {
+    copy_into("plain/{name}", "giver", "giver")
+    build_and_show("plain", name, class_name, "var giver = Giver()", "giver.{name}()")
+}
+
+func build_and_show(group: String, name: String, class_name: String, setup: String, given: String) {
+    var folder = made_folder("{group}/{name}")
+    var written = "var console = Console()\n\nfunc {class_name}() \{\n    {setup}\n    var given = {given}\n    console.print(given)\n}\n"
+    write_a_text("{folder}/{name}.spite", written)
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--release", "--build", "--standard-library-path={here}/../standard_library"]
+    var compiling = Process(compiler, arguments)
+    compiling.working_directory = folder
+    compiling.with_errors = true
+    var compiled = compiling.run()
+    var told = compiling.read_output_as_string()
+    if compiled != 0 {
+        console.print(name, told)
+        return
+    }
+    var no_arguments = List<String>()
+    var running = Process("{folder}/.spite/build/{name}.exe", no_arguments)
+    var ran = running.run()
+    var said = running.read_output_as_string()
+    crash said.class == String
+    console.print("{name}: {said.trimmed}, exit {ran}")
+}
+
+func copy_into(place: String, name: String, text_name: String) {
+    var folder = made_folder(place)
+    var text = text_of("{build.program}/{text_name}.txt")
+    write_a_text("{folder}/{name}.spite", text)
+}
+
+func made_folder(place: String): String {
+    var folder = "{build.program}/given_values"
+    make_a_folder(folder)
+    var parts = place.split("/")
+    var index = 0
+    while index < parts.count {
+        folder = "{folder}/{parts[index]}"
+        make_a_folder(folder)
+        index = index + 1
+    }
+    return folder
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
