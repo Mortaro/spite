@@ -1311,7 +1311,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
 - **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox,
-  tests/a_waiting_getter_behind_a_type_gives_way.
+  tests/a_waiting_getter_behind_a_type_gives_way and its twin in development.
 
 ### How many arguments a function takes
 
