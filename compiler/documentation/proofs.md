@@ -3373,6 +3373,21 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   and its twin in development, tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
   tests/a_loop_in_bands_keeps_what_is_written_behind_an_and.
 
+### What a type reaches is asked in one place
+
+- **Status**: built (mortaro/spite#1323).
+- **Rule**: a call or a read through a `type` runs, in each class that fills it, the function of the member's name, its
+  getter, or the function that turns its answer into the member's type; a write runs the class's setter. A study that
+  follows a `type` asks `ProgramModel.functions_filling` and `ProgramModel.setters_filling` for them, or
+  `AccessorNames.names_filling` where it only needs the names, and never puts such a key together itself: one that
+  forgets the getter takes a waiting read for a plain one, or drops a function a `type` still reaches.
+- **Lives in**: `model/program_model.spite`, `model/accessor_names.spite`; asked by `waits.spite`,
+  `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
+  `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
+  `lowering/unreached_holders.spite`.
+- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way and its twin in development,
+  tests/a_getter_a_type_still_reaches_is_kept.
+
 ### A shape is a call to each class that fills it
 
 - **Status**: built for the band proof (mortaro/spite#860 box 3, train nr6, D4882).

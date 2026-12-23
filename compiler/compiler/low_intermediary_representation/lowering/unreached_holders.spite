@@ -504,10 +504,17 @@ func read_both(left: Compiler.Value?, right: Compiler.Value?, always: Boolean, c
 }
 
 func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    if mode == 'reading' and not shape_calls.contains(call.member.name) {
-        shape_calls.append(call.member.name)
+    if mode == 'reading' {
+        var names = Model.AccessorNames()
+        var filling_names = names.names_filling(call.member.name, call.shape.key)
+        filling_names.each(note_a_shape_call)
     }
     read_all_kept(call.receiver, call.arguments)
+}
+
+func note_a_shape_call(name: String) {
+    fallback not shape_calls.contains(name)
+    shape_calls.append(name)
 }
 
 func read_all_kept(first: Compiler.Value?, rest: List<Compiler.Value>) {
