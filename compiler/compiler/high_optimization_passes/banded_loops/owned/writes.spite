@@ -34,6 +34,7 @@ var element_written = false
 var shared_element_read = ""
 var written_places = List<String>()
 var places_read_elsewhere = List<String>()
+var used_places = List<String>()
 var held_by_no_count = List<String>()
 var read_singletons = List<String>()
 var checking_deferred = List<String>()
@@ -174,14 +175,23 @@ func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean 
 }
 
 func note_a_write(place: String, origin: Integer) {
+    note_a_use(place, origin)
     if has(origin, owned) or has(origin, item) {
         add_once(written_places, place)
     }
 }
 
 func note_a_read(place: String, origin: Integer) {
+    note_a_use(place, origin)
     if has(origin, shared) {
         add_once(places_read_elsewhere, place)
+    }
+}
+
+# ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
+func note_a_use(place: String, origin: Integer) {
+    if origin != fresh {
+        add_once(used_places, place)
     }
 }
 
@@ -625,6 +635,7 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
         if is_the_walked_slot(current, value) {
             element_written = true
             add_once(written_places, "{value.function.owner}.$items")
+            add_once(used_places, "{value.function.owner}.$items")
         }
         var slot_value = value.arguments.last
         fallback reads(current, slot_value)

@@ -3514,22 +3514,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
   tests/band_deferred_singleton_read_back_runs_in_order, tests/a_held_back_call_reads_what_earlier_passes_left.
 
-### A call that changes the walked list does not wait for the join
+### A call that meets the passes does not wait for the join
 
-- **Status**: built (mortaro/spite#1317).
-- **Rule**: a loop over a list runs in order when a call its passes would write down for after the join may change that
-  list: how many items it holds, one of them, or which list its attribute names. As written, the next pass sees the
-  change; written down, it would come after the last one. `numbers.each(grow)` in a singleton whose `grow` calls
-  `note_growth(number)`, which appends to `numbers`, is such a loop. A singleton's function that is written down changes only
-  what the singleton alone holds ([the rule before this one](#a-call-that-only-changes-a-singleton-waits-for-the-join)), so the walked
-  list is changed when a function it reaches writes an attribute on the way to the list (`cells = List<Cell>()` under `while index <
-  store.cells.count`), or calls, on the walked attribute itself, a function of the list that writes it. A
-  journal that appends to another list of the same type keeps the bands. A call it makes on another singleton that
-  may change more than its own is followed too, except into the library: there every call that writes a list of the walked type,
-  and every call through a type or a function value, counts as a change.
-- **Falls back**: the loop runs in order, as written, and `--optimization-report` says so.
+- **Status**: built (mortaro/spite#1317, mortaro/spite#1322).
+- **Rule**: a call is written down for after the join only when it is proven to change nothing a pass reads or writes, through
+  every call it makes; what the proof doesn't know counts as a change, and the loop runs in order, as written. As written,
+  the next pass sees the change; written down, it would come after the last one. What such a call reads is
+  [the rule before this one](#a-call-that-only-changes-a-singleton-waits-for-the-join).
+  - The walked list: a pass that calls `note_growth(number)`, which appends to the `numbers` the loop walks, or one that
+    gives the attribute a new list (`cells = List<Cell>()` under `while index < store.cells.count`). A singleton's function
+    that is written down writes only what the singleton alone holds, so its list is the walked one when it's the same attribute. A
+    journal that appends to another list of the same type keeps the bands.
+  - A function of another singleton it calls: `journal.note(size)` calls `board.raise(size)`, which changes the
+    `scale.factor` every pass reads. If that function is written down by the same rule itself, nothing more is asked. If not, every
+    attribute it writes and every list or dictionary it changes is compared with what the passes use, by class and attribute and
+    not by object. A call through a type or a function value, a call into a foreign library, and an object of
+    the program handed to a function of the library count as reaching anything.
+  - The library's own functions hold no object of the program, so printing and a taken `fallback` always wait.
+- **Falls back**: the loop runs in order, and `--optimization-report` names the call and what it may change.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/held_back_changes.spite`, asked in `position_loops.spite`.
-- **Checked by**: tests/a_held_back_call_and_the_walked_list.
+- **Checked by**: tests/a_held_back_call_and_the_walked_list, tests/a_held_back_call_that_meets_the_passes.
 
 ### A function that touches no changing state takes no lock
 

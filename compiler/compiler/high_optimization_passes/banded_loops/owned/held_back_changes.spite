@@ -1,4 +1,4 @@
-# ../../../../documentation/proofs.md#a-call-that-changes-the-walked-list-does-not-wait-for-the-join
+# ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -8,9 +8,12 @@ var walked_attribute: Model.AttributeModel? = null
 var walked_path = List<String>()
 var walks_its_own = false
 var list_key = ""
+var used_by_a_pass = List<String>()
 var read_confined = List<String>()
 var read_unconfined = List<String>()
-var changes = false
+var changed_places = List<String>()
+var changes_the_walked = false
+var may_reach_anything = false
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 
 func HeldBackChanges(
@@ -21,12 +24,8 @@ func HeldBackChanges(
     built_by_key = starting_built
 }
 
-# ../../../../documentation/proofs.md#a-call-that-changes-the-walked-list-does-not-wait-for-the-join
-func change_the_walked(
-    place: Compiler.Value?,
-    starting_list_key: String,
-    held_back: List<Model.FunctionModel>,
-): Boolean {
+# ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
+func refusal(place: Compiler.Value?, starting_list_key: String, proof: Writes): String {
     list_key = starting_list_key
     if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
         walked_attribute = place.attribute
@@ -34,8 +33,26 @@ func change_the_walked(
     } else if place.class == HighIntermediaryRepresentation.Values.ThisRead {
         walks_its_own = true
     }
-    held_back.each(read_a_confined)
-    return changes
+    used_by_a_pass = proof.used_places.copy()
+    walked_path.each(used_by_a_pass.append)
+    used_by_a_pass.append("{list_key}._length")
+    used_by_a_pass.append("{list_key}.$items")
+    var own_index = 0
+    while own_index < proof.own_written.count {
+        var name = proof.own_written[own_index]
+        used_by_a_pass.append("{proof.own_class}.{name}")
+        own_index = own_index + 1
+    }
+    var index = 0
+    while index < proof.deferred.count {
+        var function = proof.deferred[index]
+        var reason = refusal_of(function)
+        if not reason.is_empty {
+            return reason
+        }
+        index = index + 1
+    }
+    return ""
 }
 
 func note_the_path(place: Compiler.Value?) {
@@ -44,16 +61,38 @@ func note_the_path(place: Compiler.Value?) {
     note_the_path(place.object)
 }
 
+func refusal_of(function: Model.FunctionModel): String {
+    fallback not is_the_librarys_own(function)
+    read_confined = List<String>()
+    read_unconfined = List<String>()
+    changed_places = List<String>()
+    changes_the_walked = false
+    may_reach_anything = false
+    read_a_confined(function)
+    var holder = high.model.class_named(function.owner)
+    crash holder
+    var waits = "it calls `{holder.shown}.{function.name}`, which would wait for the join and"
+    if changes_the_walked {
+        return "{waits} may change the list it walks"
+    }
+    if may_reach_anything {
+        return "{waits} makes a call that may reach anything"
+    }
+    if changed_places.any(used_by_a_pass.contains) {
+        return "{waits} may change what a pass reads or writes"
+    }
+    return ""
+}
+
 func read_a_confined(function: Model.FunctionModel) {
     var key = function.key()
-    fallback not changes and not read_confined.contains(key)
+    fallback not read_confined.contains(key) and not is_the_librarys_own(function)
     read_confined.append(key)
     var built = built_by_key[key]
     fallback built
     var statements = walk.statements_in(built.body)
     if statements.any(replaces_the_walked) {
-        changes = true
-        return
+        changes_the_walked = true
     }
     var values = walk.values_in(built.body)
     var index = 0
@@ -63,16 +102,21 @@ func read_a_confined(function: Model.FunctionModel) {
             follow_a_confined_call(function, value)
         } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
             read_a_confined(value.function)
+        } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+            read_a_confined_making(value)
+        } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+            may_reach_anything = true
         }
         index = index + 1
     }
 }
 
 func follow_a_confined_call(inside: Model.FunctionModel, call: HighIntermediaryRepresentation.Values.Call) {
-    if call.function.owner == list_key {
-        if may_be_the_walked(call.receiver) and changes_its_list(call.function) {
-            changes = true
-        }
+    if call.function.owner == list_key and may_be_the_walked(call.receiver) and changes_its_list(call.function) {
+        changes_the_walked = true
+    }
+    if is_the_librarys_own(call.function) {
+        judge_what_it_hands(call.arguments)
         return
     }
     if call.function.owner == inside.owner or not is_a_singletons(call.function) {
@@ -88,45 +132,143 @@ func follow_a_confined_call(inside: Model.FunctionModel, call: HighIntermediaryR
     read_an_unconfined(call.function)
 }
 
+func read_a_confined_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    fallback not names_a_singleton(made.value_type.name)
+    var defaults = built_by_key["{made.value_type.name}._attribute_defaults"]
+    if defaults {
+        read_a_confined(defaults.function)
+    }
+    if made.constructor {
+        read_a_confined(made.constructor)
+    }
+}
+
 func is_a_singletons(function: Model.FunctionModel): Boolean {
-    var model = high.model.class_named(function.owner)
+    return names_a_singleton(function.owner)
+}
+
+func names_a_singleton(class_key: String): Boolean {
+    var model = high.model.class_named(class_key)
     fallback model
     return model.is_singleton
 }
 
-# ../../../../documentation/proofs.md#a-call-that-changes-the-walked-list-does-not-wait-for-the-join
+# ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
 func read_an_unconfined(function: Model.FunctionModel) {
     var key = function.key()
-    fallback not changes and not read_unconfined.contains(key) and not is_the_librarys_own(function)
+    fallback not read_unconfined.contains(key) and not is_the_librarys_own(function)
     read_unconfined.append(key)
-    if function.owner == list_key {
-        changes = changes_its_list(function)
-        return
-    }
     var built = built_by_key[key]
-    fallback built
-    var statements = walk.statements_in(built.body)
-    if statements.any(replaces_the_walked) {
-        changes = true
+    if not built {
+        read_a_supplied(function)
         return
     }
+    var statements = walk.statements_in(built.body)
+    statements.each(read_a_statement)
     var values = walk.values_in(built.body)
+    var is_a_container = is_a_containers(function)
     var index = 0
     while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.Call {
+            follow_an_unconfined_call(value)
+        } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
             read_an_unconfined(value.function)
-        } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
-            changes = true
+        } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+            read_an_unconfined_making(value)
         } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
-            changes = true
+            may_reach_anything = may_reach_anything or not is_a_container
+        } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+            may_reach_anything = true
+        } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+            may_reach_anything = true
         }
         index = index + 1
     }
 }
 
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        changed_places.append("{statement.attribute.owner}.{statement.attribute.name}")
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+        may_reach_anything = true
+    }
+}
+
+func read_a_supplied(function: Model.FunctionModel) {
+    if not is_a_containers(function) {
+        may_reach_anything = true
+        return
+    }
+    if not function.name.starts_with("_read") {
+        changed_places.append("{function.owner}.$items")
+    }
+}
+
+func follow_an_unconfined_call(call: HighIntermediaryRepresentation.Values.Call) {
+    judge_what_it_hands_on(call.arguments)
+    if is_the_librarys_own(call.function) {
+        judge_what_it_hands(call.arguments)
+        return
+    }
+    read_an_unconfined(call.function)
+}
+
+func read_an_unconfined_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    judge_what_it_hands_on(made.arguments)
+    fallback not names_a_singleton(made.value_type.name)
+    var defaults = built_by_key["{made.value_type.name}._attribute_defaults"]
+    if defaults {
+        read_an_unconfined(defaults.function)
+    }
+    if made.constructor {
+        read_an_unconfined(made.constructor)
+    }
+}
+
+# ../../../../documentation/proofs.md#a-call-that-meets-the-passes-does-not-wait-for-the-join
+func judge_what_it_hands(arguments: List<Compiler.Value>) {
+    if not arguments.all(is_plain) {
+        may_reach_anything = true
+    }
+}
+
+func is_plain(handed: Compiler.Value): Boolean {
+    var held: Compiler.Value? = handed
+    while held.class == HighIntermediaryRepresentation.Values.Conversion {
+        held = held.converted
+    }
+    fallback held
+    var of_type = held.value_type
+    if of_type.kind == 'scalar' or of_type.kind == 'enumeration' or of_type.kind == 'nothing' {
+        return true
+    }
+    fallback of_type.kind == 'object' and not names_a_container(of_type.name)
+    var model = high.model.class_named(of_type.name)
+    fallback model
+    return library.holds(model.file.path)
+}
+
+func judge_what_it_hands_on(arguments: List<Compiler.Value>) {
+    if arguments.any(is_an_unnamed_function) {
+        may_reach_anything = true
+    }
+}
+
+func is_an_unnamed_function(handed: Compiler.Value): Boolean {
+    return handed.value_type.kind == 'function' and handed.class != HighIntermediaryRepresentation.Values.Function.Value
+}
+
+func names_a_container(class_key: String): Boolean {
+    return class_key.starts_with("List_of_") or class_key.starts_with("Dictionary_of_")
+}
+
+func is_a_containers(function: Model.FunctionModel): Boolean {
+    return names_a_container(function.owner)
+}
+
 func is_the_librarys_own(function: Model.FunctionModel): Boolean {
-    fallback function.owner != list_key
+    fallback not is_a_containers(function)
     if function.declaration and not function.declaration.path.is_empty {
         return library.holds(function.declaration.path)
     }
