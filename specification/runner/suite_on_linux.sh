@@ -85,7 +85,12 @@ built=$(printf '%s\n' "$built_lines" | grep -c '^BUILT')
 refused=$(printf '%s\n' "$built_lines" | grep -c '^REFUSED')
 build_failed=$(printf '%s\n' "$built_lines" | grep -c '^FAIL')
 echo "$built built for Linux, $refused refused for Linux, $build_failed failed to build ($(( $(date +%s) - started )) s)"
-{ SPITE_COMPILER=$compiler sh runner/run_on_linux.sh .; echo $? > .spite/suite_ran.txt; } | tee .spite/suite_run.txt
+asked=""
+if [ "$whole" = 0 ]; then
+  printf '%s\n' "$@" | sed 's#/$##' > .spite/suite_asked.txt
+  asked=$here/.spite/suite_asked.txt
+fi
+{ SPITE_COMPILER=$compiler RUN_ON_LINUX_ASKED=$asked sh runner/run_on_linux.sh .; echo $? > .spite/suite_ran.txt; } | tee .spite/suite_run.txt
 ran=$(cat .spite/suite_ran.txt)
 if [ "$whole" = 1 ]; then
   sed -n 's/^FAIL \([^:]*\):.*/\1/p' .spite/suite_built.txt .spite/suite_run.txt > "$failed_file"

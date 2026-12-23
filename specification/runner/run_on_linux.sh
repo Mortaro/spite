@@ -5,7 +5,8 @@
 # text; `allocations: A frees: A`, or any `allocations: A frees: F` line with A equal to F, asks only that, as the system's own library objects differ;
 # arguments.txt is split with the shell's quoting; the copy's folder named in built_in.txt, beside the test or in its .spite
 # folder, reads as the test's). Runs SPITE_JOBS tests at once (default 4), then those with runs_alone.txt one at a time, and
-# prints in that order FAIL per failing test, a count every 50 tests and one at the end; exits 1 on a failure.
+# prints in that order FAIL per failing test, a count every 50 tests and one at the end; exits 1 on a failure. With
+# RUN_ON_LINUX_ASKED naming a file of test folders (suite_on_linux.sh given some), it runs and counts only those.
 # ../README.md#the-suite-on-linux
 script=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 [ "${RUN_ON_LINUX_ONE:-}" = 1 ] || { cd "${1:-.}" || exit 1; }
@@ -112,6 +113,7 @@ mkdir -p "$results"
 : > .spite/run_order.txt
 for wanted_file in tests/*/expected_exit_code.txt; do
   folder=$(dirname "$wanted_file")
+  [ -n "${RUN_ON_LINUX_ASKED:-}" ] && ! grep -qxF "$folder" "$RUN_ON_LINUX_ASKED" && continue
   name=$(basename "$folder")
   project=$folder
   [ -d "$folder/$name/.spite" ] && project=$folder/$name
