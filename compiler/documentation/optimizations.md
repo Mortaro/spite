@@ -4209,7 +4209,9 @@ A made object counts as someone else's again when its function also stores it in
 dictionary, hands it to a constructor, gives it a second name, starts a call with it or takes a function of it. Handed
 to a function, it is followed into the parameter (`FrameStarts.keeps`): one that stores the parameter, answers it or
 hands it on to a function that does keeps the object, and so does a call through a `type` or a function value, which
-nobody follows. A function of the system is no keeper: it stores nothing where Spite code finds it
+nobody follows. A function the compiler writes is read like any other (`FrameStarts.body_of`): it joins the program
+after this study, and `Buffer._reserve`, called before each write of `filled_bytes`, taken for an unknown one made
+every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
 (tests/frame_starts_past_an_object_a_call_makes).
 
 A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
