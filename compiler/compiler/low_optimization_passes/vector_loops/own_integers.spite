@@ -8,6 +8,7 @@ var _function_read = -1
 var _integer_answers = Dictionary<String, Boolean>()
 var _callees_are_noted = false
 var _most_copies_followed = 8
+var _largest_integer: Long = 2147483647
 
 func OwnIntegers(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -57,7 +58,6 @@ func holds_integers(function: LowIntermediaryRepresentation.LowFunction, registe
     var is_parameter = register < function.parameter_count
     fallback not is_parameter or function.integer_parameters[register] == true
     var places = _definitions[register]
-    crash places.class == List<Compiler.Instruction>
     fallback is_parameter or not places.is_empty
     var index = 0
     while index < places.count {
@@ -76,8 +76,7 @@ func writes_an_integer(
 ): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
         var smallest: Long = -2147483648
-        var largest: Long = 2147483647
-        return instruction.number >= smallest and instruction.number <= largest
+        return instruction.number >= smallest and instruction.number <= _largest_integer
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
         return holds_integers(function, instruction.source, copies + 1)
