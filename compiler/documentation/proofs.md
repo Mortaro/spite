@@ -3753,7 +3753,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   (`tally.count = round`, `first = round` for a local read from a list item); any other mention in the loop may be
   its next pass reading the write.
 - **Falls back**: not refused for a library class's answer, a loop that reads the local, a class with a `drop()`, or an
-  attribute whose class writes its own setter (the setter the compiler writes for every attribute does not count).
+  attribute whose class writes a setter that does more than store its parameter (`Accessors.writes_its_storage`;
+  the setter the compiler writes for every attribute only stores).
 - **Lives in**: the proof `proofs/lost_writes`, judging every assignment the builder recorded (a `StatementSite`),
   and `validators/high_intermediary_representation/lost_write`, handed whether anything lets the object go.
 - **Checked by**: conformance/lost_writes, conformance/lost_write_in_a_branch, conformance/lost_write_in_a_loop,
