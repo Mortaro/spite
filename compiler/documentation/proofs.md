@@ -588,7 +588,10 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   The REPL goes on after a crashed line, but it reaches the line through a function value whose `Spite.Session`
   line writes anything; a reload that goes on after a crash right after the swap goes on with code whose proofs
   never counted the new code at all.
-- **Buys**: a call to a function that holds a `crash` no longer undoes every proof of every list through what its
+  The report of a `fallback` (`Spite.Asserts.failed`) goes on, but it writes only the lists of `Spite.Asserts`, which
+  no program reads, and prints: what it calls and writes is left out too.
+- **Buys**: a getter that answers `null` through a `fallback` narrows like any other, and a class's own `get_at` too.
+  A call to a function that holds a `crash` no longer undoes every proof of every list through what its
   report appends: `segments.first` holds across `check_the_count(segments.count)`. A pass of a loop that may `crash`
   (`name.replace("x", "-")` does, on an empty first text) still only reads the singleton that holds it, so the loop
   [runs in bands under that lock](#a-band-never-waits-for-a-lock-held-while-it-runs). The locks and waits a report
@@ -602,7 +605,7 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   and by `proofs/fixpoint_loops/state_uses.spite` (`walk_branches`): a report that shows the loop's state reads it once,
   on the way out, and a skipped pass changed none of it.
 - **Checked by**: tests/a_proof_holds_across_a_call_that_may_crash, tests/band_runs_under_the_lock_its_function_holds,
-  tests/fixpoint_worklists (`Checked`),
+  tests/fixpoint_worklists (`Checked`), tests/a_getter_with_a_fallback_narrows,
   conformance/a_crash_condition_that_empties_a_list_undoes_its_proof.
 
 ### A drop whose objects stay where they are made runs only there
