@@ -22,7 +22,7 @@ func declared(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Nam
     var owner_name = parts.join(".")
     var owner_file = symbols.find(owner_name, where.namespace)
     fallback owner_file
-    var owner = symbols.file_for(owner_file.path)
+    var owner = symbols.tree_read_or_asked(owner_file)
     fallback owner
     return declared_in(owner, name)
 }
@@ -54,7 +54,7 @@ func declared_near(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): N
 func declared_in_a_class(namespace: String, name: String): Name? {
     var class_file = symbols.map.class_named(namespace)
     fallback class_file
-    var owner = symbols.file_for(class_file.path)
+    var owner = symbols.tree_read_or_asked(class_file)
     fallback owner
     return declared_in(owner, name)
 }
@@ -69,7 +69,7 @@ func declared_in(owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): Nam
 func declared_as_a_file(written: String, name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Name? {
     var class_file = symbols.find(written, where.namespace)
     fallback class_file
-    var owner = symbols.file_for(class_file.path)
+    var owner = symbols.tree_read_or_asked(class_file)
     fallback owner and owner.declarations.count == 1
     var declaration = declaration_named(owner, name)
     fallback declaration

@@ -386,6 +386,14 @@ func opens_with_singleton(class_file: Mapping.ClassFile): Boolean {
     return singleton_files.opens_with_the_word(tree)
 }
 
+func tree_read_or_asked(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {
+    var tree = file_for(class_file.path)
+    if tree {
+        return tree
+    }
+    return tree_to_ask_about(class_file)
+}
+
 func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {
     var asked = trees_asked_about[class_file.path]
     if asked {
@@ -1805,10 +1813,7 @@ func may_convert_into(written: String, from_namespace: String): Boolean {
 }
 
 func converts_a_value(class_file: Mapping.ClassFile): Boolean {
-    var tree = file_for(class_file.path)
-    if not tree {
-        tree = tree_to_ask_about(class_file)
-    }
+    var tree = tree_read_or_asked(class_file)
     if not tree {
         return true
     }
