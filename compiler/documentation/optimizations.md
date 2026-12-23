@@ -7266,16 +7266,20 @@ went from 15.5 ms to 13.9 ms).
 the answer of a `filter_` template (or of a chain of them), the compiler writes one function on the first list's
 class, `_fused_is_lit_then_sum_brightness`, from the last template's body with its loop's step wrapped in an `if`
 per `filter_`, and calls that on the first list (the high pass `high_optimization_passes/fused_chains`).
-The last step may be `filter_`, `count_`, `any_`, `all_`, `sum_`, `each_`, `map_` or `find_by_`. A `map_` may
+The last step may be `filter_`, `count_`, `any_`, `all_`, `sum_`, `map_` or `find_by_`. A `map_` may
 stand in the middle too: `items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over
 `items`, `_fused_is_active_to_owner_is_adult_then_sum_age`, that names each item's owner in the loop
 (`var item = fused_item_0.owner`) and filters and sums it there, with no list of owners made. After a `map_` the
-last step is `count_`, `any_`, `all_`, `sum_`, `each_` or `map_` (a `filter_` or `find_by_` there answers the mapped
+last step is `count_`, `any_`, `all_`, `sum_` or `map_` (a `filter_` or `find_by_` there answers the mapped
 class, so it runs on its own list). A program sees only the order: each element's members run before the next
 element's.
 
+A walk that answers nothing, `each_` or one of the program's own, is no step of a chain: it runs on the list the steps
+before it made, so what it writes changes no answer of theirs, and it may run in bands
+(`tests/a_walk_without_an_answer_waits_for_the_chain`).
+
 The pass knows no template by its name (mortaro/spite#1143): `ListLoop` (`fused_chains/list_loop.spite`) reads what
-the template's body does. It is one walk when its only loop at the top starts at 0, runs while the position is below
+the template's body does. It is one walk when it answers something and its only loop at the top starts at 0, runs while the position is below
 the list's count, reads the item first (`_read_value(index)` or `get_at(index)`, with a `crash item` after it), steps
 on by one last, and nothing else in it names the list, the position or a member of the list; inside the loop it calls
 only `append` on a list it made itself. A walk that appends the item when the member holds and answers that list is a
