@@ -1794,9 +1794,10 @@ tag, a live block or a brace needs, the accessors of an attribute. Each is marke
 `Context.is_in_made_code` is its mark, and a site judged later keeps the mark it was recorded with.
 
 A rule about how a program is written (a loop a template says shorter, a chain of `if`s that is a `switch`, a cast its
-place already does, a check that is already proven) answers through
-`EveryRule.mistake_in_the_writing`, the one place that asks for the mark, and says nothing about marked code: nobody can
-change it. A rule about types or safety answers through `mistake` and judges marked code like any other.
+place already does, a check that is already proven, an accessor or an operator called by its name, an answer nobody
+reads) answers through `EveryRule.mistake_in_the_writing`, or `fix_in_the_writing` when it only fixes, the one place that
+asks for the mark, and says nothing about marked code: nobody can change it. A rule about types, access or safety, and
+one about a line that does nothing at all, answers through `mistake` and judges marked code like any other.
 
 ## Printers
 

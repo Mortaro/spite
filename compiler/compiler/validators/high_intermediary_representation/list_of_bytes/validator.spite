@@ -3,8 +3,9 @@ func check_a_literal(context: HighIntermediaryRepresentation.Building.Context, e
     fallback element.kind == 'scalar' and element.name == "Byte" and not element.is_nullable
     var written_rule = Validators.NameResolution.ListOfBytes.Validator()
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    return rules.mistake(
+    return rules.mistake_in_the_writing(
         context,
+        context.line,
         "these items are bytes, so this list would be a List<Byte>, and {written_rule.no_list_of_bytes}: write 'Buffer()' and add each byte with 'append(byte)'",
     )
 }
@@ -25,8 +26,9 @@ func check_an_answer(
     if shown.is_empty {
         shown = function.name
     }
-    return rules.mistake(
+    return rules.mistake_in_the_writing(
         context,
+        context.line,
         "'{shown}' would answer a List<Byte>, and {written_rule.no_list_of_bytes}: append each byte to a 'Buffer()' instead",
     )
 }
