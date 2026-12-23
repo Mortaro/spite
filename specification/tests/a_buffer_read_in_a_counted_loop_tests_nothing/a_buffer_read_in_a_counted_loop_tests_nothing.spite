@@ -1,0 +1,47 @@
+var console = Console()
+var program = Program()
+
+var counted = Counted()
+
+var _byte_count = 5001
+
+# ../../../compiler/documentation/proofs.md#an-index-below-a-count-is-at-most-one-less
+func ABufferReadInACountedLoopTestsNothing() {
+    var buffer = Buffer()
+    var index = 0
+    while index < _byte_count {
+        buffer.append(7)
+        index = index + 1
+    }
+    var counted_total = counted.sum_of(buffer)
+    counted.raise_each(buffer)
+    var raised_total = counted.sum_of(buffer)
+    console.print("sums:", counted_total, raised_total)
+    var functions = _low_ir().split("\nfunction ")
+    var counting = functions.filter(_is_the_counted)
+    crash counting.count > 0
+    var is_tested = counting.any(_tests_a_bound)
+    console.print("counted loops testing a bound:", is_tested)
+}
+
+func _is_the_counted(function: String): Boolean {
+    return function.contains("ABufferReadInACountedLoopTestsNothing.ABufferReadInACountedLoopTestsNothing: ")
+}
+
+func _tests_a_bound(function: String): Boolean {
+    return function.contains("filled_bytes - width")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

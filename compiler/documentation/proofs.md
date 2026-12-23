@@ -927,6 +927,20 @@ long chain still reads each left side once, as below. The building itself reads 
   `low_optimization_passes/vector_loops`.
 - **Checked by**: tests/counted_loops, tests/strided_counted_loops, tests/decided_comparisons, tests/window_reads_one_test.
 
+### An index below a count is at most one less
+
+- **Status**: built.
+- **Rule**: `index < count` on the one way into a block proves `index <= count - 1` there, the test a `Buffer`'s
+  reads and writes make (`_inside`), when neither is written in between and the subtraction halts instead of
+  wrapping. Only a signed test proves it, since a count below zero would be above every index of an unsigned one. The
+  subtraction then fits by itself (its count is at least 1), so it goes with its overflow check.
+- **Buys**: `while index < buffer.filled_bytes { total = total + buffer[index] ... }` costs a load per byte.
+- **Missing**: a width of more than one byte (`index <= count - 4`).
+- **Falls back**: the read keeps its test.
+- **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
+  loop's](#a-counted-loop-reads-its-items-unchecked).
+- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing.
+
 ### A test a dominating test already made is answered
 
 - **Status**: built.
