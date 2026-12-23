@@ -38,6 +38,9 @@ func answer(
     if call.function.key() == "Buffer._resize_room" {
         return resized(receiver, arguments)
     }
+    if call.function.key() == "Buffer.{library_members.buffer_move_the_start}" {
+        return moved(arguments)
+    }
     fallback owner
     var element = owner.bound_types["$element_type"]
     fallback element
@@ -175,6 +178,12 @@ func resized(receiver: Value, arguments: List<Value>): Value? {
     fallback storage and room.class == Integer and is_writable(receiver)
     crash receiver.object
     places.resize(receiver.object, storage, room)
+    return nothing()
+}
+
+func moved(arguments: List<Value>): Value? {
+    var by = position_of(arguments)
+    fallback by == 0
     return nothing()
 }
 

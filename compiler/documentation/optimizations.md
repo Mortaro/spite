@@ -267,7 +267,9 @@ its own defaults just made: its lists are empty, so every loop stops before its 
 `Packed` it made, so the call through `ClassPlacing` runs `Packed.seed_the_class_ids`, which does nothing. When a default left out is not quiet by those rules, the compiler runs its making
 while compiling, on what the making itself makes ([the proof](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)):
 numbers, `null`, text constants and the objects it makes are known, everything else (a decimal, a parameter of the
-class whose default it is, an object handed in) is not. If the run reaches its end, the default is quiet and goes. Every `FunctionLowering`
+class whose default it is, an object handed in) is not. The run knows what the functions without a body do that a list or
+a `Buffer` grows by (`closed/intrinsics.spite`): one it doesn't know ends it, so a new one is added there too, or no
+list literal is quiet any more. If the run reaches its end, the default is quiet and goes. Every `FunctionLowering`
 the lowering makes (one per lowered piece of code) replaced a `FunctionLoweringState` whose defaults made a whole
 `ProgramModel`, `Layout` and `LoweredProgram`; it now makes none, and `tests/enum_reflection` builds in 1.22 s instead
 of 1.79 s (median of 10, #326).
