@@ -327,7 +327,8 @@ func walked_over_the_attributes(
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if takes_the_attribute(walker, attribute) {
-            walk_one_attribute(walker, attribute, index, described_class, object)
+            var place = model.listed_index_of(attribute.name)
+            walk_one_attribute(walker, attribute, place, described_class, object)
             taken = taken + 1
         }
         index = index + 1
@@ -825,7 +826,8 @@ func walk_the_filler(walker: Model.FunctionModel, filler: Model.ClassModel, own_
     while index < filler.declared_attributes.count {
         var attribute = filler.declared_attributes[index]
         if takes_the_attribute(walker, attribute) {
-            walk_one_attribute(walker, attribute, index, own_type, own)
+            var place = filler.listed_index_of(attribute.name)
+            walk_one_attribute(walker, attribute, place, own_type, own)
         }
         index = index + 1
     }
@@ -841,7 +843,8 @@ func walked_member(walker: Model.FunctionModel, object: Compiler.Value, member: 
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if takes_the_attribute(walker, attribute) {
-            walk_one_attribute(walker, attribute, index, member, proven)
+            var place = model.listed_index_of(attribute.name)
+            walk_one_attribute(walker, attribute, place, member, proven)
             taken = taken + 1
         }
         index = index + 1
@@ -894,6 +897,7 @@ func walked_value_of(walker: Model.FunctionModel, attribute: Model.AttributeMode
 
 # ../../../../documentation/reflection.md#spiteattribute
 func takes_the_attribute(walker: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
+    fallback attribute.is_listed()
     var fitting = Fitting(context, values)
     var reads = Reads(context, values)
     var parameter = walker.parameters[0]

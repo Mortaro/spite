@@ -352,7 +352,7 @@ func specialised_for_an_attribute(
     attribute: Model.AttributeModel,
     specialised_name: String,
 ): Model.FunctionModel {
-    var attribute_place = attribute_place_of(described_model, attribute.name)
+    var attribute_place = member_index_of(described_model, attribute.name)
     var bound = Model.TemplateBinding(
         place,
         attribute.name,
@@ -396,20 +396,6 @@ func declaration_copy_for(
     var walked_name = replaced_word(template.name, word, attribute.name)
     var specialised_name = holder.unused_function_name(walked_name)
     return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute, specialised_name)
-}
-
-func attribute_place_of(model: Model.ClassModel, name: String): Integer {
-    var index = 0
-    var found_place = -1
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if attribute.name == name {
-            found_place = index
-        }
-        index = index + 1
-    }
-    crash found_place >= 0
-    return found_place
 }
 
 func takes_an_attribute(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
