@@ -868,6 +868,8 @@ Other attributes are written by their name, as everywhere. If you forget, the co
 
 A private attribute has private functions: `_open = true` calls `_set_open(true)`.
 
+A function kept in the storage is called with `attributes["act"].value.call_function()`.
+
 A setter or a getter can also stand alone, with no attribute of that name. **A getter without a setter makes something that can only be read:**
 
 ```gdscript title=read_only_doc/temperature.spite

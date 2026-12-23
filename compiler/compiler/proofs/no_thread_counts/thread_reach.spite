@@ -314,6 +314,8 @@ func read_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
 
 func read_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
     count_the_fillers(written.shape.key)
+    var filling = high.model.setters_filling(written.shape.key, written.member)
+    filling.each(waiting.append)
     read_a_value(written.object)
     read_a_value(written.value)
 }
@@ -463,13 +465,9 @@ func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     if fillers.is_empty and not holds_nothing(call.shape.key) {
         reaches_every_class = true
     }
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        waiting.append("{filler.name}.{call.member.name}")
-        count_a_type(filler)
-        index = index + 1
-    }
+    var filling = high.model.functions_filling(call.shape.key, call.member.name)
+    filling.each(waiting.append)
+    fillers.each(count_a_type)
     read_a_value(call.receiver)
     call.arguments.each(read_a_present)
 }

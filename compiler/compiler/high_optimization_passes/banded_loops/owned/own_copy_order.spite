@@ -134,7 +134,7 @@ func walk_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_values(value.called, value.arguments)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_values(value.library, value.arguments)
         HighIntermediaryRepresentation.Values.MakeObject: walk_values(null, value.arguments)
-        HighIntermediaryRepresentation.Values.MachineOperation: walk_two(value.left, value.right)
+        HighIntermediaryRepresentation.Values.MachineOperation: walk_an_operation(value)
         HighIntermediaryRepresentation.Values.Conversion: walk_value(value.converted)
         HighIntermediaryRepresentation.Values.Negation: walk_value(value.negated)
         HighIntermediaryRepresentation.Values.PresenceTest: walk_value(value.tested)
@@ -148,6 +148,15 @@ func walk_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.LocalRead: return
         HighIntermediaryRepresentation.Values.Class.Object: return
         HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+func walk_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    walk_value(operation.left)
+    var before_the_right = written
+    walk_value(operation.right)
+    if operation.operator == 'and' or operation.operator == 'or' {
+        written = before_the_right
     }
 }
 

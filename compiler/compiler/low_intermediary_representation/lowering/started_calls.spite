@@ -1,0 +1,57 @@
+# ../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
+
+var state = FunctionLoweringState()
+var lowering = FunctionLowering(state)
+var machine = MachineWriting(lowering)
+
+var _running_loops_offset = 40
+
+func StartedCalls(starting_state: FunctionLoweringState) {
+    state = starting_state
+    lowering = FunctionLowering(starting_state)
+    machine = MachineWriting(lowering)
+}
+
+# ../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
+func start_or_wait(evaluate: HighIntermediaryRepresentation.Statements.Evaluate, in_place: Compiler.Value) {
+    crash evaluate.value
+    var table = machine.data_at(state.program.in_flight_table)
+    var running = machine.loaded(table, _running_loops_offset)
+    var in_a_frame = machine.compared_to('not_equal', running, 0)
+    var started = machine.opened_when(in_a_frame)
+    lower_alone(evaluate.value, evaluate.line)
+    machine.closed(started)
+    var waited = machine.opened_unless(in_a_frame)
+    lower_alone(in_place, evaluate.line)
+    machine.closed(waited)
+}
+
+func lower_alone(value: Compiler.Value, line: Integer) {
+    var statements = Statements(state)
+    var alone = HighIntermediaryRepresentation.Statements.Evaluate(value, line)
+    var block = HighIntermediaryRepresentation.Statements.Block(line)
+    block.statements.append(alone)
+    statements.lower_block(block)
+}
+
+func enter_a_frame_loop() {
+    count_the_running_loops(1)
+    state.open_frame_loops = state.open_frame_loops + 1
+}
+
+func leave_a_frame_loop() {
+    state.open_frame_loops = state.open_frame_loops - 1
+    count_the_running_loops(-1)
+}
+
+func leave_every_frame_loop() {
+    var left: Long = 0 - state.open_frame_loops
+    count_the_running_loops(left)
+}
+
+func count_the_running_loops(amount: Long) {
+    var table = machine.data_at(state.program.in_flight_table)
+    var after = lowering.new_register()
+    var counted = LowIntermediaryRepresentation.Instructions.AtomicAdd(after, table, _running_loops_offset, amount)
+    lowering.emit(counted)
+}

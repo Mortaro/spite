@@ -4507,6 +4507,40 @@ waits in its read, and `Client.dial` itself runs plainly. Waiting in place is se
 not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
 
+## A started call outside a frame loop waits in place
+
+mortaro/spite#1319. A started call is one statement in a function, and that function may be called before the frame
+loop as well as from it: `desk.give(job)` in the setup code and again in a frame. Outside a frame loop there is no
+frame to keep running, so there the call waits where it is written. The compiler can't tell the two apart at
+the statement, so the running program does, with one test at each started call: the table of started work counts the
+frame loops that run (`StartedCalls.enter_a_frame_loop`, `leave_a_frame_loop`, and every `return` out of the loop,
+which leaves it before its answer is worked out), and a started call that finds none runs the plain call kept beside
+it (`Evaluate.waited`). A loop on another thread counts too, so a call is started whenever any frame loop runs. After
+the last one ends, a call waits in place again. A program that starts nothing has no table and no count.
+
+## A function value waits through the functions that reach it
+
+Whether a call waits also decides what a frame loop may start: a function that writes an attribute from a value it
+read before a wait holds the calls that could write it meanwhile
+([a wait that carries a value](#a-wait-that-carries-a-value-holds-the-frame)). So the study of the waits follows
+function values the way `FrameReach` does (`Facts.follows_values`, on for a frame's study only):
+
+- A function handed to a call counts at the call that hands it: `tests.each(before.append)` waits only when `append`
+  does. That another part of the program hands `each` a function that waits changes nothing here.
+- A call through a value that is no parameter waits when a function that can flow into it does
+  (`ValueTargets.targets_of`). When what flows there isn't known, every function of its signature the program takes as
+  a value counts.
+- Inside a function, a call through its own parameter waits when any function handed to it anywhere does
+  (`Facts.waits_inside`), so a value it carries across that call still holds the frame.
+- The functions a frame reaches include the ones it hands over (`Mentions.reached_callees`): `pauses.each(add_after)`
+  is held when `add_after` writes back what it read before its sleep.
+
+Counted by the number of its arguments, as every value call outside a frame's study is, one waiting function handed to
+an `each` made every `each` of the program wait. A server whose loop also noted something with
+`tests.each(before.append)` then started none of its calls and stood in its first `accept` for ever
+(tests/frame_starts_past_a_function_nothing_waits_in). And a handed function was not looked into, so a write it carried
+across its wait was lost (tests/frame_waits_kept_through_a_function_value).
+
 ## A started call keeps the order of what follows it
 
 A site whose caller is not the frame loop's own code on another object is checked against what follows it
@@ -4524,11 +4558,16 @@ object, then count (`FrameOrder.reached_from_an_access`). A crash's path (a bloc
 attributes it reads itself, the values its report shows: the text it builds is its own, and every call into
 `Spite.Fault` runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread runs on
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
-answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or
-writes, or both use files or the console. `Program.sleep` reaches nothing either side counts: it waits for a while and
+answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or writes, when one side changes files (writes,
+appends, removes, moves, locks, or makes a folder: `LibraryNames.changes_files`) and the other uses files, or when both
+use the console. Two sides that only read files never hold each other. `Program.sleep` reaches nothing either side counts: it waits for a while and
 touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
-own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941: what they do
-after a call on another object sees its changes once its waits end. A held site uncuts the paths through it, so a
+own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941 for memory: what they do
+after a call on another object sees its changes once its waits end. Files are held by no object, so such a site is
+still checked for them: it waits in place when one side changes files the other uses, and the report names the
+function that changes them and the one that uses them (mortaro/spite#1306: a frame loop that marked a file through
+one object and checked it through another read the file before the mark was written). The console is not checked
+there: lines in another order are what the rule accepts, and a frozen frame is not. A held site uncuts the paths through it, so a
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
 until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.
 
@@ -6681,6 +6720,8 @@ Eight C threads sorting with `compared` as their comparison callback are all ins
 (`tests/a_singleton_read_from_c_callbacks_does_not_serialise_them`). `compared` makes one call that reaches the changing
 state (`value_at` reads none), so it takes no lock, and `meet` reads `meeting` and `threads` under the lock and calls C
 without it. Before this, `compared` held the lock across the foreign call, so the eight ran one after another.
+An attribute nothing writes after its default has no slot: its constant stands in for it, so the function reads
+nothing for it under the lock (`tests/a_singleton_reading_an_attribute_nothing_writes_reads_the_rest_first`).
 
 **What a program can observe:** only the time. All the attributes are read together under the lock, so the function
 sees the singleton as it was between two calls that change it, never half-way through one. A later call that changes

@@ -141,7 +141,9 @@ counted and isn't stopped until it has let the lock go.
 ### A reload refreshes what reflection answers
 
 A [reflection](../../documentation/reflection.md) object is made when the program first asks for it, by a function that fills it. If a save changes that
-function, `_reload_settle` fills the same object again. So a program that holds `Monster.functions` sees the new ones.
+function, `_reload_settle` fills the same object again. So a program that holds `Monster.functions` sees the new ones. It runs the fill on whichever thread reaches
+the check point, so in a build that swaps code every fill and what it calls count atomically, whoever else calls them (`AloneCounts.settle_with`): the count a
+function keeps is part of its digest, and it is settled before the fills are compared.
 
 ### A reload moves objects to new attributes
 
@@ -339,6 +341,20 @@ that differ are lowered. A function whose lines moved counts as different, becau
 These builds [don't optimise](#a-development-build-runs-no-optimisation-pass), so equal lowered code gives equal machine code. Each lowered function gets a digest, which
 the manifest keeps. A reload, a full one as well, leaves out every function with the same digest. What a function that still waits does is on
 [its own page](development_builds.md#waiting-functions-and-reloads).
+
+The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name (two
+states that both start as zeroes differ only there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
+as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
+never after its number.
+
+### A reload keeps what the class releases
+
+The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering lowers, while
+`built_functions` stays the whole program the running code was built from. Everything that asks what the program has reads the whole one, as a full compile does:
+the release that runs an object's `drop()` before it is freed and the one that lets a singleton go, which singletons nothing writes, which stores into an object no
+object holds close no cycle, which class objects are written whole, which deferred functions are built, and the bodies a band copy or an unguarded copy is lowered
+from. So a `drop()` the save did not touch still runs, for objects made before the save and after it, and a function the save left alone still counts for what the
+new code may assume.
 
 ### A class a library made counts as made
 

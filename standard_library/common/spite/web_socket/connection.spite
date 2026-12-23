@@ -33,7 +33,6 @@ var _last_private_code = 4999
 var _switching_protocols_status = 101
 var _bad_request_status = 400
 var _upgrade_required_status = 426
-var _most_header_lines = 200
 var _sha1_initial_a: UnsignedInteger = 1732584193
 var _sha1_initial_b: UnsignedInteger = 4023233417
 var _sha1_initial_c: UnsignedInteger = 2562383102
@@ -48,6 +47,7 @@ var _masking: Boolean
 
 func Connection(connection: Tcp.Connection, masking: Boolean) {
     _connection = connection
+    _connection.idle_limit = null
     _masking = masking
 }
 
@@ -171,30 +171,11 @@ func _refusal(request: Http.Request): Integer {
 }
 
 func _answer_fits(key: String, request: Http.Request): Boolean {
-    var status_line = _connection.read_line()
+    var status_line = _connection._read_line_within(request._longest_first_line)
     fallback status_line.class == String and status_line.starts_with("HTTP/1.1 101")
     var headers = Dictionary<String, String>()
-    var count = 0
-    var ended = false
-    while not ended {
-        var line = _connection.read_line()
-        fallback line.class == String and count < _most_header_lines
-        if line.is_empty {
-            ended = true
-        } else {
-            var colon = line.index_of(":")
-            fallback colon.class == Integer and colon > 0
-            var name = line.slice(0, colon)
-            crash name.class == String
-            var line_length = line.length
-            var value = line.slice(colon + 1, line_length)
-            crash value.class == String
-            var lowered = name.lower_case
-            var trimmed = value.trimmed
-            headers[lowered] = trimmed
-            count = count + 1
-        }
-    }
+    var headers_read = request._read_answered_headers(_connection, headers)
+    fallback headers_read
     var upgrade = headers["upgrade"]
     var connection = headers["connection"]
     var accepted = headers["sec-websocket-accept"]

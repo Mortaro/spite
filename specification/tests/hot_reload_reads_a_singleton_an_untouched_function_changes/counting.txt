@@ -1,0 +1,106 @@
+var console = Console()
+var tally = Tally()
+var build = Build()
+var program = Program()
+
+var _most_waits = 2400
+
+func Counting() {
+    var probe = Reader(10)
+    var version = probe.version()
+    console.print(version)
+    show_a_round()
+    wait_for_the_server()
+    console.print("the compile server listens")
+    var text = reader_text()
+    write_a_file("reader.spite", text)
+    var swapped = wait_until_second(probe)
+    console.print("the save went in: {swapped}")
+    show_a_round()
+    var log = file_text(".spite/build/counting.compile_server.log")
+    console.print("answered quickly: {not log.contains("answered full")}")
+}
+
+func show_a_round() {
+    var reader = Reader(5)
+    var seen = reader.seen_while_adding()
+    console.print("seen {seen} total {tally.total}")
+}
+
+func reader_text(): String {
+    var lines = [
+        "var tally = Tally()"
+        ""
+        "var rounds: Integer"
+        ""
+        "func Reader(new_rounds: Integer) \{"
+        "    rounds = new_rounds"
+        "}"
+        ""
+        "func version(): String \{"
+        "    return \"second\""
+        "}"
+        ""
+        "func seen_while_adding(): Integer \{"
+        "    var seen = 0"
+        "    var index = 0"
+        "    while index < rounds \{"
+        "        tally.add(2)"
+        "        seen = seen + tally.total"
+        "        index = index + 1"
+        "    }"
+        "    return seen"
+        "}"
+        ""
+    ]
+    return lines.join("\n")
+}
+
+func wait_until_second(probe: Reader): Boolean {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while probe.version() != "second" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return probe.version() == "second"
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/counting.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
+
+func file_text(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}

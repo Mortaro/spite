@@ -967,6 +967,11 @@ func lower_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate
         counting.discard(in_place, evaluate.waited.value_type)
         return
     }
+    if evaluate.waited {
+        var starting = StartedCalls(state)
+        starting.start_or_wait(evaluate, evaluate.waited)
+        return
+    }
     fallback not frame_lists.fills_a_frame_list(evaluate.value)
     fallback not frame_lists.ends_a_slot_append(evaluate.value)
     var written_back = WrittenBackCalls(lowering)
@@ -982,6 +987,17 @@ func lower_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func lower_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    if not loop.is_a_frame_loop {
+        lower_a_while(loop)
+        return
+    }
+    var starting = StartedCalls(state)
+    starting.enter_a_frame_loop()
+    lower_a_while(loop)
+    starting.leave_a_frame_loop()
+}
+
+func lower_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var singletons = Singletons(state)
     var coarse = HighIntermediaryRepresentation.CoarseLoops(state.layout.program, state.waits)
     coarse.owner = state.lowering_owner
@@ -1136,6 +1152,10 @@ func lower_return(returned: HighIntermediaryRepresentation.Statements.Return) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     state.line = returned.line
+    if state.open_frame_loops > 0 {
+        var starting = StartedCalls(state)
+        starting.leave_every_frame_loop()
+    }
     if not returned.value {
         counting.release_every_scope()
         var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)

@@ -1,0 +1,52 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func ConditionTests(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func boolean_cast_of(present_type: Model.Type): Model.FunctionModel? {
+    fallback present_type.kind == 'object' or present_type.kind == 'scalar'
+    fallback not context.is_boolean(present_type)
+    var boolean = context.boolean()
+    fallback context.has_a_class(boolean)
+    var boolean_class = context.class_of(boolean)
+    var conversions = DefaultConversions(context, values)
+    var cast = conversions.declared_conversion_of(boolean_class, present_type)
+    fallback cast and cast.answer
+    fallback not cast.answer.is_nullable
+    return cast
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func cast_to_a_boolean(cast: Model.FunctionModel, value: Compiler.Value): Compiler.Value {
+    var boolean = context.boolean()
+    context.need(cast)
+    var receiver = values.unused_receiver_of(boolean)
+    var given = List<Compiler.Value>()
+    given.append(value)
+    return HighIntermediaryRepresentation.Values.Call(cast, receiver, given, "", "")
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func narrowed_local_check_of(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback not context.is_boolean(value.value_type)
+    var declared_type = context.scope.types[value.name]
+    fallback declared_type
+    fallback declared_type.is_nullable and not value.value_type.is_nullable
+    var held = HighIntermediaryRepresentation.Values.LocalRead(declared_type, value.name)
+    return HighIntermediaryRepresentation.Values.PresenceTest(held)
+}
+
+func proven_check_of(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value? {
+    fallback conversion.kind == 'proven' and not context.is_boolean(conversion.value_type)
+    crash conversion.converted
+    return HighIntermediaryRepresentation.Values.PresenceTest(conversion.converted)
+}

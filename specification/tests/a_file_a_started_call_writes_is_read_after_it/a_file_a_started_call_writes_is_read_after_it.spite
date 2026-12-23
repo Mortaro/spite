@@ -1,0 +1,54 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var marker = Marker()
+var reader = Reader()
+var is_going = true
+var _milliseconds_of_rest = 5
+
+func AFileAStartedCallWritesIsReadAfterIt() {
+    marker.forget()
+    while is_going {
+        mark_once()
+        reader.read_the_note()
+        var seen = marker.is_marked()
+        console.print("seen after marking:", seen)
+        is_going = false
+        rest()
+    }
+    print_report()
+}
+
+func mark_once() {
+    fallback not marker.is_marked()
+    marker.mark()
+    console.print("marked")
+}
+
+func rest() {
+    var pause = Duration(_milliseconds_of_rest, 'milliseconds')
+    program.sleep(pause)
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/a_file_a_started_call_writes_is_read_after_it.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    var printing = false
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            printing = line.starts_with("## Waits that hold the frame")
+            if printing {
+                console.print(line)
+            }
+        } else if printing and line.starts_with("- [") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

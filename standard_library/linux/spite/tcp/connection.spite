@@ -11,6 +11,9 @@ var _set_flags = 4
 var _nonblocking_flag = 2048
 var _interrupted = -4
 var _would_block = -11
+var _level_of_every_socket = 1
+var _wait_to_receive = 20
+var _wait_to_send = 21
 
 func _start_sockets() {
 }
@@ -44,19 +47,6 @@ func _receive_into(room: Buffer, bytes: Integer): Integer {
         received = _system.receive(socket, room, wanted, 0, nothing, nothing)
     }
     var counted: Integer? = received
-    crash counted.class == Integer
-    return counted
-}
-
-func _send_string(text: String): Integer {
-    var socket = _socket()
-    var length: Long = text.length
-    var nothing: Long = 0
-    var sent = _system.send_text(socket, text, length, _no_broken_pipe_signal, nothing, 0)
-    while sent == _interrupted {
-        sent = _system.send_text(socket, text, length, _no_broken_pipe_signal, nothing, 0)
-    }
-    var counted: Integer? = sent
     crash counted.class == Integer
     return counted
 }
@@ -96,6 +86,22 @@ func _receive_now(room: Buffer, bytes: Integer): Integer {
     }
     fallback received != _would_block
     return -1
+}
+
+func _limit_waits(milliseconds: Integer) {
+    var socket = _socket()
+    var seconds: Long = milliseconds / 1000
+    var microseconds: Long = milliseconds % 1000 * 1000
+    var room = Buffer(16)
+    room.append_long_little_endian(seconds)
+    room.append_long_little_endian(microseconds)
+    _system.set_socket_option(socket, _level_of_every_socket, _wait_to_receive, room, 16)
+    _system.set_socket_option(socket, _level_of_every_socket, _wait_to_send, room, 16)
+}
+
+func _end_sending() {
+    var socket = _socket()
+    _system._end_sending(socket)
 }
 
 func _close_handle() {

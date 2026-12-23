@@ -1,6 +1,7 @@
 var waits = List<String>()
 var file_reads = List<String>()
 var file_writes = List<String>()
+var file_changes = List<String>()
 var sleep = ""
 var relied_on = Dictionary<String, String>()
 
@@ -28,6 +29,15 @@ func LibraryNames() {
         "File.{members.file_append_string}"
         "File.{members.file_write_buffer}"
         "File.{members.file_append_buffer}"
+    ]
+    file_changes = [
+        "File.{members.file_move_to}"
+        "File.{members.file_remove}"
+        "File.{members.file_set_is_executable}"
+        "File.{members.file_lock}"
+        "Directory.{members.directory_move_to}"
+        "Directory.{members.directory_remove_all}"
+        "Directory.{members.directory_create}"
     ]
     sleep = "Program.{members.program_sleep}"
     relied_on_by_name(members)
@@ -98,6 +108,11 @@ func all_waits(): List<String> {
     add_each(every, file_reads)
     add_each(every, file_writes)
     return every
+}
+
+# ../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func changes_files(key: String): Boolean {
+    return file_writes.contains(key) or file_changes.contains(key)
 }
 
 func add_each(into: List<String>, names: List<String>) {

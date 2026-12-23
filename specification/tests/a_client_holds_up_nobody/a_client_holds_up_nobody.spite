@@ -1,0 +1,167 @@
+var console = Console()
+var program = Program()
+
+var server = Http.Server()
+var silent = List<Tcp.Client>()
+
+var _port = 47944
+var _most_silent = 300
+var _long_path = 9000
+var _long_header = 40000
+var _turns_of_the_longest = 12
+var _large_body = 50000000
+var _small_memory: Long = 2000000
+
+func AClientHoldsUpNobody() {
+    crash server.listen_locally(_port)
+    half_a_request()
+    lengths()
+    limits()
+    a_large_length()
+    many_silent_clients()
+    server.close()
+}
+
+func half_a_request() {
+    var slow = connected("POST /slow HTTP/1.1\r\nhost: he")
+    ask("/quick")
+    crash slow.write_string("re\r\ncontent-length: 5\r\n\r\nhe")
+    ask("/quick-again")
+    crash slow.write_string("llo")
+    var request = server.next_request()
+    crash request
+    var host = request.header("host")
+    crash host.class == String
+    var body = request.read_body_as_string()
+    crash body.class == String
+    console.print("the slow client asked for {request.path} of {host} with '{body}'")
+    var response = Http.Response()
+    crash server.respond(request, response)
+    var status = slow.read_line()
+    crash status.class == String
+    console.print("and heard {status}")
+    var pair = connected(
+        "GET /one HTTP/1.1\r\nhost: here\r\n\r\nPOST /two HTTP/1.1\r\nhost: here\r\ncontent-length: 2\r\n\r\nok",
+    )
+    var first = served()
+    var second = served()
+    console.print("two requests sent at once: {first} and {second}")
+    pair.close()
+}
+
+func lengths() {
+    refuse("a length given twice", "content-length: 2\r\ncontent-length: 5\r\n\r\nhello")
+    refuse("the same length twice", "content-length: 5\r\ncontent-length: 5\r\n\r\nhello")
+    refuse("a length and chunks", "content-length: 5\r\ntransfer-encoding: chunked\r\n\r\nhello")
+    refuse("chunks and a length", "Transfer-Encoding: chunked\r\nContent-Length: 5\r\n\r\nhello")
+    refuse("a length with a sign", "content-length: +5\r\n\r\nhello")
+    refuse("a length below zero", "content-length: -5\r\n\r\nhello")
+    refuse("a length in two parts", "content-length: 5, 5\r\n\r\nhello")
+    refuse("an empty length", "content-length:\r\n\r\nhello")
+    refuse("a length no number holds", "content-length: 99999999999999999999\r\n\r\nhello")
+    refuse("a space before the colon", "content-length : 5\r\n\r\nhello")
+    refuse("a header that goes on in the next line", "x-name: ada\r\n content-length: 5\r\n\r\nhello")
+    refuse("a bare return in a value", "x-name: ada\rcontent-length: 5\r\n\r\nhello")
+    refuse("two hosts", "host: there\r\n\r\n")
+}
+
+func limits() {
+    var path = letters(_long_path)
+    var long_path = connected("GET /{path} HTTP/1.1\r\nhost: here\r\n\r\n")
+    show_refusal("a path of 9000 letters", long_path)
+    var endless_path = connected("GET /{path}")
+    show_refusal("a path of 9000 letters that goes on", endless_path)
+    var value = letters(_long_header)
+    refuse("a header of 40000 letters", "x-name: {value}\r\n\r\n")
+    refuse("a header of 40000 letters that goes on", "x-name: {value}")
+    var many = "x-name: ada\r\n"
+    var doublings = 0
+    while doublings < 8 {
+        many = "{many}{many}"
+        doublings = doublings + 1
+    }
+    refuse("256 headers", "{many}\r\n")
+}
+
+func a_large_length() {
+    server.largest_body = _large_body
+    var before = program.live_bytes()
+    var waiting = connected("POST /large HTTP/1.1\r\nhost: here\r\ncontent-length: {_large_body}\r\n\r\nten bytes.")
+    ask("/beside-a-large-length")
+    ask("/beside-a-large-length")
+    var grown = program.live_bytes() - before
+    var is_small = grown < _small_memory
+    console.print("ten bytes of 50000000 take little memory: {is_small}")
+    waiting.close()
+}
+
+func many_silent_clients() {
+    var index = 0
+    while index < _most_silent {
+        var client = connected("GET /silent HTTP/1.1\r\n")
+        silent.append(client)
+        index = index + 1
+        if index % 30 == 0 {
+            ask("/beside-{index}")
+        }
+    }
+    crash silent.first
+    var heard = silent.first.read_line()
+    crash heard.class != String
+    console.print("the client silent for longest was dropped: {silent.first.closed}")
+}
+
+func letters(count: Integer): String {
+    var text = "aaaaaaaaaa"
+    while text.length < count {
+        text = "{text}{text}"
+    }
+    var exact = text.slice(0, count)
+    crash exact.class == String
+    return exact
+}
+
+func connected(text: String): Tcp.Client {
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    crash client.write_string(text)
+    return client
+}
+
+func served(): String {
+    var request = server.next_request()
+    crash request
+    var response = Http.Response()
+    crash server.respond(request, response)
+    return request.path
+}
+
+func ask(path: String) {
+    var client = connected("GET {path} HTTP/1.1\r\nhost: here\r\nconnection: close\r\n\r\n")
+    var path_served = served()
+    var status = client.read_line()
+    crash status.class == String
+    console.print("{path_served}: {status}")
+}
+
+func refuse(label: String, rest: String) {
+    var client = connected("POST /{label.length} HTTP/1.1\r\nhost: here\r\n{rest}")
+    show_refusal(label, client)
+}
+
+func show_refusal(label: String, client: Tcp.Client) {
+    var turns = 0
+    while turns < _turns_of_the_longest {
+        var after = connected("GET /after HTTP/1.1\r\nhost: here\r\nconnection: close\r\n\r\n")
+        crash served() == "/after"
+        after.close()
+        turns = turns + 1
+    }
+    var status = client.read_line()
+    crash status.class == String
+    var line = client.read_line()
+    while line.class == String {
+        line = client.read_line()
+    }
+    console.print("{label}: {status}, closed {client.closed}")
+}

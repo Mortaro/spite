@@ -1,0 +1,67 @@
+var board = Board()
+var console = Console()
+var journal = Journal()
+var program = Program()
+
+func AHeldBackCallThatMeetsThePasses() {
+    board.fill()
+    raise_while_settling()
+    show("a call that changes what the passes read")
+    board.fill()
+    look_while_settling()
+    show("a call that reads what the passes write")
+    console.print("looked before the last was settled:", board.unsettled)
+    board.fill()
+    write_down_while_settling()
+    show("a call that meets nothing")
+    var written_down = journal.told()
+    console.print("written down:", written_down)
+    var is_banded = low_ir().contains("write_down_while_settling$band")
+    console.print("the last one runs in bands:", is_banded)
+}
+
+func raise_while_settling() {
+    var index = 0
+    while index < board.cells.count {
+        var cell = board.cells[index]
+        cell.settle()
+        journal.raise(cell.size)
+        index = index + 1
+    }
+}
+
+func look_while_settling() {
+    var index = 0
+    while index < board.cells.count {
+        var cell = board.cells[index]
+        cell.settle()
+        board.look()
+        index = index + 1
+    }
+}
+
+func write_down_while_settling() {
+    var index = 0
+    while index < board.cells.count {
+        var cell = board.cells[index]
+        cell.settle()
+        journal.write_down(cell.size)
+        index = index + 1
+    }
+}
+
+func show(title: String) {
+    var worked = board.cells.sum_worked()
+    console.print("{title}: {worked}")
+}
+
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

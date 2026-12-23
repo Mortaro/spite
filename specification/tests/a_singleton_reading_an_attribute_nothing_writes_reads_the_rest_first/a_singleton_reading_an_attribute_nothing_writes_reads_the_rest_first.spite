@@ -1,0 +1,15 @@
+# ../../../compiler/documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
+
+var console = Console()
+var tally = Tally()
+
+func ASingletonReadingAnAttributeNothingWritesReadsTheRestFirst() {
+    var kernel = Kernel()
+    var bumping = ForeignCallback(tally.bump, 'context_first')
+    var thread = kernel.start(bumping.address, bumping.context)
+    var bumped = tally.bump()
+    var counted = bumped > 0
+    var waited = kernel.wait(thread)
+    var seen = tally.seen()
+    console.print("counted:", counted, "waited:", waited, "seen:", seen)
+}

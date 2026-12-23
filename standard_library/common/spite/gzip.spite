@@ -69,18 +69,18 @@ func decompress(bytes: Buffer): Buffer? {
     var body = bytes.read_buffer_at(position, body_count)
     fallback body.class == Buffer
     var deflate = Deflate()
-    var output = deflate.decompress(body)
+    var size = bytes.read_unsigned_integer_little_endian_at(total - 4)
+    fallback size.class == UnsignedInteger
+    var stated: Integer? = size
+    fallback stated.class == Integer and stated <= deflate._largest_unpacked
+    var output = deflate._decompress_within(body, stated)
     fallback output.class == Buffer
     var expected = bytes.read_unsigned_integer_little_endian_at(total - 8)
     fallback expected.class == UnsignedInteger
     var output_count = output.filled_bytes
     var computed = _crc32(output, 0, output_count)
     fallback expected == computed
-    var expected_size = bytes.read_unsigned_integer_little_endian_at(total - 4)
-    fallback expected_size.class == UnsignedInteger
-    var size: UnsignedInteger? = output_count
-    crash size.class == UnsignedInteger
-    fallback expected_size == size
+    fallback output_count == stated
     return output
 }
 

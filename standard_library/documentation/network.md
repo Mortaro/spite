@@ -101,11 +101,22 @@ A port is a number from 0 to 65535. For any other, connecting, listening, openin
 TCP knows no messages: what the other side wrote in one go may arrive in pieces, and two texts may arrive as one. End each message
 with a line end and use `read_line`, or send how long it is first.
 
-**Every read waits** until something comes or the other side ends. There is no time limit. Where the compiler can let other work go on
+**Every read waits** until something comes or the other side ends, for ever if you set no [`idle_limit`](#a-silent-client). Where the compiler can let other work go on
 meanwhile, it does ([concurrency.md](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait)).
 
-`read_line` keeps everything until the line ends, however long that is. With strangers, use `read_as_buffer` and stop when you
-have more than you expect.
+### A line has an end
+
+A line ends at 64 MiB, on a `Tls` connection too. If more comes without a line end, `read_line` ends the connection and answers `null`. Many strangers at once can
+still fill your memory with that. If you expect short lines from strangers, use `read_as_buffer` and stop when you have more than you expect.
+
+### A silent client
+
+Anybody can connect and then say nothing. `client.idle_limit = Duration(5, 'seconds')` ends that wait: the read answers `null`, the write `false`, and the connection
+is `closed`, as if the other side had left. It starts at `null`, which waits for ever.
+
+A read ends when nothing has come for that long. A line that comes a letter at a time ends too: after its first bytes it has `idle_limit` and one millisecond for each
+byte. A write ends when the other side has taken nothing for that long. Set it on every connection a stranger can open, and leave it `null` for one that may rightly
+be silent for minutes, like a chat. An `Http.Server` sets its own.
 
 `null` can mean "ended" or "not a text": `closed` tells you which.
 
@@ -288,3 +299,7 @@ a certificate: true with the key: false
 | `certificate.make_self_signed("localhost")` | makes a new key and a certificate for that name, good for a year. Only for tests: nobody trusts it unless you tell them to with `trust`. `false` if the system can't |
 
 The private key must be in a block called `PRIVATE KEY`. One called `RSA PRIVATE KEY` or `EC PRIVATE KEY` isn't read.
+
+On Windows the key is kept in the key store of the user the program runs as, and nobody else on the computer can read it. A program that runs while nobody is signed in,
+over ssh or as a service, can use it too. The key leaves the store when the certificate is let go of. If a program is ended before that, the next certificate any
+program of that user makes removes the keys it left.

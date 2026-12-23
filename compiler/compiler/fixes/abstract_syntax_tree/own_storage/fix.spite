@@ -139,6 +139,27 @@ func identifier_rebuilt(identifier: AbstractSyntaxTree.Shapes.Expressions.Identi
     if identifier.name != name {
         return identifier
     }
+    var storage = storage_at(identifier)
+    note_the_fix(storage)
+    return storage
+}
+
+# ../../../../../documentation/functions_and_operators.md#the-storage-behind-the-accessors
+func callee_rebuilt(callee: Compiler.Expression?): Compiler.Expression {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.name == name {
+        var storage = storage_at(callee)
+        var calling = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(storage, "call_function")
+        calling.line = callee.line
+        calling.column = callee.column
+        note_the_fix(calling)
+        return calling
+    }
+    return rebuilt(callee)
+}
+
+func storage_at(
+    identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+): AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
     var own = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("attributes")
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(name, null)
     var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
@@ -148,7 +169,11 @@ func identifier_rebuilt(identifier: AbstractSyntaxTree.Shapes.Expressions.Identi
     var storage = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(index, "value")
     storage.line = identifier.line
     storage.column = identifier.column
-    var printer = Printers.Spite.ExpressionPrinter(storage)
+    return storage
+}
+
+func note_the_fix(written: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    var printer = Printers.Spite.ExpressionPrinter(written)
     var rewritten = printer.text()
     var problem = Diagnostics.Problem(
         file.path,
@@ -160,7 +185,6 @@ func identifier_rebuilt(identifier: AbstractSyntaxTree.Shapes.Expressions.Identi
     problem.is_fix = true
     problem.rewrites(name, rewritten)
     found_problems.append(problem)
-    return storage
 }
 
 func binary_rebuilt(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
@@ -181,7 +205,7 @@ func unary_rebuilt(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression)
 }
 
 func call_rebuilt(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Expression {
-    var callee = rebuilt(call.callee)
+    var callee = callee_rebuilt(call.callee)
     var arguments = items_rebuilt(call.arguments)
     var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, call.generic_arguments, arguments)
     made.answer_is_dropped = call.answer_is_dropped

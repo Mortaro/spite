@@ -92,6 +92,13 @@ call.
 Should two threads ever wait for each other, for example because one holds a singleton while it waits for the other, the program doesn't hang. It stops with a
 report that says which lock it was about, and exit code 1. A wait that only takes long is never mistaken for this.
 
+Singletons whose locks cross never get there: when a locked function of one can take the lock of another while it
+holds its own, and the other can take the first's, the compiler gives all of them one lock, so a thread that holds
+one holds them all and nothing waits in a circle
+([proofs.md](../compiler/documentation/proofs.md#singletons-whose-locks-cross-share-one-lock)). A program whose
+callback thread enters `Second` and then calls `First`, while the main thread is in `First` and calls `Second`,
+runs to its end.
+
 ### No lock to write
 
 What runs at once never shares anything that one of them changes, so nothing needs a lock. That is why there is no class for a lock, an atomic number or
@@ -204,8 +211,11 @@ What to know about it:
 - **The work itself is done in the order you wrote.** It only ends in a later frame.
 - **It may be started more than once.** If a frame gets to the line again before the last one has finished, a second one starts. The program doesn't end
   before all have finished.
+- **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
+  loop is there on the next line.
 - **What follows still sees what it needs.** `save()` and then `load()` in one function means that the load sees the save. If the rest of the frame could
-  notice that something hasn't happened yet, the wait stops the frame after all.
+  notice that something hasn't happened yet, the wait stops the frame after all. Two that only read files never wait for each other. As soon as one of them writes,
+  moves or removes a file, or makes a folder, they do.
 - **No change is lost.** If you read a value before the wait and write it back after, as in `var seen = count`, a wait, `count = seen + 1`, a frame could
   change it in between. So this waits in place too. Read it again after the wait, and it doesn't have to.
 - **A crash in it** stops the program, as anywhere.

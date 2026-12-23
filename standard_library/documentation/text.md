@@ -64,7 +64,7 @@ A text becomes a number the same way, but only into a `T?`, since it may not be 
 | `text.split(", ")` | a list of what is between the separators. `split("")` gives every character |
 | `text.slice(2, 5)` | what is from byte 2 up to byte 5, without the one at 5. `null` if the text has no such part |
 | `text.trimmed` | the text without spaces, tabs and line ends around it |
-| `text[2]` | the character that begins at byte 2, as a [`Rune`](#rune). `null` if none begins there |
+| `text[2]` | the character that begins at byte 2, as a [`Rune`](#rune). `null` if none begins there, or if the bytes there are no character, as text from outside may hold |
 | `text.runes()` | a list of all characters |
 | `text.byte_at(2)` | the byte at that place, from 0 to 255. **Stops the program** if there is no such place |
 
@@ -77,7 +77,7 @@ Each gives a new text.
 
 | Write | You get |
 |---|---|
-| `text.replace("cat", "dog")` | with every `cat` replaced. **Stops the program** if the first text is empty |
+| `text.replace("cat", "dog")` | with every `cat` replaced. An empty first text leaves it as it is |
 | `text + other` | both, one after the other |
 | `text.upper_case`, `text.lower_case` | in capitals, in small letters. Only A to Z change: `"é"` stays |
 
@@ -164,5 +164,5 @@ true true null
 | `rune == other` | whether it is the same character. `rune == "/"` works too |
 | `"{rune}"` | the character as a text |
 
-Only a text of exactly one character becomes a rune. Another one **stops the program**, so look at its length before you convert something
-that came from outside.
+Only a text of exactly one character becomes a rune. Any other, an empty one or one from outside whose bytes are no character too, is `null`. Check a number from
+outside before you make a rune of it: `code >= 0 and code <= 1114111 and (code < 55296 or code > 57343)`.

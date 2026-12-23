@@ -25,7 +25,7 @@ smaller true same true
 | Write | You get |
 |---|---|
 | `gzip.compress(bytes)` | the packed bytes. Something short or random may get a little longer |
-| `gzip.decompress(packed)` | the bytes from before, or `null` if this isn't gzip, is cut off or was damaged |
+| `gzip.decompress(packed)` | the bytes from before, or `null` if this isn't gzip, is cut off, was damaged or opens into more than 1 GiB |
 
 `Zlib` and `Deflate` have the same two.
 
@@ -36,4 +36,4 @@ smaller true same true
 | `Deflate` | the inside of ZIP files | only if the result makes no sense |
 
 **A small gzip can open into something huge.** 48 KB can hold 50 MB of zeros, and all of it goes into memory. Refuse large packed bytes
-from strangers before you open them: each byte can become about a thousand.
+from strangers before you open them: each byte can become about a thousand. The room grows with what is really unpacked, never by a size the bytes claim.

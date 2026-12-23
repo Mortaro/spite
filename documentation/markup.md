@@ -71,7 +71,8 @@ func wardrobe(): Theme.Window {
 ## Where a tag stands
 
 A tag stands after `return` or after `var name =`. In a constructor without arguments it can also stand on a line of its own. It can't be an argument of a
-call. Put it into a `var` first and pass that.
+call. Put it into a `var` first and pass that. The line before never takes a tag in: after `crash name.class == String`, a `<Row>` on the next line is a tag,
+not a type of `String`.
 
 ## A constructor assembles its tags
 

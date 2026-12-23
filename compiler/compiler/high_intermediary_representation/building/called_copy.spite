@@ -1,0 +1,43 @@
+var names = List<String>()
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func keeps_a_called_value(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+    value: Compiler.Value,
+): Boolean {
+    var held_type = value.value_type.present()
+    fallback held_type.kind == 'function' and not is_a_plain_read(value)
+    var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    holder.declarations.append(function)
+    var walk = AbstractSyntaxTree.Walk(holder)
+    names = [name]
+    walk.statements.each(note_a_further_name)
+    return walk.expressions.any(calls_one_of_the_names)
+}
+
+func is_a_plain_read(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        crash value.converted
+        return is_a_plain_read(value.converted)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.AttributeRead or value.class == HighIntermediaryRepresentation.Values.LocalRead
+}
+
+func note_a_further_name(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var copied = statement.value
+    fallback copied.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    if names.contains(copied.name) {
+        names.append(statement.name)
+    }
+}
+
+func calls_one_of_the_names(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var call = found.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return names.contains(callee.name)
+}

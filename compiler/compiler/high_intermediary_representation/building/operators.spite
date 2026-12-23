@@ -1930,12 +1930,13 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', there, flag, null)
     }
-    var cast = boolean_cast_of(present_type)
+    var tests = ConditionTests(context, values)
+    var cast = tests.boolean_cast_of(present_type)
     if value.value_type.is_nullable and cast {
         var held_value = held_once(value)
         var held_there = HighIntermediaryRepresentation.Values.PresenceTest(held_value)
         var present_value = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', held_value, "")
-        var cast_value = cast_to_a_boolean(cast, present_value)
+        var cast_value = tests.cast_to_a_boolean(cast, present_value)
         var both = context.boolean()
         return HighIntermediaryRepresentation.Values.MachineOperation(both, 'and', held_there, cast_value, null)
     }
@@ -1943,10 +1944,10 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         return HighIntermediaryRepresentation.Values.PresenceTest(value)
     }
     if cast {
-        return cast_to_a_boolean(cast, value)
+        return tests.cast_to_a_boolean(cast, value)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        var checked = proven_check_of(value)
+        var checked = tests.proven_check_of(value)
         if checked {
             return checked
         }
@@ -1955,42 +1956,16 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         var boolean = context.boolean()
         return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
     }
+    var narrowed = tests.narrowed_local_check_of(value)
+    if narrowed {
+        return narrowed
+    }
     if not context.removes_a_plain_check {
         var condition_rule = Validators.HighIntermediaryRepresentation.NotACondition.Validator()
         var condition_rule_answer = condition_rule.check(context, value)
         context.tell(condition_rule_answer)
     }
     return value
-}
-
-# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
-func boolean_cast_of(present_type: Model.Type): Model.FunctionModel? {
-    fallback present_type.kind == 'object' or present_type.kind == 'scalar'
-    fallback not context.is_boolean(present_type)
-    var boolean = context.boolean()
-    fallback context.has_a_class(boolean)
-    var boolean_class = context.class_of(boolean)
-    var conversions = DefaultConversions(context, values)
-    var cast = conversions.declared_conversion_of(boolean_class, present_type)
-    fallback cast and cast.answer
-    fallback not cast.answer.is_nullable
-    return cast
-}
-
-# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
-func cast_to_a_boolean(cast: Model.FunctionModel, value: Compiler.Value): Compiler.Value {
-    var boolean = context.boolean()
-    context.need(cast)
-    var receiver = values.unused_receiver_of(boolean)
-    var given = List<Compiler.Value>()
-    given.append(value)
-    return HighIntermediaryRepresentation.Values.Call(cast, receiver, given, "", "")
-}
-
-func proven_check_of(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value? {
-    fallback conversion.kind == 'proven' and not context.is_boolean(conversion.value_type)
-    crash conversion.converted
-    return HighIntermediaryRepresentation.Values.PresenceTest(conversion.converted)
 }
 
 func unary_value(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression, expected: Model.Type?): Compiler.Value {

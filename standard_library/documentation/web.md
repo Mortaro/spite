@@ -29,7 +29,8 @@ func Weather() {
 | `http.close()` | ends the connections it kept |
 
 The client keeps connections open and uses them again. It writes the headers `host` and `content-length` itself. It doesn't follow
-redirects, doesn't keep cookies and doesn't unpack gzip. There is no time limit: a server that never answers holds you up.
+redirects, doesn't keep cookies and doesn't unpack gzip. There is no time limit: a server that never answers holds you up. A first line over 8 KiB, over 32 KiB of headers
+or more than 200 of them make the answer `null`.
 
 If a kept connection turns out to be dead, the request is sent a second time. A server may then see it twice.
 
@@ -86,11 +87,28 @@ Answer each request once, also when something went wrong: otherwise the visitor 
 | Write | It does |
 |---|---|
 | `server.largest_body = 100000` | the largest body it takes, in bytes. More is answered with 400. It starts at 1 MB |
-| `server.idle_limit = Duration(20, 'seconds')` | how long a visitor may keep a connection without asking anything. It starts at 5 seconds |
+| `server.idle_limit = Duration(20, 'seconds')` | how long a visitor may send nothing, or take nothing of your answer. It starts at 5 seconds |
 | `server.largest_waiting = 200` | how many such connections it keeps. It starts at 64 |
 
-**Don't let the whole internet reach this server directly.** While it reads one request, all others wait, and a visitor who stops in the
-middle holds up everybody. Put a well known web server in front, which also gives you HTTPS, and use `listen_locally`.
+### HTTP limits
+
+**One visitor can't hold up the others.** `next_request` reads from every connection as its bytes arrive and answers the first request that is whole, so a visitor who
+stops in the middle of one delays nobody. A server only reads while your program waits in `next_request`, and only that time counts:
+
+| A visitor who | The server |
+|---|---|
+| takes nothing of the answer for `idle_limit` | closes the connection, and `respond` answers `false` |
+| sends nothing for `idle_limit`, between two requests or in the middle of one | closes the connection |
+| takes longer over a request than `idle_limit` and one millisecond for each byte that has arrived | closes the connection |
+| sends a first line over 8 KiB | answers `414 URI Too Long` and closes |
+| sends over 32 KiB of headers, or over 200 of them | answers `431 Request Header Fields Too Large` and closes |
+| says that the body is larger than `largest_body` | answers `400 Bad Request` and closes |
+| gives `content-length` or `host` twice, a length that isn't plain digits, a `transfer-encoding`, or a character that HTTP doesn't allow | answers `400 Bad Request` and closes |
+
+When more than `largest_waiting` + 192 connections are open, the one that has been silent for longest makes room for a new one. Bodies still arriving hold at most 32
+times `largest_body` together, and a length that a visitor only claims reserves nothing.
+
+For HTTPS, put a well known web server in front and use `listen_locally`.
 
 # `Http.Request`
 
