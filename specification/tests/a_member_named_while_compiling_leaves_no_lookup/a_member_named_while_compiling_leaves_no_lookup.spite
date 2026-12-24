@@ -1,0 +1,25 @@
+var console = Console()
+var program = Program()
+
+# ../../../documentation/reflection.md#known-while-compiling
+func AMemberNamedWhileCompilingLeavesNoLookup() {
+    console.print(Shelf.attributes["label"].name)
+    crash Shelf.functions["restock"]
+    console.print(Shelf.functions["restock"].name)
+    var shelf = Shelf()
+    shelf.restock()
+    console.print(shelf.label, shelf.count)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text
+    var looks_up_an_attribute = text.contains("Spite_AttributeDeclaration.get_at(")
+    var looks_up_a_function = text.contains("Spite_FunctionDeclaration.get_at(")
+    var keeps_what_nobody_reads = text.contains("Dictionary_of_String_and_Spite_AttributeDeclaration")
+    console.print("an attribute is looked up:", looks_up_an_attribute)
+    console.print("a function is looked up:", looks_up_a_function)
+    console.print("attributes nobody reads are kept:", keeps_what_nobody_reads)
+}
