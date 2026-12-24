@@ -856,6 +856,9 @@ which classes it told apart. If one of them is placed later, the build starts ag
 [a late wrapper](#a-getter-with-a-wrapper-is-called). What stands in a tree only grows, so this ends, and a program that asks nothing never starts again. A quick
 reload can't start again: its save goes `full`. Placements in functions nobody calls count only for those functions, so `--validate-unreached` changes no answer.
 
+A class nobody declared a place for gets one when something asks for it (`TreePlaces.grow`), in its file and in its model. `TreeStanding.grown` lists those files, so a
+checkpoint can take the place out again, with the comparison written before it.
+
 ### A note is told once a build
 
 A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,

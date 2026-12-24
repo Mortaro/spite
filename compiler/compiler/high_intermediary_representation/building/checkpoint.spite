@@ -59,6 +59,7 @@ var known_copies = Dictionary<String, Model.FunctionModel>()
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
 var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var members_when_bridged = 0
+var compared_count = 0
 var bridged_classes = 0
 var adapted_givens = Dictionary<String, Model.Type>()
 var known_function_lists = Dictionary<String, String>()
@@ -82,6 +83,7 @@ func Checkpoint(starting_context: Context, starting_high: HighIntermediaryRepres
 }
 
 func remember_the_lists() {
+    compared_count = context.compared_again.count
     queued_count = context.queued.count
     made_class_count = context.made_classes.count
     synthetic_count = context.synthetic_functions.count
@@ -162,7 +164,18 @@ func put_back() {
     context.resolver.monomorphiser.read_the_released()
 }
 
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func put_back_the_comparisons() {
+    while context.compared_again.count > compared_count {
+        var function = context.compared_again.remove_last()
+        var body = context.compared_before.remove_last()
+        crash function and body
+        function.body = body
+    }
+}
+
 func put_back_the_lists() {
+    put_back_the_comparisons()
     context.truncate_queued(queued_count)
     context.made_classes.truncate(made_class_count)
     context.synthetic_functions.truncate(synthetic_count)

@@ -216,6 +216,7 @@ func grow(owner: Model.ClassModel) {
     var before = owner.file.declarations.copy()
     var placing = AbstractSyntaxTree.Markup.TreePlacing(owner.file)
     placing.add_the_place()
+    context.program.standing.grown.append(owner.file)
     context.resolver.monomorphiser.resolve_again(owner.file, before)
     var last = owner.declared_attributes.remove_last()
     crash last
@@ -354,11 +355,22 @@ func note_a_placement(call: Compiler.Value) {
         judge_a_placement(call)
         return
     }
+    var owner = context.program.class_named(call.function.owner)
+    fallback owner and tree_names.is_the_node_file(owner.file.path)
+    note_what_is_handed_over(call.arguments.first)
     fallback call.receiver.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback call.function.owner.starts_with("{tree_names.node_class}<")
-    var placed = object_in(call.receiver.arguments.first)
-    fallback placed and placed.value_type.kind == 'object'
-    note_a_standing(placed.value_type.name)
+    note_the_placed(call.receiver.arguments.first)
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func note_what_is_handed_over(argument: Compiler.Value?) {
+    fallback argument
+    var handed = argument
+    if handed.class == HighIntermediaryRepresentation.Values.Conversion and handed.converted {
+        handed = handed.converted
+    }
+    fallback handed.value_type.kind == 'object'
+    note_a_standing(handed.value_type.name)
 }
 
 func object_in(place: Compiler.Value?): Compiler.Value? {
