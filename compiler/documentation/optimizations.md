@@ -2520,7 +2520,9 @@ by nothing: the pass `high_optimization_passes/unread_fills` (after `unread_fiel
 `unreached_functions`) walks every function
 that is not a fill for the class objects it reads (a class object written in it, and each class a `.class` may
 answer), then the fills of those, and hands each fill nothing reached to `unreached_functions`, which drops it with
-what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)).
+what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)). The functions that make
+the lists of a declaration's `.reads` and `.writes` (`Context.reach_fillers`) are called by fills alone, so the
+classes they name count only when such a fill is reached.
 
 ```spite
 enum Part {
