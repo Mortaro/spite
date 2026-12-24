@@ -9,8 +9,6 @@ var _private_and_anonymous = 34
 var _no_file = -1
 var _no_offset: Long = 0
 var _page = 4096
-var _read_only = 0
-var _chunk_size = 65536
 var _elf_magic = 1179403647
 var _shared_object = 3
 var _x86_64 = 62
@@ -61,7 +59,7 @@ func _open_the_kernel() {
 func _open_library(path: String): Long {
     var located = _located(path)
     fallback located.class == String
-    var bytes = _whole_file(located)
+    var bytes = located._whole_file()
     fallback bytes.class == Buffer
     if _needs_the_c_library(bytes) {
         return _system_linker.open(located)
@@ -130,63 +128,6 @@ func _exists(path: String): Boolean {
     var size = file.byte_count()
     fallback size.class == Long
     return true
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
-func _whole_file(path: String): Buffer? {
-    var system = DynamicLibrary()
-    system._open_the_kernel()
-    system.declarations["open"] = DynamicLibrary.FunctionDeclaration(
-        "open",
-        [
-            DynamicLibrary.Argument("path", String),
-            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
-        ],
-        DynamicLibrary.CInt,
-    )
-    system.declarations["read"] = DynamicLibrary.FunctionDeclaration(
-        "read",
-        [
-            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("room", Buffer),
-            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
-        ],
-        DynamicLibrary.CLong,
-    )
-    system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
-        "close",
-        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
-        Nothing,
-    )
-    var opening = DynamicLibrary.Call(system.declarations["open"])
-    opening.arguments["path"] = path
-    opening.arguments["flags"] = _read_only
-    opening.arguments["mode"] = 0
-    var file: Integer = opening.call()
-    fallback file >= 0
-    var whole = Buffer(0)
-    var reading = true
-    while reading {
-        var room = Buffer(_chunk_size)
-        var chunk_size: Long = _chunk_size
-        var reading_call = DynamicLibrary.Call(system.declarations["read"])
-        reading_call.arguments["file"] = file
-        reading_call.arguments["room"] = room
-        reading_call.arguments["size"] = chunk_size
-        var got: Long = reading_call.call()
-        var counted: Integer? = got
-        if counted.class == Integer and counted > 0 {
-            room._take_written(counted)
-            whole.append_buffer(room, 0, counted)
-        } else {
-            reading = false
-        }
-    }
-    var closing = DynamicLibrary.Call(system.declarations["close"])
-    closing.arguments["file"] = file
-    closing.call()
-    return whole
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
