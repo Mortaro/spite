@@ -85,6 +85,15 @@ func note_an_effect(name: String) {
 func change_at(index: Integer): Change? {
     var value = read.calls[index]
     crash value
+    if read.kept_values.contains(index) {
+        assignments.held_drops.kept_value = value
+    }
+    var change = change_made_by(index, value)
+    assignments.held_drops.kept_value = null
+    return change
+}
+
+func change_made_by(index: Integer, value: Compiler.Value): Change? {
     var change = shrunk_list(index, value)
     if not change {
         change = moved_item(index, value)

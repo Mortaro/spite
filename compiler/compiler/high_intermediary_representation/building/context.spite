@@ -87,6 +87,7 @@ var undone_types = List<Model.Type>()
 var logged_calls = List<Compiler.Value>()
 var logged_lines = List<Integer>()
 var let_go_points = Dictionary<Integer, Model.Type>()
+var kept_values = Dictionary<Integer, Boolean>()
 var block_end_let_gos = Dictionary<Integer, Integer>()
 var logged_writes = Dictionary<Integer, Compiler.Statement>()
 var left_starts = List<Integer>()
@@ -447,7 +448,14 @@ func log_a_call_as_it_is_built(value: Compiler.Value) {
     fallback is_a_call(value)
     logged_calls.append(value)
     logged_lines.append(line)
+    keep_the_last_value()
     scope.stamp = logged_calls.count
+}
+
+# ../../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func keep_the_last_value() {
+    var last = logged_calls.count - 1
+    kept_values[last] = true
 }
 
 func is_a_call(value: Compiler.Value): Boolean {

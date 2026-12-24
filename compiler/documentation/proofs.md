@@ -594,7 +594,9 @@ long chain still reads each left side once, as below. The building itself reads 
   makes or is answered (a made object, a call's answer, a conversion, a function value), what an attribute it
   overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of). What it
   only reads (a local, a parameter, `this`, an attribute) is borrowed: such an object goes only when its holder lets
-  go of it, and that is one of the above, wherever it runs. Each of those has a type, and a type may hold an object of the class when it is the class, a
+  go of it, and that is one of the above, wherever it runs. At the read's own line, the value that a declaration or an
+  assignment keeps goes on living, so `var made = Marker("one")` lets go of nothing: what it overwrites and the end of
+  its block count [by themselves](#an-assignment-lets-go-of-what-it-overwrites). Each of those has a type, and a type may hold an object of the class when it is the class, a
   class that holds such a type in an attribute or as a type parameter (a `List<Resource>`, a `Bag` with a
   `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
   shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
