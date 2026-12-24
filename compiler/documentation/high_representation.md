@@ -155,10 +155,8 @@ a class hold itself, and from then on it is built like a function that the progr
 and a class that holds itself all go through the conversion of their type. What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, a `Float` or a
 `Double` is written after `fallback from.is_finite`, and each line that may be refused is followed by a `fallback`.
 
-Such a function is marked as [code the compiler writes](architecture.md#code-the-compiler-writes-is-marked), with a source of its own (`Written.Members.made_source`,
-`FunctionModel.is_made_when_needed`). The mark lets it reach the private members of `Json` and `Buffer` that it reads with (`_members_or_null`, `_append_flag`), as
-the members a class is given do. And since it is made only when something needs it, whether it's there depends on the rest of the program, so what describes a class
-leaves it out: `.functions`, the class's fingerprints, `--final-classes`, the optimisation report, and the comparison of a saved file with the running one.
+Such a function is marked as [code the compiler writes](architecture.md#code-the-compiler-writes-is-marked), with a source of its own: what that mark
+means is [below](#what-the-mark-of-a-made-conversion-means).
 
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the conversions of the classes inside don't walk them again.
@@ -231,6 +229,22 @@ func fill_Player(made: Converted, at: Integer, depth: Integer): Integer? {
 - Each value is checked against the end of the bytes once, where it is read, and what is broken ends the reading with `null`. A count can't be larger than the bytes that
   are left, and nothing is nested deeper than 1000.
 - The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
+
+#### What the mark of a made conversion means
+
+A made conversion and each function it calls have the source `Written.Members.made_source`, which `FunctionModel.is_made_when_needed` asks. It means two things,
+and no more:
+
+- **It may read the private members** of `Json` and `Buffer` (`_members_or_null`, `_append_flag`, `_append_bytes`), as the members a class is given do. The
+  privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
+- **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
+  and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--final-classes`
+  (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
+  (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
+
+No optimisation or later pass asks for it. `specification/tests/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
+fails at any other. Like a getter or a made `equals`, a made conversion is also one of the members the compiler writes (`Written.Members.is_a_written_member`),
+so it isn't `FunctionModel.is_the_authors_own`: that is what tells a conversion of the class's own from a made one, whoever asks.
 
 #### What stays built by hand
 
