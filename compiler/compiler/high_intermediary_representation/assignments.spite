@@ -233,22 +233,30 @@ func drops_reached_by(key: String): List<String> {
         return known
     }
     var found = List<String>()
-    var looked = List<String>()
-    var waiting = [key]
+    add_the_drops_run_from(key, found)
     var index = 0
-    while index < waiting.count {
-        var next = waiting[index]
-        if indices.contains(next) and not looked.contains(next) {
-            looked.append(next)
-            add_the_drops_run_in_the_reach(next, found, waiting)
-        }
+    while index < found.count {
+        var next = found[index]
+        add_the_drops_run_from(next, found)
         index = index + 1
     }
     held_drops.drops_reached_from[key] = found
     return found
 }
 
-func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: List<String>) {
+func add_the_drops_run_from(key: String, found: List<String>) {
+    fallback indices.contains(key)
+    var run = drops_run_from(key)
+    held_drops.add_the_new_drops(run, found)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_from(key: String): List<String> {
+    var known = held_drops.drops_run_from[key]
+    if known.class == List<String> {
+        return known
+    }
+    var found = List<String>()
     var reached = reach_of(key)
     var runners = held_drops.functions_that_run_drops(keys, drops)
     var index = 0
@@ -258,10 +266,12 @@ func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: L
             var reached_key = keys[runner]
             crash reached_key.class == String
             var run = held_drops.drops_run_in(reached_key, drops)
-            held_drops.add_the_new_drops(run, found, waiting)
+            held_drops.add_the_new_drops(run, found)
         }
         index = index + 1
     }
+    held_drops.drops_run_from[key] = found
+    return found
 }
 
 func add_a_node(key: String, calls: List<String>) {
