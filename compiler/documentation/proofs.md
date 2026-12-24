@@ -1137,7 +1137,8 @@ long chain still reads each left side once, as below. The building itself reads 
   function; the slots the lowering writes (`_length`, `_buffer`, ...) and the classes of a fixed layout (`Buffer`,
   the scalars, `Spite.*`) count as written.
   A class the program never makes has no built defaults, so its numbers are read from what it declares: its functions
-  are proven all the same (mortaro/spite#1369).
+  are proven all the same (mortaro/spite#1369). Taking the same attribute from another object of the class, as every
+  copy of an object does, gives it no other number, so it isn't a write of one (mortaro/spite#1373).
 - **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes.
 - **Missing**: a default that is not one literal (`var _bound = _hundred * 2`, a preset) keeps its type's range.
 - **Falls back**: in a reload, an attribute the running program did not prove with the same number keeps its type's
@@ -1146,7 +1147,8 @@ long chain still reads each left side once, as below. The building itself reads 
   nothing writes. The proof `ranges` runs it before it proves and records the numbers
   (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
   built since, and crashes if any of those attributes is written there.
-- **Checked by**: tests/named_bounds_prove_ranges, tests/a_class_never_made_keeps_its_named_numbers.
+- **Checked by**: tests/named_bounds_prove_ranges, tests/a_class_never_made_keeps_its_named_numbers,
+  tests/a_copied_class_keeps_its_named_numbers.
 
 ### The range of a register
 

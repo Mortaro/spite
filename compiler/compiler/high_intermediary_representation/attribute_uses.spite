@@ -13,6 +13,8 @@ var no_exclusions = List<String>()
 var facts = Building.Facts(no_program, no_functions, no_exclusions)
 var built = List<HighFunction>()
 var written = List<String>()
+var own_copies = List<Statements.Assign.Attribute>()
+var copied_keys = List<String>()
 var read_keys = List<String>()
 var spoiled = List<String>()
 var looped = List<String>()
@@ -39,6 +41,12 @@ func read_the_program(high: HighProgram) {
 # ../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
 func is_never_written(attribute: Model.AttributeModel): Boolean {
     var key = key_of(attribute)
+    return is_never_given_another(attribute) and not copied_keys.contains(key)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_never_given_another(attribute: Model.AttributeModel): Boolean {
+    var key = key_of(attribute)
     return not protected_names.contains(attribute.name) and not written.contains(key)
 }
 
@@ -46,7 +54,14 @@ func is_never_written(attribute: Model.AttributeModel): Boolean {
 func numbers_nothing_writes(): Dictionary<String, Compiler.Value> {
     numbers = Dictionary<String, Compiler.Value>()
     context.program.order.each(note_the_numbers_of)
+    own_copies.each(note_a_copy_of_a_number)
     return numbers
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func note_a_copy_of_a_number(copy: Statements.Assign.Attribute) {
+    var key = key_of(copy.attribute)
+    copy.gives_its_default = numbers.contains(key)
 }
 
 # ../../documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved
@@ -86,7 +101,7 @@ func note_the_numbers_of(model: Model.ClassModel) {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
         crash span.class == List<Compiler.Statement>
-        if span.count == 1 and is_never_written(attribute) {
+        if span.count == 1 and is_never_given_another(attribute) {
             note_a_number(attribute, span)
         }
         index = index + 1
@@ -111,7 +126,7 @@ func note_a_number_given(attribute: Model.AttributeModel, value: Compiler.Value?
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func note_a_declared_number(attribute: Model.AttributeModel) {
-    fallback attribute.declaration and is_never_written(attribute)
+    fallback attribute.declaration and is_never_given_another(attribute)
     var value = declared_number(attribute.declaration.value, attribute.attribute_type)
     note_a_number_given(attribute, value)
 }
@@ -298,11 +313,35 @@ func spoil_the_local(name: String) {
 func read_an_attribute_write(statement: Statements.Assign.Attribute) {
     var is_a_default = statement.gives_its_default or is_its_default(statement)
     if not is_a_default {
-        var key = key_of(statement.attribute)
-        add(written, key)
+        note_a_write(statement)
     }
     look(statement.object)
     look(statement.value)
+}
+
+func note_a_write(statement: Statements.Assign.Attribute) {
+    var key = key_of(statement.attribute)
+    if is_its_own_copy(statement) {
+        own_copies.append(statement)
+        add(copied_keys, key)
+        return
+    }
+    add(written, key)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_its_own_copy(statement: Statements.Assign.Attribute): Boolean {
+    var value = statement.value
+    if value.class == Values.AttributeRead {
+        var key = key_of(statement.attribute)
+        var read_key = key_of(value.attribute)
+        return key == read_key and is_a_plain_object(statement.object) and is_a_plain_object(value.object)
+    }
+    return false
+}
+
+func is_a_plain_object(object: Compiler.Value?): Boolean {
+    return object.class == Values.ThisRead or object.class == Values.LocalRead
 }
 
 func is_its_default(statement: Statements.Assign.Attribute): Boolean {
