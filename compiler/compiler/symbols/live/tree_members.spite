@@ -151,11 +151,36 @@ func whole_name_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): 
 func holder_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile? {
     var outer = class_names.enclosing(named)
     if outer.is_empty {
-        return where
+        return declarer_of(named, where)
     }
     var class_file = watches.symbols.find(outer, where.namespace)
     fallback class_file
     return watches.symbols.file_for(class_file.path)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func declarer_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile {
+    var around = where.namespace
+    while not around.is_empty {
+        var class_file = watches.symbols.find(around, "")
+        if class_file and declares_the_type(class_file.path, named) {
+            var tree = watches.symbols.file_for(class_file.path)
+            crash tree
+            return tree
+        }
+        around = class_names.enclosing(around)
+    }
+    return where
+}
+
+func declares_the_type(path: String, named: String): Boolean {
+    var tree = watches.symbols.file_for(path)
+    fallback tree
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    if placing.type_named(named) {
+        return true
+    }
+    return placing.union_named(named) != null
 }
 
 func last_name_of(named: String): String {
