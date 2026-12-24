@@ -4,6 +4,8 @@ var function_name = ""
 var branch_calls = List<String>()
 var branch_names = List<String>()
 var call_names = List<String>()
+var argument_lists = List<String>()
+var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
 var reading = true
 var gathered = Validators.Answer()
 
@@ -11,8 +13,16 @@ func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validato
     gathered = Validators.Answer()
     path = walk.file.path
     class_name = starting_class_name
+    argument_lists = List<String>()
+    walk.function_declarations.each(note_an_argument_template)
     walk.statements.each(check_found)
     return gathered
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-over-arguments
+func note_an_argument_template(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback dictated.is_a_template(function)
+    argument_lists.append("{function.name}s")
 }
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -206,13 +216,20 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     read_names(call)
     var local = reads_a_branch_name
     var counted = not local and not call.arguments.is_empty and not is_a_construction(call)
-    if counted and not is_an_operators_call(call) {
+    if counted and not is_an_operators_call(call) and not fills_in_arguments(call) {
         var printer = Printers.Spite.ExpressionPrinter(call)
         var written = printer.text()
         branch_calls.append(written)
     }
     call.arguments.each(read_present)
     note_the_receiver(call)
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-over-arguments
+func fills_in_arguments(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return argument_lists.contains(callee.name)
 }
 
 # ../../../../../documentation/functions_and_operators.md#use-the-operator-not-its-function
