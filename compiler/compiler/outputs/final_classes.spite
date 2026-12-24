@@ -4,6 +4,7 @@ var no_folders = Mapping.FolderMap()
 var symbols = Symbols.SymbolTable(no_folders)
 var program_model = Model.ProgramModel()
 var names = Mapping.Names()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var paths = RelativePaths("")
 var written_paths = List<String>()
 var trees_as_written = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
@@ -194,6 +195,15 @@ func as_written(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree
 }
 
 func keep_as_written(made: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compiler.Declaration) {
+    fallback not is_the_place_in_a_tree(declaration)
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.members_as_written {
+        var type_as_written = AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration(
+            declaration.name,
+            declaration.members_as_written,
+        )
+        made.declarations.append(type_as_written)
+        return
+    }
     var supplied_by = supplier_of(declaration)
     if supplied_by.is_empty or not symbols.holds_markup(supplied_by) {
         made.declarations.append(declaration)
@@ -206,6 +216,12 @@ func keep_as_written(made: AbstractSyntaxTree.Shapes.SourceFile, declaration: Co
     }
     shown_as_written.append(written)
     made.declarations.append(written)
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func is_the_place_in_a_tree(declaration: Compiler.Declaration): Boolean {
+    var name = name_of(declaration)
+    return name == tree_names.place or name == tree_names.placing_alone or name == tree_names.placing_under
 }
 
 # ../../../documentation/compiler.md#inspect-merged-classes
