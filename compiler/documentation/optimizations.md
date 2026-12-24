@@ -6988,7 +6988,8 @@ spite.frame	jobs/jobs.spite:13	Jobs	Jobs
 
 - **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
   calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in
-  `diagnostics/made_functions.spite`).
+  `diagnostics/made_functions.spite`). `jobs.each_run()` calls the library's own walk in bands (`_each_range_run$bands`), and that call
+  keeps the line the program wrote.
 - **Callers.** Before a band is handed to the pool, the splitting function notes where its own stack stands
   (`stack_noted`: the stack pointer, the frame pointer and the place in the code), with the note of the band it runs in itself.
   The band's thread keeps that note in a thread slot (`starter.slot`) while the band runs. When the report reaches the end of
