@@ -552,17 +552,17 @@ var console = Console()
 
 func LoneHoleError() {
     var words = List<String>()
-    words.append("{count_words()}")
+    words.append("{doubled(3)}")
     var shown = words.join(", ")
     console.print(shown)
 }
 
-func count_words(): Integer {
-    return 3
+func doubled(amount: Integer): Integer {
+    return amount * 2
 }
 ```
 ```diagnostic
-'"{count_words()}"' is a text of one value and nothing else: compute 'count_words()' first into a named 'var' and pass the name directly, since a call is never inside an argument
+'"{doubled(3)}"' is a text of one value and nothing else: compute 'doubled(3)' first into a named 'var' and pass the name directly, since a call is never inside an argument
 ```
 
 #### A hole shows a value through `String(from:)`

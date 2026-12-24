@@ -49,9 +49,10 @@ yours may have one of these names.
 
 ## Capitals in a row are one word
 
-`XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`. So the file of `XYPlot` is `xy_plot.spite`. In code you may write
-`XYPlot` or `XyPlot`; its constructor is `func XyPlot()`. `x_y.spite` and `xy.spite` both name the class `Xy`, so having both is an error. The
-texts `snake_case` and `pascal_case` follow the same rule ([text.md](../standard_library/documentation/text.md#names-in-another-form)):
+`XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`. So the file of `XYPlot` is `xy_plot.spite`. In code you may
+write `XYPlot` or `XyPlot`; its constructor is `func XyPlot()`. `x_y.spite` and `xy.spite` both name the class `Xy`, so having both is an error.
+The texts `snake_case` and `pascal_case` follow the same rule
+([text.md](../standard_library/documentation/text.md#names-in-another-form)):
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
 var console = Console()
@@ -294,8 +295,7 @@ first name unnamed level 1
 ```
 
 There is no `new`. A constructor is for setting up: `fallback` isn't allowed in it, and `crash` is how it says that something is a bug
-([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A constructor that would be empty isn't
-written.
+([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A constructor that would be empty isn't written.
 
 ### An attribute the constructor fills has no default
 
@@ -714,10 +714,9 @@ true 2 0
 A parameter can't have a singleton class as its type. Every class reaches a singleton itself, so the parameter would only be a second
 way to the same object: a function that prints reads its class's own `console`.
 
-A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a
-`$name`. Write one of these when other classes should fit as well. A cast constructor, `X(from: Y)`, may name a singleton, because the class of
-the value picks it. A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every
-setter does.
+A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a `$name`. Write one of these when other
+classes should fit as well. A cast constructor, `X(from: Y)`, may name a singleton, because the class of the value picks it.
+A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every setter does.
 
 ## Classes are references
 

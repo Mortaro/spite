@@ -687,17 +687,17 @@ Three fields stay nullable, each because the value can really be absent:
 | `Attribute<Value>.value` | the instance's field holds `null` when the attribute is itself nullable |
 | `FunctionDeclaration._returned_literal`, behind `.returned_literal` | only a function whose body is one `return` of a text literal has one; reading it of another halts |
 
-A class's `.functions` lists the functions it declares, the template instances generated for it, the `equals` the compiler
-gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)) and the
-`get_` and `set_` it writes for each attribute that has none written
-([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling ends:
-the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An accessor that a
-template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it, so every listing
-of a class, while compiling and while running, names the same functions. The `copy` and `deep_copy` the compiler gives a
-class that writes none are listed too, being called like every own function, and so are its private functions, a name
-starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of them, and neither is a cast
-constructor (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library
-describes its members the same way, `Console.functions` included.
+A class's `.functions` lists the functions it declares, the template instances generated for it, the `equals` the
+compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
+and the `get_` and `set_` it writes for each attribute that has none written
+([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
+ends: the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An
+accessor that a template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it,
+so every listing of a class, while compiling and while running, names the same functions. The `copy` and
+`deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
+are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
+them, and neither is a cast constructor (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
+way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that
@@ -741,8 +741,8 @@ func note() {
 ```gdscript title=a_singleton_line/reader.spite
 var ledger = Ledger()
 
-func seen(): Integer {
-    return ledger.lines
+func get_has_seen_some(): Boolean {
+    return ledger.lines > 0
 }
 ```
 ```gdscript title=a_singleton_line/writer.spite
@@ -762,8 +762,7 @@ var writer = Writer()
 
 func ASingletonLine() {
     writer.write()
-    var seen = reader.seen()
-    console.print("seen", seen)
+    console.print("has seen some", reader.has_seen_some)
     writer.attributes.each(show)
     var reader_count = Reader.attributes.count
     console.print("a reader has", reader_count)
@@ -775,7 +774,7 @@ func show(attribute: Attribute<Console.Printable>) {
 }
 ```
 ```output
-seen 1
+has seen some true
 0 name clerk
 a reader has 0
 state: false true
@@ -1022,14 +1021,14 @@ The copy of `double` compiled for `name` has no `if` and no multiplication; the 
 the multiplication alone.
 
 Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a value is narrowed to a type it may fit
-([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a `Named`.
-Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it compares that
-class with the classes that reach that place and fit, a list made while compiling, with nothing searched while running. A
-class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of anything else known
-only at run time, such as a call's answer, is an error that names the form (`'first_shown().class.satisfies_type(...)' asks
-of a class known only at run time, which is answered for the class of a named value: hold the value in a local first and
-ask 'held.class.satisfies_type(Number)', which narrows 'held' to that type inside an 'if'`), and so is an argument that is
-not a type's name.
+([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a
+`Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
+compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
+while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+anything else known only at run time, such as a call's answer, is an error that names the
+form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
+for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which
+narrows 'held' to that type inside an 'if'`), and so is an argument that is not a type's name.
 
 ### Whether a union satisfies a type
 
@@ -1081,13 +1080,13 @@ true false
 true tom
 ```
 
-The union's answer is also what a value held as that union is asked: `pet.class.satisfies_type(Named)` is `true` for every
-`Pet`, so it folds to `true` with no test while running, and an `if` on it isn't needed. Nothing needs narrowing there: a
-value held as a union whose every class has the type's members reads them already (`pet.name`) and goes wherever the type
-is wanted, since a union fits a type when each of its classes does
-([values_and_types.md](values_and_types.md#what-fits-a-type)). So the question about the union itself, which names no
-value, narrows nothing. For a `Found`, whose `Rock` has no `name`, the value's question compares the class with the
-members that fit while running and narrows the value inside the `if`
+The union's answer is also what a value held as that union is asked: `pet.class.satisfies_type(Named)` is `true`
+for every `Pet`, so it folds to `true` with no test while running, and an `if` on it isn't needed. Nothing needs
+narrowing there: a value held as a union whose every class has the type's
+members reads them already (`pet.name`) and goes wherever the type is wanted, since a union fits a type when each of
+its classes does ([values_and_types.md](values_and_types.md#what-fits-a-type)). So the question about the union
+itself, which names no value, narrows nothing. For a `Found`, whose `Rock` has no `name`, the value's question
+compares the class with the members that fit while running and narrows the value inside the `if`
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)).
 
 ### Whether two classes are copies of one generic class

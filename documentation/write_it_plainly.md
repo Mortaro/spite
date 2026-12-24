@@ -28,10 +28,10 @@ past the expert it can go.
 ## Why the compiler does what a rule would ask of you
 
 A rule that only works if someone remembers to follow it is a rule that fails, because people forget. So Spite does
-not ask: if something has to happen at a particular moment, the compiler arranges it. A debugging session is
-answered wherever the program already waits, without anyone calling a function to allow it. Breaking a value into
-its parts is forced by the type system and not left to advice. The same goes for optimisation, which is why this
-whole page asks you for so little.
+not ask: if something has to happen at a particular moment, the compiler arranges
+it. A debugging session is answered wherever the program already waits, without anyone calling a function to allow
+it. Breaking a value into its parts is forced by the type system and not left to advice. The same goes for
+optimisation, which is why this whole page asks you for so little.
 
 ## What the compiler does with a plain program
 

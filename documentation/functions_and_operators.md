@@ -1078,9 +1078,9 @@ func DropWithParameter() {
 'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'
 ```
 
-The text of a value comes from a cast constructor, `String(from: X)`
-([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and so is its JSON, `Json(from: X)`
-([json.md](json.md#a-class-converts-to-json)).
+The text of a value comes from a cast constructor, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)),
+and so is its
+JSON, `Json(from: X)` ([json.md](json.md#a-class-converts-to-json)).
 
 ---
 

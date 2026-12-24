@@ -238,8 +238,8 @@ see. There is no command that only formats: an editor or linter runs `spite --va
 
 Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. In a folder
 you load from the same git repository, the declarations are put in order. A package from elsewhere is only read. A build leaves
-a file that nothing names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never
-read.
+a file that nothing
+names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never read.
 
 **A file you edit during the compile is never overwritten.** Right before writing, the compiler reads the file again. If it
 changed, your text stays, the compiler says so and compiles again:
@@ -288,9 +288,10 @@ In a file that nothing names, a build still follows the `load` lines, so leaving
 
 ### Checking the standard library
 
-If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its
-folder. It checks every function of every class, called or not. The functions of a generic class are checked by the programs
-that make one, such as a test with a `List<Integer>`. Since the folder holds no program, nothing else can be run in it.
+If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
+function of every class, called or not. The functions of a generic class are checked by the programs that make one, such as a test with a
+`List<Integer>`. Since the folder holds no program,
+nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
 

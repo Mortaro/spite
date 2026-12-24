@@ -101,9 +101,9 @@ finds:
 
 `spite` gives the program no flags, so with `spite` use the environment: `WORKER_COUNT=4 spite`.
 
-The default also says the type. For any other type, write it: a setting may be a value of an enum, `var mood: Mood = 'calm'`, or of any
-class that [a text is cast to](classes_and_files.md#a-cast-constructor), `var paint: Color = "#ffffff"`. Wrong values never pass silently. A
-flag nobody declared, a word without a name or `--worker-count=many` stops the program with exit code 1 and a line that says what to write.
+The default also says the type. For any other type, write it: a setting may be a value of an enum, `var mood: Mood = 'calm'`, or of any class that
+[a text is cast to](classes_and_files.md#a-cast-constructor), `var paint: Color = "#ffffff"`. Wrong values never pass silently. A flag nobody declared, a word without a name or `--worker-count=many` stops the program with
+exit code 1 and a line that says what to write.
 
 Put the file in `spite/`, not beside the program's other files, where it would be a class of your own.
 

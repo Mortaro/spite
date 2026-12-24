@@ -85,7 +85,8 @@ var console = Console()
 
 func PathParts() {
     var level: Path = "levels/forest/first.txt"
-    console.print(level.name, level.extension, level.parent())
+    var above = level.parent()
+    console.print(level.name, level.extension, above)
     var folder: Path = "levels/./desert/"
     var other: Path = "../sea/map.txt"
     var joined = folder.joined(other)
