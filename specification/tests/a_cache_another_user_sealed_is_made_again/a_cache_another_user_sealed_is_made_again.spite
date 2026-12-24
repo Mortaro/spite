@@ -1,0 +1,208 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var folder = ".spite/sealed_program"
+var store = ".spite/sealed_store"
+var source_of_the_move = ""
+
+# ../../../compiler/documentation/cache.md#many-sessions-at-once
+func ACacheAnotherUserSealedIsMadeAgain() {
+    var here = program.working_directory()
+    crash here.class == String
+    remove_the_folder(store)
+    remove_the_folder(folder)
+    remove_the_folder(".spite/first_user")
+    remove_the_folder(".spite/second_user")
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    write_a_file(
+        "{folder}/sealed_program.spite",
+        "var console = Console()\n\nfunc SealedProgram() \{\n    var helper = Helper()\n    console.print(helper.greeting)\n}\n",
+    )
+    write_a_file("{folder}/helper.spite", "func get_greeting(): String \{\n    return \"hello\"\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var first_user = "{here}/.spite/first_user"
+    var second_user = "{here}/.spite/second_user"
+    var inside = "{folder}/.spite/cache"
+    var first = checked(compiler, first_user)
+    var written = bytes_of_every_entry(inside)
+    var again = checked(compiler, first_user)
+    var kept = bytes_of_every_entry(inside)
+    var other = checked(compiler, second_user)
+    var remade = bytes_of_every_entry(inside)
+    console.print("checked cleanly", first == "0:", "entries made", written.count > 0)
+    var unchanged = same_in_all(written, kept)
+    console.print("the same user reads them back unchanged", again == first, unchanged)
+    var all_changed = changed_in_all(written, remade)
+    console.print("another user makes them again", other == first, all_changed)
+    var key = ".spite/second_user/spite/seal.key"
+    var key_bytes = byte_count_of(key)
+    console.print("the key holds 32 bytes:", key_bytes == 32)
+    write_a_file(key, "")
+    var mended = checked(compiler, second_user)
+    var mended_bytes = byte_count_of(key)
+    console.print("an empty key is made again:", mended == first, mended_bytes == 32)
+    var moved = move_one_entry_onto_another(inside)
+    var after_the_move = checked(compiler, second_user)
+    var moved_bytes = bytes_of_every_entry(inside)
+    var refused = moved_bytes[moved] != moved_bytes[source_of_the_move]
+    console.print("an entry put under another name is made again:", after_the_move == first, refused)
+    var outside = "{here}/{store}"
+    var named_check = checked_in(compiler, first_user, outside)
+    var named = bytes_of_every_entry(store)
+    var shared_check = checked_in(compiler, second_user, outside)
+    var read_back = bytes_of_every_entry(store)
+    var shared = same_in_all(named, read_back)
+    var both_clean = named_check == first and shared_check == first
+    console.print(
+        "a folder the user names outside the program is shared without the key:",
+        both_clean,
+        named.count > 0,
+        shared,
+    )
+    if build.target_operating_system == "linux" {
+        var asking = Process("stat", ["-c", "%a", key])
+        crash asking.run().class == Integer
+        var mode = asking.read_output_as_string()
+        crash mode.class == String
+        console.print("the key is readable by its user only:", mode.trimmed == "600")
+    }
+}
+
+func checked(compiler: String, user: String): String {
+    return checked_in(compiler, user, "")
+}
+
+func checked_in(compiler: String, user: String, cache_path: String): String {
+    var arguments = ["--validate-unreached", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.environment_variables["CACHE_PATH"] = cache_path
+    checking.environment_variables["LOCALAPPDATA"] = user
+    checking.environment_variables["XDG_CACHE_HOME"] = user
+    var code = checking.run()
+    crash code.class == Integer
+    var output = checking.read_output_as_string()
+    crash output.class == String
+    return "{code}:{output}"
+}
+
+func move_one_entry_onto_another(path: String): String {
+    var files = files_in(path)
+    crash files.count > 1
+    var from = files[0]
+    var onto = files[1]
+    var bytes = from.read_as_buffer()
+    crash bytes.class == Buffer
+    crash onto.write_buffer(bytes)
+    source_of_the_move = from.path
+    return onto.path
+}
+
+func byte_count_of(path: String): Long {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var count = file.byte_count()
+    crash count.class == Long
+    return count
+}
+
+func bytes_of_every_entry(path: String): Dictionary<String, Buffer> {
+    var files = files_in(path)
+    var held = Dictionary<String, Buffer>()
+    var index = 0
+    while index < files.count {
+        var file = files[index]
+        var bytes = file.read_as_buffer()
+        crash bytes.class == Buffer
+        held[file.path] = bytes
+        index = index + 1
+    }
+    return held
+}
+
+func changed_in_all(before: Dictionary<String, Buffer>, after: Dictionary<String, Buffer>): Boolean {
+    var paths = before.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var old = before[path]
+        var new = after[path]
+        crash old.class == Buffer
+        fallback new.class == Buffer and new != old
+        index = index + 1
+    }
+    return true
+}
+
+func same_in_all(before: Dictionary<String, Buffer>, after: Dictionary<String, Buffer>): Boolean {
+    var paths = before.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var old = before[path]
+        var new = after[path]
+        crash old.class == Buffer
+        fallback new.class == Buffer and new == old
+        index = index + 1
+    }
+    return after.count == before.count
+}
+
+func entries_in(path: String): Integer {
+    var files = files_in(path)
+    return files.count
+}
+
+func files_in(path: String): List<File> {
+    var found = List<File>()
+    var folder_path: Path? = path
+    crash folder_path
+    var holder = Directory(folder_path)
+    if not holder.exists() {
+        return found
+    }
+    var inside = holder.entries()
+    crash inside.class == List<Directory.Entry>
+    var index = 0
+    while index < inside.count {
+        var entry = inside[index]
+        if entry.class == Directory {
+            var deeper = files_in(entry.path)
+            deeper.each(found.append)
+        }
+        if entry.class == File and entry.path.contains("/objects/") {
+            found.append(entry)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
