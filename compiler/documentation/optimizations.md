@@ -4674,7 +4674,7 @@ halt, so a check they carried has nothing to report.
 ## A literal that converts is its answer
 
 `var count: Integer = "42"` has its answer in hand once the proof `literal_conversions` has run
-([proofs.md](proofs.md#a-literal-that-converts-is-a-t)). The high pass `literal_answers` writes a number or an enum value
+([proofs.md](proofs.md#a-cast-literal-is-a-t)). The high pass `literal_answers` writes a number or an enum value
 in place of the call, and `unreached_functions` drops the parsing when nothing else reaches it. `Float` and `Double`
 read through `strtof` and `strtod`, which the low evaluation never runs, so this is what takes them out of the
 executable. A conversion that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
