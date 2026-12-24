@@ -630,7 +630,11 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
         function = values.made_copy(context.current_class, name, written_count)
     }
     if not function {
-        function = Rewriting(context).read_a_called_attribute(context.current_class, name, null, call)
+        var own_read = Rewriting(context).read_a_called_attribute(context.current_class, name, null, call)
+        if own_read {
+            var own_object = literals.this_value()
+            return called(own_read, own_object, call.arguments)
+        }
     }
     var unknown_function = Validators.HighIntermediaryRepresentation.UnknownFunction.Validator()
     var unknown_function_answer = unknown_function.check(context, function, name)
