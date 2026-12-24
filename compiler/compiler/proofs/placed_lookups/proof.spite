@@ -16,6 +16,7 @@ var lookups = List<HighIntermediaryRepresentation.Values.Call>()
 var lookup_holders = List<String>()
 var lookup_readers = List<String>()
 var lookup_functions = List<String>()
+var taken_out = List<String>()
 var may_leave = List<String>()
 var any_may_leave = false
 var own_calls = Dictionary<String, List<String>>()
@@ -34,13 +35,12 @@ var line = 0
 var in_a_tag_function = false
 var only_compares = false
 var passed = List<Placement>()
-var dropped_when_passed = List<Placement>()
-var forwarders = Dictionary<String, List<String>>()
-var dropping_forwarders = List<String>()
+var forwarders = Dictionary<String, List<Placement>>()
+var region_owners = Dictionary<String, Placement>()
 var loose = List<String>()
 var any_loose = false
-var dropping_braces = List<Placement>()
 var braces = Dictionary<String, List<Placement>>()
+var _list_mark = "_children"
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whole_build: Boolean) {
@@ -231,7 +231,7 @@ func verdict_of(placed: String, wanted: String, visiting: List<String>, missing:
     if any_placed_by_hand or placed_by_hand.contains(placed) or sites.is_empty {
         return 'unknown'
     }
-    if any_may_leave or may_leave.contains(placed) {
+    if any_may_leave or taken_out.contains(placed) or may_leave.contains(placed) {
         return 'unknown'
     }
     var inner = visiting.copy()
@@ -259,13 +259,19 @@ func verdict_of_a_site(site: Placement, wanted: String, visiting: List<String>, 
     var sites = placements[site.holder]
     var is_a_root = sites.class != List<Placement> or sites.is_empty
     var is_placed_by_hand = any_placed_by_hand or placed_by_hand.contains(site.holder)
-    var may_be_taken_out = any_may_leave or may_leave.contains(site.holder)
-    if is_placed_by_hand or may_be_taken_out {
+    var is_taken_out = any_may_leave or taken_out.contains(site.holder)
+    if is_placed_by_hand or is_taken_out {
         return 'unknown'
     }
     var linked = site_placing_the_holder(site)
     if linked {
+        if linked.comes_and_goes {
+            return 'unknown'
+        }
         return verdict_of_a_site(linked, wanted, visiting, missing)
+    }
+    if may_leave.contains(site.holder) {
+        return 'unknown'
     }
     if is_a_root or made_by_code.contains(site.holder) {
         missing.append(site)
@@ -280,14 +286,21 @@ func verdict_of_a_site(site: Placement, wanted: String, visiting: List<String>, 
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func site_placing_the_holder(site: Placement): Placement? {
-    fallback not site.holder_local.is_empty
+    var holder_local = site.holder_local
+    var holder_function_key = site.holder_function_key
+    var region_owner = region_owners[holder_function_key]
+    if region_owner and holder_local.starts_with("live_put_") {
+        holder_local = region_owner.holder_local
+        holder_function_key = region_owner.holder_function_key
+    }
+    fallback not holder_local.is_empty
     var sites = placements[site.holder]
     fallback sites.class == List<Placement>
     var found: Placement? = null
     var index = 0
     while index < sites.count {
         var other = sites[index]
-        var is_the_same_tag = other.function_key == site.function_key and other.placed_local == site.holder_local
+        var is_the_same_tag = other.function_key == holder_function_key and other.placed_local == holder_local
         if is_the_same_tag {
             fallback not found
             found = other
@@ -532,10 +545,21 @@ func read_a_receiver(call: HighIntermediaryRepresentation.Values.Call) {
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func read_the_arguments(call: HighIntermediaryRepresentation.Values.Call) {
     if call.function.name.starts_with("_live_in_") {
+        note_a_region_owner(call)
         call.arguments.each(read_a_handed_back)
         return
     }
     call.arguments.each(read_a_present)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func note_a_region_owner(call: HighIntermediaryRepresentation.Values.Call) {
+    var tag = local_name_of(call.arguments.first)
+    fallback not tag.is_empty
+    var owner = Placement("", "", path, line)
+    owner.holder_local = tag
+    owner.holder_function_key = reading_key
+    region_owners[call.function.key] = owner
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
@@ -759,8 +783,8 @@ func note_a_removal(holder: String) {
         any_may_leave = true
         return
     }
-    fallback not may_leave.contains(holder)
-    may_leave.append(holder)
+    fallback not taken_out.contains(holder)
+    taken_out.append(holder)
 }
 
 func get_reader_name(): String {
@@ -777,7 +801,8 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
         return
     }
     fallback not placed.is_empty
-    if call.function.owner == tree_names.gathering_class and not may_leave.contains(placed) {
+    var comes_and_goes = call.function.owner == tree_names.gathering_class
+    if comes_and_goes and not may_leave.contains(placed) {
         may_leave.append(placed)
     }
     if placements[placed].class != List<Placement> {
@@ -786,7 +811,9 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
     var sites = placements[placed]
     crash sites.class == List<Placement>
     var site = Placement(placed, holder, path, line)
+    site.comes_and_goes = comes_and_goes
     site.function_key = reading_key
+    site.holder_function_key = reading_key
     site.placed_local = local_name_of(child)
     var holding = object_of_a_place(call.receiver)
     if holding {
@@ -916,38 +943,52 @@ func note_a_gathering(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_a_passed(call: HighIntermediaryRepresentation.Values.Call) {
-    var drops = call.function.name == tree_names.gathering_a_child
-    if call.places_what_was_passed {
-        add_once(forwarders, reading_class, call.passes_to)
-        if drops {
-            dropping_forwarders.append("{reading_class}|{call.passes_to}")
-        }
-        return
-    }
     var placed = class_key_of(call.arguments[0])
-    if placed.is_empty {
+    if placed.is_empty and not call.places_what_was_passed {
         note_a_hand_placement(placed)
         return
     }
     var site = Placement(placed, call.passes_to, path, line)
-    passed.append(site)
-    if drops {
-        dropped_when_passed.append(site)
+    site.holder_function_key = reading_key
+    site.holder_local = tag_taking_a_list(call.receiver)
+    if call.places_what_was_passed {
+        site.comes_and_goes = call.may_drop_what_was_passed
+        note_a_site(forwarders, reading_class, site)
+        return
     }
+    site.comes_and_goes = call.function.name == tree_names.gathering_a_child
+    site.function_key = reading_key
+    site.placed_local = local_name_of(call.arguments[0])
+    passed.append(site)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func tag_taking_a_list(receiver: Compiler.Value?): String {
+    var name = local_name_of(receiver)
+    if name.starts_with("live_put_") {
+        return name
+    }
+    fallback name.ends_with(_list_mark)
+    var end = name.length - _list_mark.length
+    var tag = name.slice(0, end)
+    crash tag.class == String
+    return tag
+}
+
+func note_a_site(listed: Dictionary<String, List<Placement>>, key: String, site: Placement) {
+    if listed[key].class != List<Placement> {
+        listed[key] = List<Placement>()
+    }
+    var sites = listed[key]
+    crash sites.class == List<Placement>
+    sites.append(site)
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_a_brace(holder: String, may_drop: Boolean) {
-    if braces[reading_class].class != List<Placement> {
-        braces[reading_class] = List<Placement>()
-    }
-    var sites = braces[reading_class]
-    crash sites.class == List<Placement>
     var site = Placement("", holder, path, line)
-    sites.append(site)
-    if may_drop {
-        dropping_braces.append(site)
-    }
+    site.comes_and_goes = may_drop
+    note_a_site(braces, reading_class, site)
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
@@ -955,14 +996,15 @@ func place_the_passed() {
     var index = 0
     while index < passed.count {
         var site = passed[index]
-        var drops = holds_the_place(dropped_when_passed, site)
         var visiting = List<String>()
-        place_through_a_class(site, site.holder, visiting, drops)
+        place_through_a_class(site, site, visiting, site.comes_and_goes)
         index = index + 1
     }
 }
 
-func place_through_a_class(site: Placement, receiver: String, visiting: List<String>, drops: Boolean) {
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func place_through_a_class(site: Placement, handed: Placement, visiting: List<String>, drops: Boolean) {
+    var receiver = handed.holder
     fallback not visiting.contains(receiver)
     if any_loose or loose.contains(receiver) {
         note_a_hand_placement(site.placed)
@@ -977,18 +1019,18 @@ func place_through_a_class(site: Placement, receiver: String, visiting: List<Str
         var index = 0
         while index < sites.count {
             var brace = sites[index]
-            var dropped = drops or holds_the_place(dropping_braces, brace)
-            place_a_passed(site, brace.holder, dropped)
+            var dropped = drops or brace.comes_and_goes
+            place_a_passed(site, handed, brace.holder, dropped)
             index = index + 1
         }
     }
     var forwarding = forwarders[receiver]
-    if forwarding.class == List<String> {
+    if forwarding.class == List<Placement> {
         stands_somewhere = true
         var index = 0
         while index < forwarding.count {
             var next = forwarding[index]
-            var dropped = drops or dropping_forwarders.contains("{receiver}|{next}")
+            var dropped = drops or next.comes_and_goes
             place_through_a_class(site, next, inner, dropped)
             index = index + 1
         }
@@ -998,20 +1040,8 @@ func place_through_a_class(site: Placement, receiver: String, visiting: List<Str
     }
 }
 
-func holds_the_place(sites: List<Placement>, wanted: Placement): Boolean {
-    var index = 0
-    while index < sites.count {
-        var site = sites[index]
-        if site === wanted {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func place_a_passed(site: Placement, holder: String, drops: Boolean) {
+func place_a_passed(site: Placement, handed: Placement, holder: String, drops: Boolean) {
     var placed = site.placed
     if holder.is_empty {
         note_a_hand_placement(placed)
@@ -1020,11 +1050,13 @@ func place_a_passed(site: Placement, holder: String, drops: Boolean) {
     if drops and not may_leave.contains(placed) {
         may_leave.append(placed)
     }
-    if placements[placed].class != List<Placement> {
-        placements[placed] = List<Placement>()
-    }
-    var sites = placements[placed]
-    crash sites.class == List<Placement>
     var made = Placement(placed, holder, site.path, site.line)
-    sites.append(made)
+    made.comes_and_goes = drops
+    made.function_key = site.function_key
+    made.placed_local = site.placed_local
+    if holder == handed.holder {
+        made.holder_function_key = handed.holder_function_key
+        made.holder_local = handed.holder_local
+    }
+    note_a_site(placements, placed, made)
 }
