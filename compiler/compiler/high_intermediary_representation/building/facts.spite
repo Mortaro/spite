@@ -40,7 +40,7 @@ var attribute_slots = AttributeSlots()
 var untold_observers = List<String>()
 var follows_attributes = false
 var follows_values = false
-var leaves_out_reports = false
+var asks_what_a_caller_sees = false
 var parameter_callees = Dictionary<String, List<String>>()
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
@@ -114,7 +114,7 @@ func is_a_waiting_call(key: String): Boolean {
 
 # ../../../documentation/proofs.md#whether-a-function-waits
 func note_a_waited_call(caller: String, callee: String) {
-    fallback not leaves_out_reports or not is_the_compilers_report(caller)
+    fallback not asks_what_a_caller_sees or not is_the_compilers_report(caller)
     if is_a_value_key(callee) {
         reaching_a_value.start_from(callee)
     }
@@ -772,7 +772,7 @@ func add_a_called_key(key: String, owner: String) {
 
 func note_waiting() {
     fallback not starting
-    fallback not leaves_out_reports or not is_the_compilers_report(current_key)
+    fallback not asks_what_a_caller_sees or not is_the_compilers_report(current_key)
     reaching_a_wait.start_from(current_key)
 }
 
@@ -1088,6 +1088,7 @@ func look_present(value: Compiler.Value) {
     if value.value_type.kind == 'function' {
         var waited_values = WaitedValues(this)
         waited_values.note_what_a_value_reaches(value)
+        waited_values.note_what_is_handed_on(value)
     }
     look(value)
     if follows_attributes and value.class == HighIntermediaryRepresentation.Values.Function.Value {
@@ -1419,7 +1420,7 @@ func look_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Valu
     fallback not untold_observers.contains(current_owner)
     var waited_values = WaitedValues(this)
     waited_values.note_what_a_value_reaches(call.called)
-    waited_values.note_a_value_of_its_size(call.arguments.count)
+    waited_values.note_a_value_call(call.called, call.arguments.count)
     var reached = mentions(call.called)
     mark(reached)
     var through = parameter_called(call.called)
