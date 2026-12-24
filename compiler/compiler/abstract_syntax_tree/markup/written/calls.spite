@@ -1,0 +1,137 @@
+var live: LivePieces
+
+# ../../../../../documentation/markup.md#one-change-runs-a-piece-once
+func Calls(starting_live: LivePieces) {
+    live = starting_live
+}
+
+func names_read_by(piece: Integer): List<String> {
+    var call = "    _live_{piece}()"
+    var tests = List<String>()
+    var index = 0
+    while index < live.watched.count {
+        var name = live.watched[index]
+        var calls = calls_of(name)
+        if calls.contains(call) {
+            tests.append("name == \"{name}\"")
+        }
+        index = index + 1
+    }
+    return tests
+}
+
+func calls_of(name: String): List<String> {
+    var called = List<Integer>()
+    var index = 0
+    while index < live.piece_reads.count {
+        var read = live.piece_reads[index]
+        var owner = live.piece_owners[index]
+        crash owner.class == Integer
+        if read == name and not called.contains(owner) {
+            called.append(owner)
+        }
+        index = index + 1
+    }
+    live.unfollowed_pieces.each(called.append)
+    var calls = List<String>()
+    index = 0
+    while index < live.pieces.count {
+        if called.contains(index) {
+            calls.append("    _live_{index}()")
+        }
+        index = index + 1
+    }
+    return calls
+}
+
+# ../../../../../documentation/markup.md#one-change-runs-a-piece-once
+func blocks_told(name: String): List<Integer> {
+    var calls = calls_of(name)
+    var told = List<Integer>()
+    var index = 0
+    while index < live.region_indexes.count {
+        var block = live.region_indexes[index]
+        if calls.contains("    _live_{block}()") {
+            told.append(block)
+        }
+        index = index + 1
+    }
+    return told
+}
+
+func is_told(block: Integer): Boolean {
+    var index = 0
+    while index < live.watched.count {
+        var name = live.watched[index]
+        if blocks_told(name).contains(block) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/markup.md#one-change-runs-a-piece-once
+func add_the_telling(lines: List<String>) {
+    fallback not live.dispatches
+    var index = 0
+    while index < live.watched.count {
+        var name = live.watched[index]
+        var told = blocks_told(name)
+        if not told.is_empty {
+            tell_the_blocks(name, told, lines)
+        }
+        index = index + 1
+    }
+}
+
+func tell_the_blocks(name: String, told: List<Integer>, lines: List<String>) {
+    lines.append("func _live_told_{name}() \{")
+    var index = 0
+    while index < told.count {
+        var block = told[index]
+        lines.append("    _live_waits_{block} = true")
+        index = index + 1
+    }
+    var calls = calls_of(name)
+    index = 0
+    while index < live.pieces.count {
+        var call = "    _live_{index}()"
+        if calls.contains(call) {
+            if told.contains(index) {
+                lines.append("    if _live_waits_{index} \{")
+                lines.append("    {call}")
+                lines.append("    }")
+            } else {
+                lines.append(call)
+            }
+        }
+        index = index + 1
+    }
+    lines.append("}")
+}
+
+func setter_calls(name: String): List<String> {
+    if live.dispatches {
+        return ["    _live_written(\"{name}\")"]
+    }
+    if not blocks_told(name).is_empty {
+        return ["    _live_told_{name}()"]
+    }
+    return calls_of(name)
+}
+
+# ../../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
+func add_the_written_dispatch() {
+    fallback live.dispatches
+    var names_read = List<List<String>>()
+    var piece = 0
+    while piece < live.pieces.count {
+        var tests = names_read_by(piece)
+        names_read.append(tests)
+        piece = piece + 1
+    }
+    var dispatch = Dispatch(names_read)
+    dispatch.blocks = live.region_indexes.filter(is_told)
+    dispatch.add_to_the_class(live.generated)
+}

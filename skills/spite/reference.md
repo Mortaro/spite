@@ -1403,8 +1403,9 @@ its read is the error everywhere.
   dropped with `parent = null`. A write runs the pieces it reaches inside the write, before the next line, in every
   program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
-  and the loop reads none of them), which runs them once after the loop. Two live blocks of one component never run
-  inside each other: if one places tags that the other reads, the other runs right after it. A brace among the
+  and the loop reads none of them), which runs them once after the loop. A live block of a component finishes before
+  it or another block of the component runs again: if placing its tags changes what one reads (also when a child
+  calls a function that writes an attribute), that one runs right after it, once per change. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
   a function it calls at any depth (`names.map(row_of)` with `return <Row key={name} />`), takes back the object the

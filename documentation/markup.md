@@ -468,8 +468,9 @@ loop where nobody could tell the difference. There it runs once, after the loop.
 If a piece hears of the same change in two ways, for example through two names of one list, it still runs once. It never runs because of something that it did
 itself, such as placing its own tags in a tree that it reads.
 
-Two live blocks of one component never run inside each other. If placing the tags of one changes what the other reads, the other runs right after it, so the tags
-stay in the order you wrote them.
+A live block of a component always finishes before it, or another live block of the same component, runs again. If placing its tags changes what one of them
+reads, for example because a child calls a function that writes an attribute, that one runs right after it, with the values as they are then. So the tags stay in the order you
+wrote them, and one write never runs a block twice with the same values.
 
 ### A piece gives its value to the tag that stands
 

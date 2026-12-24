@@ -55,6 +55,7 @@ func watch_the_paths(paths: List<String>) {
             if not reader.live_watches.is_empty {
                 watch_for(reader)
             }
+            let_the_blocks_wait(reader)
             compare_the_keys(reader)
         }
         index = index + 1
@@ -168,6 +169,16 @@ func compare_the_keys(reader: AbstractSyntaxTree.Shapes.SourceFile) {
     }
 }
 
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func let_the_blocks_wait(reader: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback not reader.live_attributes.is_empty or not reader.live_watches.is_empty
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
+    generated.next_line = generated.last_line() + 1
+    var holds = Holds(this)
+    var waits = Waits(holds, reader, generated)
+    waits.run()
+}
+
 func keys_an_object(reader: AbstractSyntaxTree.Shapes.SourceFile, tag: String): Boolean {
     var tagged = tagged_tree_of(tag, reader)
     fallback tagged
@@ -200,9 +211,6 @@ func watch_for(reader: AbstractSyntaxTree.Shapes.SourceFile) {
         watch_a_piece(reader, generated, piece)
         index = index + 1
     }
-    var holds = Holds(this)
-    var waits = Waits(holds, reader, generated)
-    waits.run()
     var rule = Validators.AbstractSyntaxTree.LiveRead.Validator()
     var answer = rule.check_the_watched_classes(reader)
     answer.tell()
