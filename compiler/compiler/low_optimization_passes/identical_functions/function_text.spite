@@ -2,8 +2,8 @@
 
 var folded = FoldedKeys()
 var own_key = ""
-var shows_places = false
 var pieces = List<String>()
+var shows_places: Boolean
 
 func FunctionText(starting_folded: FoldedKeys, starting_shows_places: Boolean) {
     folded = starting_folded
@@ -40,8 +40,8 @@ func written_place_of(function: LowIntermediaryRepresentation.LowFunction): Stri
 }
 
 func add_an_instruction(instruction: Compiler.Instruction) {
-    var written = instruction_text(instruction)
-    pieces.append(written)
+    var text = instruction_text(instruction)
+    pieces.append(text)
 }
 
 func callee_text(key: String): String {
@@ -147,43 +147,43 @@ func stop_text(stopping: LowIntermediaryRepresentation.Instructions.Stop): Strin
 }
 
 func vector_loop_text(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): String {
-    var written = List<String>()
+    var parts = List<String>()
     var limits = numbers_text(looping.limits)
     var accumulators = numbers_text(looping.accumulators)
     var check_lanes = numbers_text(looping.check_lanes)
     var bases = numbers_text(looping.disjoint_bases)
     var offsets = numbers_text(looping.disjoint_offsets)
     var sizes = numbers_text(looping.disjoint_sizes)
-    written.append(
+    parts.append(
         "vector {looping.counter} {limits} {looping.lanes} {accumulators} {check_lanes} {bases} {offsets} {sizes} {looping.most_trips} {looping.counts_from_zero}",
     )
     var index = 0
     while index < looping.accumulator_formats.count {
         var format = looping.accumulator_formats[index]
-        written.append("format {format}")
+        parts.append("format {format}")
         index = index + 1
     }
     index = 0
     while index < looping.check_limits.count {
         var limit = looping.check_limits[index]
-        written.append("limit {limit}")
+        parts.append("limit {limit}")
         index = index + 1
     }
     index = 0
     while index < looping.setup.count {
         var step = looping.setup[index]
         var shown = step_text(step)
-        written.append("setup {shown}")
+        parts.append("setup {shown}")
         index = index + 1
     }
     index = 0
     while index < looping.body.count {
         var step = looping.body[index]
         var shown = step_text(step)
-        written.append("body {shown}")
+        parts.append("body {shown}")
         index = index + 1
     }
-    return written.join("\n")
+    return parts.join("\n")
 }
 
 func step_text(step: LowIntermediaryRepresentation.Vector.Step): String {
@@ -191,14 +191,14 @@ func step_text(step: LowIntermediaryRepresentation.Vector.Step): String {
 }
 
 func numbers_text(numbers: List<Integer>): String {
-    var written = List<String>()
+    var parts = List<String>()
     var index = 0
     while index < numbers.count {
         var number = numbers[index]
         var shown: String = number
-        written.append(shown)
+        parts.append(shown)
         index = index + 1
     }
-    var joined = written.join(",")
+    var joined = parts.join(",")
     return "({joined})"
 }
