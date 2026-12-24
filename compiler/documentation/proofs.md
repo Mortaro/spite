@@ -2921,6 +2921,7 @@ every build.
   `low_intermediary_representation/lowering/statements.spite` (`store_a_link_to_its_maker`).
 - **Checked by**: tests/a_helper_its_maker_keeps_is_freed_with_it,
   tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
+  tests/a_maker_that_leaves_through_its_helper_is_kept,
   tests/a_drop_that_reaches_its_helper_keeps_the_count.
 
 ### A listing of attributes reads only the class it lists
