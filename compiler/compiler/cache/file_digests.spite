@@ -1,6 +1,7 @@
 # ../../documentation/cache.md#where-it-lives
 
 var hashing = Cryptography.Sha256()
+var machine = Mapping.MachineSeal()
 
 var kept = Dictionary<String, String>()
 var seen = Dictionary<String, String>()
@@ -10,6 +11,7 @@ var _offset_basis: Long = -3750763034362895579
 var _prime: Long = 1099511628211
 var _digest_length = 64
 var _digits = "0123456789abcdef"
+var _seal_mark = "sealed\t"
 
 # ../../documentation/cache.md#where-it-lives
 func read_from(program_folder: String) {
@@ -18,8 +20,18 @@ func read_from(program_folder: String) {
     fallback file_path
     var file = File(file_path)
     fallback file.exists()
-    var text = file.read_as_string()
-    fallback text.class == String
+    var whole = file.read_as_string()
+    fallback whole.class == String
+    var at = whole.last_index_of(_seal_mark)
+    fallback at.class == Integer
+    var text = whole.slice(0, at)
+    crash text.class == String
+    var length_of_whole = whole.length
+    var start_of_seal = at + _seal_mark.length
+    var given = whole.slice(start_of_seal, length_of_whole)
+    crash given.class == String
+    var wanted = machine.seal_of(_file_name, text)
+    fallback wanted.class == String and given.trimmed == wanted
     var lines = text.split("\n")
     var read = Dictionary<String, String>()
     var index = 0
@@ -112,10 +124,12 @@ func write_into(program_folder: String) {
         index = index + 1
     }
     var text = lines.join("")
+    var seal = machine.seal_of(_file_name, text)
+    fallback seal
     var folders = Folders()
     fallback folders.holds("{program_folder}/.spite")
     var written_path: Path? = "{program_folder}/.spite/{_file_name}"
     fallback written_path
     var written = File(written_path)
-    fallback written.write_string(text)
+    fallback written.write_string("{text}{_seal_mark}{seal}\n")
 }

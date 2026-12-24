@@ -1,0 +1,118 @@
+# ../../documentation/cache.md#sealed-by-this-machine
+
+var first_key: UnsignedLong = 0
+var second_key: UnsignedLong = 0
+
+var _word_bytes = 8
+var _byte_bits = 8
+var _word_bits = 64
+var _length_place = 56
+var _length_byte: UnsignedLong = 255
+var _first_constant: UnsignedLong = 8317987319222330741
+var _second_constant: UnsignedLong = 7237128888997146477
+var _third_constant: UnsignedLong = 7816392313619706465
+var _fourth_constant: UnsignedLong = 8387220255154660723
+var _wide_mark: UnsignedLong = 238
+var _second_half_mark: UnsignedLong = 221
+var _rounds_per_word = 2
+var _closing_rounds = 4
+var _sum_bytes = 16
+
+# ../../documentation/cache.md#sealed-by-this-machine
+func SipSum(key: Buffer) {
+    var first = key.read_unsigned_long_little_endian_at(0)
+    var second = key.read_unsigned_long_little_endian_at(_word_bytes)
+    crash first.class == UnsignedLong and second.class == UnsignedLong
+    first_key = first
+    second_key = second
+}
+
+# ../../documentation/cache.md#sealed-by-this-machine
+func of(bytes: Buffer): Buffer {
+    var count = bytes.filled_bytes
+    var start_of_second = second_key.bits_exclusive_or(_second_constant)
+    var first_state = first_key.bits_exclusive_or(_first_constant)
+    var second_state = start_of_second.bits_exclusive_or(_wide_mark)
+    var third_state = first_key.bits_exclusive_or(_third_constant)
+    var fourth_state = second_key.bits_exclusive_or(_fourth_constant)
+    var at = 0
+    var is_second_half = false
+    var halves = Buffer()
+    while halves.filled_bytes < _sum_bytes {
+        var word: UnsignedLong = 0
+        var third_mark: UnsignedLong = 0
+        var second_mark: UnsignedLong = 0
+        var rounds = _closing_rounds
+        var is_closing = at > count
+        if not is_closing {
+            word = word_at(bytes, at, count)
+            rounds = _rounds_per_word
+            at = at + _word_bytes
+        } else if not is_second_half {
+            third_mark = _wide_mark
+            is_second_half = true
+        } else {
+            second_mark = _second_half_mark
+        }
+        fourth_state = fourth_state.bits_exclusive_or(word)
+        third_state = third_state.bits_exclusive_or(third_mark)
+        second_state = second_state.bits_exclusive_or(second_mark)
+        var done = 0
+        while done < rounds {
+            first_state = first_state.wrapping_sum(second_state)
+            second_state = turned(second_state, 13).bits_exclusive_or(first_state)
+            first_state = turned(first_state, 32)
+            third_state = third_state.wrapping_sum(fourth_state)
+            fourth_state = turned(fourth_state, 16).bits_exclusive_or(third_state)
+            first_state = first_state.wrapping_sum(fourth_state)
+            fourth_state = turned(fourth_state, 21).bits_exclusive_or(first_state)
+            third_state = third_state.wrapping_sum(second_state)
+            second_state = turned(second_state, 17).bits_exclusive_or(third_state)
+            third_state = turned(third_state, 32)
+            done = done + 1
+        }
+        first_state = first_state.bits_exclusive_or(word)
+        if is_closing {
+            var half = first_state.bits_exclusive_or(second_state)
+            half = half.bits_exclusive_or(third_state)
+            half = half.bits_exclusive_or(fourth_state)
+            halves.append_unsigned_long_little_endian(half)
+        }
+    }
+    return halves
+}
+
+func word_at(bytes: Buffer, at: Integer, count: Integer): UnsignedLong {
+    if at + _word_bytes <= count {
+        var read = bytes.read_unsigned_long_little_endian_at(at)
+        crash read.class == UnsignedLong
+        return read
+    }
+    return last_word(bytes, at, count)
+}
+
+func last_word(bytes: Buffer, at: Integer, count: Integer): UnsignedLong {
+    var length: UnsignedLong? = count
+    crash length.class == UnsignedLong
+    var length_byte = length.bits_and(_length_byte)
+    var word = length_byte.shifted_left(_length_place)
+    var place = at
+    var shift = 0
+    while place < count {
+        var read = bytes[place]
+        crash read.class == Byte
+        var widened: UnsignedLong? = read
+        crash widened.class == UnsignedLong
+        var placed = widened.shifted_left(shift)
+        word = word.bits_or(placed)
+        shift = shift + _byte_bits
+        place = place + 1
+    }
+    return word
+}
+
+func turned(value: UnsignedLong, count: Integer): UnsignedLong {
+    var high = value.shifted_left(count)
+    var low = value.shifted_right(_word_bits - count)
+    return high.bits_or(low)
+}

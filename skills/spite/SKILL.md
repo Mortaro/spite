@@ -85,8 +85,10 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
    in the environment or the program's `.env`) names another, and programs naming the same folder share it, so a
    library or engine another program already loaded is read again only when its files change; it never changes a
-   result, and deleting it only costs time. The folder can be copied to another machine (Windows or Linux, same
-   compiler version) and named by `--cache-path`.
+   result, and deleting it only costs time. A cache inside the program or named by its `.env` is sealed with a key of
+   this user and machine, so a copied `.spite` folder is made again; a folder named by `--cache-path` or the
+   environment's `CACHE_PATH` outside the program can be copied to another machine (Windows or Linux, same compiler
+   version) and used there.
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).

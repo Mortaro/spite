@@ -1,0 +1,47 @@
+# ../../../compiler/documentation/proofs.md#an-observer-the-pass-made-tells-no-one
+
+var console = Console()
+var build = Build()
+
+var gathering = Gathering()
+
+var _item_count = 40000
+
+func ASubscriberToTextsLeavesALoopMakingTextsItsBands() {
+    var names = Dictionary<String, String>()
+    var lines = List<String>()
+    var log = ChangeLog()
+    names.subscribe(log.write_a_name)
+    lines.subscribe(log.write_a_line)
+    names["ada"] = "lovelace"
+    lines.append("first")
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var kept = gathering.gather(items)
+    crash items.last
+    console.print("kept:", kept, "last:", items.last.shown, "told:", log.told)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("/gathering.spite:") and line.contains("runs in order") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("loops in gathering run in order:", in_order)
+}
