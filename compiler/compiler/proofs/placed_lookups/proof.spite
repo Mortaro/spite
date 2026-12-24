@@ -32,6 +32,7 @@ var reading = ""
 var reading_class = ""
 var line = 0
 var in_a_tag_function = false
+var only_compares = false
 var passed = List<Placement>()
 var dropped_when_passed = List<Placement>()
 var forwarders = Dictionary<String, List<String>>()
@@ -311,6 +312,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
         add_once(named_functions, reading, reading_key)
     }
     path = ""
+    only_compares = is_a_made_comparison(built)
     in_a_tag_function = false
     if function.declaration {
         path = function.declaration.path
@@ -318,6 +320,19 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     }
     line = 0
     read_a_block(built.body)
+}
+
+# ../../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
+func is_a_made_comparison(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var function = built.function
+    if function.name == "_equals_unguarded" and not built.is_from_the_source {
+        return true
+    }
+    fallback function.declaration
+    var written = Symbols.Written.Members()
+    fallback written.is_a_written_member(function.declaration)
+    var language_names = Model.LanguageNames()
+    return function.name == language_names.equals_name
 }
 
 func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -517,7 +532,8 @@ func read_a_receiver(call: HighIntermediaryRepresentation.Values.Call) {
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func read_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     read_a_value(read.object)
-    fallback read.attribute.name == "children" and not reading.starts_with("_live_watching_")
+    fallback read.attribute.name == "children"
+    fallback not only_compares and not reading.starts_with("_live_watching_")
     var owner = class_key_of(read.object)
     if owner.is_empty {
         any_loose = true
