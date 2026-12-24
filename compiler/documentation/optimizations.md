@@ -2692,7 +2692,8 @@ other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps
 
 is inlined into its caller as a compare, a branch to `checked_half$cold0(value)` and the division. The report reads
 the same: the cold function's calls carry no frame line of their own, and the call to it carries the guard's line,
-so `spite.frame` lines name the guard's function and its callers as before.
+so `spite.frame` lines name the guard's function and its callers as before. In the
+[function map](architecture.md#what-the-compiler-writes-itself) its row says `-`, as for all code the compiler wrote for itself.
 
 Every register the moved blocks write is renamed in one step, past the values passed in, so a call that answers a
 value and its presence (`Boolean?`) keeps the two apart: renamed one at a time, the value's new number was the
