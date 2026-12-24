@@ -2,6 +2,7 @@
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 
 var scalars = Model.ScalarAnswers()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -267,7 +268,16 @@ func closed_attribute(model: Model.ClassModel, statement: Compiler.Statement): S
             return statement.attribute.name
         }
     }
+    if statement.class == Statements.Evaluate and statement.value and gives_a_place(model, statement.value) {
+        return tree_names.place
+    }
     return ""
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func gives_a_place(model: Model.ClassModel, value: Compiler.Value): Boolean {
+    fallback value.class == Values.Call and value.receiver and value.receiver.class == Values.ThisRead
+    return value.function.owner == model.key and value.function.name == tree_names.placing_alone
 }
 
 func read_a_function(function: HighFunction) {
