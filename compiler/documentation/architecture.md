@@ -1952,7 +1952,8 @@ A section of the optimisation report (`printers/optimization_report/section.spit
 were added, with a dictionary of the lines it holds so a repeated line is left out at once, and the line numbers of each
 file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
 the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
-and a sorted insert for every line.
+and a sorted insert for every line. The crash map and the digest of the compiler's own sources are put in order the same
+way (`text_order.spite`).
 
 ### A link to a parent is reported
 
