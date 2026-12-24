@@ -140,6 +140,11 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
    it pass, unless a decision changed the answer.
 8. A new fault that only your build has is repaired with the change. It becomes an issue when the compiler in use has it.
 
+**Code that writes out again what the standard library already does is a finding too** (D5440), in any program you read: Slop,
+a test, the compiler itself. Report the code as it stands, the library's way, how often you saw it, and where the two would
+answer differently: that decides between a fix and an error. Don't build the fix along the way; each pattern becomes its own
+issue, as #1403 did for paths written as text.
+
 A build or test that stands still is a finding, not something to wait for: stop it, find out where it stands, and say so. Run
 one build of the compiler at a time on a machine with 16 GB or less. A test that depends on time runs alone, and more than once.
 
