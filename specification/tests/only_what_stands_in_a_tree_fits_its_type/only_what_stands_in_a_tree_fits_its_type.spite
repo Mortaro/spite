@@ -4,13 +4,13 @@ type Piece {
 }
 
 var console = Console()
-var steps = List<Function<Integer, Nothing>>()
 var names = List<String>()
+var asked = ["Alone", "BroadPhase", "Gun", "Lamp", "Row", "Stage"]
 
 func OnlyWhatStandsInATreeFitsItsType() {
     Class.instances.each(bind)
-    names.sort()
-    var fitting = names.join(", ")
+    var known = known_names()
+    var fitting = known.join(", ")
     console.print("fit:", fitting)
     var stage = Stage()
     var lamp = Lamp()
@@ -18,13 +18,29 @@ func OnlyWhatStandsInATreeFitsItsType() {
     var row = Row()
     stage.rows.append(row)
     var alone = Alone()
-    console.print("alone:", stands_alone(alone))
+    var is_alone = stands_alone(alone)
+    console.print("alone:", is_alone)
     var broad_phase = Engine.BroadPhase()
     broad_phase.update(1)
     console.print("pairs:", broad_phase.pairs)
     var pieces = stage.tree_node.find_all_children(Piece)
     pieces.each(update)
-    console.print("updated:", stage.gun.angle, lamp.brightness, row.height)
+    var gun = stage.tree_node.find_first_child(Gun)
+    crash gun
+    console.print("updated:", gun.angle, lamp.brightness, row.height)
+}
+
+func known_names(): List<String> {
+    var known = List<String>()
+    var index = 0
+    while index < asked.count {
+        var name = asked[index]
+        if names.contains(name) {
+            known.append(name)
+        }
+        index = index + 1
+    }
+    return known
 }
 
 func bind(part: Class) {

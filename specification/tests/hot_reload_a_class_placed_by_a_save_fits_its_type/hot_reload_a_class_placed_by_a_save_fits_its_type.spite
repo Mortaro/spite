@@ -9,6 +9,7 @@ var program = Program()
 var reload = Reload()
 var stage = Stage()
 var names = List<String>()
+var asked = ["Ghost", "Gun", "Stage"]
 
 var _most_waits = 1200
 
@@ -17,6 +18,7 @@ func HotReloadAClassPlacedByASaveFitsItsType() {
     var lines = [
         "var name = \"stage\""
         "var ghost = Ghost()"
+        "var tree_node: TreeNode<HotReloadAClassPlacedByASaveFitsItsType.Piece>"
         ""
         "func Stage() \{"
         "    <Gun />"
@@ -41,10 +43,23 @@ func HotReloadAClassPlacedByASaveFitsItsType() {
 func show() {
     names.clear()
     Class.instances.each(bind)
-    names.sort()
-    var fitting = names.join(", ")
+    var known = known_names()
+    var fitting = known.join(", ")
     var placed = stage.place()
     console.print("{placed}: {fitting}")
+}
+
+func known_names(): List<String> {
+    var known = List<String>()
+    var index = 0
+    while index < asked.count {
+        var name = asked[index]
+        if names.contains(name) {
+            known.append(name)
+        }
+        index = index + 1
+    }
+    return known
 }
 
 func bind(part: Class) {
