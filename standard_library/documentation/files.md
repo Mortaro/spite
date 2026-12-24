@@ -213,8 +213,8 @@ folder. Folders come first, then files, both by name. If you only want one kind,
 | `folder.remove()` | deletes it if it is empty |
 | `folder.remove_all()` | deletes it **with everything inside**. `false` if something couldn't be deleted, and then part of it may be gone |
 
-`remove_all` doesn't follow links: a link to another folder is deleted, and that folder keeps what it has. When you walk through
-folders yourself, `entries()` does show such a link as a folder.
+`remove_all` doesn't follow links, also not when `folder` itself is one: a link to another folder is deleted, and that folder keeps what
+it has. When you walk through folders yourself, `entries()` does show such a link as a folder.
 
 # `LockedFile`
 
