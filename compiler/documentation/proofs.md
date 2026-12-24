@@ -320,7 +320,10 @@ long chain still reads each left side once, as below. The building itself reads 
   that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; mortaro/spite#848).
   The same holds for such an attribute of an object made in the same function and not handed on yet: in
   `var system = DynamicLibrary()`, `system.declarations["unmap"] = ...` fills a dictionary made there, so the library's
-  own `drop()` on Linux undoes no proof of another list (mortaro/spite#1272). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
+  own `drop()` on Linux undoes no proof of another list (mortaro/spite#1272). A call on the object leaves it unhanded
+  when the callee only reads and writes its attributes (`system._open_the_kernel()`, `KeptLists.keeps_its_receiver`; an
+  answer that leaned on a function still being walked, as in two that call each other, is forgotten when that one
+  turns out to hand its object on). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
   `Parallel`, and in one that does it reaches the work the compiler started (every call it starts, through what
   that call reaches), which may run while it waits, so what that work writes counts and nothing else does
   (`Assignments.note_a_wait`, `note_the_started`, shown as "work the compiler started"; a started call on an

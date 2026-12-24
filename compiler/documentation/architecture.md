@@ -1699,7 +1699,8 @@ the command ends there: a fix taken back is not tried again.
 - A file that no longer holds what the compiler wrote was changed by its author, so it is left as it is.
 - A later round of fixes of an accepted program replaces what was kept: the program before it was accepted too.
 - An error that leaves the program right as written (`Problem.runs_as_written`, a function that only answers a member:
-  `conformance/template_walk`) refuses no fix: the fix stays, and the author removes the function.
+  `conformance/template_walk`; a local, a parameter or an attribute nothing reads any more:
+  `conformance/a_decided_if_leaves_a_local_that_runs`) refuses no fix: the fix stays, and the author removes the rest.
 - Fixes written while a file is read, or beside an error, are not kept: the program was not accepted yet, so an error
   after them may be the author's. Neither are fixes that move a file.
 
