@@ -1329,6 +1329,9 @@ A crash report walks its callers through the frame pointers: `RtlCaptureContext`
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
+A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
+whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
+no caller, so the walk ends there and a band's report goes on at its starter's note.
 `pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
 header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
 the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
