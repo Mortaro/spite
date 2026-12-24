@@ -297,7 +297,6 @@ func mark_a_wrapped_function(key: String) {
 func check_the_unreached() {
     var before = Building.Checkpoint(context, program)
     context.checks_the_unreached = true
-    make_one_of_each_library_template()
     var checked_classes = 0
     var keeps_going = true
     while keeps_going {
@@ -337,46 +336,9 @@ func keep_the_functions_of(key: String) {
     var model = context.program.class_named(key)
     crash model
     var library = Mapping.LibraryFile()
-    var checks_the_library = library.standard_library.is_the_program
-    fallback checks_the_library or not library.holds(model.file.path)
-    if not model.bound_types.is_empty {
-        var given = model.bound_types.values
-        fallback checks_the_library and given.all(is_the_stand_in)
-    }
+    var is_checked = library.standard_library.is_the_program or not library.holds(model.file.path)
+    fallback model.bound_types.is_empty and is_checked
     model.declared_functions.each(keep_a_function)
-}
-
-# ../../../documentation/compiler.md#checking-the-standard-library
-func is_the_stand_in(given: Model.Type): Boolean {
-    return given.kind == 'scalar' and given.name == "Integer" and not given.is_nullable
-}
-
-# ../../../documentation/compiler.md#checking-the-standard-library
-func make_one_of_each_library_template() {
-    var library = Mapping.LibraryFile()
-    fallback library.standard_library.is_the_program
-    var symbols = context.resolver.state.symbols
-    var arbitrary = Model.Type('scalar', "Integer")
-    var every = symbols.map.every_class()
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var read = symbols.file_for(class_file.path)
-        if read and library.holds(class_file.path) {
-            make_one_if_a_template(class_file, read, arbitrary)
-        }
-        index = index + 1
-    }
-}
-
-func make_one_if_a_template(
-    class_file: Mapping.ClassFile,
-    read: AbstractSyntaxTree.Shapes.SourceFile,
-    arbitrary: Model.Type,
-) {
-    var monomorphiser = context.resolver.monomorphiser
-    fallback monomorphiser.is_a_template(read)
-    monomorphiser.make_one_of(class_file, read, arbitrary)
 }
 
 func keep_a_function(function: Model.FunctionModel) {

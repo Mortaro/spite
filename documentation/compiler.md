@@ -290,8 +290,8 @@ In a file that nothing names, a build still follows the `load` lines, so leaving
 ### Checking the standard library
 
 If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
-function of every class, called or not. A generic class is checked once, made with `Integer` for every type it takes
-(`List<Integer>`, `Dictionary<Integer, Integer>`). A mistake there is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
+function of every class, called or not. The functions of a generic class are checked by the programs that make one, such as a test with a
+`List<Integer>`. A mistake is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
 nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
