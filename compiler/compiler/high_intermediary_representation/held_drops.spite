@@ -6,6 +6,9 @@ var holders_of = Dictionary<String, List<String>>()
 var held_now = List<Model.Type>()
 var held_names_now = List<String>()
 var held_by = Dictionary<String, List<Model.Type>>()
+var touched_now = List<Model.Type>()
+var touched_names_now = List<String>()
+var touched_by = Dictionary<String, List<Model.Type>>()
 var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
@@ -13,6 +16,10 @@ var drop_runners = List<Integer>()
 var drop_runners_are_known = false
 var is_in_an_observer = false
 var kept_value: Compiler.Value? = null
+var has_looped = false
+var makes_defaults = false
+var makes_its_object = false
+var written_first = List<String>()
 
 func HeldDrops(starting_model: Model.ProgramModel) {
     model = starting_model
@@ -20,30 +27,74 @@ func HeldDrops(starting_model: Model.ProgramModel) {
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func note(held: Model.Type) {
-    fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
-    fallback held.kind != 'handle' and held.kind != 'pattern' and held.name != "String"
-    fallback not is_in_an_observer
+    touch(held)
+    fallback may_hold_an_object(held) and not is_in_an_observer
     fallback not held_names_now.contains(held.name)
     held_names_now.append(held.name)
     held_now.append(held)
 }
 
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func touch(held: Model.Type) {
+    fallback may_hold_an_object(held)
+    fallback not touched_names_now.contains(held.name)
+    touched_names_now.append(held.name)
+    touched_now.append(held)
+}
+
+func may_hold_an_object(held: Model.Type): Boolean {
+    fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
+    return held.kind != 'handle' and held.kind != 'pattern' and held.name != "String"
+}
+
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func note_a_value(value: Compiler.Value) {
-    fallback value !== kept_value
     fallback value.class != Values.LocalRead and value.class != Values.ThisRead and value.class != Values.AttributeRead
+    touch(value.value_type)
+    fallback value !== kept_value
     note(value.value_type)
 }
 
 func hold_nothing_yet() {
     held_now = List<Model.Type>()
     held_names_now = List<String>()
+    touched_now = List<Model.Type>()
+    touched_names_now = List<String>()
     is_in_an_observer = false
+    has_looped = false
+    makes_defaults = false
+    makes_its_object = false
+    written_first = List<String>()
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func note_the_owner(owner: String) {
-    var owning = model.class_named(owner)
+func note_an_attribute_write(written: Statements.Assign.Attribute) {
+    kept_value = written.value
+    touch(written.attribute.attribute_type)
+    fallback not is_the_first_write(written)
+    note(written.attribute.attribute_type)
+}
+
+func is_the_first_write(written: Statements.Assign.Attribute): Boolean {
+    fallback written.object.class == Values.ThisRead
+    if makes_defaults {
+        return true
+    }
+    fallback makes_its_object and not has_looped
+    var declaration = written.attribute.declaration
+    fallback declaration and not declaration.value
+    var name = written.attribute.name
+    fallback not written_first.contains(name)
+    written_first.append(name)
+    return true
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func begin_a_function(function: Model.FunctionModel) {
+    hold_nothing_yet()
+    makes_defaults = function.name == "_attribute_defaults"
+    makes_its_object = function.is_a_constructor()
+    var owning = model.class_named(function.owner)
     fallback owning
     is_in_an_observer = observers.is_one(owning)
     var bound = owning.bound_types.values
@@ -56,6 +107,7 @@ func note_a_drop(drop_key: String, owner: String) {
 
 func keep_what_is_held(key: String) {
     held_by[key] = held_now
+    touched_by[key] = touched_now
 }
 
 func forget_what_drops_run() {

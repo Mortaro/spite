@@ -577,7 +577,10 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Rule**: a class's `drop()` runs where one of its objects is let go, so a call counts a `drop()` only when
   something it reaches can let go of an object of that class. A function can let go only of what it owns: every value it
   makes or is answered (a made object, a call's answer, a conversion, a function value), what an attribute it
-  overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of). What it
+  overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of).
+  An object that is just being made held nothing yet, so a default, and a constructor's first write to an attribute
+  without one, overwrite nothing. What a function stores in an attribute or returns lives on there: whoever lets go of
+  that object, or is answered it, counts it. What it
   only reads (a local, a parameter, `this`, an attribute) is borrowed: such an object goes only when its holder lets
   go of it, and that is one of the above, wherever it runs. At the read's own line, the value that a declaration or an
   assignment keeps goes on living, so `var made = Marker("one")` lets go of nothing: what it overwrites and the end of
@@ -598,6 +601,7 @@ long chain still reads each left side once, as below. The building itself reads 
   `may_write_items`, `note_the_drops_reached`).
 - **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
   tests/a_made_object_that_cannot_hold_a_dropping_one_keeps_a_proof,
+  tests/an_object_is_not_let_go_where_it_is_made,
   conformance/a_drop_that_empties_a_proven_list_undoes_its_proof,
   conformance/a_drop_that_runs_another_drop_undoes_a_proof.
 
