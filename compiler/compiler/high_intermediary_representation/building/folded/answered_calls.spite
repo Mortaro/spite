@@ -325,11 +325,13 @@ func with_a_name(
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
 func names_the_same_class(written: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Boolean {
     fallback written.is_a_class_name and written.generic_arguments.is_empty
-    var path = [written.name]
     var types = context.resolver.types
-    var meant = types.class_type_in(path, written.generic_arguments, asked_class, written.line)
-    var here = types.class_type_in(path, written.generic_arguments, context.current_class, written.line)
-    return meant.name == here.name and meant.kind == here.kind
+    fallback not types.declares_a_type(asked_class, written.name) and not types.declares_a_type(context.current_class, written.name)
+    var symbols = context.resolver.state.symbols
+    var meant = symbols.find(written.name, asked_class.file.namespace)
+    var here = symbols.find(written.name, context.current_class.file.namespace)
+    fallback meant and here
+    return meant.path == here.path
 }
 
 func with_a_member(
