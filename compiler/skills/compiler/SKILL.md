@@ -127,7 +127,7 @@ one build of the compiler at a time on a machine with 16 GB or less. A test that
 In the pull request or report, say for each issue: what was wrong, what changed, which tests show it, which box is left. Then
 which tests ran and which failed. A step that was left out is named.
 
-On Linux the tests run with `sh runner/suite_on_linux.sh <compiler> tests/<name>`
+On Linux the tests run with `sh runner/suite_on_linux.sh <compiler> tests/<name> conformance/<name>`
 ([the suite on Linux](../../../specification/README.md#the-suite-on-linux)). Hot reload and the REPL can only be tried on
 Windows.
 

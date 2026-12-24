@@ -207,7 +207,8 @@ A test that measures how long its own work takes, or compares two such times, ha
 folder. The runner starts these after all other tests have ended, one at a time whatever `--jobs` says, so no other test
 takes their processor. A failure of one of them counts when nothing else runs on the machine: a compiler building beside
 the suite makes it say nothing. The file is only for tests that compare times. A test that is slow, or that only gives up
-after a time limit, runs with the others. `runner/run_on_linux.sh` runs every test one at a time, so it needs no mark.
+after a time limit, runs with the others. `runner/run_on_linux.sh` runs `SPITE_JOBS` tests at once (four when it is
+not set) and these after them, one at a time; what it prints keeps the order of the tests, with a count every 50.
 
 ### One cache for every test
 
@@ -237,9 +238,11 @@ It builds the tests here for Linux, copies them over, runs them there and prints
 On Linux itself, with a compiler built for Linux:
 
     sh runner/suite_on_linux.sh <compiler>
-    sh runner/suite_on_linux.sh <compiler> tests/sum
+    sh runner/suite_on_linux.sh <compiler> tests/sum conformance/a_buffer_has_no_json_form
 
-It builds and runs `SPITE_JOBS` tests at once, four when that is not set. This folder must be part of a git clone, since some tests
+It builds and runs `SPITE_JOBS` tests at once, four when that is not set. A test named there is the only one it runs. The
+`conformance/` programs go first, through `runner/conformance_on_linux.sh`, which compares what the compiler reports the way the
+runner does. This folder must be part of a git clone, since some tests
 load code from an older commit.
 
 A program the compiler can't build for Linux, because it uses something only Windows has, is counted apart and doesn't
