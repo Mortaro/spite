@@ -106,9 +106,8 @@ func walk_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     enclosing_body = function.body
     walked_function = function
     band_in_block(function.body)
-    if mentioning {
-        mentioning.note_a_change(function)
-    }
+    fallback mentioning
+    mentioning.note_a_change(function)
 }
 
 func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -399,12 +398,19 @@ func leave_where_it_stopped(block: HighIntermediaryRepresentation.Statements.Blo
     block.statements.append(choosing)
 }
 
-func forget_the_mentions_of_another_program() {
-    if not mentioning {
-        mentioning = Owned.MentioningFunctions(program)
+func functions_by_class(): Owned.MentioningFunctions {
+    if mentioning {
+        return mentioning
     }
+    var made = Owned.MentioningFunctions(program)
+    mentioning = made
+    return made
+}
+
+func forget_the_mentions_of_another_program() {
+    var functions = functions_by_class()
     if walked_function {
-        mentioning.note_a_change(walked_function)
+        functions.note_a_change(walked_function)
     }
     if mentioned_functions != program.built_functions.count {
         mentioned_functions = program.built_functions.count
