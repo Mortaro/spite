@@ -1397,9 +1397,8 @@ every function is placed): there the caller's `rbp` and return address are on th
 A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
 whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
 no caller, so the walk ends there and a band's report goes on at its starter's note.
-`pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
-header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
-the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
+`pages` and `pages_given_back` are [below](#the-pages-of-a-linux-build); `pages_emptied` is `madvise` with
+`MADV_DONTNEED`. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
 the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` past the 336th, where the block's
 record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
 as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
@@ -1414,6 +1413,26 @@ to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does wh
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
+
+#### The pages of a Linux build
+
+The small block allocator asks for its chunks one at a time, 64 KiB each, and finds a block's chunk by masking the
+block's address, so each starts at a multiple of 64 KiB. The system counts every mapping of a program, and most
+systems allow 65,530 (`vm.max_map_count`). A chunk that is a mapping of its own ends a program at 4 GB with memory
+left (mortaro/spite#1380), so `pages(65536)` cuts the chunks from regions of 16 MiB, each one mapping and one call to
+the system for 256 chunks. A region starts right below the one before it whenever the system can put it there, and
+then both are one mapping.
+
+`pages_given_back` empties such a chunk (`madvise`, `MADV_DONTNEED`), so its memory goes back at once, and notes its
+address for the next `pages(65536)`, which finds it zeroed. Unmapping it would cut a hole into its region, and every
+hole makes one more mapping. The addresses given back stand in a room of 8 MiB, mapped when the first comes back and
+filled only as far as it is used: 1,048,576 chunks, 64 GB. One lock serves the regions and the noted addresses
+(`pages.pieces`). It is never held while the system empties a chunk.
+
+What can't be done this way is done as for any other size: `pages` maps 64 KiB more than it was asked for and gives
+back what sticks out on both sides, `pages_given_back` unmaps. That is a chunk when the system has no 16 MiB left in
+one piece, or one that comes back when the room is full or the system refuses to empty it. Checked by:
+tests/many_objects_take_few_mappings_on_linux.
 
 #### The heap of a Linux build
 
