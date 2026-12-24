@@ -2,40 +2,65 @@ var console = Console()
 
 var _deepest = 1000
 var _far_too_deep = 100000
+var _goes_on: Byte = 255
+var _list: Byte = 128
+var _count_low: Byte = 168
+var _count_middle: Byte = 214
+var _count_high: Byte = 185
+var _count_end: Byte = 7
 
 # ../../../documentation/json.md#write-and-read-bytes
 func HostileBytesAnswerNull() {
     var claims = Buffer()
-    claims.append(128)
-    claims.append(168)
-    claims.append(214)
-    claims.append(185)
-    claims.append(7)
+    claims.append(_list)
+    claims.append(_count_low)
+    claims.append(_count_middle)
+    claims.append(_count_high)
+    claims.append(_count_end)
     var numbers: List<Integer>? = claims
     var words: List<String>? = claims
     var prices: Dictionary<String, Integer>? = claims
     var held: Held? = claims
     console.print("two billion", numbers.class == Null, words.class == Null, prices.class == Null, held.class == Null)
+    if held {
+        console.print("held", held.bytes.filled_bytes, held.name)
+    }
     var endless = Buffer()
     while endless.filled_bytes < 9 {
-        endless.append(255)
+        endless.append(_goes_on)
     }
     var counted: List<Integer>? = endless
     console.print("a count without an end", counted.class == Null)
-    console.print("links", is_read(_deepest), is_read(_deepest + 1), is_read(_far_too_deep))
-    console.print("branches", are_read(_deepest / 2), are_read(_deepest / 2 + 1), are_read(_far_too_deep))
+    var deepest = links_in(_deepest)
+    var deeper = links_in(_deepest + 1)
+    var far_too_deep = links_in(_far_too_deep)
+    console.print("links", deepest, deeper, far_too_deep)
+    var half = branches_in(_deepest / 2)
+    var over_half = branches_in(_deepest / 2 + 1)
+    var far_over = branches_in(_far_too_deep)
+    console.print("branches", half, over_half, far_over)
 }
 
-func is_read(levels: Integer): Boolean {
+func links_in(levels: Integer): Integer {
     var bytes = nested(levels)
     var link: Link? = bytes
-    return link.class == Link
+    var count = 0
+    while link {
+        count = count + 1
+        link = link.next
+    }
+    return count
 }
 
-func are_read(levels: Integer): Boolean {
+func branches_in(levels: Integer): Integer {
     var bytes = nested(levels)
     var branch: Branch? = bytes
-    return branch.class == Branch
+    var count = 0
+    while branch {
+        count = count + 1
+        branch = branch.branches.first
+    }
+    return count
 }
 
 func nested(levels: Integer): Buffer {
