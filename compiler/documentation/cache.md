@@ -119,8 +119,8 @@ read at each typed line, so it is [lines of text](hot_reload.md#the-manifest), h
 An entry comes from a folder that other programs, other compilers of the same source and other machines share, so its
 bytes are read as data from outside. The seal finds a short or changed file. Past the seal, `ByteReading` never stops on
 what it reads: a count larger than the bytes left, a text that is not UTF-8, a number longer than five bytes or past an
-`Integer`, a flag other than 0 or 1, a tag, a kind or an earlier node's place outside its list each mark the reading
-broken, and from then on every read answers nothing. `entry()` and `desugared_entry()` answer `null` for a broken
+`Integer`, a flag other than 0 or 1, a tag, a kind or an earlier node's place outside its list, and a node more than 10 000 levels inside
+others, which would need more stack than a thread has, each mark the reading broken, and from then on every read answers nothing. `entry()` and `desugared_entry()` answer `null` for a broken
 reading or one that ends before its bytes do, a record that does not read is `null` as well, and each is put aside, so
 the build reads the file itself and writes the entry again.
 
