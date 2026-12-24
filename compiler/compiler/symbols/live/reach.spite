@@ -103,7 +103,7 @@ func read_a_member(
     } else if member.name == "parent" {
         reads_parents_of_another = true
     } else if member.name == "children" or member.name == "place_of" {
-        reads_beside = reads_beside or holds_the_parent(function, target)
+        reads_beside = reads_beside or is_the_own_parent(member.target) or holds_the_parent(function, target)
     }
 }
 
@@ -120,9 +120,14 @@ func read_the_own_place(name: String) {
 func holds_the_parent(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
     var holds = Holds(watches)
     var declared = holds.declaration_in(function.body, name)
-    fallback declared and declared.value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var target = name_of(declared.value.target)
-    return target == watches.tree_names.viewed_place and declared.value.name == "parent"
+    fallback declared
+    return is_the_own_parent(declared.value)
+}
+
+func is_the_own_parent(expression: Compiler.Expression?): Boolean {
+    fallback expression and expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = name_of(expression.target)
+    return target == watches.tree_names.viewed_place and expression.name == "parent"
 }
 
 func name_of(expression: Compiler.Expression?): String {
