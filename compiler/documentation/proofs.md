@@ -2587,7 +2587,7 @@ every build.
   and settled later, any other object is copied.
 - **How**: a class may be read while the program is built (a class in a folder only a `Test` names, one a template
   makes), so a deep copy asked for early would answer without that class's links. While functions are built, the copy of
-  a class gets its name and its defaults, and an empty body. When nothing waits to be built, the builder writes the
+  a class, `copy()` and `deep_copy()` alike, gets its name and its defaults, and an empty body. When nothing waits to be built, the builder writes the
   bodies (`write_the_copies`). A body may need functions, and they may bring classes: the study counts the classes and
   the written functions it read (`links_learned`), and when that count has changed it is made again and every body is
   written again. A program holds finitely many of both, so the rounds end.
@@ -3113,19 +3113,22 @@ object's fill gives.
 - **Rule**: some attributes say something about one object only, and `building/own_parts.spite` (`OwnParts.part_of`)
   is the one place that names them; the copies and the given `equals` both ask it. `'watches'` is the list of braces
   reading the object, `'listeners'` what a place keeps about who hears it, `'place_above'` the place a place is under,
-  and `'place'` an attribute holding a place. A place is an object of the library's class that tells a move
-  (`TreeNode`), known by the function that tells it.
+  `'place'` the place the compiler gives an object that stands in a tree, `'tree_node'` the node its class declares
+  over that place, and `'place_of_the_children'` where its `{children}` stand. A place is an object of the library's
+  class that tells a move (`Spite.Tree.Place`), known by the function that tells it.
 - **How**: a copy starts with no watches and no listeners. A deep copy never copies through `'place_above'`: like a
   back reference it is looked up in the table when every copy is made, and it is `null` when its object was not
-  copied, where a back reference stays on the original. A `copy()` makes a new place for the copy where the original's
-  place belongs to the original (its `_owner` is the object being copied, tested when the copy is made), and shares a
-  place that belongs to another object. An attribute whose place takes owners of another class, such as a
-  `TreeNode<Part>` in a `Marker`, can only point at somebody else's and is shared without the test. A `copy()` of a place itself is an empty place of the same owner.
+  copied, where a back reference stays on the original. A `copy()` makes a new place for the copy, with no parent and
+  no children, and a new node over it, and forgets where the original's `{children}` stand. Any other attribute that
+  holds a tree node points at somebody else's place and is shared.
+- **When a class gets its place late**: a class gets a place only once something asks for its tree, which may be after
+  its copy or its `equals` was asked for. Copies are written when every class is known, and `equals` is written again
+  (`compare_again`) when the class gets its place.
 - **Buys**: a deep copy of a branch makes only the branch, and two objects never share one place in a tree.
 - **Falls back**: an attribute the question doesn't name is copied as any other.
 - **Missing**: a class of a program with the same shape, an object made for the one that holds it, is not recognised.
 - **Lives in**: embedded, `high_intermediary_representation/building/own_parts.spite`, `building/copying.spite`
-  (`take_its_own_place`, `empty_place_of`, `settle_a_back_reference`), `building/equality.spite`.
+  (`take_its_own_place`, `take_its_own_tree_node`, `settle_a_back_reference`), `building/equality.spite`.
 - **Checked by**: tests/a_copied_branch_stands_alone, tests/a_copied_object_takes_its_own_place,
   tests/a_copy_of_a_watched_branch_is_not_heard, tests/a_branch_copied_on_every_thread,
   tests/an_object_somebody_hears_equals_one_nobody_hears.
