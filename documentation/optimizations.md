@@ -617,6 +617,9 @@ attributes; the compiler lays out each object with what the program uses.
   built where it is read, when it cannot be told apart. A singleton is the singleton itself. A table rebuilt where
   read is built at each read, so a function that reads it in a loop builds it on every call. An attribute written
   anywhere, read through a union, or whose default is not pure keeps its slot.
+- **A list or dictionary of constants nothing changes is made once.** `var _commands = ["CALL", "CD", "CLS"]`, only searched, counted
+  and walked, is written into the executable once in a release build, whatever the number of objects: it takes no slot
+  and no code. A list somebody changes, keeps or is handed stays each object's own.
 - **Slots are dense and aligned.** The rest of each class is packed by size: 8 bytes (references, enums, `Long`,
   `Double`), then 4, 2 and 1, each at its natural alignment, so a `Boolean` costs one byte, not eight. Declared order
   holds within a size, so attributes declared together stay on one cache line.

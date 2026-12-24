@@ -212,6 +212,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
 1. `setup_list_calls`: each recorded loop over a setup's list is one direct call per item, to the function of the
    item's class. This is what makes a stage's `run` direct calls in order.
+   Right after the first pass over the observers, `constant_tables` takes tables of constants nothing changes out of the
+   defaults, so that every later pass has them no more to read: a list becomes one list in the data
+   ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)).
 2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
    a function written from the last template's body, with the steps inside its loop.
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
@@ -265,8 +268,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
    entry and the walk of its slots are written by `entry_holes.spite`, the slot kept for each place by
    `entry_slots.spite`.
-6. `untouched_attributes`: attributes nothing reads have no slot, a list of constant numbers nothing changes is one
-   list in the data (`ConstantLists`), and attributes nothing writes are rebuilt where
+6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
    `String` makes texts. A `--validate-unreached` and an inspectable build lay out no class, so there it shrinks only `String`,

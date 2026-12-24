@@ -89,6 +89,10 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if made_address {
         return made_address
     }
+    var constant_table = constant_table_of(read.attribute)
+    if constant_table {
+        return constant_table
+    }
     var standing = state.layout.standing_in_for(read)
     if standing {
         return lowering.lower_value(standing)
@@ -161,12 +165,25 @@ func region_of(object_type: Model.Type, attribute: Model.AttributeModel): String
     return "{attribute.owner}.{attribute.name}"
 }
 
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func constant_table_of(attribute: Model.AttributeModel): Lowered? {
+    fallback not state.program.constant_tables.is_empty
+    var rebuilder = state.layout.rebuilder_of(attribute)
+    fallback rebuilder
+    var tables = ConstantTables(state)
+    return tables.read_of(rebuilder)
+}
+
 func load_attribute(object_register: Integer, attribute: Model.AttributeModel): Lowered {
     return load_attribute_in(object_register, attribute, "")
 }
 
 func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel, region: String): Lowered {
     var lowering = FunctionLowering(state)
+    var constant_table = constant_table_of(attribute)
+    if constant_table {
+        return constant_table
+    }
     var rebuilder = state.layout.rebuilder_of(attribute)
     if rebuilder {
         return rebuilt_in_place(object_register, rebuilder)
@@ -311,10 +328,6 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var singletons = Singletons(state)
-    if made.lives_in_data {
-        var data_lists = DataLists(state)
-        return data_lists.lowered(made)
-    }
     if made.is_never_made {
         var nothing_made = lowering.constant(0)
         return lowering.single(nothing_made)

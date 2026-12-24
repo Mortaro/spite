@@ -17,9 +17,8 @@ var item = Model.Type('nothing', "")
 var index_type = Model.Type('nothing', "")
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
-var index_name = "_index$set"
 var searched_name = "_searched$set"
-var smallest_indexed_count = 16
+var set_index = HighIntermediaryRepresentation.SetIndex()
 var searches_paid_for = 16
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
@@ -200,7 +199,7 @@ func give_an_index() {
     dictionary = found
     index_type = found.type_of_an_instance()
     building.need_defaults(dictionary.key)
-    var known = owner.attribute_named(index_name)
+    var known = owner.attribute_named(set_index.index_name)
     var known_searches = owner.attribute_named(searched_name)
     if known and known_searches {
         index_attribute = known
@@ -208,7 +207,7 @@ func give_an_index() {
         return
     }
     var held_type = keyed_type.nullable()
-    index_attribute = Model.AttributeModel(index_name, owner.key, held_type, null, false)
+    index_attribute = Model.AttributeModel(set_index.index_name, owner.key, held_type, null, false)
     owner.declared_attributes.append(index_attribute)
     searched_attribute = Model.AttributeModel(searched_name, owner.key, integer, null, false)
     owner.declared_attributes.append(searched_attribute)
@@ -304,7 +303,7 @@ func made_paid(plain: Model.FunctionModel): Model.FunctionModel {
     var naming = HighIntermediaryRepresentation.Statements.Declare("counted", integer, counted, 0, "")
     body.statements.append(naming)
     var small_count = HighIntermediaryRepresentation.Values.LocalRead(integer, "counted")
-    var smallest = number(smallest_indexed_count)
+    var smallest = number(set_index.smallest_indexed_count)
     var is_small = operation('less', small_count, smallest, boolean)
     answer_no_when(body, is_small)
     var searched_before = searched_read()

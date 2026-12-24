@@ -1,0 +1,51 @@
+# ../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+
+var program: HighIntermediaryRepresentation.HighProgram
+
+func RebuiltDefaults(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    program = starting_program
+}
+
+func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
+    var key = "{attribute.owner}.{attribute.name}"
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        "_rebuilt_{attribute.name}",
+        model.key,
+        attribute.attribute_type,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    model.declared_functions.append(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var last_index = span.count - 1
+    var index = 0
+    while index < last_index {
+        var statement = span[index]
+        body.statements.append(statement)
+        index = index + 1
+    }
+    crash span.last
+    var value = assigned_value(span.last)
+    crash value
+    var answered = HighIntermediaryRepresentation.Statements.Return(value, 0)
+    body.statements.append(answered)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    program.built_functions.append(function)
+    program.absent_attributes[key] = true
+    program.rebuilt_attributes[key] = made
+}
+
+func assigned_value(statement: Compiler.Statement): Compiler.Value? {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        return statement.value
+    }
+    return null
+}

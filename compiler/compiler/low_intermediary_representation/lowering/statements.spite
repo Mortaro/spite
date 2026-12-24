@@ -437,8 +437,12 @@ func is_assigned_between(name: String, after: Integer, back: Integer): Boolean {
 
 func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Declare, value: Lowered): Boolean {
     var lowering = FunctionLowering(state)
-    fallback state.borrows_parameters and not value.owned and lowering.may_point(declare.declared_type)
+    fallback not value.owned and lowering.may_point(declare.declared_type)
     fallback not state.reassigned_names.contains(declare.name)
+    if names_a_constant_table(declare.value) {
+        return true
+    }
+    fallback state.borrows_parameters
     if lowering.is_a_singleton_type(declare.declared_type) and declare.value {
         return lowering.is_a_singleton_type(declare.value.value_type)
     }
@@ -447,6 +451,14 @@ func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Decl
     fallback state.assignments
     var after = state.statement_index + 1
     return state.assignments.leaves_alone(state.block_statements, after, watched)
+}
+
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func names_a_constant_table(given: Compiler.Value?): Boolean {
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var rebuilder = state.layout.rebuilder_of(given.attribute)
+    var tables = ConstantTables(state)
+    return tables.is_shared(rebuilder)
 }
 
 func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean {

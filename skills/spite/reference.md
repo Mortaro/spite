@@ -1324,8 +1324,8 @@ its read is the error everywhere.
   the blocks not yet freed and their bytes). A class that needs room for bytes holds a `Buffer`; a
   container of your own is written over a `List` or a `Buffer`. Only `--debug-memory` reports leaks, from outside the
   program. How a text is held is the compiler's too: a short text a function keeps to itself allocates nothing, a
-  literal is made once in the program's data and never counted (and so is an attribute's list of constant numbers that
-  nothing changes, one list for every object), `==` between texts that only ever hold literals (through
+  literal is made once in the program's data and never counted, so is an attribute's list or dictionary of constants that nothing
+  changes or is handed (`var _names = ["a", "b"]`: keep it in the class that uses it), `==` between texts that only ever hold literals (through
   names, parameters, attributes, list items and dictionary values) compares two addresses, a dictionary whose keys are only
   ever literals hashes their addresses, `text.split(separator).contains(word)` makes no list, and an
   interpolation only compared (`key == "r{index}"`, `line.contains("r{index} ")`) makes no text, so write the plain

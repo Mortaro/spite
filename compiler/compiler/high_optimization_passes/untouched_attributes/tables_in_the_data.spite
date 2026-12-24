@@ -1,0 +1,28 @@
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+
+var indexed = HighIntermediaryRepresentation.SetIndex()
+var program: HighIntermediaryRepresentation.HighProgram
+
+func TablesInTheData(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    program = starting_program
+}
+
+func may_hold(table: HighIntermediaryRepresentation.ConstantTable): Boolean {
+    fallback table.is_held_in_the_data
+    var keys = table.keys()
+    if keys.first.class != HighIntermediaryRepresentation.Values.TextConstant {
+        return true
+    }
+    var hashed = indexed.dictionary_of(program.model, table)
+    if not hashed {
+        return true
+    }
+    if program.hashed_by_content.contains(hashed.key) {
+        return true
+    }
+    var holders = Proofs.ConstantTextHolders.Proof()
+    var hashing_addresses = holders.hashing_addresses(program)
+    fallback not hashing_addresses.contains(hashed.key)
+    program.hashed_by_content.append(hashed.key)
+    return true
+}

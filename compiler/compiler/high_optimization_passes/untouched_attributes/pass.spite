@@ -20,7 +20,6 @@ var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kin
     'into_shape'
     'to_decimal'
 ]
-var constant_lists: ConstantLists? = null
 var shrinks_every_class: Boolean
 
 # ../../../documentation/optimizations.md#untouched-attributes-have-no-slot
@@ -44,7 +43,6 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         return
     }
     uses.judge_the_receivers()
-    constant_lists = ConstantLists(high)
     program.packs_layouts = true
     context.program.order.each(shrink_a_class)
     program.shared_members = uses.shared.keys()
@@ -71,7 +69,7 @@ func shrink_a_class(model: Model.ClassModel) {
         var key = uses.key_of(attribute)
         var leaves = false
         if program.absent_attributes.contains(key) {
-            leaves = true
+            leaves = not puts_back_a_table(model, attribute, kept)
         } else if is_fixed {
             leaves = leaves_out_a_named_number(attribute, span)
         } else {
@@ -99,6 +97,39 @@ func leaves_out_a_named_number(attribute: Model.AttributeModel, span: List<Compi
     return true
 }
 
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func puts_back_a_table(
+    model: Model.ClassModel,
+    attribute: Model.AttributeModel,
+    kept: List<Compiler.Statement>,
+): Boolean {
+    var key = uses.key_of(attribute)
+    var making = program.rebuilt_attributes[key]
+    fallback making
+    var making_key = making.key
+    var shared = program.constant_tables[making_key]
+    fallback shared
+    var tables = TablesInTheData(program)
+    fallback not tables.may_hold(shared)
+    program.constant_tables.remove_at(making_key)
+    var is_one_object = model.is_singleton or model.key == context.program.entry
+    fallback model.key != "String"
+    fallback is_one_object or uses.looped.contains(key) or uses.spoiled.contains(key)
+    var taken = program.take_out_a_function(making_key)
+    crash taken
+    taken.body.statements.each(kept.append)
+    var answered = kept.remove_last()
+    crash answered.class == HighIntermediaryRepresentation.Statements.Return
+    var own_type = model.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    crash answered.value
+    var written = HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, answered.value, 0)
+    kept.append(written)
+    program.absent_attributes.remove_at(key)
+    program.rebuilt_attributes.remove_at(key)
+    return true
+}
+
 func keeps(attribute: Model.AttributeModel): Boolean {
     var key = uses.key_of(attribute)
     return kept_keys.contains(key)
@@ -118,9 +149,6 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
         return true
     }
     fallback not uses.through_shapes.contains(key) and not uses.unplain.contains(key)
-    if is_one_list_in_the_data(attribute, span) {
-        return true
-    }
     if holds_a_text_in_the_data(span) {
         stand_in(model, attribute, span)
         return true
@@ -138,17 +166,6 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
     var may_change = uses.spoiled.contains(key) and not is_a_text(attribute.attribute_type)
     fallback not may_change and not uses.looped.contains(key) and not is_one_object
     rebuild(model, attribute, span)
-    return true
-}
-
-# ../../../documentation/optimizations.md#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-data
-func is_one_list_in_the_data(attribute: Model.AttributeModel, span: List<Compiler.Statement>): Boolean {
-    fallback constant_lists
-    var shared = constant_lists.shared_list_of(attribute, span)
-    fallback shared
-    var key = uses.key_of(attribute)
-    program.absent_attributes[key] = true
-    program.folded_attributes[key] = shared
     return true
 }
 
@@ -237,40 +254,8 @@ func is_a_constant(value: Compiler.Value?): Boolean {
 }
 
 func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
-    var key = uses.key_of(attribute)
-    var is_synthetic = true
-    var made = Model.FunctionModel(
-        "_rebuilt_{attribute.name}",
-        model.key,
-        attribute.attribute_type,
-        null,
-        null,
-        null,
-        null,
-        null,
-        is_synthetic,
-        false,
-        false,
-        false,
-    )
-    model.declared_functions.append(made)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var last_index = span.count - 1
-    var index = 0
-    while index < last_index {
-        var statement = span[index]
-        body.statements.append(statement)
-        index = index + 1
-    }
-    crash span.last
-    var value = assigned_value(span.last)
-    crash value
-    var answered = HighIntermediaryRepresentation.Statements.Return(value, 0)
-    body.statements.append(answered)
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    program.built_functions.append(function)
-    program.absent_attributes[key] = true
-    program.rebuilt_attributes[key] = made
+    var rebuilding = HighOptimizationPasses.RebuiltDefaults(program)
+    rebuilding.rebuild(model, attribute, span)
 }
 
 func is_pure(span: List<Compiler.Statement>): Boolean {

@@ -2275,7 +2275,8 @@ It never applies to an attribute written anywhere outside its default, read thro
 object the read computes (`maker().items`), or whose default is not pure. A singleton's and the entry class's
 object attributes keep their slots, because there is one object, so a slot costs once and a rebuild costs at
 every read. A table rebuilt where read is built at each read: a function that reads it, called from a loop,
-builds it on every call.
+builds it on every call. A list of constants isn't built at all: [it is made
+once](#a-list-of-constants-nothing-changes-is-made-once).
 
 ```spite
 var name = "slime"
@@ -2292,52 +2293,69 @@ func describe(): String {
 If nothing writes `name`, `attack` or `loot`, a monster holds only `health`: `attack` reads as the constant 9,
 `name` is built where `describe()` reads it, and `loot.count()` counts an empty list made in place.
 
-## A list of constant numbers nothing changes is one list in the program's data
+## A list of constants nothing changes is made once
+
+An attribute whose default is a list written out of constants (`var _commands = ["CALL", "CD", "CLS"]`,
+`var _weights = [3, 5, 8]`) holds the same items in every object of its class, always, when nothing changes it. Such a
+list is written once into the executable's data: the list, its room and the items, or their addresses for texts, with
+the pointers between them filled in when the executable is written and with counts that never reach zero. Reading the
+attribute is the list's address. No object has a slot for it, and no code fills it, at the start of the program either.
 
 ```spite
-var length_bases: List<Integer> = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31]
+var _commands = ["CALL", "CD", "CLS", "COPY", "DEL", "DIR", "ECHO"]
 
-func base_of(code: Integer): Integer {
-    return entry(length_bases, code)
-}
-
-func entry(table: List<Integer>, at: Integer): Integer {
-    var found = table[at]
-    crash found
-    return found
+func is_a_command(name: String): Boolean {
+    return _commands.contains(name)
 }
 ```
 
-Every object of this class used to make its own `length_bases`: a list, its room and 16 numbers, the same in every
-one of them. Nothing writes the attribute and nothing changes the list, so it is one list written into the
-executable's data, laid out like [a text literal](#a-text-literal-is-made-once-in-the-programs-data) (the list, its
-`Buffer` and the numbers, with counts that never reach zero), and the attribute has no slot: each read is that
-address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
+Each object of this class used to hold seven texts' addresses in a list of its own, or, when no loop read
+`_commands`, each call of `is_a_command` built the list anew.
 
-**When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
-`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers) or of an enum's values, written out or as
-`Kind.values` (mortaro/spite#71), that nothing writes outside its default,
-read only through the holder itself (`this`), where every read of it in the program is
+**When it applies**, in a release build, in every class, singletons and the entry class too:
 
-- the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
-  `contains`, `index_of`; or
-- handed to a parameter that its function only reads that way, or hands on only to such parameters (followed
-  through the whole program until nothing changes), and never assigns or declares again.
+- the attribute's type is a library `List` or `Dictionary` whose items, keys and values are `String`s, whole numbers of
+  any width, `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, and its default is written out of constants, no key twice. Each
+  text must be one that [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
+- nothing writes the attribute outside its default, and it's read only through the object itself (`this`). Every read
+  is the receiver of a call that neither changes the list nor answers it (`contains`, `join`, `each`, `count`, ...),
+  inside a loop or outside, or names a local used only that way. Or every read of it is a plain read (`count`,
+  `is_empty`, `list[index]`, `first`, `last`, `contains`, `index_of`) or hands it to a parameter that its function only
+  reads that way or hands on to such parameters, followed through the whole program;
+- nobody subscribes to a change of such a list or dictionary;
+- the dictionary, or the index below, hashes what its keys say. Where [every key a program asks is a constant
+  too](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses) their addresses are hashed, which
+  is faster and isn't known while compiling, so such a table stays its object's own.
 
-The pass `high_optimization_passes/untouched_attributes` decides it with `ConstantLists`, records the list as the
-attribute's folded value (`HighProgram.folded_attributes`, a `MakeObject` that `lives_in_data`), and the lowering
-writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
+A list of 16 items or more that may keep [a hash index](#a-list-used-as-a-set-keeps-a-hash-index) stands in the data
+with its index finished, so `contains` and `index_of` are one lookup from the first search on, and nothing ever writes
+the list. A shorter one never gets an index. The slots are worked out by `lowering/static_slots.spite` with the hash of
+the library's `Dictionary`; `tests/a_dictionary_of_constants_is_made_once` fails when the two differ.
 
-**When it does not apply:** the object gets its own list as before when anything could change or keep the list or
-tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
-function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
-that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
-through reflection; a `copy()` or a conversion that reads the attribute; a write by a conversion filling the object
-(from a `Json` or a `Buffer`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
-or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
+**When it does not apply** the object gets its own list as before: when a function keeps, answers or changes the list,
+on an `===` between lists, a read through another object, a `type`, a union or a conversion, a `copy()` of the object,
+a write by a reader filling the object (`Json`, `BinaryReader`), and for a list of decimals or objects. A development,
+`--repl` or `--hot-reload` build gives each object its own list, because the next save may start changing it, and then
+two objects made before the save must not share it (`tests/hot_reload_starts_changing_a_constant_list`).
 
-**What a program can observe:** fewer allocations and less memory under `--debug-memory`, `live_allocations()` and
-`live_bytes()`; nothing else, since no code can change or compare the list.
+**What a program can observe:** fewer allocations (`program.live_allocations()`, `--debug-memory`), smaller objects, a
+smaller executable, and the time. In a Slop crowd scene each of 9,243 `Deflate`s held five such tables and every
+`Sha256` two. Threads read the list without a lock, and a local that names it doesn't count it.
+
+**Where:** the pass `constant_tables` goes early, right after the observers, so the passes after it have fewer
+statements to read: a list of 43 names is 45 statements of its class's defaults. It takes out of the defaults
+
+- each table of constants, a dictionary too, that nothing reads: it has no slot;
+- each list or dictionary that is shared: its attribute has no slot either, and its making moves into a function of
+  its own (`_rebuilt_<name>`), which later passes see and the lowering leaves out;
+- the tables of `String` (`irregulars`, `uncountables`), which are rebuilt where read or shared, as each text would make
+  them.
+
+`HighProgram.constant_tables` names the shared ones, and `lowering/constant_tables.spite` writes each different table
+once. If [a text turns out not to live in the data](#a-text-literal-is-made-once-in-the-programs-data) in a program
+that writes texts in place, or the keys' addresses are hashed, `untouched_attributes` puts the table back into the
+defaults (`tables_in_the_data.spite`). Why it may: [a list of constants nothing
+changes](proofs.md#a-list-of-constants-nothing-changes).
 
 ## Dense, aligned slots
 

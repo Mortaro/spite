@@ -1513,6 +1513,27 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/a_default_that_does_not_fit_stops_where_it_is_made, tests/a_class_never_made_keeps_its_named_numbers,
   tests/a_copied_class_keeps_its_named_numbers.
 
+### A list of constants nothing changes
+
+- **Status**: built (mortaro/spite#1277, mortaro/spite#468).
+- **Rule**: an attribute whose default makes an empty list or dictionary, fills it with constants only and stores it, which nothing
+  writes outside that default, and whose every read is the receiver of a call that neither writes the receiver nor
+  answers it, holds a list no code can tell from another object's: its items never change, and its identity never
+  reaches a comparison, an attribute or a local that is assigned again. One list may stand for all. The same holds
+  when each read is a plain read of the list or hands it to a parameter for which that holds in turn, never assigned or
+  declared again: a parameter is refused when one of its reads is anything else, until nothing changes.
+- **Buys**: [the list is written once into the data](optimizations.md#a-list-of-constants-nothing-changes-is-made-once),
+  with no slot and no code.
+- **Missing**: decimals, and a list whose items are lists or objects.
+- **Falls back**: the attribute keeps its slot, or is [rebuilt where
+  read](optimizations.md#attributes-nothing-writes-are-rebuilt-where-read). Development and reloading builds never ask,
+  since a save may bring the write.
+- **Lives in**: `high_optimization_passes/constant_tables` (`handed_lists.spite` follows the parameters); the uses come
+  from `high_intermediary_representation/attribute_uses.spite`.
+- **Checked by**: tests/a_list_of_constants_is_made_once, tests/a_constant_list_attribute_is_one_list_in_the_data,
+  tests/a_list_of_constants_answers_the_same,
+  tests/hot_reload_starts_changing_a_constant_list.
+
 ### The range of a register
 
 - **Status**: built.
