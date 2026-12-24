@@ -105,13 +105,32 @@ func answered_by_a_fallback(): String {
     return answered
 }
 
+# ../../../../documentation/failure.md#what-a-crash-reports
 func answered_by(answer: Model.Type): String {
+    if answer.is_nullable {
+        return "null"
+    }
     var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
     var shown = state.context.shown(answer)
-    if not answer.is_nullable and crashes.is_a_collection(answer, shown) {
+    if crashes.is_a_collection(answer, shown) {
         return "empty"
     }
-    return "null"
+    if answer.kind == 'scalar' {
+        return scalar_answered_by(answer)
+    }
+    if answer.name == "String" {
+        return "\"\""
+    }
+    var described_names = HighIntermediaryRepresentation.Building.DescribedNames()
+    var named = described_names.simple_name_of(shown)
+    return "{named}()"
+}
+
+func scalar_answered_by(answer: Model.Type): String {
+    if answer.name == "Boolean" {
+        return "false"
+    }
+    return "0"
 }
 
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
