@@ -3339,6 +3339,24 @@ refuses nothing (D1781).
   (`may_assign`).
 - **Checked by**: tests/held_paths.
 
+### A singleton no band writes takes no lock
+
+- **Status**: built (mortaro/spite#1296).
+- **Rule**: a loop that runs in bands is joined before the function that started it goes on. So when nothing any band
+  reaches writes what a singleton holds, the singleton only changes while no band runs, and its functions and its
+  attributes are read and written with no lock and no atomics, as in a program without threads.
+- **How**: the state of the singleton is its class and every class its attributes and their type parameters name, all
+  the way down. Every band is followed through all it calls and every `drop()` that may run
+  (`Assignments.writes_none_of`); a write of an attribute or an item of one of those classes keeps the lock, and so
+  does a call that cannot be followed. A write a band [puts off to the join](#a-call-that-only-changes-a-singleton-waits-for-the-join)
+  keeps it too. A class holding a `type`, a union or a function keeps it, as those name no class to look for.
+- **Missing**: a program with a `ForeignCallback`, whose threads are not joined, and one where
+  [calls in a row](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once) run at once, keep the locks.
+- **Falls back**: [the cheapest safe form](optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form).
+- **Lives in**: `high_intermediary_representation/waits.spite` (`unlock_what_no_band_writes`), asked by the pass
+  `singleton_locks` in a release build of the whole program.
+- **Checked by**: tests/a_singleton_no_band_changes_takes_no_lock, tests/a_singleton_a_band_changes_keeps_its_lock.
+
 ### A singleton attribute that never changes is read in place
 
 - **Status**: partly built.
@@ -3347,7 +3365,8 @@ refuses nothing (D1781).
   attribute (not a text, not nullable, not embedded, lent or a back reference) that nothing assigns after its
   singleton is made, and of a class no `type` writes through, holds the same value for the rest of the program, so
   its load through a singleton made at the start is the same everywhere and is moved out of loops and shared.
-- **Missing**: the read with no count for an object attribute of a singleton that has other attributes that change.
+- **Missing**: the read with no count where the object is given to a name assigned again later, or answered by a
+  function: a name declared once and used in its own function reads it with no count already, whatever changes beside it.
 - **Falls back**: a counted read, loaded where it is written.
 - **Lives in**: `high_intermediary_representation/singleton_forms.spite`, the low proof
   `proofs/singletons_made_at_start` (the next section), the passes `made_singletons` and `unread_objects`; the

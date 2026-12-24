@@ -1,10 +1,22 @@
+var whole = false
+
+func Pass(is_whole: Boolean) {
+    whole = is_whole
+}
+
 # ../../../documentation/optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
     var waits = HighIntermediaryRepresentation.Waits(high)
     crash high.assignments
+    if whole {
+        waits.unlock_what_no_band_writes(high.assignments)
+    }
     if waits.locks_any {
         waits.find_the_shared_loops(high, high.assignments)
+        if whole {
+            waits.find_the_sharing_functions(high, high.assignments)
+        }
     }
     high.waits = waits
     fallback waits.locks_over_bands and not waits.locks_over_bands.in_order.is_empty

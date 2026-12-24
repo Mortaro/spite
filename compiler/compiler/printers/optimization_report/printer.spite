@@ -1038,10 +1038,13 @@ func lock_form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String
         return "takes no lock: what changes is whole numbers or `Boolean`s each function touches once, updated atomically"
     }
     if waits.is_a_locked_class(class_key) and waits.shares_the_lock(class_key) {
-        return "takes its lock, which a counted loop of reads shares"
+        return "takes its lock, which what only reads it shares"
     }
     if waits.is_a_locked_class(class_key) {
         return "takes its lock: nothing cheaper is proven for how its functions change it"
+    }
+    if waits.no_band_writes(class_key) {
+        return "takes no lock: nothing that runs at once changes it"
     }
     return "takes no lock: nothing another thread runs touches what changes in it"
 }

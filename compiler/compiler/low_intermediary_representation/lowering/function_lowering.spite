@@ -94,7 +94,12 @@ func lowered(
             singletons.read_first(this_register)
         } else {
             state.locks_its_singleton = true
-            singletons.lock_the_singleton()
+            if shares_its_lock_here {
+                state.exclusive_hold = singletons.share_a_singleton(owner_key)
+                state.coarse_class = owner_key
+            } else {
+                singletons.lock_the_singleton()
+            }
         }
     }
     var columns = ColumnLists(this)
@@ -254,6 +259,12 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
 func get_is_locked_here(): Boolean {
     fallback state.waits
     return state.waits.is_locked(state.function.key)
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func get_shares_its_lock_here(): Boolean {
+    fallback state.waits and not state.resumable_mode and not state.copies_for_the_bands
+    return state.waits.is_sharing(state.function.key)
 }
 
 # ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs

@@ -1,0 +1,66 @@
+var asker = Asker()
+var console = Console()
+var program = Program()
+var ledger = Ledger()
+
+var fixture = DynamicLibrary()
+
+var _threads = 8
+var _rounds = 2000
+
+# ../../../compiler/documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func AFunctionThatChangesNothingSharesItsLock() {
+    var opened = fixture.load_file("tests/a_function_that_changes_nothing_shares_its_lock/fixture.so")
+    crash opened
+    fixture.declarations["ask_on_threads"] = DynamicLibrary.FunctionDeclaration(
+        "ask_on_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("rounds", Integer)
+            DynamicLibrary.Argument("ask", Long)
+        ],
+        Integer,
+    )
+    ledger.prepare()
+    var asking = ForeignCallback(asker.ask, 'no_context')
+    var call = DynamicLibrary.Call(fixture.declarations["ask_on_threads"])
+    call.arguments["threads"] = _threads
+    call.arguments["rounds"] = _rounds
+    call.arguments["ask"] = asking.address
+    var torn = call.call()
+    console.print("asked while a payment was half done:", torn)
+    console.print("payments:", ledger.payments)
+    show("Ledger.get_whole")
+    show("Ledger.pay")
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var parts = written.split("\nfunction ")
+    var said = "is written in place"
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part.contains("{name}: ") {
+            said = lock_in(part)
+        }
+        index = index + 1
+    }
+    console.print("{name} {said}")
+}
+
+func lock_in(part: String): String {
+    if part.contains("+ 56 add") {
+        return "shares the lock"
+    }
+    if part.contains("atomically") {
+        return "takes the lock alone"
+    }
+    return "takes no lock"
+}

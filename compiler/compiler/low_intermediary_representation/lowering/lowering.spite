@@ -488,7 +488,12 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
 }
 
 func lower_the_unguarded_bodies() {
-    program.unguarded_keys.each(lower_an_unguarded_body)
+    var index = 0
+    while index < program.unguarded_keys.count {
+        var key = program.unguarded_keys[index]
+        lower_an_unguarded_body(key)
+        index = index + 1
+    }
 }
 
 func lower_an_unguarded_body(key: String) {
@@ -517,6 +522,9 @@ func lower_unguarded(function: HighIntermediaryRepresentation.HighFunction) {
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
     lowering.state.skips_the_lock = true
+    if waits and waits.is_read_as_a_whole(function.function.owner) {
+        lowering.state.coarse_class = function.function.owner
+    }
     var made = lowering.lowered(function, owner.file.path)
     program.lowered_functions.append(made)
 }

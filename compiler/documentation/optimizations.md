@@ -6566,6 +6566,9 @@ functions do. A singleton no such work reaches gets none of them, and a program 
    one compare-exchange, and a held one is retried after giving the processor up. The thread is read from the
    thread's own block (`gs:[0x48]`), not asked of the system.
 
+Before any of the three: a singleton that nothing running at once writes takes none of them, since a loop in bands is
+joined before anything goes on ([proofs.md](proofs.md#a-singleton-no-band-writes-takes-no-lock)).
+
 **What a program can observe:** only the time. A function that took the lock and one compiled in the first two
 forms run as if alone: a reader sees a value from before or after a call, never one half-way through it, and
 every update counts.
@@ -6589,8 +6592,7 @@ With `Settings` only set in its constructor and `HitCounter.record` a single `hi
 the step in place and adds with one compare-exchange, where every call took two locks before. Measured on
 `thread_safety_for_singletons_the_cheapest_safe_form` (four `Parallel`s running `run`).
 
-**Not built:** the readers' side shared by functions that change nothing outside a counted loop, a call between
-two locked functions going to the unlocked body, and the walk made again after tree shaking (form 1 decided over the
+**Not built:** a call between two locked functions that change something going to the unlocked body, and the walk made again after tree shaking (form 1 decided over the
 whole program as written out).
 
 Which singletons keep a lock, and in which form, is decided by the high pass
@@ -6753,7 +6755,28 @@ Eight `Parallel`s running `run` read `Transforms` together; `insert`, called bet
 
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
 read changes while they run. **When it does not apply:** a loop that calls a function writing anything, or one
-reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too.
+reaching another lock, takes the lock alone.
+
+## A function that changes nothing shares its singleton's lock
+
+In a program whose threads come from a C library, through a `ForeignCallback`, a function of a locked singleton that
+writes nothing of what the singleton holds takes the readers' side of its lock for its whole call, and so do the
+functions of the singleton that it calls: they run as copies that ask for no lock, under the share their caller has.
+So ten threads that ask `ledger.balance_of(name)` run at once. What it holds is found as for
+[a counted loop of reads](#a-counted-loop-of-reads-shares-its-singletons-lock), and a class holding a `type`, a union or
+a function keeps the lock for one, as those name no class to look for.
+
+A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
+the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
+functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
+call, the constructor of something it makes, or a `drop()`. So does one that reaches any other lock.
+
+A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
+steps back until the writer is done.
+
+**What a program can observe:** only the time (`tests/a_function_that_changes_nothing_shares_its_lock`). A share is two
+locked additions where the lock alone is one compare-exchange, so a call no other thread competes with costs a few
+nanoseconds more. A program without such threads has no such lock at all.
 
 ## A function that calls one function of its singleton takes no lock
 
