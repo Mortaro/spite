@@ -5498,7 +5498,8 @@ it), and not to a decimal or to a value live across a vector loop. A counter of 
 loop full of other values then costs one load at the inner loop's entry instead of one per use in each pass.
 When the deepest loop does not pay or has no register free, each shallower loop that holds a use is tried in turn,
 from the deepest to the outermost, so a value read in an outer loop but not in its inner one still gets a register
-in the outer loop.
+in the outer loop. One walk over the value's blocks and the edges between them finds what it would save at every
+depth, so nested loops cost no walk each (mortaro/spite#1370).
 
 **When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) or holds its
 functions (`--development`), which splits no value: every value lives in its own slot, and neither this nor [a value
