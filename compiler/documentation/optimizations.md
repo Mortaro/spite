@@ -7464,7 +7464,8 @@ call reached built. The high pass `high_optimization_passes/unreached_functions`
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
 shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
 template's copy, of the same class, or the same step of a written function in another class (the copy of a list calls
-the copy of its item), under the same test, so the executable carries only code the program can run.
+the copy of its item), under the same test, so the executable carries only code the program can run. The pass runs a
+second time after [shared copies](#a-deep-copy-nothing-changes-is-the-original), for the calls that pass replaced.
 
 ```spite
 var lamps = List<Lamp>()
