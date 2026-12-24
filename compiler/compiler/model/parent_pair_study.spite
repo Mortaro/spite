@@ -1,5 +1,6 @@
 var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var reached_classes = Dictionary<String, Boolean>()
+var linked_to = Dictionary<String, Boolean>()
 var taken_names: List<String>? = null
 var child_key = ""
 var parent_key = ""
@@ -16,12 +17,13 @@ func ParentPairStudy(starting_program: ProgramModel, starting_pairs: ParentPairs
 
 # ../../documentation/proofs.md#a-held-child-keeps-its-parent
 func read_the_program() {
+    program.order.each(note_the_links_of)
     var upper = List<ClassModel>()
     var index = 0
     while index < program.order.count {
         var model = program.order[index]
         if not model.is_singleton {
-            if is_a_parent(model) {
+            if linked_to[model.key] == true {
                 upper.append(model)
             } else {
                 study_the_links_of(model)
@@ -32,28 +34,16 @@ func read_the_program() {
     upper.each(study_the_links_of)
 }
 
-func is_a_parent(model: ClassModel): Boolean {
-    var index = 0
-    while index < program.order.count {
-        var child = program.order[index]
-        if child.key != model.key and links_to(child, model.key) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func links_to(child: ClassModel, parent: String): Boolean {
+func note_the_links_of(child: ClassModel) {
     var index = 0
     while index < child.declared_attributes.count {
         var attribute = child.declared_attributes[index]
-        if is_a_link(attribute) and attribute.attribute_type.name == parent {
-            return true
+        var parent = attribute.attribute_type.name
+        if is_a_link(attribute) and parent != child.key {
+            linked_to[parent] = true
         }
         index = index + 1
     }
-    return false
 }
 
 func is_a_link(attribute: AttributeModel): Boolean {
