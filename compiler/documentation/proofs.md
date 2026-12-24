@@ -3349,7 +3349,9 @@ refuses nothing (D1781).
   the way down. Every band is followed through all it calls and every `drop()` that may run
   (`Assignments.writes_none_of`); a write of an attribute or an item of one of those classes keeps the lock, and so
   does a call that cannot be followed. A write a band [puts off to the join](#a-call-that-only-changes-a-singleton-waits-for-the-join)
-  keeps it too. A class holding a `type`, a union or a function keeps it, as those name no class to look for.
+  keeps it too. A band that waits for its own halves waits for work that is followed as well. A class holding a `type`
+  or a union keeps the lock, as those name no class to look for. A function a singleton holds (the observer of each of
+  its lists holds one) changes nothing until it is called, and a call of a function value cannot be followed.
 - **Missing**: a program with a `ForeignCallback`, whose threads are not joined, and one where
   [calls in a row](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once) run at once, keep the locks.
 - **Falls back**: [the cheapest safe form](optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form).

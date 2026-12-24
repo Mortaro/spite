@@ -28,6 +28,7 @@ var bodies = Dictionary<String, HighFunction>()
 var skipping_ends = false
 var waits_write = true
 var waits_reach_the_work = false
+var joins_reach_the_work = false
 var started_work = List<String>()
 var skips_fresh_objects = false
 var makes_a_fresh_object = false
@@ -1605,7 +1606,7 @@ func reaches_no_writer(key: String): Boolean {
 
 func read_a_conversion(conversion: Values.Conversion) {
     if conversion.kind == 'join' {
-        current_writes.append(anything)
+        note_a_join()
     }
     var calls_before = current_calls.count
     read_a_value(conversion.converted)
@@ -1617,6 +1618,15 @@ func read_a_conversion(conversion: Values.Conversion) {
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_a_wait() {
     if waits_reach_the_work {
+        current_calls.append("$work")
+        return
+    }
+    current_writes.append(anything)
+}
+
+# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func note_a_join() {
+    if joins_reach_the_work {
         current_calls.append("$work")
         return
     }
@@ -1842,6 +1852,14 @@ func read_a_shape_call(call: Values.ShapeCall) {
         index = index + 1
     }
     pass_the_values_to(members, call.arguments)
+}
+
+# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func a_band_writes_none_of(key: String, class_keys: List<String>, names: List<String>): Boolean {
+    joins_reach_the_work = true
+    var clean = writes_none_of(key, class_keys, names)
+    joins_reach_the_work = false
+    return clean
 }
 
 # ../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
