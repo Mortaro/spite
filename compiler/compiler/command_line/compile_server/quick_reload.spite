@@ -232,7 +232,7 @@ func keep_a_digest(written: String) {
 func is_the_programs(built: HighIntermediaryRepresentation.HighFunction): Boolean {
     fallback built.function.declaration
     var path = built.function.declaration.path.replace("\\", "/")
-    return is_program_code(path) or library.is_typed_lines(path)
+    return is_program_code(path) or library.is_typed_code(path)
 }
 
 func is_program_code(path: String): Boolean {
@@ -331,7 +331,7 @@ func answered(address: String): List<String> {
         return full("the changed functions could not be built again: {first_problem.text}")
     }
     if rebuilt.is_empty {
-        return full("the changed functions could not be built again")
+        return full("the changed functions could not be built again: {mismatch}")
     }
     if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
         return full("the checks refuse the typed line")
@@ -983,6 +983,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         } else if swapped {
             var key = built.function.key()
             if not raw_texts.contains(key) {
+                mismatch = "the server holds no text of '{key}'"
                 return nothing_built
             }
             rebuilt_keys.append(key)
@@ -994,6 +995,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         index = index + 1
     }
     if models.is_empty and changed_default_classes.is_empty {
+        mismatch = "none of them is built"
         return nothing_built
     }
     if takes_the_line {
