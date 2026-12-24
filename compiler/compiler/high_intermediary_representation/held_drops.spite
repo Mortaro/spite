@@ -12,6 +12,7 @@ var drops_reached_from = Dictionary<String, List<String>>()
 var drop_runners = List<Integer>()
 var drop_runners_are_known = false
 var is_in_an_observer = false
+var kept_value: Compiler.Value? = null
 
 func HeldDrops(starting_model: Model.ProgramModel) {
     model = starting_model
@@ -25,6 +26,13 @@ func note(held: Model.Type) {
     fallback not held_names_now.contains(held.name)
     held_names_now.append(held.name)
     held_now.append(held)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_a_value(value: Compiler.Value) {
+    fallback value !== kept_value
+    fallback value.class != Values.LocalRead and value.class != Values.ThisRead and value.class != Values.AttributeRead
+    note(value.value_type)
 }
 
 func hold_nothing_yet() {
