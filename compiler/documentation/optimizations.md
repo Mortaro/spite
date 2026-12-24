@@ -2851,7 +2851,9 @@ fewer than 64 calls. Inlining runs again once every function has been cleaned up
 [the larger budget for calls in loops](#a-function-called-in-a-loop-is-inlined-into-it), on the sizes the cleanup
 left; that round copies no function with a loop of its own, whose loop the evaluation while compiling has already
 unrolled or answered where it stands. A function the compiler wrote, which has no place in the source,
-is inlined too; its blocks report the caller's place. Inlining a callee that calls others is what lets an object
+is inlined too; its blocks report the caller's place. The function that holds the passes of a loop cut into bands
+stands at the loop's line, so what a pass calls is inlined into it as into the loop itself (mortaro/spite#1346).
+Inlining a callee that calls others is what lets an object
 the callee makes and answers, such as `Offset.scaled`'s result or `Point.copy()`'s copy, be
 [placed](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) in the caller.
 
