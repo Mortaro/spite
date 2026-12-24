@@ -494,6 +494,7 @@ func read_for_narrowings(high: HighProgram) {
     keeps_the_reads = true
     read_the_program(high)
     makes_a_fresh_object = false
+    fresh_locals.clear()
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -1029,10 +1030,18 @@ func read_the_calls_on_what_it_made() {
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func writes_through_what_it_made(object: Compiler.Value?): Boolean {
-    fallback makes_a_fresh_object and object and object.class == Values.AttributeRead
-    fallback object.object and object.object.class == Values.ThisRead
-    fallback made_once
+    fallback object and object.class == Values.AttributeRead and object.object
+    fallback made_once and is_made_here(object.object)
     return made_once.holds_what_it_made(object.attribute)
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func is_made_here(holder: Compiler.Value): Boolean {
+    if holder.class == Values.ThisRead {
+        return makes_a_fresh_object
+    }
+    fallback skips_fresh_objects and holder.class == Values.LocalRead
+    return fresh_locals.contains(holder.name)
 }
 
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
