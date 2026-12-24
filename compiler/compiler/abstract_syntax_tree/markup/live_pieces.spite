@@ -1030,7 +1030,9 @@ func add_the_region_body(lines: List<String>, index: Integer, gathering: String)
     if definitions.class == String and not definitions.is_empty {
         lines.append(definitions)
     }
-    if children_regions.contains(index) {
+    var holds_the_children = children_regions.contains(index)
+    if holds_the_children {
+        lines.append("    var live_left_{index} = {tree_names.children_place}")
         lines.append("    {tree_names.children_place} = null")
     }
     lines.append("    var live_put_{index} = {gathering}")
@@ -1038,6 +1040,25 @@ func add_the_region_body(lines: List<String>, index: Integer, gathering: String)
     lines.append("    _live_run_{index} = _taking.start(_live_run_{index})")
     lines.append("    _live_body()")
     lines.append("    _taking.finish()")
+    if holds_the_children {
+        let_the_children_go(lines, index)
+    }
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func let_the_children_go(lines: List<String>, index: Integer) {
+    var asked = "live_left_{index} and not {tree_names.children_place}"
+    if types.nullable.contains("children") {
+        asked = "{asked} and children.class != Null"
+    }
+    lines.append("    if {asked} \{")
+    lines.append("        var live_at_{index} = 0")
+    lines.append("        while live_at_{index} < children.count \{")
+    lines.append("            var live_child_{index} = children[live_at_{index}]")
+    lines.append("            live_left_{index}.let_go(live_child_{index}.{tree_names.place})")
+    lines.append("            live_at_{index} = live_at_{index} + 1")
+    lines.append("        }")
+    lines.append("    }")
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
