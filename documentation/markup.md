@@ -524,6 +524,9 @@ func name_at(index: Integer): String {
 }
 ```
 
+An answer of the class's own getter is followed the same way: in `return chosen_item.name`, with `func get_chosen_item(): Item?`, a new name
+for that item runs the piece.
+
 A local that names a path, such as `var pods = hero.pods`, counts as that path. One that is given a value several times is followed by each of them.
 
 `board.chosen = 1` runs the piece. While `chosen` is 1, so does a new name for that item. New names for other items don't.

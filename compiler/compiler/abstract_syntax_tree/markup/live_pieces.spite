@@ -387,12 +387,18 @@ func read_a_name(name: String) {
 
 # ../../../../documentation/markup.md#a-call-reads-what-its-function-reads
 func read_a_getter(name: String) {
+    fallback is_an_own_getter(name)
+    var getter = getter_of(name)
+    var callee = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(getter)
+    read_a_called_name(callee)
+}
+
+func is_an_own_getter(name: String): Boolean {
     fallback not attribute_names.contains(name) and not names_a_local(name)
     var getter = getter_of(name)
     var function = function_declarations[getter]
-    fallback function and function.parameters.is_empty
-    var callee = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(getter)
-    read_a_called_name(callee)
+    fallback function
+    return function.parameters.is_empty
 }
 
 func getter_of(name: String): String {
@@ -658,6 +664,9 @@ func held_root_of(value: Compiler.Expression?): String {
 
 # ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
 func held_root_of_a_name(name: String): String {
+    if in_a_function and is_an_own_getter(name) {
+        return "%{held.function_name}:({name})"
+    }
     if in_a_function {
         fallback names_a_local(name) and not held.made_here.contains(name)
         return held.root_of(name)
