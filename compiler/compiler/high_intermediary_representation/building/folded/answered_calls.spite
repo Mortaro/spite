@@ -6,11 +6,14 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var constants = Constants(context, values)
 var deepest_call = 8
+var asked_object: Compiler.Expression? = null
+var asked_class: Model.ClassModel
 
 func AnsweredCalls(starting_context: Context, starting_values: Values, starting_constants: Constants) {
     context = starting_context
     values = starting_values
     constants = starting_constants
+    asked_class = context.current_class
 }
 
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
@@ -26,12 +29,10 @@ func known_answer_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
 
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
 func inlined_answer(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Expression? {
-    var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback call.generic_arguments.is_empty and not call.arguments.is_empty
-    fallback context.scope.internal_name_of(callee.name).class != String
-    var function = context.current_class.function_named(callee.name)
-    fallback function and function.declaration
+    var function = asked_helper(call.callee)
+    fallback function
+    fallback function.declaration
     fallback function.declaration.body
     var parameters = function.declaration.parameters
     fallback parameters.count == call.arguments.count
@@ -51,6 +52,35 @@ func inlined_answer(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
         answers_a_truth = context.is_a_truth_value(answer) and not answer.is_nullable
     }
     return answered_from(function.declaration.body.statements, 0, passed, answers_a_truth)
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func asked_helper(callee: Compiler.Expression?): Model.FunctionModel? {
+    asked_object = null
+    asked_class = context.current_class
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback context.scope.internal_name_of(callee.name).class != String
+        return asked_class.function_named(callee.name)
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var owner = class_held_by(callee.target)
+        fallback owner
+        asked_object = callee.target
+        asked_class = owner
+        return owner.function_named(callee.name)
+    }
+    return null
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func class_held_by(object: Compiler.Expression?): Model.ClassModel? {
+    fallback object.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback context.scope.internal_name_of(object.name).class != String
+    var attribute = context.current_class.attribute_named(object.name)
+    fallback attribute
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and not held.is_nullable
+    return context.program.class_named(held.name)
 }
 
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
@@ -82,17 +112,26 @@ func undecided_on_a_side(written: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
 
 func undecided_in_a_helper(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
     fallback constants.answered_depth < deepest_call
-    var callee = call.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var inlined = inlined_answer(call)
     fallback inlined
+    var helper = name_of_a_callee(call.callee)
     constants.answered_depth = constants.answered_depth + 1
     var deeper = undecided_inside(inlined)
     if deeper.is_empty {
-        deeper = first_undecided_part(inlined, callee.name)
+        deeper = first_undecided_part(inlined, helper)
     }
     constants.answered_depth = constants.answered_depth - 1
     return deeper
+}
+
+func name_of_a_callee(callee: Compiler.Expression?): String {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return callee.name
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return callee.name
+    }
+    return ""
 }
 
 func first_undecided_part(written: Compiler.Expression?, helper: String): String {
@@ -276,7 +315,18 @@ func with_a_name(
     if walk_copy.known_arguments.class == Dictionary<String, Compiler.Model.KnownValue> {
         fallback not walk_copy.known_arguments.contains(written.name)
     }
+    fallback not asked_object or names_the_same_class(written)
     return written
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func names_the_same_class(written: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Boolean {
+    fallback written.is_a_class_name and written.generic_arguments.is_empty
+    var path = [written.name]
+    var types = context.resolver.types
+    var meant = types.class_type_in(path, written.generic_arguments, asked_class, written.line)
+    var here = types.class_type_in(path, written.generic_arguments, context.current_class, written.line)
+    return meant.name == here.name and meant.kind == here.kind
 }
 
 func with_a_member(
@@ -301,6 +351,7 @@ func with_a_call(
     var made_callee: Compiler.Expression? = written.callee
     if written.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback not passed.contains(written.callee.name) and context.scope.internal_name_of(written.callee.name).class != String
+        made_callee = callee_beside_the_helper(written.callee)
     } else {
         made_callee = with_the_arguments(written.callee, passed)
     }
@@ -318,6 +369,18 @@ func with_a_call(
     made.line = written.line
     made.column = written.column
     return made
+}
+
+func callee_beside_the_helper(
+    callee: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+): Compiler.Expression {
+    if not asked_object {
+        return callee
+    }
+    var beside = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(asked_object, callee.name)
+    beside.line = callee.line
+    beside.column = callee.column
+    return beside
 }
 
 func with_both(
