@@ -216,27 +216,24 @@ func give_an_index() {
 }
 
 func start_with_no_index() {
-    var key = "{owner.key}._attribute_defaults"
-    var index = 0
-    while index < program.built_functions.count {
-        var function = program.built_functions[index]
-        if function.function.key == key {
-            var own = this_value()
-            var nothing = HighIntermediaryRepresentation.Values.NullConstant(index_attribute.attribute_type)
-            var starting = HighIntermediaryRepresentation.Statements.Assign.Attribute(own, index_attribute, nothing, 0)
-            function.body.statements.append(starting)
-            var searched_own = this_value()
-            var zero = number(0)
-            var counting = HighIntermediaryRepresentation.Statements.Assign.Attribute(
-                searched_own,
-                searched_attribute,
-                zero,
-                0,
-            )
-            function.body.statements.append(counting)
-        }
-        index = index + 1
-    }
+    var every_defaults = program.defaults_blocks_of(owner.key)
+    every_defaults.each(start_without_an_index)
+}
+
+func start_without_an_index(defaults: HighIntermediaryRepresentation.Statements.Block) {
+    var own = this_value()
+    var nothing = HighIntermediaryRepresentation.Values.NullConstant(index_attribute.attribute_type)
+    var starting = HighIntermediaryRepresentation.Statements.Assign.Attribute(own, index_attribute, nothing, 0)
+    defaults.statements.append(starting)
+    var searched_own = this_value()
+    var zero = number(0)
+    var counting = HighIntermediaryRepresentation.Statements.Assign.Attribute(
+        searched_own,
+        searched_attribute,
+        zero,
+        0,
+    )
+    defaults.statements.append(counting)
 }
 
 func list_function(name: String): Model.FunctionModel {

@@ -16,6 +16,7 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var assigned_here = List<String>()
 var depth = 0
+var studies_the_defaults = false
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -358,7 +359,11 @@ func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     crash assignments
     assigned_here = assignments.names_assigned_in(function.body)
     depth = 0
-    study_a_block(function.body)
+    studies_the_defaults = true
+    study_a_block(function.defaults)
+    studies_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    study_a_block(rest)
 }
 
 func study_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -691,7 +696,7 @@ func study_a_kept_write(
         return
     }
     var given = written.value
-    if function.name == "_attribute_defaults" and is_a_making_of(given, held) {
+    if studies_the_defaults and is_a_making_of(given, held) {
         study_value(given, "", statements)
         return
     }

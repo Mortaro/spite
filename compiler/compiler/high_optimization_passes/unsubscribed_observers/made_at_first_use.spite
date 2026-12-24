@@ -24,8 +24,9 @@ func make_at_first_use_in(
 }
 
 func make_at_first_use(function: HighIntermediaryRepresentation.HighFunction) {
-    if function.function.name == "_attribute_defaults" {
-        leave_out_the_defaults(function)
+    var defaults = function.defaults
+    if defaults {
+        leave_out_the_defaults(defaults)
     }
     made_here = List<String>()
     guard_a_block(function.body)
@@ -60,17 +61,17 @@ func is_a_constructor(function: Model.FunctionModel): Boolean {
     return function.is_a_constructor
 }
 
-func leave_out_the_defaults(function: HighIntermediaryRepresentation.HighFunction) {
+func leave_out_the_defaults(defaults: HighIntermediaryRepresentation.Statements.Block) {
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
+    while index < defaults.statements.count {
+        var statement = defaults.statements[index]
         if not is_a_left_out_default(statement) {
             kept.append(statement)
         }
         index = index + 1
     }
-    function.body.statements = kept
+    defaults.statements = kept
 }
 
 func is_a_left_out_default(statement: Compiler.Statement): Boolean {

@@ -90,7 +90,11 @@ func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function.function.key
     current_owner = function.function.owner
     depth = 0
-    look_in_a_block(function.body)
+    in_the_defaults = true
+    look_in_a_block(function.defaults)
+    in_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    look_in_a_block(rest)
 }
 
 func look_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -121,7 +125,7 @@ func look_in_a_write(written: HighIntermediaryRepresentation.Statements.Assign.A
     if candidates.contains(key) {
         judge_a_lent_write(written, key)
     }
-    var in_the_defaults_here = current == "{current_owner}._attribute_defaults" and depth == 1
+    var in_the_defaults_here = in_the_defaults and depth == 1
     if not in_the_defaults_here {
         note_a_written_attribute(key)
     }
@@ -132,7 +136,7 @@ func judge_a_lent_write(written: HighIntermediaryRepresentation.Statements.Assig
     crash quiet
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var at_the_top = depth == 1 and current_owner == written.attribute.owner
-    if on_this and at_the_top and current == "{current_owner}._attribute_defaults" {
+    if on_this and at_the_top and in_the_defaults {
         var no_bound = Dictionary<String, Long>()
         var is_a_making = written.value.class == HighIntermediaryRepresentation.Values.MakeObject
         if not is_a_making or not quiet.is_quiet(written.value, no_bound) {
@@ -514,8 +518,11 @@ func follow_a_function(function: HighIntermediaryRepresentation.HighFunction) {
         roots.append(followed)
     }
     written_here = false
-    in_the_defaults = function.function.name == "_attribute_defaults"
-    follow_a_block(function.body)
+    in_the_defaults = true
+    follow_a_block(function.defaults)
+    in_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    follow_a_block(rest)
 }
 
 func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
