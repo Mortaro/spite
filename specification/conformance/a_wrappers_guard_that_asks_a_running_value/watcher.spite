@@ -1,0 +1,22 @@
+singleton
+
+var rules = Rules()
+var crossings = 0
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback rules.crosses(function)
+    function.wrappers.append(count)
+}
+
+func count(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
+    call.call()
+}
