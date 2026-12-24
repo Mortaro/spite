@@ -4058,6 +4058,8 @@ everywhere, each for a reason:
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
 - **Falls back**: the loop runs in order, and the optimization report names the attribute.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
+  What the program reads and calls of a class is gathered once and kept until a loop changes the program
+  (`Writes.mentions_of`), since many loops ask it of the same class.
 - **Checked by**: tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
   tests/a_loop_in_bands_keeps_what_is_written_behind_an_and;
   tests/band_own_object_copied keeps its bands.
