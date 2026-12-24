@@ -1,0 +1,96 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var names = List<String>()
+var writer = Writer()
+var frames = 0
+var _name_count = 40
+var _holder_count = 64
+var _searches = 400
+
+func ASetWrittenBesideItsBandsKeepsItsPlainSearch() {
+    var made = 0
+    while made < _name_count {
+        names.append("name{made}")
+        made = made + 1
+    }
+    var holders = List<Holder>()
+    while holders.count < _holder_count {
+        var holder = Holder()
+        holders.append(holder)
+    }
+    var one_millisecond = Duration(1, 'milliseconds')
+    while writer.written < 3 {
+        frames = frames + 1
+        if frames <= 3 {
+            writer.write_next(names)
+        }
+        search_every_holder(holders)
+        program.sleep(one_millisecond)
+    }
+    var found = holders.sum_found()
+    var searched = frames * _holder_count * _searches
+    console.print("every search found its name:", found == searched)
+    var plain = lines_with("ASetWrittenBesideItsBandsKeepsItsPlainSearch.Holder.search(", "List_of_String.contains(")
+    console.print("plain searches in Holder.search:", plain)
+    var indexed = lines_with("ASetWrittenBesideItsBandsKeepsItsPlainSearch.Holder.search(", "contains$set")
+    console.print("searches through an index in Holder.search:", indexed)
+    console.print("the report names the list:", reports_the_list())
+}
+
+func search_every_holder(holders: List<Holder>) {
+    var index = 0
+    while index < holders.count {
+        var holder = holders[index]
+        crash holder
+        holder.search(names, _searches)
+        index = index + 1
+    }
+}
+
+func lines_with(function_key: String, wanted: String): Integer {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var lines = lines_of(written_path)
+    var in_the_function = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function {function_key}")
+        } else if in_the_function and line.contains(wanted) {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func reports_the_list(): Boolean {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var lines = lines_of(report_path)
+    var in_the_section = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            in_the_section = line.starts_with("## Lists code run at once keeps as written")
+        } else if in_the_section and line.contains("`names` is kept as written, not as a set") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func lines_of(path: Path): List<String> {
+    var written = File(path).read_as_string()
+    crash written.class == String
+    return written.split("\n")
+}

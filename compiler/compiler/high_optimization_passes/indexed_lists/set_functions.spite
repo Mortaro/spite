@@ -155,18 +155,7 @@ func is_built(key: String): Boolean {
 }
 
 func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
-    crash program.context
-    context = program.context
-    integer = context.scalar_type("Integer")
-    boolean = context.scalar_type("Boolean")
-    var list_owner = context.program.class_named(function.owner)
-    crash list_owner
-    owner = list_owner
-    var keyed = keyed_function_of(function)
-    var parameter = keyed.parameters[0]
-    crash parameter
-    item = parameter.parameter_type
-    give_an_index()
+    take_the_list_of(function)
     var name = "{function.name}$set"
     var known = owner.function_named(name)
     if known {
@@ -187,6 +176,106 @@ func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
     var containing = list_function("contains")
     var holding = dictionary_function("contains")
     return made_search(name, containing, holding)
+}
+
+func take_the_list_of(function: Model.FunctionModel) {
+    crash program.context
+    context = program.context
+    integer = context.scalar_type("Integer")
+    boolean = context.scalar_type("Boolean")
+    var list_owner = context.program.class_named(function.owner)
+    crash list_owner
+    owner = list_owner
+    var keyed = keyed_function_of(function)
+    var parameter = keyed.parameters[0]
+    crash parameter
+    item = parameter.parameter_type
+    give_an_index()
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-read-through-its-index
+func read_function_of(function: Model.FunctionModel): Model.FunctionModel {
+    take_the_list_of(function)
+    var name = "{function.name}$set_read"
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    if function.name == "index_of" {
+        var searching = list_function("index_of")
+        var finding = dictionary_function("get_at")
+        return made_read_search(name, searching, finding)
+    }
+    crash function.name == "contains"
+    var containing = list_function("contains")
+    var holding = dictionary_function("contains")
+    return made_read_search(name, containing, holding)
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-read-through-its-index
+func made_read_search(name: String, plain: Model.FunctionModel, hashed: Model.FunctionModel): Model.FunctionModel {
+    var made = function_named(name, plain.answer)
+    placed_like(made, plain)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var unindexed = HighIntermediaryRepresentation.Statements.Block(0)
+    var plain_item = given_item()
+    var plain_answer = call_on_the_list(plain, plain_item)
+    var answered_plainly = HighIntermediaryRepresentation.Statements.Return(plain_answer, 0)
+    unindexed.statements.append(answered_plainly)
+    var missing = no_index_yet()
+    var plainly = HighIntermediaryRepresentation.Statements.If(missing, unindexed, null, 0, "")
+    body.statements.append(plainly)
+    var arguments = List<Compiler.Value>()
+    var sought = given_item()
+    arguments.append(sought)
+    var index = present_index()
+    var hashed_answer = HighIntermediaryRepresentation.Values.Call(hashed, index, arguments, "", "")
+    var answered = HighIntermediaryRepresentation.Statements.Return(hashed_answer, 0)
+    body.statements.append(answered)
+    add(made, body)
+    return made
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-read-through-its-index
+func readying_function_of(function: Model.FunctionModel): Model.FunctionModel {
+    take_the_list_of(function)
+    var name = "_index_ready$set"
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    var counting = list_function("get_count")
+    var building_it = made_built()
+    var made = function_named(name, null)
+    made.parameters = List<Model.ParameterModel>()
+    var passes = Model.ParameterModel("passes", integer, false)
+    made.parameters.append(passes)
+    placed_like(made, counting)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var read = index_read()
+    var held = HighIntermediaryRepresentation.Values.PresenceTest(read)
+    leave_when(body, held)
+    var counted = call_on_the_list(counting, null)
+    var smallest = number(smallest_indexed_count)
+    var is_small = operation('less', counted, smallest, boolean)
+    leave_when(body, is_small)
+    var given_passes = HighIntermediaryRepresentation.Values.LocalRead(integer, "passes")
+    var paid_for = number(searches_paid_for)
+    var is_short = operation('less', given_passes, paid_for, boolean)
+    leave_when(body, is_short)
+    var built = call_on_the_list(building_it, null)
+    var building_the_index = HighIntermediaryRepresentation.Statements.Evaluate(built, 0)
+    body.statements.append(building_the_index)
+    add(made, body)
+    return made
+}
+
+func leave_when(body: HighIntermediaryRepresentation.Statements.Block, condition: Compiler.Value) {
+    var leaving = HighIntermediaryRepresentation.Statements.Block(0)
+    var left = HighIntermediaryRepresentation.Statements.Return(null, 0)
+    leaving.statements.append(left)
+    var choosing = HighIntermediaryRepresentation.Statements.If(condition, leaving, null, 0, "")
+    body.statements.append(choosing)
 }
 
 func give_an_index() {

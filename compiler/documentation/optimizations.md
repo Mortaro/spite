@@ -3499,8 +3499,13 @@ are one family, and a family is indexed when it is searched (`contains`, `index_
   overlapped work, a frame loop's started call, what their starter does until the join, and everything those
   reach. An indexed search writes the list (its count of items read, and the index it builds), so bands searching
   one shared list would build it at the same time; such a family keeps its `contains` as written, a read. A search
-  or an `append` in a band of a loop over a list's positions, on a list the band's pass made itself or on the list
-  such a loop gathers into, does not count: no other thread reaches that list, so its index is the band's own. A function called through a parameter is reached from such code only when a call run at once hands it, so
+  or an `append` in a band of a loop over a list's positions, on a list the band's pass made itself, on one it
+  reaches only through its own element (which the run's walk proves held once before the bands start), or on the
+  list such a loop gathers into, does not count: no other thread reaches that list, so its index is the band's own.
+  A search in such a band of a list handed to it from before the loop, that nothing else run at once uses, does not
+  count either: the index is brought up to date right before the bands and only read in them
+  ([a set the bands search is read through its index](proofs.md#a-set-the-bands-search-is-read-through-its-index)).
+  A function called through a parameter is reached from such code only when a call run at once hands it, so
   `list.each(f)` in a band does not bring in every function handed to `each` elsewhere;
 - the build is not inspectable.
 
@@ -3607,7 +3612,9 @@ func drained(): Integer {
 **When it applies:** to every list the proof [a list used only as a queue](proofs.md#a-list-used-only-as-a-queue)
 finds: its lists are called only through `append`, `count`, `is_empty`, `remove_first`, `first`, `get_at` and
 `clear`, they go nowhere the compiler cannot follow, no list or dictionary holds them as items, and no code run at
-once takes from them; and when the list's `_move_values` and `_shrink_to` are already built (they are, since the
+once takes from them (a band of a loop over a list's positions whose pass reaches the list only through its own
+element, or made it, takes only from its own: the run's walk proves each element's list held once before the bands
+start, mortaro/spite#1192); and when the list's `_move_values` and `_shrink_to` are already built (they are, since the
 plain `remove_first` calls them through `remove_at`). The build is not inspectable.
 
 **What runs instead:** the list holds one more slot, where its first item sits, 0 at first. The items before it

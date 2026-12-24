@@ -13,6 +13,7 @@ var waits = Section("Waits that hold the frame")
 var chains = Section("Chains run step by step")
 var literals = Section("Text literals made on each evaluation")
 var ordered_loops = Section("Loops run in order")
+var list_forms = Section("Lists code run at once keeps as written")
 var singletons = Section("Singletons other threads reach")
 var fixpoint_loops = Section("Fixed-point loops that run every pass")
 var lookups = Section("Lookups that walk their parents")
@@ -64,6 +65,7 @@ func text(): String {
     add_the_kept_chains()
     add_the_fresh_literals()
     add_the_ordered_loops()
+    add_the_list_forms()
     add_the_singleton_forms()
     add_the_fixpoint_loops()
     add_the_setter_loops()
@@ -83,6 +85,7 @@ func text(): String {
     add_a_section(written, chains)
     add_a_section(written, literals)
     add_a_section(written, ordered_loops)
+    add_a_section(written, list_forms)
     add_a_section(written, singletons)
     add_a_section(written, fixpoint_loops)
     add_a_section(written, lookups)
@@ -967,6 +970,24 @@ func add_the_ordered_loops() {
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
             ordered_loops.add(shown, line, kept_text)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/compiler.md#read-what-was-not-optimised
+func add_the_list_forms() {
+    var index = 0
+    while index < high.list_form_texts.count {
+        var kept_text = high.list_form_texts[index]
+        var path = high.list_form_paths[index]
+        var line = high.list_form_lines[index]
+        crash path.class == String
+        crash line.class == Integer
+        if not symbols.is_library_path(path) {
+            var forward = path.replace("\\", "/")
+            var shown = resolved(forward)
+            list_forms.add(shown, line, kept_text)
         }
         index = index + 1
     }

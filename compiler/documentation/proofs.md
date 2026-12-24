@@ -3466,12 +3466,19 @@ refuses nothing (D1781).
   it, which they reach themselves, so `list.each(f)` run at once reaches `f` and not every function the program
   hands to `each` elsewhere (D2290). The passes that start work run before this proof and leave each start in the
   IR (`Conversion` of kind `into_handle`), so the proof reads them there; nothing else records them.
-  A search or an `append` in a band of a loop over a list's positions does not count when the band's own proof
+  A search, an `append`, a `truncate`, a take from the front, a `clear`, or a write of a dictionary's entry in a
+  band of a loop over a list's positions does not count when the band's own proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw its list, in
-  every study of it, only as a list the pass made (made in the pass, or read from an attribute of something the pass
-  made into which the pass stored only lists it made), and the function holding it runs at once only in such bands,
-  outside a starter's region: no other band, and no other thread, reaches a list a pass made, so the count and the
-  index its searches write are the band's own (D2290). The `append` of a loop that
+  every study of it, only as the pass's alone: a list the pass made (made in the pass, or read from an attribute of
+  something the pass made into which the pass stored only lists it made), or one it reaches only through its own
+  element (read from an attribute of the element, or of what the element alone reaches), and the function holding
+  it runs at once only in such bands, outside a starter's region: no other band, and no other thread, reaches a
+  list a pass made, and a list reached only through the pass's own element is one the run's walk proves held once
+  before the bands start, so the count, the index its searches write and the place of its first item are the
+  band's own (D2290, mortaro/spite#1192). A search is a read of a plain list, so a search of the element's list
+  counts as the pass's alone only when the pass writes its element anyway (the walk runs then, and follows the
+  searched list as a write); otherwise it stays a read, and the loop needs no walk for it
+  (`Owned.Writes.settle_the_owned_searches`). The `append` of a loop that
   [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
   appends to a list its band made, handing that list to the chunks' table only keeps it until the join, asking before
   the loop whether two lists are the same object only reads their addresses, and the appends after the join stand in
@@ -3492,7 +3499,8 @@ refuses nothing (D1781).
   with `reaches_only_handed_values` on, walked
   twice: once from every start, and once leaving out the bands whose proof followed every list (`HighProgram.band_fresh_classes`)
   but walking the blocks their proof skipped (`HighProgram.band_ending_blocks`). The band proof marks each search and
-  `append` it studied by the lists it saw there (`Call.receiver_made_in_a_band`, `Call.receiver_not_made_in_a_band`,
+  `append`, and each call of the queue's and the priority queue's it studied, by the lists it saw there
+  (`Call.receiver_reached_by_its_pass_alone`, `Call.receiver_reached_by_other_passes`,
   `Owned.Writes.keep_the_set_calls`) once the loop is banded.
 - **Checked by**: tests/a_list_out_of_a_union_is_searched_as_it_stands (a list searched through a union's name after its
   items changed), tests/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
@@ -3503,7 +3511,35 @@ refuses nothing (D1781).
   keeps its plain `contains` and answers the same every run), tests/set_filtered_in_bands_keeps_its_index (a set
   another function filters in bands keeps its index), tests/set_private_to_a_band (a set each pass of a
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
-  before the loop and searched by every band keeps its plain `contains`).
+  before the loop and searched by every band is read through its index:
+  [a set the bands search is read through its index](#a-set-the-bands-search-is-read-through-its-index)),
+  tests/lists_of_its_own_object_keep_their_form_in_bands (a set, a queue and a priority queue each item of a loop
+  in bands holds keep their forms, read from the high representation), tests/a_set_written_beside_its_bands_keeps_its_plain_search
+  (a set written by a frame's work while bands search it is named in `--optimization-report`).
+
+### A set the bands search is read through its index
+
+- **Status**: built (mortaro/spite#1192).
+- **Rule**: a search (`contains`, `index_of`) in a band of a loop over a list's positions, of a list its pass did
+  not make and does not reach only through its own item, does not count as a use at once of the list's family when
+  every banded loop whose study saw the call (`Call.searched_in_bands_of`) is handed a list of the same family from
+  before the loop (a name not declared in its body, `this`, or an attribute of one of those, at a call in the body
+  itself: `Owned.Writes.handed_lists`), and the function holding that loop does not itself run at once. No band
+  writes such a list (a band that writes what it does not own is refused), and no other code run at once uses the
+  family (that use counts as before), so nothing writes the list while the bands run. A search that fails this keeps
+  counting, and the family keeps its plain search.
+- **Buys**: each such search of a set is marked `Call.reads_a_shared_set`, and `indexed_lists` gives it
+  `contains$set_read` (or `index_of$set_read`): the index's answer when the list has one, the plain search when it
+  has none, and no write of any kind (no count of items read, no index built). Right before the bands, the driver
+  calls `_index_ready$set(passes)` on each handed list of such a family (`BandSearch.readied`): it builds the index
+  when there is none, the list holds at least 16 items and the loop at least 16 passes, so the first banded search
+  is not the slow one, and a short list or a short loop keeps the plain search.
+- **Falls back**: the plain search, as written, and a line under "Lists code run at once keeps as written".
+- **Lives in**: `proofs/set_lists` (`Proof.settle_the_band_reads`), `high_intermediary_representation/band_search.spite`,
+  `high_optimization_passes/indexed_lists` (`SetFunctions.read_function_of`, `readying_function_of`).
+- **Checked by**: tests/set_shared_between_bands (a set every band searches answers as in order, is read through
+  its index in the bands and made ready once in the loop's function), tests/a_set_written_beside_its_bands_keeps_its_plain_search
+  (a set a frame's work appends to while the bands search it keeps its plain search, and the report names it).
 
 ### A list used only as a queue
 
@@ -3518,7 +3554,7 @@ refuses nothing (D1781).
   items (the functions of `List` and `Dictionary` are not walked, and one of them, `contains` or `equals` of the
   outer list, would read an inner list from its first slot), and when no code that may run at once with other code
   takes from it, clears it or appends to it (what runs at once is the set proof's; a list a band's pass made
-  itself does not count, as for sets). Reading from code run at once is left to the rule that already holds for
+  itself, or reaches only through its own element, does not count, as for sets: mortaro/spite#1192). Reading from code run at once is left to the rule that already holds for
   the plain list.
 - **Buys**: [a list used as a queue keeps where it starts](optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts):
   it marks each `count`, `is_empty`, `remove_first`, `first`, `get_at` and `clear` of the family
@@ -3527,7 +3563,9 @@ refuses nothing (D1781).
 - **Lives in**: `proofs/set_lists` (`Places.is_a_queue`, `Proof.note_a_queue_use`), read by the high pass
   `queued_lists` right after `indexed_lists`.
 - **Checked by**: tests/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
-  objects lets go of each, and a list read by `each` or held in another list answers as before).
+  objects lets go of each, and a list read by `each` or held in another list answers as before),
+  tests/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
+  front without moving the rest).
 
 ### A list used only as a priority queue
 
