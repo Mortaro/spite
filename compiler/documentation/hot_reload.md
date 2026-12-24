@@ -377,7 +377,7 @@ form and takes the mark away. It doesn't name the class as changed if that is a 
 
 ### A reload keeps what the class releases
 
-The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering lowers, while
+The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower` is what a lowering lowers, while
 `built_functions` stays the whole program the running code was built from. Everything that asks what the program has reads the whole one, as a full compile does:
 the release that runs an object's `drop()` before it is freed and the one that lets a singleton go, which singletons nothing writes, which stores into an object no
 object holds close no cycle, which class objects are written whole, which deferred functions are built, and the bodies a band copy or an unguarded copy is lowered

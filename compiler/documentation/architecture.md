@@ -670,7 +670,7 @@ own index and the reflected answer, built once by `Reading.read_function`), what
 `Model.ComparedValue`; each kind of specialisation builds it whole and hands it to `Reading.specialized`), what a walk
 or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy) and the fused step.
 Readers take `binding_or_empty()`, `pattern_or_empty()` and `walk_copy_or_empty()`, or ask the function
-(`is_a_constructor()`, `template_index()`, `bound_parameter()`, `is_a_walk_copy()`). `FunctionModel` takes every field
+(`is_a_constructor`, `template_index`, `bound_parameter`, `is_a_walk_copy()`). `FunctionModel` takes every field
 a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the four parts and
 its four flags (`is_synthetic`, `is_written_by_the_compiler`, `is_an_attribute`, `is_a_function_member`), so none is
 forgotten (Mortaro, D2075); a construction names a flag it sets with a local. Its `parameters` and
@@ -944,8 +944,8 @@ so the loop ends with the chain and needs no cap.
 
 ### An else-if chain is walked in a loop
 
-The high representation keeps an `else if` as an else branch holding one `if` (`If.else_if()` answers that `if`; the
-syntax tree's `IfStatement.else_if()` does the same), and a `switch` is built into the same chain, one link per case
+The high representation keeps an `else if` as an else branch holding one `if` (`If.else_if` answers that `if`; the
+syntax tree's `IfStatement.else_if` does the same), and a `switch` is built into the same chain, one link per case
 (`Switches.switch_chain` builds the cases in order and links them from the last). A walker that went down it by nested
 calls would deepen the stack by its block, statement and `if` functions for every link (#626), so every walker after
 the parser takes the links in a loop: the passes, the proofs, the analyses of the high representation, the lowering,
