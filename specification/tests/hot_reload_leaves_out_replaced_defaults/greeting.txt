@@ -42,25 +42,17 @@ func Greeting() {
 }
 
 func leaves_its_defaults_out(constructor: String): Boolean {
-    var keys = manifest_list("function_keys")
+    var manifest = the_manifest()
+    var lines = manifest.split("\n")
     var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if key.contains("{constructor}$defaults") {
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function") and line.contains("{constructor}$defaults") {
             return true
         }
         index = index + 1
     }
     return false
-}
-
-func manifest_list(name: String): List<String> {
-    var manifest = the_manifest()
-    var json: Json? = manifest
-    crash json.class == Json
-    var listed: List<String>? = json[name]
-    crash listed.class == List<String>
-    return listed
 }
 
 func first_answer(): String {
