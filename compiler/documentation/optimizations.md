@@ -3875,6 +3875,9 @@ not fit, the instruction is kept, so the program still halts at run time with th
 
 A retain or a release of a register known to hold nothing (the 0 an attribute of a fresh object reads) is removed.
 
+An answer counts as a constant from the next instruction on, so a chain of 20,000 additions is folded in one round over
+the function. It took one round per addition before, and time that grew with the square of the chain (#1354).
+
 ## Walks over classes, values and members are unrolled while compiling
 
 A walk whose list is known while compiling is no loop in the program: the compiler writes one call per element.
