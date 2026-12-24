@@ -105,6 +105,8 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - They follow shapes, not names. One that knows `List.append` by name is a special case.
 - Plain code that is slow or uses too much memory is an issue for the compiler, never a reason to write the program, the
   library or the compiler differently.
+- How the compiler lays a class out in memory is its [secret shape](../../documentation/secret_shapes.md), what the file declares
+  its written shape. Reflection, crash reports and typed lines speak only of the written one.
 - A singleton that blocks parallel work is a compiler bug (D184).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
 
