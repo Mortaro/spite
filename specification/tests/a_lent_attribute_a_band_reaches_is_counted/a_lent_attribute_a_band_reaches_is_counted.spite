@@ -22,8 +22,8 @@ func ALentAttributeABandReachesIsCounted() {
     book.take(1)
     binder.take(1)
     console.print("open {book.open.number} {binder.open.number}")
-    show_what_counts("Book.take")
-    show_what_counts("Binder.take")
+    show_what_counts("Book.open")
+    show_what_counts("Binder.open")
 }
 
 func written(kind: String): List<String> {
@@ -37,19 +37,21 @@ func written(kind: String): List<String> {
     return text.split("\n")
 }
 
-func show_what_counts(function: String) {
+func show_what_counts(attribute: String) {
     var lines = written("low_ir")
-    var is_inside = false
+    var counted = "nothing is counted yet"
     var counts = 0
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        if line.starts_with("function ") {
-            is_inside = line.contains("{function}:")
-        } else if is_inside and line.contains("retain r") {
+        var parts = line.trim().split(" ")
+        if line.contains("    retain r") and parts.count > 1 {
+            counted = "= {parts[1]}, in "
+        }
+        if line.contains(".{attribute} ") and line.contains(counted) {
             counts = counts + 1
         }
         index = index + 1
     }
-    console.print("counts in {function}: {counts}")
+    console.print("a store in {attribute} counts: {counts > 0}")
 }
