@@ -8164,6 +8164,17 @@ func doubled(number: Integer): Integer {
 `doubled` is written into `Doubling`, and the executable holds no function of its own for it
 (`tests/a_function_inlined_everywhere_is_not_written`).
 
+## One block above each block answers every question of dominance
+
+A block dominates another when every way to the other one goes through it. The passes ask that of loops: whether a jump back
+goes to a block that dominates it, and whether an instruction runs in every pass of a loop. `Dominance`
+(`low_optimization_passes/dominance.spite`) keeps one number for each block, the nearest block that dominates it, and
+`dominates` walks up from there. Finding them takes a few walks over the edges, however many blocks a function has.
+
+- **Before:** what a loop does not change (`loop_invariants`) kept a yes or no for every pair of blocks and narrowed all of
+  them until none changed. A function of 400 blocks had 160,000 of them, and that was most of the pass's time.
+- **What changes:** nothing in the program made. A block nothing reaches is still dominated only by itself.
+
 ## Identical functions are folded into one
 
 Once every other low pass has run, the compiler compares the functions it is about to write, instruction by

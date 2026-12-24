@@ -3,7 +3,7 @@ var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
 var flow = LowOptimizationPasses.Flow()
 var block_count = 0
-var dominators = List<Boolean>()
+var dominance = LowOptimizationPasses.Dominance()
 var definitions = List<Integer>()
 var inside = List<Boolean>()
 var defined_inside = List<Boolean>()
@@ -58,7 +58,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         block_count = function.blocks.count
     }
     flow.find_the_edges(function)
-    find_the_dominators()
+    dominance.read_the_edges(flow.successors, flow.predecessors)
     count_the_definitions()
     promoted_headers.clear()
     promoted_regions.clear()
@@ -80,7 +80,7 @@ func test_the_quiet_singletons_before_their_loops() {
     while changed {
         block_count = function.blocks.count
         flow.find_the_edges(function)
-        find_the_dominators()
+        dominance.read_the_edges(flow.successors, flow.predecessors)
         changed = tested_one_before_its_loop()
     }
 }
@@ -281,56 +281,7 @@ func test_in_the_preheader(
 }
 
 func dominates(dominator: Integer, block_index: Integer): Boolean {
-    return dominators[block_index * block_count + dominator] == true
-}
-
-func find_the_dominators() {
-    dominators.clear()
-    var total = block_count * block_count
-    var index = 0
-    while index < total {
-        dominators.append(index >= block_count)
-        index = index + 1
-    }
-    dominators[0] = true
-    var changed = true
-    while changed {
-        changed = false
-        var block_index = 1
-        while block_index < block_count {
-            if narrow_the_dominators(block_index) {
-                changed = true
-            }
-            block_index = block_index + 1
-        }
-    }
-}
-
-func narrow_the_dominators(block_index: Integer): Boolean {
-    var coming = flow.predecessors_of(block_index)
-    var changed = false
-    var candidate = 0
-    while candidate < block_count {
-        var slot = block_index * block_count + candidate
-        var now = dominators[slot] == true
-        if now and candidate != block_index {
-            var kept = coming.count > 0
-            var index = 0
-            while index < coming.count {
-                var predecessor = coming[index]
-                if not dominates(candidate, predecessor) {
-                    kept = false
-                }
-                index = index + 1
-            }
-            if not kept {
-                dominators[slot] = false
-                changed = true
-            }
-        }
-        candidate = candidate + 1
-    }
-    return changed
+    return dominance.dominates(dominator, block_index)
 }
 
 func count_the_definitions() {
