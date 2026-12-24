@@ -688,7 +688,8 @@ long chain still reads each left side once, as below. The building itself reads 
   overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
   (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
   is worked out. An assignment of a number, an enum or a text lets go of nothing,
-  nor does one of a list of those, such as the list that `console.print(label, count)` is handed.
+  nor does one of a list of those. The list that `console.print(label, count)` is handed counts by the values the
+  call was given (`LoggedWrites.was_only_given_plain_values`), since what it may hold, `Console.Printable`, is any object.
   A block's end lets go of its locals too. A branch of an `if` (its else-if links and class-test copies included)
   hands its proofs on past the `if` ([A proof made on every way holds after the `if`](../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if)),
   so before it does, its end is logged like an assignment when one of its locals may hold an object (the same
