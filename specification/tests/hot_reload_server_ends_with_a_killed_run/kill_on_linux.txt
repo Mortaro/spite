@@ -1,0 +1,43 @@
+script=$0
+compiler=$1
+library=$2
+folder=$3
+build="$folder/.spite/build"
+own() {
+  for process in /proc/[0-9]*; do
+    line=$(tr '\0' ' ' < "$process/cmdline" 2> /dev/null)
+    case "$line" in *"$script"*) continue ;; esac
+    case "$line" in *"$folder"*) ;; *) continue ;; esac
+    case "$line" in *"$1"*) echo "${process#/proc/}" ;; esac
+  done
+}
+program() {
+  for process in /proc/[0-9]*; do
+    [ "$(readlink "$process/exe" 2> /dev/null)" = "$(realpath "$build/lasting")" ] && echo "${process#/proc/}"
+  done
+}
+rm -f "$build/lasting.compile_server"
+(cd "$folder" && exec "$compiler" --hot-reload "--standard-library-path=$library" > /dev/null 2>&1) &
+run=$!
+waited=0
+while [ ! -f "$build/lasting.compile_server" ] && [ "$waited" -lt 1200 ]; do sleep 0.25; waited=$((waited + 1)); done
+if [ ! -f "$build/lasting.compile_server" ]; then
+  echo 'the compile server never listened'
+  kill -9 "$run" 2> /dev/null
+  for process in $(own ''); do kill -9 "$process" 2> /dev/null; done
+  exit 0
+fi
+echo 'the compile server listens'
+kill -9 "$run" 2> /dev/null
+wait "$run" 2> /dev/null
+for process in $(program); do kill -9 "$process" 2> /dev/null; done
+echo 'the program and its run are killed'
+waited=0
+while [ "$waited" -lt 40 ] && [ -n "$(own '')" ]; do sleep 0.25; waited=$((waited + 1)); done
+left=$(own '')
+if [ -z "$left" ]; then
+  echo 'nothing is left within 10 seconds'
+else
+  echo "left after 10 seconds: $(for process in $left; do tr '\0' ' ' < "/proc/$process/cmdline"; done)"
+fi
+for process in $left; do kill -9 "$process" 2> /dev/null; done

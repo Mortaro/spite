@@ -1,0 +1,23 @@
+script=$0
+compiler=$1
+library=$2
+folder=$3
+build="$folder/.spite/build"
+own() {
+  for process in /proc/[0-9]*; do
+    line=$(tr '\0' ' ' < "$process/cmdline" 2> /dev/null)
+    case "$line" in *"$script"*) continue ;; esac
+    case "$line" in *"$folder"*) ;; *) continue ;; esac
+    case "$line" in *"$1"*) echo "${process#/proc/}" ;; esac
+  done
+}
+printed=$(cd "$folder" && "$compiler" --hot-reload "--standard-library-path=$library" 2>&1)
+code=$?
+refused=False
+[ "$code" -ne 0 ] && case "$printed" in *'refused many'*) ;; *) refused=True ;; esac
+echo "the start is refused: $refused"
+waited=0
+while [ "$waited" -lt 20 ] && [ -n "$(own watches-the-program)" ]; do sleep 0.25; waited=$((waited + 1)); done
+[ -z "$(own watches-the-program)" ] && gone=True || gone=False
+echo "its watcher is gone within five seconds: $gone"
+for process in $(own compile-server); do kill -9 "$process" 2> /dev/null; done
