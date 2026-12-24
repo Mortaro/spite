@@ -826,13 +826,12 @@ long chain still reads each left side once, as below. The building itself reads 
   reads a public list attribute that another class writes through its setter or changes in place (`shelf.names =
   ["pot", "pan"]`, `shelf.names.append("cup")`); before #713 the list had to be private and only its class's functions
   could touch it, and before #710 one live piece over a `List<String>` made every `List<String>.append` of the program
-  reach it and what it calls. A live piece that finds its list through a local or another object leaves it through the
-  list's observer (`observer.unsubscribe(heard)`); leaving calls nothing, so the piece still hears only its own list.
+  reach it and what it calls.
 - **Falls back**: who hears a lost group is reached by [every list of that class that isn't followed](#a-list-nobody-follows-tells-its-own-class).
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists`), asked by `assignments.spite`
   (`hear_a_kept_list`, `reached_outside_kept_lists`) for the narrowings only.
-- **Checked by**: tests/a_live_piece_hears_only_its_own_list, tests/a_list_a_brace_finds_through_a_local_is_heard_alone, tests/a_live_piece_hears_a_public_list_written_from_outside,
-  conformance/a_live_piece_over_a_list_it_hands_out_hears_every_change, conformance/a_change_of_a_list_found_through_a_local_undoes_a_proof,
+- **Checked by**: tests/a_live_piece_hears_only_its_own_list, tests/a_live_piece_hears_a_public_list_written_from_outside,
+  conformance/a_live_piece_over_a_list_it_hands_out_hears_every_change,
   conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
 
 ### A list nobody follows tells its own class
@@ -849,6 +848,21 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.is_followed`, `hear_a_list_nobody_follows`).
 - **Checked by**: tests/a_list_that_stays_in_sight_is_not_the_one_kept_out_of_it,
   conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
+
+### A brace that finds its list through a local
+
+- **Status**: built (mortaro/spite#1212, mortaro/spite#1209), for [A followed list tells only its own changes](#a-followed-list-tells-only-its-own-changes).
+- **Rule**: a piece that finds its list through a local or another object subscribes to the list, then keeps the list's observer, to
+  leave it and join it again without holding the list. Leaving calls nothing. Joining an `Observer<ListChange<Integer>>` again joins the same
+  list, unless the program makes an observer of that class itself: then the function is reached by every observer of its signature.
+- **Buys**: `_names.remove_at(slot)` on a dictionary with number keys keeps the proofs around it in a program where a brace shows
+  `shape.corners`, a list of numbers.
+- **Falls back**: an observer the program makes, or a function never subscribed to a list itself, counts as taken as a value.
+- **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.walk_an_observer_call`,
+  `take_who_joins_an_observer_of_the_program`).
+- **Checked by**: tests/a_list_a_brace_finds_through_a_local_is_heard_alone,
+  conformance/a_change_of_a_list_found_through_a_local_undoes_a_proof,
+  conformance/an_observer_the_program_makes_reaches_who_joins_it.
 
 ### A setter's calls in a loop of writes are seen only after it
 

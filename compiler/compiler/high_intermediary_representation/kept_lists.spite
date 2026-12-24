@@ -17,6 +17,9 @@ var fresh_answers = Dictionary<String, Boolean>()
 var subscribed = List<String>()
 var subscribed_on = List<String>()
 var subscribed_with = List<String>()
+var joined_again = List<String>()
+var joined_again_with = List<String>()
+var made_observers = Dictionary<String, Boolean>()
 var taken_elsewhere = Dictionary<String, Boolean>()
 var called_keys = Dictionary<String, Boolean>()
 var confined = Dictionary<String, Boolean>()
@@ -24,6 +27,7 @@ var walked = Dictionary<String, Boolean>()
 var escaped_leaders = Dictionary<String, Boolean>()
 var heard_by_group = Dictionary<String, List<String>>()
 var current_key = ""
+var is_in_the_program = false
 var unknown = "?"
 var fresh = "+"
 var nothing = ""
@@ -34,6 +38,7 @@ func KeptLists(high: HighProgram) {
     high.built_functions.each(note_a_body)
     high.built_functions.each(walk_a_function)
     high.built_functions.each(escape_the_unseen)
+    take_who_joins_an_observer_of_the_program()
     decide_the_subscribers()
 }
 
@@ -207,6 +212,7 @@ func walk_a_function(function: HighFunction) {
     fallback not only_reads_or_copies(function)
     current_key = function.function.key()
     walked[current_key] = true
+    is_in_the_program = is_the_programs(function.function.owner)
     walk_a_block(function.body)
 }
 
@@ -469,8 +475,15 @@ func walk_a_making(made: Values.MakeObject): String {
     } else {
         made.arguments.each(walk_and_escape_a_value)
     }
+    note_a_made_observer(made.value_type)
     fallback is_a_collection(made.value_type)
     return fresh
+}
+
+# ../../documentation/proofs.md#a-brace-that-finds-its-list-through-a-local
+func note_a_made_observer(made: Model.Type) {
+    fallback made.kind == 'object' and is_in_the_program and is_a_library_observer(made.name)
+    made_observers[made.name] = true
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -581,8 +594,8 @@ func walk_a_call(call: Values.Call): String {
         note_who_hears(call.arguments[0], callee.owner)
         return nothing
     }
-    if leaves_an_observer(call) {
-        walk_and_escape(call.receiver)
+    if speaks_to_an_observer(call) {
+        walk_an_observer_call(call)
         return nothing
     }
     var receiver = walk(call.receiver)
@@ -609,13 +622,43 @@ func walk_a_call(call: Values.Call): String {
     return unknown
 }
 
-# ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
-func leaves_an_observer(call: Values.Call): Boolean {
+# ../../documentation/proofs.md#a-brace-that-finds-its-list-through-a-local
+func speaks_to_an_observer(call: Values.Call): Boolean {
     var library_members = Symbols.LibraryMembers()
-    fallback call.function.name == library_members.unsubscribe and is_a_library_observer(call.function.owner)
-    var leaving = call.arguments[0]
-    fallback leaving and leaving.class == Values.Function.Value
-    return not leaving.receiver or leaving.receiver.class == Values.ThisRead
+    var name = call.function.name
+    fallback name == library_members.subscribe or name == library_members.unsubscribe
+    fallback is_a_library_observer(call.function.owner)
+    var handed = call.arguments[0]
+    fallback handed
+    return handed.class == Values.Function.Value
+}
+
+# ../../documentation/proofs.md#a-brace-that-finds-its-list-through-a-local
+func walk_an_observer_call(call: Values.Call) {
+    var library_members = Symbols.LibraryMembers()
+    walk_and_escape(call.receiver)
+    var handed = call.arguments[0]
+    fallback handed and handed.class == Values.Function.Value
+    walk_and_escape(handed.receiver)
+    fallback call.function.name == library_members.subscribe
+    var key = handed.function.key()
+    joined_again.append(key)
+    joined_again_with.append(call.function.owner)
+}
+
+# ../../documentation/proofs.md#a-brace-that-finds-its-list-through-a-local
+func take_who_joins_an_observer_of_the_program() {
+    var index = 0
+    while index < joined_again.count {
+        var key = joined_again[index]
+        var observer = joined_again_with[index]
+        crash observer.class == String
+        if made_observers.contains(observer) or not subscribed.contains(key) {
+            taken_elsewhere[key] = true
+            escape_what_passes(key)
+        }
+        index = index + 1
+    }
 }
 
 func walk_an_argument(
