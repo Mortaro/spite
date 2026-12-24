@@ -666,6 +666,11 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     }
     if member.name == "class" and not values.has_its_own_class(target) {
         if target.value_type.kind == 'nothing' {
+            if target.class != HighIntermediaryRepresentation.Values.NullConstant {
+                var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
+                var no_members_answer = no_members.check(context, target)
+                context.tell(no_members_answer)
+            }
             return values.unbuilt()
         }
         var reflection = Reflection(context, values)
