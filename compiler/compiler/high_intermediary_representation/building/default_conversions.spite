@@ -5,7 +5,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
 var typed_copies = TypedCopies(context, values)
-var json_walks = JsonWalks()
+var json_walks = Json.Walks()
 
 func DefaultConversions(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -200,7 +200,7 @@ func written_into_json(json: Model.ClassModel, given: Model.Type): Model.Functio
     fallback is_serialized(given, 'json_written')
     var is_a_plain_value = given.kind == 'scalar' or given.kind == 'enumeration'
     fallback is_a_plain_value or context.has_a_class(given)
-    var writing = JsonWriting(context, values)
+    var writing = Json.Writing(context, values)
     return writing.conversion_from(json, given)
 }
 
@@ -251,7 +251,7 @@ func member_converted(
     var json_type = json.type_of_an_instance()
     var conversion = conversion_of(json, member)
     if member.kind == 'object' and member.name == "String" {
-        var writing = JsonWriting(context, values)
+        var writing = Json.Writing(context, values)
         conversion = writing.conversion_of_a_text(json)
     }
     fallback conversion
@@ -279,11 +279,14 @@ func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
     fallback target.key != "Buffer" and is_serialized(read_type, 'json_read')
     var json = context.program.class_named("Json")
     fallback json
-    var reading = JsonReading(context)
+    var reading = Json.Reading(context)
     return reading.conversion_into(target, json)
 }
 
-func is_serialized(walked: Model.Type, walk: Validators.HighIntermediaryRepresentation.Serializer.Validator.Walk): Boolean {
+func is_serialized(
+    walked: Model.Type,
+    walk: Validators.HighIntermediaryRepresentation.Serializer.Validator.Walk,
+): Boolean {
     var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
     var problem = serializer.problem_of_a_walk(walk, walked)
     if problem.is_empty {
