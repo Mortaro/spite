@@ -3345,7 +3345,8 @@ refuses nothing (D1781).
 - **Status**: built (mortaro/spite#1296).
 - **Rule**: a loop that runs in bands is joined before the function that started it goes on. So when nothing any band
   reaches writes what a singleton holds, the singleton only changes while no band runs, and its functions and its
-  attributes are read and written with no lock and no atomics, as in a program without threads.
+  attributes are read and written with no lock and no atomics, as in a program without threads. The objects it holds
+  are still counted atomically where several bands may count them.
 - **How**: the state of the singleton is its class and every class its attributes and their type parameters name, all
   the way down. Every band is followed through all it calls and every `drop()` that may run
   (`Assignments.writes_none_of`); a write of an attribute or an item of one of those classes keeps the lock, and so
@@ -3358,7 +3359,9 @@ refuses nothing (D1781).
 - **Falls back**: [the cheapest safe form](optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form).
 - **Lives in**: `high_intermediary_representation/waits.spite` (`unlock_what_no_band_writes`), asked by the pass
   `singleton_locks` in a release build of the whole program.
-- **Checked by**: tests/a_singleton_no_band_changes_takes_no_lock, tests/a_singleton_a_band_changes_keeps_its_lock.
+- **Checked by**: tests/a_singleton_no_band_changes_takes_no_lock, tests/a_singleton_a_band_changes_keeps_its_lock,
+  tests/objects_of_a_singleton_without_a_lock_are_counted_by_every_band (bands that keep the objects of such a
+  singleton still count them atomically).
 
 ### A singleton attribute that never changes is read in place
 
