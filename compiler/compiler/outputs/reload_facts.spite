@@ -139,6 +139,48 @@ func add_the_quick_calls(host: Model.ReloadHost, high: HighIntermediaryRepresent
     }
 }
 
+# ../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
+func add_the_session_variables(host: Model.ReloadHost, high: HighIntermediaryRepresentation.HighProgram) {
+    var session_facts = SessionFacts(high)
+    var typed = session_facts.typed_variables()
+    var kept = List<String>()
+    var index = 0
+    while index < high.kept_variables.count {
+        var entry = high.kept_variables[index]
+        if not is_typed_again(entry, typed) {
+            kept.append(entry)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < typed.count {
+        var entry = typed[index]
+        var parts = entry.split("\t")
+        if parts.count == 3 {
+            kept.append(entry)
+        }
+        index = index + 1
+    }
+    host.session_variables = kept
+}
+
+func is_typed_again(entry: String, typed: List<String>): Boolean {
+    var parts = entry.split("\t")
+    var name = parts[1]
+    crash name.class == String
+    var index = 0
+    while index < typed.count {
+        var typed_entry = typed[index]
+        var typed_parts = typed_entry.split("\t")
+        var typed_name = typed_parts[1]
+        if typed_name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 # ../../documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved
 func add_the_proofs(host: Model.ReloadHost, high: HighIntermediaryRepresentation.HighProgram) {
     host.present_attributes = List<String>()
