@@ -2,18 +2,14 @@ var value_targets = Frame.ValueTargets()
 
 var program = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-var excluded = List<String>()
-var studied = List<String>()
-var known_studied = Dictionary<String, Boolean>()
+var excluded = Dictionary<String, Boolean>()
+var studied = Dictionary<String, Boolean>()
 var pending = List<String>()
 var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
-var waiting_keys = Dictionary<String, Boolean>()
-var system_keys = Dictionary<String, Boolean>()
-var reaches_are_known = false
-var reaching_a_wait = Dictionary<String, Boolean>()
-var reaching_a_value = Dictionary<String, Boolean>()
-var reaching_the_system = Dictionary<String, Boolean>()
+var reaching_a_wait = Reaching()
+var reaching_a_value = Reaching()
+var reaching_the_system = Reaching()
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -58,7 +54,7 @@ func Facts(
     program = starting_program
     held_work = HighIntermediaryRepresentation.HeldWork(program)
     held_work.counts_only_a_concurrent = true
-    excluded = starting_excluded
+    starting_excluded.each(exclude)
     var untold = HighIntermediaryRepresentation.UntoldObservers()
     untold_observers = untold.of(built, program)
     stored_functions.follow(program, built)
@@ -71,19 +67,21 @@ func Facts(
     }
 }
 
+func exclude(key: String) {
+    excluded[key] = true
+}
+
 # ../../../documentation/proofs.md#whether-a-function-waits
 func waits(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    settle_what_is_reached()
-    if reaching_a_wait.contains(key) {
+    if reaching_a_wait.found.contains(key) {
         return true
     }
-    fallback not studied_everything and reaching_a_value.contains(key)
+    fallback not studied_everything and reaching_a_value.found.contains(key)
     study_everything()
-    settle_what_is_reached()
-    return reaching_a_wait.contains(key)
+    return reaching_a_wait.found.contains(key)
 }
 
 # ../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
@@ -107,18 +105,12 @@ func is_a_waiting_call(key: String): Boolean {
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
-func settle_what_is_reached() {
-    fallback not reaches_are_known
-    reaches_are_known = true
-    var waited = Reaching(waits_callees)
-    var waiting = waiting_keys.keys()
-    reaching_a_wait = waited.functions_reaching(waiting)
-    var values = waited.called_keys.filter(is_a_value_key)
-    reaching_a_value = waited.functions_reaching(values)
-    var called = Reaching(studied_callees)
-    called.left_out = is_the_compilers_report
-    var calling = system_keys.keys()
-    reaching_the_system = called.functions_reaching(calling)
+func note_a_waited_call(caller: String, callee: String) {
+    if is_a_value_key(callee) {
+        reaching_a_value.start_from(callee)
+    }
+    reaching_a_value.note_a_call(caller, callee)
+    reaching_a_wait.note_a_call(caller, callee)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -126,8 +118,7 @@ func calls_the_system(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    settle_what_is_reached()
-    return reaching_the_system.contains(key)
+    return reaching_the_system.found.contains(key)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -430,36 +421,35 @@ func add_the_callees(waiting: List<String>, called: List<String>?) {
     called.each(waiting.append)
 }
 
+# ../../../documentation/proofs.md#whether-a-function-waits
 func study(asked: List<String>) {
-    var bodies_read = 0
+    var newly_read = List<String>()
     asked.each(add_pending)
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
-        if not known_studied.contains(key) {
-            studied.append(key)
-            known_studied[key] = true
+        if not studied.contains(key) {
+            studied[key] = true
             read_function(key)
             if bodies[key] and not excluded.contains(key) {
-                bodies_read = bodies_read + 1
+                newly_read.append(key)
             }
         }
     }
-    fallback bodies_read > 0
-    reaches_are_known = false
-    settle_from_what_changed()
+    fallback not newly_read.is_empty
+    settle_from_what_changed(newly_read)
     changed = true
     while changed {
         changed = false
-        studied.each(read_function)
+        newly_read.each(read_function)
     }
     attribute_reaches = Dictionary<String, List<String>>()
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
-func settle_from_what_changed() {
-    var called = Reaching(studied_callees)
-    var round = studied.copy()
+func settle_from_what_changed(newly_read: List<String>) {
+    var callers = callers_among(newly_read)
+    var round = newly_read
     while not round.is_empty {
         var next = List<String>()
         var known_next = Dictionary<String, Boolean>()
@@ -469,12 +459,42 @@ func settle_from_what_changed() {
             changed = false
             read_function(key)
             if changed {
-                var reaching = called.callers_of(key)
-                add_each_once(next, known_next, reaching)
+                var reaching = callers[key]
+                if reaching.class == List<String> {
+                    add_each_once(next, known_next, reaching)
+                }
             }
             index = index + 1
         }
         round = next
+    }
+}
+
+func callers_among(newly_read: List<String>): Dictionary<String, List<String>> {
+    var callers = Dictionary<String, List<String>>()
+    var index = 0
+    while index < newly_read.count {
+        var caller = newly_read[index]
+        var called = studied_callees[caller]
+        if called.class == List<String> {
+            note_the_caller(callers, caller, called)
+        }
+        index = index + 1
+    }
+    return callers
+}
+
+func note_the_caller(callers: Dictionary<String, List<String>>, caller: String, called: List<String>) {
+    var index = 0
+    while index < called.count {
+        var callee = called[index]
+        var known = callers[callee]
+        if known.class == List<String> {
+            known.append(caller)
+        } else {
+            callers[callee] = [caller]
+        }
+        index = index + 1
     }
 }
 
@@ -499,7 +519,7 @@ func study_everything() {
     var index = 0
     while index < known.count {
         var key = known[index]
-        if not known_studied.contains(key) and not excluded.contains(key) {
+        if not studied.contains(key) and not excluded.contains(key) {
             unread.append(key)
         }
         index = index + 1
@@ -698,7 +718,7 @@ func callee_stores(function: Model.FunctionModel, key: String): List<String> {
 }
 
 func study_later(key: String) {
-    if not known_studied.contains(key) and bodies[key] and not excluded.contains(key) {
+    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
         pending.append(key)
     }
 }
@@ -708,6 +728,7 @@ func add_callee(key: String) {
     crash called.class == List<String>
     if not called.contains(key) {
         called.append(key)
+        note_a_system_call(key)
     }
     study_later(key)
     fallback not starting
@@ -715,7 +736,14 @@ func add_callee(key: String) {
     crash waited.class == List<String>
     if not waited.contains(key) {
         waited.append(key)
+        note_a_waited_call(current_key, key)
     }
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func note_a_system_call(key: String) {
+    fallback not is_the_compilers_report(current_key)
+    reaching_the_system.note_a_call(current_key, key)
 }
 
 func add_a_called_key(key: String, owner: String) {
@@ -732,7 +760,7 @@ func add_a_called_key(key: String, owner: String) {
 
 func note_waiting() {
     fallback not starting
-    waiting_keys[current_key] = true
+    reaching_a_wait.start_from(current_key)
 }
 
 func mark(slots: List<String>) {
@@ -1068,6 +1096,7 @@ func add_a_reached_key(key: String) {
     crash called.class == List<String>
     if not called.contains(key) {
         called.append(key)
+        note_a_system_call(key)
     }
     study_later(key)
 }
@@ -1106,7 +1135,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func look_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
-    system_keys[current_key] = true
+    reaching_the_system.start_from(current_key)
     call.arguments.each(look_a_foreign_argument)
 }
 
@@ -1359,6 +1388,7 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
     }
     if not listed.contains(key) {
         listed.append(key)
+        note_a_waited_call(through, key)
     }
     study_later(key)
 }

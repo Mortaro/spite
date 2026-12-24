@@ -327,6 +327,7 @@ func write_the_add() {
     var no_arguments = machine.none_listed()
     machine.called_for_nothing("_cycle_rebuild", no_arguments)
     machine.closed(roomy)
+    compact_a_full_order(base)
     var position = machine.loaded(base, _order + 8)
     pushed(_order, 0)
     var slots = machine.loaded(base, _set_slots)
@@ -439,6 +440,20 @@ func move_into(slots: Integer, room: Integer, held: Integer, order: Integer) {
     var empty = pair_at(slots, index)
     machine.stored(empty, 0, held)
     machine.stored(empty, _word, order)
+}
+
+# ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
+func compact_a_full_order(base: Integer) {
+    var listed = machine.loaded(base, _order + 8)
+    var room = machine.loaded(base, _order + 16)
+    var full = machine.compared('equal', listed, room)
+    var living = machine.loaded(base, _set_used)
+    var twice = machine.sum_of(living, living)
+    var half_gone = machine.compared('less_or_equal', twice, listed)
+    var worth_it = machine.both(full, half_gone)
+    var compacting = machine.opened_when(worth_it)
+    compact_the_order(base)
+    machine.closed(compacting)
 }
 
 func compact_the_order(base: Integer) {

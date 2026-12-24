@@ -6,6 +6,7 @@ var member_count = 0
 var live_in = List<Boolean>()
 var live_out = List<Boolean>()
 var live_now = List<Boolean>()
+var waits = List<Boolean>()
 var counts_references = true
 
 func find_the_edges(function: LowIntermediaryRepresentation.LowFunction) {
@@ -229,12 +230,15 @@ func dense_of(register: Integer): Integer {
     return dense[register]
 }
 
+# ../../documentation/optimizations.md#a-block-is-asked-again-only-when-one-before-it-changed
 func find_the_lives(function: LowIntermediaryRepresentation.LowFunction, members: List<Boolean>, counting: Boolean) {
     counts_references = counting
     number_the_members(members)
     var total = function.blocks.count * member_count
     live_in = List<Boolean>()
     live_out = List<Boolean>()
+    waits = List<Boolean>()
+    function.blocks.each(ask_first)
     var index = 0
     while index < total {
         live_in.append(false)
@@ -246,7 +250,9 @@ func find_the_lives(function: LowIntermediaryRepresentation.LowFunction, members
         changed = false
         var block_index = function.blocks.count - 1
         while block_index >= 0 {
-            if update_the_block(function, block_index) {
+            if waits[block_index] == true and update_the_block(function, block_index) {
+                var coming = predecessors_of(block_index)
+                coming.each(ask_again)
                 changed = true
             }
             block_index = block_index - 1
@@ -254,7 +260,16 @@ func find_the_lives(function: LowIntermediaryRepresentation.LowFunction, members
     }
 }
 
+func ask_first(_block: LowIntermediaryRepresentation.LowBlock) {
+    waits.append(true)
+}
+
+func ask_again(block_index: Integer) {
+    waits[block_index] = true
+}
+
 func update_the_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer): Boolean {
+    waits[block_index] = false
     var leaving = successors[block_index]
     crash leaving.class == List<Integer>
     live_now = List<Boolean>()
@@ -355,16 +370,23 @@ func holds_one_at_a_time(function: LowIntermediaryRepresentation.LowFunction, me
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
-        start_from_the_end(block_index)
-        var index = block.instructions.count - 1
-        while index >= 0 {
-            var instruction = block.instructions[index]
-            crash instruction
-            step_back(instruction)
-            fallback not makes_a_member(instruction) or not any_member_live
-            index = index - 1
+        if allocates_a_member(block, members) {
+            fallback makes_one_at_a_time(block, block_index)
         }
         block_index = block_index + 1
+    }
+    return true
+}
+
+func makes_one_at_a_time(block: LowIntermediaryRepresentation.LowBlock, block_index: Integer): Boolean {
+    start_from_the_end(block_index)
+    var index = block.instructions.count - 1
+    while index >= 0 {
+        var instruction = block.instructions[index]
+        crash instruction
+        step_back(instruction)
+        fallback not makes_a_member(instruction) or not any_member_live
+        index = index - 1
     }
     return true
 }

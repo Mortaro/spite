@@ -1,0 +1,27 @@
+# ../../documentation/optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches
+
+var positions = List<Integer>()
+var regions = List<String>()
+var values = List<Long>()
+
+func note(position: Integer, region: String, value: Long) {
+    positions.append(position)
+    regions.append(region)
+    values.append(value)
+}
+
+func without(position: Integer): KnownArguments {
+    var kept = KnownArguments()
+    var index = 0
+    while index < positions.count {
+        var noted = positions[index]
+        var region = regions[index]
+        var value = values[index]
+        crash noted.class == Integer and region.class == String and value.class == Long
+        if noted != position {
+            kept.note(noted, region, value)
+        }
+        index = index + 1
+    }
+    return kept
+}

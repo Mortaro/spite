@@ -18,10 +18,11 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     checked.counts_every_class_atomically = true
     fallback not swaps
     crash waits.reach
-    var reach = ThreadReach(checked, taken, waits.reach)
+    var bodies = ReadBodies(checked, taken, waits.reach)
+    var reach = ThreadReach(bodies)
     if waits.has_callbacks {
         fallback not waits.has_unknown_callbacks
-        var beside = beside_the_program(waits, waits.reach)
+        var beside = beside_the_program(waits, bodies)
         fallback not beside.reaches_every_class
         waits.classes_callbacks_count = beside.every_counted_class()
         waits.callbacks_are_followed = true
@@ -39,11 +40,8 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
 }
 
 # ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
-func beside_the_program(
-    waits: HighIntermediaryRepresentation.Waits,
-    values: HighIntermediaryRepresentation.FunctionValueReach,
-): ThreadReach {
-    var beside = ThreadReach(high, taken, values)
+func beside_the_program(waits: HighIntermediaryRepresentation.Waits, bodies: ReadBodies): ThreadReach {
+    var beside = ThreadReach(bodies)
     beside.runs_beside_the_program = true
     waits.callback_roots.each(beside.add_a_root)
     beside.add_the_fault_report()
@@ -66,7 +64,7 @@ func add_the_roots(reach: ThreadReach, keys: List<String>) {
 # ../../../documentation/proofs.md#a-helper-thread-counts-beside-started-work-only
 func add_what_started_work_runs(reach: ThreadReach, waits: HighIntermediaryRepresentation.Waits) {
     fallback not waits.started.is_empty
-    var beside = ThreadReach(high, taken, reach.reach)
+    var beside = ThreadReach(reach.bodies)
     beside.runs_beside_the_program = true
     add_the_roots(beside, waits.started)
     beside.add_the_fault_report()
@@ -91,9 +89,9 @@ func add_a_band(reach: ThreadReach, key: String) {
     var held_types = high.band_held_types[key]
     crash fresh.class == List<String>
     crash held_types.class == List<Compiler.Model.Type>
-    var held = ThreadReach(high, taken, reach.reach)
+    var held = ThreadReach(reach.bodies)
     held.count_the_held(held_types)
-    var band = ThreadReach(high, taken, reach.reach)
+    var band = ThreadReach(reach.bodies)
     if not held.reaches_every_class {
         band.plain_classes = plain_of(fresh, held)
     }
@@ -102,13 +100,13 @@ func add_a_band(reach: ThreadReach, key: String) {
     reach.add_the_counted(band)
 }
 
-func plain_of(fresh: List<String>, held: ThreadReach): List<String> {
-    var plain = List<String>()
+func plain_of(fresh: List<String>, held: ThreadReach): Dictionary<String, Boolean> {
+    var plain = Dictionary<String, Boolean>()
     var index = 0
     while index < fresh.count {
         var class_key = fresh[index]
-        if not held.counted_classes.contains(class_key) {
-            plain.append(class_key)
+        if not held.is_counted.contains(class_key) {
+            plain[class_key] = true
         }
         index = index + 1
     }

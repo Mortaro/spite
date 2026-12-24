@@ -88,7 +88,6 @@ func open_the_statements(written: List<Compiler.WrittenStatement>): OpenedStatem
         state.enclosing_blocks.append(enclosing)
     }
     state.context.block_statements = written
-    note_a_block("enter", written)
     return opened
 }
 
@@ -99,7 +98,6 @@ func is_the_programs_code(): Boolean {
 }
 
 func close_the_statements(opened: OpenedStatements) {
-    note_a_block("leave", opened.written)
     if opened.pushed {
         crash state.enclosing_blocks.remove_last()
     }
@@ -109,18 +107,11 @@ func close_the_statements(opened: OpenedStatements) {
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
-func note_a_block(kind: String, written: List<Compiler.WrittenStatement>) {
-    var site = StatementSite(kind, written, 0)
-    state.context.note_a_statement_site(site)
-}
-
 func note_a_statement(written: List<Compiler.WrittenStatement>, index: Integer) {
-    var site = StatementSite("statement", written, index)
-    site.owner = state.context.current_class
-    site.function = state.context.current_function
-    site.line = state.context.line
-    site.enclosing = state.enclosing_blocks.copy()
-    site.view = state.context.scope.view()
+    var statement = written[index]
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var enclosing = state.enclosing_blocks.copy()
+    var site = StatementSite(state.context, written, index, enclosing)
     state.context.note_a_statement_site(site)
 }
 

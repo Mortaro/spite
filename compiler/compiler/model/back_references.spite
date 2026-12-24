@@ -135,23 +135,25 @@ func learn(program: ProgramModel) {
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func callers_of_the_changed(): List<String> {
     var waiting = List<String>()
+    var waits = Dictionary<String, Boolean>()
     var index = 0
     while index < changed_names.count {
         var changed = changed_names[index]
         var calling = callers[changed]
         if calling.class == List<String> {
-            add_the_new(waiting, calling)
+            add_the_new(waiting, waits, calling)
         }
         index = index + 1
     }
     return waiting
 }
 
-func add_the_new(waiting: List<String>, calling: List<String>) {
+func add_the_new(waiting: List<String>, waits: Dictionary<String, Boolean>, calling: List<String>) {
     var index = 0
     while index < calling.count {
         var name = calling[index]
-        if not waiting.contains(name) {
+        if not waits.contains(name) {
+            waits[name] = true
             waiting.append(name)
         }
         index = index + 1
@@ -422,11 +424,12 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
     var store_index = 0
     while store_index < summary.count {
         var store = summary[store_index]
-        var holder = placed_key(store.holder, receiver_key, argument_keys)
-        var value = placed_key(store.value, receiver_key, argument_keys)
-        var is_another_reading = is_made_by_this_reading(store.holder) or is_made_by_this_reading(store.value)
-        if holder.class == String and value.class == String and not is_another_reading {
-            follow_a_store(store, holder, value, summary_key)
+        if not is_made_by_this_reading(store.holder) and not is_made_by_this_reading(store.value) {
+            var holder = placed_key(store.holder, receiver_key, argument_keys)
+            var value = placed_key(store.value, receiver_key, argument_keys)
+            if holder.class == String and value.class == String {
+                follow_a_store(store, holder, value, summary_key)
+            }
         }
         store_index = store_index + 1
     }

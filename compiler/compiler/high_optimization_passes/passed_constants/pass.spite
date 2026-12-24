@@ -153,7 +153,7 @@ func reach(key: String) {
 }
 
 func wait_for(key: String) {
-    fallback reached.contains(key) and not queued.contains(key)
+    fallback reached.contains(key) and queued[key] != true
     queued[key] = true
     waiting.append(key)
 }
@@ -167,7 +167,7 @@ func settle() {
     while not waiting.is_empty {
         var key = waiting.remove_first()
         crash key.class == String
-        queued.remove_at(key)
+        queued[key] = false
         walk(key)
     }
 }

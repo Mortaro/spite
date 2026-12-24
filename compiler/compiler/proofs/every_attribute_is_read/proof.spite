@@ -20,6 +20,8 @@ var reading_a_template = false
 var reached_namespaces = List<String>()
 var reading_function = ""
 var receiver_classes = Dictionary<String, String>()
+var namespace_by_name = Dictionary<String, String>()
+var names_in_several = Dictionary<String, Boolean>()
 var folders = Mapping.FolderMap()
 var program = Model.ProgramModel()
 var table = Symbols.SymbolTable(folders)
@@ -57,6 +59,19 @@ func take_the_program(high: HighIntermediaryRepresentation.HighProgram) {
     folders = context.resolver.state.symbols.map
     table = context.resolver.state.symbols
     folded_functions = context.folded_functions
+    namespace_by_name = Dictionary<String, String>()
+    names_in_several = Dictionary<String, Boolean>()
+    program.order.each(note_a_class_name)
+}
+
+func note_a_class_name(model: Model.ClassModel) {
+    var name = class_part_of(model.shown)
+    var known = namespace_by_name[name]
+    if known.class != String {
+        namespace_by_name[name] = model.file.namespace
+    } else if known != model.file.namespace {
+        names_in_several[name] = true
+    }
 }
 
 # ../../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
@@ -759,17 +774,8 @@ func namespace_of_the_receiver(member: AbstractSyntaxTree.Shapes.Expressions.Mem
         named = receiver_classes["|{target.name}"]
     }
     fallback named.class == String and not named.is_empty
-    var found: String? = null
-    var index = 0
-    while index < program.order.count {
-        var model = program.order[index]
-        if class_part_of(model.shown) == named {
-            fallback found.class != String or found == model.file.namespace
-            found = model.file.namespace
-        }
-        index = index + 1
-    }
-    return found
+    fallback not names_in_several.contains(named)
+    return namespace_by_name[named]
 }
 
 func class_part_of(shown: String): String {

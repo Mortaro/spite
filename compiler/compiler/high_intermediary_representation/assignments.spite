@@ -7,7 +7,7 @@ var called = List<List<String>>()
 var resolved = List<List<Integer>>()
 var is_resolved = List<Boolean>()
 var writers = Dictionary<String, List<Integer>>()
-var reaches = Dictionary<String, List<Boolean>>()
+var reaches = Dictionary<Integer, List<Boolean>>()
 var taken_as_values = List<String>()
 var drops = List<String>()
 var callbacks = List<String>()
@@ -58,6 +58,7 @@ var held_drops = HeldDrops(no_program_model)
 var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
+var shared_reaches = SharedReaches()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -75,7 +76,7 @@ func read_the_program(high: HighProgram) {
     resolved = List<List<Integer>>()
     is_resolved = List<Boolean>()
     writers = Dictionary<String, List<Integer>>()
-    reaches = Dictionary<String, List<Boolean>>()
+    reaches = Dictionary<Integer, List<Boolean>>()
     taken_as_values = List<String>()
     drops = List<String>()
     callbacks = List<String>()
@@ -181,7 +182,7 @@ func forget_the_reaches() {
         is_resolved[index] = false
         index = index + 1
     }
-    reaches = Dictionary<String, List<Boolean>>()
+    reaches = Dictionary<Integer, List<Boolean>>()
     held_drops.forget_what_drops_run()
 }
 
@@ -232,35 +233,31 @@ func drops_reached_by(key: String): List<String> {
         return known
     }
     var found = List<String>()
-    var looked = List<String>()
-    var waiting = [key]
+    add_the_drops_run_from(key, found)
     var index = 0
-    while index < waiting.count {
-        var next = waiting[index]
-        if indices.contains(next) and not looked.contains(next) {
-            looked.append(next)
-            add_the_drops_run_in_the_reach(next, found, waiting)
-        }
+    while index < found.count {
+        var next = found[index]
+        add_the_drops_run_from(next, found)
         index = index + 1
     }
     held_drops.drops_reached_from[key] = found
     return found
 }
 
-func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: List<String>) {
-    var reached = reach_of(key)
-    var runners = held_drops.functions_that_run_drops(keys, drops)
-    var index = 0
-    while index < runners.count {
-        var runner = runners[index]
-        if reached[runner] == true {
-            var reached_key = keys[runner]
-            crash reached_key.class == String
-            var run = held_drops.drops_run_in(reached_key, drops)
-            held_drops.add_the_new_drops(run, found, waiting)
-        }
-        index = index + 1
+func add_the_drops_run_from(key: String, found: List<String>) {
+    fallback indices.contains(key)
+    var run = drops_run_from(key)
+    held_drops.add_the_new_drops(run, found)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_from(key: String): List<String> {
+    var known = held_drops.drops_run_from[key]
+    if known.class == List<String> {
+        return known
     }
+    var reached = reach_of(key)
+    return held_drops.drops_run_in_the_reach(key, reached, keys, drops)
 }
 
 func add_a_node(key: String, calls: List<String>) {
@@ -527,10 +524,12 @@ func attributes_read_by(key: String): List<Model.AttributeModel> {
     var reached = reach_of(key)
     var index = 0
     while index < keys.count {
-        var reached_key = keys[index]
-        var read = reads_of[reached_key]
-        if reached[index] == true and read.class == List<Compiler.Model.AttributeModel> {
-            add_the_new_attributes(read, found, found_keys)
+        if reached[index] == true {
+            var reached_key = keys[index]
+            var read = reads_of[reached_key]
+            if read.class == List<Compiler.Model.AttributeModel> {
+                add_the_new_attributes(read, found, found_keys)
+            }
         }
         index = index + 1
     }
@@ -790,37 +789,39 @@ func any_written(reached: List<Boolean>, attribute_key: String): Boolean {
 }
 
 func reach_of(key: String): List<Boolean> {
-    if not reaches.contains(key) {
-        record_the_reach(key)
-    }
-    var known = reaches[key]
-    crash known.class == List<Boolean>
-    return known
-}
-
-func record_the_reach(key: String) {
-    var reached = List<Boolean>()
-    var filling = 0
-    while filling < keys.count {
-        reached.append(false)
-        filling = filling + 1
-    }
     var start = indices[key]
     crash start.class == Integer
-    var pending = List<Integer>()
-    pending.append(start)
+    var known = reaches[start]
+    if known.class == List<Boolean> {
+        return known
+    }
+    var reached = reach_from(start)
+    reaches[start] = reached
+    return reached
+}
+
+# ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
+func reach_from(start: Integer): List<Boolean> {
+    var reached = shared_reaches.nothing_reached(keys.count)
+    var pending = [start]
     while not pending.is_empty {
-        var last = pending.count - 1
-        var node = pending[last]
+        var node = pending.remove_last()
         crash node.class == Integer
-        pending.remove_at(last)
         if reached[node] != true {
-            reached[node] = true
-            var targets = targets_of(node)
-            targets.each(pending.append)
+            var known = reaches[node]
+            if known.class == List<Boolean> and known.count == keys.count {
+                if known[start] == true {
+                    return known
+                }
+                shared_reaches.add(known, reached)
+            } else {
+                reached[node] = true
+                var targets = targets_of(node)
+                targets.each(pending.append)
+            }
         }
     }
-    reaches[key] = reached
+    return reached
 }
 
 func targets_of(node: Integer): List<Integer> {

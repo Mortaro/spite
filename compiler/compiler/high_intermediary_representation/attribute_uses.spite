@@ -12,15 +12,15 @@ var no_functions = List<HighFunction>()
 var no_exclusions = List<String>()
 var facts = Building.Facts(no_program, no_functions, no_exclusions)
 var built = List<HighFunction>()
-var written = List<String>()
+var written = Dictionary<String, Boolean>()
 var own_copies = List<Statements.Assign.Attribute>()
-var copied_keys = List<String>()
-var read_keys = List<String>()
-var spoiled = List<String>()
-var looped = List<String>()
-var unplain = List<String>()
-var through_shapes = List<String>()
-var shared = List<String>()
+var copied_keys = Dictionary<String, Boolean>()
+var read_keys = Dictionary<String, Boolean>()
+var spoiled = Dictionary<String, Boolean>()
+var looped = Dictionary<String, Boolean>()
+var unplain = Dictionary<String, Boolean>()
+var through_shapes = Dictionary<String, Boolean>()
+var shared = Dictionary<String, Boolean>()
 var receiving_calls = List<Values.Call>()
 var receiving_keys = List<String>()
 var held_locals = Dictionary<String, String>()
@@ -634,19 +634,20 @@ func look_an_attribute(read: Values.AttributeRead) {
 
 func judge_the_receivers() {
     facts = Building.Facts(context.program, built, no_exclusions)
-    var asked = List<String>()
+    var asked = Dictionary<String, Boolean>()
     var index = 0
     while index < receiving_calls.count {
         var call = receiving_calls[index]
         var key = call.function.key()
         var is_built = facts.bodies.contains(key)
-        if is_built and not asked.contains(key) {
-            asked.append(key)
+        if is_built {
+            asked[key] = true
         }
         index = index + 1
     }
     if not asked.is_empty {
-        facts.study(asked)
+        var asked_keys = asked.keys()
+        facts.study(asked_keys)
     }
     var judged = 0
     while judged < receiving_calls.count {
@@ -678,8 +679,6 @@ func key_of(attribute: Model.AttributeModel): String {
     return "{attribute.owner}.{attribute.name}"
 }
 
-func add(listed: List<String>, key: String) {
-    if not listed.contains(key) {
-        listed.append(key)
-    }
+func add(noted: Dictionary<String, Boolean>, key: String) {
+    noted[key] = true
 }

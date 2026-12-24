@@ -67,6 +67,7 @@ var deferred_scalars = [
     "UnsignedLong"
     "Boolean"
 ]
+var program_mentions = Dictionary<String, Mentions>()
 var answer_slot: Compiler.Value? = null
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 
@@ -221,7 +222,8 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     var sometimes = own_written.filter(order.is_sometimes_written)
     if not sometimes.is_empty {
         crash holder
-        var readers = LateReaders(high, model, body, holder)
+        var mentions = mentions_of(model)
+        var readers = LateReaders(high, model, body, holder, mentions)
         var kept = sometimes.filter(readers.may_read)
         if kept.first.class == String {
             give_up("a pass may leave `{kept.first}` unwritten, and it may be read after the loop")
@@ -229,6 +231,18 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         }
     }
     model.declared_attributes.each(hold_an_attribute)
+}
+
+# ../../../../documentation/proofs.md#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes
+func mentions_of(model: Model.ClassModel): Mentions {
+    var known = program_mentions[model.key]
+    if known {
+        return known
+    }
+    var mentions = Mentions(high, model)
+    mentions.walk_the_program()
+    program_mentions[model.key] = mentions
+    return mentions
 }
 
 func drops_with_work(name: String): Boolean {

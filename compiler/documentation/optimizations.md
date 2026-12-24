@@ -1457,6 +1457,10 @@ be null, a held-back function value) is freed by a count that knows it, written 
   written whenever a class can close a cycle, so a line or a reload that writes the first closing store swaps in
   ordinary functions; its record is named state (`cycles`) and its class table a constant.
 
+- **The list of suspects** is compacted when it is full and at least half of it is suspects already gone, not only
+  after a walk: a program that made 24.5 million suspects between two walks and kept 1.3 million of them held a list of
+  268 MB.
+
 **When it applies:** to every program that writes a closing store: one thread or many, the prompt and a
 hot-reloaded build. A program with no closing store carries none of it.
 
@@ -1689,6 +1693,27 @@ take no lock (`<key>$alone` in the `.functions` map).
 
 **What a program can observe:** the time, and a larger executable. A count is still the read and write of one word,
 so the gain is the lock: about twenty cycles a count on Mortaro's machine.
+
+## Registers are given out ahead of the writing
+
+Which register or frame slot each value of a function lives in depends on that function and on nothing another one left
+behind, and working it out is most of what the generator does. So the generator takes the functions in stretches of 1024,
+gives out the registers of a whole stretch first (`Emitter.emit_a_stretch`, a `map`, so it runs on every thread), and
+then writes the machine code of the stretch one function after another, as before. The executable is the same to the last
+byte on any number of threads.
+
+- **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
+  functions, never for the whole program.
+- **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
+  have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
+  functions, and no register is given out twice.
+
+**When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
+of a function that counts alone, whose registers are given out as it is written.
+
+**What a user can observe:** the time of a build.
+
+**Lives in:** `generators/x64/emitter.spite`.
 
 ## Small blocks come from the compiler's own free lists
 
@@ -4136,7 +4161,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
 1. **Which objects hold which value** (the high pass `split_classes`). A `Meter(true)` holds `is_squared = 1`.
    The pass follows that through locals, parameters, `this` and answers, over every built function until nothing
    changes, and marks each call whose receiver or argument holds one value on every path, with the attribute and
-   the value (`Call.known_regions`). An object read from a list, an attribute or a function value, or made from an
+   the value (`Call.known_arguments`). An object read from a list, an attribute or a function value, or made from an
    argument that is not a literal, holds no known value. A parameter is followed only for a function every caller
    of which the pass sees: not one a function value, a call through a `type` or the compiler's own calls
    (`drop`, a value's text, `deep_copy`) can reach.
@@ -5489,7 +5514,8 @@ it), and not to a decimal or to a value live across a vector loop. A counter of 
 loop full of other values then costs one load at the inner loop's entry instead of one per use in each pass.
 When the deepest loop does not pay or has no register free, each shallower loop that holds a use is tried in turn,
 from the deepest to the outermost, so a value read in an outer loop but not in its inner one still gets a register
-in the outer loop.
+in the outer loop. One walk over the value's blocks and the edges between them finds what it would save at every
+depth, so nested loops cost no walk each (mortaro/spite#1370).
 
 **When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) or holds its
 functions (`--development`), which splits no value: every value lives in its own slot, and neither this nor [a value
@@ -6874,6 +6900,31 @@ halts the program with the same message, but the frames it reports are those of 
 runs), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
 
+## A call through a type weighs what its heaviest class does
+
+A call on a value whose type is a `type` runs the function of whichever class fills it there. The
+[weight](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) of such a call is the heaviest of them
+(`weight_of_a_shape_call` in `proofs/work_weights.spite`), so this walk runs in bands though the loop names no class:
+
+```spite
+type Settling {
+    settled: Function<Integer, Integer>
+}
+
+func settled_by_all(seeds: List<Integer>): List<Integer> {
+    var answers = seeds.map(settled_by_one)
+    return answers
+}
+
+func settled_by_one(seed: Integer): Integer {
+    return settling.settled(seed)
+}
+```
+
+Which class it is stays unknown until the program runs, so the weight counts as a guess and
+[the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item): with a class that does little the
+walk stays on its own thread.
+
 ## A pass whose weight is a guess is measured on its first item
 
 The [weight of a pass](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) is a guess when a loop inside it ends at
@@ -8038,7 +8089,10 @@ type, anywhere in the program, stored (and zero). A list filled from bytes, or w
 cannot follow, proves nothing, and neither does a decimal a call answers.
 
 The facts are found by rounds over the program, each function spread until its own facts stop changing, until a
-round changes nothing (#425). They end: a fact only grows (from nothing, to a range, to
+round changes nothing (#425). A round looks again only at the functions something they read changed for since their
+last look: a parameter a call passed a wider fact, or a region (`fact_readers.spite`). A function whose facts are the
+same as at its last look would join the same facts again, which changes nothing, so the answers are those of a round
+over every function. They end: a fact only grows (from nothing, to a range, to
 unknown), so a register that holds a 32-bit number is narrowed to that range only while its fact is empty or still
 lies within it, never once it is unknown or wider, and a range that grows moves each end it widens out to the ladder `0, ±1, ±3, ±7, ..., ±(2^k - 1)`, or
 lowers its exponent. An end moves out at most 61 times between two lowerings (a known range stays below `2^60`
@@ -8049,8 +8103,13 @@ A round limit stands behind that proof, since a compiler never hangs: past 200 r
 rounds spreading one function until it settles, far beyond what the ladder lets a real program take, every fact
 that still changes is forgotten (unknown proves nothing), and the next rounds end.
 
-The facts are found when a loop first asks for one, or just before the first loop is changed, so a program none of whose
-loops asks never pays for them, and every answer is about the program as it was before the first change.
+The facts are found when a loop first asks for one, so a program none of whose loops asks never pays for them. A loop
+that asks whether a register holds a whole number of 32 bits is answered by the register's own writes when they
+settle it (`own_integers.spite`): a 32-bit sum, a read of 32 bits or fewer, a constant, a comparison, a call that
+answers an `Integer`, an `Integer` parameter, or a copy of such a register. Only when they don't, and for every
+decimal total, are the facts of the whole program found. A loop already running in lanes is passed over by then: the
+loop as written is still there and does the same work, and no fact depends on the order of the blocks, so every answer
+is about the program as it was written.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
 decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
@@ -8153,6 +8212,27 @@ func doubled(number: Integer): Integer {
 `doubled` is written into `Doubling`, and the executable holds no function of its own for it
 (`tests/a_function_inlined_everywhere_is_not_written`).
 
+## A block is asked again only when one before it changed
+
+Two searches of the proof that keeps an object in its function's frame go round over a function's blocks until nothing
+changes: which registers hold the shared room of an empty list (`RoomHolders.find_where_it_is_held`), and which registers of
+one object are still read later (`Flow.find_the_lives`). What a block answers depends only on the blocks it is reached from,
+or for the second search on the blocks it leads to. So each block is asked once, and again only when one of those has a new
+answer (`waits`). The last answer is the same as from asking every block in every round: both searches only ever move one way,
+and end where nothing changes. Whether an object is made while another of the same group is still in use is then only asked of
+the blocks that make one.
+
+## One block above each block answers every question of dominance
+
+A block dominates another when every way to the other one goes through it. The passes ask that of loops: whether a jump back
+goes to a block that dominates it, and whether an instruction runs in every pass of a loop. `Dominance`
+(`low_optimization_passes/dominance.spite`) keeps one number for each block, the nearest block that dominates it, and
+`dominates` walks up from there. Finding them takes a few walks over the edges, however many blocks a function has.
+
+- **Before:** what a loop does not change (`loop_invariants`) kept a yes or no for every pair of blocks and narrowed all of
+  them until none changed. A function of 400 blocks had 160,000 of them, and that was most of the pass's time.
+- **What changes:** nothing in the program made. A block nothing reaches is still dominated only by itself.
+
 ## Identical functions are folded into one
 
 Once every other low pass has run, the compiler compares the functions it is about to write, instruction by
@@ -8164,6 +8244,10 @@ function itself as "itself", so two functions that each call themselves fold tog
 second round. An overflow check inlined from a function compares by the function it names once folded too, so two
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
+
+**What a round costs:** the texts the functions are compared by are written at once, on every thread
+(`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
+other text can have changed.
 
 **When it applies:** to every function of an ordinary build. Where the executable reports places (a native fault's
 report or a crash's call lines), each function's place and each block's place are compared too, so only functions of

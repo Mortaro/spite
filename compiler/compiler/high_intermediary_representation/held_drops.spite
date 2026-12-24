@@ -8,6 +8,7 @@ var held_by = Dictionary<String, List<Model.Type>>()
 var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
+var drops_run_from = Dictionary<String, List<String>>()
 var drop_runners = List<Integer>()
 var drop_runners_are_known = false
 
@@ -48,6 +49,7 @@ func keep_what_is_held(key: String) {
 func forget_what_drops_run() {
     drops_run_by = Dictionary<String, List<String>>()
     drops_reached_from = Dictionary<String, List<String>>()
+    drops_run_from = Dictionary<String, List<String>>()
     drop_runners_are_known = false
 }
 
@@ -218,13 +220,36 @@ func functions_that_run_drops(keys: List<String>, drops: List<String>): List<Int
     return drop_runners
 }
 
-func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<String>) {
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_in_the_reach(
+    key: String,
+    reached: List<Boolean>,
+    keys: List<String>,
+    drops: List<String>,
+): List<String> {
+    var found = List<String>()
+    var runners = functions_that_run_drops(keys, drops)
+    var index = 0
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            var reached_key = keys[runner]
+            crash reached_key.class == String
+            var run = drops_run_in(reached_key, drops)
+            add_the_new_drops(run, found)
+        }
+        index = index + 1
+    }
+    drops_run_from[key] = found
+    return found
+}
+
+func add_the_new_drops(run: List<String>, found: List<String>) {
     var index = 0
     while index < run.count {
         var drop_key = run[index]
         if not found.contains(drop_key) {
             found.append(drop_key)
-            waiting.append(drop_key)
         }
         index = index + 1
     }

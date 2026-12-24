@@ -7,6 +7,7 @@ var mapped = List<Integer>()
 var appended = List<Boolean>()
 var wanted_makers = List<LowIntermediaryRepresentation.WantedMaker>()
 var wanted_keys = Dictionary<String, Boolean>()
+var shared_texts = LowIntermediaryRepresentation.SharedTexts()
 var singleton_slots: Dictionary<String, Integer>
 var layout: HighIntermediaryRepresentation.Layout
 
@@ -259,12 +260,14 @@ func relabel(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
+        block.place = shared_texts.shared(block.place)
         block.instructions.each(relabel_an_instruction)
         block_index = block_index + 1
     }
 }
 
 func relabel_an_instruction(instruction: Compiler.Instruction) {
+    share_the_texts(instruction)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and not instruction.class_key.is_empty {
         var number = layout.class_id_of(instruction.class_key)
         instruction.number = number
@@ -279,6 +282,25 @@ func relabel_an_instruction(instruction: Compiler.Instruction) {
     instruction.label = global_label(instruction.label)
     var labels = instruction.labels.map(global_label)
     instruction.labels = labels
+}
+
+# ../../../documentation/low_representation.md#equal-texts-are-one-text
+func share_the_texts(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        instruction.region = shared_texts.shared(instruction.region)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        instruction.region = shared_texts.shared(instruction.region)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        instruction.function = shared_texts.shared(instruction.function)
+        instruction.place = shared_texts.shared(instruction.place)
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Check
+    instruction.shown = shared_texts.shared(instruction.shown)
+    instruction.type_name = shared_texts.shared(instruction.type_name)
+    instruction.path = shared_texts.shared(instruction.path)
+    instruction.owner = shared_texts.shared(instruction.owner)
 }
 
 func join_the_notes() {

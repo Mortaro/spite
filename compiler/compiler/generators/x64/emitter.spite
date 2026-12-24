@@ -44,6 +44,8 @@ var stop_instruction = Instructions.Stop(state)
 var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
+var _functions_ahead = 1024
+
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Emitter(
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
@@ -101,8 +103,12 @@ func emitted(): Buffer {
     var copies = LowIntermediaryRepresentation.AloneCopies(state.program)
     copies.find()
     state.alone_copies = copies.copied
-    state.program.lowered_functions.each(emit_function)
-    copies.copies.each(emit_a_copy)
+    if first_calls.waits_for_first_calls {
+        state.program.lowered_functions.each(emit_function)
+        copies.copies.each(emit_a_copy)
+    } else {
+        emit_in_stretches(state.program.lowered_functions)
+    }
     state.functions_end = encoder.position()
     system.emit_the_system_routines(state)
     state.code_end = encoder.position()
@@ -117,16 +123,66 @@ func emitted(): Buffer {
     return encoder.code
 }
 
+# ../../../documentation/optimizations.md#registers-are-given-out-ahead-of-the-writing
+func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction>) {
+    var start = 0
+    while start < functions.count {
+        var stretch = List<LowIntermediaryRepresentation.LowFunction>()
+        var index = start
+        while index < functions.count and index < start + _functions_ahead {
+            var function = functions[index]
+            stretch.append(function)
+            index = index + 1
+        }
+        emit_a_stretch(stretch)
+        start = start + _functions_ahead
+    }
+}
+
+func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
+    var allocations = stretch.map(with_its_registers)
+    var index = 0
+    while index < stretch.count {
+        var function = stretch[index]
+        var allocation = allocations[index]
+        emit_as(function, function.key, function.counts_alone, allocation)
+        index = index + 1
+    }
+    emit_the_copies_of(stretch, allocations)
+}
+
+# ../../../documentation/optimizations.md#registers-are-given-out-ahead-of-the-writing
+func emit_the_copies_of(stretch: List<LowIntermediaryRepresentation.LowFunction>, allocations: List<Allocation>) {
+    var index = 0
+    while index < stretch.count {
+        var function = stretch[index]
+        var allocation = allocations[index]
+        if state.alone_copies.contains(function.key) {
+            emit_as(function, "{function.key}$alone", true, allocation)
+        }
+        index = index + 1
+    }
+}
+
+func with_its_registers(function: LowIntermediaryRepresentation.LowFunction): Allocation {
+    return state.value_allocation.allocated(function, state.convention)
+}
+
 func emit_function(function: LowIntermediaryRepresentation.LowFunction) {
-    emit_as(function, function.key, function.counts_alone)
+    emit_as(function, function.key, function.counts_alone, null)
 }
 
 # ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
 func emit_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
-    emit_as(function, "{function.key}$alone", true)
+    emit_as(function, "{function.key}$alone", true, null)
 }
 
-func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, counts_alone: Boolean) {
+func emit_as(
+    function: LowIntermediaryRepresentation.LowFunction,
+    key: String,
+    counts_alone: Boolean,
+    allocated_ahead: Allocation?,
+) {
     state.current_key = function.key
     state.counts_alone_here = counts_alone
     encoder.align_to(state.call_shape.function_alignment)
@@ -152,7 +208,11 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     var prologue_start = encoder.position() - start
     state.block_fixups = List<Fixup>()
-    state.allocation = state.value_allocation.allocated(function, state.convention)
+    if allocated_ahead {
+        state.allocation = allocated_ahead
+    } else {
+        state.allocation = with_its_registers(function)
+    }
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)

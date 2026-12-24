@@ -64,6 +64,9 @@ outputs let go of the symbols and the model (`Outputs.let_go_of_the_sources`). T
 a reload (`--hot-reload` or a session's reload, which keep the whole program for the next one, D569), and by
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
 `--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
+What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers it
+keeps, which hold it (`Context.let_go_of_its_readers`), and a pass that keeps a walk made with itself (`Rewriting(this)`)
+forgets it when the walk ends. One such pair kept the whole high program until the executable was written.
 
 ## A stage's passes
 
@@ -271,7 +274,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 7. `layouts_by_use`: every class's layout (offsets, sizes, packing, the shared blocks of union members, the room of
    a short text), recorded as `HighProgram.layout`.
    Right after it, `split_classes` marks each call whose receiver or argument holds one known value in an attribute
-   only its constructor sets (`Call.known_regions`), which the specialised calls read to split the class.
+   only its constructor sets (`Call.known_arguments`), which the specialised calls read to split the class.
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
@@ -1372,13 +1375,24 @@ kernel ends the program as it would have.
 `heap_block`, `heap_block_given_back` and `heap_block_grown` (and their zeroed forms) keep a heap of their own (mortaro/spite#845): the small block allocator
 takes its large blocks from them (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
 deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class and the bytes
-asked. A block of at most 256 KiB, header included, is rounded up to a power of two from 32 bytes. It comes from a
-free list of its class (`heap.blocks`, one lock for the lists) or is cut from a 4 MiB chunk mapped at once; a freed
-block goes back on its list and is used again, so a program maps a chunk now and then instead of a page for every
-block (a release build of a small program made 828,000 `mmap` and `munmap` pairs before). A larger block is mapped
-alone and unmapped when freed. Every block is zeroed when it is taken, as mapped pages are, and a block grown in its
-place zeroes what it gains, so a program reads the same bytes it read when every block was mapped. A block resized
-within its class stays where it is.
+asked. A block of at most 256 KiB, header included, comes in one of 48 sizes, four for each doubling from 128 bytes, so a
+quarter of it at most is room nobody asked for. (With one size for each doubling a list of 512 items, 4,096 bytes and
+the header, took 8,192.) It comes from a free list of its class (`heap.blocks`, one lock for the lists) or is cut from
+a 4 MiB chunk, which starts at a multiple of 4 MiB; a freed block goes back on its list and is used again, so a program
+maps a chunk now and then instead of a page for every block (a release build of a small program made 828,000 `mmap` and
+`munmap` pairs before). A larger block is mapped alone and unmapped when freed. Every block is zeroed when it is taken,
+as mapped pages are, and a block grown in its place zeroes what it gains, so a program reads the same bytes it read when
+every block was mapped. A block resized within its class stays where it is.
+
+**What was let go returns to the system** (mortaro/spite#1364), as the pages of
+[the small chunks](optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system) do, and by the same rule:
+the free that brings the bytes let go since the last sweep, less those taken again, to 16 MiB and to an eighth of the
+chunks mapped, sweeps the lists. The first two pages of a chunk count, for each of its pages, the bytes of it that are
+free. A block on a page that is free whole leaves its list for good, that page goes back (`madvise`), its other pages
+follow when their other blocks go, and a chunk with nothing left in it is unmapped. So a sweep costs in proportion to
+what was let go, and a program that keeps taking and letting go of the same sizes never sweeps. Before, nothing of a
+chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes. Checked by:
+tests/lists_let_go_give_their_memory_back_on_linux.
 
 ## What the compiler writes itself
 

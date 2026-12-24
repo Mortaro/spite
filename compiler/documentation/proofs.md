@@ -55,7 +55,7 @@ used.
 
 | Site | Recorded by | What it holds | Judged by |
 |---|---|---|---|
-| `StatementSite` | `statements.spite` (`note_a_block`, `note_a_statement`), every block entered and left and every statement of the program's own code, before it is built | the statement list and index, the blocks around it, the line, and a `ScopeView`: every name in scope with its internal name, its narrowed type and its declared type | `proofs/lost_writes` |
+| `StatementSite` | `statements.spite` (`note_a_statement`), every assignment in the program's own code, before it is built, since no proof asks about any other statement (a site is kept until the end, and its view holds every name in scope) | the statement list and index, the blocks around it, the line, and a `ScopeView`: every name in scope with its internal name, its narrowed type and its declared type | `proofs/lost_writes` |
 | `PresenceSite` | `values.spite` (`note_a_maybe_null`, `note_a_maybe_null_type`), `statements.spite` (`note_a_maybe_boolean`) | a value that may be null where a value is needed: its type, the value (for the list read it came from), what was wanted, the member or operator | `proofs/present_values` |
 | `CheckSite` | `statements.spite` (`note_a_proven_check`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`, `note_a_narrowed_copy`) | the check written and what the scope says already proved it, the checked type, the copy and its source | `proofs/proven_checks` |
 | `CheckSite` | `assignments.spite` (`note_an_undone_loop_check`, `note_an_undone_path`) | a path assigned a value that may be null inside a loop: whether it was narrowed before the loop and read in it, or whether the end of the body left it narrowed | `proofs/loop_narrowings` |
@@ -301,6 +301,16 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: `this` handed to a call, and a holder that reaches the call without being handed (through `this`, a singleton, an alias such as `var other = crate`, or an object it is stored in) is left to the program's own reach. That is never unsafe: the rule only ever keeps a copy or a check the program's reach would drop, and a fix it still makes is re-checked by every program that loads the file.
 - **Lives in**: `proofs/proven_checks/kept_copies.spite`, shared by the copy fixer (`keeps_a_value`) and the repeated-check refusal (`is_a_new_proof`).
 - **Checked by**: tests/copy_kept_across_a_call_handed_its_holder, conformance/copy_to_narrow_across_a_call_handed_only_the_copy, conformance/copy_to_narrow_across_an_own_call, tests/copy_kept_across_a_call_that_may_assign_it.
+
+### Functions that reach each other share one reach
+
+- **Status**: built.
+- **Rule**: what a call may write is read from every function it reaches. When the walk from one function meets another
+  whose reach is known, that reach is added as it stands. If it holds the function the walk started at, both reach
+  each other and therefore the same functions, so the known list is the answer for both (`Assignments.reach_from`).
+- **Buys**: most of the compiler's own functions reach each other. One walk and one list serve them all, instead of a
+  walk and a list as long as the program for each function asked about.
+- **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
 
 ### A call keeps a proof it cannot change
 
@@ -1632,20 +1642,21 @@ long chain still reads each left side once, as below. The building itself reads 
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
   The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
   (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
-  is read again only when the facts of a function it calls grew, and one last pass over every studied body confirms
-  nothing grows (the old pass-until-nothing-changes loop stays as that check). Frame starts gather each body's writes
+  is read again only when the facts of a function it calls grew, and one last pass over the newly asked bodies confirms
+  nothing grows (the old pass-until-nothing-changes loop stays as that check). A body studied for an earlier question
+  is not read again: every function it calls was studied with it, so nothing it reads can have grown since
+  (mortaro/spite#421). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
-  Whether a function waits, and whether it calls the system, is worked out once for the whole study: from the
-  functions that wait themselves back through who calls whom (`building/reaching.spite`), and again only after new bodies
-  were read. A question is then one lookup. Walking down from each function asked about made the getters' proof, which
-  asks about every function, walk the same calls again for each of them.
+  Whether a function waits, and whether it calls the system, is known for every function read so far: a function that waits
+  marks everyone who calls it, and a call noted later marks its caller when the callee is marked (`building/reaching.spite`).
+  A question is one lookup.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
 - **Lives in**: the proof `proofs/compile_time_facts`, which answers every question asked while building and
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
-  (`waits`, `settle_what_is_reached`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
+  (`waits`, `note_a_waited_call`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
 - **Checked by**: tests/entry_function_waits, tests/the_first_class_lists_its_functions,
   tests/function_waits_asked_again, tests/reflection_objects; conformance/function_waits_paradox,
@@ -2178,6 +2189,9 @@ every build.
   that loads it (or reads through an address made from it, or copies its bytes). It runs once more right after the
   first cleaning, for an object stored only into one placed then. The pass `low_optimization_passes/object_placement`
   right after it only writes what was recorded, and an object in the frame whose count nothing reads gets no count.
+  Fields are noted only for objects the function itself makes, each object's in a list of its own, and the shared
+  empty `Buffer` is followed only through the instructions that write a register that may hold it (`room_holders.spite`),
+  so an object in a long function costs no walk over the fields and registers of all the others.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
@@ -3728,6 +3742,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `ForeignCallback` hands to C is such code too, with what
   [a callback counts](#a-callback-counts-only-the-classes-it-reaches). Started work counts more than what it calls:
   [below](#a-helper-thread-counts-beside-started-work-only).
+  Every band asks the question for itself, with its own classes left out, so a body is read once into the steps it
+  gives (a class it counts, a function it follows) and every band walks those steps (`ReadBodies`).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -4095,6 +4111,8 @@ everywhere, each for a reason:
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
 - **Falls back**: the loop runs in order, and the optimization report names the attribute.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
+  What the program reads and calls of a class is gathered once and kept until a loop changes the program
+  (`Writes.mentions_of`), since many loops ask it of the same class.
 - **Checked by**: tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
   tests/a_loop_in_bands_keeps_what_is_written_behind_an_and;
   tests/band_own_object_copied keeps its bands.
