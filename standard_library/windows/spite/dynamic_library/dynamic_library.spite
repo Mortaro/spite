@@ -21,26 +21,31 @@ func _exports_in_the_image(): List<DynamicLibrary.Export> {
     if handle == 0 {
         return found
     }
-    var start = _bytes_at(handle, 64)
+    var start = handle._memory(64)
     var headers_at = start.read_integer_little_endian_at(60)
     crash headers_at.class == Integer
-    var headers = _bytes_at(handle + headers_at, _headers_through_the_export_directory)
+    var headers_place = handle + headers_at
+    var headers = headers_place._memory(_headers_through_the_export_directory)
     var directory_at = headers.read_integer_little_endian_at(_export_directory_place)
     var directory_size = headers.read_integer_little_endian_at(_export_directory_size_place)
     crash directory_at.class == Integer and directory_size.class == Integer
     if directory_at == 0 {
         return found
     }
-    var directory = _bytes_at(handle + directory_at, 40)
+    var directory_place = handle + directory_at
+    var directory = directory_place._memory(40)
     var function_count = directory.read_integer_little_endian_at(20)
     var name_count = directory.read_integer_little_endian_at(24)
     var functions_at = directory.read_integer_little_endian_at(28)
     var names_at = directory.read_integer_little_endian_at(32)
     var ordinals_at = directory.read_integer_little_endian_at(36)
     crash function_count.class == Integer and name_count.class == Integer and functions_at.class == Integer and names_at.class == Integer and ordinals_at.class == Integer
-    var addresses = _bytes_at(handle + functions_at, function_count * 4)
-    var names = _bytes_at(handle + names_at, name_count * 4)
-    var ordinals = _bytes_at(handle + ordinals_at, name_count * 2)
+    var addresses_place = handle + functions_at
+    var addresses = addresses_place._memory(function_count * 4)
+    var names_place = handle + names_at
+    var names = names_place._memory(name_count * 4)
+    var ordinals_place = handle + ordinals_at
+    var ordinals = ordinals_place._memory(name_count * 2)
     var index = 0
     while index < name_count {
         var name_place = names.read_integer_little_endian_at(index * 4)
@@ -63,7 +68,7 @@ func _exports_in_the_image(): List<DynamicLibrary.Export> {
 
 func _text_at(address: Long): String {
     var most = 4096
-    var bytes = _bytes_at(address, most)
+    var bytes = address._memory(most)
     var length = 0
     var byte = bytes[0]
     while byte.class == Byte and byte != 0 and length < most {
