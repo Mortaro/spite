@@ -868,12 +868,14 @@ func add_loop_callees(loop: HighIntermediaryRepresentation.Statements.While, int
 
 func reach_from(keys: List<String>): List<String> {
     var reached = List<String>()
+    var known = Dictionary<String, Boolean>()
     var pending = List<String>()
     keys.each(pending.append)
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
-        if not reached.contains(key) and is_a_built_function(key) {
+        if not known.contains(key) and is_a_built_function(key) {
+            known[key] = true
             reached.append(key)
             var called = callees_of(key)
             called.each(pending.append)
