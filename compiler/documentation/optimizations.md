@@ -8164,6 +8164,16 @@ func doubled(number: Integer): Integer {
 `doubled` is written into `Doubling`, and the executable holds no function of its own for it
 (`tests/a_function_inlined_everywhere_is_not_written`).
 
+## A block is asked again only when one before it changed
+
+Two searches of the proof that keeps an object in its function's frame go round over a function's blocks until nothing
+changes: which registers hold the shared room of an empty list (`RoomHolders.find_where_it_is_held`), and which registers of
+one object are still read later (`Flow.find_the_lives`). What a block answers depends only on the blocks it is reached from,
+or for the second search on the blocks it leads to. So each block is asked once, and again only when one of those has a new
+answer (`waits`). The last answer is the same as from asking every block in every round: both searches only ever move one way,
+and end where nothing changes. Whether an object is made while another of the same group is still in use is then only asked of
+the blocks that make one.
+
 ## One block above each block answers every question of dominance
 
 A block dominates another when every way to the other one goes through it. The passes ask that of loops: whether a jump back

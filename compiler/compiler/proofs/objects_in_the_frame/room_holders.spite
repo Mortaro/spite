@@ -7,6 +7,8 @@ var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
 var may_hold = List<Boolean>()
 var steps = List<List<Compiler.Instruction>>()
 var entering = List<Dictionary<Integer, Boolean>>()
+var leaving = List<Dictionary<Integer, Boolean>>()
+var waits = List<Boolean>()
 var held_now = Dictionary<Integer, Boolean>()
 var follows = false
 var function: LowIntermediaryRepresentation.LowFunction
@@ -134,6 +136,7 @@ func copies_a_holder(instruction: Compiler.Instruction, held: Dictionary<Integer
     return held[instruction.source] == true
 }
 
+# ../../../documentation/optimizations.md#a-block-is-asked-again-only-when-one-before-it-changed
 func find_where_it_is_held() {
     flow.find_the_edges(function)
     var visited = List<Boolean>()
@@ -141,7 +144,9 @@ func find_where_it_is_held() {
     while index < function.blocks.count {
         var nothing_held = Dictionary<Integer, Boolean>()
         entering.append(nothing_held)
+        leaving.append(nothing_held)
         visited.append(false)
+        waits.append(index == 0)
         index = index + 1
     }
     var changed = true
@@ -149,7 +154,8 @@ func find_where_it_is_held() {
         changed = false
         var block_index = 0
         while block_index < function.blocks.count {
-            if meet(block_index, visited) {
+            if waits[block_index] == true and meet(block_index, visited) {
+                pass_on_what_leaves(block_index)
                 changed = true
             }
             block_index = block_index + 1
@@ -157,7 +163,19 @@ func find_where_it_is_held() {
     }
 }
 
+func pass_on_what_leaves(block_index: Integer) {
+    leaving[block_index] = held_leaving(block_index)
+    var successors = flow.successors[block_index]
+    crash successors.class == List<Integer>
+    successors.each(ask_again)
+}
+
+func ask_again(block_index: Integer) {
+    waits[block_index] = true
+}
+
 func meet(block_index: Integer, visited: List<Boolean>): Boolean {
+    waits[block_index] = false
     var held = Dictionary<Integer, Boolean>()
     var seen_any = false
     var predecessors = flow.predecessors_of(block_index)
@@ -168,11 +186,12 @@ func meet(block_index: Integer, visited: List<Boolean>): Boolean {
     while predecessor_index < predecessors.count {
         var predecessor = predecessors[predecessor_index]
         if visited[predecessor] == true {
-            var leaving = held_leaving(predecessor)
+            var arriving = leaving[predecessor]
+            crash arriving.class == Dictionary<Integer, Boolean>
             if seen_any {
-                held = held_by_both(held, leaving)
+                held = held_by_both(held, arriving)
             } else {
-                held = leaving
+                held = arriving
             }
             seen_any = true
         }
