@@ -1,3 +1,4 @@
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var waiting_owners = List<Model.ClassModel>()
 var waiting_groups = List<List<HighIntermediaryRepresentation.Statements.Block>>()
 var waiting_bodies = List<HighIntermediaryRepresentation.Statements.Block>()
@@ -70,7 +71,7 @@ func judge_a_class(
         known_holders = holders.count
         reads = List<List<String>>()
         writes = List<List<String>>()
-        read_every_group(groups, reads, writes)
+        read_every_group(names, groups, reads, writes)
     }
     var rule = Validators.HighIntermediaryRepresentation.DefaultOrder.Validator()
     var unfilled_answer = rule.check_the_unfilled(owner, names, reads, writes)
@@ -138,6 +139,7 @@ func place(names: List<String>, reads: List<List<String>>, position: Integer, or
 
 # ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
 func read_every_group(
+    names: List<String>,
     groups: List<HighIntermediaryRepresentation.Statements.Block>,
     reads: List<List<String>>,
     writes: List<List<String>>,
@@ -146,6 +148,10 @@ func read_every_group(
     while index < groups.count {
         var group = groups[index]
         var group_reads = reads_of_a_group(group)
+        if names[index] == tree_names.place {
+            group_reads = List<String>()
+            written = List<String>()
+        }
         reads.append(group_reads)
         writes.append(written)
         index = index + 1

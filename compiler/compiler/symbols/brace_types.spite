@@ -30,7 +30,7 @@ func item_taken_by(tag: String, namespace: String): String {
 }
 
 func type_taken_by(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var setter = function_named(tree, "set_children")
+    var setter = written_setter_of(tree)
     if setter and setter.parameters.first and setter.parameters.first.declared_type {
         var printer = Printers.Spite.TypePrinter(setter.parameters.first.declared_type)
         return printer.text()
@@ -41,9 +41,17 @@ func type_taken_by(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
     return whole.type_of_an_attribute(attribute, tree)
 }
 
+func written_setter_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    var setter = function_named(tree, "set_children")
+    fallback setter and setter.source == "written"
+    return setter
+}
+
 # ../../../documentation/markup.md#the-children-a-tag-is-passed
 func reads_its_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    if function_named(tree, "set_children") {
+    if written_setter_of(tree) {
         return true
     }
     var walk = AbstractSyntaxTree.Walk(tree)

@@ -222,8 +222,13 @@ func grow(owner: Model.ClassModel) {
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
-func above_given_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Expression? {
-    fallback call.arguments.count == 1
+func above_given_in(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    made_type: Model.Type,
+): Compiler.Expression? {
+    fallback call.arguments.count == 1 and made_type.kind == 'object'
+    var made = context.class_of(made_type)
+    fallback may_stand_in_a_tree(made)
     var given = call.arguments[0]
     if given.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback given.name == tree_names.place or given.name == tree_names.above

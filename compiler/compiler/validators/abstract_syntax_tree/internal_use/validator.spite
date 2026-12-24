@@ -50,11 +50,16 @@ func check_member(
     found: AbstractSyntaxTree.Walk.Found.Expression,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    fallback member.is_a_class_name
+    fallback member.is_a_class_name and stands_in_written_code(found.function_name)
     var printer = Printers.Spite.ExpressionPrinter(member)
     var written = printer.text()
     line = found.line
     check_written(written)
+}
+
+func stands_in_written_code(function_name: String): Boolean {
+    var function = walk.function_named(function_name)
+    return not function or function.source == "written"
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
