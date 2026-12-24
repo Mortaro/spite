@@ -113,7 +113,7 @@ func settle_what_is_reached() {
     var values = waited.called_keys.filter(is_a_value_key)
     reaching_a_value = waited.functions_reaching(values)
     var called = Reaching(studied_callees)
-    called.left_out = reports_a_stop
+    called.left_out = is_the_compilers_report
     var calling = system_keys.keys()
     reaching_the_system = called.functions_reaching(calling)
 }
@@ -128,8 +128,8 @@ func calls_the_system(key: String): Boolean {
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
-func reports_a_stop(key: String): Boolean {
-    return key.starts_with("Fault.") or key.starts_with("Spite.Fault.")
+func is_the_compilers_report(key: String): Boolean {
+    return key.starts_with("Fault.") or key.starts_with("Spite.Fault.") or key.starts_with("Spite.Asserts.")
 }
 
 func is_a_value_key(key: String): Boolean {
@@ -147,6 +147,16 @@ func writes_a_singleton(function: Model.FunctionModel): Boolean {
     }
     var through = slots_written_through_values(key)
     return through.any(is_a_singleton_slot)
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func notes_a_fallback(function: Model.FunctionModel): Boolean {
+    var asked = List<String>()
+    var key = function.key()
+    asked.append(key)
+    study(asked)
+    var noted = singleton_writes[key]
+    return noted.class == List<String> and noted.contains("s:Spite.Asserts")
 }
 
 func is_a_singleton_slot(slot: String): Boolean {
@@ -1144,7 +1154,7 @@ func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, ar
         mark(written_there)
         takes_a_callees_writes = false
     }
-    if singleton_writes_seen.contains(key) and not reports_a_stop(key) {
+    if singleton_writes_seen.contains(key) and not is_the_compilers_report(key) {
         note_a_seen_singleton_write()
     }
     map_the_writes_through_values(function, receiver, arguments)

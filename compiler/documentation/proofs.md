@@ -1447,7 +1447,9 @@ same fact, with what the function writes, decides both rewrites, so no function 
   `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
   does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
   the report asks of the system, and the singletons it writes, are no effect a caller sees: `number.maximum(3)` makes a
-  buffer whose size a `crash` tests, and is pure.
+  buffer whose size a `crash` tests, and is pure. Nor does it follow into `Spite.Asserts`, where a `fallback` that
+  stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
+  the question whether a function keeps state, since two threads may not note at once.
 
 ### A cast to Boolean only reads
 

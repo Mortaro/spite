@@ -589,11 +589,21 @@ false true true true
 #### A call that may answer null is held before it is compared through
 
 A function runs each time it is called, so what one answers is given a name before anything is read through it (D5429),
-in a comparison too: `shelf.box().size == 3` with `func box(): Box?` is a compile error, and this is the whole of it:
+in a comparison too: `shelf.box().size == 3` with `func box(): Box?` is a compile error. Where nothing there ends the
+function anyway, a `fallback` says so:
 
 ```gdscript
 var box = shelf.box()
-var is_three = box.size == 3
+fallback box
+return box.size == 3
+```
+
+Everywhere else the comparison says it itself:
+
+```gdscript
+var box = shelf.box()
+var is_three = box and box.size == 3
+var is_another = not box or box.size != 3
 ```
 
 A getter that becomes a function has every such line written this way by the compiler, with its `fixed:` line. The
