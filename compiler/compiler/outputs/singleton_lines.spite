@@ -39,30 +39,36 @@ func is_an_accessor_of_one(declaration: Compiler.Declaration): Boolean {
 }
 
 func compared_without_them(declaration: Compiler.Declaration): Compiler.Declaration {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        if declaration.name == "equals" and members.is_a_written_member(declaration) {
-            var equality = declaration.deep_copy()
-            shorten(equality)
-            return equality
-        }
+    if not is_a_written_equality(declaration) {
+        return declaration
     }
-    return declaration
+    var equality = declaration.deep_copy()
+    shorten(equality)
+    return equality
 }
 
-func shorten(equality: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback equality.body
-    var returned = equality.body.statements.first
-    fallback returned and returned.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
-    fallback returned.value and returned.value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    fallback returned.value.operator == 'or'
-    var kept = without_them(returned.value.right)
+func is_a_written_equality(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return declaration.name == "equals" and members.is_a_written_member(declaration)
+}
+
+func shorten(equality: Compiler.Declaration) {
+    fallback equality.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and equality.body
+    equality.body.statements.each(shorten_an_answer)
+}
+
+func shorten_an_answer(answer: Compiler.WrittenStatement) {
+    fallback answer.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    fallback answer.value and answer.value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback answer.value.operator == 'or'
+    var kept = without_them(answer.value.right)
     if kept {
-        returned.value.right = kept
+        answer.value.right = kept
         return
     }
     var always = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
-    always.line = returned.line
-    returned.value = always
+    always.line = answer.line
+    answer.value = always
 }
 
 func without_them(compared: Compiler.Expression?): Compiler.Expression? {
@@ -70,9 +76,7 @@ func without_them(compared: Compiler.Expression?): Compiler.Expression? {
     if compared.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         return compared
     }
-    if compared.operator == 'equal_equal' and reads_one(compared.left) {
-        return null
-    }
+    fallback compared.operator != 'equal_equal' or not reads_one(compared.left)
     if compared.operator != 'and' {
         return compared
     }
