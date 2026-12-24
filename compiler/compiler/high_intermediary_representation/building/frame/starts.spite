@@ -24,6 +24,7 @@ var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
 var gathered_effects = Dictionary<String, Mentions>()
+var known_writes = Dictionary<String, List<String>>()
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -1286,9 +1287,7 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
     var here = gathered_of(current_key)
     var place = here.place_of(call.receiver)
     var is_made = is_made_here(current_key, place, false)
-    var reached = List<String>()
-    var visited = List<String>()
-    add_the_writes(key, is_made, reached, visited)
+    var reached = writes_reached_from(key, is_made)
     var index = 0
     while index < reached.count {
         var attribute = reached[index]
@@ -1303,10 +1302,24 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: List<String>) {
+func writes_reached_from(key: String, is_made: Boolean): List<String> {
+    var asked = "{key} {is_made}"
+    var known = known_writes[asked]
+    if known.class == List<String> {
+        return known
+    }
+    var reached = List<String>()
+    var visited = Dictionary<String, Boolean>()
+    add_the_writes(key, is_made, reached, visited)
+    known_writes[asked] = reached
+    return reached
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: Dictionary<String, Boolean>) {
     var visit = "{key} {is_made}"
     fallback not visited.contains(visit) and is_a_built_function(key)
-    visited.append(visit)
+    visited[visit] = true
     var effects = gathered_of(key)
     var write_index = 0
     while write_index < effects.written.count {
