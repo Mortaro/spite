@@ -1329,6 +1329,11 @@ A crash report walks its callers through the frame pointers: `RtlCaptureContext`
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
+A thread the program starts begins with a frame pointer of 1, which no frame has: it marks the bottom of that stack.
+Without it the first function would keep the frame pointer of the thread that started it, and the walk would go on in
+that other stack while its owner changes it, or end before the report reaches
+[the note of who started the band](optimizations.md#a-stop-in-a-band-reads-as-in-order) (mortaro/spite#1307). The
+routine that starts the thread stands below that mark and is no caller, so the walk ends without naming it.
 `pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
 header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
 the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
