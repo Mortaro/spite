@@ -707,6 +707,8 @@ zoom 2
 - **A `type` that lists `tree_node` is met by every class with its other members**, also by one that doesn't declare it.
 - **A class without a `tree_node` can stand in any tree** where it fits, such as a plain `Label`. One that declares `TreeNode<Stage.Piece>` stands only in a tree of
   `Stage.Piece`.
+- **A tree lives as long as its topmost object.** An object holds what stands below it, and not what is above. Of a tree whose top nobody holds any more,
+  a part that you still hold goes on as the top of its own tree, and its `tree_node.parent` is `null`.
 
 `tree_node.children()`, `tree_node.next`, `tree_node.find_all_children(Gun)` and everything else it can answer is in
 [tree.md](../standard_library/documentation/tree.md), and so is how to put a tree together by hand. The answers are your objects. What you look for is a class or a

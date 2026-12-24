@@ -1434,7 +1434,7 @@ its read is the error everywhere.
   constructor, and `tree_node.parent` is already known there for an object a tag makes. The type is what the tree holds (a
   `type`, a union or a class, by its full name); a tag whose class does not fit it is an error, and so is a class of one tree
   inside another. A class that never looks around declares nothing and can stand in any tree it fits. Never assign
-  `tree_node`. A `type` may list `tree_node: TreeNode<Stage.Piece>`, and every class with its other members has it. Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children()`,
+  `tree_node`. A `type` may list `tree_node: TreeNode<Stage.Piece>`, and every class with its other members has it. An object holds what stands below it, not what is above: once nobody holds the top of a tree, a part still held is the top of its own (`parent` null). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children()`,
   `root`, `index` (`Integer?`), `siblings()`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
   answer the tree's type; `find_first_parent(Kind)` (from the parent up), `find_first_child(Kind)` answer `Kind?`, and
   `find_all_parents(Kind)`, `find_direct_children(Kind)`, `find_all_children(Kind)` (anywhere below) a `List<Kind>` in tree order, for a class or a `type` written at
