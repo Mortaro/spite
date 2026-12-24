@@ -305,6 +305,7 @@ owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which 
 These have no form:
 
 - a function, in JSON and in bytes;
+- in JSON a `Buffer`. Hold a text made of its bytes;
 - in JSON a `type`, and for reading a union, since the JSON doesn't say which class it is;
 - an attribute of the type `Json.Value`. Use `Json`;
 - in bytes a `Json`. Keep its `text`, a `String`.
@@ -610,7 +611,7 @@ object a number of its own and writes the number.
 | a union | what the member it holds becomes; refused for reading | refused |
 | a `type` of attributes | refused | the attributes the `type` asks for, in its order ([above](#a-type-crosses-as-its-attributes)) |
 | `Json` | what it holds | refused: hold its `text` |
-| `Buffer` | | its byte count as a count, then its bytes |
+| `Buffer` | refused: hold a text made of its bytes | its byte count as a count, then its bytes |
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
 the last, so a count below 128 is one byte.

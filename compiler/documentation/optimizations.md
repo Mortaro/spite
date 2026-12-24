@@ -2295,8 +2295,8 @@ writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
 tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
 function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
 that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
-through reflection; a `copy()` or a conversion that reads the attribute; a write by a reader filling the object
-(`Json`, `BinaryReader`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
+through reflection; a `copy()` or a conversion that reads the attribute; a write by a conversion filling the object
+(from a `Json` or a `Buffer`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
 or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
 
 **What a program can observe:** fewer allocations and less memory under `--debug-memory`, `live_allocations()` and

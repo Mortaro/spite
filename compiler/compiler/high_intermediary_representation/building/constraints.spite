@@ -8,7 +8,6 @@ var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var made = Model.ClassModel("", "", no_file, false)
 var this_names = List<String>()
 var attribute_names = List<String>()
-var is_reading = false
 
 func Constraints(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -19,7 +18,6 @@ func check(starting_made: Model.ClassModel) {
     made = starting_made
     made.file.declarations.each(check_declaration)
     check_the_dictionary_keys()
-    check_the_written_form()
 }
 
 func check_the_dictionary_keys() {
@@ -31,24 +29,6 @@ func check_the_dictionary_keys() {
     context.tell(rule_answer)
 }
 
-func check_the_written_form() {
-    var calls = Calls(values.context, values)
-    var format_classes = ["BinaryWriter", "BinaryReader", "JsonWriter", "JsonReader"]
-    var plain = plain_class_name(made.shown)
-    fallback format_classes.contains(plain)
-    var written = made.bound_types["$value_type"]
-    fallback written
-    var is_binary = plain.starts_with("Binary")
-    is_reading = plain.ends_with("Reader")
-    var shown = context.shown(written)
-    var what = calls.plain_name_of(shown)
-    var seen = List<String>()
-    var reason = unwritable_reason(written, what, is_binary, seen)
-    var rule = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
-    var rule_answer = rule.check_a_written_form(context, plain, what, reason)
-    context.tell(rule_answer)
-}
-
 func plain_class_name(shown: String): String {
     var opening = shown.index_of("<")
     if opening.class != Integer {
@@ -57,163 +37,6 @@ func plain_class_name(shown: String): String {
     var sliced = shown.slice(0, opening)
     crash sliced.class == String
     return sliced
-}
-
-func unwritable_reason(written: Model.Type, path: String, is_binary: Boolean, seen: List<String>): String {
-    var calls = Calls(values.context, values)
-    var present = written.present()
-    var shown = context.shown(present)
-    fallback not seen.contains(shown)
-    seen.append(shown)
-    var reads_json = is_reading and not is_binary
-    fallback present.kind != 'union' or not reads_json or not is_the_json_value(present)
-    if present.kind == 'union' {
-        var union_name = calls.plain_name_of(shown)
-        if not is_binary and not is_reading {
-            return unanswered_member_reason(present, path, union_name, seen)
-        }
-        var not_said = said_by(is_binary)
-        return "'{path}' is the union {union_name}, and {not_said} which member a value is"
-    }
-    if present.kind == 'shape' and is_binary {
-        return shape_reason(present, path, shown, seen)
-    }
-    if present.kind == 'shape' or present.kind == 'function' {
-        var form = form_of(is_binary)
-        var article = values.article_for(shown)
-        return "'{path}' is {article} {shown}, which has no {form} form"
-    }
-    var is_a_class_value = present.kind == 'object' and present.name == "Spite.Class"
-    fallback not is_a_class_value or not is_binary
-    fallback present.kind == 'object' and present.name != "String" and context.has_a_class(present)
-    var model = context.class_of(present)
-    if shown.starts_with("Dictionary<") {
-        return dictionary_reason(model, path, is_binary, seen)
-    }
-    if shown.starts_with("List<") {
-        return element_reason(model, path, is_binary, seen)
-    }
-    fallback not answers_its_own_json(model, is_binary)
-    fallback not model.is_singleton and not shown.contains("<")
-    return attributes_reason(model, is_binary, seen)
-}
-
-# ../../../../documentation/json.md#a-class-converts-to-json
-func unanswered_member_reason(united: Model.Type, path: String, union_name: String, seen: List<String>): String {
-    var calls = Calls(values.context, values)
-    var fitting = Fitting(values.context, values)
-    var united_model = fitting.union_model_of(united)
-    var index = 0
-    while index < united_model.members.count {
-        var member = united_model.members[index]
-        var member_shown = context.shown(member)
-        var member_name = calls.plain_name_of(member_shown)
-        var reason = unwritable_reason(member, member_name, false, seen)
-        if not reason.is_empty {
-            return "'{path}' is the union {union_name}, and its member {member_name} does not convert to Json: {reason}"
-        }
-        index = index + 1
-    }
-    return ""
-}
-
-# ../../../../documentation/json.md#a-class-converts-to-json
-func answers_its_own_json(model: Model.ClassModel, is_binary: Boolean): Boolean {
-    fallback not is_binary and not is_reading
-    var json = context.program.class_named("Json")
-    fallback json
-    var own_type = model.type_of_an_instance()
-    var written = json.conversion_from(own_type)
-    fallback written.class == Model.FunctionModel and not written.is_synthetic
-    return true
-}
-
-# ../../../../documentation/json.md#a-class-converts-from-a-json-value
-func is_the_json_value(united: Model.Type): Boolean {
-    var path = ["Json", "Value"]
-    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var json_value = context.resolver.types.class_type_in(path, no_arguments, context.current_class, context.line)
-    return json_value.kind == 'union' and json_value.name == united.name
-}
-
-func said_by(is_binary: Boolean): String {
-    if is_binary {
-        return "the bytes do not say"
-    }
-    return "JSON does not say"
-}
-
-func form_of(is_binary: Boolean): String {
-    if is_binary {
-        return "binary"
-    }
-    return "JSON"
-}
-
-func element_reason(model: Model.ClassModel, path: String, is_binary: Boolean, seen: List<String>): String {
-    var element = model.bound_types["$element_type"]
-    fallback element
-    return unwritable_reason(element, path, is_binary, seen)
-}
-
-func dictionary_reason(model: Model.ClassModel, path: String, is_binary: Boolean, seen: List<String>): String {
-    var calls = Calls(values.context, values)
-    var key = model.bound_types["$key_type"]
-    var value = model.bound_types["$value_type"]
-    crash key and value
-    var is_an_object_key = key.kind == 'object' and key.name != "String"
-    if is_an_object_key {
-        var key_shown = context.shown(key)
-        var key_name = calls.plain_name_of(key_shown)
-        var form = form_of(is_binary)
-        return "its dictionary is keyed by '{key_name}' objects, each key one object's identity, which has no {form} form"
-    }
-    return unwritable_reason(value, path, is_binary, seen)
-}
-
-# ../../../../documentation/json.md#a-type-crosses-as-its-attributes
-func shape_reason(shape_type: Model.Type, path: String, shown: String, seen: List<String>): String {
-    var calls = Calls(values.context, values)
-    var shape = context.program.shape_keyed(shape_type.name)
-    crash shape
-    var owner = calls.plain_name_of(shown)
-    var index = 0
-    while index < shape.members.count {
-        var member = shape.members[index]
-        var member_path = "{owner}.{member.name}"
-        if not member.is_an_attribute {
-            var article = values.article_for(shown)
-            var names = Model.LanguageNames()
-            var asked = names.asked_member(member.name)
-            return "'{path}' is {article} {shown}, a 'type' asking for {asked}, which has no binary form"
-        }
-        crash member.answer
-        var reason = unwritable_reason(member.answer, member_path, true, seen)
-        if not reason.is_empty {
-            return reason
-        }
-        index = index + 1
-    }
-    return ""
-}
-
-func attributes_reason(model: Model.ClassModel, is_binary: Boolean, seen: List<String>): String {
-    var calls = Calls(values.context, values)
-    var owner = calls.plain_name_of(model.shown)
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        var is_private = attribute.name.starts_with("_")
-        var reason = ""
-        if not is_private {
-            reason = unwritable_reason(attribute.attribute_type, "{owner}.{attribute.name}", is_binary, seen)
-        }
-        if not reason.is_empty {
-            return reason
-        }
-        index = index + 1
-    }
-    return ""
 }
 
 func fits_a_vector(element: Model.Type): Boolean {

@@ -1,0 +1,111 @@
+var made_code = AbstractSyntaxTree.MadeCode()
+var source_lines = AbstractSyntaxTree.Markup.SourceLines()
+var members = Symbols.Written.Members()
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func begun(owner: Model.ClassModel, made_key: String, answered: Model.Type, given: Model.Type): Model.FunctionModel {
+    var key_parts = made_key.split(".")
+    var class_name = key_parts.last
+    crash class_name.class == String
+    var source_name = given.name.replace(".", "_")
+    var declared = Model.DeclaredFunction(false, true, false, -1, -1)
+    var from = Model.ParameterModel("from", given, false)
+    return made_on(owner, "{class_name}_from_{source_name}", answered, [from], declared)
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func helper(
+    owner: Model.ClassModel,
+    name: String,
+    answered: Model.Type?,
+    given: List<Model.ParameterModel>,
+): Model.FunctionModel {
+    var declared = Model.DeclaredFunction(false, false, false, -1, -1)
+    return made_on(owner, name, answered, given, declared)
+}
+
+func made_on(
+    owner: Model.ClassModel,
+    name: String,
+    answered: Model.Type?,
+    given: List<Model.ParameterModel>,
+    declared: Model.DeclaredFunction,
+): Model.FunctionModel {
+    var made = Model.FunctionModel(
+        name,
+        owner.key,
+        answered,
+        null,
+        declared,
+        null,
+        null,
+        null,
+        false,
+        false,
+        false,
+        false,
+    )
+    made.parameters = given
+    made.placed_at_line = 1
+    owner.declared_functions.append(made)
+    return made
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func write(made: Model.FunctionModel, path: String, lines: List<String>) {
+    crash made.declared
+    var name = made.name
+    if made.declared.is_a_conversion {
+        var name_parts = made.name.split("_from_")
+        crash name_parts.first.class == String
+        name = name_parts.first
+    }
+    var declaration = parsed(lines, name)
+    var index = 0
+    while index < made.parameters.count {
+        var given = made.parameters[index]
+        var type_name = given.parameter_type.name.replace(".", "_")
+        var named = members.named_type(type_name)
+        var parameter = AbstractSyntaxTree.Shapes.Declarations.Parameter(given.name, named, false)
+        declaration.parameters.append(parameter)
+        index = index + 1
+    }
+    if made.answer {
+        var answer_name = made.answer.name.replace(".", "_")
+        declaration.result = members.named_type(answer_name)
+    }
+    declaration.path = path
+    made.declaration = declaration
+}
+
+# ../../../../documentation/metaprogramming.md#generics-and-codegen-values-
+func name_within_itself(owner: Model.ClassModel): String {
+    var parts = owner.file.namespace.split(".")
+    var name = parts.last
+    crash name.class == String
+    if owner.bound_types.is_empty {
+        return name
+    }
+    var bound_names = owner.bound_types.keys
+    var arguments = bound_names.join(", ")
+    return "{name}<{arguments}>"
+}
+
+# ../../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func parsed(lines: List<String>, name: String): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    var body = lines.join("\n")
+    var lexer = AbstractSyntaxTree.Lexer("func made() \{\n{body}\n}\n", 1)
+    var made_tokens = lexer.tokens_of()
+    var parser = AbstractSyntaxTree.Parser("", "", made_tokens)
+    parser.numbers_are_the_compilers = true
+    var file = parser.parse_file()
+    var declaration = file.declarations.first
+    crash declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    declaration.name = name
+    declaration.source = members.made_source
+    declaration.line = 0
+    crash declaration.body
+    source_lines.move_to_the_line(declaration.body.statements, 1)
+    made_code.mark_the_body(declaration)
+    return declaration
+}
