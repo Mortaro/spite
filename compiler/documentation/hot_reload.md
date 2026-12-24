@@ -495,6 +495,11 @@ line.
 
 If no file differs from what the server knows and no file is new, the answer is `unchanged` and nothing is built.
 
+### A save that brings a new file is compiled whole
+
+A new file is a new class, and it can be nearer than the one that a name meant until now: a `game/duration.spite` takes the place of the library's `Duration` for all of
+`game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`), and leaves such a save to a whole compile.
+
 ### A reload asks again which defaults a constructor leaves out
 
 A constructor doesn't make a default that it
