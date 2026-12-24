@@ -9,10 +9,20 @@ func TreePlacing(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func get_declared_tree(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
+    return declared_attribute(tree_names.variable)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func waits_for_its_tree(): Boolean {
+    fallback declared_tree
+    return not declared_tree.value
+}
+
+func declared_attribute(wanted: String): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == tree_names.variable {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == wanted {
             return declaration
         }
         index = index + 1
@@ -54,7 +64,11 @@ func add_the_place() {
         declared.value_is_given = true
         file.move_declaration_to(declared, place)
     }
-    fallback not declares(tree_names.place)
+    var written_place = declared_attribute(tree_names.place)
+    if written_place {
+        file.move_declaration_to(written_place, place)
+        return
+    }
     var lines = List<String>()
     lines.append("var {tree_names.place}: {tree_names.place_class}? = null")
     lines.append("")

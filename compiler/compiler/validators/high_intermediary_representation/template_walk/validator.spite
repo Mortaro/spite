@@ -496,6 +496,7 @@ func check_a_held_member_call(
     fallback function.parameters.count == 1
     var parameter = function.parameters[0]
     fallback not parameter.is_variadic
+    fallback takes_an_element(context, parameter.parameter_type)
     refuse(context, "call '{receiver}.{name}' with each", "{listed}.each({receiver}.{name})")
 }
 
@@ -507,6 +508,19 @@ func takes_the_elements(context: HighIntermediaryRepresentation.Building.Context
     var taken = filled.bound_types["$element_type"]
     fallback given and taken
     return taken.is_the_same_as(given)
+}
+
+# ../../../../../documentation/collections.md#passing-a-function-for-each-element
+func takes_an_element(context: HighIntermediaryRepresentation.Building.Context, taken: Model.Type): Boolean {
+    var collection = collection_of(context)
+    if not collection {
+        return true
+    }
+    var given = collection.bound_types["$element_type"]
+    fallback given
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var also_takes_null = given.nullable()
+    return values.is_the_same_type(taken, given) or values.is_the_same_type(taken, also_takes_null)
 }
 
 func check_a_member_call(context: HighIntermediaryRepresentation.Building.Context, name: String) {
@@ -526,6 +540,8 @@ func check_a_function_call(context: HighIntermediaryRepresentation.Building.Cont
         return
     }
     fallback function.parameters.count == 1
+    var parameter = function.parameters[0]
+    fallback takes_an_element(context, parameter.parameter_type)
     refuse(context, "call '{name}' with each", "{listed}.each({name})")
 }
 
@@ -535,6 +551,8 @@ func check_a_held_function(context: HighIntermediaryRepresentation.Building.Cont
     fallback held.kind == 'function' and not held.is_nullable
     var signature = held.signature_or_empty()
     fallback signature.parameters.count == 1
+    var parameter_type = signature.parameters[0]
+    fallback takes_an_element(context, parameter_type)
     refuse(context, "call '{name}' with each", "{listed}.each({name})")
 }
 
