@@ -6891,7 +6891,9 @@ the rest is worth:
 An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
 its answer counts.
 
-A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy.
+A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy. A block
+that ends the program, such as the report a failed `crash` builds, counts as 256 at most: it runs once if ever, however
+much it writes.
 
 **Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
 proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
