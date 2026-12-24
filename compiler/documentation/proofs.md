@@ -4235,6 +4235,33 @@ everywhere, each for a reason:
   `origin_of_a_shaped_object`).
 - **Checked by**: tests/band_passes_call_through_a_shape.
 
+### An observer the pass made tells no one
+
+- **Status**: built for the band proof (mortaro/spite#1314).
+- **Proves**: a `notify` the passes call on an observer of an object they made (a `List`, a `Dictionary`) runs no
+  subscriber: nothing outside the pass has seen the object yet, and a pass that subscribes or unsubscribes anything
+  runs in order.
+- **Rule**: a call of the library `Observer`'s `notify` whose receiver the pass made (fresh, and only fresh) is
+  studied as a call that does nothing; a call of its `subscribe` or `unsubscribe` gives up. `_is_bound_to_a_freed_object`,
+  which only asks about the function it is handed, is a read.
+- **Buys**: a loop that makes texts keeps its bands in a program that subscribes to a list or a dictionary of texts
+  anywhere. Making a text makes the `String`'s tables (`irregulars`, `uncountables`) where the proof looks, and once any
+  program subscribes to a `Dictionary<String, String>` or a `List<String>`, those fills call `notify`.
+- **Handed out**: an object the pass made may leave it while the pass runs: appended to a list it made, stored in an
+  item it alone writes, or handed to a singleton's function. The rule still holds after that. A thread that subscribes
+  to the object before the join writes the object's observer while the pass may still write to the object, with no lock
+  between them (the object is no singleton, and a singleton's lock taken to hand it over is let go before the pass
+  goes on). The plain loop has the same unsynchronised meeting, so bands add none. Within the pass, a subscription
+  from the bands themselves gives the band up. A subscriber added after the join is told about every change from then
+  on, as in a plain loop.
+- **Falls back**: an observer the pass did not make is studied as before; a subscriber the proof cannot name runs the
+  loop in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`tells_no_one`, `is_an_observers`, `supplied`).
+- **Checked by**: tests/a_subscriber_to_texts_leaves_a_loop_making_texts_its_bands,
+  a_list_a_band_made_and_handed_on_tells_its_later_subscriber,
+  band_asking_who_came_first_runs_in_order, band_beside_a_function_named_like_a_supplied_one (development builds keep
+  their observers, so both met it).
+
 ### A singleton that remembers answers is read under its lock
 
 - **Status**: built for the band proof (mortaro/spite#788, D4909), the lock form.
