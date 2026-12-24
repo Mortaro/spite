@@ -5,7 +5,7 @@ var taken_names = List<String>()
 var context: Context
 var place: String
 
-var _first_names = ["", "found_", "second_", "third_", "fourth_", "fifth_", "sixth_", "seventh_", "eighth_"]
+var _first_names = ["found_", "second_", "third_", "fourth_", "fifth_"]
 
 func Reads(starting_context: Context, starting_place: String) {
     context = starting_context
@@ -21,7 +21,7 @@ func cannot_be_asked_first(site: GetterSite): Boolean {
     var copies = DeclaredCopies(site.called.declaration)
     fallback copies.place == place and comparison_through(site)
     var statement = statement_of(site)
-    return not statement or name_for(site).is_empty
+    return not statement
 }
 
 # ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
@@ -190,25 +190,40 @@ func locals_of(site: GetterSite): List<String> {
 
 # ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
 func name_for(site: GetterSite): String {
-    fallback site.called.declaration
+    crash site.called.declaration
     var names = Model.AccessorNames()
     var read_name = names.read_by(site.called.declaration.name)
-    var owner = context.program.class_named(site.function.owner)
-    fallback owner
-    var index = 0
-    while index < _first_names.count {
-        var first = _first_names[index]
-        var name = "{first}{read_name}"
-        if is_free(name, owner, site) {
-            return name
+    var number = 0
+    var name = read_name
+    while not is_free(name, site) {
+        var first = _first_names[number]
+        number = number + 1
+        if first.class == String {
+            name = "{first}{read_name}"
+        } else {
+            name = "{read_name}_{number}"
         }
-        index = index + 1
     }
-    return ""
+    return name
 }
 
-func is_free(name: String, owner: Model.ClassModel, site: GetterSite): Boolean {
-    fallback not names_a_local(name, site) and not owner.attribute_named(name)
-    fallback not owner.function_named(name) and not owner.function_named("get_{name}")
-    return not taken_names.contains(name)
+func is_free(name: String, site: GetterSite): Boolean {
+    fallback not names_a_local(name, site)
+    var taken = taken_name(site, name)
+    fallback not taken_names.contains(taken)
+    var owner = context.program.class_named(site.function.owner)
+    if owner {
+        var is_a_member = owner.attribute_named(name) or owner.function_named(name) or owner.function_named("get_{name}")
+        return not is_a_member
+    }
+    return true
+}
+
+func take_the_name(site: GetterSite, name: String) {
+    var taken = taken_name(site, name)
+    taken_names.append(taken)
+}
+
+func taken_name(site: GetterSite, name: String): String {
+    return "{site.function.owner}|{site.function.name}|{name}"
 }

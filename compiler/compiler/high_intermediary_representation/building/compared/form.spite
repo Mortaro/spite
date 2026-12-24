@@ -25,12 +25,6 @@ func stands_as_it_is(statement: Compiler.WrittenStatement): Boolean {
 }
 
 # ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
-func is_crashed_on_first(statement: Compiler.WrittenStatement): Boolean {
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement
-    return compared.operator == 'equal_equal' and must_hold(statement.condition)
-}
-
-# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
 func stops_without_it(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     fallback site.function.declaration and found.holder
     fallback site.function.declaration.body === found.holder and compared.operator == 'equal_equal'
@@ -41,6 +35,7 @@ func stops_without_it(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     }
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
     fallback not statement.else_branch and not site.function.declaration.result
+    fallback not site.function.declaration.is_named_like_a_class()
     return found.holder.statements.last === statement and must_hold(statement.condition)
 }
 
