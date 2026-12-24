@@ -4227,6 +4227,11 @@ it keeps is one it stopped before it settled (#548).
   copy a function it already copied on its way (`chain_of`), since a program has finitely many functions (#601).
   Before, only the 64 ended it.
 
+What is known where a block begins is one object for each block. Walking the block works on a copy of it, since a
+later way in may join into it. Where the walk ends, the last block it goes on to keeps that copy itself, and only
+the ones before it get their own; the walk that writes the function anew comes to each block once and works on the
+object itself.
+
 Measured (#548): building the compiler, the copies for known arguments stop at 64 of 2 529 candidate calls, 17
 functions unroll 8 loops, 383 loops pass 16 passes, and 936 functions are too large to evaluate; no function's work
 and no call's steps run out. Over the spec programs no program reaches 64 copies or 64 split copies (at most 27 and

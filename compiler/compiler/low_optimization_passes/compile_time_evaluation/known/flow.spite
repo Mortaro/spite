@@ -346,8 +346,12 @@ func flow_from(block_index: Integer) {
     begin_at(block_index)
     walk(block_index)
     wake_the_users()
-    var leaving = successors.copy()
-    leaving.each(arrive)
+    var index = 0
+    while index < successors.count {
+        var successor = successors[index]
+        index = index + 1
+        arrive(successor, index == successors.count)
+    }
 }
 
 func wake_the_users() {
@@ -369,13 +373,17 @@ func wake_the_users() {
     registers.changed.clear()
 }
 
-func arrive(successor: Integer) {
+# ../../../../documentation/optimizations.md#what-the-evaluation-while-compiling-stops-at
+func arrive(successor: Integer, is_the_last: Boolean) {
     if successor < 0 or successor >= entries.count {
         gave_up = true
         return
     }
     if reached[successor] != true {
-        var first = state.copied()
+        var first = state
+        if not is_the_last {
+            first = state.copied()
+        }
         entries[successor] = first
         reached[successor] = true
         push(successor)
@@ -1410,7 +1418,10 @@ func rewrite() {
     var block_index = 0
     while block_index < function.blocks.count {
         if reached[block_index] == true {
-            begin_at(block_index)
+            var entry = entries[block_index]
+            crash entry
+            state = entry
+            swap_in()
             kept = List<Compiler.Instruction>()
             walk(block_index)
             var block = function.blocks[block_index]
