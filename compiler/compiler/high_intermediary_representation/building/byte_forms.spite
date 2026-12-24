@@ -23,6 +23,8 @@ var widths = {
     "Double": 8
 }
 var held_whole = {"String": "text", "Buffer": "bytes", "Spite.Class": "class"}
+var _largest_byte: Long = 255
+var _largest_unsigned_short: Long = 65535
 
 # ../../../../documentation/json.md#the-binary-format
 func number_form_of(held: Model.Type): String {
@@ -50,8 +52,6 @@ func width_of(held: Model.Type): Integer {
 
 # ../../../../documentation/json.md#an-enum-crosses-as-its-number
 func carrier_of(enumeration: Model.EnumModel): String {
-    var largest_byte: Long = 255
-    var largest_unsigned_short: Long = 65535
     var smallest: Long = 0
     var largest: Long = 0
     var index = 0
@@ -62,10 +62,10 @@ func carrier_of(enumeration: Model.EnumModel): String {
         largest = largest.maximum(number)
         index = index + 1
     }
-    if smallest < 0 or largest > largest_unsigned_short {
+    if smallest < 0 or largest > _largest_unsigned_short {
         return "Integer"
     }
-    if largest > largest_byte {
+    if largest > _largest_byte {
         return "UnsignedShort"
     }
     return "Byte"

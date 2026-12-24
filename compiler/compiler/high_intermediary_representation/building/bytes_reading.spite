@@ -21,7 +21,8 @@ func BytesReading(starting_context: Context, starting_values: Values, starting_b
 # ../../../../documentation/json.md#write-and-read-bytes
 func conversion_into(owner: Model.ClassModel, made_key: String, read_type: Model.Type): Model.FunctionModel {
     var buffer_type = buffer.type_of_an_instance()
-    var made = made_conversions.begun(owner, made_key, read_type.nullable(), buffer_type)
+    var answered = read_type.nullable()
+    var made = made_conversions.begun(owner, made_key, answered, buffer_type)
     var reader = reader_of(read_type)
     var reading = ["return from.{reader.name}()"]
     made_conversions.write(made, owner.file.path, reading)
@@ -36,7 +37,8 @@ func reader_of(held: Model.Type): Model.FunctionModel {
         return known
     }
     var given = List<Model.ParameterModel>()
-    var made = made_conversions.helper(buffer, name, held.nullable(), given)
+    var answered = held.nullable()
+    var made = made_conversions.helper(buffer, name, answered, given)
     var outer = lines
     lines = List<String>()
     lines.append("var place = 0")
@@ -59,7 +61,8 @@ func filler_of(held: Model.Type): Model.FunctionModel {
     var place_type = context.scalar_type("Integer")
     var at = Model.ParameterModel("at", place_type, false)
     var depth = Model.ParameterModel("depth", place_type, false)
-    var made = made_conversions.helper(buffer, name, place_type.nullable(), [filled, at, depth])
+    var answered = place_type.nullable()
+    var made = made_conversions.helper(buffer, name, answered, [filled, at, depth])
     var outer = lines
     lines = List<String>()
     if held.kind == 'shape' {
@@ -165,7 +168,8 @@ func value_of_a_number(held: Model.Type): Model.FunctionModel {
     }
     var number_type = context.scalar_type("Integer")
     var number = Model.ParameterModel("number", number_type, false)
-    var made = made_conversions.helper(buffer, name, held.nullable(), [number])
+    var answered = held.nullable()
+    var made = made_conversions.helper(buffer, name, answered, [number])
     var converting = ["return number"]
     made_conversions.write(made, buffer.file.path, converting)
     return made
