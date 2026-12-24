@@ -11,12 +11,15 @@ func check(
 }
 
 func names_a_class(context: HighIntermediaryRepresentation.Building.Context, named: Compiler.Expression?): Boolean {
-    fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(named.name).class != String
-    fallback not context.current_class.attribute_named(named.name)
-    fallback not context.current_class.function_named(named.name)
+    var inference = NameResolution.Inference()
+    var path = inference.class_path_of(named)
+    fallback path.first.class == String
+    fallback context.scope.internal_name_of(path.first).class != String
+    fallback not context.current_class.attribute_named(path.first)
+    fallback not context.current_class.function_named(path.first)
     var namespace = context.current_class.file.namespace
-    if context.resolver.state.symbols.find(named.name, namespace) {
+    var written = path.join(".")
+    if context.resolver.state.symbols.find(written, namespace) {
         return true
     }
     return false
