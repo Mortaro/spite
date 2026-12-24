@@ -1036,6 +1036,12 @@ func writes_through_what_it_made(object: Compiler.Value?): Boolean {
 }
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func leaves_its_receiver(key: String): Boolean {
+    fallback kept
+    return kept.keeps_its_receiver(key)
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func is_made_here(holder: Compiler.Value): Boolean {
     if holder.class == Values.ThisRead {
         return makes_a_fresh_object
@@ -1199,7 +1205,7 @@ func read_a_call(call: Values.Call) {
     }
     hear_a_kept_list(call)
     read_a_value(call.receiver)
-    if not shrunk_lists.holds_items(call.function.owner) {
+    if not shrunk_lists.holds_items(call.function.owner) and not leaves_its_receiver(key) {
         hand_on(call.receiver)
     }
     call.arguments.each(read_a_present)
