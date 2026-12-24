@@ -640,6 +640,22 @@ func keeps_a_part(function: Model.FunctionModel): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func only_asks_who_holds(function: Model.FunctionModel): Boolean {
+    if function.name == "_is_held_once$made" {
+        return true
+    }
+    fallback function.name.starts_with("$held_alone")
+    var key = function.key
+    var asking = threads.built_by_key[key]
+    fallback asking
+    return not asking.body.statements.any(is_a_loop)
+}
+
+func is_a_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.While
+}
+
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
 func only_compares(function: Model.FunctionModel): Boolean {
     return function.name == "_same_object$made" and not function.has_a_body
 }
@@ -678,6 +694,7 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
 func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list: String): String {
+    fallback not only_asks_who_holds(call.function)
     var arguments = places_of(call.arguments)
     var name = call.function.name
     mark_a_set_call(call, list)

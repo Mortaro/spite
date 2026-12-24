@@ -3542,7 +3542,10 @@ refuses nothing (D1781).
   band's own (D2290, mortaro/spite#1192). A search is a read of a plain list, so a search of the element's list
   counts as the pass's alone only when the pass writes its element anyway (the walk runs then, and follows the
   searched list as a write); otherwise it stays a read, and the loop needs no walk for it
-  (`Owned.Writes.settle_the_owned_searches`). The `append` of a loop that
+  (`Owned.Writes.settle_the_owned_searches`). That walk asks each list whether it is held once, which reads its count
+  and leaves every form as it is; a walk that goes on through the list's items reads them by position, where a queue
+  has empty places at its front, so a list walked that way keeps no form (`Proof.only_asks_who_holds`). The `append`
+  of a loop that
   [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
   appends to a list its band made, handing that list to the chunks' table only keeps it until the join, asking before
   the loop whether two lists are the same object only reads their addresses, and the appends after the join stand in
@@ -3629,7 +3632,9 @@ refuses nothing (D1781).
 - **Checked by**: tests/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before),
   tests/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
-  front without moving the rest).
+  front without moving the rest),
+  tests/a_queue_of_objects_is_walked_from_its_first_item (a queue whose items the bands write is walked item by item
+  before they start, so it stays as written and answers the same).
 
 ### A list used only as a priority queue
 

@@ -1035,7 +1035,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     }
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(current, call, receiver_origin)
-    note_the_handed_lists(current, call)
+    note_the_handed_lists(current, call.receiver, call.arguments)
     var argument_origins = origins_of(current, call.arguments)
     fallback not is_a_parted_append(current, call)
     var reading = FileReads()
@@ -1159,12 +1159,12 @@ func note_a_shared_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 # ../../../../documentation/proofs.md#a-set-the-bands-search-is-read-through-its-index
-func note_the_handed_lists(current: Study, call: HighIntermediaryRepresentation.Values.Call) {
+func note_the_handed_lists(current: Study, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
     fallback current.is_a_loop_body
-    note_a_handed_list(current, call.receiver)
+    note_a_handed_list(current, receiver)
     var index = 0
-    while index < call.arguments.count {
-        var argument = call.arguments[index]
+    while index < arguments.count {
+        var argument = arguments[index]
         note_a_handed_list(current, argument)
         index = index + 1
     }
@@ -1306,6 +1306,7 @@ func origins_of(current: Study, values: List<Compiler.Value>): List<Integer> {
 }
 
 func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
+    note_the_handed_lists(current, null, made.arguments)
     var argument_origins = origins_of(current, made.arguments)
     var class_key = made.value_type.name
     var model = high.model.class_named(class_key)
