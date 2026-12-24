@@ -566,7 +566,8 @@ func is_made(made: Operation?): Boolean {
 ```
 
 The `T?` in front is read once and asked for presence, not cast to a `Boolean`: a getter in front (`shelf.box.size == 3`,
-with `get_box()` answering a `Box?`) is asked once for the whole comparison, and an empty text or a `0` in front is
+with `get_box()` answering a `Box?`) and a function called without arguments (`shelf.box().size == 3`) are asked once for
+the whole comparison, and an empty text or a `0` in front is
 there (`label.length == 0` is `true` for `""`). That holds in a folder with a class of yours named `Null` too: the test the
 compiler makes asks for `Spite.Null`, and so does `made.class != Spite.Null` where you write it.
 

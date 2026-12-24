@@ -107,8 +107,22 @@ func name_the_held_again() {
 
 func is_a_link(written: Compiler.Expression): Boolean {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return not written.is_a_class_name and is_read_from_a_value(written.target)
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func is_read_from_a_value(written: Compiler.Expression?): Boolean {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        fallback written.arguments.is_empty
+        var callee = written.callee
+        fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        return is_read_from_a_value(callee)
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return not written.is_a_class_name and is_read_from_a_value(written.target)
+    }
     var operators = Operators(context, values)
-    return not written.is_a_class_name and operators.is_a_value_path(written.target)
+    return operators.is_a_value_path(written)
 }
 
 func member_of(
