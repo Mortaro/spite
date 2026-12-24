@@ -1,6 +1,8 @@
 var path: String
 
 var _largest_buffer_length: Long = 2147483647
+var _part_length: Long = 65536
+var _largest_untold_length: Long = 268435456
 var _from_here = 1
 
 func File(starting_path: Path) {
@@ -118,17 +120,15 @@ func read_as_buffer(): Buffer? {
     }
     var handle = _open_handle("rb")
     fallback handle != 0
-    var sought = _seek(handle, 0, 2)
-    var length = _tell(handle)
-    var rewound = _seek(handle, 0, 0)
-    if sought != 0 or rewound != 0 or length < 0 or length > _largest_buffer_length {
+    var length = _byte_count_behind(handle)
+    if length > _largest_buffer_length {
         fallback _close_handle(handle) == 0
         return null
     }
-    var bytes = _read_into_buffer(handle, length)
+    var bytes = _read_from_here(handle, length, length, _largest_untold_length)
     var closed = _close_handle(handle)
     fallback bytes.class == Buffer
-    fallback closed == 0 and length == bytes.filled_bytes
+    fallback closed == 0 and (length != 0 or _largest_untold_length > bytes.filled_bytes)
     return bytes
 }
 
@@ -142,25 +142,18 @@ func read_buffer_at(position: Long, count: Integer): Buffer? {
     }
     var handle = _open_handle("rb")
     fallback handle != 0
-    var sought_end = _seek(handle, 0, 2)
-    var end = _tell(handle)
-    var available = end - position
+    var length = _byte_count_behind(handle)
+    var available = length - position
     if available > count {
         available = count
     }
-    if available < 0 {
-        available = 0
-    }
-    var sought = _seek(handle, position, 0)
-    if sought_end != 0 or end < 0 or sought != 0 {
+    if position != 0 and _seek(handle, position, 0) != 0 {
         fallback _close_handle(handle) == 0
         return null
     }
-    var bytes = _read_into_buffer(handle, available)
+    var bytes = _read_from_here(handle, length, available, count)
     var closed = _close_handle(handle)
-    fallback bytes.class == Buffer
-    var got_count: Long = bytes.filled_bytes
-    fallback closed == 0 and got_count == available
+    fallback closed == 0
     return bytes
 }
 
@@ -188,11 +181,36 @@ func append_buffer(bytes: Buffer): Long? {
     return start
 }
 
-func _read_into_buffer(handle: Long, wanted: Long): Buffer? {
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#files-the-system-makes-while-you-read-them
+func _read_from_here(handle: Long, length: Long, wanted: Long, most: Long): Buffer? {
+    if length == 0 {
+        return _read_until_it_ends(handle, most)
+    }
     if wanted <= 0 {
         return Buffer()
     }
-    return _read_bytes(wanted, handle)
+    var bytes = _read_bytes(wanted, handle)
+    fallback bytes.class == Buffer
+    fallback wanted == bytes.filled_bytes or length == _byte_count_behind(handle)
+    return bytes
+}
+
+func _read_until_it_ends(handle: Long, most: Long): Buffer? {
+    var whole = Buffer()
+    var left = most
+    var ended = false
+    while left > 0 and not ended {
+        var wanted = _part_length
+        if wanted > left {
+            wanted = left
+        }
+        var part = _read_bytes(wanted, handle)
+        fallback part.class == Buffer
+        whole.append_buffer(part, 0, part.filled_bytes)
+        left = left - part.filled_bytes
+        ended = wanted > part.filled_bytes
+    }
+    return whole
 }
 
 func _write_buffer(bytes: Buffer, handle: Long): Long {
