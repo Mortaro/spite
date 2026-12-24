@@ -2,6 +2,9 @@ singleton
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 var _library = DynamicLibrary()
+var _open_to_read = 524288
+var _part_length = 65536
+var _interrupted = -4
 
 func Kernel() {
     _library._open_the_kernel()
@@ -1002,4 +1005,30 @@ func _end_sending(socket_file: Integer) {
     call.arguments["socket_file"] = socket_file
     call.arguments["direction"] = 1
     call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func _whole_file(path: String): Buffer? {
+    var file = open(path, _open_to_read, 0)
+    fallback file >= 0
+    var whole = Buffer()
+    var part_length: Long = _part_length
+    var reading = true
+    var failed = false
+    while reading {
+        var part = Buffer(_part_length)
+        var got = read(file, part, part_length)
+        if got > 0 {
+            var counted: Integer? = got
+            crash counted.class == Integer
+            part._take_written(counted)
+            whole.append_buffer(part, 0, counted)
+        } else {
+            reading = got == _interrupted
+            failed = got < 0 and not reading
+        }
+    }
+    close(file)
+    fallback not failed
+    return whole
 }

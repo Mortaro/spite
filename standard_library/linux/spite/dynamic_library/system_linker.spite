@@ -22,8 +22,6 @@ var _private_and_anonymous = 34
 var _no_file = -1
 var _no_offset: Long = 0
 var _page = 4096
-var _read_only = 0
-var _chunk_size = 65536
 var _area_size = 65536
 var _code_at = 256
 var _thread_code_at = 1024
@@ -122,9 +120,9 @@ func _started_once(): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 func _start(): Boolean {
-    var linker_bytes = _whole_file(_linker_path)
-    var auxiliary = _whole_file("/proc/self/auxv")
-    var environment = _whole_file("/proc/self/environ")
+    var linker_bytes = _linker_path._whole_file()
+    var auxiliary = "/proc/self/auxv"._whole_file()
+    var environment = "/proc/self/environ"._whole_file()
     fallback linker_bytes.class == Buffer and auxiliary.class == Buffer and environment.class == Buffer
     var entry = linker_bytes.read_long_little_endian_at(24)
     crash entry.class == Long
@@ -386,7 +384,7 @@ func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
         link = next
     }
     fallback c_library_bias != 0
-    var c_library = _whole_file(c_library_path)
+    var c_library = c_library_path._whole_file()
     fallback c_library.class == Buffer
     var opening = _symbol_value(c_library, "dlopen")
     var finding = _symbol_value(c_library, "dlsym")
@@ -491,7 +489,7 @@ func _table_for(library: Long): Long {
     var name_at = link.read_long_little_endian_at(8)
     crash bias.class == Long and name_at.class == Long
     var path = _text_at(name_at)
-    var bytes = _whole_file(path)
+    var bytes = path._whole_file()
     fallback bytes.class == Buffer
     var sections_at = bytes.read_integer_little_endian_at(40)
     var section_size = bytes.read_unsigned_short_little_endian_at(58)
@@ -732,63 +730,6 @@ func _closed(library: Long) {
     var call = DynamicLibrary.Call(linker.declarations["close"])
     call.arguments["library"] = library
     call.call()
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
-func _whole_file(path: String): Buffer? {
-    var system = DynamicLibrary()
-    system._open_the_kernel()
-    system.declarations["open"] = DynamicLibrary.FunctionDeclaration(
-        "open",
-        [
-            DynamicLibrary.Argument("path", String),
-            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
-        ],
-        DynamicLibrary.CInt,
-    )
-    system.declarations["read"] = DynamicLibrary.FunctionDeclaration(
-        "read",
-        [
-            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("room", Buffer),
-            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
-        ],
-        DynamicLibrary.CLong,
-    )
-    system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
-        "close",
-        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
-        Nothing,
-    )
-    var opening = DynamicLibrary.Call(system.declarations["open"])
-    opening.arguments["path"] = path
-    opening.arguments["flags"] = _read_only
-    opening.arguments["mode"] = 0
-    var file: Integer = opening.call()
-    fallback file >= 0
-    var whole = Buffer(0)
-    var reading = true
-    while reading {
-        var room = Buffer(_chunk_size)
-        var chunk_size: Long = _chunk_size
-        var reading_call = DynamicLibrary.Call(system.declarations["read"])
-        reading_call.arguments["file"] = file
-        reading_call.arguments["room"] = room
-        reading_call.arguments["size"] = chunk_size
-        var got: Long = reading_call.call()
-        var counted: Integer? = got
-        if counted.class == Integer and counted > 0 {
-            room._take_written(counted)
-            whole.append_buffer(room, 0, counted)
-        } else {
-            reading = false
-        }
-    }
-    var closing = DynamicLibrary.Call(system.declarations["close"])
-    closing.arguments["file"] = file
-    closing.call()
-    return whole
 }
 
 func _text_at(address: Long): String {

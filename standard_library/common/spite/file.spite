@@ -213,6 +213,24 @@ func _read_until_it_ends(handle: Long, most: Long): Buffer? {
     return whole
 }
 
+func _read_bytes(count: Long, handle: Long): Buffer? {
+    var wanted: Integer? = count
+    fallback wanted.class == Integer
+    var whole = Buffer(wanted)
+    var got = _read_into(handle, whole, wanted)
+    fallback got.class == Integer
+    whole._take_written(got)
+    while got != 0 and whole.filled_bytes < wanted {
+        var left = wanted - whole.filled_bytes
+        var more = Buffer(left)
+        got = _read_into(handle, more, left)
+        fallback got.class == Integer
+        more._take_written(got)
+        whole.append_buffer(more, 0, got)
+    }
+    return whole
+}
+
 func _write_buffer(bytes: Buffer, handle: Long): Long {
     var counted: Long = bytes.filled_bytes
     fallback counted != 0
@@ -276,6 +294,8 @@ func lock(): LockedFile? {
     fallback held
     return locked
 }
+
+func _read_into(handle: Long, room: Buffer, size: Integer): Integer?
 
 func _is_ready_to_replace(handle: Long, old_count: Long, new_count: Long): Boolean
 
