@@ -135,6 +135,7 @@ var written_call_places = Dictionary<String, Integer>()
 var written_call_count = 0
 var written_calls_described = 0
 var getter_sites = List<GetterSite>()
+var read_instead_of_called = Dictionary<String, Boolean>()
 var shape_classes = List<HighIntermediaryRepresentation.Values.Class.OfValue>()
 var known_function_copies = Dictionary<String, Model.FunctionModel>()
 var retyped_parameters = Dictionary<String, List<String>>()
@@ -324,6 +325,13 @@ func note_a_getter_site(called: Model.FunctionModel, expression: Compiler.Expres
     var written = path()
     var site = GetterSite(written, called, expression, current_function)
     getter_sites.append(site)
+}
+
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func note_a_rewritten_call(getter: Model.FunctionModel) {
+    fallback getter.declaration
+    var copies = DeclaredCopies(getter.declaration)
+    read_instead_of_called[copies.place] = true
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs

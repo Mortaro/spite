@@ -492,7 +492,8 @@ long chain still reads each left side once, as below. The building itself reads 
   template answers counts as a call wherever its copy is not made yet, since the template's body may write.
   A getter with an effect that the program writes is a function before this is asked (mortaro/spite#944): its reads
   become calls, and a call's answer is never narrowed. What is left for this rule is a getter written for a name taken
-  from its class (`get_<name>`).
+  from its class (`get_<name>`). A getter whose call with `()` was written as a read in the same build is judged by
+  the next one, which knows that read (`Context.note_a_rewritten_call`).
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it

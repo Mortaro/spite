@@ -35,10 +35,13 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < getters.count {
         var copies = getters[index]
-        enter(copies)
-        fixing.fixed_into_a_function(context, copies, origins, purity)
+        if not context.read_instead_of_called.contains(copies.place) {
+            enter(copies)
+            fixing.fixed_into_a_function(context, copies, origins, purity)
+        }
         index = index + 1
     }
+    context.read_instead_of_called.clear()
     var tags = HighIntermediaryRepresentation.Building.TagNames()
     tags.read_a_program(context.resolver.state.symbols)
     index = 0

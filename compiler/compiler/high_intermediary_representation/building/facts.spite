@@ -1152,6 +1152,8 @@ func note_a_cleared_holder(call: HighIntermediaryRepresentation.Values.Call) {
 func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
     var key = function.key()
     var listed = written[key]
+    var is_a_report = is_the_compilers_report(key)
+    takes_a_callees_writes = is_a_report
     if bodies[key] and not excluded.contains(key) {
         if listed.class == List<String> {
             var reached = written_in_the_caller(function, receiver, arguments, listed)
@@ -1160,6 +1162,7 @@ func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, ar
     } else {
         map_the_unread_writes(function, receiver, arguments)
     }
+    takes_a_callees_writes = false
     map_the_stores(function, key, receiver, arguments)
     var singletons = singleton_writes[key]
     if singletons.class == List<String> and key != current_key {
@@ -1168,7 +1171,7 @@ func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, ar
         mark(written_there)
         takes_a_callees_writes = false
     }
-    if singleton_writes_seen.contains(key) and not is_the_compilers_report(key) {
+    if singleton_writes_seen.contains(key) and not is_a_report {
         note_a_seen_singleton_write()
     }
     map_the_writes_through_values(function, receiver, arguments)
