@@ -1,75 +1,74 @@
-var lowered_by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
-var answers = Dictionary<String, Integer>()
-var count_answers = Dictionary<String, Integer>()
+var known = ParameterAnswers()
 var reading_the_count = false
 var operands = LowOptimizationPasses.Operands()
 var parents = List<Integer>()
 var derived = List<Boolean>()
-var text_buffers_read = false
-var text_buffers_stay = false
 var lets_go_by_releasing = false
 
-func read_the_program(program: LowIntermediaryRepresentation.LoweredProgram) {
+# ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
+func answered(program: LowIntermediaryRepresentation.LoweredProgram): ParameterAnswers {
     program.lowered_functions.each(note_a_function)
+    known.keeps_no_text_buffer = every_text_buffer_stays(program)
+    var index = 0
+    while index < program.lowered_functions.count {
+        var function = program.lowered_functions[index]
+        if program.is_selected(function.key) and function.allocates_anything {
+            ask_about_its_calls(function)
+        }
+        index = index + 1
+    }
+    return known
 }
 
 func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
-    lowered_by_key[function.key] = function
+    known.lowered_by_key[function.key] = function
 }
 
-func function_named(key: String): LowIntermediaryRepresentation.LowFunction? {
-    return lowered_by_key[key]
+func ask_about_its_calls(function: LowIntermediaryRepresentation.LowFunction) {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(ask_about_a_call)
+        block_index = block_index + 1
+    }
+}
+
+func ask_about_a_call(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var index = 0
+    while index < instruction.arguments.count {
+        settle(instruction.function, index)
+        index = index + 1
+    }
 }
 
 func keeps_nothing_of(key: String, index: Integer): Boolean {
-    var asked = "{key}#{index}"
-    var known = answers[asked]
-    if known.class == Integer {
-        return known == 1
-    }
-    answers[asked] = 2
+    settle(key, index)
+    return known.keeps_nothing_of(key, index)
+}
+
+func settle(key: String, index: Integer) {
+    fallback known.answer_about(key, index) == known.not_asked
+    known.note(key, index, known.keeps_it)
     var outer_reading = reading_the_count
     reading_the_count = false
     var outer_releasing = lets_go_by_releasing
     lets_go_by_releasing = false
-    var found = lowered_by_key[key]
+    var found = known.function_named(key)
     var answer = false
     if found {
         answer = only_reads(found, index)
     }
     lets_go_by_releasing = outer_releasing
-    var kept = 2
-    if answer {
-        kept = 1
+    if answer and reading_the_count {
+        known.note(key, index, known.keeps_nothing_but_reads_the_count)
+    } else if answer {
+        known.note(key, index, known.keeps_nothing)
     }
-    answers[asked] = kept
-    var reads = 2
-    if reading_the_count or not answer {
-        reads = 1
-    }
-    count_answers[asked] = reads
     reading_the_count = outer_reading
-    return answer
-}
-
-# ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
-func reads_the_count_of(key: String, index: Integer): Boolean {
-    if not keeps_nothing_of(key, index) {
-        return true
-    }
-    var read = count_answers["{key}#{index}"]
-    return read != 2
 }
 
 # ../../../documentation/proofs.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
-func keeps_no_text_buffer(program: LowIntermediaryRepresentation.LoweredProgram): Boolean {
-    if not text_buffers_read {
-        text_buffers_read = true
-        text_buffers_stay = every_text_buffer_stays(program)
-    }
-    return text_buffers_stay
-}
-
 func every_text_buffer_stays(program: LowIntermediaryRepresentation.LoweredProgram): Boolean {
     var index = 0
     while index < program.lowered_functions.count {
@@ -222,7 +221,7 @@ func passes_to_a_reader(call: LowIntermediaryRepresentation.Instructions.Call, r
             answer = true
         } else if is_ours {
             answer = keeps_nothing_of(call.function, index)
-            if answer and reads_the_count_of(call.function, index) {
+            if answer and known.reads_the_count_of(call.function, index) {
                 reading_the_count = true
             }
         }

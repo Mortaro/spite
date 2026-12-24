@@ -1,14 +1,31 @@
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var keeping = ParameterAnswers()
+
 # ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
 func proved(low: LowIntermediaryRepresentation.LoweredProgram) {
-    var keeping = KeptParameters()
-    keeping.read_the_program(low)
+    program = low
+    var kept_parameters = KeptParameters()
+    keeping = kept_parameters.answered(low)
+    var selected = low.lowered_functions.filter(is_selected)
+    var placed = selected.map(placed_in)
     var index = 0
-    while index < low.lowered_functions.count {
-        var function = low.lowered_functions[index]
-        if low.is_selected(function.key) {
-            var study = Study(function, low, keeping)
-            function.placed_objects = study.placed()
+    while index < selected.count {
+        var function = selected[index]
+        var objects = placed[index]
+        crash objects
+        function.placed_objects = null
+        if not objects.modes.is_empty {
+            function.placed_objects = objects
         }
         index = index + 1
     }
+}
+
+func is_selected(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    return program.is_selected(function.key)
+}
+
+func placed_in(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.PlacedObjects {
+    var study = Study(function, program, keeping)
+    return study.placed()
 }

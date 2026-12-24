@@ -1,0 +1,46 @@
+# ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
+
+var lowered_by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var answers = Dictionary<String, List<Integer>>()
+var keeps_no_text_buffer = false
+var not_asked = 0
+var keeps_nothing = 1
+var keeps_it = 2
+var keeps_nothing_but_reads_the_count = 3
+
+func function_named(key: String): LowIntermediaryRepresentation.LowFunction? {
+    return lowered_by_key[key]
+}
+
+func answer_about(key: String, index: Integer): Integer {
+    var known = answers[key]
+    if known.class == List<Integer> {
+        var answer = known[index]
+        if answer.class == Integer {
+            return answer
+        }
+    }
+    return not_asked
+}
+
+func keeps_nothing_of(key: String, index: Integer): Boolean {
+    var answer = answer_about(key, index)
+    return answer == keeps_nothing or answer == keeps_nothing_but_reads_the_count
+}
+
+func reads_the_count_of(key: String, index: Integer): Boolean {
+    return answer_about(key, index) != keeps_nothing
+}
+
+func note(key: String, index: Integer, answer: Integer) {
+    var known = answers[key]
+    if known.class != List<Integer> {
+        var made = List<Integer>()
+        answers[key] = made
+        known = made
+    }
+    while known.count <= index {
+        known.append(not_asked)
+    }
+    known[index] = answer
+}

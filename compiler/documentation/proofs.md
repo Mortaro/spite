@@ -2282,6 +2282,9 @@ every build.
   Fields are noted only for objects the function itself makes, each object's in a list of its own, and the shared
   empty `Buffer` is followed only through the instructions that write a register that may hold it (`room_holders.spite`),
   so an object in a long function costs no walk over the fields and registers of all the others.
+  What the callees keep is asked first, for every call of a function that makes something, and held in
+  `parameter_answers.spite`. The studies of the functions then only read, so they run on every thread. The order of
+  asking doesn't matter: a parameter handed on around a cycle of calls is kept, whichever call is asked about first.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 

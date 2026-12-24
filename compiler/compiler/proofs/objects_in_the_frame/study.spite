@@ -2,7 +2,7 @@
 
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var program = LowIntermediaryRepresentation.LoweredProgram()
-var keeping = KeptParameters()
+var keeping = ParameterAnswers()
 var operands = LowOptimizationPasses.Operands()
 var flow = LowOptimizationPasses.Flow()
 var facts = LowIntermediaryRepresentation.PlacedObjects()
@@ -29,15 +29,17 @@ var largest_field_count = 32
 func Study(
     starting_function: LowIntermediaryRepresentation.LowFunction,
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
-    starting_keeping: KeptParameters,
+    starting_keeping: ParameterAnswers,
 ) {
     function = starting_function
     program = starting_program
     keeping = starting_keeping
 }
 
-func placed(): LowIntermediaryRepresentation.PlacedObjects? {
-    fallback not function.is_resumable and allocates_anything
+func placed(): LowIntermediaryRepresentation.PlacedObjects {
+    if function.is_resumable or not function.allocates_anything {
+        return LowIntermediaryRepresentation.PlacedObjects()
+    }
     facts.register_total = operands.most_register_of(function)
     fill_the_registers()
     read_the_definitions()
@@ -56,25 +58,10 @@ func placed(): LowIntermediaryRepresentation.PlacedObjects? {
         index = index + 1
     }
     choose_the_modes()
-    fallback any_mode
-    return facts
-}
-
-func get_allocates_anything(): Boolean {
-    var block_index = 0
-    while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
-                return true
-            }
-            index = index + 1
-        }
-        block_index = block_index + 1
+    if any_mode {
+        return facts
     }
-    return false
+    return LowIntermediaryRepresentation.PlacedObjects()
 }
 
 func fill_the_registers() {
@@ -605,7 +592,7 @@ func choose_a_room_for_a_text(root: Integer) {
     crash class_id.class == Long
     var text_class: Long = program.text_class_id
     fallback returned[root] != true and class_id == text_class
-    fallback marks_its_place_bytewise(root) and keeping.keeps_no_text_buffer(program)
+    fallback marks_its_place_bytewise(root) and keeping.keeps_no_text_buffer
     var members = members_of(root)
     if flow.holds_one_at_a_time(function, members) or not flow.allocates_in_a_loop(function, members) {
         facts.text_flag = program.text_flag
