@@ -1,0 +1,77 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 2400
+
+func Caller() {
+    var reader = Reader()
+    var sum = reader.add_numbers(2, 3)
+    console.print("started", sum)
+    wait_for_the_server()
+    save_the_later_reader()
+    wait_until_changed(reader)
+    var went_in = reader.version() == "second"
+    console.print("the save went in: {went_in}")
+    if text_of("which.txt") == "changed" {
+        reader.read_nothing()
+    } else {
+        reader.read_nothing_too()
+    }
+}
+
+func save_the_later_reader() {
+    var text = text_of("later_reader.txt")
+    var to_path: Path? = "{build.program}/reader.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func text_of(name: String): String {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func wait_until_changed(reader: Reader) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reader.version() == "first" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/caller.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}

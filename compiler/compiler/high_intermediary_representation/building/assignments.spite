@@ -114,7 +114,7 @@ func assign_a_name(
 func own_setter_of(name: String, attribute: Model.AttributeModel?): Model.FunctionModel? {
     var templates = Templates(state.values.context, state.values)
     if not attribute {
-        return state.context.current_class.setter_of(name)
+        return templates.setter_answering(state.context.current_class, name)
     }
     var own_storage = Validators.HighIntermediaryRepresentation.OwnStorage.Validator()
     var own_storage_answer = own_storage.check(state.context, name)
@@ -156,10 +156,7 @@ func assign_a_member(
     var build_write = Validators.HighIntermediaryRepresentation.BuildWrite.Validator()
     var build_write_answer = build_write.check(state.context, owner, attribute, target.name)
     state.context.tell(build_write_answer)
-    var setter = owner.setter_of(target.name)
-    if attribute or is_outside {
-        setter = templates.setter_answering(owner, target.name)
-    }
+    var setter = templates.setter_answering(owner, target.name)
     var accessors = Accessors()
     setter = accessors.setter_to_run(state.context, owner, setter, attribute)
     var writes_through_a_setter = is_outside or not attribute

@@ -3,6 +3,8 @@ var program = Program()
 
 var folder = ".spite/asked_outputs"
 var low_ir_path = ".spite/asked_outputs/.spite/build/asked_outputs.low_ir.txt"
+var high_ir_path = ".spite/asked_outputs/.spite/build/asked_outputs.high_ir.txt"
+var plain_path = ".spite/asked_outputs/.spite/plain/asked_outputs.spite"
 var report_path = ".spite/asked_outputs/.spite/report.md"
 var kept_path = ".spite/asked_outputs/.spite/build/asked_outputs.build_kept"
 
@@ -30,10 +32,12 @@ func without_the_wait(told: String): String {
 
 func run_once(step: String) {
     remove(low_ir_path)
+    remove(high_ir_path)
+    remove(plain_path)
     remove(report_path)
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
-    var arguments = ["--low-ir", "--optimization-report=.spite/report.md"]
+    var arguments = ["--low-ir", "--high-ir", "--final-classes=.spite/plain", "--optimization-report=.spite/report.md"]
     var running = Process(compiler, arguments)
     var working: Path? = folder
     crash working
@@ -45,9 +49,13 @@ func run_once(step: String) {
     crash printed.class == String
     var greeted = printed.contains("asked outputs ran")
     var wrote_low_ir = exists(low_ir_path)
+    var wrote_high_ir = exists(high_ir_path)
+    var wrote_plain = exists(plain_path)
     var wrote_report = exists(report_path)
     console.print("{step} printed: {greeted}")
     console.print("{step} wrote the low IR: {wrote_low_ir}")
+    console.print("{step} wrote the high IR: {wrote_high_ir}")
+    console.print("{step} wrote the final classes: {wrote_plain}")
     console.print("{step} wrote the optimization report: {wrote_report}")
 }
 

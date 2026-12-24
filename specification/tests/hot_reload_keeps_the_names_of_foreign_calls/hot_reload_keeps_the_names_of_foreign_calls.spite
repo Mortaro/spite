@@ -1,0 +1,95 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func HotReloadKeepsTheNamesOfForeignCalls() {
+    run_a_caller("changed")
+    run_a_caller("unchanged")
+}
+
+func run_a_caller(which: String) {
+    var outside = "{build.program}/hot_reload_keeps_the_names_of_foreign_calls"
+    var child = "{outside}/caller"
+    make_a_folder(outside)
+    make_a_folder(child)
+    remove_a_file("{child}/.spite/build/caller.compile_server")
+    copy_a_text("caller.txt", "{child}/caller.spite")
+    copy_a_text("reader.txt", "{child}/reader.spite")
+    copy_a_text("later_reader.txt", "{child}/later_reader.txt")
+    write_a_text("{child}/which.txt", which)
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    console.print("{which} function")
+    lines.each(print_a_line)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    if trimmed.starts_with("the save went in") {
+        console.print(trimmed)
+    }
+    fallback trimmed.starts_with("spite.fault")
+    var parts = trimmed.split("\t")
+    parts.each(print_what_names_the_call)
+}
+
+func print_what_names_the_call(part: String) {
+    if part.starts_with("foreign=") {
+        console.print(part)
+    }
+    fallback part.starts_with("from=")
+    var place = part.last_index_of("/")
+    if place.class == Integer {
+        var name = part.slice(place + 1, part.length)
+        console.print("from", name)
+        return
+    }
+    console.print(part)
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
