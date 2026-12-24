@@ -3,7 +3,6 @@
 var root_keys = Mapping.RootKeys()
 var console = Console()
 var program = Program()
-var environment = Environment()
 var clock = Clock()
 
 var command_line = CommandLine()
@@ -143,94 +142,28 @@ func start_hidden(file: String, arguments: String) {
     crash started.class == Integer
 }
 
+# ../../../documentation/settings_and_plan.md#a-setting-as-text
 func arguments_text(): String {
-    return arguments_for(false)
-}
-
-func arguments_for(a_start: Boolean): String {
-    var words = List<String>()
-    var handed = handed_flags(a_start)
-    var index = 0
-    while index < handed.count {
-        var pair = handed[index]
-        var equals = pair.index_of("=")
-        if equals.class == Integer {
-            var name = pair.slice(0, equals)
-            var length = pair.length
-            var value = pair.slice(equals + 1, length)
-            crash name.class == String
-            crash value.class == String
-            var flag = name.replace("_", "-")
-            var forward = value.replace("\\", "/")
-            words.append("--{flag}=\"{forward}\"")
-        } else {
-            var bare = pair.replace("_", "-")
-            words.append("--{bare}")
-        }
-        index = index + 1
-    }
+    var values = command_line.build_constants()
+    var kinds = SettingKinds()
+    var words = kinds.flag_words(values, false, true)
     words.append("--build")
     return words.join(" ")
 }
 
-# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func handed_flags(a_start: Boolean): List<String> {
-    var handed = environment.handed_settings()
-    if a_start {
-        handed = environment.start_settings()
-    }
-    var names = command_line.build_values.keys()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = command_line.build_values[name]
-        crash value.class == String
-        if name != "program" {
-            if value == "true" {
-                handed.append(name)
-            } else {
-                handed.append("{name}={value}")
-            }
-        }
-        index = index + 1
-    }
-    return handed
-}
-
 # ../../../documentation/development_builds.md#how-a-start-runs
 func arguments_of_the_run(): String {
-    var arguments = arguments_for(true)
-    var words = arguments.split(" ")
-    var kept = words.filter(is_not_the_build_flag)
-    return kept.join(" ")
-}
-
-func is_not_the_build_flag(word: String): Boolean {
-    return word != "--build"
+    var values = command_line.build_constants()
+    var kinds = SettingKinds()
+    var words = kinds.flag_words(values, true, true)
+    return words.join(" ")
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
-    var words = List<String>()
-    var handed = handed_flags(false)
-    var index = 0
-    while index < handed.count {
-        var pair = handed[index]
-        var flag = pair.replace("_", "-")
-        var equals = pair.index_of("=")
-        if equals.class == Integer {
-            var name = pair.slice(0, equals)
-            var length = pair.length
-            var value = pair.slice(equals + 1, length)
-            crash name.class == String
-            crash value.class == String
-            var named = name.replace("_", "-")
-            var forward = value.replace("\\", "/")
-            flag = "{named}={forward}"
-        }
-        words.append("--{flag}")
-        index = index + 1
-    }
+    var values = command_line.build_constants()
+    var kinds = SettingKinds()
+    var words = kinds.flag_words(values, false, false)
     words.append("--build")
     return words
 }

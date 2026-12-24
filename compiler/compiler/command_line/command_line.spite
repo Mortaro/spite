@@ -18,7 +18,7 @@ var program_name = ""
 var only_checks = false
 var reloads = false
 var reload_host: Model.ReloadHost? = null
-var plan = BuildPlan(build_values)
+var plan = BuildPlan()
 
 func run() {
     var settings = Settings()
@@ -53,8 +53,7 @@ func run() {
 
 # ../../documentation/architecture.md#checking-the-functions-nobody-calls
 func decide_the_plan() {
-    var constants = build_constants()
-    plan.decide(constants)
+    plan.decide()
     plan.ask_for_the_checks()
     take_the_watching()
 }
@@ -87,38 +86,18 @@ func choose_the_build() {
 
 # ../../../documentation/programs.md#compile-time-settings-build
 func build_constants(): Dictionary<String, String> {
-    var constants = Dictionary<String, String>()
-    var names = build_values.keys()
+    var constants = build_values.copy()
+    var settings = environment.setting_texts()
+    var names = settings.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
-        var value = build_values[name]
+        var value = settings[name]
         crash value.class == String
         constants[name] = value
         index = index + 1
     }
-    var settings = environment.setting_texts()
-    var setting_index = 0
-    while setting_index < settings.count {
-        var setting = settings[setting_index]
-        note_a_setting(constants, setting)
-        setting_index = setting_index + 1
-    }
     return constants
-}
-
-func note_a_setting(constants: Dictionary<String, String>, setting: String) {
-    var equals = setting.index_of("=")
-    if equals.class != Integer {
-        constants[setting] = "true"
-        return
-    }
-    var name = setting.slice(0, equals)
-    var length = setting.length
-    var value = setting.slice(equals + 1, length)
-    crash name.class == String
-    crash value.class == String
-    constants[name] = value
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -168,7 +147,7 @@ func open_the_cache() {
 # ../../../documentation/compiler.md#where-the-standard-library-comes-from
 func choose_the_standard_library() {
     var found = LibraryFolder()
-    found.find(bare_flags, program_folder)
+    found.find(program_folder)
     var library_rule = Validators.CommandLine.StandardLibrary.Validator()
     var library_answer = library_rule.check(found)
     library_answer.tell()
@@ -179,7 +158,7 @@ func choose_the_standard_library() {
 # ../../../documentation/compiler.md#checking-the-standard-library
 func take_the_library_as_the_program() {
     var found = LibraryFolder()
-    found.find(bare_flags, program_folder)
+    found.find(program_folder)
     fallback found.holds_a_folder("{program_folder}/common") and found.holds_a_folder("{program_folder}/{found.system}")
     var entry_path: Path? = "{program_folder}/{program_name}.spite"
     crash entry_path
@@ -212,11 +191,12 @@ func take_the_build(model: Model.ProgramModel) {
     var build = model.class_named("Build")
     fallback build
     var path_before = executable_path()
+    var kinds = SettingKinds()
     var names = environment.flag_names()
     var index = 0
     while index < names.count {
         var name = names[index]
-        if environment.is_build_option(name) {
+        if kinds.is_build_option(name) {
             take_an_option(build, name)
         }
         index = index + 1
@@ -233,8 +213,7 @@ func take_the_build(model: Model.ProgramModel) {
     only_checks = environment.validate_unreached and not environment.build
     decide_the_plan()
     var command_line_rules = Validators.CommandLine.EveryRule()
-    var constants = build_constants()
-    command_line_rules.check(constants)
+    command_line_rules.check()
     if reloads {
         read_the_reload_host()
     }
@@ -247,7 +226,8 @@ func take_the_build(model: Model.ProgramModel) {
 # ../../../documentation/programs.md#compile-time-settings-build
 func take_from_the_environment(field: Model.AttributeModel) {
     fallback not build_values.contains(field.name)
-    fallback not environment.is_build_option(field.name)
+    var kinds = SettingKinds()
+    fallback not kinds.is_build_option(field.name)
     var literal = Validators.NameResolution.Settings.Validator()
     fallback literal.is_a_setting_of_the_program(field)
     var variable = field.name.upper_case

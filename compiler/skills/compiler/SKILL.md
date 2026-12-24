@@ -35,7 +35,7 @@ is changed there too.
 
 | You add | Where |
 |---|---|
-| a flag | one `var` line in `compiler/spite/environment.spite`; a group there only when more must be said about it |
+| a flag | one `var` line in `compiler/spite/environment.spite`, read typed (`environment.hot_reload`); when more must be said about it, one line in `command_line/setting_kinds.spite` ([settings](../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings)) |
 | a check only compiler work needs, that reports and changes nothing | a word in `build_plan/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |

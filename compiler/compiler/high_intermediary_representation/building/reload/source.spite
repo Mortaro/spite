@@ -26,7 +26,7 @@ func point_source(): String {
     var executable = program.executable_path()
     crash executable.class == String
     var compiler = literal_of(executable)
-    var given = arguments_text
+    var given = arguments_text()
     var arguments = literal_of(given)
     var watched = "List<String>()"
     if context.plan.watches_the_folders {
@@ -276,31 +276,12 @@ func absolute_of(given: String?): String {
     return "{working}/{forward}"
 }
 
-func get_arguments_text(): String {
-    var words = List<String>()
-    var names = context.build_constants.keys()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = context.build_constants[name]
-        crash value.class == String
-        if not is_left_out(name) {
-            var flag = name.replace("_", "-")
-            if value == "true" {
-                words.append("--{flag}")
-            } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}=\"{forward}\"")
-            }
-        }
-        index = index + 1
-    }
+# ../../../../documentation/settings_and_plan.md#a-setting-as-text
+func arguments_text(): String {
+    var kinds = CommandLine.SettingKinds()
+    var words = kinds.flag_words(context.build_constants, false, true)
     words.append("--build")
     return words.join(" ")
-}
-
-func is_left_out(name: String): Boolean {
-    return name == "program" or environment.is_left_out_of_a_reload(name)
 }
 
 func literal_of(text: String): String {

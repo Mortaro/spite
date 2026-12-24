@@ -27,49 +27,7 @@ var command = ""
 var _names = List<String>()
 var _option_name = ""
 var _option_text = ""
-var _handed = List<String>()
-var _hands_every = false
-var _hands_a_start = false
-var _connect = "connect"
-var _connection: List<String> = [_connect, Environment.attributes["command"].name]
-var _outputs: List<String> = [
-    Environment.attributes["validate_unreached"].name
-    Environment.attributes["build"].name
-    Environment.attributes["executable_path"].name
-    Environment.attributes["final_classes"].name
-    Environment.attributes["desugar"].name
-    Environment.attributes["optimization_report"].name
-    Environment.attributes["high_ir"].name
-    Environment.attributes["low_ir"].name
-]
-var _program_options: List<String> = [
-    Environment.attributes["optimized"].name
-    Environment.attributes["development"].name
-    Environment.attributes["repl"].name
-    Environment.attributes["repl_port"].name
-    Environment.attributes["hot_reload"].name
-    Environment.attributes["debug_memory"].name
-    Environment.attributes["trace_fallbacks"].name
-]
-var _other_build_reads: List<String> = [
-    Environment.attributes["final_classes"].name
-    Environment.attributes["desugar"].name
-    Environment.attributes["target_operating_system"].name
-]
-var _without_a_library: List<String> = [
-    Environment.attributes["debug_memory"].name
-    Environment.attributes["optimized"].name
-]
-var _reload_address: String = Environment.attributes["reload_at"].name
-var _compile_server: String = Environment.attributes["compile_server"].name
-var _writes_the_start: String = Environment.attributes["writes_the_start"].name
-var _left_out_of_a_start: List<String> = [
-    Environment.attributes["build"].name
-    Environment.attributes["executable_path"].name
-    Environment.attributes["reload_at"].name
-    Environment.attributes["compile_server"].name
-    Environment.attributes["writes_the_start"].name
-]
+var _texts = Dictionary<String, String>()
 
 # ../documentation/settings_and_plan.md#what-it-answers
 func is_given(name: String): Boolean {
@@ -93,32 +51,11 @@ func take_an_option(name: String, written: String) {
     attributes.each(_take_the_option)
 }
 
-# ../documentation/development_builds.md
-func handed_settings(): List<String> {
-    _handed = List<String>()
-    _hands_every = false
-    _hands_a_start = false
-    attributes.each(_hand_a_setting)
-    return _handed
-}
-
-# ../documentation/development_builds.md#how-a-start-runs
-func start_settings(): List<String> {
-    _handed = List<String>()
-    _hands_every = false
-    _hands_a_start = true
-    attributes.each(_hand_a_setting)
-    _hands_a_start = false
-    return _handed
-}
-
-# ../../documentation/programs.md#compile-time-settings-build
-func setting_texts(): List<String> {
-    _handed = List<String>()
-    _hands_every = true
-    _hands_a_start = false
-    attributes.each(_hand_a_setting)
-    return _handed
+# ../documentation/settings_and_plan.md#a-setting-as-text
+func setting_texts(): Dictionary<String, String> {
+    _texts = Dictionary<String, String>()
+    attributes.each(_note_a_text)
+    return _texts
 }
 
 func get_given_flags(): List<String> {
@@ -135,49 +72,6 @@ func flag_names(): List<String> {
 func note_a_flag(attribute: AttributeDeclaration) {
     fallback not attribute.name.starts_with("_")
     _names.append(attribute.name)
-}
-
-func is_connection(name: String): Boolean {
-    return _connection.contains(name)
-}
-
-# ../../documentation/repl.md#remote---repl-port
-func get_connect_flag(): String {
-    return _connect
-}
-
-func is_output(name: String): Boolean {
-    return _outputs.contains(name)
-}
-
-func is_build_option(name: String): Boolean {
-    return is_output(name) or _program_options.contains(name)
-}
-
-func is_the_compilers_own(name: String): Boolean {
-    var read_from_build = _program_options.contains(name) or _other_build_reads.contains(name)
-    var names = flag_names()
-    return names.contains(name) and not read_from_build
-}
-
-func is_read_without_a_library(name: String): Boolean {
-    return _without_a_library.contains(name)
-}
-
-func is_left_out_of_a_reload(name: String): Boolean {
-    return is_output(name) or name == _reload_address or name == _compile_server or name == _writes_the_start
-}
-
-# ../documentation/development_builds.md#how-a-start-runs
-func is_left_out_of_a_start(name: String): Boolean {
-    return _left_out_of_a_start.contains(name)
-}
-
-func _is_left_out(name: String): Boolean {
-    if _hands_a_start {
-        return is_left_out_of_a_start(name)
-    }
-    return is_left_out_of_a_reload(name)
 }
 
 func _take_the_option(attribute: AttributeDeclaration) {
@@ -197,22 +91,21 @@ func _take_the_option(attribute: AttributeDeclaration) {
     attributes[attribute].value = _option_text
 }
 
-func _hand_a_setting(attribute: AttributeDeclaration) {
+func _note_a_text(attribute: AttributeDeclaration) {
     fallback not attribute.name.starts_with("_")
-    fallback _hands_every or not _is_left_out(attribute.name)
     var current = attributes[attribute].value
     if current.class == Boolean {
         if current {
-            _handed.append(attribute.name)
+            _texts[attribute.name] = "true"
             return
         }
         fallback is_given(attribute.name)
-        _handed.append("{attribute.name}=false")
+        _texts[attribute.name] = "false"
         return
     }
     var text: String = current
     fallback not text.is_empty and text != "0"
-    _handed.append("{attribute.name}={text}")
+    _texts[attribute.name] = text
 }
 
 # ../documentation/settings_and_plan.md#what-it-answers

@@ -175,14 +175,14 @@ func run_if_kept() {
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func written_by_a_compile(): String {
-    var settings = environment.start_settings()
+    var settings = environment.setting_texts()
+    var names = settings.keys()
+    var kinds = SettingKinds()
     var index = 0
-    while index < settings.count {
-        var setting = settings[index]
-        var parts = setting.split("=")
-        crash parts.first.class == String
-        if environment.is_output(parts.first) {
-            return parts.first.replace("_", "-")
+    while index < names.count {
+        var name = names[index]
+        if kinds.is_output(name) and not kinds.is_left_out(name, true) {
+            return name.replace("_", "-")
         }
         index = index + 1
     }

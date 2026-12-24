@@ -39,8 +39,7 @@ func serve() {
     gathering.failure_telling = Diagnostics.ToldAtOnce()
     fixes.go_on_after_a_fix()
     fixes.leave_a_changed_file_to_the_next_reload()
-    var constants = command_line.build_constants()
-    var plan = BuildPlan(constants)
+    var plan = BuildPlan()
     var outputs = Outputs(command_line)
     var quick = QuickReload(command_line, outputs)
     var server = Tcp.Server()
@@ -128,8 +127,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var lowering = LowIntermediaryRepresentation(kept)
     var whole = lowering.run()
     quick.keep_the_routines(whole)
-    var constants = command_line.build_constants()
-    var plan = BuildPlan(constants)
+    var plan = BuildPlan()
     var low_passes = plan.low_passes()
     var low = low_passes.run(whole)
     var written_functions = LowIntermediaryRepresentation.WrittenFunctions()
@@ -204,7 +202,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
-        constants,
+        command_line.build_values,
         command_line.written_flags,
         command_line.bare_flags,
     )

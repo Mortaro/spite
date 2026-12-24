@@ -4718,8 +4718,10 @@ everywhere, each for a reason:
 
 - **Status**: built.
 - **Rule**: a flag's value has its field's type, an unknown flag is refused, and an `if` around a `load` is decided
-  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
-- **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
+  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)). A
+  setting of the compiler's own is checked once, by the library's `Environment` as it reads it
+  ([settings](settings_and_plan.md#what-it-answers)); `known_flag` checks the program's own `Build` fields.
+- **Lives in**: the library's `Environment`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
   flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
