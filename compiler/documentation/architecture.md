@@ -1107,8 +1107,8 @@ compares, folded addresses, rematerialised loads), `find_the_lives` (`lives.spit
 `build_the_intervals` (`intervals.spite`: segments and joined copies) and `place_the_values` (`placement.spite`, which asks
 `occupancy.spite` what a physical register may hold where and `splits.spite` for the split and spill choice). `answers.spite` holds
 what the emitter asks once the registers are placed (`home_of`, `moves_on_the_edge`, ...) and the small readers of the tables the phases share.
-`No.Allocation` (`no/allocation.spite`) is the state a phase holds until its constructor is given the real one, so making a phase
-builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
+A phase has no state of its own until its constructor is given one, so making a phase builds no lists and the allocations of
+two functions share nothing: registers are given out on every thread. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
 ### What a target's folder holds

@@ -611,6 +611,8 @@ long chain still reads each left side once, as below. The building itself reads 
   program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
 - **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
+- **How**: for every `drop()` the functions that may run it are listed once; a call's reach is then asked for each
+  `drop()` until one of its runners is found, not walked function by function.
 - **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
