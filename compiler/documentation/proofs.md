@@ -2747,6 +2747,9 @@ every build.
   calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
   found late can make one round deepen through it before the cycles are worked out again, and the program has
   finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
+- **Order**: a round reads a function after the functions it calls (the order in which the walk for the cycles finishes
+  them), so a store reaches the top of a chain of calls in one round. In the order of the program it climbs one
+  call per round, and every function on the way is read again each time.
 
 ### A held child keeps its parent
 
