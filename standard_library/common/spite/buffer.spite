@@ -16,6 +16,7 @@ var _lowest_second_after_lowest_three_byte_lead = 160
 var _lowest_second_after_lowest_four_byte_lead = 144
 var _highest_second_before_surrogates = 159
 var _highest_second_below_largest_code_point = 143
+var _bits_of_a_byte = 255
 
 func Buffer(starting_reserved_bytes: Integer) {
     crash starting_reserved_bytes >= 0
@@ -468,15 +469,14 @@ func _append_flag(value: Boolean) {
 
 # https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
 func _append_count(count: Integer) {
-    var low_byte = 255
     var rest = count
     while rest >= 128 {
         var low_bits = rest % 128 + 128
-        var byte: Byte = low_bits.bits_and(low_byte)
+        var byte: Byte = low_bits.bits_and(_bits_of_a_byte)
         append(byte)
         rest = rest / 128
     }
-    var last: Byte = rest.bits_and(low_byte)
+    var last: Byte = rest.bits_and(_bits_of_a_byte)
     append(last)
 }
 
