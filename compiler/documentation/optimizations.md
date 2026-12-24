@@ -1702,6 +1702,9 @@ byte on any number of threads.
 
 - **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
   functions, never for the whole program.
+- **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
+  have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
+  functions, and no register is given out twice.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
