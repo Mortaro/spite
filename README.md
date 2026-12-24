@@ -4,9 +4,9 @@
 > possible code.**
 
 Spite is a small, opinionated language that is easy to be written by agents, and even easier to be skimmed by humans, even
-when both are morons. There is one way to do each thing, no macros, and metaprogramming and a real standard library instead
-of loops. Its compiler heals your code while it compiles it, is written in Spite, builds itself and writes machine code
-directly.
+when both are morons. There is one way to do each thing. Powerful metaprogramming lets a program walk over its own classes
+and functions, and with a real standard library you rarely write a loop yourself. The compiler heals your code while it
+compiles it, is written in Spite, builds itself and writes machine code directly.
 
 A file is a class named after it, and a program is a folder: `battle/battle.spite` is the entry, and its constructor
 runs the program.
