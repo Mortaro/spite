@@ -1,0 +1,68 @@
+# ../../documentation/optimizations.md#what-the-evaluation-while-compiling-stops-at
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var functions = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var function_names = List<String>()
+var function_places = Dictionary<String, Integer>()
+var read_only = List<Boolean>()
+var pointers_by_label = Dictionary<Integer, List<Integer>>()
+
+func KnownProgram(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+    note_what_is_only_read()
+    note_the_pointers()
+    program.lowered_functions.each(add_function)
+}
+
+func note_what_is_only_read() {
+    var index = 0
+    while index < program.data.count {
+        read_only.append(false)
+        index = index + 1
+    }
+    var constants = program.constant_labels.keys()
+    index = 0
+    while index < constants.count {
+        var label = constants[index]
+        read_only[label] = true
+        index = index + 1
+    }
+}
+
+# ../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func note_the_pointers() {
+    var index = 0
+    while index < program.pointer_labels.count {
+        var label = program.pointer_labels[index]
+        var known = pointers_in(label)
+        known.append(index)
+        pointers_by_label[label] = known
+        index = index + 1
+    }
+}
+
+func add_function(function: LowIntermediaryRepresentation.LowFunction) {
+    if not functions.contains(function.key) {
+        function_places[function.key] = function_names.count
+        function_names.append(function.key)
+    }
+    functions[function.key] = function
+}
+
+func is_read_only(label: Integer): Boolean {
+    fallback label >= 0 and label < read_only.count
+    return read_only[label] == true
+}
+
+func is_constant(label: Integer): Boolean {
+    return program.constant_text_buffers.contains(label) or is_read_only(label)
+}
+
+# ../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func pointers_in(label: Integer): List<Integer> {
+    var found = pointers_by_label[label]
+    if found.class == List<Integer> {
+        return found
+    }
+    return List<Integer>()
+}

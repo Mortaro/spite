@@ -2,14 +2,10 @@
 
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var checks = LowIntermediaryRepresentation.Checks()
-var machine = LowOptimizationPasses.Machine(program)
+var known_program = LowOptimizationPasses.KnownProgram(program)
 var operands = LowOptimizationPasses.Operands()
 var never_pure = Dictionary<String, Boolean>()
-var failed_calls = Dictionary<String, Boolean>()
-var flow = Known.Flow(machine, never_pure, failed_calls)
-var most_trips = 16
-var most_unrolled_instructions = 1024
-var most_unrolls = 8
+var candidates = List<Known.Candidate>()
 var most_instructions = 20000
 var most_cells = 600000
 var most_clones = 64
@@ -23,26 +19,16 @@ var clone_arguments = List<List<Integer>>()
 var clone_chains = Dictionary<String, List<String>>()
 var clone_origins = Dictionary<String, String>()
 
-var _base_step_limit = 20000
-var _function_step_limit = 300000
-
 func PartialEvaluation(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
-    machine = LowOptimizationPasses.Machine(starting_program)
+    known_program = LowOptimizationPasses.KnownProgram(starting_program)
 }
 
 func transformed() {
-    program.lowered_functions.each(register_the_function)
     find_the_impure()
-    flow = Known.Flow(machine, never_pure, failed_calls)
-    program.lowered_functions.each(evaluate_the_function)
+    evaluate_every_function()
     split_by_known_attributes()
     specialize_the_calls()
-}
-
-func register_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
-    var total = lowered.register_count
-    machine.add_function(lowered, total)
 }
 
 func find_the_impure() {
@@ -78,7 +64,7 @@ func calls_the_impure(called: List<String>): Boolean {
     var index = 0
     while index < called.count {
         var key = called[index]
-        if never_pure[key] == true or not machine.known_functions.contains(key) {
+        if never_pure[key] == true or not known_program.functions.contains(key) {
             return true
         }
         index = index + 1
@@ -125,7 +111,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Exit: return true
         LowIntermediaryRepresentation.Instructions.ImportCall: return true
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return true
-        LowIntermediaryRepresentation.Instructions.DataAddress: return not is_constant_data(instruction.label) and not machine.is_the_shared_room(instruction.label)
+        LowIntermediaryRepresentation.Instructions.DataAddress: return not known_program.is_constant(instruction.label) and instruction.label != program.empty_room
         LowIntermediaryRepresentation.Instructions.Return: return instruction.is_a_suspension
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
@@ -155,15 +141,6 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
     }
 }
 
-func is_constant_data(label: Integer): Boolean {
-    fallback label >= 0 and label < machine.read_only.count
-    var text_buffer = machine.program.constant_text_buffers[label]
-    if text_buffer.class == Integer {
-        return true
-    }
-    return machine.read_only[label] == true
-}
-
 func instruction_count(lowered: LowIntermediaryRepresentation.LowFunction): Integer {
     var count = 0
     var block_index = 0
@@ -183,33 +160,30 @@ func fits(lowered: LowIntermediaryRepresentation.LowFunction): Boolean {
     return total <= most_cells / blocks
 }
 
-func evaluate_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
-    fallback not lowered.is_resumable and fits(lowered)
-    flow.has_start = false
-    fallback evaluate(lowered)
+func evaluate_every_function() {
+    var evaluated = program.lowered_functions.map(evaluated_alone)
+    evaluated.each_with_index(take_the_evaluated)
 }
 
-func evaluate_from_the_start(lowered: LowIntermediaryRepresentation.LowFunction) {
-    fallback evaluate(lowered)
+# ../../../documentation/optimizations.md#each-function-is-evaluated-beside-the-others
+func evaluated_alone(lowered: LowIntermediaryRepresentation.LowFunction): EvaluatedFunction {
+    if lowered.is_resumable or not fits(lowered) {
+        return EvaluatedFunction()
+    }
+    var evaluation = FunctionEvaluation(known_program, never_pure)
+    return evaluation.evaluated(lowered)
 }
 
-func evaluate(lowered: LowIntermediaryRepresentation.LowFunction): Boolean {
-    var count = instruction_count(lowered)
-    var limit = _base_step_limit + count * 40
-    flow.function_steps = _function_step_limit
-    var analysed = flow.analysed(lowered, limit)
-    fallback analysed
-    unroll_the_loops(lowered, limit)
-    fallback not flow.gave_up
-    flow.rewrite()
-    var total = lowered.register_count
-    machine.register_totals[lowered.key] = total
-    return true
+func take_the_evaluated(evaluated: EvaluatedFunction, index: Integer) {
+    var lowered = program.lowered_functions[index]
+    crash lowered
+    evaluated.hand_over_to(lowered)
+    evaluated.candidates.each(candidates.append)
 }
 
 func specialize_the_calls() {
     var index = 0
-    while index < flow.candidate_calls.count and clone_keys.count < most_clones {
+    while index < candidates.count and clone_keys.count < most_clones {
         specialize(index)
         index = index + 1
     }
@@ -224,12 +198,6 @@ func specialize_the_calls() {
     }
     var receivers = ClosureReceivers(program)
     receivers.hand_over(clones)
-    receivers.changed_callers.each(count_the_registers)
-}
-
-func count_the_registers(function: LowIntermediaryRepresentation.LowFunction) {
-    var total = function.register_count
-    machine.register_totals[function.key] = total
 }
 
 func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction) {
@@ -237,25 +205,18 @@ func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction
     var arguments = clone_arguments[index]
     crash snapshot
     crash arguments.class == List<Integer>
-    var total = clone.register_count
-    machine.register_totals[clone.key] = total
-    flow.start_from(snapshot, arguments)
-    evaluate_from_the_start(clone)
-    flow.has_start = false
+    var evaluation = FunctionEvaluation(known_program, never_pure)
+    evaluation.start_from(snapshot, arguments)
+    var evaluated = evaluation.evaluated(clone)
+    evaluated.hand_over_to(clone)
 }
 
 func specialize(index: Integer) {
-    var called = flow.candidate_calls[index]
-    var snapshot = flow.candidate_states[index]
-    var caller = flow.candidate_callers[index]
-    var block_index = flow.candidate_blocks[index]
-    var place = flow.candidate_places[index]
-    crash called
-    crash snapshot
-    crash caller
-    crash block_index.class == Integer
-    crash place.class == Integer
-    var callee = machine.known_functions[called.function]
+    var candidate = candidates[index]
+    crash candidate
+    var called = candidate.called
+    var caller = candidate.caller
+    var callee = known_program.functions[called.function]
     crash callee
     var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
     var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_clone_size
@@ -265,19 +226,14 @@ func specialize(index: Integer) {
     fallback not chain.contains(origin)
     var key = "{callee.key}$known{clone_keys.count}"
     var clone = cloned_function(callee, key)
-    flow.start_from(snapshot, called.arguments)
-    flow.strong_changes = 0
-    var candidates_before = flow.candidate_calls.count
-    var evaluated = evaluate(clone)
-    flow.has_start = false
-    var gained = evaluated and flow.strong_changes > 0
-    if not gained {
-        forget_candidates_from(candidates_before)
-    }
-    fallback gained
+    var evaluation = FunctionEvaluation(known_program, never_pure)
+    evaluation.start_from(candidate.state, called.arguments)
+    var evaluated = evaluation.evaluated(clone)
+    fallback evaluated.is_evaluated and evaluated.strong_changes > 0
+    evaluated.hand_over_to(clone)
+    evaluated.candidates.each(candidates.append)
     program.lowered_functions.append(clone)
-    var clone_total = clone.register_count
-    machine.add_function(clone, clone_total)
+    known_program.add_function(clone)
     if never_pure[callee.key] == true {
         never_pure[key] = true
     }
@@ -287,10 +243,10 @@ func specialize(index: Integer) {
     clone_chains[key] = made_chain
     clone_origins[key] = origin
     clones.append(clone)
-    clone_states.append(snapshot)
+    clone_states.append(candidate.state)
     var arguments = called.arguments.copy()
     clone_arguments.append(arguments)
-    redirect(caller, block_index, place, called, key)
+    redirect(caller, candidate.block, candidate.place, called, key)
 }
 
 # ../../../documentation/architecture.md#a-walk-stops-where-it-passed-before
@@ -309,16 +265,6 @@ func chain_of(key: String): List<String> {
         return chain
     }
     return List<String>()
-}
-
-func forget_candidates_from(count: Integer) {
-    while flow.candidate_calls.count > count {
-        crash flow.candidate_calls.remove_last()
-        crash flow.candidate_states.remove_last()
-        crash flow.candidate_callers.remove_last()
-        crash flow.candidate_blocks.remove_last().class == Integer
-        crash flow.candidate_places.remove_last().class == Integer
-    }
 }
 
 func redirect(
@@ -364,62 +310,6 @@ func cloned_function(
         block_index = block_index + 1
     }
     return made
-}
-
-func unroll_the_loops(lowered: LowIntermediaryRepresentation.LowFunction, limit: Integer) {
-    var refused = List<Integer>()
-    var unrolled = 0
-    while unrolled < most_unrolls {
-        var unrolling = Unrolling(lowered)
-        unrolling.find_the_loops(flow.reached)
-        var chosen = -1
-        var trips = -1
-        var loop = 0
-        while loop < unrolling.loop_count() and chosen < 0 {
-            var header = unrolling.header_of(loop)
-            var worth_trying = header != 0 and not refused.contains(header) and flow.is_reached(header)
-            if worth_trying and unrolling.is_innermost(loop) {
-                var found = counted_trips(unrolling, loop)
-                if found >= 0 {
-                    chosen = loop
-                    trips = found
-                } else {
-                    refused.append(header)
-                }
-            }
-            loop = loop + 1
-        }
-        fallback chosen >= 0
-        var chosen_header = unrolling.header_of(chosen)
-        flow.save()
-        unrolling.unroll(chosen, trips + 1)
-        var analysed = flow.analysed(lowered, limit)
-        if not analysed or flow.is_reached(chosen_header) {
-            unrolling.undo()
-            refused.append(chosen_header)
-            flow.restore()
-        } else {
-            refused.clear()
-        }
-        unrolled = unrolled + 1
-    }
-}
-
-func counted_trips(unrolling: Unrolling, loop: Integer): Integer {
-    var listed = unrolling.ordered_body(loop)
-    var size = unrolling.size_of(listed)
-    if size * 2 > most_unrolled_instructions or not unrolling.is_clonable(listed) {
-        return -1
-    }
-    var header = unrolling.header_of(loop)
-    var places = unrolling.places_of(listed)
-    var outside = unrolling.outside_predecessors(loop)
-    var found = flow.trip_count(header, outside, listed, places, most_trips)
-    flow.gave_up = false
-    if found < 0 or (found + 1) * size > most_unrolled_instructions {
-        return -1
-    }
-    return found
 }
 
 # ../../../documentation/optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches
@@ -489,7 +379,7 @@ func split_a_call(
     place: Integer,
     called: LowIntermediaryRepresentation.Instructions.Call,
 ) {
-    var callee = machine.known_functions[called.function]
+    var callee = known_program.functions[called.function]
     fallback callee
     var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
     var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_clone_size
@@ -498,18 +388,13 @@ func split_a_call(
     var clone = cloned_function(callee, key)
     var replaced = known_loads_replaced(clone, called)
     fallback replaced > 0
-    flow.has_start = false
-    flow.decided_tests = 0
-    var candidates_before = flow.candidate_calls.count
-    var evaluated = evaluate(clone)
-    var gained = evaluated and flow.decided_tests > 0
-    if not gained {
-        forget_candidates_from(candidates_before)
-    }
-    fallback gained
+    var evaluation = FunctionEvaluation(known_program, never_pure)
+    var evaluated = evaluation.evaluated(clone)
+    fallback evaluated.is_evaluated and evaluated.decided_tests > 0
+    evaluated.hand_over_to(clone)
+    evaluated.candidates.each(candidates.append)
     program.lowered_functions.append(clone)
-    var clone_total = clone.register_count
-    machine.add_function(clone, clone_total)
+    known_program.add_function(clone)
     if never_pure[callee.key] == true {
         never_pure[key] = true
     }

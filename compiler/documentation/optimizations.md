@@ -4218,9 +4218,9 @@ it keeps is one it stopped before it settled (#548).
   instructions; a longer loop is not unrolled. At most 8 loops are unrolled in a function. Each is kept only once
   the function is evaluated again and the loop is unreached, so stopping after the eighth leaves a function whose
   evaluation is complete, with its other loops as written.
-- A call run while compiling stops after 100 000 steps, 300 000 in one function's evaluation and 20 000 000 in the
-  program, or past 4 194 304 words of memory (`Machine`); a call that does not finish is not answered and stays a
-  call.
+- A call run while compiling stops after 100 000 steps, 300 000 in one function's evaluation, or past 4 194 304
+  words of memory (`Machine`); a call that does not finish is not answered and stays a call. The program as a whole
+  has no budget here: what one function finds would then depend on the functions before it.
 - At most 64 copies for known arguments and 64 split copies are made in a program, each of a function of at most
   4 000 instructions; a call past them calls the function as written. They are size budgets: a chain of copies (a
   copy evaluated knowing its arguments that finds a call to copy again, as a recursion does) ends where it would
@@ -4241,6 +4241,17 @@ find their function's steps spent 6 004 times; no function's work runs out.
 Measured (#601): building the compiler, the 64 copies stop with 2 478 candidate calls left, and every copy is the
 first of its chain; over the 3 143 spec programs 172 copies are made, in chains of at most 2, none of which reaches a
 function already on it, so the chain rule changed no program.
+
+### Each function is evaluated beside the others
+
+A function is evaluated on a copy of its blocks (`FunctionEvaluation`), and the call it runs while compiling reads the
+callee as it stood before the pass. So no function's evaluation sees another's, the loop over the functions runs on
+all threads, and what comes out is the same on one thread and on many. When every function is done, each takes its
+new blocks in the program's order, and the calls worth a copy are listed in that order too
+(`EvaluatedFunction.hand_over_to`). What is known of the program (its functions, their places, which data is only
+read) is gathered once and only read after that (`KnownProgram`).
+
+The copies for known arguments are made one after another, since each may bring calls that are worth a copy again.
 
 The loops in it settle with no limit. The impure functions are found by rounds that only mark functions, so they end
 within one round per function. The dominators the unrolling finds are settled by rounds (#495), and two walks up

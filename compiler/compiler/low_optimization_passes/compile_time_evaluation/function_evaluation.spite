@@ -1,0 +1,126 @@
+# ../../../documentation/optimizations.md#each-function-is-evaluated-beside-the-others
+
+var checks = LowIntermediaryRepresentation.Checks()
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var most_trips = 16
+var most_unrolled_instructions = 1024
+var most_unrolls = 8
+var flow: Known.Flow
+
+var _base_step_limit = 20000
+var _function_step_limit = 300000
+
+func FunctionEvaluation(known_program: LowOptimizationPasses.KnownProgram, never_pure: Dictionary<String, Boolean>) {
+    flow = Known.Flow(known_program, never_pure)
+}
+
+func start_from(snapshot: Known.State, arguments: List<Integer>) {
+    flow.start_from(snapshot, arguments)
+}
+
+# ../../../documentation/optimizations.md#each-function-is-evaluated-beside-the-others
+func evaluated(lowered: LowIntermediaryRepresentation.LowFunction): EvaluatedFunction {
+    var made = EvaluatedFunction()
+    function = beside(lowered)
+    var limit = _base_step_limit + instruction_count() * 40
+    flow.function_steps = _function_step_limit
+    if not flow.analysed(function, limit) {
+        return made
+    }
+    unroll_the_loops(limit)
+    if flow.gave_up {
+        return made
+    }
+    flow.rewrite()
+    made.function = function
+    made.candidates = flow.candidates
+    made.strong_changes = flow.strong_changes
+    made.decided_tests = flow.decided_tests
+    made.is_evaluated = true
+    return made
+}
+
+# ../../../documentation/optimizations.md#each-function-is-evaluated-beside-the-others
+func beside(lowered: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
+    var made = LowIntermediaryRepresentation.LowFunction(lowered.key, lowered.parameter_count)
+    made.register_count = lowered.register_count
+    var index = 0
+    while index < lowered.blocks.count {
+        var written = lowered.blocks[index]
+        var block = LowIntermediaryRepresentation.LowBlock()
+        block.place = written.place
+        block.is_rare = written.is_rare
+        block.joins = written.joins
+        block.instructions = written.instructions
+        made.blocks.append(block)
+        index = index + 1
+    }
+    return made
+}
+
+func instruction_count(): Integer {
+    var count = 0
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        count = count + checks.operation_count(block.instructions)
+        index = index + 1
+    }
+    return count
+}
+
+func unroll_the_loops(limit: Integer) {
+    var refused = List<Integer>()
+    var unrolled = 0
+    while unrolled < most_unrolls {
+        var unrolling = Unrolling(function)
+        unrolling.find_the_loops(flow.reached)
+        var chosen = -1
+        var trips = -1
+        var loop = 0
+        while loop < unrolling.loop_count() and chosen < 0 {
+            var header = unrolling.header_of(loop)
+            var worth_trying = header != 0 and not refused.contains(header) and flow.is_reached(header)
+            if worth_trying and unrolling.is_innermost(loop) {
+                var found = counted_trips(unrolling, loop)
+                if found >= 0 {
+                    chosen = loop
+                    trips = found
+                } else {
+                    refused.append(header)
+                }
+            }
+            loop = loop + 1
+        }
+        fallback chosen >= 0
+        var chosen_header = unrolling.header_of(chosen)
+        flow.save()
+        unrolling.unroll(chosen, trips + 1)
+        var analysed = flow.analysed(function, limit)
+        if not analysed or flow.is_reached(chosen_header) {
+            unrolling.undo()
+            refused.append(chosen_header)
+            flow.restore()
+        } else {
+            refused.clear()
+        }
+        unrolled = unrolled + 1
+    }
+}
+
+func counted_trips(unrolling: Unrolling, loop: Integer): Integer {
+    var listed = unrolling.ordered_body(loop)
+    var size = unrolling.size_of(listed)
+    if size * 2 > most_unrolled_instructions or not unrolling.is_clonable(listed) {
+        return -1
+    }
+    var header = unrolling.header_of(loop)
+    var places = unrolling.places_of(listed)
+    var outside = unrolling.outside_predecessors(loop)
+    var found = flow.trip_count(header, outside, listed, places, most_trips)
+    flow.gave_up = false
+    if found < 0 or (found + 1) * size > most_unrolled_instructions {
+        return -1
+    }
+    return found
+}
