@@ -1,19 +1,14 @@
 # Style: the compiler is the formatter and the linter
 
-You never think about style in Spite. Write the program in any order and with any spacing, and compile it. The compiler puts the file in shape, corrects
-what has only one right answer, and tells you about the rest:
+Spite has one style, and the compiler keeps it. Write a program in any order and with any spacing, and compile it: the file is put in shape. There are no
+options, no warnings and no command that only formats.
 
-```
-formatted game/hero.spite
-game/hero.spite:12: fixed: 'item_cnt' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'item_count' (in Hero.collect)
-```
-
-There are no options, no warnings and no command that only formats. This page shows what is changed for you, what you have to change yourself, and why.
+This page shows what that style is and why.
 
 ## Why one style, and no warnings
 
 Two ways to write one thing are a decision that somebody makes again and again. So there is one way, and the compiler knows it. A warning is a decision
-as well, and one that a reader in a hurry skips. So the compiler either fixes something or refuses it.
+as well, and one that a reader in a hurry skips. So there are none: code is right, or it is an error.
 
 None of this reaches the finished program.
 
@@ -39,8 +34,8 @@ Files of packages that you load and of the standard library are never changed.
 
 ## Why code is written this way
 
-Most Spite is written by AI and read by people in a hurry. A detour that the compiler accepts gets copied and spreads, so the short form is the only form.
-For the same reason:
+Code is read far more often than it is written, mostly by somebody in a hurry. A detour that is accepted once gets copied and spreads, so the short form is
+the only form. For the same reason:
 
 - **No clever code.** You don't need tricks to be fast. That is the compiler's work ([write_it_plainly.md](write_it_plainly.md)).
 - **No `for`.** There is `while`, and for lists there are [functions that write the loop for you](collections.md#member-templates-loops-you-do-not-write).
@@ -54,40 +49,24 @@ For the same reason:
 A file holds, from top to bottom: `singleton`, `generic` lines, enums, unions, types, attributes, the constructor, functions. The attributes stand in
 three groups: singletons, public ones, private ones. In each group, those with a default come first. Public functions stand before private ones.
 
-You don't have to keep this order. Write this:
-
-```gdscript title=declaration_order_error/declaration_order_error.spite entry
-var console = Console()
-
-func DeclarationOrderError() {
-    console.print(label)
-}
-
-var label = "late"
-```
-```output
-late
-```
-```diagnostic
-fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, conversions, presets, public functions, then private functions
-```
-
 ```gdscript title=grouped_file/grouped_file.spite entry
-var _count = 2
-var total: Integer = _count * 10
 var console = Console()
+
+var total: Integer = _count * 10
+
+var _count = 2
 
 func GroupedFile() {
     _show()
     report()
 }
 
-func _show() {
-    console.print(_count)
-}
-
 func report() {
     console.print(total)
+}
+
+func _show() {
+    console.print(_count)
 }
 ```
 ```output
@@ -95,88 +74,12 @@ func report() {
 20
 ```
 
-and the second file becomes:
-
-```gdscript
-var console = Console()
-
-var total: Integer = _count * 10
-
-var _count = 2
-
-func GroupedFile() {
-    _show()
-    report()
-}
-
-func report() {
-    console.print(total)
-}
-
-func _show() {
-    console.print(_count)
-}
-```
-
 `total` may use `_count`, which stands below it, since [defaults are given in the order that they need](classes_and_files.md#defaults-are-given-in-the-order-their-reads-need).
 
 ## The compiler fixes what has one fix
 
-When a mistake has exactly one right correction, the compiler makes it in your file, says so with a `fixed:` line and goes on. When there is a choice, it
-is an error and you decide.
-
-| What | Example | Becomes |
-|---|---|---|
-| Habits from other languages | `total += value`, `total++` | `total = total + value`, `total = total + 1` |
-| | `&&`, `\|\|`, `!ready` | `and`, `or`, `not ready` |
-| | `let`, `const`, `fn`, `def`, `nil`, `elif` | `var`, `var`, `func`, `func`, `null`, `else if` |
-| | `new Creature()`, `this.name`, `line;` | `Creature()`, `name`, `line` |
-| | `var cold = wait > 10 ? "long" : "short"` | a `var` and an `if` |
-| | `value << 3`, `flags & mask` | `value.shifted_left(3)`, `flags.bits_and(mask)` |
-| Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
-| | an `if` whose condition is known | the code that runs |
-| | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
-| Long ways to say something | see [the table below](#the-short-form-is-the-only-form) | |
-| Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
-| Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
-| | `retrun value` | `return value` |
-| | a file or folder with the wrong case | renamed, with each `load` of it |
-| | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
-| Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
-| Singletons made in place | `Console().print(text)` | `var console = Console()` and `console.print(text)` |
-| Order | an attribute below a function | moved to its place, with its comment |
-| Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
-| | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
-| | a comma between two entries of an enum or a union | each entry on its own line |
-
-A fix is only made in the files of your own program. In a package it stays an error, to be fixed where the package is compiled
-([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
-
-When several fixes meet in one place, they are made one after the other in the same compile. Before a file is saved, the compiler reads what it wrote. If the
-fixed file would check less or call fewer functions than before, and no fix was meant to remove that, the file stays as it was and the error names the
-fixes.
-
-Some mistakes look as if they had one fix and don't. An unused local whose value comes from a call stays an error, since removing the line would also
-remove the call. If the written type converts the value, the line stays as it is and there is no error: `var north: Gate? = "north"` runs your
-`Gate(from: String)`, which may do more than make a `Gate`. Renaming to a name that is already taken stays an error as well.
-
-### A fix changes only the words it says
-
-Before a corrected file is saved, the compiler counts its words, before and after. A fix says which words it takes away and which it writes, and if anything else is
-different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line:
-
-```
-shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
-```
-
-Correct the line yourself, and the compile goes on. If several fixes changed the file, the error says how many and shows the one nearest to the word. Words that only changed
-their order, and a changed operator, aren't noticed. An answer of `: Nothing` isn't a word
-of its own, since a function without an answer is written without one.
-
-### A saved file holds what its author wrote
-
-A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the value that
-`tree_node` is given, and keeps that to itself. Its messages quote the code as it stands in your file.
+You will forget some of these rules, and that is fine. Whatever has only one right correction is corrected in your file:
+[the self-healing compiler](self_healing.md). The rest of this page shows how Spite is written.
 
 ## Names
 
@@ -191,19 +94,7 @@ A fix changes the lines that its `fixed:` line names and nothing else. The compi
 
 Words that other languages reserve, such as `default`, `register` or `static`, are ordinary names here.
 
-What has one right spelling is renamed for you, everywhere in the program:
-
-```gdscript title=lint_error/lint_error.spite entry
-var console = Console()
-
-var msg = ""
-
-func LintError() {
-    console.print(msg)
-}
-```
-
-`temp` could be `temporary` or `temperature`, so there the error lists what it may mean and you choose. The same goes for a single letter:
+A single letter says nothing about what it holds:
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()
@@ -256,8 +147,6 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-If making the value does nothing else, as with a number or a text, the compiler removes the line itself.
-
 An unused singleton is an error too, though making it may do something, such as adding wrappers. Remove the line if you don't need that, or read something of
 the singleton if you do.
 
@@ -291,7 +180,7 @@ the attribute 'world' is never read: remove it, or read something of it if what 
 A public attribute of a package you load is not checked, since other programs may read it. Neither is a function that nobody calls. It is left out of the
 finished program anyway ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
 
-**A parameter** that has to be there but isn't needed starts with `_`, as in `_name`. If you read it after all, the compiler takes the `_` away. Operators,
+**A parameter** that has to be there but isn't needed starts with `_`, as in `_name`. Operators,
 setters, conversions and templates need no `_`, since their parameters aren't yours to choose.
 
 If the program has other errors, those come first, and unused attributes are reported once they are fixed. In a running `--hot-reload` program an unused public
@@ -453,15 +342,14 @@ spite
 These are no arguments, so a call is fine there: a condition, a `return`, an assignment, a hole in a text, and calling something on a result, such as
 `source.split(" ").count`.
 
-**Making an object isn't an argument either.** The compiler moves it to a line of its own and names it for its class. `labels.append(Label("new"))`
-becomes:
+**Making an object isn't an argument either.** Give it a line and a name of its own:
 
 ```gdscript
 var label = Label("new")
 labels.append(label)
 ```
 
-If the name is already taken, you choose one:
+This is refused:
 
 ```gdscript title=constructor_argument_error/label.spite
 var text: String
@@ -527,7 +415,7 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 
 ## The short form is the only form
 
-| Written | Becomes | See |
+| Instead of | Write | See |
 |---|---|---|
 | `if not ready { return }` | `fallback ready` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
 | a last `if value { ... }` or `if value.class == T { ... }` | `fallback value`, `fallback value.class == T` | [failure.md](failure.md#the-last-if-of-a-function) |
@@ -539,12 +427,12 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 | a `while` that adds up `items[index].price` | `items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |
 | `"{count}"` where text is wanted | `count` | [values_and_types.md](values_and_types.md#string) |
-| an empty constructor | nothing | [classes_and_files.md](classes_and_files.md#constructors) |
+| an empty constructor | no constructor | [classes_and_files.md](classes_and_files.md#constructors) |
 | `var total = sum()` and `return total` | `return sum()` | |
 
-These are errors, since only you know the better name:
+For these, only you know the better name:
 
-| Written | Write |
+| Instead of | Write |
 |---|---|
 | an `if` and `else` inside another `if` and `else` | a function for the inner one, or one `switch` |
 | `count * total` with an `Integer` and a `Long` | `total * count` ([values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first)) |
@@ -553,4 +441,4 @@ These are errors, since only you know the better name:
 
 ---
 
-Next: [Memory](memory.md), how values are allocated, counted and released.
+Next: [The self-healing compiler](self_healing.md), what is repaired for you and what never is.

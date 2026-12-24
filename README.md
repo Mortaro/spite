@@ -3,9 +3,9 @@
 > **Spite: you write your intention, the compiler reminds you that you are a moron, and emits the fastest
 > possible code.**
 
-Spite is a small, opinionated language meant to be written mostly by AI and skimmed by humans: one way to do each
-thing, no macros, and metaprogramming and a real standard library instead of loops. Its compiler is written in Spite,
-builds itself and writes machine code directly.
+Spite is a small, opinionated language that is easy to skim, whoever wrote it: one way to do each thing, no macros, and
+metaprogramming and a real standard library instead of loops. Its compiler heals your code while it compiles it, is
+written in Spite, builds itself and writes machine code directly.
 
 A file is a class named after it, and a program is a folder: `battle/battle.spite` is the entry, and its constructor
 runs the program.
@@ -55,26 +55,71 @@ says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is l
 whatever it does not call is not in the executable ([collections.md](documentation/collections.md),
 [metaprogramming.md](documentation/metaprogramming.md)).
 
-Rust has Rustaceans; Spite has morons. A moron is anyone who writes Spite, people, AI agents and the language's own
-author alike. It is said with affection, and the language is built so a moron's code still comes out right and fast:
+## A compiler that heals your code
+
+You are new to Spite, or tired, or your fingers still speak another language. So you write this:
+
+```gdscript
+const console = new Console();
+
+func Shop() {
+    let prices = [3, 12, 30];
+    let total = 0;
+    let idx = 0;
+    while (idx < prices.count) {
+        total += prices[idx];
+        idx++;
+    }
+    if (total > 40 && !prices.is_empty) {
+        console.print("total:", total);
+    }
+}
+```
+
+It compiles, it prints `total: 45`, and your file now says:
+
+```gdscript
+var console = Console()
+
+func Shop() {
+    var prices = [3, 12, 30]
+    var total = 0
+    var index = 0
+    while index < prices.count {
+        total = total + prices[index]
+        index = index + 1
+    }
+    if total > 40 and not prices.is_empty {
+        console.print("total:", total)
+    }
+}
+```
+
+What has one right answer is repaired in your file, with a line that says what was changed. What has more than one is an error, and you
+decide. Nobody formats, nobody argues about style, and you learn the language from your own code
+([the self-healing compiler](documentation/self_healing.md)).
+
+## Why Spite
+
+Rust has Rustaceans; Spite has morons. A moron is anyone who writes Spite, the language's own
+author included. It is said with affection, and the language is built so a moron's code still comes out right and fast:
 
 - **You write the plain program; the compiler decides how it runs.** Threads, waiting, memory layout and where every
   value lives are the compiler's choice, proven while compiling, with no runtime shipped beside the program. A plain
   program slower than the same program tuned by hand is a compiler bug: [Write it plainly](documentation/write_it_plainly.md).
-- **The compiler refuses mistakes instead of guessing.** An error names the problem and the fix (a race, a value
-  that may be null, a misspelt or abbreviated name), and there is no warning to ignore. The compiler is also the
-  formatter and the linter: it rewrites your file to the one style.
+- **The compiler never guesses.** A race or a value that may be null is an error that says what to write, and there
+  is no warning to ignore.
 - **Nothing fails silently.** Every failure is a compile error or a crash that names its cause, never a wrong value,
   a leak or a hang ([failure.md](documentation/failure.md#nothing-fails-silently)).
-- **Built mostly by AI, decided by a person.** Every mistake an agent makes is a guardrail the language is missing,
-  and it becomes a rule the compiler enforces ([WHY.md](documentation/WHY.md#written-by-ai-decided-by-a-person)).
+- **Decided by a person.** Most of Spite is built by AI, and every rule of the language is one person's decision, written down with
+  its reason ([WHY.md](documentation/WHY.md#written-by-ai-decided-by-a-person)).
 
 [WHY.md](documentation/WHY.md) says more: why to use Spite, what it refuses, and how to help build it.
 
 ## Try it
 
 [Getting started](documentation/getting_started.md) walks through a first program, and says how to get the compiler, which
-runs on Windows on x64 and needs no C toolchain. Then put the two files above in a `battle` folder and run `spite` inside it.
+runs on Windows on x64 and needs no C toolchain. Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run `spite` inside it.
 
 Writing Spite with an AI? Give it the skill in [skills/spite/](skills/spite/SKILL.md), with the whole language on one
 page in [reference.md](skills/spite/reference.md).
@@ -104,39 +149,40 @@ with a link to the next.
 7. [functions_and_operators.md](documentation/functions_and_operators.md): functions, function values, variadic arguments,
    operators as functions, attribute interception.
 8. [control_flow.md](documentation/control_flow.md): `if`, `while` (the only loop), `switch` naming every case, and `value.class == Class`.
-9. [style.md](documentation/style.md): the formatter and the lints: names, comments, blank lines, nothing unused, the file content budget, one call
-   per line, and the short forms the compiler insists on.
-10. [memory.md](documentation/memory.md): reference counting, `copy`, `drop`, cycles, borrowed items, placement, and
+9. [style.md](documentation/style.md): how Spite is written: names, comments, blank lines, nothing unused, the file content budget, one call
+   per line, and the short forms.
+10. [self_healing.md](documentation/self_healing.md): what the compiler repairs in your files, what it leaves to you, and what it never does.
+11. [memory.md](documentation/memory.md): reference counting, `copy`, `drop`, cycles, borrowed items, placement, and
    why a program cannot observe memory.
-11. [metaprogramming.md](documentation/metaprogramming.md): walks over a program's classes and functions, templates whose name
+12. [metaprogramming.md](documentation/metaprogramming.md): walks over a program's classes and functions, templates whose name
     carries the member, member templates, generics, codegen values and compile-time type tests, tree shaking.
-12. [reflection.md](documentation/reflection.md): every class an instance of `Class`, a class against an instance, the
+13. [reflection.md](documentation/reflection.md): every class an instance of `Class`, a class against an instance, the
     `Spite` classes and their members, what folds and what is known only at run time.
-13. [packages.md](documentation/packages.md): `load`, folders as classes, reopening classes (mods), the reserved `Spite` class.
-14. [concurrency.md](documentation/concurrency.md): what the compiler runs at once, and waiting without `async`/`await`.
-15. [markup.md](documentation/markup.md): tags (JSX): a component built from its constructor, what each tag, attribute and
+14. [packages.md](documentation/packages.md): `load`, folders as classes, reopening classes (mods), the reserved `Spite` class.
+15. [concurrency.md](documentation/concurrency.md): what the compiler runs at once, and waiting without `async`/`await`.
+16. [markup.md](documentation/markup.md): tags (JSX): a component built from its constructor, what each tag, attribute and
     child becomes, the code around tags that runs again when what it reads is written, and what it refuses.
 
 **The standard library**
 
-16. [standard_library.md](documentation/standard_library.md): the index of its classes. Each has a page in the
+17. [standard_library.md](documentation/standard_library.md): the index of its classes. Each has a page in the
     [library's own documentation](standard_library/documentation/README.md), from text and files to web servers and matrices.
-17. [collections.md](documentation/collections.md): lists and dictionaries written out, member templates, chains that
+18. [collections.md](documentation/collections.md): lists and dictionaries written out, member templates, chains that
     run as one loop, templates of your own.
-18. [json.md](documentation/json.md): what your classes become as JSON or as compact bytes, and how they come back.
-19. [foreign_libraries.md](documentation/foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
+19. [json.md](documentation/json.md): what your classes become as JSON or as compact bytes, and how they come back.
+20. [foreign_libraries.md](documentation/foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
     bindings that speak Spite, and how each operating system's folder reopens the classes it changes.
 
 **Tooling**
 
-20. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
+21. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
     `--development`, and which build to measure.
-21. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
+22. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --connect`, and live reload.
-22. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
-23. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
+23. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own.
+24. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
     anything) you could notice.
-24. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
+25. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
     not apply, so you know when to write the check yourself.
 
 ## About these pages
@@ -151,6 +197,8 @@ If you change a page:
 
 - **Write for someone learning Spite.** Start with what the page is for and a small example. Say what is built, never what is
   planned, and leave out decision numbers and how things used to be. End with a link to the next page.
+- **Teach the language, not the repairs.** Show how a thing is written. What the compiler does with a file that says it another way
+  stands in [self_healing.md](documentation/self_healing.md) only. What helps a language model write Spite belongs in [the skill](skills/spite/SKILL.md).
 - **Never name a third-party package**, even one the author maintains. Write examples in Spite's own terms.
 - **No em dashes**, and no two hyphens between spaces standing in for one.
 

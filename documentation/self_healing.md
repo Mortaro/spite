@@ -1,0 +1,133 @@
+# The self-healing compiler
+
+Most compilers tell you what is wrong and wait. Spite's compiler repairs what has only one right answer, in your file, and goes on. You write roughly
+what you mean, and what comes back is clean Spite.
+
+This runs, even though half of it is JavaScript:
+
+```gdscript title=shop/shop.spite entry
+const console = new Console();
+
+func Shop() {
+    let prices = [3, 12, 30];
+    let total = 0;
+    let idx = 0;
+    while (idx < prices.count) {
+        total += prices[idx];
+        idx++;
+    }
+    if (total > 40 && !prices.is_empty) {
+        console.print("total:", total);
+    }
+}
+```
+```output
+total: 45
+```
+```diagnostic
+fixed: Spite has no '+='; wrote 'total = total + value'
+```
+
+Afterwards the file on your disk says:
+
+```gdscript
+var console = Console()
+
+func Shop() {
+    var prices = [3, 12, 30]
+    var total = 0
+    var index = 0
+    while index < prices.count {
+        total = total + prices[index]
+        index = index + 1
+    }
+    if total > 40 and not prices.is_empty {
+        console.print("total:", total)
+    }
+}
+```
+
+You don't have to know every rule before your first program works. You learn them by reading what became of your own code. And however many people work on a
+program, its files look as if one of them wrote everything.
+
+Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
+
+```
+shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index' (in Shop.Shop)
+```
+
+There is nothing to switch on. It happens each time you compile, also while a program runs and you save a file.
+
+## What it heals
+
+| What | Example | Becomes |
+|---|---|---|
+| Habits from other languages | `total += value`, `total++` | `total = total + value`, `total = total + 1` |
+| | `&&`, `\|\|`, `!ready` | `and`, `or`, `not ready` |
+| | `let`, `const`, `fn`, `def`, `nil`, `elif` | `var`, `var`, `func`, `func`, `null`, `else if` |
+| | `new Creature()`, `this.name`, `line;` | `Creature()`, `name`, `line` |
+| | `var cold = wait > 10 ? "long" : "short"` | a `var` and an `if` |
+| | `value << 3`, `flags & mask` | `value.shifted_left(3)`, `flags.bits_and(mask)` |
+| Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
+| | an `if` whose condition is known | the code that runs |
+| | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
+| Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |
+| Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
+| Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
+| | `retrun value` | `return value` |
+| | a file or folder with the wrong case | renamed, with each `load` of it |
+| | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
+| Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
+| Singletons made in place | `Console().print(text)` | `var console = Console()` and `console.print(text)` |
+| Order | an attribute below a function | moved to its place, with its comment |
+| Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
+| | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
+| | a comma between two entries of an enum or a union | each entry on its own line |
+
+Several repairs can meet in one place. They are made one after the other in the same compile.
+
+The rest of the pages don't mention any of this. They show how Spite is written, and you can count on being brought there.
+
+## What it leaves to you
+
+When there is more than one right answer, you get an error and you decide:
+
+- **A name only you know.** `idx` can only be `index`, but `i` could be anything, and `temp` could be `temporary` or `temperature`.
+- **A value that may be missing.** Only you know whether that is a bug or an ordinary day ([failure.md](failure.md)).
+- **A line that does something.** An unused local whose value comes from a call stays, since removing the line would also remove the call.
+- **A conversion that may do more.** `var north: Gate? = "north"` runs your `Gate(from: String)`, so the line stays even if nobody reads `north`.
+- **A better name that is already taken.**
+
+## What it never does
+
+- It never changes what your program does.
+- It never drops a comment and never touches the text between quotes, except for a `{}` that holds code.
+- It never saves a file that it isn't sure about. Before saving, it reads what it wrote. If the file would check less or call fewer functions than before,
+  and no repair was meant to do that, your file stays as it was and you get an error that names the repairs.
+
+### A fix changes only the words it says
+
+Before a corrected file is saved, the compiler counts its words, before and after. A fix says which words it takes away and which it writes, and if anything else is
+different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line:
+
+```
+shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
+```
+
+Correct the line yourself, and the compile goes on. If several fixes changed the file, the error says how many and shows the one nearest to the word. Words that only changed
+their order, and a changed operator, aren't noticed. An answer of `: Nothing` isn't a word
+of its own, since a function without an answer is written without one.
+
+### A saved file holds what its author wrote
+
+A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the value that
+`tree_node` is given, and keeps that to itself. Its messages quote the code as it stands in your file.
+
+## Packages
+
+Only the files of your own program are repaired. A mistake in a package that you load is an error, and it is repaired where
+[the package itself is compiled](packages.md#a-package-is-fixed-by-its-own-compile).
+
+---
+
+Next: [Memory](memory.md), how values are allocated, counted and released.
