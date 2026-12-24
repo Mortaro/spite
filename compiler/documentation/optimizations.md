@@ -2200,6 +2200,17 @@ itself, so it does not stop that, and it is [no comparer candidate](#a-placehold
 A program that reads no reflection makes none of these classes, so it is unchanged. Builds that keep everything
 (`BuildPlan.holds`) keep the slots too.
 
+## A tree nobody asks about is not kept
+
+Every object a tag makes stands in a tree ([markup.md](../../documentation/markup.md#a-tree-the-language-keeps)), and its place there takes two
+blocks: the place and the list of the places under it. In a program where no built function reads a place, nobody can tell whether there is one:
+no class declares `tree_node`, no live piece puts a child back where it stood. `high_optimization_passes/unasked_tree_places` counts the reads of
+places over the whole program, and leaves out the reads that only hand a place on to the next object made. When none is left, no place is
+made, and the attribute that held it goes with the other [untouched attributes](#untouched-attributes-have-no-slot).
+
+A build that keeps everything (`BuildPlan.holds`) keeps the places, since a save may declare a `tree_node`. Checked by
+tests/jsx_nested_tags_set_children, whose count of allocations is that of the objects and their own lists.
+
 ## The call declarations nothing asks are left out
 
 `Spite.Class` holds a `List<Spite.CallDeclaration>` (the constructions its source writes,

@@ -1,0 +1,125 @@
+# ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var asked = 0
+var leaves_out = false
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized() and high.built_functions.any(gives_a_place)
+    program = high
+    high.built_functions.each(count_what_is_asked)
+    fallback asked == 0
+    leaves_out = true
+    high.built_functions.each(leave_out_the_places)
+}
+
+func gives_a_place(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var name = built.function.name
+    return name == tree_names.placing_alone or name == tree_names.placing_under
+}
+
+func count_what_is_asked(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback not gives_a_place(built)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(built.body)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if leaves_out {
+        return made_outside_a_tree(value)
+    }
+    if asks_for_a_place(value) {
+        asked = asked + 1
+    }
+    asked = asked - places_handed(value)
+    return value
+}
+
+func asks_for_a_place(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return value.attribute.name == tree_names.place or value.attribute.name == tree_names.children_place
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.ShapeCall
+    return value.member.name.ends_with(tree_names.place) or value.member.name.ends_with(tree_names.children_place)
+}
+
+# ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
+func places_handed(value: Compiler.Value): Integer {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and is_handed_a_place(value)
+    return value.arguments.count_where(is_a_place)
+}
+
+func is_handed_a_place(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return call.function.name == tree_names.making_under or call.function.name == tree_names.placing_under
+}
+
+func is_a_place(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.converted {
+        return is_a_place(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return asks_for_a_place(value)
+}
+
+# ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
+func made_outside_a_tree(value: Compiler.Value): Compiler.Value {
+    if value.class != HighIntermediaryRepresentation.Values.Call or value.function.name != tree_names.making_under {
+        return value
+    }
+    var bare = value.receiver
+    crash bare.class == HighIntermediaryRepresentation.Values.MakeObject
+    var owner = program.model.class_named(value.function.owner)
+    crash owner
+    var constructor = owner.declared_functions.find(takes_nothing_and_constructs)
+    var no_arguments = List<Compiler.Value>()
+    var made = HighIntermediaryRepresentation.Values.MakeObject(bare.value_type, constructor, no_arguments, "", false)
+    made.is_written_by_the_compiler = bare.is_written_by_the_compiler
+    return made
+}
+
+func takes_nothing_and_constructs(function: Model.FunctionModel): Boolean {
+    return function.is_a_constructor() and function.parameters.is_empty
+}
+
+func leave_out_the_places(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback not gives_a_place(built)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(built.body)
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < built.body.statements.count {
+        var statement = built.body.statements[index]
+        var placed = place_given_in(statement)
+        if not placed {
+            kept.append(statement)
+        } else if built.function.name == "_attribute_defaults" {
+            var written = no_place(placed, statement.line)
+            kept.append(written)
+        }
+        index = index + 1
+    }
+    built.body.statements = kept
+}
+
+func place_given_in(statement: Compiler.Statement): Model.AttributeModel? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.value
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call and statement.value.receiver
+    fallback statement.value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    var name = statement.value.function.name
+    fallback name == tree_names.placing_alone or name == tree_names.placing_under
+    var owner = program.model.class_named(statement.value.function.owner)
+    fallback owner
+    return owner.attribute_named(tree_names.place)
+}
+
+# ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
+func no_place(attribute: Model.AttributeModel, line: Integer): Compiler.Statement {
+    var owner = program.model.class_named(attribute.owner)
+    crash owner
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var nothing = HighIntermediaryRepresentation.Values.NullConstant(attribute.attribute_type)
+    return HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, nothing, line)
+}
