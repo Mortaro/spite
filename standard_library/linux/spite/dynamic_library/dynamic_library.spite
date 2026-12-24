@@ -70,12 +70,13 @@ func _open_library(path: String): Long {
 func _exports_of(table: Long): List<DynamicLibrary.Export> {
     var found = List<DynamicLibrary.Export>()
     fallback table != 0 and table != _kernel_handle
-    var header = _bytes_at(table, _table_header)
+    var header = table._memory(_table_header)
     var count = header.read_integer_little_endian_at(0)
     var image = header.read_long_little_endian_at(8)
     var image_size = header.read_long_little_endian_at(16)
     crash count.class == Integer and image.class == Long and image_size.class == Long
-    var entries = _bytes_at(table + _table_header, count * _table_entry)
+    var entries_place = table + _table_header
+    var entries = entries_place._memory(count * _table_entry)
     var index = 0
     while index < count {
         var name_at = entries.read_long_little_endian_at(index * _table_entry)
@@ -92,7 +93,7 @@ func _exports_of(table: Long): List<DynamicLibrary.Export> {
 func _close_library(library_handle: Long) {
     fallback library_handle != 0 and library_handle != _kernel_handle
     fallback not _system_linker.closes(library_handle)
-    var header = _bytes_at(library_handle, _table_header)
+    var header = library_handle._memory(_table_header)
     var image = header.read_long_little_endian_at(8)
     var image_size = header.read_long_little_endian_at(16)
     var table_size = header.read_long_little_endian_at(24)
@@ -173,7 +174,7 @@ func _loaded(bytes: Buffer): Long {
         _unmapped(image, span)
         return table
     }
-    var header = _bytes_at(table, _table_header)
+    var header = table._memory(_table_header)
     header.write_long_little_endian_at(8, image)
     header.write_long_little_endian_at(16, span)
     return table
@@ -276,7 +277,8 @@ func _copy_the_segments(bytes: Buffer, bias: Long) {
         var file_size = bytes.read_integer_little_endian_at(at + 32)
         crash kind.class == Integer and file_place.class == Integer and place.class == Integer and file_size.class == Integer
         if kind == _loaded_segment and file_size > 0 {
-            var segment = _bytes_at(bias + place, file_size)
+            var segment_place = bias + place
+            var segment = segment_place._memory(file_size)
             segment.write_buffer_at(0, bytes, file_place, file_size)
         }
         index = index + 1
@@ -290,7 +292,7 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
     var at = bias + dynamic_at
     var tag: Long = -1
     while tag != 0 {
-        var entry = _bytes_at(at, _dynamic_entry_size)
+        var entry = at._memory(_dynamic_entry_size)
         var read_tag = entry.read_long_little_endian_at(0)
         var value = entry.read_long_little_endian_at(8)
         crash read_tag.class == Long and value.class == Long
@@ -311,12 +313,14 @@ func _linked(bytes: Buffer, bias: Long, dynamic_at: Integer): Long {
     var symbols = entries[_symbols]
     fallback strings.class == Long and strings_size.class == Long and symbols.class == Long
     var string_count = _whole(strings_size)
-    var names = _bytes_at(bias + strings, string_count)
+    var names_place = bias + strings
+    var names = names_place._memory(string_count)
     var dependencies = _dependencies(needed, names)
     fallback dependencies.count == needed.count
     var symbol_count = _symbol_count(bytes, bias, entries)
     fallback symbol_count > 0
-    var symbol_table = _bytes_at(bias + symbols, symbol_count * _symbol_size)
+    var symbol_table_place = bias + symbols
+    var symbol_table = symbol_table_place._memory(symbol_count * _symbol_size)
     var plain_place = entries[_relocations]
     var plain_size = entries[_relocations_size]
     fallback _relocated(bias, symbol_table, names, dependencies, plain_place, plain_size)
@@ -363,7 +367,8 @@ func _symbol_count(bytes: Buffer, bias: Long, entries: Dictionary<Integer, Long>
     }
     var hashes = entries[_symbol_hashes]
     fallback hashes.class == Long
-    var counts = _bytes_at(bias + hashes, 8)
+    var counts_place = bias + hashes
+    var counts = counts_place._memory(8)
     var chain_count = counts.read_integer_little_endian_at(4)
     crash chain_count.class == Integer
     return chain_count
@@ -381,7 +386,8 @@ func _relocated(
         return true
     }
     var count = _whole(size) / _relocation_size
-    var relocations = _bytes_at(bias + place, count * _relocation_size)
+    var relocations_place = bias + place
+    var relocations = relocations_place._memory(count * _relocation_size)
     var index = 0
     while index < count {
         var at = index * _relocation_size
@@ -403,7 +409,8 @@ func _relocated(
         }
         if kind != _no_relocation {
             fallback value.class == Long
-            var cell = _bytes_at(bias + offset, 8)
+            var cell_place = bias + offset
+            var cell = cell_place._memory(8)
             cell.write_long_little_endian_at(0, value)
         }
         index = index + 1
@@ -449,7 +456,7 @@ func _table_of(symbol_table: Buffer, symbol_count: Integer, bias: Long, names_at
     var mapped_size: Long = size
     var table = _mapped(mapped_size, _readable_writable)
     fallback table > 0
-    var written = _bytes_at(table, size)
+    var written = table._memory(size)
     var count = 0
     var index = 1
     while index < symbol_count {
@@ -501,7 +508,7 @@ func _text_at(address: Long, image_end: Long): String {
     if size > _page {
         size = _page
     }
-    var bytes = _bytes_at(address, size)
+    var bytes = address._memory(size)
     return _text_in(bytes, 0)
 }
 

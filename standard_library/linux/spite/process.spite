@@ -131,11 +131,7 @@ func _command_block(line: String): Buffer? {
     var nothing: Long = 0
     var address = _system.map_memory(nothing, wanted, _readable_and_writable, _private_and_anonymous, -1, nothing)
     fallback address > 0
-    var pointer: DynamicLibrary.CPointer = address
-    var memory: DynamicLibrary.CMemory = pointer
-    memory.size = size
-    var block: Buffer? = memory
-    crash block.class == Buffer
+    var block = address._memory(size)
     var arguments_at: Long = 16
     var environment_at: Long = argument_count * 8 + 24
     block.write_long_little_endian_at(0, address + arguments_at)

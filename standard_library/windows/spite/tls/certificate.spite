@@ -110,7 +110,7 @@ func _take_private_key(): Boolean {
     fallback _context != 0
     var scratch = _allocate()
     fallback scratch != 0
-    var view = _view(scratch, _scratch_size)
+    var view = scratch._memory(_scratch_size)
     var stored = _imported_in(scratch) or _imported_into_the_machine_key_set(scratch, view)
     var taken = stored and _crypt.set_certificate_property(
         _context,
@@ -145,7 +145,7 @@ func _let_go() {
 }
 
 func _self_signed_in(scratch: Long, host_name: String): Boolean {
-    var view = _view(scratch, _scratch_size)
+    var view = scratch._memory(_scratch_size)
     var nothing: Long = 0
     view.write_long_little_endian_at(_machine_provider_at, nothing)
     var keyed = _keyed_in_the_users_store(scratch, view) or _generated_in_the_machine_key_set(scratch, view)
@@ -197,7 +197,7 @@ func _self_signed_in(scratch: Long, host_name: String): Boolean {
 }
 
 func _imported_in(scratch: Long): Boolean {
-    var view = _view(scratch, _scratch_size)
+    var view = scratch._memory(_scratch_size)
     var name = _new_key_name(scratch, view)
     fallback _open_provider(scratch)
     var provider = _long_in(view, _provider_at)
@@ -382,10 +382,10 @@ func _names_in_the_store(scratch: Long, view: Buffer, provider: Long): List<Stri
     var found = _keys.enum_keys(provider, nothing, scratch + _found_name_at, scratch + _enumeration_at, _quiet)
     while found == 0 {
         var entry = _long_in(view, _found_name_at)
-        var entry_view = _view(entry, 8)
+        var entry_view = entry._memory(8)
         var name_address = _long_in(entry_view, 0)
         var length = _kernel.wide_text_length(name_address)
-        var name_view = _view(name_address, length * 2)
+        var name_view = name_address._memory(length * 2)
         var name = name_view._read_wide_string_at(0, length)
         if name.class == String and name.starts_with(_key_name_prefix) {
             names.append(name)
@@ -530,7 +530,7 @@ func _token_known(scratch: Long, view: Buffer): Boolean {
 func _user_mark(view: Buffer): String {
     var user = _long_in(view, _token_user_at)
     var length = _sid_room + 8
-    var sid_view = _view(user, length)
+    var sid_view = user._memory(length)
     var counted = _integer_in(sid_view, 0)
     var count = counted / 256 % 256
     var sid = Buffer()
@@ -937,11 +937,11 @@ func _decoder_ready(): Boolean {
 }
 
 func _encoded(): Buffer {
-    var context = _view(_context, _context_size)
+    var context = _context._memory(_context_size)
     var address = context.read_long_little_endian_at(8)
     var size = context.read_integer_little_endian_at(16)
     crash address.class == Long and size.class == Integer
-    var view = _view(address, size)
+    var view = address._memory(size)
     var copied = Buffer(size)
     copied.append_buffer(view, 0, size)
     return copied
@@ -956,15 +956,6 @@ func _allocate(): Long {
 func _free(scratch: Long) {
     var whole: Long = 0
     _kernel.free_virtual(scratch, whole, _release)
-}
-
-func _view(address: Long, size: Integer): Buffer {
-    var pointer: DynamicLibrary.CPointer = address
-    var memory: DynamicLibrary.CMemory = pointer
-    memory.size = size
-    var bytes: Buffer? = memory
-    crash bytes.class == Buffer
-    return bytes
 }
 
 func _long_in(view: Buffer, at: Integer): Long {
