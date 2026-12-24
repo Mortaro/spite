@@ -2561,8 +2561,8 @@ every build.
   later is the back reference: when every function that links the two attributes this way makes the same one later
   and keeps both objects in, and no function stores into that attribute any other way (D2580). To see whether one
   leaves, a call on either object is read into the function it calls, and so is a name that a getter or a setter
-  answers (`first.partner_name`, `first.nickname = "anna"`): what either gives out or stores leaves with it. A pair one function
-  makes where one object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link`
+  answers (`first.partner_name`, `first.nickname = "anna"`): what either gives out or stores leaves with it. The
+  accessors the compiler writes hand on only their attribute and are not read. A pair one function makes where one object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link`
   constructor made) and the other is held by a `var` of its outer block, linked both ways there or by the functions
   it calls (`pair_down(head, second, 2)`), points back from the object reached through the attribute: when nothing
   the function makes leaves it, the object its outer `var` holds outlives every object it made, so that back

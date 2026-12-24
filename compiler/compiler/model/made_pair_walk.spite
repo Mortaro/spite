@@ -147,11 +147,13 @@ func read_a_written_member(target: AbstractSyntaxTree.Shapes.Expressions.MemberE
 }
 
 func read_the_setters(name: String) {
+    var accessors = AccessorNames()
+    var setter_name = accessors.setter_of(name)
     var index = 0
     while index < classes.count {
         var model = classes[index]
-        var setter = model.setter_of(name)
-        if setter {
+        var setter = model.function_named(setter_name)
+        if setter and is_of_the_program(setter) {
             read_a_method(setter)
         }
         index = index + 1
@@ -221,11 +223,18 @@ func read_the_getters(name: String, is_used: Boolean) {
     while index < classes.count {
         var model = classes[index]
         var getter = model.getter_of(name)
-        if getter {
+        if getter and is_of_the_program(getter) {
             read_a_function(getter, is_used)
         }
         index = index + 1
     }
+}
+
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+func is_of_the_program(function: FunctionModel): Boolean {
+    fallback function.declaration
+    var written = Symbols.Written.Members()
+    return not written.is_a_written_member(function.declaration)
 }
 
 func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
