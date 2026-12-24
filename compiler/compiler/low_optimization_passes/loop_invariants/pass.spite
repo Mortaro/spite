@@ -93,7 +93,7 @@ func tested_one_before_its_loop(): Boolean {
         var index = 0
         while index < leaving.count {
             var target = leaving[index]
-            if dominates(target, latch) and tested_before_the_loop(target, latch) {
+            if dominance.dominates(target, latch) and tested_before_the_loop(target, latch) {
                 return true
             }
             index = index + 1
@@ -280,10 +280,6 @@ func test_in_the_preheader(
     function.blocks.append(entered)
 }
 
-func dominates(dominator: Integer, block_index: Integer): Boolean {
-    return dominance.dominates(dominator, block_index)
-}
-
 func count_the_definitions() {
     var register_total_found = operands.most_register_of(function)
     definitions.clear()
@@ -365,7 +361,7 @@ func hoist_the_loops_ending_at(latch: Integer) {
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
-        if dominates(target, latch) {
+        if dominance.dominates(target, latch) {
             hoist_the_loop(target, latch)
         }
         index = index + 1
@@ -488,7 +484,7 @@ func find_the_cold_blocks() {
     cold.clear()
     var block_index = 0
     while block_index < block_count {
-        var rare = inside[block_index] == true and not dominates(block_index, latch_block)
+        var rare = inside[block_index] == true and not dominance.dominates(block_index, latch_block)
         cold.append(rare)
         block_index = block_index + 1
     }
@@ -507,7 +503,7 @@ func warm_the_inner_loops_ending_at(source: Integer) {
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
-        if target != header and inside[target] == true and dominates(target, source) {
+        if target != header and inside[target] == true and dominance.dominates(target, source) {
             warm_the_inner_loop(target, source)
         }
         index = index + 1
@@ -672,7 +668,7 @@ func note_a_place(
     if plain {
         named = "@ r{address} + {offset}"
     }
-    var every_pass = dominates(noting_block, latch_block)
+    var every_pass = dominance.dominates(noting_block, latch_block)
     var found = entry_named(named)
     if found.class != Integer {
         found = entry_at(address, offset)
@@ -1517,7 +1513,7 @@ func may_move_a_region_load(loaded: LowIntermediaryRepresentation.Instructions.L
     if block_index == header {
         return true
     }
-    return dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
+    return dominance.dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
 }
 
 func hoist(instruction: Compiler.Instruction) {

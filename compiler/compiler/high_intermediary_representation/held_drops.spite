@@ -220,6 +220,30 @@ func functions_that_run_drops(keys: List<String>, drops: List<String>): List<Int
     return drop_runners
 }
 
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_in_the_reach(
+    key: String,
+    reached: List<Boolean>,
+    keys: List<String>,
+    drops: List<String>,
+): List<String> {
+    var found = List<String>()
+    var runners = functions_that_run_drops(keys, drops)
+    var index = 0
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            var reached_key = keys[runner]
+            crash reached_key.class == String
+            var run = drops_run_in(reached_key, drops)
+            add_the_new_drops(run, found)
+        }
+        index = index + 1
+    }
+    drops_run_from[key] = found
+    return found
+}
+
 func add_the_new_drops(run: List<String>, found: List<String>) {
     var index = 0
     while index < run.count {
