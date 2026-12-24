@@ -723,6 +723,12 @@ save or a typed line that names an unread class reads it then (D4855, #926). `Ty
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
+### A tree's type is read with the class that names it
+
+A loaded folder's files are read as far as they are named, and a plain `Component` in `TreeNode<Component>` names no file: the class around that declares the type
+may not be read yet. Which tree a tag stands in is judged before the types are resolved, so `TreeDeclarers` first reads the classes around, from the inside out,
+until one declares it.
+
 ## Each file is read once
 
 Before a file is parsed as a class, three questions may be asked about it: whether it opens with `singleton`, whether it may write a `load`, and which
