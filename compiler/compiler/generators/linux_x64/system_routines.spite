@@ -69,6 +69,7 @@ var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
 var heap_state_label = -1
+var pieces_state_label = -1
 var heap_room_routine = -1
 var heap_page_routine = -1
 var heap_going_routine = -1
@@ -125,6 +126,8 @@ var _closed_pipes_ignored = "6A 00 6A 00 6A 00 6A 01 BF 0D 00 00 00 48 89 E6 31 
 var _interrupted_sleep_resumed = "48 89 E7 48 89 E6 B8 23 00 00 00 0F 05 48 83 F8 FC 74 ED"
 var _rcx_into_r8 = "49 89 C8"
 var _heap_state_size = 432
+var _pieces_state_size = 40
+var _heap_lock_let_go = "48 C7 07 00 00 00 00"
 
 func SystemRoutines(starting_state: Generators.X64.EmitterState) {
     state = starting_state
@@ -418,6 +421,7 @@ func written_routines(): List<String> {
         "heap_block_grown"
         "zeroed_heap_block_grown"
         "pages"
+        "pages_given_back"
         "thread_slot"
         "lstrlenA"
         "command_line"
@@ -467,6 +471,8 @@ func emit_the_body(name: String) {
         emit_the_heap_resizing()
     } else if name == "pages" {
         emit_the_page_reserving()
+    } else if name == "pages_given_back" {
+        emit_the_page_returning()
     } else if name == "prompt_event" {
         emit_the_prompt_event()
     } else if name == "thread_slot" {
@@ -545,7 +551,6 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["program_ended"] = "89 CF B8 E7 00 00 00 0F 05"
     bodies["standard_stream"] = "48 89 C8"
     bodies["pages_emptied"] = "48 89 CF 48 89 D6 BA 04 00 00 00 B8 1C 00 00 00 0F 05 {_answer_one}"
-    bodies["pages_given_back"] = "48 89 CF 48 89 D6 B8 0B 00 00 00 0F 05 {_answer_one}"
     bodies["library_closed"] = _answer_one
     bodies["thread_slot_given_back"] = _answer_one
     bodies["SetThreadStackGuarantee"] = _answer_one
@@ -1165,8 +1170,49 @@ func heap_label(): Integer {
     return heap_state_label
 }
 
-# ../../../documentation/architecture.md#the-linux-target
+func pieces_label(): Integer {
+    if pieces_state_label < 0 {
+        pieces_state_label = zeroed_label(_pieces_state_size)
+        state.program.name_state(pieces_state_label, "pages.pieces")
+    }
+    return pieces_state_label
+}
+
+# ../../../documentation/architecture.md#the-pages-of-a-linux-build
 func emit_the_page_reserving() {
+    code("48 81 F9 00 00 01 00")
+    var is_no_piece = encoder.jump_if(_jump_if_not_equal)
+    var pieces = pieces_label()
+    at_label("48 8D 3D", pieces)
+    take_the_heap_lock()
+    code("48 8B 57 20 48 85 D2")
+    var none_given_back = encoder.jump_if(_jump_if_equal)
+    code("48 FF CA 48 89 57 20 48 8B 77 18 48 8B 04 D6")
+    var taken = encoder.jump()
+    land(none_given_back)
+    code("48 8B 47 08 48 8D 90 00 00 01 00 48 3B 57 10")
+    var fits = encoder.jump_if(_jump_if_below_or_equal)
+    code("57 BE 00 00 00 01")
+    code(_map_anonymous_pages)
+    code("5F")
+    code(_is_a_failed_call)
+    var no_region = encoder.jump_if(_jump_if_above)
+    code("48 8D 90 00 00 00 01 48 89 57 10 48 05 FF FF 00 00 66 31 C0 48 8D 90 00 00 01 00")
+    land(fits)
+    code("48 89 57 08")
+    land(taken)
+    code(_heap_lock_let_go)
+    var done = encoder.jump()
+    land(no_region)
+    code(_heap_lock_let_go)
+    code("B9 00 00 01 00")
+    land(is_no_piece)
+    map_pages_alone()
+    land(done)
+}
+
+# ../../../documentation/architecture.md#the-pages-of-a-linux-build
+func map_pages_alone() {
     code("48 89 CA")
     code("52 48 8D B2 00 00 01 00")
     code(_map_anonymous_pages)
@@ -1186,6 +1232,41 @@ func emit_the_page_reserving() {
     land(failed)
     code(_answer_zero)
     land(done)
+}
+
+# ../../../documentation/architecture.md#the-pages-of-a-linux-build
+func emit_the_page_returning() {
+    code("48 89 CF 48 89 D6 48 81 FA 00 00 01 00")
+    var is_no_piece = encoder.jump_if(_jump_if_not_equal)
+    code("BA 04 00 00 00 B8 1C 00 00 00 0F 05 85 C0")
+    var stays_filled = encoder.jump_if(_jump_if_not_equal)
+    code("49 89 F8")
+    var pieces = pieces_label()
+    at_label("48 8D 3D", pieces)
+    take_the_heap_lock()
+    code("48 8B 77 18 48 85 F6")
+    var has_room = encoder.jump_if(_jump_if_not_equal)
+    code("57 41 50 BE 00 00 80 00")
+    code(_map_anonymous_pages)
+    code("41 58 5F")
+    code(_is_a_failed_call)
+    var no_room = encoder.jump_if(_jump_if_above)
+    code("48 89 47 18 48 89 C6")
+    land(has_room)
+    code("48 8B 57 20 48 81 FA 00 00 10 00")
+    var is_full = encoder.jump_if(_jump_if_above_or_equal)
+    code("4C 89 04 D6 48 FF C2 48 89 57 20")
+    code(_heap_lock_let_go)
+    var given = encoder.jump()
+    land(no_room)
+    land(is_full)
+    code(_heap_lock_let_go)
+    code("4C 89 C7 BE 00 00 01 00")
+    land(is_no_piece)
+    land(stays_filled)
+    code("B8 0B 00 00 00 0F 05")
+    land(given)
+    code(_answer_one)
 }
 
 # ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
