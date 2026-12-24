@@ -2617,7 +2617,9 @@ every build.
   therefore follows each child of another parent it finds, over the marked children of kept parents, and a parent
   that would be reached again is not kept. One look visits each kept parent once and at most 1,000 of them; past that
   the parent goes as if it had been reached, so a let-go never walks the whole program. A ring closes only when a child is marked, which happens in a look, or
-  when a marked child is stored, which takes the mark off, so no ring of marks ever exists. With three classes in a
+  when a marked child is stored, which takes the mark off, so no ring of marks ever exists. A child stored at the end
+  of a list stands past the list's length until the list has counted it, and taking its mark off may bring its parent
+  to the question in between: the list carries a second flag for that time, and a look reads one item more. With three classes in a
   chain a ring could pass through a parent that is held plainly by its own parent, where no look sees it, so the
   upper of the two pairs stays without a count.
 - **Costs**: one compare where a child is written into a list of its class or an attribute of its parent, one where
