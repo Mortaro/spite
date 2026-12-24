@@ -1850,7 +1850,8 @@ program on under its own name, is never judged.
   `show` asks, and waits when `show` waits; `each` itself is not asked what every function of the program would do. It does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
   the report asks of the system, the singletons it writes and what it waits for are no effect a caller sees: `number.maximum(3)` makes a
   buffer whose size a `crash` tests, and is pure. Who listens to a list is left out as well: a list the function makes
-  has no listeners, and appending to one it doesn't make is a write by itself. Nor does it follow into `Spite.Asserts`, where a `fallback` that
+  has no listeners, and appending to one it doesn't make is a write by itself. What a live piece holds is left out too: the compiler writes `_live_hold_` calls
+  into a getter that a brace reads, so that the piece hears the object it read through (tests/a_getter_that_a_brace_follows_stays_a_getter). Nor does it follow into `Spite.Asserts`, where a `fallback` that
   stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
   the question whether a function keeps state, since two threads may not note at once.
 
