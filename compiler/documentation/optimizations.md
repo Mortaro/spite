@@ -7301,10 +7301,10 @@ and calls the function directly. A `map` makes its answer list first and fills i
 first element's answer, computed in order; each later position then writes its answer into its own slot
 (`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
 handed to the position-loop banding, and only when it bands does it replace the call; otherwise the call to the
-library's `each` or the map member stays exactly as it was. A map is known by the shape of its member's loop, never
-by its name (`map_loops.spite`, mortaro/spite#953): a new list, a walk over the positions (`_read_value`) or a
-range's values (`_reaches`, `step`), the given function's answer appended, the list returned. The member the
-compiler writes for `map` is that loop, and so is one a reopening of `List` writes the same way.
+library's `each` or the map member stays exactly as it was. An `each` and a `map` are known by
+[the shape of their loop](#a-walk-is-known-by-its-loop), never by their names (mortaro/spite#953, #1143): the
+member the compiler writes for `map` is that loop, and so is a member a reopening of `List` writes the same way
+under a name of its own.
 
 **When it pays.** As for any loop over positions: the function must weigh 256 or more, and the walk runs in bands
 only from the count at which the work per band reaches a million, and at least two. Below it the driver
@@ -7315,6 +7315,32 @@ and of two calls that would crash either may be the one reported. When it does n
 lists the walk under "Loops run in order" with what refused it (`` a `map` over a `List<Shape>` runs in order: it
 writes into a `List<Integer>` it does not own (in `List_of_Integer._reserve`, reached from `Worker.tallied`) ``).
 Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+
+## A walk is known by its loop
+
+The passes and proofs that work on a walk over a list or a range know it by what its member does, read from the
+high representation of the member, never by the member's name (`high_intermediary_representation/walk_shapes.spite`,
+mortaro/spite#1143, #955). A member written by hand in a reopening of `List` or `Range` that walks the same way
+is banded, studied and proven as the library's `each`, `each_with_index`, `map`, `map_with_index` and
+`each_<member>` are.
+
+- **An each:** the member takes one function. It starts at position 0 and walks while the position is below
+  `_length`, reading the item with `_read_value`, calling the function with it (and the position, when the function
+  takes two), and adding one. On a range it starts at `from`, walks while `_reaches` says so, calls the function
+  with the value (and a count from 0), and adds `step`.
+- **A map:** the same walk, with a new list made first, the function's answer appended to it at each step, and the
+  list returned.
+- **An each over a member:** a member template that takes nothing and walks the positions as above, calling the
+  bound member on each item.
+
+Readers: the [bands for a walk](#a-walk-given-a-named-function-runs-in-bands) and for a
+[walk over a member](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), the proof that
+[a list its callee only walks is never made](proofs.md#a-list-its-callee-only-walks-is-never-made), and the
+[fixed-point loop](#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed).
+
+The names the shapes still read are those no body can tell: `_length`, `_read_value` and `append` are the list's
+own storage, and a range's `from`, `step` and `_reaches` are what say how many values it walks (its `count` agrees
+with them).
 
 ## A fixed-point loop revisits only the passes whose inputs changed
 
