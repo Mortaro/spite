@@ -1957,6 +1957,17 @@ They stopped after 8 copies or 8 calls before.
 
 Measured (#581) building the compiler and the 3 027 spec programs: none of these walks went as far as its old
 limit.
+Stopping where it is *in* isn't enough: a walk that forgets what it leaves takes every way through a program whose
+classes or helpers share the next ones, and the time multiplies with each (mortaro/spite#1354). So a walk remembers its
+answers too, once each. Whether a singleton is quiet to make (`untouched_attributes`), whether a constructor only keeps
+what it is handed (`replaced_defaults`), whether a known list stays as it was in a helper, whether a walk drops its
+answer, and the class a template's parameter gets from a helper are kept until the question they belong to is answered.
+A walk whose first "no" ends it keeps the "yes" alone. `singletons_that_hold_the_next_ones_are_each_studied_once`,
+`constructors_that_make_the_next_ones_are_each_studied_once` and `a_list_every_helper_hands_on_is_studied_once` never
+finished before. One walk still takes every way:
+`setup_lists` follows each call of a function that only fills a list, since it writes down what every call adds, in
+order; the program would take the same way when it runs.
+
 
 Measured (#601) building the compiler and the 3 143 spec programs: copies for a constant go 2 calls deep in the
 compiler and 10 in the spec programs, past 8 only in `walk_helper_chain_nine_deep`, whose false `crash` in the ninth

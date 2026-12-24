@@ -20,6 +20,23 @@ var building_function_name = ""
 var typing_function_name = ""
 var read_function_path = ""
 var passing_through = List<String>()
+var passed_without_an_owner = List<String>()
 var first_types = List<Model.Type>()
 var first_type_members = List<List<String>>()
 var written_members = Dictionary<String, List<String>>()
+
+# ../../documentation/architecture.md#a-walk-stops-where-it-passed-before
+func has_passed(passing: String): Boolean {
+    if passing_through.is_empty {
+        passed_without_an_owner.clear()
+    }
+    return passing_through.contains(passing) or passed_without_an_owner.contains(passing)
+}
+
+# ../../documentation/architecture.md#a-walk-stops-where-it-passed-before
+func leave(passing: String, found: Model.Type?) {
+    crash passing_through.remove_last().class == String
+    if not found {
+        passed_without_an_owner.append(passing)
+    }
+}
