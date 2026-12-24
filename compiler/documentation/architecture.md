@@ -118,6 +118,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
      assigned as its last mention;
    - `literal_conversions`: a literal's conversion did not answer `null`.
    A refusal the builder still makes asks this walk first, for all but `present_values`.
+   Then, `conversions_that_only_answer`: which conversions the program writes only work out their answer, so that an
+   unread name one of them makes can go; see `proofs.md`.
 2. `rules_after_building`: the rules of `validators/abstract_syntax_tree` that need the built program (the call
    inside a call, unused names, and the lone hole, which reads whether each hole the builder built is text and
    whether its value is surely there, and is written directly when it is), and the
@@ -1955,8 +1957,6 @@ declarations, their counts and lengths, the pieces of a known text), never built
 finitely many; a per-type copy calls a function already on its way as written when its types grew since (above).
 They stopped after 8 copies or 8 calls before.
 
-Measured (#581) building the compiler and the 3 027 spec programs: none of these walks went as far as its old
-limit.
 Stopping where it is *in* isn't enough: a walk that forgets what it leaves takes every way through a program whose
 classes or helpers share the next ones, and the time multiplies with each (mortaro/spite#1354). So a walk remembers its
 answers too, once each. Whether a singleton is quiet to make (`untouched_attributes`), whether a constructor only keeps
@@ -1968,6 +1968,8 @@ finished before. One walk still takes every way:
 `setup_lists` follows each call of a function that only fills a list, since it writes down what every call adds, in
 order; the program would take the same way when it runs.
 
+Measured (#581) building the compiler and the 3 027 spec programs: none of these walks went as far as its old
+limit.
 
 Measured (#601) building the compiler and the 3 143 spec programs: copies for a constant go 2 calls deep in the
 compiler and 10 in the spec programs, past 8 only in `walk_helper_chain_nine_deep`, whose false `crash` in the ninth

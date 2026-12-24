@@ -157,8 +157,8 @@ fixed file would check less or call fewer functions than before, and no fix was 
 fixes.
 
 Some mistakes look as if they had one fix and don't. An unused local whose value comes from a call stays an error, since removing the line would also
-remove the call. If the written type converts the value, the line stays as it is and there is no error: `var north: Gate? = "north"` runs your
-`Gate(from: String)`, which may do more than make a `Gate`. Renaming to a name that is already taken stays an error as well.
+remove the call. If the written type converts the value and the conversion does more than work out its answer, the line stays as it is and there is no
+error: `var north: Gate? = "north"` runs your `Gate(from: String)`, which may print. A conversion that only works out its answer goes with the name. Renaming to a name that is already taken stays an error as well.
 
 ### A fix changes only the words it says
 

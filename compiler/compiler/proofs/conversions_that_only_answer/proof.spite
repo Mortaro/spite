@@ -1,0 +1,39 @@
+var library = Mapping.LibraryFile()
+var conversions = List<Model.FunctionModel>()
+
+# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+func check(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    var context = high.context
+    conversions = List<Model.FunctionModel>()
+    high.built_functions.each(note_a_conversion)
+    fallback not conversions.is_empty
+    var no_exclusions = List<String>()
+    var facts = HighIntermediaryRepresentation.Building.Facts(context.program, high.built_functions, no_exclusions)
+    if context.plan.fallback_trace_streams == 0 {
+        var library_members = Symbols.LibraryMembers()
+        facts.more.quiet_note = "Spite.Asserts.{library_members.asserts_failed}"
+    }
+    var purity = HighIntermediaryRepresentation.Building.Purity(facts)
+    purity.study(conversions)
+    var symbols = context.resolver.state.symbols
+    var index = 0
+    while index < conversions.count {
+        var conversion = conversions[index]
+        crash conversion.declaration
+        var key = conversion.key()
+        if purity.impurity_of(conversion).is_empty and not facts.does_more_than_answer(key) {
+            symbols.quiet_conversions.append(conversion.declaration)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_conversion(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    fallback function.declared and function.declared.is_a_conversion
+    fallback not function.is_synthetic and function.declaration
+    var path = function.declaration.path
+    fallback not library.holds(path)
+    conversions.append(function)
+}

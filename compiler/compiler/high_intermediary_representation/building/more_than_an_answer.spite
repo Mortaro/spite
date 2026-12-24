@@ -1,0 +1,48 @@
+# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+
+var keys = List<String>()
+var quiet_note = ""
+var library = Mapping.LibraryFile()
+var language_names = Model.LanguageNames()
+
+func note(key: String) {
+    if not keys.contains(key) {
+        keys.append(key)
+    }
+}
+
+func passes_over(key: String): Boolean {
+    return key == quiet_note
+}
+
+func note_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop, key: String) {
+    fallback not stop.then
+    note(key)
+}
+
+func note_the_numbers(
+    operations: List<HighIntermediaryRepresentation.Values.MachineOperation>,
+    key: String,
+    path: String,
+) {
+    fallback not library.holds(path)
+    if operations.any(may_not_fit) {
+        note(key)
+    }
+}
+
+func may_not_fit(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var name = operation.value_type.name
+    return name != "Boolean" and name != "Float" and name != "Double"
+}
+
+func note_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion, key: String, path: String) {
+    fallback not library.holds(path) and not conversion.never_halts()
+    note(key)
+}
+
+func note_a_making(program: Model.ProgramModel, class_key: String, key: String) {
+    var made = program.class_named(class_key)
+    fallback made and made.function_named(language_names.drop_name)
+    note(key)
+}

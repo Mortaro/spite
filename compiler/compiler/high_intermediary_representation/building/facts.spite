@@ -9,6 +9,7 @@ var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
 var waiting_keys = List<String>()
 var system_keys = List<String>()
+var more = MoreThanAnAnswer()
 var known_waits = Dictionary<String, Boolean>()
 var waits_learned = 0
 var known_after = 0
@@ -143,6 +144,15 @@ func waits_through(key: String, seen: List<String>): Boolean {
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func calls_the_system(key: String): Boolean {
+    return reaches_one_of(key, system_keys)
+}
+
+# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+func does_more_than_answer(key: String): Boolean {
+    return reaches_one_of(key, more.keys)
+}
+
+func reaches_one_of(key: String, wanted: List<String>): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
@@ -152,7 +162,7 @@ func calls_the_system(key: String): Boolean {
     while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next.class == String
-        if system_keys.contains(next) {
+        if wanted.contains(next) {
             return true
         }
         if not seen.contains(next) and not reports_a_stop(next) {
@@ -886,7 +896,7 @@ func read_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: read_a_while(statement)
         HighIntermediaryRepresentation.Statements.Block: read_block(statement)
-        HighIntermediaryRepresentation.Statements.Stop: return
+        HighIntermediaryRepresentation.Statements.Stop: more.note_a_stop(statement, current_key)
     }
 }
 
@@ -1058,6 +1068,7 @@ func look_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         next = look_left_link_of(lowest)
     }
     look(lowest.left)
+    more.note_the_numbers(links, current_key, current_path)
     var index = links.count - 1
     while index >= 0 {
         var link = links[index]
@@ -1139,6 +1150,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
         starting = outer
         return
     }
+    more.note_a_conversion(conversion, current_key, current_path)
     look(conversion.converted)
 }
 
@@ -1160,9 +1172,10 @@ func look_a_foreign_argument(argument: Compiler.Value) {
 }
 
 func look_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var key = call.function.key()
+    fallback not more.passes_over(key)
     look(call.receiver)
     call.arguments.each(look_present)
-    var key = call.function.key()
     follow_the_handed(call.arguments, key)
     fallback not untold_observers.contains(key)
     note_a_cleared_holder(call)
@@ -1560,6 +1573,7 @@ func dispatch_to(filler: Model.Type, call: HighIntermediaryRepresentation.Values
 func look_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     made.arguments.each(look_present)
     var class_key = made.value_type.name
+    more.note_a_making(program, class_key, current_key)
     var defaults = "{class_key}._attribute_defaults"
     add_callee(defaults)
     if not made.constructor {
