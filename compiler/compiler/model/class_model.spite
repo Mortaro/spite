@@ -170,11 +170,10 @@ func converts_from(function: FunctionModel, source: Type): Boolean {
 
 # ../../../documentation/json.md#a-class-made-with-arguments-is-read-through-its-constructor
 func get_is_made_by_filling(): Boolean {
-    var constructor = first_constructor
-    fallback constructor and not constructor.parameters.is_empty
-    fallback constructor.declaration and constructor.declaration.body
-    var statements = constructor.declaration.body.statements
-    fallback statements.count == constructor.parameters.count
+    fallback first_constructor and not first_constructor.parameters.is_empty
+    fallback first_constructor.declaration and first_constructor.declaration.body
+    var statements = first_constructor.declaration.body.statements
+    fallback statements.count == first_constructor.parameters.count
     var filled = List<String>()
     var index = 0
     while index < statements.count {
@@ -184,7 +183,7 @@ func get_is_made_by_filling(): Boolean {
         fallback statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
         fallback statement.value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
         fallback is_a_plain_public_attribute(statement.target.name) and not filled.contains(statement.target.name)
-        var parameter = constructor.parameters[index]
+        var parameter = first_constructor.parameters[index]
         fallback parameter and parameter.name == statement.value.name and is_a_zeroed_kind(parameter.parameter_type)
         filled.append(statement.target.name)
         index = index + 1

@@ -380,18 +380,17 @@ func is_a_quiet_if(branch: Statements.If, bound: Dictionary<String, Long>): Bool
         var current = link
         link = null
         var folded = folded_condition(current.condition, bound)
-        var next = current.else_if
         if folded == 1 {
             quiet = is_a_quiet_block(current.then_branch, bound)
-        } else if folded == 0 and next {
-            link = next
+        } else if folded == 0 and current.else_if {
+            link = current.else_if
         } else if folded == 0 {
             quiet = is_a_quiet_block(current.else_branch, bound)
         } else {
             var used = first_uses.count
             uses_before.append(used)
             quiet = is_quiet(current.condition, bound) and is_a_quiet_block(current.then_branch, bound)
-            link = undecided_link_after(next, quiet)
+            link = undecided_link_after(current.else_if, quiet)
             quiet = quiet and (link or is_a_quiet_block(current.else_branch, bound))
         }
     }
