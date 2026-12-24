@@ -2290,6 +2290,7 @@ every build.
   What the callees keep is asked first, for every call of a function that makes something, and held in
   `parameter_answers.spite`. The studies of the functions then only read, so they run on every thread. The order of
   asking doesn't matter: a parameter handed on around a cycle of calls is kept, whichever call is asked about first.
+  Only an argument that may be an object, a text's buffer or an address made in the calling function is asked about.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
