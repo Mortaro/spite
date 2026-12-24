@@ -8,6 +8,11 @@ when both are morons. There is one way to do each thing. Powerful metaprogrammin
 and functions, and with a real standard library you rarely write a loop yourself. The compiler heals your code while it
 compiles it, is written in Spite, builds itself and writes machine code directly.
 
+**It reads like a high-level language and is built to run like a low-level one.** There is less to learn than in TypeScript, and
+every program looks single-threaded: no threads, no locks, no `async`, no memory to manage. Underneath, the compiler finds what can
+run at once, proves that it is safe, spreads it over your processor's cores and lays out memory for them. The goal is the speed of
+low-level code that an expert tuned for that machine ([how close it is today](documentation/WHY.md#questions)).
+
 A file is a class named after it, and a program is a folder: `battle/battle.spite` is the entry, and its constructor
 runs the program.
 

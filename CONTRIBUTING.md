@@ -14,6 +14,20 @@ Teaching every moron and every model to optimise won't happen. One compiler that
 much of that waste can a compiler take away, while the dumb idea stays written the plain and obvious way
 ([Cheaper code](documentation/WHY.md#cheaper-code-in-tokens-in-energy-for-everyone))?
 
+### The bet: say less, not more
+
+Now that agents write code, the usual answer is a stricter and wordier language. The writer spells out more, about ownership, effects or proofs, so that a
+machine can check it. Spite bets on the other way around: an expressive language, where a program says what it wants and never how.
+
+A compiler has to respect what a program spells out. What the program leaves open, it can optimise. Spite programs don't say which thread runs something, how
+memory is laid out, what needs a lock or how long a value lives. So the compiler is free to pick the fastest way that it can prove, and the writer never has to
+know that there was a choice. It also takes fewer tokens to write, and fewer to read.
+
+The bet can be lost. The compiler has to find by itself what other languages ask the writer for, and where it can't, the plain program is slow. Those
+places are what this research looks for.
+
+### What a finding is worth
+
 What you find here counts for more than one program:
 
 - **One improvement, every program.** In a normal codebase an optimisation helps the one function somebody tuned. Here it lives in the compiler, so it makes
