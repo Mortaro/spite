@@ -689,11 +689,14 @@ func callee_writes(function: Model.FunctionModel, slot: String): Boolean {
     if function.has_a_body() {
         return true
     }
-    return supplied_writes(function.name, slot)
+    return supplied_writes(function, slot)
 }
 
-func supplied_writes(name: String, slot: String): Boolean {
+# ../../../documentation/proofs.md#whether-a-function-writes-a-parameter
+func supplied_writes(function: Model.FunctionModel, slot: String): Boolean {
     var library_members = Symbols.LibraryMembers()
+    var name = function.name
+    fallback function.owner != "Buffer" or not slot.starts_with("h:")
     fallback not name.starts_with("_read") and name != "_item_size"
     if name.starts_with("_forget") or name.starts_with("_resize") or name == library_members.list_write_value {
         return slot == "this"

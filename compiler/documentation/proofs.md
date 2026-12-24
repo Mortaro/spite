@@ -1748,7 +1748,8 @@ program on under its own name, is never judged.
 - **Status**: built.
 - **Rule**: `function_writes_parameter(...)` and `.is_mutated` fold: a write is an attribute or item set, a call that
   writes, or passing it to a written parameter; storing it is not (Mortaro left it to performance, 2026-11-26: "you
-  tell me whats best performance"): `_write_value` writes only `this`, a function keeps the slots it stores into
+  tell me whats best performance"): `_write_value` writes only `this`, what a `Buffer` does without a body writes its
+  bytes and nothing it holds, since bytes hold no object, a function keeps the slots it stores into
   `this` or a parameter (`stored`), a caller adds them to what the holding locals hold (`contents`, locals joined when
   one is named from or read out of another), and a write to something read out of a holder marks what it holds (`h:`
   slots, which count as the parameter); a value call in an observer nothing subscribes to never runs, so it writes
@@ -1763,7 +1764,8 @@ program on under its own name, is never judged.
 - **Falls back**: true for an unknown function value, a member template or a function with a `Spite.*` parameter.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
 - **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds,
-  tests/an_argument_changed_through_a_function_value_is_mutated; conformance/parameter_write_question,
+  tests/an_argument_changed_through_a_function_value_is_mutated,
+  tests/a_getter_that_fills_a_list_of_its_own_changes_nothing; conformance/parameter_write_question,
   conformance/snapshot_argument_writes, conformance/a_cast_to_boolean_that_hands_on_a_change.
 
 ### Whether a class keeps state
