@@ -5058,7 +5058,8 @@ A jump, or one side of a branch, that leads to a block which only computes a con
 straight to the side that block would take, when what the jumping block leaves is enough to decide it: a constant it
 wrote last (`missing = 0`), a copy of one, or, on a branch's side, the branch's own condition (false on the false
 side; true on the true side when the condition is a comparison). The block jumped over may compute constants,
-copies and comparisons that nothing outside it reads, and release a register that is known to be null there.
+copies and comparisons that nothing outside it reads, and release a register that is known to be null there. A register
+written once in the whole function, by a constant, is known in every block, wherever that constant stands.
 
 ```spite
 crash velocities[index]
@@ -5111,8 +5112,8 @@ It runs right after the first removal of unread values, and once more at the end
 
 ## A comparison tested against zero is the opposite comparison
 
-`t = a > b` followed at once by `u = t == 0`, where `t` is read nowhere else, is `u = a <= b` (and `u = t != 0` is
-`t` itself), so the branch on `u` is one compare and jump instead of a compare, a byte set, a test of it and a
+`t = a > b` followed by `u = t == 0`, with nothing but constants between them, where `t` is read nowhere else, is
+`u = a <= b` (and `u = t != 0` is `t` itself), so the branch on `u` is one compare and jump instead of a compare, a byte set, a test of it and a
 jump. A list's growth test (`if not count > capacity`) is written that way. Only whole numbers are inverted: a
 decimal comparison against a value that is not a number is false both ways.
 
@@ -6164,6 +6165,45 @@ A 32-bit `+` or `-` the compiler has proven cannot overflow (`index = index + 1`
 with no sign extension after it: a 32-bit number is held sign-extended (or zero-extended, unsigned), and the 64-bit
 sum of two such numbers whose true sum fits in 32 bits is already that same extended number, as is any bit operation
 of two sign-extended numbers. The library's wrapping sums (`_wrapping_sum`) are left alone, since they may wrap.
+
+**What a program can observe:** nothing but time.
+
+## An unchecked 32-bit operation is one instruction
+
+Every other 32-bit operation without a check (the wrapping sums and products, `&`, `|` and `^` of unsigned numbers, a
+shift by a constant below 32) works in 32 bits in its target's register. The processor clears the upper half of a
+register it writes 32 bits of, which is how an unsigned number is held, so nothing follows it. A signed one is
+sign-extended in place after it. Shifting a signed number right keeps the sign in 64 bits, and needs no extension.
+
+```spite
+func mixed(value: UnsignedInteger, other: UnsignedInteger): UnsignedInteger {
+    var sum = value.wrapping_sum(other)
+    return sum.bits_exclusive_or(value)
+}
+```
+
+is one `add` and one `xor`. It took ten instructions while each result was worked out in 64 bits in `rax`, cut down in
+`rdx` and moved home. A shift whose count is not a constant, or is 32 and more, is still written that way.
+
+**What a program can observe:** nothing but time (`tests/unsigned_operations_answer_alike_at_every_edge` pins the answers).
+
+## Two shifts that meet are a rotation
+
+`x` shifted right by `n`, joined by `|` or `^` with the same `x` shifted left by the rest of its width, is `x` rotated.
+The processor rotates in one instruction, so the pass `rotations` writes the join as one operation, and the two shifts
+are gone when nothing else reads them. It holds for unsigned numbers of 32 and 64 bits, when both counts are constants
+greater than 0 that add up to the width and both shifts stand in the join's block, which they do once
+[small functions are inlined](#small-functions-are-inlined).
+
+```spite
+func rotated(value: UnsignedInteger): UnsignedInteger {
+    var right = value.shifted_right(7)
+    var left = value.shifted_left(25)
+    return right.bits_or(left)
+}
+```
+
+is one `ror`. SHA-256 rotates nine times for every four bytes it reads.
 
 **What a program can observe:** nothing but time.
 

@@ -1,0 +1,80 @@
+var _low_half: Long = 4294967295
+var _sign: Long = 2147483648
+var _high_half: Long = 4294901760
+var _past_a_byte: Long = 256
+var _nine_places: Long = 512
+
+func answers(narrow_left: UnsignedInteger, narrow_right: UnsignedInteger): List<UnsignedInteger> {
+    var left: Long = narrow_left
+    var right: Long = narrow_right
+    var sum = left + right
+    var difference = left - right
+    var product = left.wrapping_multiply(right)
+    var both = left.bits_and(right)
+    var either = left.bits_or(right)
+    var one = left.bits_exclusive_or(right)
+    var together = sum.bits_exclusive_or(difference)
+    together = together.wrapping_multiply(product)
+    var numbers = [
+        sum
+        difference
+        product
+        both
+        either
+        one
+        _low_half - left
+        left * _nine_places
+        left / _nine_places
+        left * 8
+        left * 10
+        left + 3
+        right - left
+        left % _past_a_byte
+        left.bits_or(_high_half)
+        left.bits_exclusive_or(_sign)
+        left % 2 * _sign
+        left / _sign
+        together
+    ]
+    return numbers.map(cut)
+}
+
+func signed_answers(narrow_left: Integer, narrow_right: Integer): List<Integer> {
+    var left: Long = narrow_left
+    var right: Long = narrow_right
+    var sum = left + right
+    var difference = left - right
+    var kept_sum: Long = signed_cut(sum)
+    var kept_difference: Long = signed_cut(difference)
+    var together: Long = signed_cut(kept_sum * kept_difference)
+    var numbers = [
+        sum
+        difference
+        left * right
+        left.bits_and(right)
+        left.bits_exclusive_or(right)
+        left * _nine_places
+        left.shifted_right(9)
+        left * 4
+        left * 10
+        right - left
+        together.shifted_right(3)
+    ]
+    return numbers.map(signed_cut)
+}
+
+func cut(number: Long): UnsignedInteger {
+    var low: UnsignedInteger? = number.bits_and(_low_half)
+    crash low.class == UnsignedInteger
+    return low
+}
+
+func signed_cut(number: Long): Integer {
+    var low = number.bits_and(_low_half)
+    if low >= _sign {
+        low = low - _low_half - 1
+    }
+    var kept: Integer? = low
+    crash kept.class == Integer
+    return kept
+}

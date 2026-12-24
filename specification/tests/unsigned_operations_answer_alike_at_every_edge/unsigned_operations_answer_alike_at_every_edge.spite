@@ -1,0 +1,60 @@
+var console = Console()
+
+var narrow = Narrow()
+var wide = Wide()
+
+var _edges: List<UnsignedInteger> = [
+    0
+    1
+    2
+    31
+    255
+    65535
+    2147483647
+    2147483648
+    2147483649
+    4294967294
+    4294967295
+]
+var _signed_edges = [0, 1, -1, 7, -128, 65535, 2147483647, -2147483647]
+
+# ../../../compiler/documentation/optimizations.md#an-unchecked-32-bit-operation-is-one-instruction
+func UnsignedOperationsAnswerAlikeAtEveryEdge() {
+    var differences = 0
+    var asked = 0
+    var first = 0
+    while first < _edges.count {
+        var left = _edges[first]
+        var second = 0
+        while second < _edges.count {
+            var right = _edges[second]
+            var answers = narrow.answers(left, right)
+            var expected = wide.answers(left, right)
+            if answers != expected {
+                console.print(left, right, answers, expected)
+                differences = differences + 1
+            }
+            asked = asked + 1
+            second = second + 1
+        }
+        first = first + 1
+    }
+    first = 0
+    while first < _signed_edges.count {
+        var left = _signed_edges[first]
+        var second = 0
+        while second < _signed_edges.count {
+            var right = _signed_edges[second]
+            var answers = narrow.signed_answers(left, right)
+            var expected = wide.signed_answers(left, right)
+            if answers != expected {
+                console.print(left, right, answers, expected)
+                differences = differences + 1
+            }
+            asked = asked + 1
+            second = second + 1
+        }
+        first = first + 1
+    }
+    console.print("pairs asked:", asked, "answers that differ:", differences)
+}
