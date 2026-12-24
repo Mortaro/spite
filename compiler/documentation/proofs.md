@@ -1757,8 +1757,9 @@ same fact, with what the function writes, decides both rewrites, so no function 
   itself is not a write a caller sees.
 - **Buys**: a program's `Boolean(from:)` is proven to only read ([below](#a-cast-to-boolean-only-reads)).
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
-  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
-  does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. A
+  function handed on as a value counts as called where it is taken, so `numbers.each(show)` asks of the system what
+  `show` asks. It does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
   the report asks of the system, and the singletons it writes, are no effect a caller sees: `number.maximum(3)` makes a
   buffer whose size a `crash` tests, and is pure. Nor does it follow into `Spite.Asserts`, where a `fallback` that
   stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
