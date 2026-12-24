@@ -3,9 +3,10 @@
 > **Spite: you write your intention, the compiler reminds you that you are a moron, and emits the fastest
 > possible code.**
 
-Spite is a small, opinionated language that is easy to skim, whoever wrote it: one way to do each thing, no macros, and
-metaprogramming and a real standard library instead of loops. Its compiler heals your code while it compiles it, is
-written in Spite, builds itself and writes machine code directly.
+Spite is a small, opinionated language that is easy to be written by agents, and even easier to be skimmed by humans, even
+when both are morons. There is one way to do each thing, no macros, and metaprogramming and a real standard library instead
+of loops. Its compiler heals your code while it compiles it, is written in Spite, builds itself and writes machine code
+directly.
 
 A file is a class named after it, and a program is a folder: `battle/battle.spite` is the entry, and its constructor
 runs the program.
