@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
 
+var library_members = Symbols.LibraryMembers()
+
 var no_program = Model.ProgramModel()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var checked = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -353,7 +355,9 @@ func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgra
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        used_classes[built.function.owner] = true
+        if not only_asks_for_its_size(built.function) {
+            used_classes[built.function.owner] = true
+        }
         if not is_a_given_equals(built.function) {
             ask_in_a_block(built.body)
         }
@@ -368,6 +372,11 @@ func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgra
         }
         class_index = class_index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func only_asks_for_its_size(function: Model.FunctionModel): Boolean {
+    return function.name == library_members.list_is_empty or function.name == library_members.list_count
 }
 
 # ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original

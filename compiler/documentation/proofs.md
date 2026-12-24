@@ -3871,7 +3871,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program asks a copied class which object it is (`===`, `!==` or another comparison of addresses, such as a dictionary
-  with that class as its key, if the program makes one or reaches a function of it; the
+  with that class as its key, if the program makes one or reaches a function of it other than its count and `is_empty`; the
   `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
