@@ -2279,7 +2279,8 @@ executable's data, laid out like [a text literal](#a-text-literal-is-made-once-i
 address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
 
 **When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
-`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers), that nothing writes outside its default,
+`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers) or of an enum's values, written out or as
+`Kind.values` (mortaro/spite#71), that nothing writes outside its default,
 read only through the holder itself (`this`), where every read of it in the program is
 
 - the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
@@ -6892,7 +6893,9 @@ the rest is worth:
 An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
 its answer counts.
 
-A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy.
+A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy. A block
+that ends the program, such as the report a failed `crash` builds, counts as 256 at most: it runs once if ever, however
+much it writes.
 
 **Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
 proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
@@ -7465,7 +7468,8 @@ call reached built. The high pass `high_optimization_passes/unreached_functions`
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
 shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
 template's copy, of the same class, or the same step of a written function in another class (the copy of a list calls
-the copy of its item), under the same test, so the executable carries only code the program can run.
+the copy of its item), under the same test, so the executable carries only code the program can run. The pass runs a
+second time after [shared copies](#a-deep-copy-nothing-changes-is-the-original), for the calls that pass replaced.
 
 ```spite
 var lamps = List<Lamp>()
