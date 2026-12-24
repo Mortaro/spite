@@ -5121,10 +5121,10 @@ are worked out across every block, so `r5 = 0` followed on every path by `r5 = x
 reader of which now [reads its source](#a-copy-is-read-through-wherever-it-still-holds). Fewer values live at once,
 so more of them stay in registers.
 
-An instruction whose own answer is unread counts as no reader of what it reads, so one search finds every link of a
-chain of unread values, and also a sum a loop keeps adding to and nothing outside it reads. The search goes back
-over the blocks from the last and looks again only at those before a block whose answer changed; one walk then
-removes everything that was found (`low_optimization_passes/live_values/pass.spite`).
+What a block reads before it writes, and what it writes, are read once from its instructions; the rounds after that
+join those bits and look again only at the blocks before one whose answer changed. A block is walked again for
+removals only when something else leaves it, or when it lost an instruction the last time
+(`low_optimization_passes/live_values/pass.spite`).
 
 ```spite
 func ended(steps: Integer): Offset {
