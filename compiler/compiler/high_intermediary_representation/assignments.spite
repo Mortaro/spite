@@ -185,13 +185,6 @@ func forget_the_reaches() {
     held_drops.forget_what_drops_run()
 }
 
-# ../../documentation/proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there
-func note_the_drops_that_may_run(function_key: String) {
-    current_calls.append("$drop")
-    var made_here = local_drops.drops_made_by(function_key)
-    made_here.each(current_calls.append)
-}
-
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func note_the_drops_a_value_may_run(function_key: String) {
     var made_here = local_drops.drops_made_by(function_key)
@@ -202,27 +195,27 @@ func note_the_drops_a_value_may_run(function_key: String) {
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func note_the_drops_reached(among: List<String>) {
     var found = held_drops.drops_held_now(among)
-    var index = 0
-    while index < current_calls.count {
-        var key = current_calls[index]
-        var reached = drops_reached_by(key)
-        held_drops.add_the_drops_among(reached, among, found)
-        index = index + 1
-    }
+    var asked = current_calls.copy()
+    found.each(asked.append)
+    add_the_drops_reached_by(asked, among, found)
     found.each(current_calls.append)
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func drops_run_by_the_calls(called_keys: List<String>): List<String> {
     var found = List<String>()
+    add_the_drops_reached_by(called_keys, drops, found)
+    return found
+}
+
+func add_the_drops_reached_by(asked: List<String>, among: List<String>, found: List<String>) {
     var index = 0
-    while index < called_keys.count {
-        var key = called_keys[index]
+    while index < asked.count {
+        var key = asked[index]
         var reached = drops_reached_by(key)
-        held_drops.add_the_drops_among(reached, drops, found)
+        held_drops.add_the_drops_among(reached, among, found)
         index = index + 1
     }
-    return found
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
@@ -577,6 +570,16 @@ func value_may_assign(value: Compiler.Value, attribute: Model.AttributeModel): B
 }
 
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_of(overwritten: Model.Type) {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    held_drops.hold_nothing_yet()
+    held_drops.note(overwritten)
+    read_out_of_any_function()
+    note_the_drops_a_value_may_run(logged_function_key)
+}
+
+# ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func let_go_shown(written_keys: List<String>): String {
     var index = 0
     while index < current_calls.count {
@@ -606,11 +609,8 @@ func steps_shown_past_the_drops(steps: List<String>): String {
 }
 
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func let_go_may_assign(attribute: Model.AttributeModel): Boolean {
-    current_calls = List<String>()
-    current_writes = List<String>()
-    read_out_of_any_function()
-    note_the_drops_that_may_run(logged_function_key)
+func let_go_may_assign(overwritten: Model.Type, attribute: Model.AttributeModel): Boolean {
+    let_go_of(overwritten)
     var attribute_key = attribute_key_of(attribute)
     return is_touched(attribute_key)
 }
@@ -1318,11 +1318,8 @@ func value_may_shrink(value: Compiler.Value, watched: List<String>): Boolean {
 }
 
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func let_go_may_shrink(watched: List<String>): Boolean {
-    current_calls = List<String>()
-    current_writes = List<String>()
-    read_out_of_any_function()
-    note_the_drops_that_may_run(logged_function_key)
+func let_go_may_shrink(overwritten: Model.Type, watched: List<String>): Boolean {
+    let_go_of(overwritten)
     return shrinks_one_of(watched)
 }
 

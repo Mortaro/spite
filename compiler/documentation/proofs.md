@@ -583,10 +583,10 @@ long chain still reads each left side once, as below. The building itself reads 
   class that holds such a type in an attribute or as a type parameter (a `List<Resource>`, a `Bag` with a
   `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
   shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
-  singletons hold none. The drops a call may run are those of every function it reaches, and of every `drop()` that
+  singletons hold none, and neither does the library's `Observer`: it only keeps the way to who subscribed, never the
+  object alive, so a list holds what its items hold and nothing more. The drops a call may run are those of every function it reaches, and of every `drop()` that
   reaches in turn; at the read's own line, the values worked out there count too. Where nothing can be followed
-  (`$unknown`), every `drop()` counts. An assignment that lets go of what it overwrites still counts every `drop()`
-  that may run anywhere, since what it held is not followed yet.
+  (`$unknown`), every `drop()` counts.
 - **Buys**: adding a class whose `drop()` appends to a list no longer undoes every proof of every list in the
   program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
 - **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
@@ -595,7 +595,9 @@ long chain still reads each left side once, as below. The building itself reads 
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
 - **Checked by**: tests/a_drop_of_an_unrelated_class_keeps_a_proof,
-  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof.
+  tests/a_made_object_that_cannot_hold_a_dropping_one_keeps_a_proof,
+  conformance/a_drop_that_empties_a_proven_list_undoes_its_proof,
+  conformance/a_drop_that_runs_another_drop_undoes_a_proof.
 
 ### A crash's report changes no proof
 
@@ -685,7 +687,9 @@ long chain still reads each left side once, as below. The building itself reads 
   `holder.x = ...`, a write through a type) lets go of the object it overwrites, and when that was the last
   reference, its `drop()` runs right there. So the assignment counts like a call that runs nothing but the drops that
   may run in its function: a `drop()` that may run anywhere ("$drop") and the drops of the objects that function
-  makes and keeps ([A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)).
+  makes and keeps ([A drop whose objects stay where they are made runs only there](#a-drop-whose-objects-stay-where-they-are-made-runs-only-there)),
+  each only when the overwritten value's declared type may hold an object of its class
+  ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)).
   A proof the drop may undo, a `[]` or count proof whose list it may shrink or a narrowing of an attribute it may
   assign, is refused after the assignment as after a call, the refusal naming "the assignment, letting go of what it
   overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
@@ -704,8 +708,8 @@ long chain still reads each left side once, as below. The building itself reads 
   A loop body hands no proof on, so a pass's end needs no mark.
 - **Buys**: `shrinker = null` between `if registry.names.count() > 0` and `registry.names[0]`, where the
   `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
-- **Falls back**: the assignment counts every drop that may run in its function, the same set a call there counts,
-  whatever the overwritten value held.
+- **Falls back**: a write through a `type` and a block's end count every drop that may run in their function, since
+  what they let go of is not followed.
 - **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
   `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`), asked by `building/statements.spite`
   (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
@@ -762,6 +766,22 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/a_tag_after_a_placed_tag_keeps_the_narrowing (a second tag read past the first one's
   `append`, refused before by every compiler), tests/a_tag_inside_a_narrowing_if_keeps_the_narrowing,
   conformance/function_value_handed_to_a_function_that_calls_it.
+
+### A class tells its writes only to who hears that class
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a class whose attributes a brace reads tells each write through an observer the compiler gives it
+  ([markup.md](../../documentation/markup.md#another-objects-attribute)). All those observers are of one class
+  (`Observer<String>`), but who hears a class subscribes on that class (`jsx_watch_writes`), or through a `type`, on
+  every class that fills it. So a function subscribed only that way is reached by the writes of those classes, not by
+  every write of a class some brace reads.
+- **Buys**: in a program with markup, a `drop()` that writes an attribute one component shows no longer reaches every
+  other component's markup and what it calls, so the lists those change stay proven across it.
+- **Falls back**: a function taken as a value anywhere else too is reached by the observers of its signature as before
+  ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it)).
+- **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists`: `note_who_hears`,
+  `hear_the_writes_of`), asked by `assignments.spite` (`hear_a_kept_list`).
+- **Checked by**: tests/a_write_one_piece_hears_keeps_the_proofs_of_others.
 
 ### A followed list tells only its own changes
 

@@ -18,7 +18,7 @@ func log_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assig
         note_a_let_go(declared)
         return
     }
-    note_the_point()
+    note_a_point_of_anything()
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
@@ -40,7 +40,7 @@ func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign
     var statements = Statements(state)
     statements.log_a_value(written.object, written.line)
     statements.log_a_value(written.value, written.line)
-    note_the_point()
+    note_a_point_of_anything()
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
@@ -71,13 +71,18 @@ func holds_a_local_with_an_object(): Boolean {
 
 func note_a_let_go(held: Model.Type) {
     fallback may_hold_an_object(held)
-    note_the_point()
-}
-
-func note_the_point() {
     var at = state.context.logged_calls.count - 1
     fallback at >= 0
-    state.context.let_go_points.append(at)
+    if state.context.let_go_points.contains(at) {
+        state.context.let_go_points[at] = Model.Type('shape', "")
+        return
+    }
+    state.context.let_go_points[at] = held
+}
+
+func note_a_point_of_anything() {
+    var anything = Model.Type('shape', "")
+    note_a_let_go(anything)
 }
 
 func may_hold_an_object(held: Model.Type): Boolean {

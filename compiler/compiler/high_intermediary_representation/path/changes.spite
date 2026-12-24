@@ -108,7 +108,7 @@ func shrunk_list(index: Integer, value: Compiler.Value): Change? {
         var called = assignments.shrink_shown(list_keys)
         return shrunk_by(index, called)
     }
-    if read.lets_go_at(index) and assignments.let_go_may_shrink(list_keys) {
+    if read.lets_go_at(index) and let_go_may_shrink(index, list_keys) {
         var dropped = assignments.let_go_shown(list_keys)
         var called = "{let_go_named(index)} runs {dropped}, which"
         return shrunk_by(index, called)
@@ -164,7 +164,7 @@ func mover_shown(index: Integer, value: Compiler.Value, watched: List<String>): 
     if assignments.value_may_shrink(value, watched) {
         return assignments.move_shown(watched)
     }
-    if read.lets_go_at(index) and assignments.let_go_may_shrink(watched) {
+    if read.lets_go_at(index) and let_go_may_shrink(index, watched) {
         var dropped = assignments.let_go_shown(watched)
         return "{let_go_named(index)} runs {dropped}, which"
     }
@@ -270,13 +270,20 @@ func may_assign_there(index: Integer, value: Compiler.Value, attribute: Model.At
         return true
     }
     fallback read.lets_go_at(index)
-    is_a_let_go = assignments.let_go_may_assign(attribute)
+    var overwritten = read.overwritten_at(index)
+    is_a_let_go = assignments.let_go_may_assign(overwritten, attribute)
     fallback is_a_let_go
     var attribute_key = assignments.attribute_key_of(attribute)
     var written_keys = [attribute_key, "?.{attribute.name}"]
     var shown = assignments.let_go_shown(written_keys)
     let_go_text = "{let_go_named(index)} runs {shown}, which"
     return true
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func let_go_may_shrink(index: Integer, watched: List<String>): Boolean {
+    var overwritten = read.overwritten_at(index)
+    return assignments.let_go_may_shrink(overwritten, watched)
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites

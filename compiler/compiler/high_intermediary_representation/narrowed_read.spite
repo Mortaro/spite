@@ -4,7 +4,7 @@ var no_type = Model.Type('nothing', "")
 var attribute = Model.AttributeModel("", "", no_type, null, false)
 var calls = List<Compiler.Value>()
 var call_lines = List<Integer>()
-var let_go_points = List<Integer>()
+var let_go_points = Dictionary<Integer, Model.Type>()
 var block_end_let_gos = Dictionary<Integer, Integer>()
 var start = 0
 var end = 0
@@ -64,6 +64,15 @@ func is_met_by_the_next_pass(index: Integer): Boolean {
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func lets_go_at(index: Integer): Boolean {
     return let_go_points.contains(index) or ends_a_block_at(index)
+}
+
+# ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func overwritten_at(index: Integer): Model.Type {
+    var overwritten = let_go_points[index]
+    if overwritten and not ends_a_block_at(index) {
+        return overwritten
+    }
+    return Model.Type('shape', "")
 }
 
 # ../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites

@@ -1,6 +1,7 @@
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 
 var library = Mapping.LibraryFile()
+var observers = LibraryObservers()
 var watch_names = Model.WatchNames()
 var heard = List<String>()
 var untold = List<String>()
@@ -22,8 +23,8 @@ func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<St
     var class_index = 0
     while class_index < model.order.count {
         var observer = model.order[class_index]
-        var is_an_observer = observer.shown.starts_with("Observer<") and observer.bound_types.contains("$value")
-        if is_an_observer and library.holds(observer.file.path) and not subscribed.contains(observer.key) {
+        var is_a_made_one = observers.is_one(observer) and observer.bound_types.contains("$value")
+        if is_a_made_one and not subscribed.contains(observer.key) {
             untold.append(observer.key)
         }
         class_index = class_index + 1
