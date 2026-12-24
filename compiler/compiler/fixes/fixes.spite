@@ -1136,6 +1136,27 @@ func keeps_the_code(
     return answer.mistakes.is_empty
 }
 
+# ../../../documentation/style.md#what-the-formatter-rewrites
+func read_the_whole_text(reading: Compiler.AbstractSyntaxTree): Boolean {
+    var tree = reading.run()
+    var printer = Printers.Spite.Printer(tree)
+    var printed = printer.text()
+    var dropped = program.environment(dropped_name)
+    if dropped.class == String {
+        printed = printed.replace(dropped, "")
+    }
+    if printed == reading.text {
+        return true
+    }
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(printed, first_line)
+    var printed_tokens = lexer.tokens_of()
+    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+    var answer = safety.check_nothing_was_dropped(reading.path, reading.tokens, printed_tokens)
+    answer.tell()
+    return answer.mistakes.is_empty
+}
+
 # ../../documentation/cache.md#the-file-entry
 func read_back_of(path: String): ReadBack {
     var read_back = read_backs[path]
