@@ -1056,7 +1056,7 @@ func arguments_are_known(arguments: List<Integer>): Boolean {
 }
 
 func is_simulable(key: String): Boolean {
-    return never_pure[key] != true and known_program.functions.contains(key) and not key.contains("$cold")
+    return never_pure[key] != true and known_program.by_key.contains(key) and not key.contains("$cold")
 }
 
 func memo_key_of(key: String, arguments: List<Integer>): String {
@@ -1196,7 +1196,7 @@ func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean
         }
         return false
     }
-    var known_callee = known_program.functions.contains(called.function)
+    var known_callee = known_program.by_key.contains(called.function)
     if rewriting and known_callee and passes_a_known_closure(called.arguments) {
         note_a_candidate(called)
     }
@@ -1241,7 +1241,7 @@ func called_name(called: LowIntermediaryRepresentation.Instructions.CallAt): Str
 }
 
 func is_directly_callable(name: String, called: LowIntermediaryRepresentation.Instructions.CallAt): Boolean {
-    var callee = known_program.functions[name]
+    var callee = known_program.by_key[name]
     fallback callee
     var plain = called.decimal_sizes.is_empty and called.answer_decimal_size == 0
     var plain_callee = callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0

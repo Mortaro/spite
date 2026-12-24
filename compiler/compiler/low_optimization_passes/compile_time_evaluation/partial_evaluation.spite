@@ -64,7 +64,7 @@ func calls_the_impure(called: List<String>): Boolean {
     var index = 0
     while index < called.count {
         var key = called[index]
-        if never_pure[key] == true or not known_program.functions.contains(key) {
+        if never_pure[key] == true or not known_program.by_key.contains(key) {
             return true
         }
         index = index + 1
@@ -167,9 +167,7 @@ func evaluate_every_function() {
 
 # ../../../documentation/optimizations.md#each-function-is-evaluated-beside-the-others
 func evaluated_alone(lowered: LowIntermediaryRepresentation.LowFunction): EvaluatedFunction {
-    if lowered.is_resumable or not fits(lowered) {
-        return EvaluatedFunction()
-    }
+    fallback not lowered.is_resumable and fits(lowered)
     var evaluation = FunctionEvaluation(known_program, never_pure)
     return evaluation.evaluated(lowered)
 }
@@ -206,7 +204,7 @@ func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction
     crash snapshot
     crash arguments.class == List<Integer>
     var evaluation = FunctionEvaluation(known_program, never_pure)
-    evaluation.start_from(snapshot, arguments)
+    evaluation.flow.start_from(snapshot, arguments)
     var evaluated = evaluation.evaluated(clone)
     evaluated.hand_over_to(clone)
 }
@@ -216,7 +214,7 @@ func specialize(index: Integer) {
     crash candidate
     var called = candidate.called
     var caller = candidate.caller
-    var callee = known_program.functions[called.function]
+    var callee = known_program.by_key[called.function]
     crash callee
     var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
     var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_clone_size
@@ -227,7 +225,7 @@ func specialize(index: Integer) {
     var key = "{callee.key}$known{clone_keys.count}"
     var clone = cloned_function(callee, key)
     var evaluation = FunctionEvaluation(known_program, never_pure)
-    evaluation.start_from(candidate.state, called.arguments)
+    evaluation.flow.start_from(candidate.state, called.arguments)
     var evaluated = evaluation.evaluated(clone)
     fallback evaluated.is_evaluated and evaluated.strong_changes > 0
     evaluated.hand_over_to(clone)
@@ -379,7 +377,7 @@ func split_a_call(
     place: Integer,
     called: LowIntermediaryRepresentation.Instructions.Call,
 ) {
-    var callee = known_program.functions[called.function]
+    var callee = known_program.by_key[called.function]
     fallback callee
     var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
     var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_clone_size
