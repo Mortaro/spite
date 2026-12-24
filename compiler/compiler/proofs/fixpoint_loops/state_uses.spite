@@ -111,6 +111,7 @@ func study(written: List<String>) {
         next_requires = Dictionary<String, List<String>>()
         next_classes = Dictionary<String, Dictionary<String, List<String>>>()
         moved_summaries = Dictionary<String, List<String>>()
+        parts_by_fact = Dictionary<String, List<String>>()
         group.keys.each(enter_with_nothing)
         group.keys.each(walk_a_function)
         var before = once_functions.count
@@ -125,6 +126,7 @@ func study(written: List<String>) {
     }
     is_judged = true
     moved_summaries = Dictionary<String, List<String>>()
+    parts_by_fact = Dictionary<String, List<String>>()
     next_requires = Dictionary<String, List<String>>()
     next_classes = Dictionary<String, Dictionary<String, List<String>>>()
     reason_one = ""
@@ -1273,14 +1275,7 @@ func keep_the_own_requirements() {
 
 func holds(need: String, base: List<String>): Boolean {
     if need.starts_with("IF|") {
-        var parts = known_condition_parts(need)
-        fallback parts.count == 3
-        var name = parts[0]
-        var target = parts[1]
-        var inner = parts[2]
-        var assumed = base.copy()
-        assumed.append("CLASS:{target}|{name}")
-        return holds(inner, assumed)
+        return holds_under_its_conditions(need, base)
     }
     var facts = closure(base)
     if need.starts_with("LISTED|") {
@@ -1290,6 +1285,26 @@ func holds(need: String, base: List<String>): Boolean {
         return listed_in(facts, symbol)
     }
     return facts.shown.contains(need)
+}
+
+# ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
+func holds_under_its_conditions(need: String, base: List<String>): Boolean {
+    var assumed = base.copy()
+    var parts = need.split("|")
+    var place = 0
+    var start = 0
+    while place < parts.count and parts[place] == "IF" {
+        fallback place + 3 < parts.count
+        var name = parts[place + 1]
+        var target = parts[place + 2]
+        assumed.append("CLASS:{target}|{name}")
+        start = start + "IF|{name}|{target}|".length
+        place = place + 3
+    }
+    var end = need.length
+    var inner = need.slice(start, end)
+    crash inner.class == String
+    return holds(inner, assumed)
 }
 
 func listed_in(facts: ShownFacts, symbol: String): Boolean {
