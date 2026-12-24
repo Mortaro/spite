@@ -119,7 +119,8 @@ author included. It is said with affection, and the language is built so a moron
 - **Decided by a person.** Most of Spite is built by AI, and every rule of the language is one person's decision, written down with
   its reason ([WHY.md](documentation/WHY.md#written-by-ai-decided-by-a-person)).
 
-[WHY.md](documentation/WHY.md) says more: why to use Spite, what it refuses, and how to help build it.
+[WHY.md](documentation/WHY.md) says more: why to use Spite and what it refuses. Spite is also research into what plain code can cost, and
+[you can help build it](CONTRIBUTING.md).
 
 ## Try it
 
@@ -197,15 +198,6 @@ tests of the compiler, and must print what stands under them. What defines the l
 [the specification](specification/README.md), a program for each rule. If a page says something else, the page is wrong.
 
 The code blocks are marked `gdscript` because GitHub doesn't know how to colour Spite. The code is Spite throughout.
-
-If you change a page:
-
-- **Write for someone learning Spite.** Start with what the page is for and a small example. Say what is built, never what is
-  planned, and leave out decision numbers and how things used to be. End with a link to the next page.
-- **Teach the language, not the repairs.** Show how a thing is written. What the compiler does with a file that says it another way
-  stands in [self_healing.md](documentation/self_healing.md) only. What helps a language model write Spite belongs in [the skill](skills/spite/SKILL.md).
-- **Never name a third-party package**, even one the author maintains. Write examples in Spite's own terms.
-- **No em dashes**, and no two hyphens between spaces standing in for one.
 
 ## What is in this repository
 

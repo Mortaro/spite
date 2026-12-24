@@ -104,47 +104,8 @@ cost of software can be moved out of the people and the machines that write and 
   temporary list nobody knew was there, and it costs energy and hardware for as long as it runs. The goal is that
   plain code costs what tuned code costs, so the bloat is never written into the executable in the first place,
   without anybody going back to fix it.
-- **One improvement, every program.** In a normal codebase an optimisation helps the one function someone tuned,
-  and the next codebase learns it again. In Spite an optimisation lives in the compiler, so a single one, contributed
-  once, makes every Spite program that has the pattern faster the next time it is compiled, everywhere, with no
-  change to any source. The knowledge of every moron who finds a faster way adds up in one place, and every user
-  gets the sum of it.
-- **Knowledge that is written down.** Every optimisation is described with an example program in
-  [optimizations.md](optimizations.md), and every proof the compiler makes in [proofs.md](proofs.md), so another code
-  generator can be built from them.
-- **Research in the open.** Every decision is in the
-  [decision log](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), with who made it and why. Ideas,
-  measurements and failed attempts are written down in the issues, so a finding that turned out wrong is not tried again
-  blind.
-- **What models get wrong, turned into rules.** Spite is built almost entirely by AI agents, and every mistake they
-  make while building it becomes a compile error, so no later writer can make it again. The result is a record of
-  what goes wrong when models write code, and of the rules that stop it, that is useful far beyond this language.
 
-### Help build it
-
-There is far more worth finding than one person's agents can cover. If you have time, or agent time, to give:
-
-- **Close the gap to expert C.** Write one program three times: plainly in Spite, plainly in C and in C tuned by hand. Where
-  Spite is slower than the expert, compare what each does function by function, apply one difference at a time and time it,
-  then name the optimisation and the proof the compiler would need to make it on its own.
-- **Take an open question** from the compiler's
-  [issues](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Aoptimisation).
-- **Write a program and report where Spite got in your way.** A confusing error, a rule that was hard to follow or a
-  plain program that came out slow is a finding: it means Spite is not simple enough yet.
-- **Port the backend.** The compiler writes machine code itself, for Windows and Linux on x64. Another operating system or
-  processor is a backend of the same shape, and the specification programs say what it must pass.
-
-Every finding is judged by four rules. The result stays the same (any method counts, only the printed answer must
-not change). Nothing goes wrong silently: say what the compiler must prove and what it does when the proof fails.
-Nothing ships beside the program: no scheduler, collector, interpreter or registry. And the program is never
-rewritten to go faster: "write it this way instead" is a finding about a proof the compiler is missing.
-
-To hand one back, write it in the pull request with the date, what
-you looked at, what you measured and how (or "read only, not measured"), the optimisation with its proof and its
-fallback, and what you are unsure of; a finding that turned out wrong is worth writing down too, with why. Open a
-pull request that says in two lines what you found and how sure you are, with commits that start with a gitmoji
-and end with a `Co-authored-by:` line naming the model that wrote them. Read [AGENTS.md](https://github.com/mortaro/spite/blob/master/AGENTS.md) before changing
-the compiler: it has the rules every change follows.
+What is learned here is meant for more than one language. [Help build Spite](../CONTRIBUTING.md) says why, and what you can do.
 
 ## One way to do each thing
 
@@ -381,4 +342,4 @@ programmers, but Spite counts references and enforces one style instead of trust
 and the test suite compiles and runs every titled program in the docs, every conformance program and every expected
 compile error, requiring exact output and balanced allocations.
 
-**How can I help?** See [Help build it](#help-build-it).
+**How can I help?** See [Help build Spite](../CONTRIBUTING.md).
