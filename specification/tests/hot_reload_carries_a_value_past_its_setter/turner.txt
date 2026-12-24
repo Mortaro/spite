@@ -1,0 +1,71 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 2400
+
+func Turner() {
+    var dial = Dial()
+    dial.level = 90
+    var before = dial.shown()
+    console.print(before)
+    wait_for_the_server()
+    save_the_later_dial()
+    wait_until_changed(dial)
+    var carried = dial.shown()
+    console.print(carried)
+    dial.level = 90
+    var assigned = dial.shown()
+    console.print(assigned)
+}
+
+func save_the_later_dial() {
+    var from_path: Path? = "{build.program}/later_dial.txt"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = "{build.program}/dial.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func wait_until_changed(dial: Dial) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while dial.shown().starts_with("first") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/turner.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    if not written {
+        console.print("{name} could not be written")
+    }
+}
