@@ -1706,6 +1706,8 @@ long chain still reads each left side once, as below. The building itself reads 
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
+  Every pass reads a function after the functions it calls (`CallCycles.callees_first`), so a fact climbs a whole chain
+  of calls in one pass, not one level.
   Whether a function waits, and whether it calls the system, is known for every function read so far: a function that waits
   marks everyone who calls it, and a call noted later marks its caller when the callee is marked (`building/reaching.spite`).
   A question is one lookup.
