@@ -1,5 +1,7 @@
 # How cloud sessions work on Spite
 
+**News, 2026-12-24 18:55:** `next` moved forward by three commits. Its first state (5322be1cb) didn't build with the compiler that is offered for it: two errors and 20 rewritten files. If you started before that, run `git fetch origin next && git merge origin/next` once. The third commit repairs a wrong proof (a list that a function value empties). The offered compiler was built before that repair and may hold the fault itself: if it refuses places you didn't touch or crashes on a list, suspect that first. A repaired one will be offered under the same name. If something stops you, open a draft pull request against `next` and write it there: that is where the main session reads you.
+
 ## How to work here
 - **Your base is the branch `next`**, the version that lands on `master` next: `git fetch origin next && git reset --hard origin/next` on your own `claude/...` branch, before anything else. Its library doesn't work with the compiler that is installed on this machine. Get the one that fits: `sed 's/latest/next/g' "$(command -v spite-update)" > /tmp/spite_next.sh && bash /tmp/spite_next.sh`. It checks the signature like the original. Then build a small `hello` in `--release` and `--development`; if that fails, stop and say so.
 - Read `AGENTS.md`, then `compiler/skills/compiler/SKILL.md` ("Repairing an issue" and "Building with the cache" included), then `skills/spite/SKILL.md`. They bind you.
