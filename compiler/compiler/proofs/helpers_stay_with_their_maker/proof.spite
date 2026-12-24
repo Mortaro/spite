@@ -256,21 +256,11 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 # ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
 func judge_where_it_comes_from(helper: Helper, value: Compiler.Value) {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return
-    }
-    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Conversion and keeps_the_type(value) {
-        return
-    }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_an_anchor(value.object) {
-        return
-    }
-    if value.class == HighIntermediaryRepresentation.Values.MakeObject and is_made_by_a_maker(helper, value) {
-        return
-    }
+    fallback value.class != HighIntermediaryRepresentation.Values.LocalRead
+    fallback value.class != HighIntermediaryRepresentation.Values.ThisRead
+    fallback value.class != HighIntermediaryRepresentation.Values.Conversion or not keeps_the_type(value)
+    fallback value.class != HighIntermediaryRepresentation.Values.AttributeRead or not is_an_anchor(value.object)
+    fallback value.class != HighIntermediaryRepresentation.Values.MakeObject or not is_made_by_a_maker(helper, value)
     helper.leaves = true
 }
 
@@ -323,11 +313,9 @@ func allow_the_parts_of(value: Compiler.Value) {
         allow(value.tested)
     } else if value.class == HighIntermediaryRepresentation.Values.Class.Membership {
         allow(value.tested)
-    } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        if value.value_type.kind == 'scalar' {
-            allow(value.left)
-            allow(value.right)
-        }
+    } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.value_type.kind == 'scalar' {
+        allow(value.left)
+        allow(value.right)
     }
 }
 
@@ -401,5 +389,5 @@ func may_go_without_a_count(class_key: String, name: String): Boolean {
     var attribute = model.attribute_named(name)
     fallback attribute and high.layout.has_a_slot(attribute) and not high.layout.is_back(attribute)
     var kind = attribute.attribute_type.kind
-    return (kind == 'object' and attribute.attribute_type.name != "String") or kind == 'shape'
+    return kind == 'object' and attribute.attribute_type.name != "String" or kind == 'shape'
 }

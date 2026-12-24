@@ -94,12 +94,7 @@ func lowered(
             singletons.read_first(this_register)
         } else {
             state.locks_its_singleton = true
-            if shares_its_lock_here {
-                state.exclusive_hold = singletons.share_a_singleton(owner_key)
-                state.coarse_class = owner_key
-            } else {
-                singletons.lock_the_singleton()
-            }
+            hold_the_lock(owner_key)
         }
     }
     var columns = ColumnLists(this)
@@ -259,6 +254,17 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
 func get_is_locked_here(): Boolean {
     fallback state.waits
     return state.waits.is_locked(state.function.key)
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func hold_the_lock(owner_key: String) {
+    var singletons = Singletons(state)
+    if shares_its_lock_here {
+        state.exclusive_hold = singletons.share_a_singleton(owner_key)
+        state.coarse_class = owner_key
+        return
+    }
+    singletons.lock_the_singleton()
 }
 
 # ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
