@@ -258,6 +258,8 @@ references slower everywhere.
 - **A typed line drops the waiting question** and asks its own. The save is asked again afterwards.
 - **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
 - **When the program ends**, the connection closes, and nobody waits for the answer.
+- **Only a changed source file is waited for.** A save may still be going on, so the check point waits until 100 ms have passed without a new change. The server writes the
+  new code into `.spite`, which lies in a watched folder too: that is no save, so the program does not wait for it (`_saved_files`).
 
 A program that was started alone does wait at its check point.
 
