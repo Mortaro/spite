@@ -283,6 +283,9 @@ The server starts the ordinary compiler with the build's flags and `--reload-at`
 writes the library. If it fails, the program shows its error and the server keeps listening. If it succeeds, the server ends and a new one starts, which builds
 what the program runs now.
 
+The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
+server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
+
 ### A question that ends the server is answered in full
 
 Before it answers, the server writes down which question it is working on, and removes the note when the answer and the checks after it are done. If it crashes, the note
@@ -291,7 +294,7 @@ stays. The program asks the next server again, which finds the note and lets the
 ### What an ended run leaves is not read again
 
 A server that is stopped by force leaves its files. A new run in the same folder asks about the same first address, so it would take the old note for its own. The program
-therefore removes that note, and what the last checks said (`compile_server_says`), before it asks anything. Its other files are either written anew by each start or
+therefore removes that note, what the last checks said (`compile_server_says`) and a manifest of code it never took (`reload_pending`), before it asks anything. Its other files are either written anew by each start or
 name one server.
 
 ### A failing answer never ends or restarts the server
