@@ -1726,6 +1726,10 @@ nothing. An object made on any path, the answer of a function value, and a funct
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
 
+A function that is used as a value stays a function: one that is handed on, that a wrapper wraps, that a walk calls
+through its declaration (`door.route()`), or that is looked up by its name (`troll.functions["alive"]`). A rename there
+would change what the program finds and prints, and a lookup by a name that is gone answers `null` in silence.
+
 A program with `--repl` or `--repl-port` is judged by its whole builds alone, since a rewrite in the middle of a typed line
 would change a file that the program runs, and the line would be refused. The class `Spite.Session`, which passes each function of the
 program on under its own name, is never judged.

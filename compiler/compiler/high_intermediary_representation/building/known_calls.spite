@@ -83,6 +83,7 @@ func declaration_in(
     fallback function
     var reflection = Reflection(context, values)
     fallback reflection.declarations.is_listed(function)
+    context.note_a_function_used_by_name(function)
     check_a_private_function(listed, written)
     return function
 }
@@ -94,11 +95,13 @@ func check_a_private_function(
 ) {
     fallback listed.name == "functions"
     var name = values.key_name_of(written)
-    fallback name.class == String and name.starts_with("_")
+    fallback name.class == String
     var model = class_listing_functions(listed.target)
     fallback model
     var function = model.function_named(name)
     fallback function
+    context.note_a_function_used_by_name(function)
+    fallback name.starts_with("_")
     var printer = Printers.Spite.ExpressionPrinter(listed)
     var listed_text = printer.text()
     var indexed = "{listed_text}[\"{name}\"]"

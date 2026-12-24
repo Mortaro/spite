@@ -144,6 +144,7 @@ var written_call_count = 0
 var written_calls_described = 0
 var getter_sites = List<GetterSite>()
 var copied_calls = List<GetterSite>()
+var functions_used_by_name = Dictionary<String, Boolean>()
 var read_instead_of_called = Dictionary<String, Boolean>()
 var shape_classes = List<HighIntermediaryRepresentation.Values.Class.OfValue>()
 var known_function_copies = Dictionary<String, Model.FunctionModel>()
@@ -353,6 +354,13 @@ func note_a_copied_call(called: Model.FunctionModel, call: AbstractSyntaxTree.Sh
     var written = path()
     var site = GetterSite(written, called, call, current_function)
     copied_calls.append(site)
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func note_a_function_used_by_name(function: Model.FunctionModel) {
+    fallback function.declaration
+    var copies = DeclaredCopies(function.declaration)
+    functions_used_by_name[copies.place] = true
 }
 
 # ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
