@@ -4,12 +4,15 @@ You don't have to be a compiler expert. A program that came out slow, an error t
 
 ## Why this research matters
 
-Spite is a language, and it is also research into one question: how much of the cost of software can be moved out of the people and the machines that write
-and run it, and into one compiler?
+With AI, every moron can build their dumb idea now. That's great, and there will be millions of them. But most will be built in a way nobody optimised, because
+you can't ask an AI for what you don't know is missing. That waste is paid for twice:
 
-More and more code is written by agents and skimmed by humans. It is written plainly, shipped and left, and then it runs on millions of machines, every day,
-with waste in it that nobody knew was there. If a compiler can make the plain version correct and fast, a small model's code is as good as an expensive one's,
-and nobody has to go back and fix it ([Cheaper code](documentation/WHY.md#cheaper-code-in-tokens-in-energy-for-everyone)).
+1. **In tokens, while it is built.** Agents guess at vague errors, write checks nobody needs, and rewrite slow code again and again until it is fast enough.
+2. **In energy, for as long as it runs.** The slow version ships, and every machine that runs it does the same useless work, every day.
+
+Teaching every moron and every model to optimise won't happen. One compiler that does it for all of them can. So Spite is research into one question: how
+much of that waste can a compiler take away, while the dumb idea stays written the plain and obvious way
+([Cheaper code](documentation/WHY.md#cheaper-code-in-tokens-in-energy-for-everyone))?
 
 What you find here counts for more than one program:
 
