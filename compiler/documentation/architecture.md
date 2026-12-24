@@ -697,17 +697,26 @@ classes are read and merged in the order nested calls took. A class whose files
 are all merged already, and haven't changed since, isn't merged again at its next mention (`symbols/merged_classes.spite`). Every step moves an index forward or empties the found
 files, and a reading is added only for a file not yet read, so the steps end without a cap.
 
-Only what a reading names is read (#694), unless `--validate-unreached` asks for everything (#702). `read_the_program` and
-`read_the_packages` go through the plan's reading's `read_or_note`: a file of the program's folder, of a folder it loads
-or of a package is read when the reading is `EveryFile` (`--validate-unreached`, or a session without hot reload) or when it reopens
-a class declared outside its root; any
-other one is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the
-judgement stays the one a reading would give. `follow_the_root` lexes a root's files and
-parses only the ones that write a `load`, and applies those loads. When a build leaves files unread, it does this for
-every file of a loaded root, its folders included (`follow_the_files_of`), and `read_the_program` does it for the
-program's own root before it notes the unread ones, so a `load` in a file nothing names, or in one only a late read
-reaches (a `tests/` file naming the class whose constructor loads a package), counts as it does when every file is
-read (#705, D3342); the standard library's roots are followed for every file, their `spite/` folder's included, before the entry is read, so `common/` is a root by then and every class of the library is known to the entry's fixes. A standard library file
+### Every source is read one way
+
+A source is the program's folder, a folder it loads, a package or the standard library: a root of the map. `symbols/sources.spite`
+is the one place that answers which files a source holds and which of them are read (D5414, mortaro/spite#872), so what
+makes one of them faster makes all of them faster.
+
+- `follow` applies the loads of every file a root holds, its folders included, once per root: when it's loaded, and for the
+  program when its files are read. A `load` in a file nothing names counts as it does when every file is read (#705, D3342).
+  A file whose code never writes the word `load` isn't even lexed: `LoadWord` looks for it outside comments and longer names
+  (`payload`, `loaded`), which leaves 5 of the library's 212 files. Only one that writes the keyword is parsed.
+- `read_the` hands every unread file of one kind of source to the plan's `ProgramReading.read_or_note`. Only what a reading
+  names is read (#694), unless `--validate-unreached` asks for everything (#702): a file is read when the reading is
+  `EveryFile` (that flag, or a session without hot reload) or when it reopens a class declared outside its root. Any other one
+  is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the judgement stays
+  the one a reading would give.
+- The standard library differs in one thing: a program doesn't fix or judge its files, so nobody asks for its unread ones
+  (`read_the_whole_library` does when the library itself is what's checked). Its roots are followed before the entry is
+  read, so `common/` is a root by then and every class of the library is known to the entry's fixes.
+
+A standard library file
 parsed by `tree_to_ask_about` is not parsed again when it is read (`parsed_once`). A reflection walk reads its classes late, through
 `Instances.read_later_class`, which also merges a class of several files; `Folded.NarrowedReads` answers a name, a
 position, `first()` and `is_empty()` over `nested_classes` or `Spite.Class.instances` from as few files as settle it,
@@ -720,8 +729,7 @@ rules that read files (`Validators.Mapping.EveryRule.check_the_late`). A session
 without hot reload (`--repl --hot-reload=false`) still reads every program file, since its lines are compiled against
 the files as the program loaded them; a hot-reload build, a session included, reads as a release build does, and a
 save or a typed line that names an unread class reads it then (D4855, #926). `Types.check_a_class_member` reads them all, packages' too, before it
-names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
-as well, since judging one reads `Build` as it always did.
+names who declares an unknown name.
 
 ### A tree's type is read with the class that names it
 
@@ -1247,8 +1255,7 @@ kept under them.
 ### The plan chooses which files are read
 
 Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
-(`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` starts from the program's
-root, follows the loads, and reads a file only once something names it or it reopens a class from outside; the
+(`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` reads a file only once something names it or it reopens a class from outside; the
 rest is only noted for its mentions. `symbols/every_file.spite`, for `--validate-unreached` and for a session without hot reload
 (`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file
 of the program; a hot-reload build, a session included, reads as a release build does (D4855, #926).

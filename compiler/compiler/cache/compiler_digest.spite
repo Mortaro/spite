@@ -5,6 +5,7 @@ var hashing = Cryptography.Sha256()
 var path: String
 
 var _source_heading = "# source "
+var _heading_bytes = 256
 
 func CompilerDigest(starting_path: String) {
     path = starting_path
@@ -39,7 +40,9 @@ func source_of_the_compiler(): String {
     fallback map_path
     var map = File(map_path)
     fallback map.exists()
-    var text = map.read_as_string()
+    var opening = map.read_buffer_at(0, _heading_bytes)
+    fallback opening.class == Buffer
+    var text = opening.read_as_string()
     fallback text.class == String
     var end = text.index_of("\n")
     fallback end.class == Integer

@@ -61,6 +61,7 @@ var live_followed = Dictionary<String, String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var singleton_files = SingletonFiles()
+var load_word = LoadWord()
 var source_texts = SourceTexts()
 var merged_classes = MergedClasses()
 var declared_unions = Dictionary<String, String>()
@@ -660,7 +661,10 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
     load_lines.append(loaded.line)
     load_texts.append(written)
     judges_the_loads = judges_the_loads or class_file.path == entry_path and place.class != GitPath and not libraries.holds("{folder}/")
-    follow_the_root(folder, from_the_library)
+    if from_the_library and not library_folders.contains(folder) {
+        library_folders.append(folder)
+    }
+    follow_the_root(folder)
 }
 
 # ../../../documentation/programs.md#preloaded-files
@@ -779,23 +783,8 @@ func volume_name_of(written: String, folder: Path): String {
 func read_the_standard_library() {
     var folder = standard_library.system_folder
     map.add_root(folder, entry_path, 0)
-    follow_the_root(folder, true)
-}
-
-# ../../../documentation/compiler.md#checking-the-standard-library
-func read_the_whole_library() {
-    fallback standard_library.is_the_program
-    var library = Mapping.LibraryFile()
-    var every = map.every_class()
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var is_unread = not files[class_file.path] and not class_file.is_implicit and not is_unchosen(class_file.path)
-        if is_unread and library.holds(class_file.path) {
-            read_every_part(class_file.namespace)
-        }
-        index = index + 1
-    }
+    library_folders.append(folder)
+    follow_the_root(folder)
 }
 
 # ../../../documentation/programs.md#the-standard-library-needs-no-load
@@ -914,27 +903,19 @@ func beside(folder: String, written: String): String {
     return "{joined}/{rest}"
 }
 
-func follow_the_root(folder: String, from_the_library: Boolean) {
+func follow_the_root(folder: String) {
     var root = map.root_at(folder)
     fallback root
-    fallback not followed_roots.contains(root.path)
-    followed_roots.append(root.path)
-    if from_the_library {
-        library_folders.append(folder)
-    }
-    follow_the_files_of(root, from_the_library)
+    var sources = Sources(this)
+    sources.follow(root)
 }
 
-# ../../../documentation/compiler.md#every-function-is-checked
-func follow_the_files_of(root: Mapping.MappedFolder, from_the_library: Boolean) {
-    var program_reading = plan.program_reading()
-    var followed = program_reading.files_to_follow(this, root, from_the_library)
-    followed.each(follow_a_files_loads)
+func is_unread(class_file: Mapping.ClassFile): Boolean {
+    return not files[class_file.path] and not is_unchosen(class_file.path)
 }
 
 func follow_a_files_loads(class_file: Mapping.ClassFile) {
-    fallback not files[class_file.path] and not class_file.is_implicit and not is_unchosen(class_file.path)
-    fallback may_load(class_file)
+    fallback is_unread(class_file) and not class_file.is_implicit and may_load(class_file)
     var tree = tree_to_ask_about(class_file)
     fallback tree
     read_the_loads(class_file, tree)
@@ -945,7 +926,7 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
-    fallback text.class == String and text.contains("load")
+    fallback text.class == String and load_word.may_be_written_in(text)
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
@@ -1505,25 +1486,6 @@ func namespace_folders(): List<Mapping.MappedFolder> {
     return found
 }
 
-# ../../../documentation/compiler.md#every-function-is-checked
-func read_the_program() {
-    var every = map.every_class()
-    var root = map.roots.first
-    fallback root
-    var program_reading = plan.program_reading()
-    program_reading.start_from(this, root)
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var is_the_programs = is_inside_the_root(class_file.path, root.path)
-        var is_left_out = is_unchosen(class_file.path)
-        if is_the_programs and not is_left_out and not files[class_file.path] {
-            program_reading.read_or_note(this, class_file)
-        }
-        index = index + 1
-    }
-}
-
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func reopens_a_class_from_outside(class_file: Mapping.ClassFile, root: Mapping.MappedFolder): Boolean {
     var found = map.class_files_of(class_file.namespace)
@@ -1690,26 +1652,6 @@ func merge_a_reopening(class_file: Mapping.ClassFile) {
     fallback found.count > 1
     found.each(read_a_class)
     merge_the_class(found)
-}
-
-# ../../../documentation/packages.md#a-loaded-package-is-read-as-far-as-it-is-used
-func read_the_packages() {
-    var library = Mapping.LibraryFile()
-    var every = map.every_class()
-    var root = map.roots.first
-    fallback root
-    var program_reading = plan.program_reading()
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var is_the_programs = is_inside_the_root(class_file.path, root.path)
-        var is_the_librarys = library.holds(class_file.path)
-        var is_left_out = is_unchosen(class_file.path)
-        if not is_the_programs and not is_the_librarys and not is_left_out and not files[class_file.path] {
-            program_reading.read_or_note(this, class_file)
-        }
-        index = index + 1
-    }
 }
 
 # ../../../documentation/programs.md#run-time-settings-environment
