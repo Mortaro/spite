@@ -152,7 +152,7 @@ fine). `load "folder"` inside a function loads another package (it takes literal
 folder path relative to the file, never absolute, or `repository@commit/folder` for a pinned repository; only its last
 folder, the root and its class, must be snake_case); a file at the same dotted path
 reopens the class: same-named functions, attributes and enums replace (an enum declared again is its whole new
-list of values), the rest are added; a replacing attribute keeps its type and a replacing function or constructor its exact signature, parameters (count, order, names, types) and answer, an error at the reopening's line even when nothing uses the class, naming a library class's declaration (`'_place_of' answers a Path where the class first declares it, at spite_standard_library://common/spite/volume.spite:20, and this reopening makes it answer an Integer: a reopening replaces a function's body, never what it answers, so give the new function a name of its own`; a changed parameter is `'hit' takes (damage: Integer) where the class first declares it, and this reopening makes it take (damage: String): a reopening replaces a function's body, never what it takes, so give the new function a name of its own`, and for a constructor `... a reopening replaces a constructor's body, never what it takes, so build the class from another value with a conversion of its own, named 'Hero' with one parameter named 'from'`); a class that writes no constructor has the one the compiler makes, `Hero()`, so a reopening's `func Hero(starting_level: Integer)` changes it (`'Hero' takes nothing where the class first declares it, since its first file writes no constructor and the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): ...`) and a written `func Hero()` replaces it; a conversion the class lacks (`func Hero(from: String): Hero?`) is new and may be added; a reopening may not name a local, parameter or attribute like any function of the class. A reopening of a reflection class (`Class`, `Function`, the other `Spite` classes describing the program) adds functions but cannot declare one the class has, by its library name or the name read (`get_is_singleton`, `is_singleton`, `name`): `'is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced`. A file of the program is a class of the program's root (`game/world.spite` is `Game.World`),
+list of values), the rest are added; a replacing attribute keeps its type and a replacing function or constructor its exact signature, parameters (count, order, names, types) and answer, an error at the reopening's line even when nothing uses the class, naming a library class's declaration (`'_place_of' answers a Path where the class first declares it, at spite_standard_library://common/spite/volume.spite:20, and this reopening makes it answer an Integer: a reopening replaces a function's body, never what it answers, so give the new function a name of its own`; a changed parameter is `'hit' takes (damage: Integer) where the class first declares it, and this reopening makes it take (damage: String): a reopening replaces a function's body, never what it takes, so give the new function a name of its own`, and for a constructor `... a reopening replaces a constructor's body, never what it takes, so build the class from another value with a conversion of its own, named 'Hero' with one parameter named 'from'`); a class that writes no constructor has the one the compiler makes, `Hero()`, so a reopening's `func Hero(starting_level: Integer)` changes it (`'Hero' takes nothing where the class first declares it, since its first file writes no constructor and the compiler makes 'Hero()', and this reopening makes it take (starting_level: Integer): ...`) and a written `func Hero()` replaces it; a cast constructor the class lacks (`func Hero(from: String): Hero?`) is new and may be added; a reopening may not name a local, parameter or attribute like any function of the class. A reopening of a reflection class (`Class`, `Function`, the other `Spite` classes describing the program) adds functions but cannot declare one the class has, by its library name or the name read (`get_is_singleton`, `is_singleton`, `name`): `'is_singleton' is a reflection function of Spite.Class, and reflection functions cannot be replaced`. A file of the program is a class of the program's root (`game/world.spite` is `Game.World`),
 never a reopening of a loaded folder's class, and a file directly in a loaded root is
 that root's own class (`mods/monster.spite` is `Mods.Monster`); a loaded folder reopens another root's class through
 a folder named like that root, `mods/game/monster.spite` for `Game.Monster` and `mods/package/monster.spite` for
@@ -227,7 +227,7 @@ func is_alive(): Boolean {
 - The file name is the class name (`monster.spite` is `Monster`). A file holds declarations only, in this
   order: a `singleton` line, `generic $name` lines, enums, unions, types, variables holding singletons
   (`var console = Console()`), public variables, private variables (`_name`), each group with a default before
-  those without one, the constructor, conversions, presets, public functions, then private functions (`a file holds
+  those without one, the constructor, cast constructors, preset constructors, public functions, then private functions (`a file holds
   declarations and nothing else` for a statement at file level). One blank line stands between two groups of
   variables that both have some, none inside a group. A class of another system's library (`Windows.Kernel32` in a
   Linux build) counts as that library makes it, so a file is grouped the same for every target. A file in the wrong order is put back in order by the compiler
@@ -416,28 +416,28 @@ its read is the error everywhere.
   `text = "{text}{Rune(code)}"`; a join starting with the name it is stored into appends in place while nothing else
   holds the text. Bytes become text with `buffer.read_as_string()` (`null` unless UTF-8).
 - No cast syntax: the right side is cast toward the left. `"age {3}"` is `"age 3"`; `var total: Integer = "12"` reads
-  it while compiling. A value meeting another class is cast through that class's conversion, `func Color(from: String): Color?`
+  it while compiling. A value meeting another class is cast through that class's cast constructor, `func Color(from: String): Color?`
   declared in `Color` (only a function named after a class is one: `func distance(from: Integer): Integer` is an ordinary
   function), wherever it meets it (argument, `return`, assignment): `var paint: Color? = text` calls
-  it, and the cast answers what the conversion answers (a `T?` is narrowed before a plain `T`); a generic class's
-  conversion names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A conversion may take a `type`, or
+  it, and the cast answers what the cast constructor answers (a `T?` is narrowed before a plain `T`); a generic class's
+  cast constructor names its filled self (`func Wrapper(from: $held): Wrapper<$held>?`). A cast constructor may take a `type`, or
   name generic arguments that are `type`s (`func String(from: List<Printable?>)`), and then converts every value that
   meets them, compiled per class; one written for the class exactly comes first, and a class meeting two `type`s that
   each have one is an error naming both. A literal at that place
   (text with no hole, a number with its sign) is worked out while compiling in every build: `var paint: Color = "#ff8000"`
   needs no narrowing, one that answers `null` is a compile error (`the literal "x" does not convert: 'Color(from: String)'
-  answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a conversion that needs a
+  answers null for it`), a `T?` holding one is proven present so a check of it is refused, and a cast constructor that needs a
   run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (only
   literals the program wrote spend it, so the answer never depends on where its folder sits; the library's literals
   and the paths the compiler writes, such as `source_files`, are always worked out on their own); a local holding a
   literal is not one. `Color` and `Path` are the pseudo literals: write one as its text wherever the class is wanted
   (`var tomato: Color = "#ff6347"`, `saves.joined("notes/today.txt")`, a default, a `return`, an item of a `List<Color>`), and a text that
   arrives while running into a `Color?` or `Path?`
-  ([Pseudo literals](https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#pseudo-literals)). A conversion is never
+  ([Pseudo literals](https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#pseudo-literals)). A cast constructor is never
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
-  wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
-  'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`, which the compiler writes when it is missing, after `: X` or with no answer on a function that returns values; `func X(from: Y) {` returning nothing is an error at its own line, since a constructor names its parameter otherwise; one with no `null` path needs no narrowing; `String`, `Boolean` and `Buffer` conversions may answer plainly, since a value's text, truth and bytes always exist) and a
-  preset (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other presets or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `Cryptography.SecureRandom` at each call). Anything with a `String(from: X)` (numbers, `Boolean`, enums, a class the program gives one in its reopen of `String`) casts to text wherever a
+  wanted), and a class with no such cast constructor is an error naming it (`IpAddress declares no
+  'IpAddress(from: Point)'`). A class has three kinds of constructors ([constructor, cast constructor and preset constructor](https://github.com/mortaro/spite/blob/master/documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors)): its constructor, a cast constructor (`func X(from: Y): X?`, always its class's `?`, which the compiler writes when it is missing, after `: X` or with no answer on a function that returns values; `func X(from: Y) {` returning nothing is an error at its own line, since a constructor names its parameter otherwise; one with no `null` path needs no narrowing; `String`, `Boolean` and `Buffer` cast constructors may answer plainly, since a value's text, truth and bytes always exist) and a
+  preset constructor (`func Pi(): Float`, called `Float.Pi()`: one `return` of literals, `null` included, other preset constructors or a constructor call on them; folded while compiling only when that constructor reads nothing, so `Random.Unpredictable()`, `return Random(null)`, seeds from `Cryptography.SecureRandom` at each call). Anything with a `String(from: X)` (numbers, `Boolean`, enums, a class the program gives one in its reopen of `String`) casts to text wherever a
   `String` is wanted: `label.text = clicks`, `show(clicks)`, `return clicks`, `names[badge]` on a `Dictionary<String, V>` (a whole number given as its key is cast to its text: `scores[7]` is
   `scores["7"]`). So a
   text of one hole and nothing else, `"{clicks}"`, is rewritten to the direct form (`fixed:`); elsewhere name the text first,
@@ -454,7 +454,7 @@ its read is the error everywhere.
   `-` and the smallest signed value `/ -1` that do not fit their type halt naming the line in every build, signed
   and unsigned alike (the check is left out where the ranges of local numbers prove the answer fits: a `Long` total
   of `Integer` terms over a list, a remainder, a clamped value, a value bounded by a named number nothing writes, or worked out from such ones (`var _bound = _hundred * 2`),
-  such as `floor.minimum(_hundred)` or `fallback amount < _thousand`, an unsigned or never negative number shifted right by a written count: `wide.shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`). A value put into a narrower number goes through its cast, which is `null` when it does not fit: `var small: Tiny? = count` is `null` for 300, and `var small: Tiny = count`, `take(count)` with a `Tiny` parameter or `return count` from a `Tiny` function is a compile error unless the ranges prove it fits (`if count <= largest { }`, a `Long` too, one side at a time; a clamp `if count > largest { count = largest }`; a named number nothing writes); write `var converted: Tiny? = count` on its own line and narrow that (a number written there that does not fit is a compile error; where the ranges prove it fits, the `crash`, `fallback` or `if` on it costs nothing in the executable). A number that may be null (`Short?`) is 0 when null only on its own line, `var zeroed: Integer = pair`; in arithmetic, a comparison, an argument or a `return` it is narrowed first. A whole number into a decimal just works. A decimal into a whole number (fraction dropped toward zero, so `-128.5` into a `Tiny` is `-128`) or a `Double` into a `Float` is written only on its own line, declared `T?` (`var whole: Integer? = reading`, `null` for `nan`, infinity or a whole part out of range): passing or returning it is an error. Each number class declares its cast from each of the other nine (`func Tiny(from: Integer): Tiny?`, no body: the compiler makes it one machine conversion), and a number meeting another number class goes through it like any class's conversion; it is never called by name. Where wrapping is the point (a hash), call
+  such as `floor.minimum(_hundred)` or `fallback amount < _thousand`, an unsigned or never negative number shifted right by a written count: `wide.shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`). A value put into a narrower number goes through its cast, which is `null` when it does not fit: `var small: Tiny? = count` is `null` for 300, and `var small: Tiny = count`, `take(count)` with a `Tiny` parameter or `return count` from a `Tiny` function is a compile error unless the ranges prove it fits (`if count <= largest { }`, a `Long` too, one side at a time; a clamp `if count > largest { count = largest }`; a named number nothing writes); write `var converted: Tiny? = count` on its own line and narrow that (a number written there that does not fit is a compile error; where the ranges prove it fits, the `crash`, `fallback` or `if` on it costs nothing in the executable). A number that may be null (`Short?`) is 0 when null only on its own line, `var zeroed: Integer = pair`; in arithmetic, a comparison, an argument or a `return` it is narrowed first. A whole number into a decimal just works. A decimal into a whole number (fraction dropped toward zero, so `-128.5` into a `Tiny` is `-128`) or a `Double` into a `Float` is written only on its own line, declared `T?` (`var whole: Integer? = reading`, `null` for `nan`, infinity or a whole part out of range): passing or returning it is an error. Each number class declares its cast from each of the other nine (`func Tiny(from: Integer): Tiny?`, no body: the compiler makes it one machine conversion), and a number meeting another number class goes through it like any class's cast constructor; it is never called by name. Where wrapping is the point (a hash), call
   `a.wrapping_sum(b)`, `a.wrapping_subtract(b)` or `a.wrapping_multiply(b)`, which keep the low bits. A whole number divided by zero (`/` or `%`) halts naming the line, and a divisor written as zero is an error; after `fallback divisor != 0` the check is gone. Floats keep infinity and not-a-number.
   An integer literal is an `Integer`: `var big = 3000000000` is an error (`does not fit in an Integer ... store it
   in a wider type`); write `var big: Long = 3000000000`. `%` on a `Float`/`Double` keeps the left side's sign
@@ -489,7 +489,7 @@ its read is the error everywhere.
   `amount`; each converts to the other, so either is taken where the other is wanted): `sine`, `cosine` and
   `tangent` are the angle's and a `Double`'s, never a `Float`'s (`var angle = Radians(value)`, then
   `angle.sine`); vectors, matrices and quaternions take their angles as numbers in radians. `square_root` is one instruction and
-  the rest are the standard library's own Spite code, the same bits on every system (no C runtime); do not write your own `sine` or square root from a series. Constants are presets, called on the
+  the rest are the standard library's own Spite code, the same bits on every system (no C runtime); do not write your own `sine` or square root from a series. Constants come from preset constructors, called on the
   class: `Float.Pi()`, `Float.Tau()`, `EulerNumber()`, `Infinity()`, `NotANumber()`, `Largest()`, `Smallest()` (the most
   negative), and `Integer.Largest()`, `Long.Smallest()` and so on (`angle.Pi` is rewritten to `Float.Pi()`,
   `fixed:`, while a value's read on the class, `Float.square_root`, is an error). Nothing halts: `(-1.0).square_root` is
@@ -714,7 +714,7 @@ its read is the error everywhere.
   enum again replaces it: its list is all the values the enum has, so adding one means restating the rest. An enum is a class, and `Course.values` lists its values
   in order, an ordinary list: `Course.values.each(list_course)` calls `list_course(course: Course)` once per value,
   unrolled while compiling (`$value_type.values` in a generic). Text becomes a value only as a `Course?`:
-  `var course: Menu.Course? = name`; a conversion is never called by name.
+  `var course: Menu.Course? = name`; a cast constructor is never called by name.
   An enum named as a value, or `value.class` on one of its values, is its `Enum` (`.owner`, and `.values`, its
   `EnumValue` declarations by name, each with `.name` and `.number`).
   An enum, a union and a type are always declared inside a class: a file holding only one of its own name is an error. An enum's values may be given numbers with `=` on their lines
@@ -802,7 +802,7 @@ its read is the error everywhere.
   `List<Named>`) reaches the function as written, and writing a member through it needs every class that fits to
   hold the member's own type: `'CatKeeper' does not fit type 'Keeper': this program assigns 'pet' through the type,
   which can store a Zoo.Named there, but attribute 'pet' is a Cat`. Library functions, a generic class's functions and constructors are copied
-  the same way, and a variadic parameter when every value given is of one class (`shout("a", "b")` calls a copy taking a `List<String>`; mixed classes reach it as written); a conversion meets only the exact class it names and a preset takes no argument, so neither has a copy; a parameter the body assigns or copies into an untyped
+  the same way, and a variadic parameter when every value given is of one class (`shout("a", "b")` calls a copy taking a `List<String>`; mixed classes reach it as written); a cast constructor meets only the exact class it names and a preset constructor takes no argument, so neither has a copy; a parameter the body assigns or copies into an untyped
   local (`var current = node`) keeps its declared type in every copy. A copy calling a function already copied on
   the way to it with bigger types (a recursion that wraps its argument in a list) calls it as written, so copies end.
 - `Number` is the `type` every number class is, declared by the `Spite` root class: `sum`, `subtract`, `multiply`,
@@ -1285,8 +1285,8 @@ its read is the error everywhere.
   enum into a `String` field too; the value read from an attribute keeps its class but not its range, so a decimal or a wider number into a
   plain whole-number field is refused, even a written `2.5` or `3`, and into a `T?` field it is `null` when it does
   not fit; a value that may be null into a field that is not nullable is refused unless the field is a number, where
-  null is 0; a conversion answering `T?` into a plain `T` field is refused); a class reaching `given` that no
-  conversion of the attribute's class takes (the one `.attributes["name"]` names, or the walked one) is a compile error at that line, and the program stops at run time only on a pairing the compiler
+  null is 0; a cast constructor answering `T?` into a plain `T` field is refused); a class reaching `given` that no
+  cast constructor of the attribute's class takes (the one `.attributes["name"]` names, or the walked one) is a compile error at that line, and the program stops at run time only on a pairing the compiler
   cannot see (a write reaching several attributes given what one takes and another does not, or a `null` into one
   that is neither nullable nor a number; a program built with a prompt or hot reload); a value written into an attribute read only at run time joins the classes the compiler fills there, so printing it needs `String(from:)` only for the classes written there), `value.functions` (`.name`, `.declaration` with its `.arguments` and `.returns`, `call_function()` for
   functions that take nothing, a returned value dropped; on one that takes arguments it halts), a function named without calling it (`shouter.shout`, a
@@ -1473,7 +1473,7 @@ its read is the error everywhere.
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)
-- `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
+- `name="text"` (a text literal, with its cast constructors), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An
   error about one attribute (through a setter or a lowercase tag's parameter) names the attribute's line, as an error about
   one argument of a call written over several lines names that argument's line; one about the whole tag names the
@@ -1564,7 +1564,7 @@ reads one from text or resolves a host name (`var read: IpAddress? = "example.co
 the name for HTTP's `host`; `null` when neither), `"example.com".resolve_ip_addresses(): List<IpAddress>` gives every
 address (IPv4 first), its text (`String(from:)`) is written as RFC 5952 does, `==` compares; no constructor and no network call
 takes text, so a program writes the literal (`var read: IpAddress = "127.0.0.1"`) or narrows a read `IpAddress?` and passes the `IpAddress`.
-Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a conversion,
+Text has no `to_integer()` or `to_float()`, and there is no `to_ip_address()`: each is a cast constructor,
 `var count: Integer? = text`, `var address: IpAddress? = text`. `split("")` splits text into characters, and
 `runes` answers them as a `List<Rune>`; `last_index_of(text)` is the last start, an `Integer?`. `snake_case`,
 `camel_case` and `pascal_case` respell a text's words (`"total_count".camel_case` is `totalCount`, `.pascal_case`
@@ -1697,14 +1697,14 @@ declaration order, a list as an array, an enum as its name, every number as a `D
 holds) and `var read: Order? = json` (made without arguments, each public attribute filled from the key with its name
 or its camelCase or PascalCase spelling, `buyPrice` into `buy_price`, so never rename attributes to match foreign
 JSON; an attribute whose class writes a setter for it is filled through that setter, in the order the attributes are declared, so write the setter to keep a wrong value from outside within limits, never to crash on it; one whose key is missing keeps its default with no setter run; unknown keys skipped, missing ones keep their defaults, one that does not convert makes the whole read `null`, as
-does a `Json` holding no object; a class made with arguments, or whose first conversion takes a number, `Boolean`, text, list or
-dictionary, converts through its first conversion instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`; `Json()` is empty and a text is held by writing `json.value = text`),
+does a `Json` holding no object; a class made with arguments, or whose first cast constructor takes a number, `Boolean`, text, list or
+dictionary, is read through its first cast constructor instead: `func Version(from: String)` reads a JSON text). `json.text` writes JSON text (`json.pretty_text` spread over lines) and `var json: Json? = text` reads it (`Json(from: String)`; `Json()` is empty and a text is held by writing `json.value = text`),
 `null` on text that is not one whole value (`{} x`, a missing brace, `1e999`, nesting deeper than 1,000): `crash` it when bad text is a bug, `fallback` for text from outside. Lookups chain
 like JavaScript: `json["player"]["name"]` and `json[0]` answer a `Json`, never a `Json?`, whose `value` is `null` for a
 missing key, an index out of range or a lookup on the wrong kind, so narrow once at the end
 (`if json["player"]["name"].value.class == String`). `Boolean`, the numbers, `String`, `List<T>` and `Dictionary<String, T>`
 convert from a `Json` answering their `?`, so `var alive: Boolean? = json["player"]["alive"]` needs no `.value`
-(each class's own conversion decides: a number takes a text through its conversion from `String`, `"12"` is `12` and
+(each class's own cast constructor decides: a number takes a text through its cast constructor from `String`, `"12"` is `12` and
 `"abc"` null; a `String` takes a number as its text, `3` is `"3"`; a `Boolean` only `true`/`false`; whole numbers take
 only a whole value; a list or dictionary converts each element). A class with special needs
 writes `func Temperature(from: Json): Temperature?` in its own class, and `func Json(from: Circle): Json?` in the
@@ -1754,7 +1754,7 @@ calendar time, added to a `Date` or a `DateTime` and never to an `Instant`, and 
 reads a local reading: `var zones = TimeZones()`, `zones.find("America/New_York"): TimeZone?`, `zones.utc`,
 `zones.fixed_offset(duration)` (`TimeZone(identifier, offset)` makes only fixed offsets), then `instant.to_date_time_in(zone)`, `instant.to_string_in(zone)` and
 `local.to_instant_in(zone, 'compatible')` (or `'earlier'`/`'later'`, always written); `zone.identifier` is its
-IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: Instant? = "2024-03-10T07:00:00Z"`,
+IANA identifier. Text reads ISO 8601 through each type's cast constructor (`var read: Instant? = "2024-03-10T07:00:00Z"`,
 `Date?`, `Duration?`, ...) and its text, `String(from:)`, writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
 do ([time.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/time.md)).
@@ -1797,7 +1797,7 @@ runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `p
 (radians, a number), `Vector3.largest_component`, `smallest_component`, `vector[index]`, and
 `point.closest_point_on_segment(start, end)` on both; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
-constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a conversion, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
+constructor (all four always: `Color(r, g, b)` is an error); text becomes one only through a cast constructor, `var read: Color? = text`, a `Color?` (a literal needs no narrowing, `var read: Color = "#ff6347"`) (also `rgb()`, `rgba()`, `hsl()`,
 `hsla()` and CSS names; `null` for text naming none, so `crash` it), written with `to_hexadecimal_string()`, `to_rgb_string()`, `to_hsl_string()` (each clamps every channel, alpha too, to 0 to 1), converted with
 `to_linear()` and `to_standard_rgb()`; `luminance` (of the channels as they are, so a linear colour's),
 `scaled(factor)` (red, green, blue; alpha kept) and `a * b` channel by channel. Animation and shading: `CubicBezier(start, first_handle, second_handle, end)`
@@ -1872,7 +1872,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 
 | Written elsewhere | The compiler says | Written in Spite |
 |---|---|---|
-| `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count == 1001`, stands as written, and so does a number that is a tag attribute's whole value, `width={146}` or `attack_speed={1.2}`, since the prop names it, while `width={146 * scale}` still needs a name; numbers in code the compiler writes itself, such as a `--hot-reload` build's live piece numbers, are never refused; a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`; a decimal that is the preset digit for digit in the class it is built as, `3.1415927` as a `Float`, is rewritten to `Float.Pi()` for you, `fixed:`) |
+| `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset constructor; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count == 1001`, stands as written, and so does a number that is a tag attribute's whole value, `width={146}` or `attack_speed={1.2}`, since the prop names it, while `width={146 * scale}` still needs a name; numbers in code the compiler writes itself, such as a `--hot-reload` build's live piece numbers, are never refused; a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`; a decimal that is the preset constructor digit for digit in the class it is built as, `3.1415927` as a `Float`, is rewritten to `Float.Pi()` for you, `fixed:`) |
 | `a && b`, `a \|\| b`, `!a` | fixed for you (`fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and'`) | `a and b`, `a or b`, `not a` |
 | `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | fixed for you (`fixed:`) when two plain operands make the whole value of a `var`, an assignment or a `return`; elsewhere `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted` |
 | `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | renamed for you on a number (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it`) | every name in full: `square_root`, `sine`, `cosine`, `tangent` (an angle's: `Radians(x).sine` for a `Float`), `arc_sine`, `arc_cosine`, `arc_tangent`, `power(y)`, `exponential`, `logarithm`, `logarithm_base_2`, `logarithm_base_10`, `absolute`, `minimum(b)`, `maximum(b)`, `ceiling`, `truncated`, `is_not_a_number`, `is_infinite`, `is_finite`; `floor`, `rounded` and `clamp(low, high)` keep their names |

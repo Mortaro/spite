@@ -68,9 +68,9 @@ if target { }     # target isn't null
 
 To ask only whether a value is there, whatever it is, [ask for its class](#presence-is-asked-with-the-class).
 
-What decides is the conversion `Boolean(from: value)`. It works for your own collections as soon as they have an `is_empty`. For another
+What decides is the cast constructor `Boolean(from: value)`. It works for your own collections as soon as they have an `is_empty`. For another
 class, write one in `spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`. It may only read
-([classes_and_files.md](classes_and_files.md#a-conversion-taking-a-type)).
+([classes_and_files.md](classes_and_files.md#a-cast-constructor-taking-a-type)).
 
 ### The left of `and` is there for the right
 
@@ -687,7 +687,7 @@ So if a call might replace the object you write to, name the object first: `var 
 
 A statement after a `return` can never run, so a `return` is the last line of its block.
 
-## `return` converts to the function's type
+## `return` casts to the function's type
 
 `return` turns its value into the type the function answers. So a local that only waits to be returned isn't needed:
 

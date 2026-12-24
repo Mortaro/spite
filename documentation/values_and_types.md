@@ -199,7 +199,7 @@ A whole number becomes a decimal without a check. A very large one is rounded.
 | a `Double` | a `Float` | the nearest `Float`, or `null` beyond the largest |
 
 Each is a function of the class it gives, `func Tiny(from: Integer): Tiny?` for example, like
-[any conversion](classes_and_files.md#constructors-conversions-and-presets).
+[any cast constructor](classes_and_files.md#a-cast-constructor).
 
 ### Wider arithmetic goes wider operand first
 
@@ -567,7 +567,7 @@ func count_words(): Integer {
 
 #### A hole shows a value through `String(from:)`
 
-What a value looks like as text is decided by a [conversion](classes_and_files.md#constructors-conversions-and-presets), `String(from: value)`. The
+What a value looks like as text is decided by a [cast constructor](classes_and_files.md#a-cast-constructor), `String(from: value)`. The
 library has one for all its classes. For a class of yours, write it in `spite/string.spite`:
 
 How a program comes by the value makes no difference: `matrix.translation_part()` answers a `Vector3<Float>` that prints
@@ -824,7 +824,7 @@ dessert is a course: dessert
 brunch is no course
 ```
 
-The class that declares an enum may add more conversions, such as `func Course(from: Float): Course?`.
+The class that declares an enum may add more cast constructors, such as `func Course(from: Float): Course?`.
 
 ### Walking an enum's values
 
@@ -1437,7 +1437,7 @@ func shifted(point: Point): Point {
 ```
 
 The class must be one that is made without arguments. If it isn't, the literal is an object of its own, and becomes the class only through a
-[conversion](classes_and_files.md#constructors-conversions-and-presets), as with `Buffer`.
+[cast constructor](classes_and_files.md#a-cast-constructor), as with `Buffer`.
 
 ### What fits a type
 

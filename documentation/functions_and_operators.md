@@ -541,8 +541,8 @@ func OperatorMissingError() {
 needs it to define 'sum(other)'
 ```
 
-The right side is converted to what the function takes, like any argument: `price == "10"` works when there is a `Price(from: String)`. If it can't be
-converted, that is an error and never simply `false`.
+The right side is cast to what the function takes, like any argument: `price == "10"` works when there is a `Price(from: String)`. If it can't be
+cast, that is an error and never simply `false`.
 
 A value held as a `type` or a union has the operator when the `type` names its function, or when every class of the union has it.
 
@@ -556,7 +556,7 @@ A value held as a `type` or a union has the operator when the `type` names its f
 `a < b` asks `a`, so `b` has to fit into the type of `a`. A `Long` may not fit into an `Integer`, so `count < total` is written as `total > count`:
 the wider number stands on the left.
 
-When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Convert one of them first:
+When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Cast one of them first:
 
 ```gdscript title=comparison_call/comparison_call.spite entry error
 var console = Console()
@@ -997,7 +997,7 @@ as in `run_callback(point.get_x)`.
 
 ## One name, one function
 
-There is no overloading. Two functions with one name in a file are an error. An argument is converted to the type of its parameter, so a function that
+There is no overloading. Two functions with one name in a file are an error. An argument is cast to the type of its parameter, so a function that
 takes a `Float` takes an `Integer` as well:
 
 ```gdscript title=argument_casting/argument_casting.spite entry
@@ -1078,8 +1078,9 @@ func DropWithParameter() {
 'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'
 ```
 
-The text of a value is a conversion, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and so is its
-JSON, `Json(from: X)` ([json.md](json.md#a-class-converts-to-json)).
+The text of a value comes from a cast constructor, `String(from: X)`
+([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and so is its JSON, `Json(from: X)`
+([json.md](json.md#a-class-converts-to-json)).
 
 ---
 

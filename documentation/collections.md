@@ -31,10 +31,10 @@ var empty = List<String>()
 
 A line that starts with `[` or `(` is a new statement and doesn't belong to the line before it.
 
-### A literal converts like any value
+### A literal is cast like any value
 
 A list literal takes the type of its place, so in `var totals: List<Long> = [1, 2]` the items are `Long`s. If the place wants something that isn't a list, the
-literal is a list first and is then converted like any other value:
+literal is a list first and is then cast like any other value:
 
 ```gdscript
 var json: Json = ["ada", "bo"]
@@ -42,10 +42,10 @@ var bytes: Buffer = ["ada"]
 ```
 
 A dictionary literal does the same: `var json: Json = {"ada": 1}`. A class of yours takes part as soon as it has a
-[conversion](classes_and_files.md#constructors-conversions-and-presets) such as `func Bag(from: List<Integer>): Bag?`.
+[cast constructor](classes_and_files.md#a-cast-constructor) such as `func Bag(from: List<Integer>): Bag?`.
 
 - The first entry may be an object: `[Vector3(4.5, 2.0, 3.0)]` is a `List<Vector3<Float>>`.
-- An empty `[]` doesn't say what it is a list of. Where it would have to be converted, make the list first: `var items = List<String>()`.
+- An empty `[]` doesn't say what it is a list of. Where it would have to be cast, make the list first: `var items = List<String>()`.
 - Where a union is wanted, the literal becomes [the member it fits](values_and_types.md#a-literal-becomes-the-member-it-fits).
 
 ## Write a dictionary

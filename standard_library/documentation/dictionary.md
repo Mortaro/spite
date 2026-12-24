@@ -92,7 +92,7 @@ pears 5
 - An object is found as that very object. Two players with the same name are two keys.
 - Not a key: something that may be `null`, a union, a function, and a class with an `equals` of its own. Use an id or a name instead.
 
-A key is converted to the right type like any argument: with `String` keys, `scores[7]` looks for `"7"`.
+A key is cast to the right type like any argument: with `String` keys, `scores[7]` looks for `"7"`.
 
 ## Hear about changes
 

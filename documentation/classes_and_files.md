@@ -49,10 +49,9 @@ yours may have one of these names.
 
 ## Capitals in a row are one word
 
-`XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`. So the file of `XYPlot` is `xy_plot.spite`. In code you
-may write `XYPlot` or `XyPlot`; its constructor is `func XyPlot()`. `x_y.spite` and `xy.spite` both name the class `Xy`, so having both
-is an error. The texts `snake_case` and `pascal_case` follow the same rule
-([text.md](../standard_library/documentation/text.md#names-in-another-form)):
+`XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`. So the file of `XYPlot` is `xy_plot.spite`. In code you may write
+`XYPlot` or `XyPlot`; its constructor is `func XyPlot()`. `x_y.spite` and `xy.spite` both name the class `Xy`, so having both is an error. The
+texts `snake_case` and `pascal_case` follow the same rule ([text.md](../standard_library/documentation/text.md#names-in-another-form)):
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
 var console = Console()
@@ -266,8 +265,9 @@ Two unions with the same name and different members are two unions, each in its 
 
 ## Constructors
 
-The function named like the class is its constructor. A class needs one only when there is something to set up. Without it, an object
-is made from the defaults:
+The function named like the class is its constructor. There are two more kinds, the [cast constructor](#a-cast-constructor) and the [preset
+constructor](#a-preset-constructor). A class needs a constructor only when there is something to set up. Without it, an object is made from the
+defaults:
 
 ```gdscript title=team_roster/member.spite
 var name = "unnamed"
@@ -429,8 +429,8 @@ the default
 the constructor, after the default
 ```
 
-The same holds for a class without a constructor and for an object that a
-[conversion or a preset](#constructors-conversions-and-presets) makes.
+The same holds for a class without a constructor and for an object that a [cast constructor or a preset
+constructor](#constructors-cast-constructors-and-preset-constructors) makes.
 
 ### A constructed object is kept and used
 
@@ -486,15 +486,15 @@ func MakingCircle() {
 
 Break the circle where one of them can wait: `var grid: Grid? = null`, set later, or an object handed in through the constructor.
 
-## Constructors, conversions and presets
+## Constructors, cast constructors and preset constructors
 
-A class is built in three ways, and each has a fixed shape so it can't be mistaken for another:
+A class has three kinds of constructors, and each has a fixed shape so it can't be mistaken for another:
 
 | Kind | Shape | Who calls it |
 |---|---|---|
 | **constructor** | named after the class, no return type, fills `this` | the program: `Meters(42195)` |
-| **conversion** | named after the class, one parameter named `from`, returns its class's `?` | the compiler, wherever a value of the `from` type meets the class |
-| **preset** | a PascalCase name of its own, no parameters, returns exactly the class | the program: `Meters.Marathon()` |
+| **cast constructor** | named after the class, one parameter named `from`, returns its class's `?` | the compiler, wherever a value of the `from` type meets the class |
+| **preset constructor** | a PascalCase name of its own, no parameters, returns exactly the class | the program: `Meters.Marathon()` |
 
 ```gdscript title=distances/meters.spite
 var amount: Integer
@@ -528,33 +528,39 @@ func Distances() {
 1200
 ```
 
-**A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It always
-answers its class's `?`: `Meters(from: String): Meters?` answers `null` for text that isn't a number, and the caller
-narrows it. A value's text, truth and bytes always exist, so `String(from: X)`, `Boolean(from: X)` and
-`Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A conversion with no `null` path needs no
-narrowing, and a class has at most one conversion from each type.
+Only these three shapes build a class.
 
-Only a function named after a class is a conversion: any other function may call its only parameter `from`
-(`func distance(from: Integer): Integer`), and a constructor never does.
+### A cast constructor
 
-A literal needs no narrowing. `var walked: Meters = "1200"` is read while compiling, and `var walked: Meters =
-"far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null for it`). Text
-held in a local, or with a hole in it, is read at run time. A conversion that does more than work out its answer (it
-prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`.
+A cast constructor makes an object of its class from a value of another type. The program never calls it by name. It gives the value to a place
+that wants the class, and the compiler calls the cast constructor there: `"1200"` is **cast** to `Meters` above. There are no casts to write in
+Spite, only places that want a type.
 
-A conversion is never called by name. Give the value a place that wants the class, and the compiler calls it:
-`var walked: Meters = "1200"`. Numbers and enums work the same way: `count` where a `Float` is wanted, `text` where a
-`Mood?` is.
+It lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It always answers its class's `?`:
+`Meters(from: String): Meters?` answers `null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
+`String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. The answer of a cast constructor with no
+`null` path needs no narrowing, and a class has at most one cast constructor for each type. It answers with `return` and never assigns `this`.
 
-An enum or a union declared in a class gets its conversions in that class, named by the type alone
-(`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written.
+Only a function named after a class is a cast constructor: any other function may call its only parameter `from`
+(`func distance(from: Integer): Integer`), and an ordinary constructor never does.
 
-A generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
-calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
+**A literal needs no narrowing.** `var walked: Meters = "1200"` is read while compiling, and `var walked: Meters = "far"` is a compile error (`the
+literal "far" does not convert: 'Meters(from: String)' answers null for it`). For `Color` and `Path` this is the usual way to write a value, so
+they are called [pseudo literals](values_and_types.md#pseudo-literals). Text held in a local, or with a hole in it, is read at run time. A cast
+constructor that does more than work out its answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not,
+and its answer stays a `T?`.
 
-### A conversion taking a type
+Numbers and enums are cast the same way: write `count` where a `Float` is wanted, and `text` where a `Mood?` is.
 
-A conversion may take a `type`, or name generic arguments that are `type`s, and then it converts every value that
+An enum or a union declared in a class gets its cast constructors in that class, named by the type alone (`func Job(from: String): Job?`). Text is
+already cast to an enum by its values with nothing written.
+
+A generic class names its filled self in a cast constructor, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler calls it wherever a
+value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
+
+### A cast constructor taking a type
+
+A cast constructor may take a `type`, or name generic arguments that are `type`s, and then it casts every value that
 meets them, compiled once per class it meets, the way a function taking a `type` is
 ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 The library writes emptiness once, `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a `List`,
@@ -562,20 +568,22 @@ a `Dictionary`, a `String` and a program's own collection are false in a conditi
 written, and a list's text is `func String(from: List<Printable?>)`, for a list of anything that has a text. A
 `type` a generic class declares is named through the class, the same for every copy: `Matrix3` declares `type
 Element` for its `$number_type`, and `func String(from: Matrix3<Matrix3.Element>)` is the text of every matrix. Such
-a conversion is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
-`Matrix3<Float>`'s copy, though `Element` itself names no text. A conversion written for a class exactly comes
+a cast constructor is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
+`Matrix3<Float>`'s copy, though `Element` itself names no text. A cast constructor written for a class exactly comes
 first; where a class meets two `type`s that each have one, neither is the one, and that is an error naming both:
 `'Shelf' meets both 'Sized' and 'Stocked', and each has a Boolean(from:), so neither is the one: write Boolean(from:
 Shelf) for it`.
 
-**A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
-value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
-other presets or a constructor call on literals: it does no work but building. The compiler folds a preset into one
+### A preset constructor
+
+A preset constructor makes an object that has a name of its own, a special value of its class: `Meters.Marathon()`, `Float.Pi()`,
+`Integer.Largest()`. It builds a fresh value on each call, so nobody can change a shared one. Its body is a single `return` of literals
+(`null` among them), other preset constructors or a constructor call on literals: it does no work but building. The compiler folds it into one
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
 `Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
 
-A preset is a function, so it is called: `Float.Pi()`. It isn't a type, and it takes no argument:
+It is called like any function: `Float.Pi()`. It isn't a type, and it takes no argument:
 
 ```gdscript title=preset_type/preset_type.spite entry error
 var console = Console()
@@ -588,8 +596,6 @@ func PresetType() {
 ```diagnostic
 'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
 ```
-
-A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
 ## Singletons
 
@@ -708,9 +714,10 @@ true 2 0
 A parameter can't have a singleton class as its type. Every class reaches a singleton itself, so the parameter would only be a second
 way to the same object: a function that prints reads its class's own `console`.
 
-A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a `$name`. Write one of these when other
-classes should fit as well. A conversion, `X(from: Y)`, may name a singleton, because the class of the value picks it.
-A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every setter does.
+A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a
+`$name`. Write one of these when other classes should fit as well. A cast constructor, `X(from: Y)`, may name a singleton, because the class of
+the value picks it. A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every
+setter does.
 
 ## Classes are references
 
@@ -871,7 +878,7 @@ What the rest of the program relies on must stay true:
 - an attribute may get another default, but keeps its type;
 - a function may get another body, but keeps its parameters and what it returns;
 - a constructor keeps its parameters. To make the class from something else, add a
-  [conversion](#constructors-conversions-and-presets).
+  [cast constructor](#a-cast-constructor).
 
 Within one file, a name is declared once. There is no overloading.
 

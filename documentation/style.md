@@ -181,7 +181,7 @@ A public attribute of a package you load is not checked, since other programs ma
 finished program anyway ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
 
 **A parameter** that has to be there but isn't needed starts with `_`, as in `_name`. Operators,
-setters, conversions and templates need no `_`, since their parameters aren't yours to choose.
+setters, cast constructors and templates need no `_`, since their parameters aren't yours to choose.
 
 If the program has other errors, those come first, and unused attributes are reported once they are fixed. In a running `--hot-reload` program an unused public
 attribute is only reported, and the save still goes in, so you can write the attribute first and the file that reads it next.

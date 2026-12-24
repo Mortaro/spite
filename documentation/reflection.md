@@ -687,17 +687,17 @@ Three fields stay nullable, each because the value can really be absent:
 | `Attribute<Value>.value` | the instance's field holds `null` when the attribute is itself nullable |
 | `FunctionDeclaration._returned_literal`, behind `.returned_literal` | only a function whose body is one `return` of a text literal has one; reading it of another halts |
 
-A class's `.functions` lists the functions it declares, the template instances generated for it, the `equals` the
-compiler gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals))
-and the `get_` and `set_` it writes for each attribute that has none written
-([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling
-ends: the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An
-accessor that a template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it,
-so every listing of a class, while compiling and while running, names the same functions. The `copy` and
-`deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
-are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
-them, and neither is a conversion (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
-way, `Console.functions` included.
+A class's `.functions` lists the functions it declares, the template instances generated for it, the `equals` the compiler
+gives a class that writes none ([functions_and_operators.md](functions_and_operators.md#every-class-has-equals)) and the
+`get_` and `set_` it writes for each attribute that has none written
+([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)), once compiling ends:
+the ones the class writes, then the `get_` and `set_` of each attribute, then what the class is given. An accessor that a
+template stands for (`set_attribute`) is in its attribute's place, whether or not the program calls it, so every listing
+of a class, while compiling and while running, names the same functions. The `copy` and `deep_copy` the compiler gives a
+class that writes none are listed too, being called like every own function, and so are its private functions, a name
+starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of them, and neither is a cast
+constructor (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library
+describes its members the same way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
 and a `List`'s or `Dictionary`'s attributes are its entries, named by index or by key, not the fields of the class that
@@ -1086,8 +1086,8 @@ The union's answer is also what a value held as that union is asked: `pet.class.
 value held as a union whose every class has the type's members reads them already (`pet.name`) and goes wherever the type
 is wanted, since a union fits a type when each of its classes does
 ([values_and_types.md](values_and_types.md#what-fits-a-type)). So the question about the union itself, which names no
-value, narrows nothing. For a `Found`, whose `Rock` has no `name`, the value's question compares the class with the members
-that fit while running and narrows the value inside the `if`
+value, narrows nothing. For a `Found`, whose `Rock` has no `name`, the value's question compares the class with the
+members that fit while running and narrows the value inside the `if`
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)).
 
 ### Whether two classes are copies of one generic class
@@ -1142,7 +1142,7 @@ What it answers is in [`Enum`](../standard_library/documentation/reflection.md#e
 every `[ ]`, `Phase.values[0]` answers a `Phase?`, even with a number written in the code, so narrow it with
 `crash Phase.values[0]` before use; `Phase.values.find_by_name(text)` reads text as the enum, also a `Phase?`. The
 declarations are the `.values` of the `Enum`, reached through a value (`phase.class.values`) or a variable
-that holds one. A value's own conversions are not reflection: `var number: Integer = phase` and
+that holds one. A value's own casts are not reflection: `var number: Integer = phase` and
 `var phase: Phase? = text` are the casts every enum has ([values_and_types.md](values_and_types.md#enums)).
 
 ```gdscript title=enum_declarations/enum_declarations.spite entry
@@ -2438,7 +2438,7 @@ with is described the same way: it lists its own functions and finds them by nam
 `class`, `attributes` and `functions` belong to reflection on every class, so a class
 cannot declare an attribute or a function of its own by those names, nor a `get_` or `set_` function that would be
 read as one. One named `attributes` would otherwise hide the real list from everything that walks a class:
-a conversion from `Json` would read every key as a key the class does not have. The error names what the member means and a
+a cast from `Json` would read every key as a key the class does not have. The error names what the member means and a
 name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error

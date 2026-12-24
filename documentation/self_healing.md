@@ -106,7 +106,7 @@ When there is more than one right answer, you get an error and you decide:
 - **A name only you know.** `idx` can only be `index`, but `i` could be anything, and `temp` could be `temporary` or `temperature`.
 - **A value that may be missing.** Only you know whether that is a bug or an ordinary day ([failure.md](failure.md)).
 - **A line that does something.** An unused local whose value comes from a call stays, since removing the line would also remove the call.
-- **A conversion that may do more.** `var north: Gate? = "north"` runs your `Gate(from: String)`, so the line stays even if nobody reads `north`.
+- **A cast that may do more.** `var north: Gate? = "north"` runs your `Gate(from: String)`, so the line stays even if nobody reads `north`.
 - **A better name that is already taken.**
 
 ## What it never does

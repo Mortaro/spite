@@ -1100,7 +1100,7 @@ func less_than(other: Integer): Boolean {
 }
 ```
 
-Each number class has a conversion from each of the others ([values_and_types.md](values_and_types.md#the-casts-between-numbers)).
+Each number class has a cast constructor for each of the others ([values_and_types.md](values_and_types.md#the-casts-between-numbers)).
 
 ### The string
 

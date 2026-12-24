@@ -420,20 +420,20 @@ shared by every making that leaves out the same attributes.
 
 ## A receiver nothing reads is made without its defaults
 
-A conversion or a preset is called on an object of its class that the compiler makes for the call and nobody else
+A cast constructor or a preset constructor is called on an object of its class that the compiler makes for the call and nobody else
 sees: `call.arguments["text"] = text` crosses into a `DynamicLibrary.CString` through `CString(from: String)`, so every
-foreign call handed a text made a `CString` for the conversion to run on, ran its defaults (`_text = ""`) and let it go
+foreign call handed a text made a `CString` for the cast constructor to run on, ran its defaults (`_text = ""`) and let it go
 at once. When the function called never names `this` (no read or write of its attributes, no call on it, no `this`
 handed on), nothing reads what the defaults wrote, so the object is made with a copy of its defaults that leaves out
 every one that is quiet, by the [rules of a default the constructor
 replaces](#defaults-the-constructor-replaces-are-never-made). Where every default is quiet, nothing is left to run and
 the object is [never made](#a-receiver-nothing-reads-is-never-made).
 
-**When it applies:** to the object a conversion or a preset is called on, when the built function names no `this`,
+**When it applies:** to the object a cast constructor or a preset constructor is called on, when the built function names no `this`,
 in a build that does not swap code; the defaults left out are the quiet ones, a singleton they use first is still used
 there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
 
-**When it does not apply:** a conversion that reads an attribute of its class (`console.print(label)` in
+**When it does not apply:** a cast constructor that reads an attribute of its class (`console.print(label)` in
 `Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
 a class with a `drop()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
@@ -445,12 +445,12 @@ swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 Where the function called names no `this` and making its receiver does nothing anybody could see, the call is given no
 object at all: there is nothing to allocate, count or let go. `var text: String = 42` runs `String(from: Integer)` on
-such a receiver, and making it cost an object for every conversion wherever the
+such a receiver, and making it cost an object for every cast wherever the
 [placement](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) could not put it in the frame.
 
 **When it applies:** to a receiver of the [section above](#a-receiver-nothing-reads-is-made-without-its-defaults) whose
 defaults are all quiet and use no singleton first, when the function has a body, is called at once and finishes without
-waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`). A conversion the compiler wrote itself, such as
+waiting (`high_optimization_passes/replaced_defaults/unread_receivers.spite`). A cast constructor the compiler wrote itself, such as
 the two between an [enum](../../documentation/values_and_types.md#enums) and its text, names no `this` in any program, so its
 call is written without a receiver from the start, in every build (`Values.receiver_of_a_conversion`).
 
@@ -717,11 +717,11 @@ func label(index: Integer, round: Integer): String {
 ```
 
 The digits are the ones the library's `String(from: Integer)` writes: a `-` for a number below 0, and `0` for zero.
-A hole is turned into text by a call of that conversion, `String(from: index)`, and the join reads the number from
+A hole is turned into text by a call of that cast constructor, `String(from: index)`, and the join reads the number from
 its argument (`lowering/number_texts.spite`, `constant_texts/compared_joins.spite`), since a program cannot declare a
 second `String(from: Integer)`. It applies inside an
 [append in place](#text-appended-to-itself-grows-in-place) too (`log = "{log}{index},"`). When it does not apply: a
-number that is the whole text (`"{index}"`), which calls the conversion, and a number of another type. What a user
+number that is the whole text (`"{index}"`), which calls the cast constructor, and a number of another type. What a user
 can observe: fewer texts made, and the time.
 
 ## Text appended to itself grows in place
@@ -2332,7 +2332,7 @@ writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
 tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
 function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
 that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
-through reflection; a `copy()` or a conversion that reads the attribute; a write by a conversion filling the object
+through reflection; a `copy()` or a cast constructor that reads the attribute; a write by a cast constructor filling the object
 (from a `Json` or a `Buffer`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
 or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
 
@@ -2639,7 +2639,7 @@ taken must still compile (`tests/late_answer_branch_dropped`).
 ## A test of a class nothing makes is false
 
 In a release build, once every function is built, the compiler knows every class the program makes (each
-construction, copy, literal and conversion asks for the class's defaults). A program class nothing makes has no
+construction, copy, literal and cast asks for the class's defaults). A program class nothing makes has no
 object, so a test that a value is one is false: `value.class == LootRoll` and the class test of a `type` or union
 member are answered `false`, the branch they guard goes, and so does the rest of a block past a `crash` that now
 always halts. What only that code called is left out with it:
@@ -4671,13 +4671,13 @@ values a division or product by 1, and a sum, difference, or, exclusive or or sh
 side. The evaluation knows the answer, so what follows folds too: `entity % 1 >= 0` is a jump. None of these can
 halt, so a check they carried has nothing to report.
 
-## A literal that converts is its answer
+## A cast literal is its answer
 
 `var count: Integer = "42"` has its answer in hand once the proof `literal_conversions` has run
-([proofs.md](proofs.md#a-literal-that-converts-is-a-t)). The high pass `literal_answers` writes a number or an enum value
+([proofs.md](proofs.md#a-cast-literal-is-a-t)). The high pass `literal_answers` writes a number or an enum value
 in place of the call, and `unreached_functions` drops the parsing when nothing else reaches it. `Float` and `Double`
 read through `strtof` and `strtod`, which the low evaluation never runs, so this is what takes them out of the
-executable. A conversion that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
+executable. A cast that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
 can. A build that inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the call.
 
 ## A call that does nothing is left out
