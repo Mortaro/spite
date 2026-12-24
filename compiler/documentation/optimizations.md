@@ -1467,44 +1467,6 @@ hot-reloaded build. A program with no closing store carries none of it.
 **What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
 
-## A phase that ends gives back its cycles
-
-The [collector](#a-cycle-is-freed-by-a-count-that-knows-it) waits the longer the more it kept, by the square: right for
-a large structure that lives on, and wrong for one the program lets go of whole. The compiler's own high representation
-is one ring; after a walk that kept 3.8 million objects the next was due in 55 billion events, so all of it stayed in
-memory until the program ended (mortaro/spite#684).
-
-```spite
-func Report() {
-    var pages = read_every_page()
-    var lines = lines_of(pages)
-    pages = no_pages()
-    write_the_lines(lines)
-}
-```
-
-`Report` runs once, so where it lets go of `pages` a phase of the program ends, and the walk is due there as soon as as
-many events have passed since the last walk as that walk kept objects. If the pages hold each other, they are gone
-before the lines are written.
-
-- **Which places.** Every drop point, and every value overwritten that could be a suspect, outside a loop, in a
-  function that runs once: the one the program starts with, and one called from exactly one place, itself such a place,
-  and held nowhere as a value. The program must still call one of its own functions afterwards: just before the end
-  nothing is walked.
-- **What it costs.** A walk visits about as many objects as the last one kept, and at least that many events lie between
-  the two, so the walks stay in proportion to the work. A place in a loop, so everything a game does each frame, keeps
-  the schedule it had.
-
-**When it does not apply:** a development build, which runs no optimization pass; a resumable function; a structure let
-go of inside a loop.
-
-**What a program can observe:** the memory, and a cycle's `drop()` that runs where its phase ends instead of later.
-
-**Lives in:** `low_optimization_passes/released_in_place/single_runs.spite`,
-`low_intermediary_representation/lowering/trial_deletion.spite` (`write_the_phase_end`).
-
-**Checked by:** tests/a_phase_that_ends_gives_back_its_cycles.
-
 ## A function value leads only to what flows into it
 
 A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
