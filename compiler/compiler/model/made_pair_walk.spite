@@ -128,16 +128,34 @@ func read_a_written_name(name: String) {
     if names.contains(name) {
         leaves = true
     }
-    if reads_this and links.contains(name) {
+    fallback reads_this
+    if links.contains(name) {
         leaves = true
     }
+    read_the_setters(name)
 }
 
 func read_a_written_member(target: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     if links.contains(target.name) {
         leaves = true
     }
+    crash target.target
+    if may_be_of_the_pair(target.target) {
+        read_the_setters(target.name)
+    }
     read(target.target, false)
+}
+
+func read_the_setters(name: String) {
+    var index = 0
+    while index < classes.count {
+        var model = classes[index]
+        var setter = model.setter_of(name)
+        if setter {
+            read_a_method(setter)
+        }
+        index = index + 1
+    }
 }
 
 func is_the_link(target: Compiler.Expression, value: Compiler.Expression?): Boolean {
@@ -194,6 +212,20 @@ func read_a_name(name: String, is_used: Boolean) {
     if reflecting.contains(name) or is_used and is_a_function_of_the_pair(name) {
         leaves = true
     }
+    read_the_getters(name, is_used)
+}
+
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+func read_the_getters(name: String, is_used: Boolean) {
+    var index = 0
+    while index < classes.count {
+        var model = classes[index]
+        var getter = model.getter_of(name)
+        if getter {
+            read_a_function(getter, is_used)
+        }
+        index = index + 1
+    }
 }
 
 func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
@@ -211,6 +243,7 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
         read(member.target, false)
         return
     }
+    read_the_getters(member.name, is_used)
     if reflecting.contains(member.name) or is_used and not is_an_attribute_of_the_pair(member.name) {
         leaves = true
     }
@@ -243,16 +276,20 @@ func read_a_call_on_the_pair(name: String, is_used: Boolean) {
         var function = model.function_named(name)
         if function {
             is_found = true
-            if is_used and may_answer_an_object(function) {
-                leaves = true
-            }
-            read_a_method(function)
+            read_a_function(function, is_used)
         }
         index = index + 1
     }
     if not is_found {
         leaves = true
     }
+}
+
+func read_a_function(function: FunctionModel, is_used: Boolean) {
+    if is_used and may_answer_an_object(function) {
+        leaves = true
+    }
+    read_a_method(function)
 }
 
 func may_answer_an_object(function: FunctionModel): Boolean {
@@ -278,7 +315,7 @@ func is_an_attribute_of_the_pair(name: String): Boolean {
     var index = 0
     while index < classes.count {
         var model = classes[index]
-        if model.attribute_named(name) {
+        if model.attribute_named(name) or model.getter_of(name) {
             return true
         }
         index = index + 1

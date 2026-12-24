@@ -2559,7 +2559,9 @@ every build.
   Two objects one function makes side by side and links to each other directly (`question.answer = answer` beside
   `answer.question = question`) both die with that function when neither leaves it, so the attribute of the one made
   later is the back reference: when every function that links the two attributes this way makes the same one later
-  and keeps both objects in, and no function stores into that attribute any other way (D2580). A pair one function
+  and keeps both objects in, and no function stores into that attribute any other way (D2580). To see whether one
+  leaves, a call on either object is read into the function it calls, and so is a name that a getter or a setter
+  answers (`first.partner_name`, `first.nickname = "anna"`): what either gives out or stores leaves with it. A pair one function
   makes where one object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link`
   constructor made) and the other is held by a `var` of its outer block, linked both ways there or by the functions
   it calls (`pair_down(head, second, 2)`), points back from the object reached through the attribute: when nothing
