@@ -32,10 +32,11 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     add_the_copies(studied, plain_functions)
     purity.study(studied)
     var origins = HighIntermediaryRepresentation.Building.AnswerOrigins(context.program, high.built_functions)
+    var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
     var index = 0
     while index < getters.count {
         var copies = getters[index]
-        if not context.read_instead_of_called.contains(copies.place) {
+        if not context.read_instead_of_called.contains(copies.place) and not replaced.one_keeps_its_name(copies.declaration) {
             enter(copies)
             fixing.fixed_into_a_function(context, copies, origins, purity)
         }
@@ -138,6 +139,10 @@ func is_kept_as_a_function(
         return true
     }
     if values_taken.contains(copies.place) or tags.names.contains(copies.declaration.name) {
+        return true
+    }
+    var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
+    if replaced.one_keeps_its_name(copies.declaration) {
         return true
     }
     return rule.is_called_through_a_type(context, copies)

@@ -80,6 +80,28 @@ func rename(
     name: String,
     text: String,
 ) {
+    var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
+    var others = replaced.others_of(copies.declaration)
+    rename_one(context, copies, name, text)
+    var index = 0
+    while index < others.count {
+        var other = HighIntermediaryRepresentation.Building.DeclaredCopies(others[index])
+        rename_one(
+            context,
+            other,
+            name,
+            "'{other.declaration.name}' stands in another file of its class too, and is renamed with that one to '{name}'",
+        )
+        index = index + 1
+    }
+}
+
+func rename_one(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+    text: String,
+) {
     var problem = problem_of(context, copies, text)
     problem.rewrites(copies.declaration.name, name)
     name_it(context, copies, name)

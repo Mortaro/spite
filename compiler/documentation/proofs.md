@@ -1751,6 +1751,9 @@ A function that is used as a value stays a function: one that is handed on, that
 through its declaration (`door.route()`), or that is looked up by its name (`troll.functions["alive"]`). A rename there
 would change what the program finds and prints, and a lookup by a name that is gone answers `null` in silence.
 
+A function that another file of its class replaces has one name in all of them, so they are renamed together. When one of
+them stands in a file that the compiler doesn't write, the name stays in all.
+
 A program with `--repl` or `--repl-port` is judged by its whole builds alone, since a rewrite in the middle of a typed line
 would change a file that the program runs, and the line would be refused. The class `Spite.Session`, which passes each function of the
 program on under its own name, is never judged.
