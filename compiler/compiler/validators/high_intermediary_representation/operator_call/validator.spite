@@ -13,9 +13,7 @@ func check(
     var is_its_own = owner.key == context.current_class.key and context.current_function.name == callee.name
     fallback not is_its_own
     crash callee.target
-    var printer = Printers.Spite.ExpressionPrinter(callee.target)
-    var receiver_text = printer.text()
-    return refuse_an_operator_name(context, call, callee.name, function, receiver_text, receiver_kind == 'scalar')
+    return refuse_an_operator_name(context, call, callee.name, function, callee.target, receiver_kind == 'scalar')
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -68,9 +66,7 @@ func check_through_a_shape(
     var member = shape.member_named(callee.name)
     fallback member and context.current_function.name != callee.name
     crash callee.target
-    var printer = Printers.Spite.ExpressionPrinter(callee.target)
-    var receiver_text = printer.text()
-    return refuse_an_operator_name(context, call, callee.name, member, receiver_text, false)
+    return refuse_an_operator_name(context, call, callee.name, member, callee.target, false)
 }
 
 func check_a_bare_call(
@@ -82,7 +78,8 @@ func check_a_bare_call(
     var indexes = function.name == language_names.get_at_name or function.name == language_names.set_at_name
     fallback context.current_function.name != function.name and not indexes
     var is_a_number = scalars.is_a_scalar(context.current_class.key)
-    return refuse_an_operator_name(context, call, function.name, function, "this", is_a_number)
+    var itself = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_this', "this")
+    return refuse_an_operator_name(context, call, function.name, function, itself, is_a_number)
 }
 
 func refuse_an_operator_name(
@@ -90,7 +87,7 @@ func refuse_an_operator_name(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     name: String,
     function: Model.FunctionModel,
-    receiver_text: String,
+    receiver: Compiler.Expression,
     is_on_a_number: Boolean,
 ): Validators.Answer {
     var language_names = Model.LanguageNames()
@@ -106,6 +103,8 @@ func refuse_an_operator_name(
         fallback parameter_kind != 'function'
         fallback name != "equals" or parameter_kind == 'object' or is_on_a_number
     }
+    var printer = Printers.Spite.ExpressionPrinter(receiver)
+    var receiver_text = printer.text()
     var written_arguments = List<String>()
     var index = 0
     while index < call.arguments.count {

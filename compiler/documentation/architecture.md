@@ -985,6 +985,11 @@ one it was handed (no swap, no comparison of equals, no maybe made present). The
 the links below up the chain (`prove_after_both` is handed both sides' ranges) instead of asking `range_of` of the
 left side, which would fold the whole chain below each link.
 
+A chain of calls is as deep as it is long too, so a rule asked at every call writes its receiver as text only when it
+refuses the call (`OperatorCall.Validator`, #1354). A chain of calls that answer texts still takes long: the room for
+each text in the frame is worked out over the whole function. `and` still costs the square of its length: each link reads again
+what the whole left side proves, asks again whether it is known while compiling and whether it is quiet.
+
 ### An operation is written out only when asked
 
 A `MachineOperation` keeps how it was written for the texts that name it: the constant overflow error, the overflow
