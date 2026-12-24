@@ -210,12 +210,16 @@ What to know about it:
 
 - **The work itself is done in the order you wrote.** It only ends in a later frame.
 - **It may be started more than once.** If a frame gets to the line again before the last one has finished, a second one starts. The program doesn't end
-  before all have finished.
+  before all have finished. To start it only once, set your flag before the call: a line after it can move to a later frame together with it.
 - **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
   loop is there on the next line.
-- **What follows still sees what it needs.** `save()` and then `load()` in one function means that the load sees the save. If the rest of the frame could
-  notice that something hasn't happened yet, the wait stops the frame after all. Two that only read files never wait for each other. As soon as one of them writes,
-  moves or removes a file, or makes a folder, they do.
+- **What follows still sees what it needs.** `save()` and then `load()` means that the load sees the save, and what a call answers or was handed is finished
+  when you read it: `store.begin(job)` and then `job.loans.count`. The caller can be any function of any object. The lines that need the wait move to a later
+  frame together with it. Where they can't, because they answer something or set a name made before the wait, the wait stops the frame after all. Two
+  that only read files never wait for each other. As soon as one of them writes, moves or removes a file or a folder, they do.
+- **The loop itself looks again each frame.** After `report.fetch()` in the body of the loop, the loop's own lines run on and see the text in a later frame, as in
+  the first example. Only a line that reads what the call was handed waits for it. In a function the loop calls, such as `step()`, every line after the call
+  that needs what it changes does.
 - **No change is lost.** If you read a value before the wait and write it back after, as in `var seen = count`, a wait, `count = seen + 1`, a frame could
   change it in between. So this waits in place too. Read it again after the wait, and it doesn't have to.
 - **A crash in it** stops the program, as anywhere.

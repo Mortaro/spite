@@ -16,9 +16,9 @@ var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var is_a_frame_owner = false
 var calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var blocks = List<HighIntermediaryRepresentation.Statements.Block>()
-var moved = List<List<Compiler.Statement>>()
 var made = List<HighIntermediaryRepresentation.HighFunction>()
 var made_count = 0
+var polling_calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 
 func Rests(
     starting_program: Model.ProgramModel,
@@ -44,7 +44,7 @@ func make_the_pieces() {
         }
         index = index + 1
     }
-    var keys = reach.synchronous_keys()
+    var keys = reach.keys_outside_a_held_call()
     var key_index = 0
     while key_index < keys.count {
         var key = keys[key_index]
@@ -58,12 +58,26 @@ func make_the_pieces() {
 func enters(key: String): Boolean {
     var high = bodies[key]
     fallback high
+    fallback not is_a_piece(high)
     var owner = program.class_named(high.function.owner)
     fallback owner
     fallback not library.holds(owner.file.path)
     current = high
     is_a_frame_owner = reach.frame_owners.contains(owner.key)
     return true
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func is_a_piece(high: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var index = 0
+    while index < made.count {
+        var piece = made[index]
+        if piece === high {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func pieces_in(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -75,8 +89,32 @@ func pieces_in(block: HighIntermediaryRepresentation.Statements.Block?) {
         if waits_in_place(statement) {
             make_a_piece(block, index)
         }
+        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            take_the_rest(block, index, statement)
+        }
         index = index + 1
     }
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func take_the_rest(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+) {
+    var number = reach.site_number_of(evaluated)
+    fallback number >= 0
+    var site = reach.sites[number]
+    crash site
+    fallback site.polls_beside_its_rest()
+    var before = calls.count
+    make_a_piece(block, index)
+    if calls.count == before {
+        site.hold(site.takes_its_rest)
+        return
+    }
+    crash calls.last
+    polling_calls.append(calls.last)
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -199,10 +237,42 @@ func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first:
     var called = HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
     var calling = HighIntermediaryRepresentation.Statements.Evaluate(called, line)
     replace(block, first, last, calling)
+    place_the_pieces(block, body)
     calls.append(calling)
     blocks.append(block)
-    moved.append(piece)
     made.append(high)
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func place_the_pieces(
+    from: HighIntermediaryRepresentation.Statements.Block,
+    into: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var index = 0
+    while index < calls.count {
+        var calling = calls[index]
+        var block = blocks[index]
+        crash block
+        if block === from and holds(into, calling) {
+            blocks[index] = into
+        }
+        index = index + 1
+    }
+}
+
+func holds(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    calling: HighIntermediaryRepresentation.Statements.Evaluate,
+): Boolean {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement === calling {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func replace(
@@ -308,9 +378,9 @@ func type_of_a_name(name: String): Model.Type? {
 func undo(number: Integer) {
     var calling = calls[number]
     var block = blocks[number]
-    var piece = moved[number]
     var high = made[number]
-    crash calling and block and piece.class == List<Compiler.Statement> and high
+    crash calling and block and high
+    var piece = high.body.statements
     var kept = List<Compiler.Statement>()
     var index = 0
     while index < block.statements.count {
@@ -323,6 +393,7 @@ func undo(number: Integer) {
         index = index + 1
     }
     block.statements = kept
+    place_the_pieces(high.body, block)
     var key = high.function.key()
     bodies.remove_at(key)
     var kept_built = List<HighIntermediaryRepresentation.HighFunction>()

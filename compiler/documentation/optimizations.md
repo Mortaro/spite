@@ -4469,7 +4469,8 @@ can flow into it (`FunctionValueReach`, the flow the narrowing proof and the com
 built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
 call counts as called there, so a call through a parameter is followed at each caller, with what that caller
 hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
-program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
+program takes as a value. A site counts what it is handed too (`Reach.note_what_is_handed`), so
+`through_a_value(counter.hand)` is started when `hand` waits. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
 A started call's frame keeps its arguments: `{key}$frame` counts each object or text it is handed, and the step
 lets them go when it ends (`Working.keep_the_arguments`), so a text the call statement made (`note("word {n}")`,
 or any constant in a development build) outlives the statement that made it, however late the step first runs.
@@ -4528,9 +4529,13 @@ across its wait was lost (tests/frame_waits_kept_through_a_function_value).
 
 ## A started call keeps the order of what follows it
 
-A site whose caller is not the frame loop's own code on another object is checked against what follows it
-(`FrameOrder`): the rest of its function, and the rest of every function of the same object that calls that
-function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
+A site is checked against what follows it (`Frame.Order`): the rest of its function, and the rest of every function
+that calls that function, on any object and however many calls up (mortaro/spite#1319), up to the end of the frame's
+pass (a frame loop's next pass is not "what follows"). A caller through a `type` or a function value counts as one:
+what stands after `give(job)` in a function handed `desk.give` follows `desk.give`. What follows is worked out once for
+each caller and called function (`Order.following_in`). The frame loop's own functions poll: a statement there that calls another object and
+reads no answer is followed, for memory, by the rest of its block alone
+([below](#what-stands-after-a-started-call-goes-with-it)). The piece's reach
 and what follows (with their reach) are summed as attributes read and written, named by their class
 (`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
 counts for neither, since the object is new. The same holds for an object the function makes into a local
@@ -4548,13 +4553,53 @@ appends, removes, moves, locks, or makes a folder: `LibraryNames.changes_files`)
 use the console. Two sides that only read files never hold each other. `Program.sleep` reaches nothing either side counts: it waits for a while and
 touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
 own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941 for memory: what they do
-after a call on another object sees its changes once its waits end. Files are held by no object, so such a site is
+outside the block of a call on another object sees its changes once its waits end. Files are held by no object, so such a site is
 still checked for them: it waits in place when one side changes files the other uses, and the report names the
 function that changes them and the one that uses them (mortaro/spite#1306: a frame loop that marked a file through
 one object and checked it through another read the file before the mark was written). The console is not checked
 there: lines in another order are what the rule accepts, and a frozen frame is not. A held site uncuts the paths through it, so a
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
 until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.
+The report names, for each side, the function of the program that touches what both touch; for a function of the library it
+names the one that asked for it.
+
+## What stands after a started call goes with it
+
+mortaro/spite#1319. `desk.give(job)` calls `store.lend(job)`, which starts `begin(job)`; then `give` reads what `begin`
+changes. `begin` waits in place there, and that alone would hold the frame. So once the hazards are known, the pieces
+of [the next section but one](#a-wait-the-frame-reads-the-answer-of-becomes-a-piece) are looked for again
+(`Starts.move_what_follows`): the statement of the frame that called `give` now waits in place, and it becomes a piece with the
+rest of its block. The program is studied again when a piece was made, and the hazards are checked again, until neither
+a piece nor a held site is new. Each round makes a piece or holds a site, and a program has finitely many of both.
+
+A call that waits in place stays whole: the later rounds look for pieces only in what the frame reaches without going through a
+held call (`Reach.keys_outside_a_held_call`). A piece cut out inside it would let it return early after all, and a value
+it read before its wait would become an argument of that piece, where
+[the check of carried values](#a-wait-that-carries-a-value-holds-the-frame) no longer sees both sides.
+
+In a function the frame loop calls on its own object (`step()`), the same goes for a call on another object whose answer
+nobody reads. In `store.begin(job)` followed by `job.loans.count`, the read stands in the same block and touches what `begin`
+changes, so both go into one piece, up to the frame's pace. In that piece the call waits in place, and the frames go on. Where the
+rest can't move (it returns, or sets a name declared before it) the frame waits, and the report says so. What stands
+outside the block polls: `if frames == 1 { desk.ask(shelf) }` and then `if shelf.loans > 0` sees the loan in a later
+frame (`Site.takes_its_rest`, `Rests.take_the_rest`).
+
+What counts there is narrower than elsewhere, since moving a line that has nothing to do with the call would delay it: after
+`server.serve()`, a `console.print("serving")` must print at once, though both fill a `Buffer`
+(`Order.conflict_in_the_block`). Counted are:
+
+- every attribute of a class of the program the rest of the block reaches;
+- of a class of the library, only what a line touches on the object it names (`job.loans.count` reads the length of that
+  list), not what the library's functions do inside;
+- everything a line reaches, when it mentions an object the call was handed (`store.begin(job)`, then `print("{job.name}")`).
+
+A call on another object that is started on its own, or starts one further in, is a piece beside this one and doesn't count: calls
+that stand next to each other in a frame overlap.
+
+The body of the frame loop itself polls. There only a line that mentions an object the call was handed counts. So after
+`worker.work()` the loop may set the flag `worker` waits for (`worker.is_let_through = true`), or look at how far it is: moved
+behind the call, that flag would never be set (tests/crash_under_a_resumable_function,
+tests/a_waiting_getter_behind_a_type_gives_way).
 
 ## A loop whose only wait is started keeps it
 

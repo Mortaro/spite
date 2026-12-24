@@ -9,6 +9,7 @@ var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var followed = no_functions
 var followed_model = no_model
 var parameters_of = Dictionary<String, List<String>>()
+var function_parameters = Dictionary<String, Integer>()
 var is_known = false
 var is_reach_built = false
 
@@ -17,6 +18,7 @@ func follow(functions: List<HighIntermediaryRepresentation.HighFunction>, model:
     followed = functions
     followed_model = model
     parameters_of = Dictionary<String, List<String>>()
+    function_parameters = Dictionary<String, Integer>()
     functions.each(note_the_parameters)
     is_known = true
     is_reach_built = false
@@ -33,14 +35,24 @@ func build_the_reach() {
 
 func note_the_parameters(high: HighIntermediaryRepresentation.HighFunction) {
     var names = List<String>()
+    var functions = 0
     var index = 0
     while index < high.function.parameters.count {
         var parameter = high.function.parameters[index]
         names.append(parameter.name)
+        if parameter.parameter_type.kind == 'function' {
+            functions = functions + 1
+        }
         index = index + 1
     }
     var key = high.function.key()
     parameters_of[key] = names
+    function_parameters[key] = functions
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func takes_one_function(key: String): Boolean {
+    return function_parameters[key] == 1
 }
 
 func forget() {
@@ -48,6 +60,7 @@ func forget() {
     followed = no_functions
     followed_model = no_model
     parameters_of = Dictionary<String, List<String>>()
+    function_parameters = Dictionary<String, Integer>()
     is_known = false
     is_reach_built = false
 }

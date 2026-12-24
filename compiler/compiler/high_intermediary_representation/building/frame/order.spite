@@ -8,11 +8,19 @@ var no_owners = List<String>()
 var no_keys = Dictionary<String, Boolean>()
 var reach = Reach(program, bodies, no_loops, no_holders, no_owners, no_keys)
 var summaries = Dictionary<String, Accesses>()
-var own_callers = Dictionary<String, List<String>>()
-var has_own_callers = false
+var callers = Dictionary<String, List<String>>()
+var has_callers = false
+var followings = Dictionary<String, Following>()
 var target: HighIntermediaryRepresentation.Statements.Evaluate? = null
 var target_callee = ""
-var found = Accesses(program)
+var target_polls = false
+var following = Following(program)
+var library = Mapping.LibraryFile()
+var in_a_frame = false
+var in_the_loop_itself = false
+var walked_block = HighIntermediaryRepresentation.Statements.Block(0)
+var walked_position = 0
+var shown_as = Dictionary<String, String>()
 var in_a_constructor = false
 var walked_key = ""
 var handing_keys = List<String>()
@@ -32,48 +40,177 @@ func Order(
 func reason_for(site: Site): String {
     var no_arities = List<Integer>()
     var work = reached_from(site.callees, no_arities)
-    var only_files = not site.keeps_what_follows
-    fallback not only_files or work.uses_files
     var rest = rest_of(site)
-    var conflict = work.conflict_with(rest)
-    if only_files {
-        conflict = work.files_conflict_with(rest)
+    var strict = reached_with_its_own(rest.strict)
+    var conflict = work.conflict_with(strict)
+    if conflict.is_empty and work.uses_files {
+        var outside = reached_with_its_own(rest.outside)
+        conflict = work.files_conflict_with(outside)
+    }
+    if conflict.is_empty {
+        conflict = conflict_in_the_block(work, rest)
+        if not conflict.is_empty and not site.keeps_what_follows {
+            site.takes_its_rest = reason_with(conflict)
+            return ""
+        }
     }
     fallback not conflict.is_empty
-    return "what runs after it before its wait ends touches {conflict}, which it touches too"
+    return reason_with(conflict)
 }
 
-func rest_of(site: Site): Accesses {
-    var direct = Accesses(program)
-    found = direct
-    target = site.evaluate
-    target_callee = ""
-    walk_function(site.holder)
-    target = null
-    var visited = List<String>()
-    visited.append(site.holder)
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func conflict_in_the_block(work: Accesses, rest: Following): String {
+    var near = Accesses(program)
+    var everything = reached_with_its_own(rest.polled)
+    keep_the_names(everything, near, false)
+    var touched = touched_from(rest.polled)
+    keep_the_names(touched, near, true)
+    var conflict = work.held_conflict_with(near)
+    if not conflict.is_empty {
+        return conflict
+    }
+    var handed = reached_with_its_own(rest.handed)
+    return work.held_conflict_with(handed)
+}
+
+func keep_the_names(from: Accesses, into: Accesses, of_the_library: Boolean) {
+    keep_names_in(from.reads, into.reads, of_the_library)
+    keep_names_in(from.writes, into.writes, of_the_library)
+}
+
+func keep_names_in(from: Dictionary<String, String>, into: Dictionary<String, String>, of_the_library: Boolean) {
+    var names = from.keys
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var user = from[name]
+        crash user.class == String
+        if is_a_library_attribute(name) == of_the_library {
+            into[name] = user
+        }
+        index = index + 1
+    }
+}
+
+func is_a_library_attribute(name: String): Boolean {
+    var parts = name.split(".")
+    crash parts.remove_last()
+    var owner_key = parts.join(".")
+    var owner = program.class_named(owner_key)
+    fallback owner
+    return library.holds(owner.file.path)
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func touched_from(direct: Accesses): Accesses {
+    var touched = Accesses(program)
+    touched.add_effects(direct)
+    var seen = Dictionary<String, Boolean>()
     var pending = List<String>()
-    pending.append(site.holder)
+    queue_the_touched(direct, pending)
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
-        var callers = own_callers_of(key)
-        var index = 0
-        while index < callers.count {
-            var caller = callers[index]
-            if not visited.contains(caller) {
-                visited.append(caller)
-                target_callee = key
-                walk_function(caller)
-                pending.append(caller)
+        if not seen.contains(key) and bodies.contains(key) {
+            seen[key] = true
+            var summary = summary_of(key)
+            touched.add_own_effects(summary, key)
+            if is_of_the_library(key) {
+                summary.own_callees.each(pending.append)
+            } else {
+                touched.add_outer_effects(summary, key)
+                queue_the_touched(summary, pending)
             }
-            index = index + 1
         }
     }
-    target_callee = ""
+    return touched
+}
+
+func queue_the_touched(summary: Accesses, pending: List<String>) {
+    summary.own_callees.each(pending.append)
+    summary.outer_callees.each(pending.append)
+    reach.note_the_value_targets(summary.value_call_arities, pending)
+    var index = 0
+    while index < summary.made_callees.count {
+        var key = summary.made_callees[index]
+        if not is_of_the_library(key) {
+            pending.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func reason_with(conflict: String): String {
+    return "what runs after it before its wait ends touches {conflict}, which it touches too"
+}
+
+func reached_with_its_own(direct: Accesses): Accesses {
     var rest = reached_from_an_access(direct)
     rest.add_effects(direct)
     return rest
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func rest_of(site: Site): Following {
+    var rest = Following(program)
+    following = rest
+    target = site.evaluate
+    target_polls = not site.keeps_what_follows
+    target_callee = ""
+    walk_function(site.holder)
+    target = null
+    var visited = Dictionary<String, Boolean>()
+    var pending = List<String>()
+    var pending_outside = List<Boolean>()
+    pending.append(site.holder)
+    pending_outside.append(target_polls)
+    while not pending.is_empty {
+        var key = pending.remove_last()
+        var only_outside = pending_outside.remove_last()
+        crash key.class == String and only_outside.class == Boolean
+        var visit = "{key} {only_outside}"
+        if not visited.contains(visit) {
+            visited[visit] = true
+            follow_the_callers(key, only_outside, rest, pending, pending_outside)
+        }
+    }
+    return rest
+}
+
+func follow_the_callers(
+    key: String,
+    only_outside: Boolean,
+    rest: Following,
+    pending: List<String>,
+    pending_outside: List<Boolean>,
+) {
+    var calling = callers_of(key)
+    var index = 0
+    while index < calling.count {
+        var caller = calling[index]
+        var after = following_in(caller, key)
+        rest.join(after, only_outside)
+        if after.is_strict or after.is_polled {
+            pending.append(caller)
+            pending_outside.append(only_outside or not after.is_strict)
+        }
+        index = index + 1
+    }
+}
+
+func following_in(caller: String, called: String): Following {
+    var edge = "{caller} {called}"
+    var known = followings[edge]
+    if known {
+        return known
+    }
+    var made = Following(program)
+    following = made
+    target_callee = called
+    walk_function(caller)
+    target_callee = ""
+    followings[edge] = made
+    return made
 }
 
 func reached_from(roots: List<String>, counts: List<Integer>): Accesses {
@@ -91,6 +228,7 @@ func reached_from(roots: List<String>, counts: List<Integer>): Accesses {
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func reached_from_an_access(start: Accesses): Accesses {
     var joined = Accesses(program)
+    shown_as = Dictionary<String, String>()
     var seen = Dictionary<String, Boolean>()
     var shared = List<String>()
     var kept = List<String>()
@@ -127,11 +265,46 @@ func visit_a_callee(
     fallback not seen.contains(shared_mark) and not seen.contains(mark)
     seen[mark] = true
     var summary = summary_of(key)
-    joined.add_outer_effects(summary)
+    var shown = shown_name_of(key)
+    joined.add_outer_effects(summary, shown)
     if not keeps_its_object {
-        joined.add_own_effects(summary)
+        joined.add_own_effects(summary, shown)
     }
     queue_the_callees(summary, keeps_its_object, joined, shared, kept)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func shown_name_of(key: String): String {
+    var asked_by = shown_as[key]
+    if asked_by.class == String and is_of_the_library(key) {
+        return asked_by
+    }
+    return key
+}
+
+func is_of_the_library(key: String): Boolean {
+    var high = bodies[key]
+    fallback high
+    var owner = program.class_named(high.function.owner)
+    fallback owner
+    return library.holds(owner.file.path)
+}
+
+func note_who_asks(summary: Accesses) {
+    var index = 0
+    while index < summary.callees.count {
+        var callee = summary.callees[index]
+        if not shown_as.contains(callee) {
+            var asker = summary.asked_by[callee]
+            if asker.class != String {
+                asker = summary.function_key
+            }
+            if not asker.is_empty {
+                shown_as[callee] = shown_name_of(asker)
+            }
+        }
+        index = index + 1
+    }
 }
 
 func queue_the_callees(
@@ -141,6 +314,7 @@ func queue_the_callees(
     shared: List<String>,
     kept: List<String>,
 ) {
+    note_who_asks(summary)
     summary.outer_callees.each(shared.append)
     reach.note_the_value_targets(summary.value_call_arities, shared)
     if keeps_its_object {
@@ -149,7 +323,8 @@ func queue_the_callees(
         summary.own_callees.each(shared.append)
     }
     if hands_on_what_it_made(summary) {
-        joined.add_made_effects(summary)
+        var shown = shown_name_of(summary.function_key)
+        joined.add_made_effects(summary, shown)
         summary.made_callees.each(shared.append)
     } else {
         summary.made_callees.each(kept.append)
@@ -206,18 +381,19 @@ func summary_of(key: String): Accesses {
     return made
 }
 
-func own_callers_of(key: String): List<String> {
-    note_the_own_callers()
-    var callers = own_callers[key]
-    if callers.class == List<String> {
-        return callers
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func callers_of(key: String): List<String> {
+    note_the_callers()
+    var calling = callers[key]
+    if calling.class == List<String> {
+        return calling
     }
     return List<String>()
 }
 
-func note_the_own_callers() {
-    fallback not has_own_callers
-    has_own_callers = true
+func note_the_callers() {
+    fallback not has_callers
+    has_callers = true
     var keys = reach.reached.copy()
     var index = 0
     while index < reach.loop_holders.count {
@@ -227,46 +403,62 @@ func note_the_own_callers() {
         }
         index = index + 1
     }
-    var key_index = 0
-    while key_index < keys.count {
-        var key = keys[key_index]
-        if bodies.contains(key) {
-            note_the_own_callees(key)
-        }
-        key_index = key_index + 1
-    }
+    keys.each(note_the_called)
 }
 
-func note_the_own_callees(key: String) {
-    var summary = summary_of(key)
+func note_the_called(key: String) {
+    var high = bodies[key]
+    fallback high
+    var calls = Accesses(program)
+    calls.function_key = key
+    calls.follows_its_parameters = true
+    calls.gather_block(high.body)
     var index = 0
-    while index < summary.own_callees.count {
-        var callee = summary.own_callees[index]
-        if not own_callers.contains(callee) {
-            own_callers[callee] = List<String>()
+    while index < calls.called.count {
+        var callee = calls.called[index]
+        if not callers.contains(callee) {
+            callers[callee] = List<String>()
         }
-        var callers = own_callers[callee]
-        crash callers.class == List<String>
-        if not callers.contains(key) {
-            callers.append(key)
+        var calling = callers[callee]
+        crash calling.class == List<String>
+        if calling.last != key {
+            calling.append(key)
         }
         index = index + 1
     }
 }
 
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func walk_function(key: String) {
     var high = bodies[key]
     fallback high
     in_a_constructor = high.function.is_a_constructor()
     walked_key = key
+    in_a_frame = reach.frame_keys.contains(key)
+    in_the_loop_itself = false
     var nothing_after = Accesses(program)
-    walk_block(high.body, nothing_after)
+    if reach.is_reached.contains(key) or not reach.loop_holders.contains(key) {
+        walk_block(high.body, nothing_after)
+        return
+    }
+    in_a_frame = true
+    in_the_loop_itself = true
+    var index = 0
+    while index < reach.loop_holders.count {
+        if reach.loop_holders[index] == key {
+            var body = reach.loop_bodies[index]
+            walk_block(body, nothing_after)
+        }
+        index = index + 1
+    }
 }
 
 func summary_of_a_statement(statement: Compiler.Statement): Accesses {
     var made = Accesses(program)
     made.function_key = walked_key
     made.in_a_constructor = in_a_constructor
+    made.follows_its_parameters = not target_callee.is_empty
+    made.walked_target = target_callee
     made.gather_statement(statement)
     return made
 }
@@ -275,55 +467,159 @@ func summary_of_a_value(value: Compiler.Value?): Accesses {
     var made = Accesses(program)
     made.function_key = walked_key
     made.in_a_constructor = in_a_constructor
+    made.follows_its_parameters = not target_callee.is_empty
+    made.walked_target = target_callee
     made.gather(value)
     return made
 }
 
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func walk_block(block: HighIntermediaryRepresentation.Statements.Block?, after: Accesses) {
     fallback block
     var count = block.statements.count
     var suffixes = List<Accesses>()
+    var blocks = List<Accesses>()
+    var nothing_in_the_block = Accesses(program)
     suffixes.append(after)
+    blocks.append(nothing_in_the_block)
     var index = count - 1
     while index >= 0 {
         var statement = block.statements[index]
         crash statement
+        var in_the_block = Accesses(program)
         var summary = summary_of_a_statement(statement)
-        var last = suffixes.count - 1
-        var later = suffixes[last]
-        crash later
-        summary.add(later)
+        if in_a_frame and not in_the_loop_itself and not is_the_pace(summary) {
+            if not is_a_piece_beside_it(statement) {
+                in_the_block.add(summary)
+            }
+            crash blocks.last
+            in_the_block.add(blocks.last)
+        }
+        blocks.append(in_the_block)
+        crash suffixes.last
+        summary.add(suffixes.last)
         suffixes.append(summary)
         index = index - 1
     }
     var position = 0
     while position < count {
         var current = block.statements[position]
-        var following = suffixes[count - 1 - position]
-        crash following
-        walk_statement(current, following)
+        var next = suffixes[count - 1 - position]
+        var next_in_the_block = blocks[count - 1 - position]
+        crash next and next_in_the_block
+        walked_block = block
+        walked_position = position
+        walk_statement(current, next, next_in_the_block)
         position = position + 1
     }
 }
 
-func walk_statement(statement: Compiler.Statement, after: Accesses) {
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func is_a_piece_beside_it(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var number = reach.site_number_of(statement)
+    fallback number >= 0 and not is_an_own_call(statement.value)
+    var site = reach.sites[number]
+    crash site
+    return site.is_started or reach.reaches_a_start(site.called)
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func note_what_mentions_the_handed(value: Compiler.Value?) {
+    var handed = Accesses(program)
+    handed.function_key = walked_key
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        gather_the_handed(value.arguments, handed)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        gather_the_handed(value.arguments, handed)
+    }
+    var index = walked_position + 1
+    while index < walked_block.statements.count {
+        var statement = walked_block.statements[index]
+        var summary = summary_of_a_statement(statement)
+        fallback not is_the_pace(summary)
+        if not is_a_piece_beside_it(statement) and mentions(summary, handed) {
+            following.handed.add(summary)
+        }
+        index = index + 1
+    }
+}
+
+func gather_the_handed(arguments: List<Compiler.Value>, into: Accesses) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if can_change(argument.value_type) {
+            into.gather(argument)
+        }
+        index = index + 1
+    }
+}
+
+func can_change(of_type: Model.Type): Boolean {
+    var is_text = of_type.kind == 'object' and of_type.name == "String"
+    return of_type.kind != 'scalar' and of_type.kind != 'enumeration' and not is_text
+}
+
+func mentions(summary: Accesses, handed: Accesses): Boolean {
+    var index = 0
+    while index < handed.locals.count {
+        var local = handed.locals[index]
+        if summary.locals.contains(local) {
+            return true
+        }
+        index = index + 1
+    }
+    var read = handed.reads.keys
+    return read.any(summary.reads.contains)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func forget_what_follows() {
+    followings = Dictionary<String, Following>()
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func is_the_pace(summary: Accesses): Boolean {
+    var high = bodies[walked_key]
+    fallback high
+    fallback reach.frame_owners.contains(high.function.owner)
+    return summary.sleeps or reach.reaches_any(summary.own_callees, reach.sleeping)
+}
+
+func walk_statement(statement: Compiler.Statement, after: Accesses, in_block: Accesses) {
     switch statement {
-        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement, after)
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement, after, in_block)
         HighIntermediaryRepresentation.Statements.If: walk_an_if(statement, after)
         HighIntermediaryRepresentation.Statements.While: walk_a_while(statement, after)
         HighIntermediaryRepresentation.Statements.Block: walk_block(statement, after)
         HighIntermediaryRepresentation.Statements.Declare: walk_a_value(statement, statement.value, after)
         HighIntermediaryRepresentation.Statements.Assign: walk_a_value(statement, statement.value, after)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_a_value(statement, statement.value, after)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_value(statement, statement.value, after)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_a_value(statement, null, after)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_value(statement, null, after)
         HighIntermediaryRepresentation.Statements.Return: walk_a_value(statement, statement.value, after)
         HighIntermediaryRepresentation.Statements.Stop: walk_a_value(statement, null, after)
     }
 }
 
-func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, after: Accesses) {
+func walk_an_evaluation(
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+    after: Accesses,
+    in_block: Accesses,
+) {
     if target and evaluated === target {
-        found.add(after)
+        following.note(after, in_block, target_polls)
+        if target_polls {
+            note_what_mentions_the_handed(evaluated.value)
+        }
+        return
+    }
+    fallback not target_callee.is_empty
+    var summary = summary_of_a_statement(evaluated)
+    var is_the_call = is_only_the_call(evaluated.value, summary)
+    if in_a_frame and is_the_call and not is_an_own_call(evaluated.value) {
+        following.note(after, in_block, true)
+        note_what_mentions_the_handed(evaluated.value)
         return
     }
     walk_a_value(evaluated, evaluated.value, after)
@@ -333,28 +629,62 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
 func walk_a_value(statement: Compiler.Statement, value: Compiler.Value?, after: Accesses) {
     fallback not target_callee.is_empty
     var summary = summary_of_a_statement(statement)
-    fallback summary.own_callees.contains(target_callee)
-    if not is_the_own_call(value) {
-        found.add(summary)
+    fallback summary.called.contains(target_callee)
+    if not is_only_the_call(value, summary) {
+        summary.forget_a_call(target_callee)
+        following.strict.add(summary)
     }
-    found.add(after)
+    var nothing_in_the_block = Accesses(program)
+    following.note(after, nothing_in_the_block, false)
 }
 
-func is_the_own_call(value: Compiler.Value?): Boolean {
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func is_only_the_call(value: Compiler.Value?, summary: Accesses): Boolean {
     fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_only_the_call(value.converted, summary)
+    }
+    var times = summary.called.count_where(is_the_target)
+    fallback times == 1
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return value.function.key() == target_callee
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        var filling = program.functions_filling(value.shape.key, value.member.name)
+        return filling.contains(target_callee)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        fallback value.constructor
+        return value.constructor.key() == target_callee
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
+    var arguments = Accesses(program)
+    value.arguments.each(arguments.gather)
+    return not arguments.called.contains(target_callee)
+}
+
+func is_the_target(key: String): Boolean {
+    return key == target_callee
+}
+
+func is_an_own_call(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     fallback value.receiver
-    var key = value.function.key()
-    return value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead and key == target_callee
+    return value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If, after: Accesses) {
-    var whole = summary_of_a_statement(branch)
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
-        note_a_condition(current.condition, whole, after)
+        if is_asked_by(current.condition) {
+            var whole = summary_of_a_statement(branch)
+            whole.forget_a_call(target_callee)
+            whole.add(after)
+            var nothing_in_the_block = Accesses(program)
+            following.note(whole, nothing_in_the_block, false)
+        }
         walk_block(current.then_branch, after)
         link = current.else_if()
         if not link {
@@ -363,24 +693,29 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If, after: Acc
     }
 }
 
-func note_a_condition(condition: Compiler.Value?, whole: Accesses, after: Accesses) {
+func is_asked_by(condition: Compiler.Value?): Boolean {
     fallback not target_callee.is_empty
     var summary = summary_of_a_value(condition)
-    fallback summary.own_callees.contains(target_callee)
-    found.add(whole)
-    found.add(after)
+    return summary.called.contains(target_callee)
 }
 
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While, after: Accesses) {
-    var whole = summary_of_a_statement(loop)
-    note_a_condition(loop.condition, whole, after)
+    var again = summary_of_a_statement(loop)
+    again.add(after)
+    if is_asked_by(loop.condition) {
+        var nothing_in_the_block = Accesses(program)
+        following.note(again, nothing_in_the_block, false)
+    }
     if reach.is_a_frame_loop(loop.body) {
+        var was_in_a_frame = in_a_frame
+        var was_in_the_loop = in_the_loop_itself
+        in_a_frame = true
+        in_the_loop_itself = true
         var pass_end = Accesses(program)
         walk_block(loop.body, pass_end)
+        in_a_frame = was_in_a_frame
+        in_the_loop_itself = was_in_the_loop
         return
     }
-    var again = Accesses(program)
-    again.add(whole)
-    again.add(after)
     walk_block(loop.body, again)
 }
