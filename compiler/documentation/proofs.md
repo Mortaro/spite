@@ -4003,6 +4003,26 @@ everywhere, each for a reason:
 - **Lives in**: `high_intermediary_representation/waits.spite`, recorded by the high pass `singleton_locks`.
 - **Checked by**: tests/foreign_callbacks.
 
+### A drop runs on the thread that lets go
+
+- **Status**: built (mortaro/spite#1148).
+- **Rule**: an object is let go by whichever thread lets go of it last, and its `drop()` runs there. So a function that
+  another thread runs also reaches the `drop()` of every class whose objects it can let go of
+  ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)), with everything that
+  `drop()` reaches. This counts for [which singletons another thread reaches](#which-singletons-another-thread-reaches),
+  for [singletons whose locks cross](#singletons-whose-locks-cross-share-one-lock), for
+  [a band that would wait for a lock held while it runs](#a-band-never-waits-for-a-lock-held-while-it-runs) and for a
+  function that [only reads its singleton](#reading-functions-share-the-lock). A singleton's own `drop()` runs at the
+  end of the program and counts for none of them.
+- **Buys**: before it, a singleton that a second thread changed only through a `drop()` took no lock, and changes were
+  lost.
+- **Falls back**: a function that lets go of a value whose class can't be followed reaches every `drop()`, so a
+  singleton may take a lock it does not need.
+- **Lives in**: `high_intermediary_representation/waits.spite` (`drops_run_in`), which asks `held_drops.spite` through
+  the assignments the pass `call_assignments` leaves.
+- **Checked by**: tests/a_drop_on_another_thread_locks_the_singleton_it_changes,
+  tests/singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock.
+
 ### No other thread touches a singleton
 
 - **Status**: missing (the second walk over the tree-shaken program).
@@ -4332,8 +4352,8 @@ everywhere, each for a reason:
   order between them is left to get wrong, and a thread that takes it again, through any of them, only goes deeper,
   as it does for one singleton.
 - **Rule**: for each locked singleton, the compiler walks every function its locked functions reach while they hold
-  its lock, through calls, function values and attribute writes and reads of other singletons, and stops at a locked
-  function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
+  its lock, through calls, function values, the `drop()`s of what they let go of and attribute writes and reads of other
+  singletons, and stops at a locked function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
   Only singletons that are locked share: one reached by one thread only has no lock, so a program with one thread
   and no callbacks pays nothing, and a program without a circle keeps one lock per singleton. A circle's singletons
   never share their lock with readers ([below](#reading-functions-share-the-lock)), since a thread reading one of
@@ -4348,7 +4368,9 @@ everywhere, each for a reason:
   `locked_while_holding`, `lock_owner_of`), `low_intermediary_representation/lowering/singletons.spite`
   (`lock_label_of`).
 - **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
-  singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock).
+  singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock),
+  singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock. The optimisation report names, under "Singletons
+  other threads reach", the singletons a lock is shared with and why.
 
 ### Reading functions share the lock
 

@@ -65,8 +65,10 @@ var locks_over_bands: LocksOverBands? = null
 var lock_owners = Dictionary<String, String>()
 var waits_for_work = List<String>()
 var is_joining = false
+var assignments: Assignments?
 
 func Waits(high: HighProgram) {
+    assignments = high.assignments
     var library_names = Symbols.LibraryNames()
     blocking = library_names.all_waits()
     sleep = library_names.sleep
@@ -174,6 +176,8 @@ func add_the_callees_beyond_reports(key: String, waiting: List<String>) {
     var called = callees_beyond_reports[key]
     if called.class == List<String> {
         called.each(waiting.append)
+        var dropped = drops_run_in(key)
+        dropped.each(waiting.append)
     } else {
         add_the_callees(key, waiting)
     }
@@ -414,6 +418,22 @@ func lock_owner_of(class_key: String): String {
     return class_key
 }
 
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func sharers_of(class_key: String): List<String> {
+    var sharers = List<String>()
+    fallback lock_owners.contains(class_key)
+    var owner = lock_owner_of(class_key)
+    var index = 0
+    while index < locked.count {
+        var other = locked[index]
+        if other != class_key and lock_owner_of(other) == owner {
+            sharers.append(other)
+        }
+        index = index + 1
+    }
+    return sharers
+}
+
 func lock_once(class_key: String) {
     if not locked.contains(class_key) {
         locked.append(class_key)
@@ -484,6 +504,8 @@ func add_the_callees(key: String, waiting: List<String>) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(waiting.append)
+    var dropped = drops_run_in(key)
+    dropped.each(waiting.append)
 }
 
 func is_a_band(key: String): Boolean {
@@ -633,6 +655,8 @@ func reach_from_a_band(key: String) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(reach_from_a_band)
+    var dropped = drops_run_in(key)
+    dropped.each(reach_from_a_band)
 }
 
 func is_deferred(key: String): Boolean {
@@ -693,6 +717,29 @@ func reach_in_parallel(key: String) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(reach_in_parallel)
+    var dropped = drops_run_in(key)
+    dropped.each(reach_in_parallel)
+}
+
+# ../../documentation/proofs.md#a-drop-runs-on-the-thread-that-lets-go
+func drops_run_in(key: String): List<String> {
+    var found = List<String>()
+    if not assignments {
+        return found
+    }
+    var run = assignments.held_drops.drops_run_in(key, assignments.drops)
+    var index = 0
+    while index < run.count {
+        var drop_key = run[index]
+        var owner_key = owner_of(drop_key)
+        var owner = model.class_named(owner_key)
+        crash owner
+        if not owner.is_singleton {
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 func owner_of(key: String): String {
