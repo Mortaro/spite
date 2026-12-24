@@ -581,6 +581,10 @@ func walk_a_call(call: Values.Call): String {
         note_who_hears(call.arguments[0], callee.owner)
         return nothing
     }
+    if leaves_an_observer(call) {
+        walk_and_escape(call.receiver)
+        return nothing
+    }
     var receiver = walk(call.receiver)
     var on_a_collection = is_a_collection_class(callee.owner)
     if on_a_collection and keeps_its_receiver(key) {
@@ -603,6 +607,15 @@ func walk_a_call(call: Values.Call): String {
         return answer_place(key)
     }
     return unknown
+}
+
+# ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
+func leaves_an_observer(call: Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.name == library_members.unsubscribe and is_a_library_observer(call.function.owner)
+    var leaving = call.arguments[0]
+    fallback leaving and leaving.class == Values.Function.Value
+    return not leaving.receiver or leaving.receiver.class == Values.ThisRead
 }
 
 func walk_an_argument(
