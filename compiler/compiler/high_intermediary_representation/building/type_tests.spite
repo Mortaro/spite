@@ -12,6 +12,11 @@ func TypeTests(starting_context: Context, starting_values: Values) {
 
 # ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
 func class_test(tested: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    if not context.current_function.typed_copy {
+        var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
+        var uncalled_answer = uncalled.check(context, tested, wanted)
+        context.tell(uncalled_answer)
+    }
     fill_with_what_fits(tested.value_type, wanted)
     if values.is_held_in_a_box(tested.value_type) {
         return class_test_in_place(tested, wanted)
