@@ -701,7 +701,7 @@ accessor that a template stands for (`set_attribute`) is in its attribute's plac
 so every listing of a class, while compiling and while running, names the same functions. The `copy` and
 `deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
 are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
-them: it makes an instance, it does not answer on one. A class of the standard library describes its members the same
+them, and neither is a conversion (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
 way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
