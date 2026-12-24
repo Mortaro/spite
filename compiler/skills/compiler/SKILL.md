@@ -66,6 +66,21 @@ is changed there too.
   A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
   ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
+## Building with the cache
+
+An entry is found by what a file says, never by where it lies ([the cache](../../documentation/cache.md)). So a second
+checkout or a git worktree needs only the entries of the files that differ, if it uses the same folder:
+
+- By default each program keeps its own `.spite/cache`, so a new worktree starts empty. Give every worktree of one
+  machine the same `--cache-path=<folder>`. Builds may use it at the same moment.
+- Each compiler has a tree of its own inside, so a compiler you are trying out can't spoil another one's entries.
+- Three things need a folder of their own: each round of a build that compares a compiler with the one it built, a test
+  about the cache itself, and a measurement with an empty cache.
+- It keeps what reading a file gives. Names, types, proofs and machine code are worked out on every build, so a full
+  cache doesn't make a large build short.
+- Never delete the cache to make a fault go away. A result that changes with the cache is a bug: keep the folder and
+  file it.
+
 ## Changing what the cache keeps
 
 A wrong cache entry gives a wrong build with no message, so ([the cache](../../documentation/cache.md)):
@@ -78,7 +93,9 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
   not code written by hand.
 - A rule or fix of a file asks about another class or the file's place only through `Symbols.FileQuestions`.
 - A setting that changes what a cached stage answers goes into that stage's key.
-- Nothing kept may hold an absolute path.
+- Nothing kept may hold an absolute path, or name the program or the folder it was made for: a new kind of entry belongs to
+  a file, a class or a function, with the answers it asked for in its key. That is what lets a worktree add only its
+  difference.
 
 ## Optimisations
 
