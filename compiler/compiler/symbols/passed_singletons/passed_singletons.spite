@@ -43,6 +43,7 @@ func find_the_takers(path: String) {
 func note_a_taker(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     fallback not declaration.is_a_conversion() and declaration.source == "written"
+    fallback not sets_an_attribute(declaration.name)
     var taker = Taker(tree, declaration)
     var class_file = table.class_files[tree.path]
     if class_file {
@@ -61,6 +62,22 @@ func note_a_taker(declaration: Compiler.Declaration) {
     }
     fallback not taker.places.is_empty
     add_to_its_group(taker)
+}
+
+# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func sets_an_attribute(function_name: String): Boolean {
+    var accessor_names = Model.AccessorNames()
+    var attribute_name = accessor_names.written_by(function_name)
+    fallback not attribute_name.is_empty
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == attribute_name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func add_to_its_group(taker: Taker) {
