@@ -42,7 +42,6 @@ var is_late = false
 var caller_counts_alone = false
 var widened_on = false
 var only_in_loops = Dictionary<String, Boolean>()
-var register_totals = Dictionary<String, Integer>()
 var caller_size = 0
 var made_registers = Dictionary<Integer, Boolean>()
 var knows_the_made = false
@@ -325,16 +324,6 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     }
 }
 
-func registers_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
-    var known = register_totals[function.key]
-    if known.class == Integer {
-        return known
-    }
-    var total = operands.most_register_of(function)
-    register_totals[function.key] = total
-    return total
-}
-
 func size_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
     var count = 0
     var block_index = 0
@@ -360,11 +349,6 @@ func inlined_in_block(function: LowIntermediaryRepresentation.LowFunction, block
         added = added + 1
     }
     knows_the_made = false
-    if function.blocks.count > blocks_before {
-        register_totals[function.key] = function.register_count
-    } else {
-        register_totals.remove_at(function.key)
-    }
     return true
 }
 
@@ -546,8 +530,8 @@ func guard_the_call(
 ) {
     var block = function.blocks[block_index]
     crash block
-    register_base = registers_of(function)
-    var callee_registers = registers_of(callee)
+    register_base = function.register_count
+    var callee_registers = callee.register_count
     function.register_count = register_base + callee_registers + 1
     var calling = LowIntermediaryRepresentation.LowBlock()
     calling.place = block.place
@@ -803,8 +787,8 @@ func inline_the_call(
 ) {
     var block = function.blocks[block_index]
     crash block
-    register_base = registers_of(function)
-    var callee_registers = registers_of(callee)
+    register_base = function.register_count
+    var callee_registers = callee.register_count
     held_register = callee_registers
     function.register_count = register_base + callee_registers + 1
     block_base = function.blocks.count

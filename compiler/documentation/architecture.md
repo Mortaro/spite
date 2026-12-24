@@ -488,6 +488,13 @@ them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
+### A pass that adds a register counts it
+
+`LowFunction.register_count` is one more than the highest register its instructions name, or higher. It is settled for
+every function on every thread before the first low pass, since lowering writes some functions with registers numbered
+by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
+reading all the instructions again to find the highest. The generator still reads the function itself.
+
 ### An object in the pass list keeps nothing between runs
 
 The object registered for a low pass or a low proof stays in the list until the last pass is through. So it declares no

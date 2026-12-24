@@ -41,7 +41,7 @@ func transformed() {
 }
 
 func register_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
-    var total = operands.most_register_of(lowered)
+    var total = lowered.register_count
     machine.add_function(lowered, total)
 }
 
@@ -177,7 +177,7 @@ func instruction_count(lowered: LowIntermediaryRepresentation.LowFunction): Inte
 
 func fits(lowered: LowIntermediaryRepresentation.LowFunction): Boolean {
     var count = instruction_count(lowered)
-    var total = operands.most_register_of(lowered)
+    var total = lowered.register_count
     var blocks = lowered.blocks.count
     fallback count <= most_instructions and blocks > 0
     return total <= most_cells / blocks
@@ -202,7 +202,7 @@ func evaluate(lowered: LowIntermediaryRepresentation.LowFunction): Boolean {
     unroll_the_loops(lowered, limit)
     fallback not flow.gave_up
     flow.rewrite()
-    var total = operands.most_register_of(lowered)
+    var total = lowered.register_count
     machine.register_totals[lowered.key] = total
     return true
 }
@@ -228,7 +228,7 @@ func specialize_the_calls() {
 }
 
 func count_the_registers(function: LowIntermediaryRepresentation.LowFunction) {
-    var total = operands.most_register_of(function)
+    var total = function.register_count
     machine.register_totals[function.key] = total
 }
 
@@ -237,7 +237,7 @@ func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction
     var arguments = clone_arguments[index]
     crash snapshot
     crash arguments.class == List<Integer>
-    var total = operands.most_register_of(clone)
+    var total = clone.register_count
     machine.register_totals[clone.key] = total
     flow.start_from(snapshot, arguments)
     evaluate_from_the_start(clone)
@@ -276,7 +276,7 @@ func specialize(index: Integer) {
     }
     fallback gained
     program.lowered_functions.append(clone)
-    var clone_total = operands.most_register_of(clone)
+    var clone_total = clone.register_count
     machine.add_function(clone, clone_total)
     if never_pure[callee.key] == true {
         never_pure[key] = true
@@ -508,7 +508,7 @@ func split_a_call(
     }
     fallback gained
     program.lowered_functions.append(clone)
-    var clone_total = operands.most_register_of(clone)
+    var clone_total = clone.register_count
     machine.add_function(clone, clone_total)
     if never_pure[callee.key] == true {
         never_pure[key] = true
