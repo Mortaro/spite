@@ -8350,7 +8350,14 @@ second round. An overflow check inlined from a function compares by the function
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
 
-**What a round costs:** the texts the functions are compared by are written at once, on every thread
+**What is not compared:** what never reaches the machine code. An attribute's place in memory is known to the passes by
+the name of its class and attribute, and two copies of a function that read the same place of two classes differ in
+that name alone. The comparison numbers those names in the order the function reads them, so it still sees which reads
+meet the same place, and which place holds the room of a list (the marks on rare blocks ask that)
+(`Pass.region_text`, mortaro/spite#506).
+
+**What a round costs:** only a function with a twin in shape (as many parameters, registers, blocks and instructions
+as another one) is compared at all (`Pass.has_a_twin`). The texts the functions are compared by are written at once, on every thread
 (`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
 other text can have changed.
 
@@ -8385,6 +8392,21 @@ func IdenticalFunctionsFold() {
 
 with `Left` and `Right` each declaring the same `func doubled(number: Integer): Integer { return number * 2 }`: the
 executable holds one `doubled`, and both calls reach it (`tests/identical_functions_fold`).
+
+### Copies per type that are the same are joined first
+
+A function taking a union or a `type` [is copied per argument type](proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type),
+and a copy that never asks for its class, or whose class takes the same way as another one, lowers to the same code.
+Before any other low pass runs, the copies of a function (and the function as written) are compared with each other as
+above, and one of each group stays (`IdenticalFunctions.TypedCopies`, mortaro/spite#506). Every later pass then works
+on one body where it worked on several, and a caller that inlines it inlines the same one.
+
+**What is compared:** more than at the end, since passes still read the code: the names of the places in memory, whether a read can fault, what is known of
+a call's arguments, and which class an address stands for. Two copies that read an attribute of two classes stay
+apart here, and may be folded at the end.
+
+**What a user can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
+**Checked by** `tests/typed_copies_alike_are_one` and `tests/copies_that_read_alike_are_one`.
 
 ## A foreign name is never copied
 

@@ -9,6 +9,12 @@ var folded_this_round = false
 var own_key = ""
 var pieces = List<String>()
 var signatures = List<String>()
+var joins_the_copies = false
+var candidates = Dictionary<String, Boolean>()
+var shapes = Dictionary<String, Integer>()
+var region_numbers = Dictionary<String, Integer>()
+
+var _copy_mark = "_typed_"
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -18,6 +24,10 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func transformed() {
     shows_places = program.place_table >= 0 or program.call_table >= 0
     note_the_pinned()
+    if joins_the_copies {
+        program.lowered_functions.each(note_a_copy)
+    }
+    program.lowered_functions.each(count_its_shape)
     var written = program.lowered_functions.map(signature_of)
     signatures = written
     folded_this_round = true
@@ -51,21 +61,67 @@ func transformed() {
 func note_the_pinned() {
     pinned.append(program.entry)
     pinned.append(program.reload_check_point)
+    if joins_the_copies {
+        var named = program.keys_the_runtime_names()
+        named.each(pinned.append)
+    }
+}
+
+# ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first
+func note_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
+    var at = function.key.index_of(_copy_mark)
+    fallback at.class == Integer and at > 0 and not function.key.starts_with("_")
+    var written = function.key.slice(0, at)
+    crash written.class == String
+    candidates[function.key] = true
+    candidates[written] = true
+}
+
+# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
+func count_its_shape(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback is_foldable(function)
+    var shape = shape_of(function)
+    var known = shapes[shape]
+    if known.class == Integer {
+        shapes[shape] = known + 1
+        return
+    }
+    shapes[shape] = 1
+}
+
+func has_a_twin(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var shape = shape_of(function)
+    var known = shapes[shape]
+    fallback known.class == Integer
+    return known > 1
+}
+
+func shape_of(function: LowIntermediaryRepresentation.LowFunction): String {
+    var instruction_count = 0
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        instruction_count = instruction_count + block.instructions.count
+        block_index = block_index + 1
+    }
+    return "{function.parameter_count} {function.register_count} {function.blocks.count} {instruction_count}"
 }
 
 func note_a_pinned_signature(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback pinned.contains(function.key) and is_foldable(function)
+    fallback pinned.contains(function.key)
     var signature = signatures[index]
     crash signature.class == String
+    fallback not signature.is_empty
     if not first_of.contains(signature) {
         first_of[signature] = function.key
     }
 }
 
 func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback not pinned.contains(function.key) and not kept_for.contains(function.key) and is_foldable(function)
+    fallback not pinned.contains(function.key) and not kept_for.contains(function.key)
     var signature = signatures[index]
     crash signature.class == String
+    fallback not signature.is_empty
     var kept = first_of[signature]
     if kept.class == String {
         if kept != function.key {
@@ -82,7 +138,7 @@ func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction
     fallback not kept_for.contains(function.key)
     var signature = signatures[index]
     crash signature.class == String
-    if function.blocks.any(names_a_folded_one) {
+    if not signature.is_empty and function.blocks.any(names_a_folded_one) {
         return signature_of(function)
     }
     return signature
@@ -111,7 +167,14 @@ func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback not function.placed_objects
     fallback not function.proven_tests
     fallback not function.register_ranges
+    if joins_the_copies {
+        return candidates.contains(function.key) and not function.blocks.any(joins_values)
+    }
     return true
+}
+
+func joins_values(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return not block.joins.is_empty
 }
 
 # ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
@@ -136,13 +199,18 @@ func callee_text(key: String): String {
 
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    fallback is_foldable(function)
+    fallback is_foldable(function) and has_a_twin(function)
     own_key = function.key
     pieces = List<String>()
+    region_numbers = Dictionary<String, Integer>()
     var decimal_sizes = numbers_text(function.parameter_decimal_sizes)
     pieces.append(
         "{function.parameter_count} {function.register_count} {function.ends_a_thread} {decimal_sizes} {function.answer_decimal_size} {function.counts_alone}",
     )
+    if joins_the_copies {
+        var known = what_is_known_of(function)
+        pieces.append(known)
+    }
     if shows_places {
         var written_place = written_place_of(function)
         pieces.append(written_place)
@@ -166,6 +234,38 @@ func written_place_of(function: LowIntermediaryRepresentation.LowFunction): Stri
     return function.place
 }
 
+# ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first
+func what_is_known_of(function: LowIntermediaryRepresentation.LowFunction): String {
+    var is_split = program.split_parameter_keys.contains(function.key)
+    var integers = List<String>()
+    var index = 0
+    while index < function.integer_parameters.count {
+        var is_an_integer = function.integer_parameters[index]
+        integers.append(is_an_integer)
+        index = index + 1
+    }
+    var shown_integers = integers.join(",")
+    return "{is_split} {function.calls_function_values} {function.checks_points} {function.answers_an_integer} {shown_integers}"
+}
+
+# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
+func region_text(region: String): String {
+    if joins_the_copies or region.is_empty {
+        return region
+    }
+    var number = region_numbers.count
+    var known = region_numbers[region]
+    if known.class == Integer {
+        number = known
+    } else {
+        region_numbers[region] = number
+    }
+    if region.ends_with("._capacity") or region == "Buffer.reserved_bytes" {
+        return "room {number}"
+    }
+    return "place {number}"
+}
+
 func add_an_instruction(instruction: Compiler.Instruction) {
     var written = instruction_text(instruction)
     pieces.append(written)
@@ -173,26 +273,26 @@ func add_an_instruction(instruction: Compiler.Instruction) {
 
 func instruction_text(instruction: Compiler.Instruction): String {
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Constant: return "constant {instruction.target} {instruction.number}"
+        LowIntermediaryRepresentation.Instructions.Constant: return constant_text(instruction)
         LowIntermediaryRepresentation.Instructions.Copy: return "copy {instruction.target} {instruction.source}"
         LowIntermediaryRepresentation.Instructions.Arithmetic: return arithmetic_text(instruction)
         LowIntermediaryRepresentation.Instructions.Check: return check_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Compare: return "compare {instruction.target} {instruction.comparison} {instruction.left} {instruction.right} {instruction.is_signed}"
+        LowIntermediaryRepresentation.Instructions.Compare: return compare_text(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return "decimal {instruction.target} {instruction.operator} {instruction.left} {instruction.right} {instruction.is_double} {instruction.is_packed}"
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return "decimal compare {instruction.target} {instruction.comparison} {instruction.left} {instruction.right} {instruction.is_double}"
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return "conversion {instruction.target} {instruction.source} {instruction.from_decimal_size} {instruction.to_decimal_size} {instruction.whole_is_signed} {instruction.whole_width} {instruction.beside}"
-        LowIntermediaryRepresentation.Instructions.Load: return "load {instruction.target} {instruction.address} {instruction.offset} {instruction.width} {instruction.is_signed} {instruction.is_swapped} {instruction.is_invariant} {instruction.cannot_fault} {instruction.region}"
-        LowIntermediaryRepresentation.Instructions.Store: return "store {instruction.address} {instruction.offset} {instruction.source} {instruction.width} {instruction.is_swapped} {instruction.region}"
+        LowIntermediaryRepresentation.Instructions.Load: return load_text(instruction)
+        LowIntermediaryRepresentation.Instructions.Store: return store_text(instruction)
         LowIntermediaryRepresentation.Instructions.Call: return call_text(instruction)
         LowIntermediaryRepresentation.Instructions.CallAt: return call_at_text(instruction)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return "foreign {instruction.target} {instruction.library} {instruction.name} {instruction.file_name}"
         LowIntermediaryRepresentation.Instructions.DataAddress: return "data {instruction.target} {instruction.label}"
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return function_address_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Allocate: return "allocate {instruction.target} {instruction.size} {instruction.class_id} {instruction.zeroed_bytes}"
+        LowIntermediaryRepresentation.Instructions.Allocate: return allocate_text(instruction)
         LowIntermediaryRepresentation.Instructions.Retain: return "retain {instruction.object} {instruction.is_atomic}"
         LowIntermediaryRepresentation.Instructions.Free: return "free {instruction.pointer}"
         LowIntermediaryRepresentation.Instructions.Resize: return "resize {instruction.target} {instruction.pointer} {instruction.size}"
-        LowIntermediaryRepresentation.Instructions.CopyBytes: return "copy bytes {instruction.destination} {instruction.source} {instruction.count}"
+        LowIntermediaryRepresentation.Instructions.CopyBytes: return "copy bytes {instruction.destination} {instruction.source} {instruction.count} {instruction.goes_forwards}"
         LowIntermediaryRepresentation.Instructions.OpenLibrary: return "open {instruction.target} {instruction.name}"
         LowIntermediaryRepresentation.Instructions.Jump: return "jump {instruction.block}"
         LowIntermediaryRepresentation.Instructions.Branch: return "branch {instruction.condition} {instruction.when_true} {instruction.when_false}"
@@ -202,7 +302,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.FrameRoom: return "room {instruction.target} {instruction.size} {instruction.slot}"
         LowIntermediaryRepresentation.Instructions.StartThread: return start_thread_text(instruction)
         LowIntermediaryRepresentation.Instructions.JoinThread: return "join {instruction.thread}"
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return "atomic add {instruction.target} {instruction.address} {instruction.offset} {instruction.amount}"
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return "atomic add {instruction.target} {instruction.address} {instruction.offset} {instruction.amount} {instruction.is_a_count}"
         LowIntermediaryRepresentation.Instructions.ImportCall: return import_call_text(instruction)
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return system_primitive_text(instruction)
         LowIntermediaryRepresentation.Instructions.CompareExchange: return "exchange {instruction.target} {instruction.address} {instruction.offset} {instruction.expected} {instruction.desired} {instruction.width} {instruction.is_signed}"
@@ -211,6 +311,43 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.VectorLoop: return vector_loop_text(instruction)
         LowIntermediaryRepresentation.Instructions.Select: return "select {instruction.target} {instruction.condition} {instruction.when_true} {instruction.when_false}"
     }
+}
+
+func constant_text(known: LowIntermediaryRepresentation.Instructions.Constant): String {
+    if joins_the_copies {
+        return "constant {known.target} {known.number} {known.class_key}"
+    }
+    return "constant {known.target} {known.number}"
+}
+
+func compare_text(comparing: LowIntermediaryRepresentation.Instructions.Compare): String {
+    var written = "compare {comparing.target} {comparing.comparison} {comparing.left} {comparing.right} {comparing.is_signed}"
+    if joins_the_copies {
+        return "{written} {comparing.compares_integers}"
+    }
+    return written
+}
+
+func load_text(reading: LowIntermediaryRepresentation.Instructions.Load): String {
+    var region = region_text(reading.region)
+    var written = "load {reading.target} {reading.address} {reading.offset} {reading.width} {reading.is_signed} {reading.is_swapped} {reading.is_invariant} {region}"
+    if joins_the_copies {
+        return "{written} {reading.cannot_fault}"
+    }
+    return written
+}
+
+func store_text(writing: LowIntermediaryRepresentation.Instructions.Store): String {
+    var region = region_text(writing.region)
+    return "store {writing.address} {writing.offset} {writing.source} {writing.width} {writing.is_swapped} {region}"
+}
+
+func allocate_text(taking: LowIntermediaryRepresentation.Instructions.Allocate): String {
+    var written = "allocate {taking.target} {taking.size} {taking.class_id} {taking.zeroed_bytes}"
+    if joins_the_copies {
+        return "{written} {taking.class_key}"
+    }
+    return written
 }
 
 func arithmetic_text(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): String {
@@ -226,14 +363,27 @@ func call_text(call: LowIntermediaryRepresentation.Instructions.Call): String {
     var arguments = numbers_text(call.arguments)
     var frames = call.frames.join("\t")
     var callee = callee_text(call.function)
-    return "call {call.target} {call.presence} {callee} {arguments} {call.line} {call.place} [{frames}] {call.is_guarded} {call.hands_over} {call.counts_plainly}"
+    var written = "call {call.target} {call.presence} {callee} {arguments} {call.line} {call.place} [{frames}]"
+    if joins_the_copies {
+        var known = known_arguments_text(call)
+        return "{written} {call.is_guarded} {call.frees_no_suspect} {call.hands_over} {call.counts_plainly} {known}"
+    }
+    return written
+}
+
+func known_arguments_text(call: LowIntermediaryRepresentation.Instructions.Call): String {
+    fallback call.known_arguments
+    var positions = numbers_text(call.known_arguments.positions)
+    var regions = call.known_arguments.regions.join(",")
+    var values = call.known_arguments.values.join(",")
+    return "{positions} {regions} {values}"
 }
 
 func call_at_text(call: LowIntermediaryRepresentation.Instructions.CallAt): String {
     var arguments = numbers_text(call.arguments)
     var sizes = numbers_text(call.decimal_sizes)
     var frames = call.frames.join("\t")
-    return "call at {call.target} {call.address} {arguments} {call.answers_32_bits} {call.presence} {sizes} {call.answer_decimal_size} {call.line} {call.place} [{frames}]"
+    return "call at {call.target} {call.address} {arguments} {call.answers_32_bits} {call.presence} {sizes} {call.answer_decimal_size} {call.waits_outside} {call.answers_an_integer} {call.line} {call.place} [{frames}]"
 }
 
 func function_address_text(address: LowIntermediaryRepresentation.Instructions.FunctionAddress): String {
@@ -249,7 +399,7 @@ func start_thread_text(starting: LowIntermediaryRepresentation.Instructions.Star
 func import_call_text(calling: LowIntermediaryRepresentation.Instructions.ImportCall): String {
     var arguments = numbers_text(calling.arguments)
     var sizes = numbers_text(calling.decimal_sizes)
-    return "import {calling.target} {calling.name} {arguments} [{calling.family}] {sizes} {calling.answer_decimal_size}"
+    return "import {calling.target} {calling.name} {arguments} [{calling.family}] {sizes} {calling.answer_decimal_size} {calling.waits_outside}"
 }
 
 func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
