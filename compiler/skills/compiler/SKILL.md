@@ -23,6 +23,9 @@ is changed there too.
 - **A printer writes text.** No other stage does.
 - **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation.
 - **Whatever goes wrong silently is a bug.** Give a compile error, or a crash that names its cause. Never guess.
+- **The defaults are known by their mark.** A stage that treats a class's defaults apart asks the function's
+  `defaults` block (`runs_only_its_defaults`, `is_its_defaults`, `rest_after_the_defaults`), never the name
+  `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). `scripts/no_mode_in_stages.sh`

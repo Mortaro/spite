@@ -5,8 +5,49 @@ var runs_alone = false
 var shows_no_place = false
 var placed_as: Model.FunctionModel? = null
 var dropped_reads = List<Compiler.Value>()
+var defaults: Statements.Block? = null
 
 func HighFunction(starting_function: Model.FunctionModel, starting_body: Statements.Block) {
     function = starting_function
     body = starting_body
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func get_runs_only_its_defaults(): Boolean {
+    fallback defaults
+    return defaults === body
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func is_its_defaults(statement: Compiler.Statement): Boolean {
+    fallback defaults and statement.class == Statements.Block
+    return statement === defaults
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func rest_after_the_defaults(): Statements.Block {
+    if not defaults {
+        return body
+    }
+    var rest = Statements.Block(body.line)
+    if runs_only_its_defaults {
+        return rest
+    }
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if not is_its_defaults(statement) {
+            rest.statements.append(statement)
+        }
+        index = index + 1
+    }
+    return rest
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func take_a_new_body(new_body: Statements.Block) {
+    if runs_only_its_defaults {
+        defaults = new_body
+    }
+    body = new_body
 }
