@@ -1886,7 +1886,8 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 ### Code the compiler writes is marked
 
 The compiler writes statements and calls of its own: an argument's cast to text, an enum's conversions, the lines a
-tag, a live block or a brace needs, the accessors of an attribute. Each is marked where it's made
+tag, a live block or a brace needs, the accessors of an attribute, the conversions to and from `Json` and bytes
+([written as Spite text](high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function)). Each is marked where it's made
 (`is_written_by_the_compiler`, `abstract_syntax_tree/made_code.spite`; a call a desugaring makes has
 `is_desugared`), and a copy of the program's own lines inside such code isn't. While a statement or call is built,
 `Context.is_in_made_code` is its mark, and a site judged later keeps the mark it was recorded with.
