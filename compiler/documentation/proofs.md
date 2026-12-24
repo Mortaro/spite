@@ -599,7 +599,7 @@ long chain still reads each left side once, as below. The building itself reads 
   `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
   shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
   singletons hold none, and neither does the library's `Observer`: it only keeps the way to who subscribed, never the
-  object alive, so a list holds what its items hold and nothing more. The drops a call may run are those of every function it reaches, and of every `drop()` that
+  object alive, so a list holds what its items hold and nothing more, and a function value that a function of the `Observer` works with lets go of nothing. The drops a call may run are those of every function it reaches, and of every `drop()` that
   reaches in turn; at the read's own line, the values worked out there count too. Where nothing can be followed
   (`$unknown`), every `drop()` counts.
 - **Buys**: adding a class whose `drop()` appends to a list no longer undoes every proof of every list in the
@@ -821,12 +821,26 @@ long chain still reads each left side once, as below. The building itself reads 
   ["pot", "pan"]`, `shelf.names.append("cup")`); before #713 the list had to be private and only its class's functions
   could touch it, and before #710 one live piece over a `List<String>` made every `List<String>.append` of the program
   reach it and what it calls.
-- **Falls back**: the subscribers of a lost group are reached through the observer as before (the subscribers of that
-  signature, [A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it)).
+- **Falls back**: who hears a lost group is reached by [every list of that class that isn't followed](#a-list-nobody-follows-tells-its-own-class).
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists`), asked by `assignments.spite`
   (`hear_a_kept_list`, `reached_outside_kept_lists`) for the narrowings only.
 - **Checked by**: tests/a_live_piece_hears_only_its_own_list, tests/a_live_piece_hears_a_public_list_written_from_outside,
   conformance/a_live_piece_over_a_list_it_hands_out_hears_every_change,
+  conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
+
+### A list nobody follows tells its own class
+
+- **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: a list of a [followed group](#a-followed-list-tells-only-its-own-changes) that isn't lost is only ever in the places of its group. So it can't be a list
+  of a lost group, and who hears one of those doesn't hear it. A function subscribed to a list of a lost group is reached by each call
+  that changes a list of the same class and tells it, when that list isn't followed: its group is lost, it stands in a class of the library, or the
+  call is made through a function value (`names.each(found.append)`). The lists inside a `Dictionary` are followed like a program's.
+- **Buys**: `kept.append(position)` on a local list keeps the proofs around it in a program where some component shows a list of that class that is
+  also kept in another list, given through a `type`, or handed to a function value.
+- **Falls back**: a function that is also taken as a value elsewhere is reached by every observer of its signature
+  ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it)).
+- **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists.is_followed`, `hear_a_list_nobody_follows`).
+- **Checked by**: tests/a_list_that_stays_in_sight_is_not_the_one_kept_out_of_it,
   conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
 
 ### A setter's calls in a loop of writes are seen only after it
