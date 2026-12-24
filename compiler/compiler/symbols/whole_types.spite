@@ -130,7 +130,7 @@ func type_of_a_call(
     if not class_file {
         return written
     }
-    var tree = symbols.file_for(class_file.path)
+    var tree = read_tree_of(class_file)
     fallback tree
     var codegen_names = codegen_names_of(tree)
     if codegen_names.is_empty {
@@ -149,6 +149,15 @@ func type_of_a_call(
     }
     var joined = given.join(", ")
     return "{written}<{joined}>"
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func read_tree_of(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {
+    var read = symbols.file_for(class_file.path)
+    if read {
+        return read
+    }
+    return symbols.tree_to_ask_about(class_file)
 }
 
 func codegen_names_of(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
