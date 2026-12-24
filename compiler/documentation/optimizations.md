@@ -6817,6 +6817,18 @@ go of it after the replayed call: a program that writes a text another place may
 evaluation, so the text would be gone before the join otherwise. A text in the program's data is not counted
 (tests/a_held_back_call_keeps_the_text_it_was_given).
 
+**The fallback ring keeps few lines.** A crash report shows the last 32 places where a `fallback` was not met and how many
+lines came before them, so a chunk keeps no more of them than that needs. They go to a list of blocks of their own in
+the chunk's log (`_deferred_ring_record`), which has at most two: where both are full, the older one's lines are counted
+and it is written again from its start. The chunk's first line and the count stand in the first two entries of the block
+after it: the first line, because it is no new line where the chunk before ended with the same place. The replay hands
+the count to `Spite.Asserts._left_out` before the lines that follow it, so the report says the same as when every line
+was kept (tests/band_fallbacks_taking_turns_in_nested_bands).
+Before, two places taking turns in a loop's passes held 40 bytes for each time until the loop ended: 1,000 objects with
+2,000 steps each held 170 MB (#1376, tests/band_fallbacks_taking_turns). Every line is kept with `--trace-fallbacks`,
+which prints them all, and where another call that waits may itself reach a `fallback`, whose place among the others
+would be lost (`Lowering.note_the_ring`).
+
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread
 reaches](proofs.md#which-singletons-another-thread-reaches) stops at it from a band: a singleton only bands call

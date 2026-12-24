@@ -595,6 +595,24 @@ func note_the_deferred() {
     fallback not program.deferred_keys.is_empty
     program.deferred_slot = zeroed_count()
     program.name_state(program.deferred_slot, "deferred.slot")
+    note_the_ring()
+}
+
+# ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func note_the_ring() {
+    crash waits
+    var library_members = Symbols.LibraryMembers()
+    var ring_key = "Spite.Asserts.{library_members.asserts_failed}"
+    var keeps_every_line = program.settings.keeps_every_fallback or not is_built("Spite.Asserts.{library_members.asserts_left_out}")
+    fallback not keeps_every_line and program.deferred_keys.contains(ring_key)
+    var others = program.deferred_keys.filter(is_not_the_ring)
+    fallback not waits.any_reaches(others, ring_key)
+    program.deferred_ring_key = ring_key
+}
+
+func is_not_the_ring(key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    return key != "Spite.Asserts.{library_members.asserts_failed}"
 }
 
 func is_an_object(parameter: Model.ParameterModel): Boolean {

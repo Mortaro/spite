@@ -49,6 +49,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         }
         index = index + 1
     }
+    need_the_count_of_lines_left_out(high)
     building.build_the_needed()
 }
 
@@ -271,4 +272,14 @@ func names_the_list(receiver: Compiler.Value?, counter: String): Boolean {
         return object.class == HighIntermediaryRepresentation.Values.ThisRead
     }
     return false
+}
+
+# ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func need_the_count_of_lines_left_out(high: HighIntermediaryRepresentation.HighProgram) {
+    var library_members = Symbols.LibraryMembers()
+    var ring = high.model.class_named("Spite.Asserts")
+    fallback ring and high.is_deferred("{ring.key}.{library_members.asserts_failed}")
+    var leaving_out = ring.function_named(library_members.asserts_left_out)
+    fallback leaving_out
+    building.need(leaving_out)
 }
