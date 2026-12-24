@@ -1,0 +1,50 @@
+var console = Console()
+var program = Program()
+var steps_given = File("steps.txt")
+
+func ASumNobodyReadsIsNotAdded() {
+    var steps = 5
+    if steps_given.exists() {
+        steps = 6
+    }
+    var reached = ended(steps)
+    console.print("reached:", reached)
+    var added = decimal_additions()
+    console.print("decimal additions in the loop:", added)
+}
+
+# ../../../compiler/documentation/optimizations.md#a-value-overwritten-before-it-is-read-is-not-computed
+func ended(steps: Integer): Double {
+    var position = Vector3<Double>(0.0, 0.0, 0.0)
+    var velocity = Vector3<Double>(1.0, 0.5, 0.25)
+    var step = 0
+    while step < steps {
+        position = position + velocity
+        step = step + 1
+    }
+    return position.x
+}
+
+func decimal_additions(): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var text = File(low_path).read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    var found = 0
+    var is_inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function ASumNobodyReadsIsNotAdded.")
+        } else if is_inside and line.contains(" add ") and line.contains(", decimal, ") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

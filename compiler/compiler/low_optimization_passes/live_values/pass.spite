@@ -8,11 +8,7 @@ var register_total = 0
 var word_count = 0
 var entering = List<Long>()
 var current = List<Long>()
-var read_first = List<Long>()
-var written = List<Long>()
-var waiting = List<Boolean>()
-var leaving_before = List<Long>()
-var lost_nothing = List<Boolean>()
+var is_waiting = List<Boolean>()
 var largest_cells = 4000000
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
@@ -32,115 +28,56 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     if word_count * function.blocks.count > largest_cells {
         return function
     }
-    read_every_block()
-    var removed = true
-    while removed {
-        find_the_lives()
-        removed = remove_the_dead()
-    }
+    find_the_lives()
+    remove_the_dead()
     return function
 }
 
-func read_every_block() {
-    var total = word_count * function.blocks.count
-    read_first = zeros(total)
-    written = zeros(total)
-    leaving_before = zeros(total)
-    lost_nothing = List<Boolean>()
-    var block_index = 0
-    while block_index < function.blocks.count {
-        lost_nothing.append(false)
-        read_the_block(block_index)
-        block_index = block_index + 1
-    }
-}
-
-func zeros(count: Integer): List<Long> {
-    var made = List<Long>()
-    var index = 0
-    while index < count {
-        made.append(0)
-        index = index + 1
-    }
-    return made
-}
-
-# ../../../documentation/optimizations.md#a-value-overwritten-before-it-is-read-is-not-computed
-func read_the_block(block_index: Integer) {
-    var block = function.blocks[block_index]
-    crash block
-    current = zeros(word_count)
-    var index = block.instructions.count - 1
-    while index >= 0 {
-        var instruction = block.instructions[index]
-        crash instruction
-        operands.read(instruction)
-        operands.defines.each(clear_live)
-        operands.uses.each(set_live)
-        index = index - 1
-    }
-    var base = block_index * word_count
-    keep_the_current_in(read_first, base)
-    current = zeros(word_count)
-    block.instructions.each(note_the_writes)
-    keep_the_current_in(written, base)
-}
-
-func note_the_writes(instruction: Compiler.Instruction) {
-    operands.read(instruction)
-    operands.defines.each(set_live)
-}
-
-func keep_the_current_in(words: List<Long>, base: Integer) {
-    var word = 0
-    while word < word_count {
-        var held = current[word]
-        crash held.class == Long
-        words[base + word] = held
-        word = word + 1
-    }
-}
-
-func is_the_current_in(words: List<Long>, base: Integer): Boolean {
-    var word = 0
-    while word < word_count {
-        fallback words[base + word] == current[word]
-        word = word + 1
-    }
-    return true
-}
-
 func find_the_lives() {
-    entering = zeros(word_count * function.blocks.count)
-    current = zeros(word_count)
-    waiting = List<Boolean>()
+    entering = List<Long>()
+    var total = word_count * function.blocks.count
     var index = 0
-    while index < function.blocks.count {
-        waiting.append(true)
+    while index < total {
+        entering.append(0)
         index = index + 1
     }
-    var changed = true
-    while changed {
-        changed = false
+    current = List<Long>()
+    index = 0
+    while index < word_count {
+        current.append(0)
+        index = index + 1
+    }
+    is_waiting = List<Boolean>()
+    function.blocks.each(wait_for_a_walk)
+    var walked = true
+    while walked {
+        walked = false
         var block_index = function.blocks.count - 1
         while block_index >= 0 {
-            if waiting[block_index] == true {
-                waiting[block_index] = false
-                gather_the_leaving(block_index)
-                if store_the_entering(block_index) {
-                    var arriving = edges.predecessors[block_index]
-                    crash arriving.class == List<Integer>
-                    arriving.each(look_again_at)
-                    changed = true
-                }
+            if is_waiting[block_index] == true {
+                walked = true
+                find_the_lives_of(block_index)
             }
             block_index = block_index - 1
         }
     }
 }
 
-func look_again_at(block_index: Integer) {
-    waiting[block_index] = true
+func wait_for_a_walk(_block: LowIntermediaryRepresentation.LowBlock) {
+    is_waiting.append(true)
+}
+
+func find_the_lives_of(block_index: Integer) {
+    is_waiting[block_index] = false
+    walk_back(block_index, false)
+    fallback store_the_entering(block_index)
+    var arriving = edges.predecessors[block_index]
+    crash arriving.class == List<Integer>
+    arriving.each(walk_again)
+}
+
+func walk_again(block_index: Integer) {
+    is_waiting[block_index] = true
 }
 
 func gather_the_leaving(block_index: Integer) {
@@ -168,11 +105,8 @@ func gather_the_leaving(block_index: Integer) {
     }
 }
 
-func removes_from(block_index: Integer): Boolean {
+func walk_back(block_index: Integer, removing: Boolean) {
     gather_the_leaving(block_index)
-    var base = block_index * word_count
-    fallback not (lost_nothing[block_index] == true and is_the_current_in(leaving_before, base))
-    keep_the_current_in(leaving_before, base)
     var block = function.blocks[block_index]
     crash block
     var kept = List<Compiler.Instruction>()
@@ -182,23 +116,25 @@ func removes_from(block_index: Integer): Boolean {
         var instruction = block.instructions[index]
         crash instruction
         operands.read(instruction)
-        var is_checked = checks.is_checked_at(block.instructions, index)
-        if is_removable(instruction) and not is_checked and none_live(operands.defines) {
+        if is_dead_at(block.instructions, index, instruction) {
             dropped = true
         } else {
-            kept.append(instruction)
+            if removing {
+                kept.append(instruction)
+            }
             operands.defines.each(clear_live)
             operands.uses.each(set_live)
         }
         index = index - 1
     }
-    if dropped {
-        kept.reverse()
-        block.instructions = kept
-        read_the_block(block_index)
-    }
-    lost_nothing[block_index] = not dropped
-    return dropped
+    fallback removing and dropped
+    kept.reverse()
+    block.instructions = kept
+}
+
+func is_dead_at(instructions: List<Compiler.Instruction>, index: Integer, instruction: Compiler.Instruction): Boolean {
+    fallback none_live(operands.defines) and is_removable(instruction)
+    return not checks.is_checked_at(instructions, index)
 }
 
 func store_the_entering(block_index: Integer): Boolean {
@@ -206,16 +142,10 @@ func store_the_entering(block_index: Integer): Boolean {
     var changed = false
     var word = 0
     while word < word_count {
-        var leaving = current[word]
-        var overwritten = written[base + word]
-        var needed = read_first[base + word]
+        var now = current[word]
         var before = entering[base + word]
-        crash leaving.class == Long
-        crash overwritten.class == Long
-        crash needed.class == Long
+        crash now.class == Long
         crash before.class == Long
-        var passed = leaving.bits_and(overwritten.bits_inverted)
-        var now = needed.bits_or(passed)
         if now != before {
             entering[base + word] = now
             changed = true
@@ -225,16 +155,12 @@ func store_the_entering(block_index: Integer): Boolean {
     return changed
 }
 
-func remove_the_dead(): Boolean {
-    var removed = false
+func remove_the_dead() {
     var block_index = 0
     while block_index < function.blocks.count {
-        if removes_from(block_index) {
-            removed = true
-        }
+        walk_back(block_index, true)
         block_index = block_index + 1
     }
-    return removed
 }
 
 func is_removable(instruction: Compiler.Instruction): Boolean {
