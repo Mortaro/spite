@@ -425,6 +425,68 @@ A part of a buffer someone else laid out is taken first with `read_buffer_at(pos
 buffer that holds a point and then a name is read with one `read_buffer_at` for each, and reading the whole buffer as a
 point fails, since bytes are left over.
 
+### A class that writes its own bytes
+
+Write a `func Buffer(from: Plank): Buffer` in `spite/buffer.spite` beside your program, and a `func Plank(from: Buffer): Plank?` in the class's file to read it
+back. They are used wherever a `Plank` becomes bytes or is read from them, also inside a class, a list, a dictionary or a value that may be null:
+
+```gdscript title=own_bytes/own_bytes/plank.spite
+var width = 0
+var note = "plain"
+
+func Plank(from: Buffer): Plank? {
+    var text = from.read_as_string()
+    fallback text.class == String
+    fallback text.starts_with("wide:")
+    var digits = text.slice(5, text.length)
+    fallback digits.class == String
+    var read_width: Integer? = digits
+    fallback read_width.class == Integer
+    var made = Plank()
+    made.width = read_width
+    made.note = "read by hand"
+    return made
+}
+```
+```gdscript title=own_bytes/own_bytes/crate.spite
+var plank = Plank()
+var count = 0
+```
+```gdscript title=own_bytes/spite/buffer.spite
+func Buffer(from: OwnBytes.Plank): Buffer {
+    return "wide:{from.width}"
+}
+```
+```gdscript title=own_bytes/own_bytes/own_bytes.spite entry
+var console = Console()
+
+func OwnBytes() {
+    load "../spite"
+    var plank = Plank()
+    plank.width = 300
+    var alone: Buffer = plank
+    var crate = Crate()
+    crate.plank = plank
+    crate.count = 5
+    var held: Buffer = crate
+    console.print("alone {alone.filled_bytes}, held {held.filled_bytes}")
+    var back: Crate? = held
+    crash back
+    console.print(back.plank.note, back.plank.width, back.count)
+}
+```
+```output
+alone 8, held 13
+read by hand 300 5
+```
+
+- A `Plank` on its own is exactly the bytes its `Buffer(from:)` makes, here the 8 bytes of `wide:300`.
+- Inside another value it is those bytes with their count before them, as a `Buffer` is, so the reader knows where they end and goes on after them. `Plank(from:
+  Buffer)` is given exactly the bytes that `Buffer(from: Plank)` wrote, and must use them all.
+- A class that writes only one of the two keeps the compiler's form for the other, as a value on its own does. Inside another value it is still counted, both ways,
+  so the two ends agree on where it ends.
+- Its attributes aren't walked for the way it writes or reads itself, so it may hold what has no form of its own.
+
 ## Values that cross between programs
 
 A message or a save holds more than numbers and text: which way a character faces, which buff it wears, what it is
@@ -604,7 +666,7 @@ object a number of its own and writes the number.
 | `Boolean` | `true` or `false` | 1 byte, `1` or `0` |
 | an enum | its value's name, as text | its number ([above](#an-enum-crosses-as-its-number)): 1 byte when every number of the enum is 0 to 255, 2 when 0 to 65 535, else 4 |
 | `Class` | | its `.fingerprint`, 8 bytes ([above](#a-class-value-crosses-as-its-fingerprint)) |
-| a class | an object, one key per attribute, or what its own `Json(from:)` makes | its attributes, one after another in declaration order, with nothing around them |
+| a class | an object, one key per attribute, or what its own `Json(from:)` makes | its attributes, one after another in declaration order, with nothing around them; one that [converts itself](#a-class-that-writes-its-own-bytes) is, inside another value, the count of its bytes and then its bytes |
 | `List<T>` | an array | its count as a count, then each element |
 | `Dictionary<Key, Value>` | an object, one key per entry, a key that is not text written as its text | its count as a count, then each key as its type is written and its value |
 | `T?` | `null`, or what `T` becomes | 1 byte, `0` for empty or `1` followed by what `T` becomes |

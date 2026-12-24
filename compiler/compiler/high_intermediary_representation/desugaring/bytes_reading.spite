@@ -44,7 +44,7 @@ func reader_of(held: Model.Type): Model.FunctionModel {
     var outer = lines
     lines = List<String>()
     lines.append("var place = 0")
-    var read = read_what_is_there("made", held, "1")
+    var read = read_in_place("made", held, "1")
     lines.append("fallback place == filled_bytes")
     lines.append("return {read}")
     written.fill(made, lines)
@@ -91,8 +91,34 @@ func read_a_value(name: String, held: Model.Type, before: String, after: String)
     lines.append("{before}{read}{after}")
 }
 
-# ../../../../documentation/json.md#the-binary-format
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
 func read_what_is_there(name: String, held: Model.Type, depth: String): String {
+    if not forms.has_bytes_of_its_own(context, held) {
+        return read_in_place(name, held, depth)
+    }
+    var read = "{name}_read"
+    read_a_count(name, "place")
+    if forms.reads_its_own_bytes(context, held) {
+        var own_reader = own_reader_of(held)
+        lines.append("var {name}_bytes = read_buffer_at({name}_start, {name}_count)")
+        lines.append("fallback {name}_bytes.class != Null")
+        lines.append("var {read} = {own_reader.name}({name}_bytes)")
+        lines.append("fallback {read}.class != Null")
+        lines.append("place = {name}_start + {name}_count")
+        return read
+    }
+    var maker = maker_of(held)
+    var filler = filler_of(held)
+    lines.append("var {read} = {maker.name}()")
+    lines.append("var {name}_end = {filler.name}({read}, {name}_start, {depth})")
+    lines.append("fallback {name}_end.class != Null")
+    lines.append("fallback {name}_end == {name}_start + {name}_count")
+    lines.append("place = {name}_end")
+    return read
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func read_in_place(name: String, held: Model.Type, depth: String): String {
     var read = "{name}_read"
     var whole_form = forms.whole_form_of(held)
     if held.kind == 'enumeration' {
@@ -240,6 +266,19 @@ func begin_an_object(holds_something: Boolean) {
         lines.append("fallback depth <= {_deepest}")
     }
     lines.append("var place = at")
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func own_reader_of(held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("read_own", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var made = written.helper(buffer, name, held, "(from: Buffer): Converted?")
+    var reading = ["return from"]
+    written.fill(made, reading)
+    return made
 }
 
 # ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function

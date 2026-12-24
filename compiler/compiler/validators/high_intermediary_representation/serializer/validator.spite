@@ -277,6 +277,7 @@ func class_problem(present: Model.Type, path: String): String {
     fallback not is_binary_bytes
     visited.append(model.key)
     fallback not answers_its_own_json(model)
+    fallback not answers_its_own_bytes(model)
     var is_filled_from_bytes = format == "binary" and model.is_made_by_filling
     if is_reading and not model.is_made_plainly and not is_filled_from_bytes {
         return unmade_problem(model, path)
@@ -344,6 +345,17 @@ func answers_its_own_json(model: Model.ClassModel): Boolean {
     var written = json.conversion_from(own_type)
     fallback written.class == Model.FunctionModel
     return written.is_the_authors_own
+}
+
+# ../../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func answers_its_own_bytes(model: Model.ClassModel): Boolean {
+    fallback format == "binary"
+    var forms = HighIntermediaryRepresentation.Desugaring.ByteForms()
+    var own_type = model.type_of_an_instance()
+    if is_reading {
+        return forms.reads_its_own_bytes(context, own_type)
+    }
+    return forms.writes_its_own_bytes(context, own_type)
 }
 
 func dictionary_problem(model: Model.ClassModel, path: String): String {

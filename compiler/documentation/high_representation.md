@@ -229,6 +229,12 @@ func fill_Player(made: Converted, at: Integer, depth: Integer): Integer? {
 - Each value is checked against the end of the bytes once, where it is read, and what is broken ends the reading with `null`. A count can't be larger than the bytes that
   are left, and nothing is nested deeper than 1000.
 - The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
+- A class with a `Buffer(from:)` or an `X(from: Buffer)` [of its own](../../documentation/json.md#a-class-that-writes-its-own-bytes) is counted where it is held
+  (`ByteForms.has_bytes_of_its_own`). `append_own_Plank(from: Converted)` is `var own_bytes: Buffer = from` and `_append_bytes(own_bytes)`, so the cast finds the
+  class's own conversion, or the compiler's where it has none. Reading takes the count, then either gives exactly those bytes to the class's own conversion through
+  `read_own_Plank(from: Buffer): Converted?`, whose body is `return from`, or, where the class has no reader of its own, fills it in place with `fill_Plank` and
+  checks that it ended where the count says. So the depth still counts, and nothing is copied. The conversion on its own isn't counted: `Buffer(from: Plank)` is
+  the class's own.
 
 #### What the mark of a made conversion means
 
