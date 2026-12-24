@@ -1,0 +1,158 @@
+type Linker {
+    link: Function<Tree, Leaf, Nothing>
+}
+
+var console = Console()
+
+func AHeldChildKeepsItsParentHoweverItWasMade() {
+    var made_leaf = Leaf()
+    plant(made_leaf)
+    tell("made", made_leaf)
+    var answered_leaf = Leaf()
+    plant_an_answered(answered_leaf)
+    tell("answered", answered_leaf)
+    var copy_leaf = Leaf()
+    plant_a_copy(copy_leaf)
+    tell("copied", copy_leaf)
+    var deep_copy_leaf = Leaf()
+    plant_a_deep_copy(deep_copy_leaf)
+    tell("copied deep", deep_copy_leaf)
+    var taken_leaf = Leaf()
+    plant_a_taken(taken_leaf)
+    tell("taken from a list", taken_leaf)
+    var literal_leaf = Leaf()
+    literal(literal_leaf)
+    tell("written as a literal", literal_leaf)
+    var from_object_leaf = Leaf()
+    from_an_object(from_object_leaf)
+    tell("read from an object", from_object_leaf)
+    var into_attribute_leaf = Leaf()
+    into_an_attribute(into_attribute_leaf)
+    tell("held in an attribute", into_attribute_leaf)
+    var into_dictionary_leaf = Leaf()
+    into_a_dictionary(into_dictionary_leaf)
+    tell("held in a dictionary", into_dictionary_leaf)
+    var link_first_leaf = Leaf()
+    link_first(link_first_leaf)
+    tell("linked back first", link_first_leaf)
+    var plain = PlainLinker()
+    var plain_leaf = Leaf()
+    through_a_type(plain, plain_leaf)
+    tell("linked through a type", plain_leaf)
+    var named = NamedLinker()
+    var named_leaf = Leaf()
+    through_a_type(named, named_leaf)
+    tell("linked through its other class", named_leaf)
+    var valued_leaf = Leaf()
+    through_a_value(plain.link, valued_leaf)
+    tell("linked through a function value", valued_leaf)
+    var alone = child_alone()
+    tell("only the child is answered", alone)
+}
+
+func tell(way: String, leaf: Leaf) {
+    if leaf.tree {
+        var count = leaf.tree.count()
+        console.print("{way}: {leaf.tree.name} with {count} leaf")
+    } else {
+        console.print("{way}: no tree")
+    }
+}
+
+func link(tree: Tree, leaf: Leaf) {
+    tree.leaves.append(leaf)
+    leaf.tree = tree
+}
+
+func plant(leaf: Leaf) {
+    var tree = Tree()
+    tree.name = "oak"
+    tree.leaves.append(leaf)
+    leaf.tree = tree
+}
+
+func new_tree(): Tree {
+    var tree = Tree()
+    tree.name = "elm"
+    return tree
+}
+
+func plant_an_answered(leaf: Leaf) {
+    var tree = new_tree()
+    link(tree, leaf)
+}
+
+func plant_a_copy(leaf: Leaf) {
+    var first = new_tree()
+    var tree = first.copy()
+    link(tree, leaf)
+}
+
+func plant_a_deep_copy(leaf: Leaf) {
+    var first = new_tree()
+    var tree = first.deep_copy()
+    link(tree, leaf)
+}
+
+func plant_a_taken(leaf: Leaf) {
+    var trees = List<Tree>()
+    var made = new_tree()
+    trees.append(made)
+    var tree = trees.remove_last()
+    crash tree
+    link(tree, leaf)
+}
+
+func child_alone(): Leaf {
+    var tree = new_tree()
+    var leaf = Leaf()
+    link(tree, leaf)
+    return leaf
+}
+
+func literal(leaf: Leaf) {
+    var tree: Tree = {name: "literal", leaves: [leaf]}
+    leaf.tree = tree
+}
+
+func from_an_object(leaf: Leaf) {
+    var first = Tree()
+    var forest = Forest(first)
+    forest.young.name = "young"
+    var tree = forest.young
+    tree.leaves.append(leaf)
+    leaf.tree = tree
+}
+
+func into_an_attribute(leaf: Leaf) {
+    var tree = Tree()
+    tree.name = "attribute"
+    tree.best = leaf
+    leaf.tree = tree
+}
+
+func into_a_dictionary(leaf: Leaf) {
+    var tree = Tree()
+    tree.name = "dictionary"
+    tree.named["one"] = leaf
+    leaf.tree = tree
+}
+
+func link_first(leaf: Leaf) {
+    var tree = Tree()
+    tree.name = "first"
+    leaf.tree = tree
+    tree.leaves.append(leaf)
+}
+
+func through_a_type(linker: Linker, leaf: Leaf) {
+    var tree = Tree()
+    tree.name = "typed"
+    linker.link(tree, leaf)
+}
+
+func through_a_value(linking: Function<Tree, Leaf, Nothing>, leaf: Leaf) {
+    var tree = Tree()
+    tree.name = "valued"
+    linking(tree, leaf)
+}

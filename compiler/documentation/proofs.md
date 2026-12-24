@@ -2715,7 +2715,8 @@ every build.
 - **Lives in**: `model/parent_pair_study.spite` and `model/parent_pairs.spite` (which pairs), `Layout.kept_children`,
   `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
   `family_places.spite` (where a place is written) and `nearby_looks.spite` (the look that starts at the last place).
-- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
+- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_held_child_keeps_its_parent_however_it_was_made,
+  tests/a_child_held_in_two_places_of_its_parent_keeps_it,
   tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
   tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
   tests/a_child_held_beside_its_parents_list_stays_as_it_was,
