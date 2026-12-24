@@ -468,7 +468,7 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     read_a_receiver(call)
-    call.arguments.each(read_a_present)
+    read_the_arguments(call)
     var called_key = call.function.key
     add_once(reaches, reading_key, called_key)
     note_an_own_call(call)
@@ -527,6 +527,28 @@ func read_a_receiver(call: HighIntermediaryRepresentation.Values.Call) {
         return
     }
     read_a_value(receiver)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func read_the_arguments(call: HighIntermediaryRepresentation.Values.Call) {
+    if call.function.name.starts_with("_live_in_") {
+        call.arguments.each(read_a_handed_back)
+        return
+    }
+    call.arguments.each(read_a_present)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func read_a_handed_back(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        read_a_handed_back(value.converted)
+        return
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead and value.attribute.name == "children" {
+        read_a_value(value.object)
+        return
+    }
+    read_a_value(value)
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
