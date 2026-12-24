@@ -193,6 +193,21 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/a_function_of_more_than_32768_blocks_is_built (its time), tests/leaving_or_narrows,
   conformance/while_or_proves_nothing.
 
+### A chain is asked about each side once
+
+- **Status**: built (mortaro/spite#1160), beside [A chain of `or` reads each left side once](#a-chain-of-or-reads-each-left-side-once).
+- **Rule**: each link of `a or b or c ...` (and of `and`) asks three things about everything to its left: does it run
+  a call, is it quiet (does reading it again change nothing), and is its answer known while compiling. A link's left
+  side is the link below plus one more side, so the builder keeps the answer it gave for the link below and asks only
+  about the side that was added. A chain of n links is asked in n steps, not n squared.
+- **Falls back**: the whole left side is asked when the last answer was about another expression: a chain inside a
+  right side leaves the outer chain's answer as it was, a side that folded forgets it, and what was found unknown is
+  kept only until the next expression that is not the next link down is built.
+- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`), `statements.spite`
+  (`left_side_runs_a_call`, `remember_the_left_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
+  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
+- **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/a_function_of_more_than_32768_blocks_is_built.
+
 ### An `if` that leaves proves the rest
 
 - **Status**: built.
@@ -1540,6 +1555,21 @@ long chain still reads each left side once, as below. The building itself reads 
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
 - **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
+
+### A round looks only where something was learned
+
+- **Status**: built (mortaro/spite#1160), for [The range of a register](#the-range-of-a-register).
+- **Rule**: a round asks every register that has no bounds yet for the bounds its writes prove, in a fixed order, and
+  a round that learned something is followed by another. Bounds that travel along a chain of copies against that order
+  move one register a round, so a function of n such registers took n rounds of n. After four rounds the proof keeps
+  the registers to ask in a heap, ordered by the round and the place in it: learning a register's bounds adds only the
+  registers whose writes read it, or are bounded by a test against it, to this round when their place is still ahead
+  and to the next when it has passed. A register none of whose sources changed would answer what it answered before,
+  so every register is given the same bounds in the same order as by whole rounds.
+- **Falls back**: four rounds over everything come first, since nearly every function settles in them and needs no
+  list of readers.
+- **Lives in**: `proofs/register_ranges` (`Study.learn_where_something_was_learned`, `WaitingPlaces`, `Readers`).
+- **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/proven_ranges.
 
 ### A wider operand is written first
 

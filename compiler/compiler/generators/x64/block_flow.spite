@@ -293,9 +293,12 @@ func add_the_targets(instruction: Compiler.Instruction, leaving: List<Integer>) 
     leaving.append(instruction.when_false)
 }
 
+# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func find_the_depths() {
     var block_count = state.function.blocks.count
     answers.fill_with_numbers(state.depths, block_count, 0)
+    var rises = List<Integer>()
+    answers.fill_with_numbers(rises, block_count + 1, 0)
     var block_index = 0
     while block_index < block_count {
         var leaving = state.successors[block_index]
@@ -308,22 +311,27 @@ func find_the_depths() {
             var to_position = state.layout_positions[successor]
             crash to_position.class == Integer
             if to_position <= from_position {
-                deepen(to_position, from_position)
+                change_the_rise(rises, to_position, 1)
+                change_the_rise(rises, from_position + 1, -1)
             }
             leaving_index = leaving_index + 1
         }
         block_index = block_index + 1
     }
-}
-
-func deepen(from_position: Integer, to_position: Integer) {
-    var position = from_position
-    while position <= to_position {
+    var depth = 0
+    var position = 0
+    while position < state.layout.count {
         var block = state.layout[position]
-        crash block.class == Integer
-        var depth = state.depths[block]
-        crash depth.class == Integer
-        state.depths[block] = depth + 1
+        var rise = rises[position]
+        crash rise.class == Integer
+        depth = depth + rise
+        state.depths[block] = depth
         position = position + 1
     }
+}
+
+func change_the_rise(rises: List<Integer>, position: Integer, by: Integer) {
+    var rise = rises[position]
+    crash rise.class == Integer
+    rises[position] = rise + by
 }

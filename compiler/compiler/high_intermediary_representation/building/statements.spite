@@ -1,6 +1,6 @@
 var gathering = Diagnostics.Gathering()
 
-var state = StatementsState()
+var state: StatementsState
 
 func Statements(starting_state: StatementsState) {
     state = starting_state
@@ -1588,6 +1588,28 @@ func runs_a_call(written: Compiler.Expression?): Boolean {
     }
     var getters = Written.Getters()
     return getters.reads_a_getter(state.context, written)
+}
+
+# ../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func left_side_runs_a_call(left: Compiler.Expression?): Boolean {
+    var answers = state.context.chain_answers
+    if left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and answers.answers_for(left.left) {
+        if answers.asked_runs_a_call {
+            return true
+        }
+        return runs_a_call(left.right)
+    }
+    return runs_a_call(left)
+}
+
+# ../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func remember_the_left_side(left: Compiler.Expression?, does_call: Boolean) {
+    var answers = state.context.chain_answers
+    if left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        answers.remember_the_call(left, does_call)
+        return
+    }
+    answers.forget_the_call()
 }
 
 func read_facts(condition: Compiler.Expression?) {

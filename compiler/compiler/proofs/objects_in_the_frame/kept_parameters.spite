@@ -363,15 +363,19 @@ func join_a_copy(instruction: Compiler.Instruction) {
     }
 }
 
+# ../../../documentation/optimizations.md#joined-registers-stay-one-step-from-their-root
 func root_of(register: Integer): Integer {
     var current = register
     var parent = parents[current]
     crash parent.class == Integer
     while parent != current {
-        current = parent
-        var further = parents[current]
+        var further = parents[parent]
         crash further.class == Integer
-        parent = further
+        parents[current] = further
+        current = further
+        var next = parents[current]
+        crash next.class == Integer
+        parent = next
     }
     return current
 }

@@ -3147,6 +3147,15 @@ its address after the call returns. A call that stores an address made from its 
 offset) into the parameter itself keeps nothing of it either: that is how a `Buffer` points at the room inside it,
 and the address lives exactly as long as the object.
 
+### Joined registers stay one step from their root
+
+The [proof that places objects](proofs.md#objects-that-never-leave-their-function-live-in-the-frame) joins the registers
+a copy ties together, so that what one of them does counts for all. Each register points at another of its group, up to
+the one that stands for it. While registers are joined, each question for that one also shortens the way it took, and
+before the uses are studied every register points straight at it (`PlacedObjects.shortened_root_of`,
+`shorten_every_way`, and `KeptParameters.root_of`). A chain of n copies used to be walked in full at every question, n
+times n steps (mortaro/spite#1160). Which register stands for a group is the same as before.
+
 ## A buffer that never leaves its function lives in the frame
 
 A `Buffer` that a function makes and that never leaves it (a local list's storage, a variadic list's, a list made
@@ -5138,10 +5147,7 @@ are worked out across every block, so `r5 = 0` followed on every path by `r5 = x
 reader of which now [reads its source](#a-copy-is-read-through-wherever-it-still-holds). Fewer values live at once,
 so more of them stay in registers.
 
-What a block reads before it writes, and what it writes, are read once from its instructions; the rounds after that
-join those bits and look again only at the blocks before one whose answer changed. A block is walked again for
-removals only when something else leaves it, or when it lost an instruction the last time
-(`low_optimization_passes/live_values/pass.spite`).
+How the live registers are found is [below](#each-register-is-followed-on-its-own).
 
 ```spite
 func ended(steps: Integer): Offset {
@@ -5159,6 +5165,19 @@ func ended(steps: Integer): Offset {
 
 The attributes of `position`, `velocity` and `moved` are decimal registers; their zero defaults and the copies
 between the three objects are gone, and the loop is three multiplications and three additions.
+
+### Each register is followed on its own
+
+`low_optimization_passes/live_values` reads each block once, from its end, and keeps two lists: the registers the block
+needs from before it, and the registers it writes. A register no block needs from before lives inside its blocks and is
+settled by reading them. Any other is followed on its own, from each block that needs it back through the blocks before,
+until a block that writes it. So the work is the instructions, plus for each register the blocks it lives in, and not
+every register times every block: a table of both filled 32 MB for a function of 20,000 blocks, and a larger function
+was left as it was (mortaro/spite#1160).
+
+Removing an instruction may leave a register needed by one block fewer. Only such registers are followed again, and only
+the blocks that write one no longer needed after them are read again, until nothing changes. What is removed is the same
+whatever the order, since a value nothing reads stays unread when others go.
 
 ## A decimal is never masked to its own width
 
@@ -5555,6 +5574,24 @@ value already split, one that took its operand's register, or one live across a 
 stores come before the loads, so the two never overwrite each other.
 
 **What a program can observe:** only the time.
+
+## A stretch is looked up, not walked to
+
+Whether a register is free for a value is asked of every value the register already holds: do their stretches of life
+meet. A value that lives through a long function has as many stretches as it has gaps, and the value being placed
+usually starts near the end of them. The allocator looks up the first stretch that reaches the new value by halving
+(`generators/x64/intervals.spite`, `first_reaching`), since stretches are kept in order, and compares from there; it
+used to walk to it from the start of the function each time (mortaro/spite#1160).
+
+Most values never ask the others at all. Each register keeps one bit per position of the function, set once a value
+that lives there is given the register (`generators/x64/held_positions.spite`). When no bit is set where the new value
+lives, the register is free. When one is, the value that was in the way the last time is asked first, and only then
+every other. When a value gives its register up, or keeps only a part of its stretches, the bits of that register are
+made again from the values it still holds. A set bit alone never refuses a register, so the answer is the same as asking
+every value. In the same way the values a register holds are only read through when one of
+them has ended, and how many loops a block stands in is counted once along the function, from where each loop starts and
+ends. Checked by
+`tests/a_large_function_compiles_in_the_time_its_size_asks`.
 
 ## A result takes the register of the operand it ends
 

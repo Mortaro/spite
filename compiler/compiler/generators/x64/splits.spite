@@ -197,6 +197,7 @@ func gave_up_a_constant(slot: Integer, register: Integer): Boolean {
     var ever_at = ever_holding.index_of(other)
     crash ever_at.class == Integer
     ever_holding.remove_at(ever_at)
+    occupancy.hold_again(slot)
     occupancy.give(slot, register)
     return true
 }
@@ -239,6 +240,7 @@ func spill_the_cheapest(register: Integer) {
     var ever_at = ever_holding.index_of(cheapest_other)
     crash ever_at.class == Integer
     ever_holding.remove_at(ever_at)
+    occupancy.hold_again(cheapest_physical)
     occupancy.give(cheapest_physical, register)
     fallback not occupancy.takes_a_whole_volatile(cheapest_other, false, 3)
     fallback not takes_a_split_volatile(cheapest_other)
@@ -317,6 +319,7 @@ func took_from_a_holder(
             kept_blocks = blocks_outside(register, slot_blocks)
         }
         if holder >= 0 and gave_way(holder, kept_blocks, gain) {
+            occupancy.hold_again(candidate)
             split_around(register, slot_blocks, kept_starts, kept_ends)
             occupancy.give(candidate, register)
             return true
